@@ -1,0 +1,172 @@
+use mario_rl::{
+    level::Level,
+    sim::{CompiledLevel, State},
+};
+use std::path::Path;
+
+#[test]
+fn locally_imported_galaxy_spawns_remain_on_original_collision() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    for name in [
+        "sweet_sweet_original.json",
+        "twisty_trials_original.json",
+        "center_of_the_universe_original.json",
+        "luigis_purple_coins_original.json",
+        "luigis_purple_coin_chaos_original.json",
+    ] {
+        let path = root.join("levels").join(name);
+        // User-owned disc data can be regenerated locally; a clean CI checkout
+        // can exercise the format parsers through synthetic fixtures instead.
+        if !path.exists() {
+            continue;
+        }
+        let level = Level::load(&path).unwrap();
+        assert!(level.platforms.is_empty() && !level.meshes.is_empty());
+        for variant in &level.variants {
+            let compiled = CompiledLevel::new(level.clone(), &variant.id).unwrap();
+            let mut state = State::new(&compiled, 0);
+            for _ in 0..120 {
+                state.step(&compiled, &[0.0; 5]);
+            }
+            assert!(
+                state.grounded && !state.done(),
+                "{name}/{}: {:?}",
+                variant.id,
+                state.position
+            );
+            assert_eq!(state.health, 8);
+        }
+    }
+}
+
+#[test]
+fn twisty_trials_uses_distinct_original_layouts_and_speeds_per_mission() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("levels/twisty_trials_original.json");
+    if !path.exists() {
+        return;
+    }
+    let level = Level::load(path).unwrap();
+    let a = CompiledLevel::new(level.clone(), "spinning_spinning").unwrap();
+    let b = CompiledLevel::new(level, "double_time").unwrap();
+    assert_ne!(a.moving_meshes.len(), b.moving_meshes.len());
+    let total_speed = |c: &CompiledLevel| {
+        c.moving_meshes
+            .iter()
+            .map(|m| c.level.meshes[m.mesh].motion.as_ref().unwrap().speed.abs())
+            .sum::<f32>()
+    };
+    assert!(total_speed(&b) > total_speed(&a));
+    assert_eq!(a.time_scale, 1.0);
+    assert_eq!(b.time_scale, 1.0);
+    assert_ne!(a.goal, b.goal);
+}
+
+#[test]
+fn luigi_purple_coin_missions_gate_the_star_on_a_hundred_purple_coins_with_a_time_limit() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    for (name, variant, limit, coins) in [
+        ("luigis_purple_coins_original.json", "scenario_5", 5400, 150),
+        (
+            "luigis_purple_coin_chaos_original.json",
+            "scenario_2",
+            3600,
+            100,
+        ),
+    ] {
+        let path = root.join("levels").join(name);
+        if !path.exists() {
+            continue;
+        }
+        let level = Level::load(&path).unwrap();
+        let compiled = CompiledLevel::new(level.clone(), variant).unwrap();
+        assert_eq!(compiled.max_steps, limit, "{name}");
+        let purple: Vec<usize> = level
+            .collectibles
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| c.kind == "purple_coin")
+            .map(|(i, _)| i)
+            .collect();
+        assert_eq!(purple.len(), coins, "{name}");
+        let goal = compiled.goal.expect("goal star");
+        assert_eq!(level.collectibles[goal].requires.purple_coins, 100);
+        let mut state = State::new(&compiled, 0);
+        assert!(!state.collectible_spawned[goal], "star is dormant at start");
+        for (n, &i) in purple.iter().take(100).enumerate() {
+            state.position = level.collectibles[i].position;
+            state.velocity = glam::Vec3::ZERO;
+            state.step(&compiled, &[0.0; 5]);
+            if state.done() {
+                break;
+            }
+            assert_eq!(
+                state.collectible_spawned[goal],
+                n + 1 >= 100 || state.collected[goal],
+                "{name} after {} coins",
+                n + 1
+            );
+        }
+        assert_eq!(state.purple_coins, 100, "{name}");
+        assert_eq!(state.coins, 0, "purple coins do not count as coins");
+    }
+}
+
+#[test]
+fn sunshine_secret_courses_start_on_original_collision() {
+    let levels = Path::new(env!("CARGO_MANIFEST_DIR")).join("levels");
+    let Ok(entries) = std::fs::read_dir(&levels) else {
+        return;
+    };
+    let mut checked = 0;
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        if !(name.starts_with("sms_") && name.ends_with("_original.json")) {
+            continue;
+        }
+        let level = Level::load(entry.path()).unwrap();
+        for variant in &level.variants {
+            let compiled = CompiledLevel::new(level.clone(), &variant.id).unwrap();
+            let mut state = State::new(&compiled, 0);
+            for _ in 0..90 {
+                state.step(&compiled, &[0.0; 5]);
+            }
+            assert!(
+                state.grounded && !state.done(),
+                "{name}/{}: {:?} grounded={} done={}",
+                variant.id,
+                state.position,
+                state.grounded,
+                state.done()
+            );
+        }
+        checked += 1;
+    }
+    // Clean checkouts have no disc data; local imports are checked when present.
+    let _ = checked;
+}
+
+#[test]
+fn ds_ttc_original_places_mechanism_collision_and_lands_the_spawn() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("levels/ttc_ds_original.json");
+    if !path.exists() {
+        return;
+    }
+    let level = Level::load(path).unwrap();
+    assert!(
+        level.meshes.len() > 1,
+        "mechanism collision meshes are present"
+    );
+    for variant in &level.variants {
+        let compiled = CompiledLevel::new(level.clone(), &variant.id).unwrap();
+        let mut state = State::new(&compiled, 0);
+        for _ in 0..240 {
+            state.step(&compiled, &[0.0; 5]);
+        }
+        assert!(
+            state.grounded && !state.done(),
+            "{}: {:?}",
+            variant.id,
+            state.position
+        );
+    }
+}

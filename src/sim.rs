@@ -1,0 +1,1707 @@
+use crate::{
+    collision::{Aabb, Bvh, Shape},
+    level::{active, Collectible, Level, Spawn},
+};
+use glam::{EulerRot, Quat, Vec3};
+use rayon::prelude::*;
+use serde::Serialize;
+use std::sync::Arc;
+
+pub const OBS_DIM: usize = 64;
+pub const ACTION_DIM: usize = 5;
+pub const CONTROL_DT: f32 = 1.0 / 30.0;
+const SUBSTEPS: usize = 4;
+const DT: f32 = CONTROL_DT / SUBSTEPS as f32;
+pub const BODY_RADIUS: f32 = 0.45;
+
+pub struct MovingMesh {
+    pub mesh: usize,
+    pub local_bvh: Bvh,
+    pub bounds: Aabb,
+}
+#[derive(Clone, Copy)]
+enum Support {
+    Platform(usize),
+    Mesh(usize),
+}
+#[derive(Clone, Copy)]
+enum SpawnTrigger {
+    Requirements,
+    Switch(usize),
+    Breakable(usize),
+}
+#[derive(Clone, Copy, PartialEq)]
+enum SpawnAt {
+    Authored,
+    Player,
+    Source,
+}
+#[derive(Clone, Copy)]
+struct CompiledSpawnRule {
+    trigger: SpawnTrigger,
+    at: SpawnAt,
+    lifetime_steps: u32,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum AreaShape {
+    Box,
+    Cylinder,
+    Sphere,
+}
+#[derive(Clone, Copy)]
+struct CompiledArea {
+    index: usize,
+    signal: usize,
+    enable: Option<usize>,
+    shape: AreaShape,
+    latch: bool,
+    inverse: Quat,
+    /// Bounding sphere used to skip the exact test for a distant player.
+    centre: Vec3,
+    reach_squared: f32,
+}
+#[derive(Clone, Copy, PartialEq)]
+enum LogicKind {
+    Reverse,
+    Follow,
+    Timer,
+}
+#[derive(Clone, Copy)]
+struct CompiledLogic {
+    index: usize,
+    kind: LogicKind,
+    output: usize,
+    input: usize,
+    sleep: Option<usize>,
+}
+#[derive(Clone, Copy)]
+struct CompiledFieldGate {
+    require: Option<usize>,
+    block: Option<usize>,
+    sleep: Option<usize>,
+    run: Option<usize>,
+    /// Position of the follow motion at time zero (the field's authored place).
+    base: Vec3,
+}
+#[derive(Clone, Copy)]
+struct CompiledFireBar {
+    hazard: usize,
+    sleep: Option<usize>,
+    up: Vec3,
+    front: Vec3,
+    reach: f32,
+}
+
+pub struct CompiledLevel {
+    pub level: Level,
+    pub variant: String,
+    pub spawn: Spawn,
+    pub spawn_waypoint: Option<usize>,
+    pub time_scale: f32,
+    pub max_steps: u32,
+    pub goal: Option<usize>,
+    pub bvh: Bvh,
+    pub moving: Vec<usize>,
+    pub waypoints: Vec<usize>,
+    pub ordered_waypoints: Vec<usize>,
+    pub coins: Vec<usize>,
+    collectible_rules: Vec<CompiledSpawnRule>,
+    requirement_spawns: Vec<usize>,
+    timed_collectibles: Vec<usize>,
+    switch_collectibles: Vec<Vec<usize>>,
+    breakable_collectibles: Vec<Vec<usize>>,
+    pub switches: Vec<usize>,
+    pub breakables: Vec<usize>,
+    breakable_shapes: Vec<Shape>,
+    pub enemies: Vec<usize>,
+    pub hazards: Vec<Shape>,
+    /// Stage-signal names (Galaxy switch bits), interned per variant.
+    pub signal_names: Vec<String>,
+    areas: Vec<CompiledArea>,
+    logic: Vec<CompiledLogic>,
+    /// Per `level.gravity_fields` entry: signal gates/follower (None for plain static fields).
+    field_gates: Vec<Option<CompiledFieldGate>>,
+    /// Initial per-field activity (all signals off) and zero offsets, for `gravity_at`.
+    field_active0: Vec<bool>,
+    field_offset0: Vec<Vec3>,
+    fire_bars: Vec<CompiledFireBar>,
+    pub moving_bounds: Vec<Aabb>,
+    pub moving_meshes: Vec<MovingMesh>,
+}
+impl CompiledLevel {
+    pub fn new(mut level: Level, variant: &str) -> Result<Self, String> {
+        level.validate()?;
+        level.prepare_paths();
+        let variant = if variant.is_empty() {
+            level.default_variant.clone()
+        } else {
+            variant.to_string()
+        };
+        let v = level.variants.iter().find(|v| v.id == variant);
+        if v.is_none() && !(variant.is_empty() && level.variants.is_empty()) {
+            return Err(format!("unknown variant: {variant}"));
+        }
+        let spawn_waypoint = v
+            .and_then(|v| v.spawn_waypoint.as_ref())
+            .and_then(|id| level.waypoints.iter().position(|w| &w.id == id));
+        let spawn = if let Some(spawn) = v.and_then(|v| v.spawn.clone()) {
+            spawn
+        } else if let Some(index) = spawn_waypoint {
+            let waypoint = &level.waypoints[index];
+            Spawn {
+                position: waypoint.position,
+                yaw: waypoint.yaw,
+            }
+        } else {
+            level.spawn.clone()
+        };
+        let time_scale = v.map_or(1.0, |v| v.time_scale);
+        let max_steps = v.and_then(|v| v.max_steps).unwrap_or(level.max_steps);
+        let goal = v
+            .and_then(|v| v.goal_star.as_ref())
+            .and_then(|id| level.collectibles.iter().position(|c| &c.id == id));
+        let mut shapes = Vec::new();
+        let mut moving = Vec::new();
+        let mut moving_bounds = Vec::new();
+        for (i, p) in level
+            .platforms
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| active(&p.variants, &variant))
+        {
+            if let Some(motion) = &p.motion {
+                moving.push(i);
+                let r = if p.shape == "sphere" {
+                    p.radius
+                } else {
+                    p.size.length() * 0.5
+                } + motion.amplitude.abs();
+                moving_bounds.push(motion_bounds(p.position, r, motion));
+            } else {
+                shapes.push(Shape::platform(p, 0.0));
+            }
+        }
+        let mut moving_meshes = Vec::new();
+        for (mesh_index, m) in level
+            .meshes
+            .iter()
+            .enumerate()
+            .filter(|(_, m)| active(&m.variants, &variant))
+        {
+            let (position, rotation) = m.pose(0.0);
+            let mut local_shapes = Vec::new();
+            for (i, t) in m.triangles.iter().enumerate() {
+                let surface = m.surfaces.get(i).map_or("", |s| s.as_str());
+                let local_vertices = [
+                    m.vertices[t[0] as usize],
+                    m.vertices[t[1] as usize],
+                    m.vertices[t[2] as usize],
+                ];
+                let shape = Shape::Triangle {
+                    vertices: if m.motion.is_some() {
+                        local_vertices
+                    } else {
+                        local_vertices.map(|v| position + rotation * v)
+                    },
+                    lethal: surface.contains("DEATH"),
+                    damage: surface.contains("BURNING")
+                        || surface.contains("DAMAGE")
+                        || surface.contains("NEEDLE"),
+                    surface_velocity: m.surface_velocity,
+                };
+                if m.motion.is_some() {
+                    local_shapes.push(shape);
+                } else {
+                    shapes.push(shape);
+                }
+            }
+            if let Some(motion) = &m.motion {
+                let radius = m.vertices.iter().map(|v| v.length()).fold(0.0, f32::max)
+                    + motion.amplitude.abs();
+                moving_meshes.push(MovingMesh {
+                    mesh: mesh_index,
+                    local_bvh: Bvh::new(local_shapes),
+                    bounds: motion_bounds(m.position, radius, motion),
+                });
+            }
+        }
+        let waypoints: Vec<usize> = level
+            .waypoints
+            .iter()
+            .enumerate()
+            .filter(|(_, w)| active(&w.variants, &variant))
+            .map(|(i, _)| i)
+            .collect();
+        let ordered_waypoints = waypoints
+            .iter()
+            .copied()
+            .filter(|&i| level.waypoints[i].ordered)
+            .collect();
+        let coins = level
+            .collectibles
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| active(&c.variants, &variant))
+            .map(|(i, _)| i)
+            .collect();
+        let collectible_rules: Vec<CompiledSpawnRule> = level
+            .collectibles
+            .iter()
+            .map(|item| {
+                let Some(spawn) = &item.spawn else {
+                    return CompiledSpawnRule {
+                        trigger: SpawnTrigger::Requirements,
+                        at: SpawnAt::Authored,
+                        lifetime_steps: 0,
+                    };
+                };
+                let at = match spawn.at.as_str() {
+                    "player" => SpawnAt::Player,
+                    "source" => SpawnAt::Source,
+                    _ => SpawnAt::Authored,
+                };
+                let trigger = match spawn.trigger.as_str() {
+                    "requirements" => SpawnTrigger::Requirements,
+                    "switch" => SpawnTrigger::Switch(
+                        level
+                            .switches
+                            .iter()
+                            .position(|s| Some(&s.id) == spawn.source.as_ref())
+                            .unwrap(),
+                    ),
+                    "breakable" => SpawnTrigger::Breakable(
+                        level
+                            .breakables
+                            .iter()
+                            .position(|b| Some(&b.id) == spawn.source.as_ref())
+                            .unwrap(),
+                    ),
+                    _ => unreachable!("validated spawn trigger"),
+                };
+                CompiledSpawnRule {
+                    trigger,
+                    at,
+                    lifetime_steps: spawn.lifetime_steps,
+                }
+            })
+            .collect();
+        let mut requirement_spawns = Vec::new();
+        let mut timed_collectibles = Vec::new();
+        let mut switch_collectibles = vec![Vec::new(); level.switches.len()];
+        let mut breakable_collectibles = vec![Vec::new(); level.breakables.len()];
+        for (i, item) in level.collectibles.iter().enumerate() {
+            if !active(&item.variants, &variant) {
+                continue;
+            }
+            let rule = collectible_rules[i];
+            match rule.trigger {
+                SpawnTrigger::Requirements if item.spawn.is_some() => requirement_spawns.push(i),
+                SpawnTrigger::Switch(source) => switch_collectibles[source].push(i),
+                SpawnTrigger::Breakable(source) => breakable_collectibles[source].push(i),
+                _ => {}
+            }
+            if rule.lifetime_steps > 0 {
+                timed_collectibles.push(i);
+            }
+        }
+        let switches = level
+            .switches
+            .iter()
+            .enumerate()
+            .filter(|(_, s)| active(&s.variants, &variant))
+            .map(|(i, _)| i)
+            .collect();
+        let breakables: Vec<usize> = level
+            .breakables
+            .iter()
+            .enumerate()
+            .filter(|(_, b)| active(&b.variants, &variant))
+            .map(|(i, _)| i)
+            .collect();
+        let breakable_shapes = breakables
+            .iter()
+            .map(|&i| {
+                let b = &level.breakables[i];
+                Shape::Box {
+                    center: b.position,
+                    half: b.size * 0.5,
+                    rotation: Quat::IDENTITY,
+                }
+            })
+            .collect();
+        let enemies = level
+            .enemies
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| active(&e.variants, &variant))
+            .map(|(i, _)| i)
+            .collect();
+        let hazards = level
+            .hazards
+            .iter()
+            .filter(|h| active(&h.variants, &variant) && h.fire_bar.is_none())
+            .map(|h| Shape::Box {
+                center: h.position,
+                half: h.size * 0.5,
+                rotation: Quat::from_euler(EulerRot::XYZ, h.rotation.x, h.rotation.y, h.rotation.z),
+            })
+            .collect();
+        let mut signal_names: Vec<String> = Vec::new();
+        let mut intern = |name: &str| {
+            signal_names
+                .iter()
+                .position(|n| n == name)
+                .unwrap_or_else(|| {
+                    signal_names.push(name.to_owned());
+                    signal_names.len() - 1
+                })
+        };
+        let mut areas = Vec::new();
+        for (index, a) in level
+            .switch_areas
+            .iter()
+            .enumerate()
+            .filter(|(_, a)| active(&a.variants, &variant))
+        {
+            let q = Quat::from_euler(EulerRot::XYZ, a.rotation.x, a.rotation.y, a.rotation.z);
+            let shape = match a.shape.as_str() {
+                "cylinder" => AreaShape::Cylinder,
+                "sphere" => AreaShape::Sphere,
+                _ => AreaShape::Box,
+            };
+            let (centre, reach) = match shape {
+                AreaShape::Sphere => (a.position, a.radius),
+                AreaShape::Cylinder => (
+                    a.position + q * Vec3::Y * (a.size.y * 0.5),
+                    (a.radius * a.radius + a.size.y * a.size.y * 0.25).sqrt(),
+                ),
+                AreaShape::Box => (
+                    a.position + q * Vec3::Y * (a.size.y * 0.5),
+                    a.size.length() * 0.5,
+                ),
+            };
+            areas.push(CompiledArea {
+                index,
+                signal: intern(&a.signal),
+                enable: a.enable_signal.as_deref().map(&mut intern),
+                shape,
+                latch: a.mode == "latch",
+                inverse: q.conjugate(),
+                centre,
+                reach_squared: (reach + 1e-3) * (reach + 1e-3),
+            });
+        }
+        let mut logic = Vec::new();
+        for (index, l) in level
+            .signal_logic
+            .iter()
+            .enumerate()
+            .filter(|(_, l)| active(&l.variants, &variant))
+        {
+            logic.push(CompiledLogic {
+                index,
+                kind: match l.kind.as_str() {
+                    "reverse" => LogicKind::Reverse,
+                    "timer" => LogicKind::Timer,
+                    _ => LogicKind::Follow,
+                },
+                output: intern(&l.output),
+                input: intern(&l.input),
+                sleep: l.sleep_signal.as_deref().map(&mut intern),
+            });
+        }
+        let mut fire_bars = Vec::new();
+        for (index, h) in level
+            .hazards
+            .iter()
+            .enumerate()
+            .filter(|(_, h)| active(&h.variants, &variant))
+        {
+            let Some(bar) = &h.fire_bar else { continue };
+            let q = Quat::from_euler(EulerRot::XYZ, h.rotation.x, h.rotation.y, h.rotation.z);
+            let tip = bar.stick_distance + bar.ball_spacing * (bar.balls - 1) as f32;
+            fire_bars.push(CompiledFireBar {
+                hazard: index,
+                sleep: h.sleep_signal.as_deref().map(&mut intern),
+                up: q * Vec3::Y,
+                front: q * Vec3::Z,
+                reach: (tip * tip + bar.lift * bar.lift).sqrt() + bar.sensor_radius,
+            });
+        }
+        let field_gates: Vec<Option<CompiledFieldGate>> = level
+            .gravity_fields
+            .iter()
+            .map(|f| {
+                let follow = f.follow.as_ref();
+                if f.require_signal.is_none()
+                    && f.block_signal.is_none()
+                    && f.sleep_signal.is_none()
+                    && follow.is_none()
+                {
+                    return None;
+                }
+                Some(CompiledFieldGate {
+                    require: f.require_signal.as_deref().map(&mut intern),
+                    block: f.block_signal.as_deref().map(&mut intern),
+                    sleep: f.sleep_signal.as_deref().map(&mut intern),
+                    run: follow
+                        .and_then(|x| x.run_signal.as_deref())
+                        .map(&mut intern),
+                    base: follow.map_or(Vec3::ZERO, |x| x.motion.path_position(Vec3::ZERO, 0.0)),
+                })
+            })
+            .collect();
+        let field_active0 = field_gates
+            .iter()
+            .map(|g| g.is_none_or(|g| g.require.is_none() && g.sleep.is_none()))
+            .collect();
+        let field_offset0 = vec![Vec3::ZERO; field_gates.len()];
+        Ok(Self {
+            level,
+            variant,
+            spawn,
+            spawn_waypoint,
+            time_scale,
+            max_steps,
+            goal,
+            bvh: Bvh::new(shapes),
+            moving,
+            moving_bounds,
+            moving_meshes,
+            waypoints,
+            ordered_waypoints,
+            coins,
+            collectible_rules,
+            requirement_spawns,
+            timed_collectibles,
+            switch_collectibles,
+            breakable_collectibles,
+            switches,
+            breakables,
+            breakable_shapes,
+            enemies,
+            hazards,
+            signal_names,
+            areas,
+            logic,
+            field_gates,
+            field_active0,
+            field_offset0,
+            fire_bars,
+        })
+    }
+    /// Gravity before any signal is on or any follower has moved (episode start).
+    pub fn gravity_at(&self, p: Vec3) -> Vec3 {
+        self.gravity_with(p, &self.field_active0, &self.field_offset0)
+    }
+    /// Gravity with per-field activity and follower offsets (see `State::update_gravity_fields`).
+    /// A translated field is evaluated at `p - offset`, which moves all its geometry.
+    pub fn gravity_with(&self, p: Vec3, field_active: &[bool], field_offset: &[Vec3]) -> Vec3 {
+        let mut priority = i32::MIN;
+        let mut sum = Vec3::ZERO;
+        let mut magnitude = 0.0f32;
+        let mut found = false;
+        for (i, f) in self
+            .level
+            .gravity_fields
+            .iter()
+            .enumerate()
+            .filter(|(_, f)| active(&f.variants, &self.variant))
+        {
+            let q = p - field_offset[i];
+            if !field_active[i] || !f.contains(q) || f.priority < priority {
+                continue;
+            }
+            if f.priority > priority {
+                priority = f.priority;
+                sum = Vec3::ZERO;
+                magnitude = 0.0;
+            }
+            sum += f.acceleration(q);
+            magnitude = magnitude.max(if f.kind == "uniform" {
+                f.vector.length()
+            } else {
+                f.strength
+            });
+            found = true;
+        }
+        if found {
+            sum.normalize_or_zero() * magnitude
+        } else {
+            self.level.gravity.vector
+        }
+    }
+}
+
+fn motion_bounds(position: Vec3, radius: f32, motion: &crate::level::Motion) -> Aabb {
+    let mut bounds = Aabb::sphere(position, radius);
+    for &point in &motion.path {
+        bounds = bounds.union(Aabb::sphere(point + motion.path_offset, radius));
+    }
+    bounds
+}
+
+#[derive(Clone, Serialize)]
+pub struct State {
+    pub position: Vec3,
+    pub velocity: Vec3,
+    pub up: Vec3,
+    pub facing: Vec3,
+    pub grounded: bool,
+    pub health: u32,
+    pub coins: u32,
+    pub red_coins: u32,
+    pub purple_coins: u32,
+    pub blue_coins: u32,
+    pub stars: u32,
+    pub time: f32,
+    pub steps: u32,
+    pub terminated: bool,
+    pub truncated: bool,
+    pub success: bool,
+    pub enemy_kills: u32,
+    pub deaths: u32,
+    #[serde(skip)]
+    pub collected: Vec<bool>,
+    #[serde(skip)]
+    pub collectible_spawned: Vec<bool>,
+    #[serde(skip)]
+    pub collectible_positions: Vec<Vec3>,
+    #[serde(skip)]
+    pub collectible_ttl: Vec<u32>,
+    #[serde(skip)]
+    pub expired_collectibles: Vec<bool>,
+    #[serde(skip)]
+    pub activated_switches: Vec<bool>,
+    #[serde(skip)]
+    pub broken_breakables: Vec<bool>,
+    /// Per compiled switch area: whether it currently writes its signal.
+    #[serde(skip)]
+    area_on: Vec<bool>,
+    /// Stage signals (Galaxy zone/global switch bits), indexed like `signal_names`.
+    #[serde(skip)]
+    pub signals: Vec<bool>,
+    /// Per `level.gravity_fields` entry: gated activity and follower translation.
+    #[serde(skip)]
+    field_active: Vec<bool>,
+    #[serde(skip)]
+    field_offset: Vec<Vec3>,
+    #[serde(skip)]
+    follow_clock: Vec<f32>,
+    #[serde(skip)]
+    follow_on: Vec<bool>,
+    /// Per compiled logic node: whether it currently writes its output.
+    #[serde(skip)]
+    logic_on: Vec<bool>,
+    /// Per compiled logic node: seconds left on a started timer (negative: idle).
+    #[serde(skip)]
+    timer_left: Vec<f32>,
+    /// Per compiled fire bar: accumulated rotation, advanced only while awake.
+    #[serde(skip)]
+    fire_angle: Vec<f32>,
+    #[serde(skip)]
+    pub enemy_health: Vec<u32>,
+    #[serde(skip)]
+    pub visited_waypoints: Vec<bool>,
+    #[serde(skip)]
+    pub next_waypoint: usize,
+    #[serde(skip)]
+    respawn: Option<Spawn>,
+    #[serde(skip)]
+    respawn_waypoint: Option<usize>,
+    #[serde(skip)]
+    support: Option<Support>,
+    #[serde(skip)]
+    ground_velocity: Vec3,
+    #[serde(skip)]
+    wall_normal: Vec3,
+    #[serde(skip)]
+    coyote: f32,
+    #[serde(skip)]
+    wall_timer: f32,
+    #[serde(skip)]
+    jump_held: bool,
+    #[serde(skip)]
+    spin_held: bool,
+    #[serde(skip)]
+    crouch_held: bool,
+    #[serde(skip)]
+    ground_pound: bool,
+    #[serde(skip)]
+    jump_combo: u32,
+    #[serde(skip)]
+    last_jump: f32,
+    #[serde(skip)]
+    invulnerable: f32,
+    #[serde(skip)]
+    spin_cooldown: f32,
+    #[serde(skip)]
+    pub seed: u64,
+}
+impl State {
+    pub fn new(c: &CompiledLevel, seed: u64) -> Self {
+        let up = (-c.gravity_at(c.spawn.position)).normalize_or_zero();
+        let (_, z) = tangent(up);
+        let facing = Quat::from_axis_angle(up, c.spawn.yaw) * z;
+        let mut visited_waypoints = vec![false; c.level.waypoints.len()];
+        let mut next_waypoint = 0;
+        let mut respawn = None;
+        let mut respawn_waypoint = None;
+        if let Some(index) = c.spawn_waypoint {
+            visited_waypoints[index] = true;
+            if c.level.waypoints[index].respawn {
+                respawn = Some(c.spawn.clone());
+                respawn_waypoint = Some(index);
+            }
+            if let Some(position) = c.ordered_waypoints.iter().position(|&i| i == index) {
+                for &i in &c.ordered_waypoints[..=position] {
+                    visited_waypoints[i] = true;
+                }
+                next_waypoint = position + 1;
+            }
+        }
+        Self {
+            position: c.spawn.position,
+            velocity: Vec3::ZERO,
+            up,
+            facing,
+            grounded: false,
+            health: 8,
+            coins: 0,
+            red_coins: 0,
+            purple_coins: 0,
+            blue_coins: 0,
+            stars: 0,
+            time: 0.0,
+            steps: 0,
+            terminated: false,
+            truncated: false,
+            success: false,
+            enemy_kills: 0,
+            deaths: 0,
+            collected: vec![false; c.level.collectibles.len()],
+            collectible_spawned: c
+                .level
+                .collectibles
+                .iter()
+                .map(|item| item.spawn.is_none())
+                .collect(),
+            collectible_positions: c
+                .level
+                .collectibles
+                .iter()
+                .map(|item| item.position)
+                .collect(),
+            collectible_ttl: vec![0; c.level.collectibles.len()],
+            expired_collectibles: vec![false; c.level.collectibles.len()],
+            activated_switches: vec![false; c.level.switches.len()],
+            broken_breakables: vec![false; c.level.breakables.len()],
+            area_on: vec![false; c.areas.len()],
+            signals: vec![false; c.signal_names.len()],
+            field_active: c.field_active0.clone(),
+            field_offset: c.field_offset0.clone(),
+            follow_clock: vec![0.0; c.field_active0.len()],
+            follow_on: vec![false; c.field_active0.len()],
+            logic_on: vec![false; c.logic.len()],
+            timer_left: vec![-1.0; c.logic.len()],
+            fire_angle: c
+                .fire_bars
+                .iter()
+                .map(|f| {
+                    c.level.hazards[f.hazard]
+                        .fire_bar
+                        .as_ref()
+                        .map_or(0.0, |b| b.phase)
+                })
+                .collect(),
+            enemy_health: c.level.enemies.iter().map(|e| e.health).collect(),
+            visited_waypoints,
+            next_waypoint,
+            respawn,
+            respawn_waypoint,
+            support: None,
+            ground_velocity: Vec3::ZERO,
+            wall_normal: Vec3::ZERO,
+            coyote: 0.0,
+            wall_timer: 0.0,
+            jump_held: false,
+            spin_held: false,
+            crouch_held: false,
+            ground_pound: false,
+            jump_combo: 0,
+            last_jump: -10.0,
+            invulnerable: 0.0,
+            spin_cooldown: 0.0,
+            seed,
+        }
+    }
+    /// Gravity at `p` under this episode's gated and moving fields.
+    pub fn gravity_here(&self, c: &CompiledLevel, p: Vec3) -> Vec3 {
+        c.gravity_with(p, &self.field_active, &self.field_offset)
+    }
+    pub fn done(&self) -> bool {
+        self.terminated || self.truncated
+    }
+    /// Accumulated rotation (radians) of the `k`-th compiled fire bar.
+    pub fn fire_bar_angle(&self, k: usize) -> f32 {
+        self.fire_angle[k]
+    }
+    pub fn waypoint_count(&self) -> u32 {
+        self.visited_waypoints
+            .iter()
+            .filter(|&&visited| visited)
+            .count() as u32
+    }
+    fn try_respawn(&mut self, c: &CompiledLevel) -> bool {
+        if !self.terminated || self.success {
+            return false;
+        }
+        let Some(spawn) = self.respawn.clone() else {
+            return false;
+        };
+        self.deaths += 1;
+        self.position = spawn.position;
+        self.velocity = Vec3::ZERO;
+        let gravity = c.gravity_with(spawn.position, &self.field_active, &self.field_offset);
+        self.up = (-gravity).normalize_or_zero();
+        let (_, forward) = tangent(self.up);
+        self.facing = Quat::from_axis_angle(self.up, spawn.yaw) * forward;
+        self.health = 8;
+        self.terminated = false;
+        self.grounded = false;
+        self.support = None;
+        self.ground_velocity = Vec3::ZERO;
+        self.wall_normal = Vec3::ZERO;
+        self.coyote = 0.0;
+        self.wall_timer = 0.0;
+        self.jump_held = false;
+        self.spin_held = false;
+        self.crouch_held = false;
+        self.ground_pound = false;
+        self.invulnerable = 1.0;
+        self.spin_cooldown = 0.0;
+        true
+    }
+    fn goal_distance(&self, c: &CompiledLevel) -> f32 {
+        c.goal.map_or(0.0, |i| {
+            if self.collectible_spawned[i] {
+                self.position.distance(self.collectible_positions[i])
+            } else {
+                0.0
+            }
+        })
+    }
+    fn damage(&mut self, direction: Vec3) {
+        if self.invulnerable > 0.0 {
+            return;
+        }
+        self.health = self.health.saturating_sub(2);
+        self.invulnerable = 1.0;
+        self.velocity += direction.normalize_or_zero() * 5.0 + self.up * 5.0;
+        if self.health == 0 {
+            self.terminated = true;
+        }
+    }
+    fn requirements_met(&self, item: &Collectible) -> bool {
+        let r = &item.requires;
+        self.coins >= r.coins
+            && self.red_coins >= r.red_coins
+            && self.purple_coins >= r.purple_coins
+            && self.blue_coins >= r.blue_coins
+            && self.stars >= r.stars
+            && self.enemy_kills >= r.enemy_kills
+            && self.waypoint_count() >= r.waypoints
+    }
+    fn spawn_collectible(&mut self, c: &CompiledLevel, i: usize, source_position: Vec3) {
+        if self.collectible_spawned[i] || self.collected[i] || self.expired_collectibles[i] {
+            return;
+        }
+        let rule = c.collectible_rules[i];
+        self.collectible_positions[i] = match rule.at {
+            SpawnAt::Authored => c.level.collectibles[i].position,
+            SpawnAt::Player => self.position,
+            SpawnAt::Source => source_position,
+        };
+        self.collectible_spawned[i] = true;
+        self.collectible_ttl[i] = rule.lifetime_steps;
+    }
+    fn spawn_requirement_collectibles(&mut self, c: &CompiledLevel) {
+        for &i in &c.requirement_spawns {
+            if !self.collectible_spawned[i] && self.requirements_met(&c.level.collectibles[i]) {
+                self.spawn_collectible(c, i, Vec3::ZERO);
+            }
+        }
+    }
+    fn spawn_source_collectibles(
+        &mut self,
+        c: &CompiledLevel,
+        trigger: SpawnTrigger,
+        source_position: Vec3,
+    ) {
+        let items = match trigger {
+            SpawnTrigger::Switch(source) => &c.switch_collectibles[source],
+            SpawnTrigger::Breakable(source) => &c.breakable_collectibles[source],
+            SpawnTrigger::Requirements => return,
+        };
+        for &i in items {
+            self.spawn_collectible(c, i, source_position);
+        }
+    }
+    /// `landed` is true on the substep where the pound hits the ground; switches
+    /// need that impact, while breakables are smashed on contact during the dive.
+    fn interact_ground_pound(&mut self, c: &CompiledLevel, landed: bool) {
+        for &i in &c.switches {
+            if !landed || self.activated_switches[i] {
+                continue;
+            }
+            let switch = &c.level.switches[i];
+            if self.position.distance_squared(switch.position)
+                > (BODY_RADIUS + switch.radius).powi(2)
+            {
+                continue;
+            }
+            self.activated_switches[i] = true;
+            self.spawn_source_collectibles(c, SpawnTrigger::Switch(i), switch.position);
+        }
+        for (j, &i) in c.breakables.iter().enumerate() {
+            if self.broken_breakables[i]
+                || c.breakable_shapes[j]
+                    .contact(self.position, BODY_RADIUS)
+                    .is_none()
+            {
+                continue;
+            }
+            self.broken_breakables[i] = true;
+            self.spawn_source_collectibles(
+                c,
+                SpawnTrigger::Breakable(i),
+                c.level.breakables[i].position,
+            );
+        }
+    }
+    fn collect_collectible(&mut self, c: &CompiledLevel, i: usize, reward: &mut f32) {
+        if self.collected[i]
+            || !self.collectible_spawned[i]
+            || !self.requirements_met(&c.level.collectibles[i])
+        {
+            return;
+        }
+        let item = &c.level.collectibles[i];
+        if self
+            .position
+            .distance_squared(self.collectible_positions[i])
+            > (BODY_RADIUS + item.radius).powi(2)
+        {
+            return;
+        }
+        self.collected[i] = true;
+        self.collectible_ttl[i] = 0;
+        match item.kind.as_str() {
+            "red_coin" => {
+                self.red_coins += 1;
+                self.coins += item.value;
+                self.health = (self.health + 1).min(8);
+                *reward += 0.2;
+            }
+            "blue_coin" => {
+                // Sunshine blue coins are traded in separately; they are not coins.
+                self.blue_coins += item.value;
+                *reward += 0.1;
+            }
+            "purple_coin" => {
+                // Galaxy purple coins feed their own counter, not the coin total.
+                self.purple_coins += item.value;
+                *reward += 0.1;
+            }
+            "coin" => {
+                self.coins += item.value;
+                self.health = (self.health + 1).min(8);
+                *reward += 0.1;
+            }
+            _ => {
+                self.stars += 1;
+                *reward += 10.0;
+                if c.goal.is_none() || c.goal == Some(i) {
+                    self.success = true;
+                    self.terminated = true;
+                    *reward += 25.0;
+                }
+            }
+        }
+    }
+    fn advance_collectible_timers(&mut self, c: &CompiledLevel) {
+        for &i in &c.timed_collectibles {
+            if !self.collectible_spawned[i] || self.collected[i] || self.collectible_ttl[i] == 0 {
+                continue;
+            }
+            self.collectible_ttl[i] -= 1;
+            if self.collectible_ttl[i] == 0 {
+                self.collectible_spawned[i] = false;
+                self.expired_collectibles[i] = true;
+            }
+        }
+    }
+    /// Galaxy `SwitchArea` update, run every substep with the player's feet position.
+    /// A `latch` area is evaluated only while off and then stays on; a `hold` area
+    /// follows the player. Several areas may write one signal: it is their OR.
+    fn update_switch_areas(&mut self, c: &CompiledLevel) {
+        let feet = self.position - self.up * BODY_RADIUS;
+        for (k, area) in c.areas.iter().enumerate() {
+            let spec = &c.level.switch_areas[area.index];
+            if spec.ground_only && !self.grounded {
+                continue;
+            }
+            if area.latch && self.area_on[k] {
+                continue;
+            }
+            let inside = feet.distance_squared(area.centre) <= area.reach_squared
+                && area.enable.is_none_or(|s| self.signals[s])
+                && {
+                    let local = area.inverse * (feet - spec.position);
+                    match area.shape {
+                        AreaShape::Sphere => local.length_squared() < spec.radius * spec.radius,
+                        AreaShape::Cylinder => {
+                            local.y >= 0.0
+                                && local.y < spec.size.y
+                                && local.x * local.x + local.z * local.z < spec.radius * spec.radius
+                        }
+                        AreaShape::Box => {
+                            let half = spec.size * 0.5;
+                            local.x >= -half.x
+                                && local.x < half.x
+                                && local.y >= 0.0
+                                && local.y < spec.size.y
+                                && local.z >= -half.z
+                                && local.z < half.z
+                        }
+                    }
+                };
+            self.area_on[k] = inside;
+        }
+        self.signals.fill(false);
+        for (k, area) in c.areas.iter().enumerate() {
+            if self.area_on[k] {
+                self.signals[area.signal] = true;
+            }
+        }
+    }
+    /// Refreshes gated gravity fields and moves followers from the signals of the previous
+    /// substep. A follower restarts from its authored place on each rising edge of its run
+    /// signal and freezes where it is when the signal drops.
+    fn update_gravity_fields(&mut self, c: &CompiledLevel) {
+        for (i, gate) in c.field_gates.iter().enumerate() {
+            let Some(gate) = gate else { continue };
+            self.field_active[i] = gate.require.is_none_or(|s| self.signals[s])
+                && gate.block.is_none_or(|s| !self.signals[s])
+                && gate.sleep.is_none_or(|s| self.signals[s]);
+            let Some(follow) = &c.level.gravity_fields[i].follow else {
+                continue;
+            };
+            let run = gate.run.is_none_or(|s| self.signals[s]);
+            if run {
+                if !self.follow_on[i] {
+                    self.follow_clock[i] = 0.0;
+                }
+                self.follow_clock[i] += DT * c.time_scale;
+                self.field_offset[i] = follow
+                    .motion
+                    .path_position(Vec3::ZERO, self.follow_clock[i])
+                    - gate.base;
+            }
+            self.follow_on[i] = run;
+        }
+    }
+    /// Signal logic nodes run after the areas, in file order, on the signals written so
+    /// far. A node's output is OR-ed into its signal like an area's.
+    fn update_signal_logic(&mut self, c: &CompiledLevel) {
+        for (k, node) in c.logic.iter().enumerate() {
+            let input = self.signals[node.input];
+            match node.kind {
+                LogicKind::Reverse => self.logic_on[k] = !input,
+                LogicKind::Follow => self.logic_on[k] = input,
+                LogicKind::Timer => {
+                    if self.logic_on[k] || node.sleep.is_some_and(|s| !self.signals[s]) {
+                        // Fired timers stay on; a sleeping timer is frozen.
+                    } else {
+                        if self.timer_left[k] < 0.0 && input {
+                            self.timer_left[k] = c.level.signal_logic[node.index].duration;
+                        }
+                        if self.timer_left[k] > 0.0 {
+                            self.timer_left[k] -= DT * c.time_scale;
+                            if self.timer_left[k] <= 0.0 {
+                                self.logic_on[k] = true;
+                            }
+                        }
+                    }
+                }
+            }
+            if self.logic_on[k] {
+                self.signals[node.output] = true;
+            }
+        }
+    }
+    /// Rotates every awake fire bar and damages the player when the closest point of
+    /// any stick is within the sensor reach. A sleeping bar neither rotates nor hurts.
+    fn update_fire_bars(&mut self, c: &CompiledLevel) {
+        for (k, bar) in c.fire_bars.iter().enumerate() {
+            if bar.sleep.is_some_and(|s| !self.signals[s]) {
+                continue;
+            }
+            let hazard = &c.level.hazards[bar.hazard];
+            let Some(spec) = &hazard.fire_bar else {
+                continue;
+            };
+            self.fire_angle[k] = (self.fire_angle[k] + spec.angular_speed * DT * c.time_scale)
+                .rem_euclid(std::f32::consts::TAU);
+            let reach = bar.reach + BODY_RADIUS;
+            if self.position.distance_squared(hazard.position) > reach * reach {
+                continue;
+            }
+            let front = Quat::from_axis_angle(bar.up, self.fire_angle[k]) * bar.front;
+            let lift = bar.up * spec.lift;
+            let tip = spec.stick_distance + spec.ball_spacing * (spec.balls - 1) as f32;
+            for stick in 0..spec.sticks {
+                let direction = Quat::from_axis_angle(
+                    bar.up,
+                    std::f32::consts::TAU * stick as f32 / spec.sticks as f32,
+                ) * front;
+                let start = hazard.position + direction * spec.stick_distance + lift;
+                let end = hazard.position + direction * tip + lift;
+                let segment = end - start;
+                let t = ((self.position - start).dot(segment)
+                    / segment.length_squared().max(1e-12))
+                .clamp(0.0, 1.0);
+                let nearest = start + segment * t;
+                let offset = self.position - nearest;
+                if offset.length_squared() < (BODY_RADIUS + spec.sensor_radius).powi(2) {
+                    self.damage(offset);
+                    break;
+                }
+            }
+        }
+    }
+    pub fn step(&mut self, c: &CompiledLevel, action: &[f32]) -> f32 {
+        if self.done() {
+            return 0.0;
+        }
+        let before = self.goal_distance(c);
+        let action = [
+            action[0].clamp(-1.0, 1.0),
+            action[1].clamp(-1.0, 1.0),
+            action[2],
+            action[3],
+            action[4],
+        ];
+        let jump = action[2] > 0.5 && !self.jump_held;
+        let spin = action[4] > 0.5
+            && !self.spin_held
+            && self.spin_cooldown <= 0.0
+            && c.level.physics_profile == "galaxy";
+        self.jump_held = action[2] > 0.5;
+        self.spin_held = action[4] > 0.5;
+        if spin {
+            self.spin_cooldown = 0.6;
+            if !self.grounded {
+                self.velocity += self.up * 2.0;
+            }
+        }
+        let crouch = action[3] > 0.5;
+        if crouch && !self.crouch_held && !self.grounded && !jump {
+            self.ground_pound = true;
+        }
+        self.crouch_held = crouch;
+        let mut reward = -0.002;
+        for sub in 0..SUBSTEPS {
+            self.update_gravity_fields(c);
+            let gravity = c.gravity_with(self.position, &self.field_active, &self.field_offset);
+            if gravity.length_squared() > 1e-6 {
+                self.up = -gravity.normalize();
+            }
+            let (right, forward) = tangent(self.up);
+            let desired = (right * action[0] + forward * action[1]).clamp_length_max(1.0);
+            let mut vertical = self.up * self.velocity.dot(self.up);
+            let mut planar = self.velocity - vertical;
+            let speed = planar.length();
+            if self.grounded {
+                self.position += self.ground_velocity * DT;
+            }
+            if let Some(support) = self.support {
+                let pose = |time| match support {
+                    Support::Platform(i) => c.level.platforms[i].pose(time),
+                    Support::Mesh(i) => c.level.meshes[c.moving_meshes[i].mesh].pose(time),
+                };
+                let (oldp, oldq) = pose(self.time * c.time_scale);
+                let (newp, newq) = pose((self.time + DT) * c.time_scale);
+                let local = oldq.conjugate() * (self.position - oldp);
+                self.position = newp + newq * local;
+            }
+            if jump && sub == 0 {
+                if self.grounded || self.coyote > 0.0 {
+                    let jump_speed;
+                    if crouch && speed > 3.0 {
+                        jump_speed = 8.0;
+                        planar = planar.normalize_or_zero() * 17.0;
+                    } else if crouch {
+                        jump_speed = 16.0;
+                        planar = -self.facing * 3.5;
+                    } else if desired.length_squared() > 0.5
+                        && self.facing.dot(desired.normalize()) < -0.6
+                        && speed > 5.0
+                    {
+                        jump_speed = 15.0;
+                        planar = desired.normalize() * 5.0;
+                    } else {
+                        self.jump_combo = if self.time - self.last_jump < 1.15 && speed > 4.0 {
+                            (self.jump_combo % 3) + 1
+                        } else {
+                            1
+                        };
+                        jump_speed = match self.jump_combo {
+                            2 => 13.0,
+                            3 => 16.0,
+                            _ => 11.5,
+                        };
+                    }
+                    vertical = self.up * jump_speed;
+                    self.last_jump = self.time;
+                    self.grounded = false;
+                    self.coyote = 0.0;
+                    self.support = None;
+                } else if self.wall_timer > 0.0 {
+                    planar = self.wall_normal * 10.0;
+                    vertical = self.up * 12.0;
+                    self.wall_timer = 0.0;
+                }
+            }
+            let max_speed = if self.grounded && crouch { 4.0 } else { 10.0 };
+            let acceleration = if self.grounded { 50.0 } else { 17.0 };
+            if desired.length_squared() > 0.001 {
+                // Preserve momentum above running speed (long jump), with gradual drag.
+                let target = desired * max_speed;
+                let delta = (target - planar).clamp_length_max(acceleration * DT);
+                planar += delta;
+                let turning = self.facing.lerp(desired.normalize(), (DT * 14.0).min(1.0));
+                self.facing = (turning - self.up * turning.dot(self.up)).normalize_or_zero();
+            } else if self.grounded {
+                planar *= (1.0 - 12.0 * DT).max(0.0);
+            }
+            if self.ground_pound && !self.grounded {
+                vertical = -self.up * 24.0;
+            }
+            // Releasing jump shortens ascent.
+            let gscale = if !self.jump_held && vertical.dot(self.up) > 0.0 {
+                1.65
+            } else {
+                1.0
+            };
+            self.velocity = planar + vertical + gravity * DT * gscale;
+            self.velocity = self.velocity.clamp_length_max(65.0);
+            self.position += self.velocity * DT;
+            self.grounded = false;
+            self.support = None;
+            self.ground_velocity = Vec3::ZERO;
+            let broad = Aabb::sphere(self.position, BODY_RADIUS + 0.6);
+            for _ in 0..2 {
+                c.bvh.query(broad, |shape| {
+                    if let Some((normal, depth)) = shape.contact(self.position, BODY_RADIUS) {
+                        if matches!(shape, Shape::Triangle { lethal: true, .. }) {
+                            self.terminated = true;
+                        }
+                        if matches!(shape, Shape::Triangle { damage: true, .. }) {
+                            self.damage(normal);
+                        }
+                        let velocity = if let Shape::Triangle {
+                            surface_velocity, ..
+                        } = shape
+                        {
+                            *surface_velocity
+                        } else {
+                            Vec3::ZERO
+                        };
+                        self.resolve(normal, depth, None, velocity);
+                    }
+                });
+                for (j, &i) in c.moving.iter().enumerate() {
+                    if !broad.overlaps(c.moving_bounds[j]) {
+                        continue;
+                    }
+                    let shape =
+                        Shape::platform(&c.level.platforms[i], (self.time + DT) * c.time_scale);
+                    if let Some((normal, depth)) = shape.contact(self.position, BODY_RADIUS) {
+                        self.resolve(normal, depth, Some(Support::Platform(i)), Vec3::ZERO);
+                    }
+                }
+                for (j, moving) in c.moving_meshes.iter().enumerate() {
+                    if !broad.overlaps(moving.bounds) {
+                        continue;
+                    }
+                    let mesh = &c.level.meshes[moving.mesh];
+                    let (position, rotation) = mesh.pose((self.time + DT) * c.time_scale);
+                    let local_position = rotation.conjugate() * (self.position - position);
+                    moving.local_bvh.query(
+                        Aabb::sphere(local_position, BODY_RADIUS + 0.6),
+                        |shape| {
+                            let local = rotation.conjugate() * (self.position - position);
+                            if let Some((normal, depth)) = shape.contact(local, BODY_RADIUS) {
+                                if matches!(shape, Shape::Triangle { lethal: true, .. }) {
+                                    self.terminated = true;
+                                }
+                                if matches!(shape, Shape::Triangle { damage: true, .. }) {
+                                    self.damage(rotation * normal);
+                                }
+                                self.resolve(
+                                    rotation * normal,
+                                    depth,
+                                    Some(Support::Mesh(j)),
+                                    mesh.surface_velocity,
+                                );
+                            }
+                        },
+                    );
+                }
+            }
+            let ground_pound_attack = self.ground_pound;
+            if self.grounded {
+                self.coyote = 0.10;
+                self.ground_pound = false;
+            } else {
+                self.coyote = (self.coyote - DT).max(0.0);
+            }
+            self.wall_timer = (self.wall_timer - DT).max(0.0);
+            self.invulnerable = (self.invulnerable - DT).max(0.0);
+            self.spin_cooldown = (self.spin_cooldown - DT).max(0.0);
+            self.time += DT;
+            self.update_switch_areas(c);
+            self.update_signal_logic(c);
+            self.update_fire_bars(c);
+            for shape in &c.hazards {
+                if shape.contact(self.position, BODY_RADIUS).is_some() {
+                    self.terminated = true;
+                }
+            }
+            if self.position.cmplt(c.level.bounds.min).any()
+                || self.position.cmpgt(c.level.bounds.max).any()
+                || !self.position.is_finite()
+            {
+                self.terminated = true;
+            }
+            if self.terminated {
+                if self.try_respawn(c) {
+                    reward -= 5.0;
+                }
+                break;
+            }
+            for &i in &c.enemies {
+                if self.enemy_health[i] == 0 {
+                    continue;
+                }
+                let enemy = &c.level.enemies[i];
+                let position = enemy.at(self.time * c.time_scale);
+                let offset = self.position - position;
+                let d = offset.length();
+                if d < BODY_RADIUS + enemy.radius || (spin && sub == 0 && d < enemy.radius + 1.8) {
+                    let stomp = offset.dot(self.up) > enemy.radius * 0.45
+                        && self.velocity.dot(self.up) < -1.0;
+                    if enemy.kind != "thwomp"
+                        && (stomp
+                            || (spin && sub == 0)
+                            || (crouch && self.velocity.dot(self.up) < -10.0))
+                        && self.invulnerable <= 0.0
+                    {
+                        self.enemy_health[i] -= 1;
+                        self.velocity += self.up * (10.0 - self.velocity.dot(self.up));
+                        self.invulnerable = 0.25;
+                        if self.enemy_health[i] == 0 {
+                            self.enemy_kills += 1;
+                            reward += 0.5;
+                        }
+                    } else {
+                        self.damage(offset);
+                    }
+                }
+            }
+            if self.terminated {
+                if self.try_respawn(c) {
+                    reward -= 5.0;
+                }
+                break;
+            }
+            for &i in &c.waypoints {
+                if self.visited_waypoints[i] {
+                    continue;
+                }
+                let waypoint = &c.level.waypoints[i];
+                if waypoint.ordered
+                    && (self.next_waypoint >= c.ordered_waypoints.len()
+                        || c.ordered_waypoints[self.next_waypoint] != i)
+                {
+                    continue;
+                }
+                if self.position.distance_squared(waypoint.position)
+                    > (BODY_RADIUS + waypoint.radius).powi(2)
+                {
+                    continue;
+                }
+                self.visited_waypoints[i] = true;
+                reward += waypoint.reward;
+                if waypoint.ordered {
+                    self.next_waypoint += 1;
+                }
+                if waypoint.respawn {
+                    self.respawn = Some(Spawn {
+                        position: waypoint.position,
+                        yaw: waypoint.yaw,
+                    });
+                    self.respawn_waypoint = Some(i);
+                }
+            }
+            if ground_pound_attack {
+                self.interact_ground_pound(c, self.grounded);
+            }
+            // Legacy collectibles without `spawn` remain visible while locked.
+            // Explicit spawn rules are evaluated before and after coin collection,
+            // so crossing a requirement can spawn and collect in the same action.
+            self.spawn_requirement_collectibles(c);
+            for &i in &c.coins {
+                self.collect_collectible(c, i, &mut reward);
+            }
+            if !self.terminated {
+                self.spawn_requirement_collectibles(c);
+                for &i in &c.requirement_spawns {
+                    self.collect_collectible(c, i, &mut reward);
+                }
+            }
+            if self.terminated {
+                if self.try_respawn(c) {
+                    reward -= 5.0;
+                }
+                break;
+            }
+        }
+        self.steps += 1;
+        self.advance_collectible_timers(c);
+        if self.steps >= c.max_steps && !self.terminated {
+            self.truncated = true;
+        }
+        reward += 0.02 * (before - self.goal_distance(c)).clamp(-2.0, 2.0);
+        if self.terminated && !self.success {
+            reward -= 5.0;
+        }
+        reward
+    }
+    fn resolve(
+        &mut self,
+        normal: Vec3,
+        depth: f32,
+        support: Option<Support>,
+        surface_velocity: Vec3,
+    ) {
+        self.position += normal * (depth + 0.0001);
+        let into = self.velocity.dot(normal);
+        if into < 0.0 {
+            self.velocity -= normal * into;
+        }
+        let slope = normal.dot(self.up);
+        if slope > 0.55 {
+            self.grounded = true;
+            self.support = support;
+            self.ground_velocity = surface_velocity;
+        } else if slope.abs() < 0.25 {
+            self.wall_normal = normal;
+            self.wall_timer = 0.15;
+        }
+    }
+    pub fn observe(&self, c: &CompiledLevel, out: &mut [f32]) {
+        out.fill(0.0);
+        put3(out, 0, self.position / 50.0);
+        put3(out, 3, self.velocity / 20.0);
+        put3(out, 6, self.up);
+        put3(out, 9, self.facing);
+        out[12] = self.grounded as u8 as f32;
+        out[13] = self.health as f32 / 8.0;
+        out[14] = self.coins as f32 / 100.0;
+        out[15] = self.red_coins as f32 / 8.0;
+        out[16] = self.stars as f32 / 8.0;
+        out[17] = 1.0 - self.steps as f32 / c.max_steps as f32;
+        let (x, z) = tangent(self.up);
+        let local = |d: Vec3| Vec3::new(d.dot(x), d.dot(self.up), d.dot(z));
+        let target = if self.next_waypoint < c.ordered_waypoints.len() {
+            Some(c.level.waypoints[c.ordered_waypoints[self.next_waypoint]].position)
+        } else {
+            c.goal
+                .filter(|&i| self.collectible_spawned[i])
+                .map(|i| self.collectible_positions[i])
+        };
+        if let Some(target) = target {
+            let d = target - self.position;
+            put3(out, 18, local(d) / 50.0);
+            out[21] = d.length() / 100.0;
+        }
+        let phase = self.time * c.time_scale;
+        out[22] = phase.sin();
+        out[23] = phase.cos();
+        let mut near = [(f32::INFINITY, usize::MAX); 4];
+        for &i in &c.coins {
+            if !self.collected[i] && self.collectible_spawned[i] {
+                insert_near(
+                    &mut near,
+                    (
+                        self.position
+                            .distance_squared(self.collectible_positions[i]),
+                        i,
+                    ),
+                );
+            }
+        }
+        for (j, &(_, i)) in near.iter().enumerate() {
+            if i == usize::MAX {
+                continue;
+            }
+            let item = &c.level.collectibles[i];
+            put3(
+                out,
+                24 + j * 5,
+                local(self.collectible_positions[i] - self.position) / 50.0,
+            );
+            out[27 + j * 5] = match item.kind.as_str() {
+                "coin" => 0.25,
+                "red_coin" => 0.5,
+                "purple_coin" => 0.35,
+                "blue_coin" => 0.4,
+                _ => 1.0,
+            };
+            out[28 + j * 5] = self.requirements_met(item) as u8 as f32;
+        }
+        let mut near = [(f32::INFINITY, usize::MAX); 2];
+        for &i in &c.enemies {
+            if self.enemy_health[i] > 0 {
+                insert_near(
+                    &mut near,
+                    (
+                        self.position.distance_squared(c.level.enemies[i].at(phase)),
+                        i,
+                    ),
+                );
+            }
+        }
+        for (j, &(_, i)) in near.iter().enumerate() {
+            if i == usize::MAX {
+                continue;
+            }
+            let e = &c.level.enemies[i];
+            put3(out, 44 + j * 5, local(e.at(phase) - self.position) / 50.0);
+            out[47 + j * 5] = match e.kind.as_str() {
+                "goomba" => 0.25,
+                "bobomb" => 0.5,
+                "thwomp" => 0.75,
+                _ => 1.0,
+            };
+            out[48 + j * 5] = self.enemy_health[i] as f32 / e.health as f32;
+        }
+        // Nearby moving mechanisms: local displacement, angular/linear rate.
+        let mut near = [(f32::INFINITY, usize::MAX); 2];
+        for &i in &c.moving {
+            insert_near(
+                &mut near,
+                (
+                    self.position
+                        .distance_squared(c.level.platforms[i].pose(phase).0),
+                    i,
+                ),
+            );
+        }
+        for (j, moving) in c.moving_meshes.iter().enumerate() {
+            let mesh = &c.level.meshes[moving.mesh];
+            insert_near(
+                &mut near,
+                (
+                    self.position.distance_squared(mesh.pose(phase).0),
+                    c.level.platforms.len() + j,
+                ),
+            );
+        }
+        for (j, &(_, i)) in near.iter().enumerate() {
+            if i == usize::MAX {
+                continue;
+            }
+            let (position, speed) = if i < c.level.platforms.len() {
+                let p = &c.level.platforms[i];
+                (p.pose(phase).0, p.motion.as_ref().unwrap().speed)
+            } else {
+                let p = &c.level.meshes[c.moving_meshes[i - c.level.platforms.len()].mesh];
+                (p.pose(phase).0, p.motion.as_ref().unwrap().speed)
+            };
+            put3(out, 54 + j * 4, local(position - self.position) / 50.0);
+            out[57 + j * 4] = speed * c.time_scale / 10.0;
+        }
+        out[62] = self.spin_cooldown / 0.6;
+        out[63] = self.invulnerable;
+    }
+    pub fn json(&self, c: &CompiledLevel) -> serde_json::Value {
+        let mut json = serde_json::to_value(self).unwrap();
+        json["collected"] = serde_json::json!(self
+            .collected
+            .iter()
+            .enumerate()
+            .filter(|(_, v)| **v)
+            .map(|(i, _)| &c.level.collectibles[i].id)
+            .collect::<Vec<_>>());
+        json["spawned_collectibles"] = serde_json::json!(c
+            .coins
+            .iter()
+            .filter(|&&i| self.collectible_spawned[i])
+            .map(|&i| &c.level.collectibles[i].id)
+            .collect::<Vec<_>>());
+        json["expired_collectibles"] = serde_json::json!(c
+            .coins
+            .iter()
+            .filter(|&&i| self.expired_collectibles[i])
+            .map(|&i| &c.level.collectibles[i].id)
+            .collect::<Vec<_>>());
+        json["collectible_positions"] = serde_json::json!(c
+            .coins
+            .iter()
+            .filter(|&&i| self.collectible_spawned[i])
+            .map(|&i| {
+                (
+                    c.level.collectibles[i].id.clone(),
+                    serde_json::json!(self.collectible_positions[i]),
+                )
+            })
+            .collect::<serde_json::Map<String, serde_json::Value>>());
+        json["activated_switches"] = serde_json::json!(c
+            .switches
+            .iter()
+            .filter(|&&i| self.activated_switches[i])
+            .map(|&i| &c.level.switches[i].id)
+            .collect::<Vec<_>>());
+        json["active_signals"] = serde_json::json!(c
+            .signal_names
+            .iter()
+            .zip(&self.signals)
+            .filter(|(_, on)| **on)
+            .map(|(name, _)| name)
+            .collect::<Vec<_>>());
+        json["active_switch_areas"] = serde_json::json!(c
+            .areas
+            .iter()
+            .zip(&self.area_on)
+            .filter(|(_, on)| **on)
+            .map(|(area, _)| &c.level.switch_areas[area.index].id)
+            .collect::<Vec<_>>());
+        json["awake_fire_bars"] = serde_json::json!(c
+            .fire_bars
+            .iter()
+            .filter(|bar| bar.sleep.is_none_or(|s| self.signals[s]))
+            .map(|bar| &c.level.hazards[bar.hazard].id)
+            .collect::<Vec<_>>());
+        json["broken_breakables"] = serde_json::json!(c
+            .breakables
+            .iter()
+            .filter(|&&i| self.broken_breakables[i])
+            .map(|&i| &c.level.breakables[i].id)
+            .collect::<Vec<_>>());
+        json["defeated"] = serde_json::json!(c
+            .enemies
+            .iter()
+            .filter(|&&i| self.enemy_health[i] == 0)
+            .map(|&i| &c.level.enemies[i].id)
+            .collect::<Vec<_>>());
+        json["waypoints"] = serde_json::json!(c
+            .waypoints
+            .iter()
+            .filter(|&&i| self.visited_waypoints[i])
+            .map(|&i| &c.level.waypoints[i].id)
+            .collect::<Vec<_>>());
+        json["next_waypoint"] = serde_json::json!(c
+            .ordered_waypoints
+            .get(self.next_waypoint)
+            .map(|&i| &c.level.waypoints[i].id));
+        json["respawn_waypoint"] =
+            serde_json::json!(self.respawn_waypoint.map(|i| &c.level.waypoints[i].id));
+        json["variant"] = serde_json::json!(c.variant);
+        json
+    }
+}
+fn put3(out: &mut [f32], i: usize, v: Vec3) {
+    out[i..i + 3].copy_from_slice(&v.to_array());
+}
+fn insert_near<const N: usize>(items: &mut [(f32, usize); N], value: (f32, usize)) {
+    for j in 0..N {
+        if value.0 < items[j].0 {
+            for k in (j + 1..N).rev() {
+                items[k] = items[k - 1];
+            }
+            items[j] = value;
+            break;
+        }
+    }
+}
+/// The action frame is world +X projected onto the local gravity plane, then +Z.
+pub fn tangent(up: Vec3) -> (Vec3, Vec3) {
+    let reference = if up.x.abs() < 0.95 { Vec3::X } else { Vec3::Z };
+    let x = (reference - up * reference.dot(up)).normalize_or_zero();
+    (x, x.cross(up).normalize_or_zero())
+}
+pub struct Batch {
+    pub compiled: Arc<CompiledLevel>,
+    pub states: Vec<State>,
+}
+impl Batch {
+    pub fn new(level: Level, variant: &str, count: usize, seed: u64) -> Result<Self, String> {
+        if count == 0 {
+            return Err("num_envs must be positive".into());
+        }
+        let compiled = Arc::new(CompiledLevel::new(level, variant)?);
+        let states = (0..count)
+            .map(|i| State::new(&compiled, seed.wrapping_add(i as u64)))
+            .collect();
+        Ok(Self { compiled, states })
+    }
+    pub fn reset(&mut self, mask: Option<&[u8]>, seed: u64, obs: &mut [f32]) {
+        for (i, s) in self.states.iter_mut().enumerate() {
+            if mask.is_none_or(|m| m[i] != 0) {
+                *s = State::new(&self.compiled, seed.wrapping_add(i as u64));
+            }
+            s.observe(&self.compiled, &mut obs[i * OBS_DIM..(i + 1) * OBS_DIM]);
+        }
+    }
+    pub fn step(
+        &mut self,
+        actions: &[f32],
+        obs: &mut [f32],
+        rewards: &mut [f32],
+        term: &mut [u8],
+        trunc: &mut [u8],
+    ) {
+        let c = &self.compiled;
+        let run =
+            |(i, s): (usize, &mut State), out: &mut [f32], r: &mut f32, t: &mut u8, tr: &mut u8| {
+                *r = s.step(c, &actions[i * ACTION_DIM..(i + 1) * ACTION_DIM]);
+                s.observe(c, out);
+                *t = s.terminated as u8;
+                *tr = s.truncated as u8;
+            };
+        if self.states.len() < 64 {
+            for (i, s) in self.states.iter_mut().enumerate() {
+                run(
+                    (i, s),
+                    &mut obs[i * OBS_DIM..(i + 1) * OBS_DIM],
+                    &mut rewards[i],
+                    &mut term[i],
+                    &mut trunc[i],
+                );
+            }
+        } else {
+            self.states
+                .par_iter_mut()
+                .enumerate()
+                .zip(obs.par_chunks_mut(OBS_DIM))
+                .zip(rewards.par_iter_mut())
+                .zip(term.par_iter_mut())
+                .zip(trunc.par_iter_mut())
+                .for_each(|((((pair, out), r), t), tr)| run(pair, out, r, t, tr));
+        }
+    }
+}

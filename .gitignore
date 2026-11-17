@@ -1,0 +1,12 @@
+/target/
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+/runs/
+/checkpoints/
+/editor/.cache/
+/editor/.runtime/
+/local_assets/
+/roms/
+

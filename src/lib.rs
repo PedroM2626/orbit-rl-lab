@@ -1,0 +1,192 @@
+pub mod collision;
+pub mod level;
+pub mod sim;
+
+use sim::{Batch, ACTION_DIM, OBS_DIM};
+use std::{
+    cell::RefCell,
+    ffi::{c_char, CStr, CString},
+    panic::{catch_unwind, AssertUnwindSafe},
+    ptr,
+};
+
+thread_local! { static LAST_ERROR: RefCell<CString> = RefCell::new(CString::new("").unwrap()); }
+fn error(msg: impl ToString) {
+    LAST_ERROR
+        .with(|e| *e.borrow_mut() = CString::new(msg.to_string().replace('\0', " ")).unwrap());
+}
+fn protect(f: impl FnOnce() -> Result<(), String>) -> i32 {
+    match catch_unwind(AssertUnwindSafe(f)) {
+        Ok(Ok(())) => 0,
+        Ok(Err(e)) => {
+            error(e);
+            -1
+        }
+        Err(_) => {
+            error("Rust panic caught at FFI boundary");
+            -1
+        }
+    }
+}
+unsafe fn string<'a>(p: *const c_char) -> Result<&'a str, String> {
+    if p.is_null() {
+        return Err("null string pointer".into());
+    }
+    CStr::from_ptr(p).to_str().map_err(|e| e.to_string())
+}
+#[no_mangle]
+pub extern "C" fn mrl_obs_dim() -> usize {
+    OBS_DIM
+}
+#[no_mangle]
+pub extern "C" fn mrl_action_dim() -> usize {
+    ACTION_DIM
+}
+#[no_mangle]
+pub extern "C" fn mrl_last_error() -> *const c_char {
+    LAST_ERROR.with(|e| e.borrow().as_ptr())
+}
+
+/// # Safety
+/// UTF-8 NUL-terminated strings. The returned unique handle must not be used concurrently.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_create(
+    path: *const c_char,
+    variant: *const c_char,
+    count: usize,
+    seed: u64,
+) -> *mut Batch {
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        let level = level::Level::load(string(path)?)?;
+        let variant = if variant.is_null() {
+            ""
+        } else {
+            string(variant)?
+        };
+        Batch::new(level, variant, count, seed).map(|b| Box::into_raw(Box::new(b)))
+    }));
+    match result {
+        Ok(Ok(p)) => p,
+        Ok(Err(e)) => {
+            error(e);
+            ptr::null_mut()
+        }
+        Err(_) => {
+            error("panic in mrl_create");
+            ptr::null_mut()
+        }
+    }
+}
+/// # Safety
+/// Handle must originate from mrl_create and be destroyed exactly once.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_destroy(batch: *mut Batch) {
+    if !batch.is_null() {
+        drop(Box::from_raw(batch));
+    }
+}
+/// # Safety
+/// Valid handle and writable float32 buffer of num_envs*64 elements.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_reset(batch: *mut Batch, seed: u64, obs: *mut f32) -> i32 {
+    protect(|| {
+        let b = batch.as_mut().ok_or("null batch")?;
+        if obs.is_null() {
+            return Err("null obs".into());
+        }
+        b.reset(
+            None,
+            seed,
+            std::slice::from_raw_parts_mut(obs, b.states.len() * OBS_DIM),
+        );
+        Ok(())
+    })
+}
+/// # Safety
+/// Mask has num_envs bytes; observation output has num_envs*64 floats, with no aliasing.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_reset_done(
+    batch: *mut Batch,
+    mask: *const u8,
+    seed: u64,
+    obs: *mut f32,
+) -> i32 {
+    protect(|| {
+        let b = batch.as_mut().ok_or("null batch")?;
+        if obs.is_null() || mask.is_null() {
+            return Err("null reset buffer".into());
+        }
+        b.reset(
+            Some(std::slice::from_raw_parts(mask, b.states.len())),
+            seed,
+            std::slice::from_raw_parts_mut(obs, b.states.len() * OBS_DIM),
+        );
+        Ok(())
+    })
+}
+/// # Safety
+/// All buffers are contiguous, non-overlapping, have documented lengths and remain valid throughout call.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_step(
+    batch: *mut Batch,
+    actions: *const f32,
+    obs: *mut f32,
+    rewards: *mut f32,
+    terminated: *mut u8,
+    truncated: *mut u8,
+) -> i32 {
+    protect(|| {
+        let b = batch.as_mut().ok_or("null batch")?;
+        let n = b.states.len();
+        if actions.is_null()
+            || obs.is_null()
+            || rewards.is_null()
+            || terminated.is_null()
+            || truncated.is_null()
+        {
+            return Err("null step buffer".into());
+        }
+        let a = std::slice::from_raw_parts(actions, n * ACTION_DIM);
+        if !a.iter().all(|v| v.is_finite()) {
+            return Err("actions must be finite".into());
+        }
+        b.step(
+            a,
+            std::slice::from_raw_parts_mut(obs, n * OBS_DIM),
+            std::slice::from_raw_parts_mut(rewards, n),
+            std::slice::from_raw_parts_mut(terminated, n),
+            std::slice::from_raw_parts_mut(truncated, n),
+        );
+        Ok(())
+    })
+}
+/// # Safety
+/// Valid handle and index. Pass null output/0 capacity to query required capacity (includes NUL).
+#[no_mangle]
+pub unsafe extern "C" fn mrl_state_json(
+    batch: *mut Batch,
+    index: usize,
+    out: *mut c_char,
+    capacity: usize,
+) -> usize {
+    match catch_unwind(AssertUnwindSafe(|| -> Result<usize, String> {
+        let b = batch.as_ref().ok_or("null batch")?;
+        let s = b.states.get(index).ok_or("state index out of range")?;
+        let data = serde_json::to_vec(&s.json(&b.compiled)).map_err(|e| e.to_string())?;
+        if !out.is_null() && capacity > data.len() {
+            ptr::copy_nonoverlapping(data.as_ptr(), out as *mut u8, data.len());
+            *out.add(data.len()) = 0;
+        }
+        Ok(data.len() + 1)
+    })) {
+        Ok(Ok(n)) => n,
+        Ok(Err(e)) => {
+            error(e);
+            0
+        }
+        Err(_) => {
+            error("panic in state_json");
+            0
+        }
+    }
+}
