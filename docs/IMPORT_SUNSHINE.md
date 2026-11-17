@@ -64,7 +64,22 @@ Five secret courses have water surfaces in their collision (`coro_ex6`, `dolpic_
 
 ## Movement and FLUDD
 
-The courses use the `sunshine` physics profile: the framework's ground controller with Sunshine's gravity, plus FLUDD on the fifth action ([LEVELS](LEVELS.md#fludd)). Sunshine's own controller (wall slides, the dive and swim states, the exact jump and run curves) is **not** ported.
+The courses use the `sunshine` physics profile, calibrated against the game's own parameter tables. `data/params.szs` on the disc holds them as `.prm` files with the parameter names stored inline; `tools/sms_params.py` reads them (`python tools/sms_params.py IMAGE mario/run.prm`), and the importer copies the main tables into each level's `provenance.movement_parameters` and checks that the constants the simulator uses match the disc (`mismatches`, empty on the tested European disc: 23 of 23).
+
+**What is taken from the game** (parameter and formula from the decompilation, [doldecomp/sms](https://github.com/doldecomp/sms): `MarioRun.cpp`, `MarioPhysics.cpp`, `MarioMove.cpp`, `MarioSwim.cpp`, `MarioJump.cpp`):
+
+| Part | Rule in the simulator | Source |
+| --- | --- | --- |
+| Running | target speed `32 · stick²`; below it `v += 1.1 − 0.023256·v`, above it `v −= 5` (then held at the target instead of oscillating); cap 80 | `run.prm` `mMaxSpeed`, `mAddBase`, `mAddVelDiv`, `mDecBrake`; `newmario.prm` `mRunningMax`; `doRunning()` |
+| Gravity and falling | 1.0 unit per update², terminal speed 75 | `jump.prm` `mGravity`; `fallProcess()` |
+| Jumps | first `0.25·v + 42`, second `0.25·v + 52`, triple `0.15·v + 75` (needs run speed 25); horizontal speed ×0.8, ×0.8, ×1 | `setStatusToJumping()`; `jump.prm` `mSecJumpForce`, `mUltraJumpForce`, `mTriJumpEnableSp` and the multipliers |
+| Swimming | forward `v = (v + 0.3·32·stick²/32)·0.97`; vertical: gravity 0.05, buoyancy `clamp(depth/80)·2.0` (still) or `·1.8` (moving), brake 0.6, then the jump gravity; the feet stay at least 0.8 m below the surface; holding jump adds 8 per update, crouching subtracts 8 | `swim.prm`; `doSwimming()`, `swimMain()` |
+| Hover | the target is 2.3 m above where the hover started (`mHHoverHeight` 230); `vy = 0.02·(target − y)`; forward speed ×0.985 per update plus stick steering; entry kick 10 | `watergun.prm`, `hhover.prm`, `diving.prm`; `rocketing()`, `setStatusToJumping()` |
+| Turbo | forward speed pinned to 80 while it sprays | `mario.prm` `mDashMax`; `running()` |
+
+**The unit conversion is an inference.** The tables are in game units per Mario update. The integrator moves a quarter of the velocity per call, and the decompilation does not say how often it is called. Assuming 120 calls per second (4 per 30 Hz frame) gives 0.3 m/s per unit; the results then fit the game's feel (running at 9.6 m/s, a standing jump of 2.2 m under 36 m/s², with the 36 coming from the same conversion), and the earlier hand-tuned constants were close to them. If the real rate is different, all speeds and accelerations scale; `provenance.movement_parameters.units_to_m_s` records the assumption.
+
+**Not taken from the game.** The FLUDD water economy (how long hover, rocket and turbo last on a tank, the rocket's launch speed and cost, the refill rates): the decompilation shows the tank and rates are set by nozzle tables whose semantics (`mAmountMax`, `mDecRate`, the spray pressure) were not resolved, so those rates are gameplay-based approximations. Also approximated: the water-entry depth (`mSwimDepth`), the jump-chain window, and the dive, wall slide and swim strokes' timing. Not ported: the nozzle spray, the water-gun aiming, drowning (the air meter has no code in the decompilation read here) and Sunshine's other states.
 
 **Which courses have FLUDD.** A course counts as having FLUDD when its `scene.bin` contains FLUDD-only objects (`WaterRecoverObj`, `NozzleBox`, `TurboNozzleDoor`, `MapObjWaterSpray`, `WaterHitHideObj`, `WaterHitPictureHideObj`). That gives four courses with it and sixteen without (Mario without FLUDD: the button does nothing):
 
@@ -77,8 +92,6 @@ The courses use the `sunshine` physics profile: the framework's ground controlle
 | the other 16 | no | no FLUDD-only object |
 
 `WaterRecoverObj` objects become `refills` (1.5 m radius, an assumption). The nozzle choice is an inference from those objects, not a decoded game setting, and one nozzle per course is modeled: nozzle boxes that give other nozzles are not.
-
-**What the disc offers.** `data/params.szs` holds the game's own parameter tables (`mario/run.prm`, `jump.prm`, `swim.prm`, `hhover.prm`, `watergun.prm` and the `watergun/nozzle*.prm` files, for example run `mMaxSpeed` 32, swim `mGravity` 0.05, rocket `mAmountMax` 2100 and `mDecRate` 35), with the parameter names stored inline. They are **not** used by the simulator: the units and the way the game's controller applies them are not verified here, and the FLUDD rates in [LEVELS](LEVELS.md#fludd) are gameplay-based approximations. They are the obvious source for a calibrated port.
 
 ## Limits
 

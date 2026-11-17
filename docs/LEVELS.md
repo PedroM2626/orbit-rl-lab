@@ -414,11 +414,11 @@ The snapshot exposes `route_progress` (fraction of the route covered) and `novel
             "vertices": [[-50, 0, -50], [50, 0, -50], [0, 0, 50]], "triangles": [[0, 1, 2]]}]}
 ```
 
-A water body is a set of surface triangles. The character is in water while its center is below the surface at its horizontal position and no deeper than `depth` meters under it (default 40). In water: the character sinks gently (gravity scaled to 0.15 and vertical drag), swims at up to 6 m/s horizontally, a jump press is a swim stroke (6.5 m/s upwards, repeatable in the air or water), crouch dives, and a ground pound is cancelled. There is no air meter, no drowning, no currents and no FLUDD. `variants` limits a body to some variants. The snapshot has `in_water`. Water is not solid: it never stops the character, and the reference `sm64` backend ignores it.
+A water body is a set of surface triangles. The character is in water while its center is below the surface at its horizontal position and no deeper than `depth` meters under it (default 40). In water, with the `mario64`, `mario64_ds` and `galaxy` profiles: the character sinks gently (gravity scaled to 0.15 and vertical drag), swims at up to 6 m/s horizontally, a jump press is a swim stroke (6.5 m/s upwards, repeatable in the air or water), crouch dives, and a ground pound is cancelled. With the `sunshine` profile the swimming rules come from Sunshine's `swim.prm` (buoyancy that floats Mario with the feet 0.8 m below the surface, about 2.9 m/s swimming, holding jump swims up). There is no air meter, no drowning and no currents. `variants` limits a body to some variants. The snapshot has `in_water`. Water is not solid: it never stops the character, and the reference `sm64` backend ignores it.
 
 ## Physics profiles
 
-All profiles share one ground controller; the profile only switches a few behaviors. `galaxy` enables the spin (the fifth action). `sunshine` uses the same movement and makes the fifth action the FLUDD button when the level has a `fludd` (see [FLUDD](#fludd)); without it the button does nothing. `mario64` and `mario64_ds` have no fifth-action behavior. None of them reproduces the original game's movement parameters.
+`mario64`, `mario64_ds` and `galaxy` share one hand-tuned ground controller; `galaxy` enables the spin (the fifth action). `sunshine` replaces the running, jumping, falling and swimming rules with ones calibrated on Sunshine's own parameter tables (see [IMPORT_SUNSHINE](IMPORT_SUNSHINE.md#movement-and-fludd)) and makes the fifth action the FLUDD button when the level has a `fludd` (see [FLUDD](#fludd)); without it the button does nothing. The calibration assumes 120 Mario updates per second, which is an inference, and none of the profiles is validated against trajectories from the games.
 
 ## Lethal and damaging surfaces
 
@@ -450,10 +450,10 @@ A clone replays the character's own path `delay_seconds` later and does not exis
 
 With the `sunshine` profile and a `fludd`, the fifth action works the equipped nozzle; a level without `fludd` is a Mario without FLUDD. The tank holds `water_max` units (`water` in the snapshot), refills fully on touching a refill spot and at 40 units/s while swimming.
 
-| `nozzle` | Behavior (approximate) |
+| `nozzle` | Behavior |
 | --- | --- |
-| `hover` | While airborne and the button is held: gravity scaled to 0.1, vertical speed limited to −1.5…+2 m/s, horizontal speed up to 8 m/s; empties a full tank in 5 s |
-| `rocket` | Grounded, button held for 0.5 s: launch at 22 m/s upward (about a 9 m jump), costing 40% of the tank |
-| `turbo` | Grounded, button held: running up to 18 m/s with stronger acceleration; empties a full tank in 8 s |
+| `hover` | While airborne and the button is held: rises toward a height 2.3 m above where the hover started (`vy = 0.02·(target − y)` in game units), forward speed decays by 0.985 per update and is steered by the stick; gravity is off. Empties a full tank in 5 s (approximation) |
+| `rocket` | Grounded, button held for 0.5 s: launch at 22 m/s upward (about a 7 m jump), costing 40% of the tank (approximations) |
+| `turbo` | Grounded, button held: forward speed pinned to 24 m/s (`mDashMax` 80); empties a full tank in 8 s (approximation) |
 
-The rates are chosen to match the described gameplay; they are **not** read from the game's parameter files (the disc does store them in `data/params.szs`, see [IMPORT_SUNSHINE](IMPORT_SUNSHINE.md#movement-and-fludd)). There is no water spray, no nozzle switching and no refill animation.
+Hover's rise and braking and the turbo speed come from the game's tables; the water consumption, the rocket's launch and the refill rates do not (the decompilation does not resolve them): see [IMPORT_SUNSHINE](IMPORT_SUNSHINE.md#movement-and-fludd). There is no water spray, no nozzle switching and no refill animation.
