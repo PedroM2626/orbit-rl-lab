@@ -495,6 +495,27 @@ class PurpleCometTests(unittest.TestCase):
         self.assertNotIn("max_steps", second)
 
 
+class PowerupAndElectricRailTests(unittest.TestCase):
+    def test_cloud_flower_and_rail_use_original_placement_and_path(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            write_fixture(root, extra_child={"jmp/Placement/Common/ObjInfo": bcsv([
+                placed("SpinCloudItem", (0, 0, 100)), placed("ElectricRail", CommonPath_ID=7, Obj_arg0=2)
+            ])})
+            level = GalaxyImporter(root, "TestGalaxy").build()
+            flower = next(c for c in level["collectibles"] if c["kind"] == "cloud_flower")
+            for actual, expected in zip(flower["position"], (2.0, 0.0, 0.0)):
+                self.assertAlmostEqual(actual, expected)
+            self.assertEqual(flower["respawn_steps"], 600)
+            rail = next(h for h in level["hazards"] if h["kind"] == "electric_rail")["electric_rail"]
+            self.assertEqual(rail["layers"], 2)
+            self.assertAlmostEqual(rail["radius"], .3)
+            self.assertEqual(rail["posts"], [])  # point_arg0=2 suppresses posts
+            np_start, np_end = rail["path"][0], rail["path"][-1]
+            self.assertAlmostEqual(np_start[0], 1.0)
+            self.assertAlmostEqual(np_end[2], -1.0)
+
+
 class OptionalLocalDiscTests(unittest.TestCase):
     @unittest.skipUnless((LOCAL / "smg1/StageData").is_dir() and (LOCAL / "smg2/ObjectData").is_dir(), "user-provided disc extractions are optional")
     def test_all_requested_real_galaxies_and_source_scenario_variants(self):

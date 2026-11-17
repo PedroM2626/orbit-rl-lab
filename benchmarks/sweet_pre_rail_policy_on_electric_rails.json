@@ -1,0 +1,113 @@
+{
+  "controller": "distilled_neural_policy",
+  "learned_policy": true,
+  "checkpoint": "runs\\sweet\\temporal_policy.pt",
+  "checkpoint_sha256": "377f71258c0430d51fb8447fe7fba33a0c333add17fcef85716fa10d0dfca1ae",
+  "level": "levels\\sweet_sweet_original.json",
+  "level_sha256": "493eb9808e3c80da854b6a53d6ec4b105c2e668b46bd86db956843f0cd70079d",
+  "variant": "scenario_1",
+  "epsilon": 0,
+  "seed": 0,
+  "seconds": 1.5199641999788582,
+  "transitions_per_second": 1826.3588050551537,
+  "includes_video_rendering": false,
+  "success_rate": 0.0,
+  "episodes": [
+    {
+      "success": false,
+      "steps": 347,
+      "return": -5.243713011033833,
+      "perturbations": 0,
+      "external_cap": false,
+      "position": [
+        11.614562034606934,
+        -7.140209674835205,
+        -32.478981018066406
+      ]
+    },
+    {
+      "success": false,
+      "steps": 347,
+      "return": -5.243713011033833,
+      "perturbations": 0,
+      "external_cap": false,
+      "position": [
+        11.614562034606934,
+        -7.140209674835205,
+        -32.478981018066406
+      ]
+    },
+    {
+      "success": false,
+      "steps": 347,
+      "return": -5.243713011033833,
+      "perturbations": 0,
+      "external_cap": false,
+      "position": [
+        11.614562034606934,
+        -7.140209674835205,
+        -32.478981018066406
+      ]
+    },
+    {
+      "success": false,
+      "steps": 347,
+      "return": -5.243713011033833,
+      "perturbations": 0,
+      "external_cap": false,
+      "position": [
+        11.614562034606934,
+        -7.140209674835205,
+        -32.478981018066406
+      ]
+    },
+    {
+      "success": false,
+      "steps": 347,
+      "return": -5.243713011033833,
+      "perturbations": 0,
+      "external_cap": false,
+      "position": [
+        11.614562034606934,
+        -7.140209674835205,
+        -32.478981018066406
+      ]
+    },
+    {
+      "success": false,
+      "steps": 347,
+      "return": -5.243713011033833,
+      "perturbations": 0,
+      "external_cap": false,
+      "position": [
+        11.614562034606934,
+        -7.140209674835205,
+        -32.478981018066406
+      ]
+    },
+    {
+      "success": false,
+      "steps": 347,
+      "return": -5.243713011033833,
+      "perturbations": 0,
+      "external_cap": false,
+      "position": [
+        11.614562034606934,
+        -7.140209674835205,
+        -32.478981018066406
+      ]
+    },
+    {
+      "success": false,
+      "steps": 347,
+      "return": -5.243713011033833,
+      "perturbations": 0,
+      "external_cap": false,
+      "position": [
+        11.614562034606934,
+        -7.140209674835205,
+        -32.478981018066406
+      ]
+    }
+  ]
+}

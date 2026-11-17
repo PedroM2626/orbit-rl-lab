@@ -1,52 +1,42 @@
-# Sweet Sweet Galaxy: what was trained, what worked, and what was not tested
+# Sweet Sweet Galaxy: measured results and limits
 
-Question asked: train an agent to complete Sweet Sweet Galaxy, then see whether the same agent completes the real game's Sweet Sweet. Short answer: **the simulator's Sweet Sweet is completed by a searched action sequence; no learned agent completes it; and nothing was run in the real game.** The details follow, with the numbers.
+The current simulator contains all six original `ElectricRail` paths. A searched sequence and a neural imitation policy complete this version from the full start in **2,128 actions (about 70.9 s)**. The neural policy succeeds in 8/8 deterministic evaluations, but 0/8 with 1% random action replacement. These are deterministic simulator results, not a robust policy or a completion of the Wii game.
 
-## The level
+## What changed on November 17
 
-`levels/sweet_sweet_original.json` is `BeltConveyerExGalaxy` scenario 1 imported from the disc: 14,716 triangles, 41 moving meshes (belts, rails), 10 coins, a Power Star about 270 m from the start (x 266.8 m, z -119.9 m). The author's recorded human route (`smg1-human-full-candidate-v1.json`, 47 points from the [smg-rl](https://github.com/PedroM2626/smg-rl) repository) was added with `tools/import_routes.py --as both` as `levels/sweet_sweet_human_route.json` (a continuous route reward plus ordered waypoints; the geometry is unchanged).
+The earlier 2,216-action solution omitted the electric rails. Importing their collision invalidated both that sequence and the first temporal policy. Its negative evaluation is preserved in `benchmarks/sweet_pre_rail_policy_on_electric_rails.json`; the earlier completion video is historical and does not validate the current level.
 
-## What was tried
+The current import keeps 14,716 triangles, 41 moving meshes, original rails, ten coins and the Power Star. ElectricRail uses the decompiled [rail](https://github.com/SMGCommunity/Petari/blob/master/src/Game/MapObj/ElectricRail.cpp) and [holder](https://github.com/SMGCommunity/Petari/blob/master/src/Game/MapObj/ElectricRailHolder.cpp) rules: 30-unit wire sensors, 35-unit posts, one-metre height layers, grounded squat protection on wires, sleep signals and permanent disabling by switch A. Cubic paths are sampled, and electric damage uses the framework's generic damage response. These are still approximations of the original runtime.
 
-| Method | Result |
-| --- | --- |
-| Genetic search on the distance to the star (`tools/search_route.py`, 768 candidates, 80 generations) | stalls 192 m from the star: the route first goes away from it |
-| The same on the human-route reward (1,024 candidates, 200 generations of 420 macro actions) | progress, but not completed (closest 157 m) |
-| **Staged search** (`--segment 30`): the best prefix is fixed and only the next 30 macro actions are searched; candidates are scored after 8 idle macro actions so that doomed jumps die before they are chosen | **found**: 13 stages of 8 generations of 512 candidates, a few minutes of search |
-| Behavior cloning of that sequence (`examples/distill_sequence.py`, 2,216 samples, 96% training accuracy) | **0%** closed-loop success |
-| DAgger with a nearest-neighbour expert (8 iterations, 66,000 samples) | **0%** |
-| PPO on the human-route reward (256 environments, 2.65 million transitions, then stopped) | **0%**: the policy learned to stand still (route progress 0.0, returns around -9.5 from the time cost) |
+Exact native snapshots now preserve hidden timers, mesh phases, input latches, collected objects and reward history. Staged search restores one prefix snapshot across candidates instead of replaying it in every generation. Starting with 30 known-safe macro actions, an 11-stage search found the current solution. `tests/test_sweet_sweet_sequence.py` replays it against the original-data level with the six hazards active.
 
-### The solution that exists
+## Learning
 
-The staged search found a sequence of 369 macro actions (6 simulator actions each, 21-action `compact21` set, 2,216 actions in total) that collects the star: **73.8 s of game time**. The simulator is deterministic, so it replays to the same star every time, with 1 or 4 environments and on the level with or without the route reward. It is stored in `examples/sequences/sweet_sweet_scenario_1.json` and `tests/test_sweet_sweet_sequence.py` replays it.
+`examples/distill_sequence.py` trains a state-to-action classifier. Optional Fourier features encode the *observed* remaining-time feature; augmentation preserves the clock and phase channels. This fixes the ambiguous timing labels that prevented the earlier 96%-accurate clone from completing the course. A 256-unit policy trained for 700 epochs reaches 100% demonstration classification and 8/8 deterministic full-start successes. It still fails all eight evaluations at each random-action probability 0.01, 0.03 and 0.1.
 
-This is a **scripted solution found by search**, in the same sense as the author's own scripted attempts in smg-rl. It is **not** a trained policy: it is a list of actions indexed by time and it does not react to anything.
+This is supervised imitation, not learning the level from scratch. Repeated deterministic starts are identical trajectories, so eight successes do not establish generalization. A second attempt mixing off-trajectory labels into the old clone failed even without noise; high training accuracy alone is not an adequate gate.
 
-### Why the learned policies fail
+`ReplanningExpert` uses a separate batch restored from the controlled environment's exact snapshot. It tests all first actions and short corrective stretches against a successful reference trajectory. It never advances the controlled environment. This is a privileged planner, not a neural policy. It completed 4/4 evaluations with 1% action replacement (12, 16, 19 and 29 inserted random actions). The 454.7-second wall time includes concurrent native compilation and is not an isolated throughput benchmark. These results are recorded separately from policy evaluations in `benchmarks/sweet_electric_replanner.json`. `ExactAnchorBank` and `ExactCurriculumEnv` provide exact-state reverse curricula; their correctness is tested, but their training benefit has not been measured.
 
-- The cloned networks reproduce 96% of the actions and still die within 3-8 seconds: the level has jumps over moving belts where one action one step off is fatal, and the observation of a standing character barely changes for dozens of steps, so a nearest state of the original trajectory is ambiguous.
-- Even a nearest-neighbour tracker that copies the action of the closest recorded state dies after 130-230 actions (`examples/distill_sequence.py` includes the expert used for DAgger). A state-copying controller has no way to recover from the first small deviation.
-- PPO sees a reward that is a small positive route term against a death penalty (-5) and a time cost; with no demonstration it settles on not moving. The same happened to the full tutorial missions earlier ([ROADMAP](ROADMAP.md)).
+The earlier PPO and nearest-neighbour DAgger attempts remain negative results: no PPO agent has been shown to complete the full level.
 
-What would probably work and was not built: a closed-loop expert that re-plans from any state (the search needs a way to **snapshot and restore the simulator state**, which the native interface does not offer yet), used for DAgger; or a PPO run that starts from the found trajectory's states (an anchor curriculum on exact states, not only positions).
+## The Wii game
 
-## The real game: not tested
+The author's [smg-rl](https://github.com/PedroM2626/smg-rl) harness and its checksum-verified native Dolphin release were retrieved into ignored local directories. The original emulator installation and user profile are retained. Canonical mission fixtures were verified with the harness's state-bundle manifest. A disposable profile successfully opened `RMGE01`, `BeltConveyerExGalaxy`, scenario 1 and executed PID-verified, synchronous 12-frame decisions.
 
-Nothing here was run in Super Mario Galaxy, and no claim is made about it. Reasons, from what is on this machine:
+`tools/compare_dolphin.py` compares the same controls with six simulator actions per Wii decision (0.2 seconds on each side). The short idle/forward/jump probe diverges substantially and the simulator falls before the real game reports death. Wii controls are camera-relative while simulator controls are world-relative; the camera basis and collision-centre offset are not calibrated. The raw report remains under `runs/dolphin_compare/`, with a compact committed summary under `benchmarks/`.
 
-- The author's emulator harness (smg-rl, Dolphin plus memory reads) is a separate project that was not available here; only Dolphin and the ISO are installed.
-- Sweet Sweet's canonical start is a savestate (`RMGE01.s01`) that lives in that project's private data folder; the savestates on disk (`RMGE01.s03`, `.s04`) are for Center of the Universe.
-- Even with a harness, a sequence found in this simulator would **not** be expected to work there. The simulator's physics is approximate (conveyor phases, jump arcs and friction differ from the game's), the search tuned the sequence to this simulator's conveyor timing, and the game's 8-control exclusive input at 12 frames per decision is a different action space (the 6-step macro here is 0.2 s of game time, the same length, but the 21 actions are not the 8 controls). The author's repository documents that an IQN agent trained in the emulator also reached the first belts and did not complete the course; only the author's own recordings did.
-
-A meaningful test needs: the harness, the start savestate, a mapping from `compact21` to the eight controls, a closed-loop agent (the open-loop sequence would diverge within seconds), and a comparison of the simulator's first seconds against the recorded human route frame by frame to measure the gap before any agent is blamed.
+**The neural policy has not been run in Dolphin.** Its 64-value observation contains simulator geometry and mechanism state that the emulator's image and current RAM telemetry do not directly provide. A validated observation adapter and movement/phase calibration are still required. A paired-control probe must not be reported as policy transfer.
 
 ## Reproduce
 
 ```powershell
-python tools/import_routes.py --level levels/sweet_sweet_original.json --route smg1-human-full-candidate-v1.json --as both --anchor-every 4 --route-weight 0.02 --corridor 6 --lookahead 8 --output levels/sweet_sweet_human_route.json
-python tools/search_route.py --level levels/sweet_sweet_human_route.json --variant scenario_1 --segment 30 --generations 8 --population 512 --save runs/sweet/staged.json
-python examples/distill_sequence.py --level levels/sweet_sweet_human_route.json --variant scenario_1 --sequence runs/sweet/staged.json --dagger 8
+# Rebuild first after native changes.
+.\tools\build.ps1
+python tools/search_route.py --level levels/sweet_sweet_human_route.json --variant scenario_1 --segment 30 --generations 8 --population 512 --prefix-sequence examples/sequences/sweet_sweet_scenario_1.json --prefix-macros 30 --save runs/sweet/search.json
+python examples/distill_sequence.py --level levels/sweet_sweet_original.json --variant scenario_1 --sequence examples/sequences/sweet_sweet_scenario_1.json --output runs/sweet/electric_policy.pt --epochs 700 --hidden 256 --noise 0 --episodes 8 --temporal-features --torch-threads 1
+python tools/evaluate_distilled.py --checkpoint runs/sweet/electric_policy.pt --episodes 8 --output runs/sweet/evaluation.json --video runs/sweet/electric_policy.mp4
+python tools/evaluate_replanner.py --episodes 4 --epsilon 0.01 --population 32 --horizon 12 --output runs/sweet/replanner.json
 ```
 
-The route file comes from the author's repository (`config/routes/`); it is not stored here.
+Checkpoints, recordings and videos stay local under `runs/`. The level JSON and the stored action sequence are versioned. Evaluation reports include checkpoint and level hashes so that results from different versions cannot be silently compared.

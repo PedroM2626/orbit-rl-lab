@@ -20,7 +20,7 @@ except Exception:  # NumPy, Gymnasium or the native library are optional
 
 @unittest.skipUnless(READY, "needs NumPy, Gymnasium and the native library")
 class SweetSweetSequenceTests(unittest.TestCase):
-    def test_the_sequence_reaches_the_star_in_about_74_seconds_of_game_time(self):
+    def test_the_sequence_reaches_the_star_with_all_six_electric_rails_active(self):
         sequence = json.loads((ROOT / "examples" / "sequences" / "sweet_sweet_scenario_1.json").read_text())
         table = action_table(sequence["preset"])
         with BatchEnv(LEVEL, variant="scenario_1") as env:
@@ -35,7 +35,7 @@ class SweetSweetSequenceTests(unittest.TestCase):
             state = env.state(0)
         self.assertTrue(state["success"], state["position"])
         self.assertEqual(state["steps"], sequence["steps"])
-        self.assertAlmostEqual(state["time"], 73.8, delta=0.2)
+        self.assertAlmostEqual(state["time"], sequence["steps"] / 30, delta=0.2)
 
 
 if __name__ == "__main__":

@@ -1,8 +1,8 @@
 """Native batched simulation; install the `gym` extra for the Gymnasium adapter."""
 
-from .env import BatchEnv, NativeError
+from .env import BatchEnv, NativeError, Snapshot
 
-__all__ = ["BatchEnv", "NativeError"]
+__all__ = ["BatchEnv", "NativeError", "Snapshot"]
 
 
 def __getattr__(name):

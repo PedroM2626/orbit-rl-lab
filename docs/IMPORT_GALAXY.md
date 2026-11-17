@@ -62,9 +62,9 @@ The importer maps planar gravity, box/cylinder planar, point, segment and rail g
 - Not ported, with the evidence gathered so far:
   - **Bowser (`KoopaVs3`)**: `KoopaSequencerVs3` is a 15-state machine (stairs, demos, `KoopaBattleVs3Lv1/Lv2`, `KoopaBattleMain`, planet falls, final power) spread over dozens of files and scenes; `KoopaSwitchKeeper` only relays switches (A=10, B=11, appear=12, die=13). Without those states there are no writers for switches 3/10/11/12/13, and the Grand Star stays tied to the approximation of a defeat.
   - **`AssemblyBlockPartsTimerA` (55 BZone parts, `SW_SLEEP=1`)**: the actor (`AssemblyBlock.cpp`) floats at a "home" point (default +1000 in Y and Z), assembles in 10 frames when the player gets within `Obj_arg0` units (900/600/800), becomes solid and vanishes forever `Obj_arg1` frames later (`Obj_arg7 = 0`). It needs a player-dependent collision pose; today the parts stay always solid at the final position.
-  - **`ElectricRail` (Sweet Sweet, 6)**: Petari has the actor, but the rail and sensor radius constants are commented out (`cRailRadius`, `cPointSensorRadius`...), so the damage geometry cannot be verified.
+  - ElectricRail actors with frozen initial gravity or signal writers that are not ported remain unsupported. Sweet Sweet's six ordinary rails now have runtime collision: `ElectricRailHolder.cpp` supplies the 30-unit wire sensor, and `ElectricRailPoint` supplies 35-unit posts. The earlier conclusion that all collision constants were unavailable was incorrect.
   - **Yoshi (Twisty)**: the record only has a `YoshiEgg` (`SW_APPEAR=55`) with no arguments; the Yoshi actor, tongue and flight have no portable data.
-  - `LavaProminence`, `SpinCloudItem` (the Cloud Flower of Twisty Trials; Petari has no source for it), star bits and the other actors listed in `unmapped_actor_counts`.
+  - `LavaProminence`, star bits and the other actors listed in `unmapped_actor_counts`.
 - **Added later (generic actors):** `BenefitItemOneUp` becomes a `one_up` collectible and `BenefitItemLifeUp` a heart; `NeedlePlant` a damaging box with the actor's sensor size (70 x scale radius, 150 x scale above the plant; `NeedlePlant.cpp`); `LavaGeyser` an upward `flame_jet` with Petari's timings (`Obj_arg0` frames of waiting, a 90-frame sign, `Obj_arg1` frames of flame, at 60 Hz) whose height (10 m x scale) and 0.5 s rise and fall are **assumptions**; `PunchingKinoko`, `Karon`, `HomingKiller`, `MagnumKiller`, `Kameck` and `Telesa` as stationary stompable markers (the real behavior is not simulated). Counts per level are in `import_report.mapped`.
 
 ## Preserved information and limits
@@ -123,3 +123,9 @@ python tools/import_galaxy.py --root local_assets/smg2 --galaxy MarioOnMarioGala
 **Clones (approximation).** `GhostAttackGhost` becomes a replay clone that follows the player's path 5 s later and damages on contact (see [LEVELS](LEVELS.md#replay-clones)). This is inferred from the actor's name and from walkthroughs that say the clones follow you; there is no decompiled source, so the delay and the effect are assumptions. The level reports it as a warning.
 
 **Not ported.** `LuigiOnMarioParts` (73 pieces; their behavior is unknown, so they stay static collision), `InstantInferno`, `SuperDreamer` and `PurpleCoinCompleteWatcher` stay in `unmapped_actor_counts`; Galaxy 2's actors are not in Petari. The star's position is that of the placed `PowerStar`, which the wiki describes as the starting platform. Luigi's physics is not simulated.
+
+### Cloud Flower and electric rails
+
+`SpinCloudItem` is imported at its original position and scenario mask as `cloud_flower`; the first Twisty Trials mission has one, Double Time has none. Its three-charge airborne-spin mechanic, expiring platforms and damage/water cancellation follow the official manual. Gravity scaling, cloud dimensions/lifetime and item regeneration are declared reference assumptions; Petari does not provide a matching Galaxy 2 actor.
+
+Electric rails use the original cubic paths, post-suppression flags and height layers, grounded squat protection, sleep signals and switch A disabling. Every Sweet Sweet rail is imported. Cubic sampling, generic electric damage and omitted visual fade/push behavior remain fidelity limits. See [LEVELS](LEVELS.md#cloud-flower-and-electric-rails).

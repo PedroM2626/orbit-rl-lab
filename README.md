@@ -6,6 +6,8 @@ There are two simulation paths: **batched Rust**, with its own physics and local
 
 **State of this version:** it is a runnable framework with original data and training support, not a complete port of the four games; [ROADMAP](docs/ROADMAP.md) lists what is pending and what could be added. The Rust physics is approximate; several actors, switches, the Bowser sequence and the original DS missions are still incomplete. See [the content and fidelity matrix](docs/STATUS.md) before treating an imported level as a full reproduction.
 
+The latest continuation adds exact native snapshots, a Rust pixel rasterizer, functional Cloud Flowers, Sweet Sweet electric rails, a snapshot-based planner and exact-state curricula. The new Sweet Sweet imitation policy completes deterministic starts but remains sensitive to action noise. See [the current results](docs/SWEET_SWEET_AGENT.md) and [learning tools](docs/LEARNING.md).
+
 ## Run
 
 Windows / PowerShell, from the project root:

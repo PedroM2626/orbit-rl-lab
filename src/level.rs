@@ -836,6 +836,29 @@ pub struct Collectible {
     pub spawn: Option<SpawnRule>,
     #[serde(default)]
     pub variants: Vec<String>,
+    /// Optional regeneration delay after collection (used by Cloud Flowers).
+    #[serde(default)]
+    pub respawn_steps: u32,
+}
+/// Cloud Flower reference parameters. Charge count follows the official manual;
+/// platform geometry, duration and gravity scale remain configurable approximations.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CloudConfig {
+    pub charges: u32,
+    pub lifetime: f32,
+    pub size: Vec3,
+    pub gravity_scale: f32,
+}
+impl Default for CloudConfig {
+    fn default() -> Self {
+        Self {
+            charges: 3,
+            lifetime: 10.0,
+            size: Vec3::new(3.0, 0.25, 2.0),
+            gravity_scale: 0.65,
+        }
+    }
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Switch {
@@ -990,10 +1013,34 @@ pub struct Hazard {
     /// Required for `kind: "flame_jet"`; forbidden otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub flame_jet: Option<FlameJet>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub electric_rail: Option<ElectricRail>,
     /// The hazard exists only while this stage signal is on (`SW_SLEEP`); only
     /// `fire_bar` hazards support it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sleep_signal: Option<String>,
+}
+/// Galaxy ElectricRail collision sampled from the original cubic path.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ElectricRail {
+    pub path: Vec<Vec3>,
+    #[serde(default)]
+    pub posts: Vec<Vec3>,
+    #[serde(default = "rail_layers")]
+    pub layers: u8,
+    #[serde(default = "rail_radius")]
+    pub radius: f32,
+    /// None follows gravity at each point; Some freezes the upward axis.
+    #[serde(default)]
+    pub up: Option<Vec3>,
+    #[serde(default)]
+    pub disable_signal: Option<String>,
+}
+fn rail_layers() -> u8 {
+    1
+}
+fn rail_radius() -> f32 {
+    0.3
 }
 /// A periodic flame (SM64 `bhvFlamethrower`): idle until the character is within
 /// `trigger_distance`, then a jet along the hazard's local +Z of length `range` for `full_seconds`
@@ -1209,6 +1256,8 @@ pub struct Water {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Level {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cloud: Option<CloudConfig>,
     pub schema_version: u32,
     pub id: String,
     pub name: String,
@@ -1336,6 +1385,19 @@ impl Level {
             "spawn outside bounds",
         )?;
         check(self.max_steps > 0, "max_steps must be positive")?;
+        if let Some(cloud) = self.cloud {
+            check(
+                (1..=16).contains(&cloud.charges)
+                    && cloud.lifetime.is_finite()
+                    && cloud.lifetime > 0.0
+                    && cloud.size.is_finite()
+                    && cloud.size.min_element() > 0.0
+                    && cloud.gravity_scale.is_finite()
+                    && cloud.gravity_scale > 0.0
+                    && cloud.gravity_scale <= 2.0,
+                "invalid cloud configuration",
+            )?;
+        }
         check(
             matches!(self.terrain.as_str(), "" | "default" | "slide"),
             "terrain must be default or slide",
@@ -1519,10 +1581,19 @@ impl Level {
                         | "purple_coin"
                         | "blue_coin"
                         | "one_up"
+                        | "cloud_flower"
                         | "star"
                         | "grand_star"
                 ),
                 "unknown collectible kind",
+            )?;
+            check(
+                c.kind != "cloud_flower" || self.physics_profile == "galaxy",
+                "cloud flowers require the galaxy profile",
+            )?;
+            check(
+                c.respawn_steps == 0 || (c.kind == "cloud_flower" && c.spawn.is_none()),
+                "respawning cloud flowers must be directly placed",
             )?;
             check(
                 c.radius > 0.0 && c.radius.is_finite(),
@@ -1673,7 +1744,7 @@ impl Level {
             check(
                 matches!(
                     h.kind.as_str(),
-                    "lava" | "kill" | "spike" | "fire_bar" | "flame_jet"
+                    "lava" | "kill" | "spike" | "fire_bar" | "flame_jet" | "electric_rail"
                 ),
                 "unknown hazard",
             )?;
@@ -1689,6 +1760,27 @@ impl Level {
                 (h.kind == "flame_jet") == h.flame_jet.is_some(),
                 "flame_jet parameters are required by (and only valid for) kind flame_jet",
             )?;
+            check(
+                (h.kind == "electric_rail") == h.electric_rail.is_some(),
+                "electric_rail parameters are required only for electric_rail hazards",
+            )?;
+            if let Some(rail) = &h.electric_rail {
+                check(
+                    rail.path.len() >= 2
+                        && rail.path.iter().chain(&rail.posts).all(|p| p.is_finite())
+                        && (1..=8).contains(&rail.layers)
+                        && rail.radius.is_finite()
+                        && rail.radius > 0.0
+                        && rail
+                            .up
+                            .is_none_or(|up| up.is_finite() && up.length() > 0.01),
+                    "invalid electric_rail parameters",
+                )?;
+                check(
+                    rail.disable_signal.as_deref().is_none_or(written),
+                    "electric rail disable signal is never written",
+                )?;
+            }
             if let Some(j) = &h.flame_jet {
                 check(
                     [
@@ -1713,8 +1805,8 @@ impl Level {
                 )?;
             }
             check(
-                h.sleep_signal.is_none() || h.kind == "fire_bar",
-                "sleep_signal is supported only by fire_bar hazards",
+                h.sleep_signal.is_none() || matches!(h.kind.as_str(), "fire_bar" | "electric_rail"),
+                "sleep_signal is supported only by fire_bar and electric_rail hazards",
             )?;
             check(
                 h.sleep_signal.as_deref().is_none_or(written),

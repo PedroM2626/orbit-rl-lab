@@ -1,4 +1,4 @@
-"""Software renderer for pixel observations (NumPy only, no GPU, no window).
+"""Software renderer for pixel observations (native rasterizer or NumPy, no window).
 
 `PixelRenderer` draws a level from a chase camera behind the character: meshes, platforms, hazards, poles,
 collectibles, enemies and hearts as flat-shaded triangles with a z-buffer and distance fog. Moving meshes are
@@ -8,52 +8,102 @@ for good-looking video: use `tools/render_video.py` for that.
 
 `PixelObservation` (a Gymnasium wrapper for `MarioEnv`) replaces the observation by a stack of frames.
 The renderer reads the JSON snapshot of the native state at every step, so it is far slower than the vector
-observation (see `docs/PIXELS.md` for measured numbers).
+observation (see `docs/LEARNING.md` for measured numbers).
 """
+
 from __future__ import annotations
 
 import json
 import math
+import ctypes as ct
 from pathlib import Path
 
 import numpy as np
 
 SKY = np.array([0.42, 0.6, 0.86])
 COLORS = {
-    "mesh": (0.55, 0.76, 0.5), "moving": (0.4, 0.58, 0.92), "danger": (0.9, 0.3, 0.2), "platform": (0.62, 0.64, 0.7),
-    "hazard": (0.95, 0.35, 0.15), "coin": (1.0, 0.85, 0.2), "red_coin": (0.95, 0.2, 0.2), "blue_coin": (0.25, 0.5, 1.0),
-    "purple_coin": (0.7, 0.35, 0.95), "star": (1.0, 0.95, 0.5), "enemy": (0.75, 0.25, 0.25), "pole": (0.85, 0.82, 0.7),
-    "heart": (1.0, 0.45, 0.65), "player": (0.9, 0.25, 0.2), "other": (0.8, 0.8, 0.8),
+    "mesh": (0.55, 0.76, 0.5),
+    "moving": (0.4, 0.58, 0.92),
+    "danger": (0.9, 0.3, 0.2),
+    "platform": (0.62, 0.64, 0.7),
+    "hazard": (0.95, 0.35, 0.15),
+    "coin": (1.0, 0.85, 0.2),
+    "red_coin": (0.95, 0.2, 0.2),
+    "blue_coin": (0.25, 0.5, 1.0),
+    "purple_coin": (0.7, 0.35, 0.95),
+    "star": (1.0, 0.95, 0.5),
+    "enemy": (0.75, 0.25, 0.25),
+    "pole": (0.85, 0.82, 0.7),
+    "heart": (1.0, 0.45, 0.65),
+    "player": (0.9, 0.25, 0.2),
+    "other": (0.8, 0.8, 0.8),
+    "cloud_flower": (0.95, 0.95, 1.0),
+    "cloud": (0.88, 0.94, 1.0),
+    "clone": (0.5, 0.22, 0.8),
+    "water": (0.2, 0.55, 0.85),
+    "refill": (0.2, 0.85, 1.0),
 }
 LIGHT = np.array([0.35, 0.8, 0.45]) / np.linalg.norm([0.35, 0.8, 0.45])
 
 
 def quaternion_matrix(q):
     x, y, z, w = (float(v) for v in q)
-    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
-                     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
-                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+    return np.array(
+        [
+            [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+            [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+            [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
+        ]
+    )
 
 
 def euler_xyz_matrix(rotation):
     """glam `EulerRot::XYZ`: the matrix is Rx * Ry * Rz applied to column vectors."""
     ax, ay, az = rotation
-    cx, sx, cy, sy, cz, sz = math.cos(ax), math.sin(ax), math.cos(ay), math.sin(ay), math.cos(az), math.sin(az)
+    cx, sx, cy, sy, cz, sz = (
+        math.cos(ax),
+        math.sin(ax),
+        math.cos(ay),
+        math.sin(ay),
+        math.cos(az),
+        math.sin(az),
+    )
     rx = np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]])
     ry = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]])
     rz = np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])
     return rx @ ry @ rz
 
 
-BOX_VERTICES = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], dtype=float)
-BOX_TRIANGLES = np.array([[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1],
-                          [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]])
+BOX_VERTICES = np.array(
+    [[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], dtype=float
+)
+BOX_TRIANGLES = np.array(
+    [
+        [0, 1, 3],
+        [0, 3, 2],
+        [4, 6, 7],
+        [4, 7, 5],
+        [0, 4, 5],
+        [0, 5, 1],
+        [2, 3, 7],
+        [2, 7, 6],
+        [0, 2, 6],
+        [0, 6, 4],
+        [1, 5, 7],
+        [1, 7, 3],
+    ]
+)
 
 
 def octahedron(center, radius):
     c = np.asarray(center, dtype=float)
     top, bottom = c + [0, radius, 0], c - [0, radius, 0]
-    ring = [c + [radius, 0, 0], c + [0, 0, radius], c - [radius, 0, 0], c - [0, 0, radius]]
+    ring = [
+        c + [radius, 0, 0],
+        c + [0, 0, radius],
+        c - [radius, 0, 0],
+        c - [0, 0, radius],
+    ]
     out = []
     for i in range(4):
         out.append([top, ring[i], ring[(i + 1) % 4]])
@@ -64,7 +114,9 @@ def octahedron(center, radius):
 def prism(base, height, radius, sides=6):
     base = np.asarray(base, dtype=float)
     angles = np.linspace(0, math.tau, sides, endpoint=False)
-    ring = np.stack([np.cos(angles) * radius, np.zeros(sides), np.sin(angles) * radius], axis=1)
+    ring = np.stack(
+        [np.cos(angles) * radius, np.zeros(sides), np.sin(angles) * radius], axis=1
+    )
     out = []
     for i in range(sides):
         a, b = ring[i], ring[(i + 1) % sides]
@@ -78,74 +130,238 @@ def _active(entity, variant):
     return not variants or variant in variants
 
 
+def segment_triangles(start, end, radius):
+    """A six-sided tube in world coordinates; end markers approximate the caps."""
+    start, end = np.asarray(start), np.asarray(end)
+    axis = end - start
+    length = np.linalg.norm(axis)
+    if length < 1e-8:
+        return octahedron(start, radius)
+    up = axis / length
+    right = np.cross(up, [1, 0, 0] if abs(up[0]) < 0.9 else [0, 0, 1])
+    right /= np.linalg.norm(right)
+    matrix = np.stack([right, up, np.cross(right, up)], axis=1)
+    return prism([0, 0, 0], length, radius) @ matrix.T + start
+
+
 class PixelRenderer:
-    def __init__(self, level, variant="", size=(64, 64), fov=75.0, distance=5.0, height=2.2, far=60.0):
+    def __init__(
+        self,
+        level,
+        variant="",
+        size=(64, 64),
+        fov=75.0,
+        distance=5.0,
+        height=2.2,
+        far=60.0,
+        backend="auto",
+        library=None,
+    ):
         path = Path(level)
         self.level = json.loads(path.read_text(encoding="utf-8-sig"))
         if not variant:
-            variant = self.level.get("default_variant") or (self.level.get("variants") or [{"id": ""}])[0]["id"]
+            variant = (
+                self.level.get("default_variant")
+                or (self.level.get("variants") or [{"id": ""}])[0]["id"]
+            )
         self.variant = variant
         self.width, self.height_px = int(size[1]), int(size[0])
         self.focal = 1.0 / math.tan(math.radians(fov) / 2)
         self.distance, self.height, self.far = distance, height, far
+        if backend not in ("auto", "native", "numpy"):
+            raise ValueError("Unknown pixel backend")
+        self._native = None
+        if backend != "numpy":
+            try:
+                from .env import _find_library
+
+                self._native = ct.CDLL(str(_find_library(library)))
+                self._native.mrl_rasterize.argtypes = [
+                    np.ctypeslib.ndpointer(dtype=np.float32, flags="C_CONTIGUOUS"),
+                    np.ctypeslib.ndpointer(dtype=np.float32, flags="C_CONTIGUOUS"),
+                    ct.c_size_t,
+                    ct.c_size_t,
+                    ct.c_size_t,
+                    ct.c_float,
+                    ct.c_float,
+                    np.ctypeslib.ndpointer(dtype=np.uint8, flags="C_CONTIGUOUS"),
+                ]
+                self._native.mrl_rasterize.restype = ct.c_int
+            except (OSError, FileNotFoundError, AttributeError):
+                self._native = None
+                if backend == "native":
+                    raise RuntimeError(
+                        "Rebuild the native library for pixel rasterization"
+                    )
+        self.backend = "native" if self._native is not None else "numpy"
         self._build()
+        self._segment_cache = {}
 
     # ------------------------------------------------------------------ static scene
     def _build(self):
         level, variant = self.level, self.variant
         static, self.dynamic = [], []
-        self.collectibles = [c for c in level.get("collectibles", []) if _active(c, variant)]
+        self.collectibles = [
+            c for c in level.get("collectibles", []) if _active(c, variant)
+        ]
         self.enemies = [e for e in level.get("enemies", []) if _active(e, variant)]
         self.hazards = [h for h in level.get("hazards", []) if _active(h, variant)]
         self.poles = [p for p in level.get("poles", []) if _active(p, variant)]
         self.hearts = [h for h in level.get("hearts", []) if _active(h, variant)]
+        self.refills = [h for h in level.get("refills", []) if _active(h, variant)]
+        self.clones = {
+            c["id"]: c for c in level.get("clones", []) if _active(c, variant)
+        }
         for mesh in level.get("meshes", []):
             if not _active(mesh, variant):
                 continue
             vertices = np.asarray(mesh["vertices"], dtype=float).reshape(-1, 3)
             triangles = np.asarray(mesh["triangles"], dtype=int).reshape(-1, 3)
             surfaces = mesh.get("surfaces") or []
-            colors = np.array([COLORS["danger"] if any(k in (surfaces[i] if i < len(surfaces) else "") for k in ("DEATH", "BURNING", "DAMAGE"))
-                               else COLORS["moving" if mesh.get("motion") else "mesh"] for i in range(len(triangles))])
+            colors = np.array(
+                [
+                    (
+                        COLORS["danger"]
+                        if any(
+                            k in (surfaces[i] if i < len(surfaces) else "")
+                            for k in ("DEATH", "BURNING", "DAMAGE")
+                        )
+                        else COLORS["moving" if mesh.get("motion") else "mesh"]
+                    )
+                    for i in range(len(triangles))
+                ]
+            )
             if mesh.get("motion"):
-                self.dynamic.append({"id": mesh["id"], "vertices": vertices, "triangles": triangles, "colors": colors,
-                                     "position": np.array(mesh.get("position", [0, 0, 0]), dtype=float),
-                                     "matrix": euler_xyz_matrix(mesh.get("rotation", [0, 0, 0])),
-                                     "require": mesh.get("require_signal"), "block": mesh.get("block_signal")})
+                self.dynamic.append(
+                    {
+                        "id": mesh["id"],
+                        "vertices": vertices,
+                        "triangles": triangles,
+                        "colors": colors,
+                        "position": np.array(
+                            mesh.get("position", [0, 0, 0]), dtype=float
+                        ),
+                        "matrix": euler_xyz_matrix(mesh.get("rotation", [0, 0, 0])),
+                        "require": mesh.get("require_signal"),
+                        "block": mesh.get("block_signal"),
+                    }
+                )
             else:
-                world = vertices @ euler_xyz_matrix(mesh.get("rotation", [0, 0, 0])).T + np.array(mesh.get("position", [0, 0, 0]), dtype=float)
-                static.append({"id": mesh["id"], "tri": world[triangles], "colors": colors,
-                               "require": mesh.get("require_signal"), "block": mesh.get("block_signal"),
-                               "collapse": bool(mesh.get("collapse"))})
+                world = vertices @ euler_xyz_matrix(
+                    mesh.get("rotation", [0, 0, 0])
+                ).T + np.array(mesh.get("position", [0, 0, 0]), dtype=float)
+                static.append(
+                    {
+                        "id": mesh["id"],
+                        "tri": world[triangles],
+                        "colors": colors,
+                        "require": mesh.get("require_signal"),
+                        "block": mesh.get("block_signal"),
+                        "collapse": bool(mesh.get("collapse")),
+                    }
+                )
         for platform in level.get("platforms", []):
             if not _active(platform, variant):
                 continue
             if platform.get("shape", "box") == "sphere":
                 body = octahedron([0, 0, 0], platform.get("radius", 1.0))
-                vertices, triangles = body.reshape(-1, 3), np.arange(len(body) * 3).reshape(-1, 3)
+                vertices, triangles = body.reshape(-1, 3), np.arange(
+                    len(body) * 3
+                ).reshape(-1, 3)
             else:
-                vertices, triangles = BOX_VERTICES * (np.array(platform.get("size", [2, 0.5, 2]), dtype=float) / 2), BOX_TRIANGLES
+                vertices, triangles = (
+                    BOX_VERTICES
+                    * (np.array(platform.get("size", [2, 0.5, 2]), dtype=float) / 2),
+                    BOX_TRIANGLES,
+                )
             colors = np.tile(COLORS["platform"], (len(triangles), 1))
             matrix = euler_xyz_matrix(platform.get("rotation", [0, 0, 0]))
             if platform.get("motion"):
-                self.dynamic.append({"id": platform["id"], "vertices": vertices, "triangles": triangles, "colors": colors,
-                                     "position": np.array(platform["position"], dtype=float), "matrix": matrix, "require": None, "block": None})
+                self.dynamic.append(
+                    {
+                        "id": platform["id"],
+                        "vertices": vertices,
+                        "triangles": triangles,
+                        "colors": colors,
+                        "position": np.array(platform["position"], dtype=float),
+                        "matrix": matrix,
+                        "require": None,
+                        "block": None,
+                    }
+                )
             else:
-                static.append({"id": platform["id"], "tri": (vertices @ matrix.T + np.array(platform["position"], dtype=float))[triangles],
-                               "colors": colors, "require": None, "block": None, "collapse": False})
+                static.append(
+                    {
+                        "id": platform["id"],
+                        "tri": (
+                            vertices @ matrix.T
+                            + np.array(platform["position"], dtype=float)
+                        )[triangles],
+                        "colors": colors,
+                        "require": None,
+                        "block": None,
+                        "collapse": False,
+                    }
+                )
         for hazard in self.hazards:
-            if hazard.get("kind") in ("fire_bar", "flame_jet"):
+            if hazard.get("kind") in ("fire_bar", "flame_jet", "electric_rail"):
                 continue
             matrix = euler_xyz_matrix(hazard.get("rotation", [0, 0, 0]))
-            vertices = BOX_VERTICES * (np.array(hazard.get("size", [1, 1, 1]), dtype=float) / 2)
-            static.append({"id": hazard["id"], "tri": (vertices @ matrix.T + np.array(hazard["position"], dtype=float))[BOX_TRIANGLES],
-                           "colors": np.tile(COLORS["hazard"], (len(BOX_TRIANGLES), 1)), "require": None, "block": None, "collapse": False})
+            vertices = BOX_VERTICES * (
+                np.array(hazard.get("size", [1, 1, 1]), dtype=float) / 2
+            )
+            static.append(
+                {
+                    "id": hazard["id"],
+                    "tri": (
+                        vertices @ matrix.T + np.array(hazard["position"], dtype=float)
+                    )[BOX_TRIANGLES],
+                    "colors": np.tile(COLORS["hazard"], (len(BOX_TRIANGLES), 1)),
+                    "require": None,
+                    "block": None,
+                    "collapse": False,
+                }
+            )
         for pole in self.poles:
-            static.append({"id": pole["id"], "tri": prism(pole["position"], pole["height"], min(0.16, pole.get("radius", 0.16))),
-                           "colors": np.tile(COLORS["pole"], (12, 1)), "require": None, "block": None, "collapse": False})
+            static.append(
+                {
+                    "id": pole["id"],
+                    "tri": prism(
+                        pole["position"],
+                        pole["height"],
+                        min(0.16, pole.get("radius", 0.16)),
+                    ),
+                    "colors": np.tile(COLORS["pole"], (12, 1)),
+                    "require": None,
+                    "block": None,
+                    "collapse": False,
+                }
+            )
+        for water in level.get("water", []):
+            if not _active(water, variant):
+                continue
+            body = np.asarray(water["vertices"])[
+                np.asarray(water["triangles"], dtype=int)
+            ]
+            static.append(
+                {
+                    "id": water.get("id", "water"),
+                    "tri": body,
+                    "colors": np.tile(COLORS["water"], (len(body), 1)),
+                    "require": None,
+                    "block": None,
+                    "collapse": False,
+                }
+            )
         self.static = static
-        self.static_all = np.concatenate([s["tri"] for s in static]) if static else np.zeros((0, 3, 3))
-        self.static_centres = self.static_all.mean(axis=1) if len(self.static_all) else np.zeros((0, 3))
+        self.static_all = (
+            np.concatenate([s["tri"] for s in static])
+            if static
+            else np.zeros((0, 3, 3))
+        )
+        self.static_centres = (
+            self.static_all.mean(axis=1) if len(self.static_all) else np.zeros((0, 3))
+        )
         self.static_slices, start = [], 0
         for s in static:
             self.static_slices.append((start, start + len(s["tri"])))
@@ -156,23 +372,41 @@ class PixelRenderer:
         gone = set(state.get("collapsed_meshes") or [])
         signals = set(state.get("active_signals") or [])
         collected = set(state.get("collected") or [])
+        expired = set(state.get("expired_collectibles") or [])
+        spawned = (
+            set(state["spawned_collectibles"])
+            if "spawned_collectibles" in state
+            else None
+        )
         defeated = set(state.get("defeated") or [])
         poses = state.get("mesh_poses") or {}
-        near = np.linalg.norm(self.static_centres - centre, axis=1) < self.far if len(self.static_centres) else np.zeros(0, bool)
+        near = (
+            np.linalg.norm(self.static_centres - centre, axis=1) < self.far
+            if len(self.static_centres)
+            else np.zeros(0, bool)
+        )
         tris, colors = [], []
         for s, (a, b) in zip(self.static, self.static_slices):
-            if s["id"] in gone or (s["require"] and s["require"] not in signals) or (s["block"] and s["block"] in signals):
+            if (
+                s["id"] in gone
+                or (s["require"] and s["require"] not in signals)
+                or (s["block"] and s["block"] in signals)
+            ):
                 continue
             keep = near[a:b]
             if keep.any():
                 tris.append(s["tri"][keep])
                 colors.append(s["colors"][keep])
         for body in self.dynamic:
-            if (body["require"] and body["require"] not in signals) or (body["block"] and body["block"] in signals):
+            if (body["require"] and body["require"] not in signals) or (
+                body["block"] and body["block"] in signals
+            ):
                 continue
             pose = poses.get(body["id"])
             if pose:
-                matrix, position = quaternion_matrix(pose["rotation"]), np.array(pose["position"], dtype=float)
+                matrix, position = quaternion_matrix(pose["rotation"]), np.array(
+                    pose["position"], dtype=float
+                )
             else:
                 matrix, position = body["matrix"], body["position"]
             world = (body["vertices"] @ matrix.T + position)[body["triangles"]]
@@ -180,17 +414,36 @@ class PixelRenderer:
                 tris.append(world)
                 colors.append(body["colors"])
         for item in self.collectibles:
-            if item["id"] in collected or np.linalg.norm(np.array(item["position"]) - centre) > self.far:
+            position = state.get("collectible_positions", {}).get(
+                item["id"], item["position"]
+            )
+            if (
+                item["id"] in collected
+                or item["id"] in expired
+                or (spawned is not None and item["id"] not in spawned)
+                or np.linalg.norm(np.array(position) - centre) > self.far
+            ):
                 continue
             kind = item.get("kind", "coin")
-            radius = max(0.25, item.get("radius", 0.3)) * (1.5 if kind in ("star", "grand_star") else 1.0)
-            body = octahedron(item["position"], radius)
+            radius = max(0.25, item.get("radius", 0.3)) * (
+                1.5 if kind in ("star", "grand_star") else 1.0
+            )
+            body = octahedron(position, radius)
             tris.append(body)
-            colors.append(np.tile(COLORS.get("star" if kind == "grand_star" else kind, COLORS["coin"]), (len(body), 1)))
+            colors.append(
+                np.tile(
+                    COLORS.get(
+                        "star" if kind == "grand_star" else kind, COLORS["coin"]
+                    ),
+                    (len(body), 1),
+                )
+            )
         for item in self.enemies:
             if item["id"] in defeated:
                 continue
-            position = state.get("enemy_positions", {}).get(item["id"], item["position"])
+            position = state.get("enemy_positions", {}).get(
+                item["id"], item["position"]
+            )
             body = octahedron(position, item.get("radius", 0.5))
             tris.append(body)
             colors.append(np.tile(COLORS["enemy"], (len(body), 1)))
@@ -198,6 +451,50 @@ class PixelRenderer:
             body = octahedron(item["position"], max(0.2, item.get("radius", 0.5) * 0.6))
             tris.append(body)
             colors.append(np.tile(COLORS["heart"], (len(body), 1)))
+        for item in self.refills:
+            body = octahedron(item["position"], max(0.2, item.get("radius", 0.5) * 0.5))
+            tris.append(body)
+            colors.append(np.tile(COLORS["refill"], (len(body), 1)))
+        for key, position in (state.get("clone_positions") or {}).items():
+            body = octahedron(position, self.clones.get(key, {}).get("radius", 0.5))
+            tris.append(body)
+            colors.append(np.tile(COLORS["clone"], (len(body), 1)))
+        for cloud in state.get("cloud_platforms", []):
+            body = (
+                (BOX_VERTICES * (np.asarray(cloud["size"]) / 2))
+                @ quaternion_matrix(cloud["rotation"]).T
+                + cloud["position"]
+            )[BOX_TRIANGLES]
+            tris.append(body)
+            colors.append(np.tile(COLORS["cloud"], (len(body), 1)))
+        for key, segments in (state.get("hazard_segments") or {}).items():
+            if not segments:
+                continue
+            signature = tuple(
+                tuple(s["start"]) + tuple(s["end"]) + (s["radius"],) for s in segments
+            )
+            cached = self._segment_cache.get(key)
+            if cached is None or signature != cached[0]:
+                body = np.concatenate(
+                    [
+                        segment_triangles(s["start"], s["end"], s["radius"])
+                        for s in segments
+                    ]
+                )
+                cached = (
+                    signature,
+                    body,
+                    body.mean(axis=1),
+                    np.tile(COLORS["hazard"], (len(body), 1)),
+                )
+                self._segment_cache[key] = cached
+            # Most imported wires are static. Invalidate on any runtime pose or
+            # radius change, and avoid shading/rasterizing distant segments.
+            _, body, centres, shades = cached
+            keep = np.linalg.norm(centres - centre, axis=1) < self.far
+            if keep.any():
+                tris.append(body[keep])
+                colors.append(shades[keep])
         player = octahedron(state["position"], 0.45)
         tris.append(player)
         colors.append(np.tile(COLORS["player"], (len(player), 1)))
@@ -217,10 +514,32 @@ class PixelRenderer:
         true_up = np.cross(right, forward)
         tris, colors = self._frame_triangles(state, position)
         relative = tris - eye
-        cam = np.stack([relative @ right, relative @ true_up, relative @ forward], axis=-1)  # (N, 3, 3): x, y, z
+        cam = np.stack(
+            [relative @ right, relative @ true_up, relative @ forward], axis=-1
+        )  # (N, 3, 3): x, y, z
         normals = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
         length = np.linalg.norm(normals, axis=1)
-        shade = 0.45 + 0.55 * np.abs((normals / np.maximum(length, 1e-9)[:, None]) @ LIGHT)
+        shade = 0.45 + 0.55 * np.abs(
+            (normals / np.maximum(length, 1e-9)[:, None]) @ LIGHT
+        )
+        if self._native is not None:
+            image = np.empty((self.height_px, self.width, 3), dtype=np.uint8)
+            valid = length > 1e-9
+            status = self._native.mrl_rasterize(
+                np.ascontiguousarray(cam[valid], dtype=np.float32),
+                np.ascontiguousarray(
+                    colors[valid] * shade[valid, None], dtype=np.float32
+                ),
+                int(valid.sum()),
+                self.width,
+                self.height_px,
+                self.focal,
+                self.far,
+                image,
+            )
+            if status:
+                raise RuntimeError("Native rasterization rejected the frame")
+            return image
         image = np.empty((self.height_px, self.width, 3))
         image[:] = SKY
         zbuffer = np.full((self.height_px, self.width), np.inf)
@@ -231,7 +550,9 @@ class PixelRenderer:
             visible = triangle[:, 2] > near
             if not visible.any():
                 continue
-            polygon = self._clip_near(triangle, near) if not visible.all() else [triangle]
+            polygon = (
+                self._clip_near(triangle, near) if not visible.all() else [triangle]
+            )
             for part in polygon:
                 self._draw(part, color * light, image, zbuffer)
         return np.clip(image * 255.0, 0, 255).astype(np.uint8)
@@ -249,34 +570,47 @@ class PixelRenderer:
                 points.append(a + (b - a) * t)
         if len(points) < 3 or not inside:
             return []
-        return [np.array([points[0], points[i], points[i + 1]]) for i in range(1, len(points) - 1)]
+        return [
+            np.array([points[0], points[i], points[i + 1]])
+            for i in range(1, len(points) - 1)
+        ]
 
     def _draw(self, tri, color, image, zbuffer):
         z = tri[:, 2]
         sx = (tri[:, 0] / z) * self.focal * (self.height_px / 2) + self.width / 2
         sy = self.height_px / 2 - (tri[:, 1] / z) * self.focal * (self.height_px / 2)
-        x0, x1 = max(int(math.floor(sx.min())), 0), min(int(math.ceil(sx.max())), self.width - 1)
-        y0, y1 = max(int(math.floor(sy.min())), 0), min(int(math.ceil(sy.max())), self.height_px - 1)
+        x0, x1 = max(int(math.floor(sx.min())), 0), min(
+            int(math.ceil(sx.max())), self.width - 1
+        )
+        y0, y1 = max(int(math.floor(sy.min())), 0), min(
+            int(math.ceil(sy.max())), self.height_px - 1
+        )
         if x0 > x1 or y0 > y1:
             return
-        denominator = (sy[1] - sy[2]) * (sx[0] - sx[2]) + (sx[2] - sx[1]) * (sy[0] - sy[2])
+        denominator = (sy[1] - sy[2]) * (sx[0] - sx[2]) + (sx[2] - sx[1]) * (
+            sy[0] - sy[2]
+        )
         if abs(denominator) < 1e-9:
             return
         px, py = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
-        w0 = ((sy[1] - sy[2]) * (px - sx[2]) + (sx[2] - sx[1]) * (py - sy[2])) / denominator
-        w1 = ((sy[2] - sy[0]) * (px - sx[2]) + (sx[0] - sx[2]) * (py - sy[2])) / denominator
+        w0 = (
+            (sy[1] - sy[2]) * (px - sx[2]) + (sx[2] - sx[1]) * (py - sy[2])
+        ) / denominator
+        w1 = (
+            (sy[2] - sy[0]) * (px - sx[2]) + (sx[0] - sx[2]) * (py - sy[2])
+        ) / denominator
         w2 = 1.0 - w0 - w1
         inside = (w0 >= 0) & (w1 >= 0) & (w2 >= 0)
         if not inside.any():
             return
         depth = 1.0 / (w0 / z[0] + w1 / z[1] + w2 / z[2])
-        window = zbuffer[y0:y1 + 1, x0:x1 + 1]
+        window = zbuffer[y0 : y1 + 1, x0 : x1 + 1]
         update = inside & (depth < window)
         if not update.any():
             return
         window[update] = depth[update]
         fog = np.clip(depth[update] / self.far, 0.0, 1.0)[:, None]
-        image[y0:y1 + 1, x0:x1 + 1][update] = color * (1 - fog) + SKY * fog
+        image[y0 : y1 + 1, x0 : x1 + 1][update] = color * (1 - fog) + SKY * fog
 
 
 try:
@@ -289,20 +623,38 @@ try:
         `pixels` and `vector` (the original 64 floats).
         """
 
-        def __init__(self, env, size=(64, 64), stack=4, grayscale=False, keep_vector=False, **renderer_options):
+        def __init__(
+            self,
+            env,
+            size=(64, 64),
+            stack=4,
+            grayscale=False,
+            keep_vector=False,
+            **renderer_options,
+        ):
             super().__init__(env)
             native = env.unwrapped.native
-            self.renderer = PixelRenderer(native.level, native.variant, size=size, **renderer_options)
+            self.renderer = PixelRenderer(
+                native.level, native.variant, size=size, **renderer_options
+            )
             self.stack, self.grayscale, self.keep_vector = stack, grayscale, keep_vector
             channels = 1 if grayscale else 3
-            pixels = gym.spaces.Box(0, 255, (stack * channels, size[0], size[1]), dtype=np.uint8)
-            self.observation_space = gym.spaces.Dict({"pixels": pixels, "vector": env.observation_space}) if keep_vector else pixels
+            pixels = gym.spaces.Box(
+                0, 255, (stack * channels, size[0], size[1]), dtype=np.uint8
+            )
+            self.observation_space = (
+                gym.spaces.Dict({"pixels": pixels, "vector": env.observation_space})
+                if keep_vector
+                else pixels
+            )
             self._frames = []
 
         def _frame(self):
             image = self.renderer.render(self.env.unwrapped.native.state(0))
             if self.grayscale:
-                image = (image @ np.array([0.299, 0.587, 0.114])).astype(np.uint8)[..., None]
+                image = (image @ np.array([0.299, 0.587, 0.114])).astype(np.uint8)[
+                    ..., None
+                ]
             return image.transpose(2, 0, 1)
 
         def _observation(self, vector):
@@ -318,5 +670,6 @@ try:
             vector, reward, terminated, truncated, info = self.env.step(action)
             self._frames = self._frames[1:] + [self._frame()]
             return self._observation(vector), reward, terminated, truncated, info
+
 except ImportError:  # the Gymnasium wrapper is optional
     pass

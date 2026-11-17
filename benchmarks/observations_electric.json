@@ -1,0 +1,68 @@
+{
+  "machine": {
+    "system": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "python": "3.13.1",
+    "logical_cpus": 16,
+    "rayon_num_threads": "default"
+  },
+  "level": "levels\\sweet_sweet_original.json",
+  "seconds_per_row": null,
+  "steps_per_row": 100,
+  "blas_threads": 1,
+  "rows": [
+    {
+      "observation": "vector (64 floats), BatchEnv, 1 env(s)",
+      "rate": 13007.453300237114,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "JSON snapshot only (env.state), 1 env",
+      "rate": 1171.6708730369132,
+      "unit": "calls/s"
+    },
+    {
+      "observation": "vector (64 floats), BatchEnv, 16 env(s)",
+      "rate": 42048.939731154336,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector (64 floats), BatchEnv, 256 env(s)",
+      "rate": 83723.9633980392,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector (64 floats), BatchEnv, 1024 env(s)",
+      "rate": 77168.98349682117,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector, Gymnasium MarioEnv (1 env)",
+      "rate": 10273.057854505281,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector + 10 state features (JSON each step)",
+      "rate": 494.2943603137241,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "pixels 64x64 gray x4 frames (native)",
+      "rate": 75.6041051528944,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "pixels 84x84 RGB x4 frames (native)",
+      "rate": 71.21845663419207,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "pixels 128x128 RGB x1 frames (native)",
+      "rate": 65.01447547154909,
+      "unit": "steps/s"
+    }
+  ],
+  "level_sha256": "493eb9808e3c80da854b6a53d6ec4b105c2e668b46bd86db956843f0cd70079d",
+  "library_sha256": "191217c118b88749034398735e82f260ce06a10e289f3fb82c2cdd778486f891",
+  "renderer_sha256": "8934f58fc1f18467d5ba1d560853b1ae19ae9f86c9f83c826dccf0f72e90dd60"
+}

@@ -1,8 +1,9 @@
 pub mod collision;
 pub mod level;
+pub mod raster;
 pub mod sim;
 
-use sim::{Batch, ACTION_DIM, OBS_DIM};
+use sim::{Batch, Snapshot, ACTION_DIM, OBS_DIM};
 use std::{
     cell::RefCell,
     ffi::{c_char, CStr, CString},
@@ -46,6 +47,38 @@ pub extern "C" fn mrl_action_dim() -> usize {
 pub extern "C" fn mrl_last_error() -> *const c_char {
     LAST_ERROR.with(|e| e.borrow().as_ptr())
 }
+/// # Safety
+/// Input buffers contain count*9 / count*3 floats; RGB contains width*height*3
+/// writable bytes. Inputs and output must not overlap.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_rasterize(
+    triangles: *const f32,
+    colors: *const f32,
+    count: usize,
+    width: usize,
+    height: usize,
+    focal: f32,
+    far: f32,
+    rgb: *mut u8,
+) -> i32 {
+    protect(|| {
+        if triangles.is_null() || colors.is_null() || rgb.is_null() {
+            return Err("null raster buffer".into());
+        }
+        if count > 10_000_000 || width == 0 || height == 0 || width > 4096 || height > 4096 {
+            return Err("invalid raster size".into());
+        }
+        raster::render(
+            std::slice::from_raw_parts(triangles, count * 9),
+            std::slice::from_raw_parts(colors, count * 3),
+            width,
+            height,
+            focal,
+            far,
+            std::slice::from_raw_parts_mut(rgb, width * height * 3),
+        )
+    })
+}
 
 /// # Safety
 /// UTF-8 NUL-terminated strings. The returned unique handle must not be used concurrently.
@@ -84,6 +117,64 @@ pub unsafe extern "C" fn mrl_destroy(batch: *mut Batch) {
     if !batch.is_null() {
         drop(Box::from_raw(batch));
     }
+}
+/// # Safety
+/// Valid exclusive batch handle; destroy the returned immutable snapshot once.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_snapshot(batch: *const Batch, index: usize) -> *mut Snapshot {
+    match catch_unwind(AssertUnwindSafe(|| {
+        batch
+            .as_ref()
+            .ok_or("null batch".to_string())?
+            .snapshot(index)
+    })) {
+        Ok(Ok(s)) => Box::into_raw(Box::new(s)),
+        Ok(Err(e)) => {
+            error(e);
+            ptr::null_mut()
+        }
+        Err(_) => {
+            error("panic in snapshot");
+            ptr::null_mut()
+        }
+    }
+}
+/// # Safety
+/// Snapshot must originate from mrl_snapshot and be freed exactly once.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_snapshot_destroy(snapshot: *mut Snapshot) {
+    if !snapshot.is_null() {
+        drop(Box::from_raw(snapshot));
+    }
+}
+/// # Safety
+/// Valid batch and snapshot. Optional mask has N bytes; output has N*64 floats.
+/// Snapshot must remain alive throughout the call. No buffers may overlap.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_restore(
+    batch: *mut Batch,
+    snapshot: *const Snapshot,
+    mask: *const u8,
+    obs: *mut f32,
+) -> i32 {
+    protect(|| {
+        let batch = batch.as_mut().ok_or("null batch")?;
+        let snapshot = snapshot.as_ref().ok_or("null snapshot")?;
+        if obs.is_null() {
+            return Err("null observations".into());
+        }
+        let n = batch.states.len();
+        let mask = if mask.is_null() {
+            None
+        } else {
+            Some(std::slice::from_raw_parts(mask, n))
+        };
+        batch.restore(
+            snapshot,
+            mask,
+            std::slice::from_raw_parts_mut(obs, n * OBS_DIM),
+        )
+    })
 }
 /// # Safety
 /// Valid handle and writable float32 buffer of num_envs*64 elements.
