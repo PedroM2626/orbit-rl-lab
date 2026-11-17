@@ -146,12 +146,14 @@ def decompress_lz10(data, *, max_output_size=256 * 1024 * 1024):
     return bytes(output)
 
 
-def parse_ds_kcl(data, scale=10.0):
+def parse_ds_kcl(data, scale=10.0, skip_degenerate=False):
     """SM64DS KCL: little endian, fixed-point positions/normals/prism lengths.
 
     Source editor coordinates are point/64000, normal/1024, length/65536000.
     scale=10 maps editor coordinates to the framework's approximate meters.
     Surface indices address the level overlay's CLPS table, not fixed meanings.
+    Some stages store two bytes of padding after the normals; they are ignored. With
+    `skip_degenerate`, prisms with zero length/area are dropped (and counted) instead of failing.
     """
     data = decompress_lz10(data)
     if not math.isfinite(scale) or scale <= 0:
@@ -161,17 +163,22 @@ def parse_ds_kcl(data, scale=10.0):
     prisms_at = stored_prisms + 16
     if not 56 <= points_at <= normals_at <= prisms_at <= octree_at <= len(data):
         raise FormatError("SM64DS KCL offsets are unordered or out of range")
-    if (normals_at - points_at) % 12 or (prisms_at - normals_at) % 6 or (octree_at - prisms_at) % 16:
+    if (normals_at - points_at) % 12 or (prisms_at - normals_at) % 6 not in (0, 2) or (octree_at - prisms_at) % 16:
         raise FormatError("SM64DS KCL section length is misaligned")
     points = [tuple(v / 64000 for v in p) for p in struct.iter_unpack("<3i", data[points_at:normals_at])]
-    normals = [tuple(v / 1024 for v in p) for p in struct.iter_unpack("<3h", data[normals_at:prisms_at])]
+    normal_bytes = (prisms_at - normals_at) // 6 * 6
+    normals = [tuple(v / 1024 for v in p) for p in struct.iter_unpack("<3h", data[normals_at:normals_at + normal_bytes])]
     vertices, triangles, surfaces, indices = [], [], [], []
+    skipped = 0
     for number, row in enumerate(struct.iter_unpack("<I6H", data[prisms_at:octree_at])):
         stored_length, point_id, face_id, side_a, side_b, side_c, terrain = row
         if point_id >= len(points) or max(face_id, side_a, side_b, side_c) >= len(normals):
             raise FormatError(f"SM64DS prism {number}: vector ID out of range")
         length = stored_length / 65536000
         if length <= 0:
+            if skip_degenerate:
+                skipped += 1
+                continue
             raise FormatError(f"SM64DS prism {number}: zero length")
         anchor, direction, far_plane = points[point_id], normals[face_id], normals[side_c]
         corners = [anchor]
@@ -179,13 +186,22 @@ def parse_ds_kcl(data, scale=10.0):
             tangent = _cross(direction, normals[edge_id])
             divisor = _dot(tangent, far_plane)
             if abs(divisor) < 1e-15:
+                if skip_degenerate:
+                    corners = None
+                    break
                 raise FormatError(f"SM64DS prism {number}: degenerate plane intersection")
             factor = length / divisor
             corners.append(tuple(anchor[i] + tangent[i] * factor for i in range(3)))
+        if corners is None:
+            skipped += 1
+            continue
         ab = tuple(corners[1][i] - anchor[i] for i in range(3))
         ac = tuple(corners[2][i] - anchor[i] for i in range(3))
         normal = _cross(ab, ac)
         if _dot(normal, normal) < 1e-20:
+            if skip_degenerate:
+                skipped += 1
+                continue
             raise FormatError(f"SM64DS prism {number}: zero area")
         if _dot(normal, direction) < 0:
             corners[1], corners[2] = corners[2], corners[1]
@@ -196,11 +212,14 @@ def parse_ds_kcl(data, scale=10.0):
         indices.append(terrain)
     if not triangles:
         raise FormatError("SM64DS KCL contains no triangle prisms")
-    return {"id": "sm64ds_ttc_static_collision", "vertices": vertices, "triangles": triangles,
+    result = {"id": "sm64ds_ttc_static_collision", "vertices": vertices, "triangles": triangles,
             "surfaces": surfaces, "metadata": {"format": "SM64DS fixed-point KCL", "scale": scale,
                 "position_divisor": 64000, "normal_divisor": 1024, "length_divisor": 65536000,
                 "position_count": len(points), "normal_count": len(normals), "prism_count": len(triangles),
                 "clps_indices": indices, "clps_semantics_resolved": False, "original_octree_imported": False}}
+    if skip_degenerate:
+        result["metadata"]["skipped_degenerate_prisms"] = skipped
+    return result
 
 
 def _fallback_spawn(mesh):

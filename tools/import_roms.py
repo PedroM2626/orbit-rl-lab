@@ -81,6 +81,11 @@ def main():
         if (args.force or not out.exists()) and not (source / "levels/ttc/script.c").is_file():
             parser.error(f"A local n64decomp/sm64 checkout is needed: {source}. See docs/IMPORT.md.")
         level_job(out, command("import_sm64_dynamic.py", "--source", source, "--rom", games["n64"], "--output", out, *(["--force"] if args.force else [])))
+        slide = args.levels / "sm64_ccm_slide_original.json"
+        if (args.force or not slide.exists()) and not (source / "levels/pss/script.c").is_file():
+            skipped.append(f"{slide} (slides need levels/ccm, pss and ttm in the sm64 checkout; see docs/IMPORT_SLIDES.md)")
+        else:
+            level_job(slide, command("import_sm64_slides.py", "--source", source, "--output-dir", args.levels, *(["--force"] if args.force else [])))
     if "ds" in games:
         out = args.levels / "ttc_ds_static.json"
         level_job(out, command("import_sm64ds.py", "--rom", games["ds"], "--output", out,
@@ -88,6 +93,8 @@ def main():
         level_job(args.levels / "ttc_ds_original.json",
                   command("import_sm64ds.py", "--rom", games["ds"], "--output", args.levels / "ttc_ds_original.json",
                           "--mode", "original", *(["--force"] if args.force else [])))
+        level_job(args.levels / "sm64ds_ccm_slide_original.json",
+                  command("import_sm64ds_slides.py", "--rom", games["ds"], "--output-dir", args.levels, *(["--force"] if args.force else [])))
     for key, game_folder, galaxies in [
         ("galaxy1", "smg1", [("BeltConveyerExGalaxy", "sweet_sweet_original.json"), ("KoopaBattleVs3Galaxy", "center_of_the_universe_original.json"),
                             ("FactoryGalaxy", "luigis_purple_coins_original.json")]),

@@ -1,0 +1,172 @@
+"""Import the Super Mario 64 DS slide courses from the user's local ROM.
+
+    snow_slider  Cool, Cool Mountain slide
+    high_slider  Tall Tall Mountain slide
+
+Each stage's KCL collision, its entrance (spawn) and its coins come from the ROM (the level overlay is
+located by content, as for Tick Tock Clock). The finish and the lowest allowed height come from the
+author's emulator project (`TRACK_GOALS` in PedroM2626/mario64ds-rl, `src/ram_state.py`), because the
+ROM's finish logic is not decoded here. The levels use `terrain: "slide"`, coins (+0.1 each) and a
+finish star (+10, +25 on success).
+
+    python tools/import_sm64ds_slides.py --rom "roms/Super Mario 64 DS (USA) (Rev 1).nds" --output-dir levels --force
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import math
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import import_sm64ds as ds  # noqa: E402
+import sm64ds_level_data as level_data  # noqa: E402
+
+SCALE = 10.0  # KCL editor units -> approximate meters (object s16 / 1000 * SCALE)
+COIN_OBJECT_ID = 37  # 'COIN' (Yellow Coin)
+FINISH_RADIUS = 6.0
+FINISH_SOURCE = "https://github.com/PedroM2626/mario64ds-rl (src/ram_state.py, TRACK_GOALS)"
+SLIDES = [
+    {"id": "ccm_slide", "stage": "snow_slider", "name": "Cool, Cool Mountain slide (DS)",
+     "finish_units": (-6342.00, -5700.00, -6625.27), "kill_y_units": -6500, "max_steps": 2400},
+    {"id": "ttm_slide", "stage": "high_slider", "name": "Tall Tall Mountain slide (DS)",
+     "finish_units": (-514.75, -13645.99, -11697.84), "kill_y_units": -14500, "max_steps": 3000},
+]
+
+
+def stage_descriptor_files(stage):
+    return [f"data/stage/{stage}/{stage}{suffix}" for suffix in ("_all.bmd", ".kcl", "_icg.bin", "_icl.bin")]
+
+
+def read_stage_overlay(rom, files, stage):
+    """Locate and decode a stage's level overlay descriptor by its four internal file ids."""
+    overlays = level_data.parse_overlay_table(rom)
+    decoded = {}
+    for overlay in overlays:
+        _, decoded[overlay.overlay_id] = level_data.overlay_bytes(rom, overlay)
+    table = level_data.find_internal_file_table(decoded[0], overlays[0].ram_address)
+    internal = {}
+    for number, path in enumerate(table["paths"]):
+        internal.setdefault(path, number)
+    paths = stage_descriptor_files(stage)
+    missing = [p for p in paths if p not in internal or p not in files]
+    if missing:
+        raise ds.FormatError(f"{stage}: files missing from the internal table or NitroFS: {missing}")
+    ids = [internal[p] for p in paths]
+    matches = [(o, off) for o in overlays for off in level_data.find_level_descriptor(decoded[o.overlay_id], o.ram_address, ids)]
+    if len(matches) != 1:
+        raise ds.FormatError(f"{stage}: expected exactly one LVL_Overlay descriptor, found {len(matches)}")
+    overlay, offset = matches[0]
+    parsed = level_data.parse_level_overlay(decoded[overlay.overlay_id], overlay.ram_address, offset)
+    return parsed, overlay.overlay_id
+
+
+def records(parsed, category, object_id=None):
+    for table in parsed["object_tables"]:
+        for sub in table["sub_tables"]:
+            if sub["category_name"] != category or sub["star_filter"] not in (0,):
+                continue
+            for record in sub["records"]:
+                if object_id is None or record.get("object_id") == object_id:
+                    yield table["area"], record
+
+
+def meters(position):
+    return [value / 1000 * SCALE for value in position]
+
+
+def build_slide(spec, rom, files):
+    stage = spec["stage"]
+    kcl = files[f"data/stage/{stage}/{stage}.kcl"]
+    raw_kcl = rom[kcl.offset:kcl.offset + kcl.size]
+    mesh = ds.parse_ds_kcl(raw_kcl, SCALE, skip_degenerate=True)
+    mesh["id"] = f"{stage}_collision"
+    parsed, overlay_id = read_stage_overlay(rom, files, stage)
+    entrances = [r for _, r in records(parsed, "entrance")]
+    if not entrances:
+        raise ds.FormatError(f"{stage}: no entrance record")
+    entrance = min(entrances, key=lambda r: r["index"])
+    position = meters(entrance["position"])
+    spawn = {"position": [position[0], position[1] + 0.55, position[2]], "yaw": math.radians(entrance["rotation_degrees"][1])}
+    coins = []
+    for area, record in records(parsed, "simple", COIN_OBJECT_ID):
+        coins.append({"id": f"slide_coin_{len(coins):03d}", "kind": "coin", "position": meters(record["position"]), "radius": 0.34, "value": 1,
+                      "source": {"object": "COIN", "overlay_offset": record["overlay_offset"], "sha256": record["sha256"], "param": record["param"]}})
+    finish = meters(spec["finish_units"])
+    finish_star = {"id": "slide_finish", "kind": "star", "position": [finish[0], finish[1] + 0.9, finish[2]], "radius": FINISH_RADIUS, "value": 1,
+                   "source": {"finish": "TRACK_GOALS target of the author's project", "url": FINISH_SOURCE, "target_units": list(spec["finish_units"]),
+                              "notice": "A sphere of radius 6 m stands in for the project's horizontal radius with a thin vertical band."}}
+    items = coins + [finish_star]
+    points = mesh["vertices"] + [spawn["position"]] + [c["position"] for c in items]
+    kill_y = spec["kill_y_units"] / 100.0
+    bounds = {"min": [min(p[0] for p in points) - 10, kill_y, min(p[2] for p in points) - 10],
+              "max": [max(p[0] for p in points) + 10, max(p[1] for p in points) + 10, max(p[2] for p in points) + 10]}
+    return {
+        "schema_version": 1, "id": f"sm64ds_{spec['id']}_original", "name": f"{spec['name']} (original collision)",
+        "game": "Super Mario 64 DS", "physics_profile": "mario64_ds", "terrain": "slide",
+        "description": "DS slide course read from the local ROM: original collision, entrance and coins, slide terrain, finish star at the end.",
+        "spawn": spawn, "bounds": bounds, "max_steps": spec["max_steps"],
+        "default_variant": "slide", "variants": [{"id": "slide", "name": "Reach the end, collecting coins", "time_scale": 1, "goal_star": "slide_finish"}],
+        "gravity": {"mode": "uniform", "vector": [0, -25, 0]}, "gravity_fields": [],
+        "platforms": [], "meshes": [mesh], "collectibles": items, "enemies": [], "hazards": [],
+        "reward": {"idle_steps": 600},
+        "goals": [{"id": "slide_goal", "star_id": "slide_finish", "description": "Reach the end of the slide"}],
+        "provenance": {"kind": "imported_from_local_rom", "fidelity": "static_collision_entrance_coins_slide_terrain_approximated",
+                       "source_rom": {"sha256": hashlib.sha256(rom).hexdigest(), "game_code": rom[12:16].decode("ascii", errors="replace"), "revision": rom[0x1E]},
+                       "source_files": {"kcl": {"path": kcl.path, "file_id": kcl.file_id, "sha256": hashlib.sha256(raw_kcl).hexdigest()}},
+                       "level_overlay": {"overlay_id": overlay_id, "descriptor_files": stage_descriptor_files(stage)},
+                       "finish_source": FINISH_SOURCE,
+                       "rights_notice": "Nintendo game-derived data, outside the framework MIT license. Only the user's local ROM was read."},
+        "metadata": {"units": "approximate meters", "coins": len(coins), "scale": SCALE,
+                     "spawn_source": "entrance 0 plus 0.55 m (rotation sign convention not verified)",
+                     "skipped_degenerate_prisms": mesh["metadata"].get("skipped_degenerate_prisms", 0),
+                     "limitations": ["Slide terrain approximates the game's slide movement; the DS movement machine is not reproduced.",
+                                     "The finish position and the lowest height come from the author's emulator project, not from decoded ROM logic.",
+                                     "Only yellow coins are imported; other objects, CLPS surface effects and the Silver Stars are not."]},
+    }
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--rom", type=Path, required=True)
+    parser.add_argument("--output-dir", type=Path, default=Path("levels"))
+    parser.add_argument("--only", nargs="+", choices=[s["id"] for s in SLIDES])
+    parser.add_argument("--force", action="store_true")
+    args = parser.parse_args(argv)
+    try:
+        rom = args.rom.read_bytes()
+        files = ds.nitrofs_files(rom)
+        for spec in SLIDES:
+            if args.only and spec["id"] not in args.only:
+                continue
+            level = build_slide(spec, rom, files)
+            target = args.output_dir / f"sm64ds_{spec['id']}_original.json"
+            import_json_write(target, level, args.force)
+            print(f"{target}: {len(level['meshes'][0]['triangles'])} triangles, {level['metadata']['coins']} coins")
+    except (ds.FormatError, OSError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def import_json_write(path, level, force):
+    import json
+    import os
+    import tempfile
+    path = Path(path)
+    if path.exists() and not force:
+        raise ds.FormatError(f"Output exists: {path}; use --force to replace it")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf8") as stream:
+            json.dump(level, stream, ensure_ascii=False)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

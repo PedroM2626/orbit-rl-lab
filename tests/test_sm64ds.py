@@ -140,6 +140,28 @@ class DsFormatTests(unittest.TestCase):
         with self.assertRaises(FormatError):
             parse_ds_kcl(invalid)
 
+    def test_kcl_with_two_bytes_of_padding_after_the_normals_parses(self):
+        base = kcl_fixture()
+        padded = bytearray(base[:92] + bytes(2) + base[92:])
+        struct.pack_into("<4I", padded, 0, 56, 68, 78, 110)
+        mesh = parse_ds_kcl(bytes(padded), scale=1)
+        self.assertEqual(mesh["triangles"], [[0, 1, 2]])
+        invalid = bytearray(base[:92] + bytes(3) + base[92:])
+        struct.pack_into("<4I", invalid, 0, 56, 68, 79, 111)
+        with self.assertRaises(FormatError):
+            parse_ds_kcl(bytes(invalid), scale=1)
+
+    def test_degenerate_prisms_can_be_skipped_and_are_counted(self):
+        base = kcl_fixture()
+        broken_prism = struct.pack("<I6H", 0, 0, 0, 1, 2, 3, 2)  # zero length
+        raw = bytearray(base[:108] + broken_prism + base[108:])
+        struct.pack_into("<4I", raw, 0, 56, 68, 76, 124)
+        with self.assertRaises(FormatError):
+            parse_ds_kcl(bytes(raw), scale=1)
+        mesh = parse_ds_kcl(bytes(raw), scale=1, skip_degenerate=True)
+        self.assertEqual(len(mesh["triangles"]), 1)
+        self.assertEqual(mesh["metadata"]["skipped_degenerate_prisms"], 1)
+        self.assertNotIn("skipped_degenerate_prisms", parse_ds_kcl(base, scale=1)["metadata"])
     def test_import_and_extraction_leave_rom_unchanged(self):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
