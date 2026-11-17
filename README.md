@@ -76,7 +76,7 @@ python examples/evaluate.py --checkpoint runs/ppo.pt --episodes 10
 python examples/scripted_tutorial.py --variant both
 ```
 
-PPO saves metrics and checkpoints. `--normalize-obs` and `--normalize-reward` enable running-statistics normalization (the observation statistics are stored in the checkpoint and restored at evaluation); in short tests the training collapsed without them. The example exercises the training loop; it does not include a policy able to solve the levels: in the tests run so far, the best run had 47 successes in 672 episodes on the short tutorial variant.
+PPO saves metrics and checkpoints. `--normalize-obs` and `--normalize-reward` enable running-statistics normalization (the observation statistics are stored in the checkpoint and restored at evaluation); in short tests the training collapsed without them. With them, PPO solves the short `segment_landing` variant of the tutorial (about 99% success over the training episodes and 50 of 50 in deterministic evaluation; the simulator is deterministic, so evaluation episodes repeat): `python examples/train_ppo.py --level levels/tutorial.json --variant segment_landing --updates 800 --normalize-obs --normalize-reward --log-std-init 0 --entropy 0.02 --lr 1e-4 --gamma 0.995 --seed 1` (it was already at ~99% by update 230). The full `main` and `coin_route` missions are **not** solved by the runs tried so far, and no policy is provided for the other levels.
 
 To use the original SM64 controller, build the optional dependency and select the `sm64` backend with one instance. The backend shares native global state and its observations differ from the Rust ones; checkpoints keep the backend identification.
 
