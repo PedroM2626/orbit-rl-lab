@@ -1,0 +1,846 @@
+import * as THREE from './vendor/three.module.min.js';
+import { OrbitControls } from './vendor/OrbitControls.js';
+import { TransformControls } from './vendor/TransformControls.js';
+
+const $ = (id) => document.getElementById(id);
+const groups = ['platforms', 'meshes', 'collectibles', 'enemies', 'hazards', 'gravity_fields', 'waypoints', 'switches', 'breakables'];
+const labels = { platforms: 'PLATAFORMA', meshes: 'MALHA', collectibles: 'COLETÁVEL', enemies: 'INIMIGO', hazards: 'PERIGO', gravity_fields: 'GRAVIDADE', waypoints: 'WAYPOINT', switches: 'SWITCH', breakables: 'CAIXA' };
+const icons = { platforms: '▱', meshes: '△', collectibles: '●', enemies: '◉', hazards: '▲', gravity_fields: '◎', waypoints: '◆', switches: '⬣', breakables: '▣' };
+const palette = { stone: 0x7790a3, metal: 0x7e9aab, wood: 0xb17b50, clock: 0x8f7956, clockwork: 0xa18a60, copper: 0xc1885c, gold: 0xdfbb5f, candy: 0xe8a6c9, cake: 0xe9c6b0, chocolate: 0x80584a, cookie: 0xc49a69, moon: 0x9babc4, lava_rock: 0x716582, ice: 0x8edadd, lava: 0xe86e44, grass: 0x6aaf8d, default: 0x5c8c9e };
+let level = null, filename = '', selected = null, dirty = false, variant = '', showGravity = false, loadToken = 0;
+let animate = true, elapsed = 0, sim = null, simBusy = false, lastStep = 0, statusTimer;
+let transformMode = null, resumeAnimation = true;
+let meshXray = true;
+let showAuxiliary = false;
+const keys = new Set();
+const renderObjects = [];
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x0a1320, 0.0007);
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.setClearColor(0x09111e, 0);
+$('canvas-host').append(renderer.domElement);
+const camera = new THREE.PerspectiveCamera(48, 1, 0.05, 20000);
+camera.position.set(25, 20, 30);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxDistance = 10000;
+const transform = new TransformControls(camera, renderer.domElement);
+transform.setSize(.8);
+transform.setSpace('world');
+scene.add(transform.getHelper());
+transform.addEventListener('dragging-changed', event => {
+  controls.enabled = !event.value;
+  if (!event.value) updateInspector();
+});
+transform.addEventListener('objectChange', () => {
+  const object = selectedObject();
+  const item = renderObjects.find(entry => selected?.group === entry.group && selected?.index === entry.index);
+  if (!object || !item || sim) return;
+  if (transformMode === 'translate') {
+    const key = selected.group === 'gravity_fields' ? 'center' : 'position';
+    if (selected.group === 'enemies' && object.patrol?.length) {
+      const delta = item.node.position.clone().sub(item.basePosition);
+      object.patrol = object.patrol.map(position => vec(position).add(delta).toArray());
+    }
+    if (selected.group === 'gravity_fields') {
+      const delta = item.node.position.clone().sub(item.basePosition);
+      if (object.region_center) object.region_center = vec(object.region_center).add(delta).toArray();
+      if (object.end) object.end = vec(object.end).add(delta).toArray();
+    }
+    if (item.pathData) {
+      const delta = item.node.position.clone().sub(item.basePosition);
+      item.pathData.offset.add(delta);
+      object.motion.path_offset = item.pathData.offset.toArray();
+    } else object[key] = item.node.position.toArray();
+    item.basePosition.copy(item.node.position);
+  } else if (transformMode === 'rotate') {
+    object.rotation = [item.node.rotation.x, item.node.rotation.y, item.node.rotation.z];
+    item.baseQuaternion.copy(item.node.quaternion);
+  }
+  markDirty(); refreshSelection();
+});
+const ambient = new THREE.HemisphereLight(0xd6edff, 0x192e39, 2.8);
+scene.add(ambient);
+const sun = new THREE.DirectionalLight(0xffedcd, 3.4);
+sun.position.set(40, 100, 50);
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0x83b9ff, 1.7);
+fill.position.set(-40, 20, -40);
+scene.add(fill);
+const world = new THREE.Group();
+scene.add(world);
+const grid = new THREE.GridHelper(400, 80, 0x305467, 0x1e3448);
+grid.material.transparent = true;
+grid.material.opacity = 0.28;
+scene.add(grid);
+const selectionBox = new THREE.BoxHelper(new THREE.Object3D(), 0x9affdc);
+selectionBox.visible = false;
+scene.add(selectionBox);
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const clock = new THREE.Clock();
+const player = new THREE.Group();
+const bodyMaterial = new THREE.MeshStandardMaterial({ color: 0x5aa6f5, roughness: .65 });
+const body = new THREE.Mesh(new THREE.CapsuleGeometry(.26, .35, 4, 8), bodyMaterial);
+body.position.y = .47;
+player.add(body);
+const head = new THREE.Mesh(new THREE.SphereGeometry(.24, 12, 8), new THREE.MeshStandardMaterial({ color: 0xffd0a0 }));
+head.position.y = .98;
+player.add(head);
+const hat = new THREE.Mesh(new THREE.SphereGeometry(.265, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xeb5c61 }));
+hat.position.y = 1.03;
+player.add(hat);
+const facingIndicator = new THREE.Mesh(new THREE.ConeGeometry(.12, .4, 5), new THREE.MeshBasicMaterial({ color: 0x95ffe0 }));
+facingIndicator.rotation.x = Math.PI / 2;
+facingIndicator.position.set(0, .6, .43);
+player.add(facingIndicator);
+player.visible = false;
+scene.add(player);
+
+function notify(message, error = false, duration = 4500) {
+  $('status').textContent = message;
+  $('status').style.borderColor = error ? '#985b53' : '#2d5353';
+  $('status').style.color = error ? '#ffb9ae' : '#a8e4d6';
+  $('status').classList.add('visible');
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => $('status').classList.remove('visible'), duration);
+}
+
+async function api(path, options = {}) {
+  const response = await fetch(path, { ...options, headers: { 'Content-Type': 'application/json', ...options.headers } });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+  return data;
+}
+
+function vec(value, fallback = [0, 0, 0]) { return new THREE.Vector3(...(Array.isArray(value) ? value : fallback)); }
+function isActive(object) { return !object.variants?.length || object.variants.includes(variant); }
+function isStar(object) { return object.kind === 'star' || object.kind === 'grand_star'; }
+function isAuxiliary(group, object) { return group === 'meshes' && /invisiblewall|invisiblepolygon|invisible.*collision/i.test(object.id || '') || group === 'hazards' && (object.kind === 'kill' || /deatharea/i.test(object.id || '')); }
+function isVisibleEntry(group, object) { return isActive(object) && (group !== 'gravity_fields' || showGravity) && (!isAuxiliary(group, object) || showAuxiliary); }
+function isWorldVisible(node) { for (let current = node; current; current = current.parent) if (!current.visible) return false; return true; }
+function entries() { return groups.flatMap(group => (level?.[group] || []).map((object, index) => ({ group, object, index }))); }
+function selectedObject() { return selected ? level?.[selected.group]?.[selected.index] : null; }
+function currentVariant() { return level?.variants?.find(v => v.id === variant); }
+
+function compilePath(motion) {
+  if (!Array.isArray(motion?.path) || motion.path.length < 2 || !(motion.path_speed > 0)) return null;
+  const points = motion.path.map(point => vec(point));
+  const lengths = [0];
+  for (let i = 1; i < points.length; i++) lengths.push(lengths[i - 1] + points[i].distanceTo(points[i - 1]));
+  const total = lengths.at(-1);
+  return total > 1e-6 ? { points, lengths, total, speed: motion.path_speed, phase: motion.path_phase || 0, loop: Boolean(motion.path_loop), offset: vec(motion.path_offset) } : null;
+}
+
+function samplePath(path, time) {
+  const cycle = path.total * (path.loop ? 1 : 2);
+  let distance = ((time * path.speed + path.phase) % cycle + cycle) % cycle;
+  if (!path.loop && distance > path.total) distance = path.total * 2 - distance;
+  let low = 0, high = path.points.length - 1;
+  while (high - low > 1) { const middle = (low + high) >> 1; if (path.lengths[middle] <= distance) low = middle; else high = middle; }
+  const length = path.lengths[high] - path.lengths[low];
+  return path.points[low].clone().lerp(path.points[high], length > 1e-6 ? (distance - path.lengths[low]) / length : 0).add(path.offset);
+}
+
+function disposeTree(root) {
+  root.traverse(child => {
+    child.geometry?.dispose();
+    if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+    else child.material?.dispose();
+  });
+}
+
+function makeStar(radius) {
+  const points = [];
+  for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5; const r = i % 2 ? radius * .46 : radius; points.push(new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r)); }
+  const shape = new THREE.Shape(points);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: radius * .28, bevelEnabled: true, bevelSize: radius * .08, bevelThickness: radius * .07, bevelSegments: 1, steps: 1 });
+  geo.translate(0, 0, -radius * .14);
+  return geo;
+}
+
+function meshFor({ group, object }) {
+  let geometry, material;
+  const root = new THREE.Group();
+  const materialOptions = { roughness: .65, metalness: .08 };
+  if (group === 'meshes') {
+    geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute((object.vertices || []).flat(), 3));
+    geometry.setIndex((object.triangles || []).flat());
+    geometry.computeVertexNormals();
+    material = new THREE.MeshStandardMaterial({ ...materialOptions, color: palette[object.material] || (object.motion ? 0xc69e69 : 0x829cab), side: THREE.DoubleSide, transparent: meshXray, opacity: meshXray ? .18 : 1, depthWrite: !meshXray });
+    root.add(new THREE.Mesh(geometry, material));
+    if (meshXray && (object.triangles?.length || 0) <= 40000) root.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 20), new THREE.LineBasicMaterial({ color: 0x9cc6e6, transparent: true, opacity: .48 })));
+  } else if (group === 'platforms') {
+    geometry = object.shape === 'sphere' ? new THREE.SphereGeometry(object.radius || 1, 32, 20) : new THREE.BoxGeometry(...(object.size || [2, .5, 2]));
+    material = new THREE.MeshStandardMaterial({ ...materialOptions, color: palette[object.material] || palette.default });
+    const mesh = new THREE.Mesh(geometry, material);
+    root.add(mesh);
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 25), new THREE.LineBasicMaterial({ color: 0xd8f9ff, transparent: true, opacity: .16 }));
+    root.add(edges);
+  } else if (group === 'collectibles') {
+    if (isStar(object)) {
+      geometry = makeStar(Math.max(.32, object.radius || .5));
+      material = new THREE.MeshStandardMaterial({ color: 0xffe57c, emissive: 0x9d6712, emissiveIntensity: .5, roughness: .22, metalness: .55 });
+    } else {
+      const radius = Math.max(.14, object.radius || .25);
+      geometry = new THREE.CylinderGeometry(radius, radius, radius * .3, 12);
+      geometry.rotateX(Math.PI / 2);
+      const coinStyle = { red_coin: [0xf77270, 0x7c1911], purple_coin: [0xb06cf5, 0x3f1d7a], blue_coin: [0x4da3ff, 0x123f7a] }[object.kind] || [0xffd265, 0x7c5d11];
+      material = new THREE.MeshStandardMaterial({ color: coinStyle[0], emissive: coinStyle[1], emissiveIntensity: .3, metalness: .6, roughness: .3 });
+    }
+    root.add(new THREE.Mesh(geometry, material));
+  } else if (group === 'enemies') {
+    const r = object.radius || .45;
+    geometry = object.kind === 'thwomp' ? new THREE.BoxGeometry(r * 1.6, r * 2, r * 1.6) : new THREE.SphereGeometry(r, 12, 8);
+    material = new THREE.MeshStandardMaterial({ color: object.kind === 'boss' ? 0xb56ab8 : 0xd47c6c, roughness: .8 });
+    root.add(new THREE.Mesh(geometry, material));
+    for (const x of [-1, 1]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(r * .13, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffe6cd }));
+      eye.position.set(x * r * .3, r * .18, r * .82);
+      root.add(eye);
+    }
+  } else if (group === 'hazards') {
+    geometry = new THREE.BoxGeometry(...(object.size || [2, .2, 2]));
+    material = new THREE.MeshStandardMaterial({ color: object.kind === 'kill' ? 0xa267a5 : 0xef6550, emissive: 0x662319, emissiveIntensity: .45, transparent: true, opacity: .72, roughness: .5 });
+    root.add(new THREE.Mesh(geometry, material));
+    root.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry), new THREE.LineBasicMaterial({ color: 0xffba84, transparent: true, opacity: .5 })));
+  } else if (group === 'switches') {
+    const radius = object.radius || .45;
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, .12, 20), new THREE.MeshStandardMaterial({ color: 0x4b9dff, emissive: 0x16407a, emissiveIntensity: .7, roughness: .4 }));
+    root.add(pad);
+    const region = new THREE.Mesh(new THREE.SphereGeometry(radius + .45, 16, 10), new THREE.MeshBasicMaterial({ color: 0x6db7ff, wireframe: true, transparent: true, opacity: .1, depthWrite: false }));
+    root.add(region);
+  } else if (group === 'breakables') {
+    geometry = new THREE.BoxGeometry(...(object.size || [.8, .6, .8]));
+    material = new THREE.MeshStandardMaterial({ color: 0xe0a26b, emissive: 0x4a2a10, emissiveIntensity: .5, transparent: true, opacity: .82, roughness: .6 });
+    root.add(new THREE.Mesh(geometry, material));
+    root.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry), new THREE.LineBasicMaterial({ color: 0xffd9a8 })));
+  } else if (group === 'waypoints') {
+    const color = object.respawn ? 0xf2a65a : object.spawn ? 0x63d7e8 : 0xb59cf5;
+    const region = new THREE.Mesh(new THREE.SphereGeometry(object.radius || 1, 16, 10), new THREE.MeshBasicMaterial({ color, wireframe: true, transparent: true, opacity: .14, depthWrite: false }));
+    root.add(region);
+    const marker = new THREE.Mesh(new THREE.OctahedronGeometry(.38), new THREE.MeshStandardMaterial({ color: 0xb59cf5, emissive: 0x493477, emissiveIntensity: .65, roughness: .35 }));
+    marker.position.y = .65;
+    root.add(marker);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.55, .045, 6, 24), new THREE.MeshBasicMaterial({ color }));
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = .08;
+    root.add(ring);
+    if (object.spawn && object.respawn) {
+      const spawnRing = new THREE.Mesh(new THREE.TorusGeometry(.7, .035, 6, 24), new THREE.MeshBasicMaterial({ color: 0x63d7e8 }));
+      spawnRing.rotation.x = Math.PI / 2;
+      spawnRing.position.y = .08;
+      root.add(spawnRing);
+    }
+  } else {
+    const shape = object.region_shape || 'sphere';
+    const half = object.half_extents || [1, 1, 1];
+    if (shape !== 'unlimited') {
+      geometry = shape === 'box' ? new THREE.BoxGeometry(...half.map(n => n * 2)) : shape === 'cylinder' ? new THREE.CylinderGeometry(object.radius || 5, object.radius || 5, half[1] * 2, 24, 1, false) : new THREE.SphereGeometry(object.radius || 5, 24, 12);
+      material = new THREE.MeshBasicMaterial({ color: object.kind === 'uniform' ? 0xb68eea : 0x81c8f0, wireframe: true, transparent: true, opacity: .16, depthWrite: false });
+      const region = new THREE.Mesh(geometry, material); region.userData.gravityRegion = true; root.add(region);
+    }
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(.2, 8, 6), new THREE.MeshBasicMaterial({ color: 0x9de4ff }));
+    root.add(dot);
+    if (object.kind === 'segment' && object.end) {
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0x9de4ff }));
+      line.userData.gravitySegment = true; root.add(line);
+    }
+    if (object.kind === 'uniform' && object.vector) {
+      const direction = vec(object.vector).normalize().multiplyScalar(object.inverse ? -1 : 1);
+      const arrow = new THREE.ArrowHelper(direction, new THREE.Vector3(), 3, 0xcda9ff, .5, .24);
+      arrow.userData.gravityArrow = true; root.add(arrow);
+    }
+  }
+  root.position.copy(vec(group === 'gravity_fields' ? object.center : object.position));
+  root.rotation.set(...(object.rotation || [0, 0, 0]));
+  if (group === 'gravity_fields') updateGravityVisual(root, object);
+  return root;
+}
+
+function updateGravityVisual(node, object) {
+  const inverse = node.quaternion.clone().invert();
+  for (const child of node.children) {
+    if (child.userData.gravityRegion) child.position.copy(vec(object.region_center || object.center).sub(node.position).applyQuaternion(inverse));
+    if (child.userData.gravitySegment) {
+      const end = vec(object.end).sub(node.position).applyQuaternion(inverse);
+      const positions = child.geometry.attributes.position; positions.setXYZ(1, end.x, end.y, end.z); positions.needsUpdate = true; child.geometry.computeBoundingSphere();
+    }
+    if (child.userData.gravityArrow) child.setDirection(vec(object.vector).normalize().multiplyScalar(object.inverse ? -1 : 1).applyQuaternion(inverse));
+  }
+}
+
+function rebuildScene(keepSelection = true) {
+  transform.detach();
+  world.children.forEach(disposeTree);
+  world.clear();
+  renderObjects.length = 0;
+  for (const entry of entries()) {
+    const node = meshFor(entry);
+    const pathData = ['platforms', 'meshes'].includes(entry.group) ? compilePath(entry.object.motion) : null;
+    if (pathData) node.position.copy(samplePath(pathData, 0));
+    node.userData.entry = entry;
+    node.traverse(child => { child.userData.entry = entry; });
+    node.visible = isVisibleEntry(entry.group, entry.object);
+    world.add(node);
+    renderObjects.push({ ...entry, node, pathData, basePosition: node.position.clone(), baseQuaternion: node.quaternion.clone() });
+  }
+  const current = currentVariant();
+  const spawnWaypoint = current?.spawn_waypoint && level.waypoints?.find(object => object.id === current.spawn_waypoint && object.spawn && isActive(object));
+  const spawnPosition = current?.spawn !== undefined ? current.spawn?.position || [0, 1, 0] : spawnWaypoint?.position || level.spawn?.position || [0, 1, 0];
+  const spawn = new THREE.Group();
+  const marker = new THREE.Mesh(new THREE.ConeGeometry(.4, .9, 5), new THREE.MeshStandardMaterial({ color: 0x81f0ce, emissive: 0x24594c }));
+  marker.rotation.z = Math.PI;
+  marker.position.y = .9;
+  spawn.add(marker);
+  spawn.userData.spawn = true;
+  spawn.position.copy(vec(spawnPosition));
+  world.add(spawn);
+  if (!keepSelection) selected = null;
+  refreshSelection();
+  renderList();
+  updateInspector();
+}
+
+function refreshSelection() {
+  const found = renderObjects.find(o => selected && o.group === selected.group && o.index === selected.index);
+  selectionBox.visible = Boolean(found?.node.visible);
+  if (found) selectionBox.setFromObject(found.node);
+  const supportsMode = found && (transformMode === 'translate' || transformMode === 'rotate' && ['platforms', 'meshes', 'hazards', 'gravity_fields'].includes(found.group));
+  if (supportsMode && found.node.visible && !sim) {
+    transform.setMode(transformMode);
+    if (transform.object !== found.node) transform.attach(found.node);
+  } else if (transform.object) transform.detach();
+}
+
+function setTransformMode(mode) {
+  if (!transformMode && mode) { resumeAnimation = animate; animate = false; }
+  if (transformMode && !mode) animate = resumeAnimation;
+  transformMode = mode;
+  $('animate-button').classList.toggle('active', animate);
+  refreshSelection(); updateInspector();
+}
+
+function renderList() {
+  const filter = $('search').value.toLowerCase();
+  const list = $('object-list');
+  list.replaceChildren();
+  const all = entries();
+  $('object-count').textContent = all.length;
+  for (const entry of all) {
+    const { object, group, index } = entry;
+    const name = object.id || `${group}_${index}`;
+    if (!`${name} ${object.kind || ''} ${group}`.toLowerCase().includes(filter)) continue;
+    const row = document.createElement('button');
+    row.className = 'object-row' + (selected?.group === group && selected?.index === index ? ' selected' : '');
+    row.role = 'option';
+    row.setAttribute('aria-selected', String(selected?.group === group && selected?.index === index));
+    row.style.opacity = isActive(object) ? isAuxiliary(group, object) && !showAuxiliary ? '.48' : '1' : '.36';
+    if (isAuxiliary(group, object)) row.title = 'Volume auxiliar: use Volumes para exibir. A colisão continua ativa no simulador.';
+    const icon = document.createElement('span');
+    icon.className = 'object-icon';
+    icon.textContent = isStar(object) ? '★' : icons[group];
+    icon.style.color = group === 'collectibles' ? ({ red_coin: '#f98f84', purple_coin: '#b88cf5', blue_coin: '#6db7ff' }[object.kind] || '#ffd775') : group === 'enemies' ? '#e28b7e' : group === 'gravity_fields' ? '#8dcce7' : group === 'waypoints' ? '#b59cf5' : group === 'switches' ? '#6db7ff' : group === 'breakables' ? '#e0a26b' : '#8fadc4';
+    const label = document.createElement('span');
+    label.textContent = name;
+    label.style.overflow = 'hidden';
+    label.style.textOverflow = 'ellipsis';
+    row.append(icon, label);
+    row.addEventListener('click', () => select(entry));
+    row.addEventListener('dblclick', () => { select(entry); focusSelection(); });
+    list.append(row);
+  }
+}
+
+function select(entry) {
+  selected = entry ? { group: entry.group, index: entry.index } : null;
+  refreshSelection();
+  renderList();
+  updateInspector();
+}
+
+function markDirty() {
+  dirty = true;
+  $('save-button').textContent = 'Salvar fase •';
+}
+
+function makeField(label, value, onChange, options = {}) {
+  const wrap = document.createElement('label');
+  wrap.className = 'field';
+  const title = document.createElement('span');
+  title.textContent = label;
+  wrap.append(title);
+  if (Array.isArray(value)) {
+    const row = document.createElement('div');
+    row.className = 'vector-input';
+    for (let i = 0; i < 3; i++) {
+      const axis = document.createElement('div');
+      axis.className = 'axis-input';
+      const axisLabel = document.createElement('b'); axisLabel.textContent = ['X', 'Y', 'Z'][i];
+      const input = document.createElement('input'); input.type = 'number'; input.step = options.step || '.1'; input.value = value[i] ?? 0;
+      input.setAttribute('aria-label', `${label} ${['X', 'Y', 'Z'][i]}`);
+      let committed = value[i];
+      const commit = () => { const next = [...value]; next[i] = Number(input.value); if (Number.isFinite(next[i]) && next[i] !== committed) { committed = next[i]; onChange(next); } };
+      input.addEventListener('change', commit);
+      input.addEventListener('blur', commit);
+      axis.append(axisLabel, input); row.append(axis);
+    }
+    wrap.append(row);
+  } else {
+    const input = document.createElement('input');
+    input.type = typeof value === 'number' ? 'number' : 'text';
+    if (input.type === 'number') input.step = '.1';
+    input.value = value ?? '';
+    let committed = value;
+    const commit = () => {
+      const next = input.type === 'number' ? Number(input.value) : input.value;
+      if (next !== committed && (input.type !== 'number' || Number.isFinite(next))) { committed = next; onChange(next); }
+    };
+    input.addEventListener('change', commit);
+    input.addEventListener('blur', commit);
+    wrap.append(input);
+  }
+  return wrap;
+}
+
+function updateInspector() {
+  const panel = $('inspector-content'); panel.replaceChildren();
+  const object = selectedObject();
+  $('selected-type').textContent = selected ? labels[selected.group] : 'FASE';
+  $('duplicate-button').disabled = !object || Boolean(sim);
+  $('delete-button').disabled = !object || Boolean(sim);
+  $('apply-json').disabled = Boolean(sim);
+  $('object-json').disabled = Boolean(sim);
+  $('add-button').disabled = Boolean(sim);
+  $('add-kind').disabled = Boolean(sim);
+  if (!level) return;
+  const heading = document.createElement('h2'); heading.textContent = object?.id || level.name; panel.append(heading);
+  if (level.meshes?.length && (!object || selected.group === 'meshes')) {
+    const button = document.createElement('button'); button.textContent = '◇ Inspecionar interior da malha'; button.classList.toggle('active', meshXray); button.style.marginBottom = '20px';
+    button.addEventListener('click', () => { meshXray = !meshXray; rebuildScene(); }); panel.append(button);
+  }
+  if (!object) {
+    const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = level.physics_profile || 'SIMULAÇÃO 3D'; panel.append(tag);
+    const stats = document.createElement('div'); stats.className = 'stats';
+    for (const [label, count] of [['Geometria', (level.platforms?.length || 0) + (level.meshes?.length || 0)], ['Moedas', level.collectibles?.filter(o => !isStar(o)).length || 0], ['Estrelas', level.collectibles?.filter(isStar).length || 0], ['Inimigos', level.enemies?.length || 0]]) {
+      const stat = document.createElement('div'); stat.className = 'stat';
+      const number = document.createElement('strong'); number.textContent = count;
+      const text = document.createElement('span'); text.textContent = label;
+      stat.append(number, text); stats.append(stat);
+    }
+    panel.append(stats);
+    for (const [key, title] of [['name', 'Nome da fase'], ['id', 'Identificador']]) panel.append(makeField(title, level[key], next => { level[key] = next; markDirty(); updateTitles(); }));
+    panel.append(makeField('Início · posição', level.spawn?.position || [0, 1, 0], next => { level.spawn ||= {}; level.spawn.position = next; markDirty(); rebuildScene(); }));
+    const current = currentVariant();
+    if (current) {
+      const wrap = document.createElement('label'); wrap.className = 'field';
+      const title = document.createElement('span'); title.textContent = 'Início da variação · waypoint';
+      const select = document.createElement('select');
+      const empty = document.createElement('option'); empty.value = ''; empty.textContent = 'Nenhum (usar início da fase)'; select.append(empty);
+      const available = (level.waypoints || []).filter(object => object.spawn && isActive(object));
+      for (const waypoint of available) {
+        const option = document.createElement('option'); option.value = waypoint.id; option.textContent = waypoint.id; select.append(option);
+      }
+      if (current.spawn_waypoint && !available.some(object => object.id === current.spawn_waypoint)) {
+        const option = document.createElement('option'); option.value = current.spawn_waypoint; option.textContent = `${current.spawn_waypoint} (indisponível)`; option.disabled = true; select.append(option);
+      }
+      select.value = current.spawn_waypoint || '';
+      const hasExplicitSpawn = current.spawn !== undefined;
+      select.disabled = Boolean(sim) || hasExplicitSpawn;
+      select.addEventListener('change', () => {
+        if (select.value) current.spawn_waypoint = select.value;
+        else delete current.spawn_waypoint;
+        markDirty(); rebuildScene();
+      });
+      wrap.append(title, select); panel.append(wrap);
+      if (hasExplicitSpawn) {
+        const warning = document.createElement('p'); warning.className = 'warning'; warning.textContent = 'Esta variação define spawn explícito. O núcleo rejeita combinar spawn e spawn_waypoint; para escolher um waypoint, remova spawn desta variação no JSON da fase. Nenhum dado foi apagado.'; panel.append(warning);
+      }
+    }
+    const help = document.createElement('p'); help.className = 'empty'; help.textContent = 'Selecione um objeto na cena ou na lista para editar posição, rotação e propriedades. O JSON mantém todos os campos da fase.'; panel.append(help);
+  } else {
+    {
+      const tools = document.createElement('div'); tools.className = 'transform-tools';
+      for (const [mode, title] of [['translate', '↔ Mover · G'], ['rotate', '↻ Girar · R']]) {
+        if (mode === 'rotate' && !['platforms', 'meshes', 'hazards', 'gravity_fields'].includes(selected.group)) continue;
+        const button = document.createElement('button'); button.textContent = title; button.disabled = Boolean(sim);
+        button.classList.toggle('active', transformMode === mode);
+        button.addEventListener('click', () => setTransformMode(transformMode === mode ? null : mode)); tools.append(button);
+      }
+      panel.append(tools);
+    }
+    const change = (key, next) => { object[key] = next; markDirty(); rebuildScene(); };
+    panel.append(makeField('Identificador', object.id, next => change('id', next)));
+    if (object.kind) panel.append(makeField('Tipo', object.kind, next => change('kind', next)));
+    if (object.shape) panel.append(makeField('Geometria', object.shape, next => change('shape', next)));
+    const positionKey = selected.group === 'gravity_fields' ? 'center' : 'position';
+    if (['platforms', 'meshes'].includes(selected.group) && compilePath(object.motion)) panel.append(makeField('Deslocamento do trilho · metros', object.motion.path_offset || [0, 0, 0], next => { object.motion.path_offset = next; markDirty(); rebuildScene(); }));
+    else panel.append(makeField(selected.group === 'gravity_fields' ? 'Centro de atração · metros' : 'Posição · metros', object[positionKey] || [0, 0, 0], next => change(positionKey, next)));
+    if (selected.group === 'meshes') {
+      const info = document.createElement('p'); info.className = 'empty'; info.textContent = `${object.vertices?.length || 0} vértices · ${object.triangles?.length || 0} triângulos. Edite coordenadas no JSON abaixo; colisão usa a malha original.`; panel.append(info);
+    }
+    if (object.size) panel.append(makeField('Tamanho · metros', object.size, next => change('size', next)));
+    if (['platforms', 'meshes', 'hazards', 'gravity_fields'].includes(selected.group) || object.rotation) panel.append(makeField('Rotação XYZ · radianos', object.rotation || [0, 0, 0], next => change('rotation', next), { step: '.05' }));
+    if (selected.group === 'waypoints' || object.radius !== undefined) panel.append(makeField('Raio · metros', object.radius ?? 1, next => change('radius', Math.max(.01, next))));
+    if (selected.group === 'waypoints') {
+      panel.append(makeField('Recompensa', object.reward ?? 0, next => change('reward', next)));
+      panel.append(makeField('Yaw · radianos', object.yaw ?? 0, next => change('yaw', next)));
+      for (const [key, title] of [['ordered', 'Inserir na sequência de rota'], ['spawn', 'Pode ser usado como início da variação'], ['respawn', 'Atualizar checkpoint ao ser atingido']]) {
+        const field = document.createElement('label'); field.className = 'field-check';
+        const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = Boolean(object[key]);
+        checkbox.addEventListener('change', () => change(key, checkbox.checked));
+        field.append(checkbox, document.createTextNode(title)); panel.append(field);
+      }
+    }
+    if (selected.group === 'collectibles') {
+      const rule = object.spawn;
+      const info = document.createElement('p'); info.className = 'empty';
+      info.textContent = rule ? `Dormente até: ${rule.trigger}${rule.source ? ` “${rule.source}”` : ''} · nasce em ${rule.at || 'authored'}${rule.lifetime_steps ? ` · dura ${rule.lifetime_steps} passos` : ''}. Edite \`spawn\` no JSON abaixo.` : 'Sem regra spawn: existe desde o início. Adicione `spawn` no JSON abaixo para torná-lo dormente (switch, caixa ou requisitos).';
+      panel.append(info);
+    }
+    if (object.material) panel.append(makeField('Material', object.material, next => change('material', next)));
+    if (object.value !== undefined) panel.append(makeField('Valor', object.value, next => change('value', next)));
+    if (object.strength !== undefined) panel.append(makeField('Intensidade da gravidade', object.strength, next => change('strength', next)));
+    if (object.vector) panel.append(makeField('Vetor de gravidade', object.vector, next => change('vector', next)));
+    if (object.surface_velocity) panel.append(makeField('Velocidade da superfície · m/s', object.surface_velocity, next => change('surface_velocity', next)));
+    if (selected.group === 'gravity_fields') {
+      panel.append(makeField('Forma da região', object.region_shape || 'sphere', next => change('region_shape', next)));
+      panel.append(makeField('Centro da região · metros', object.region_center || object.center || [0, 0, 0], next => change('region_center', next)));
+      panel.append(makeField('Semiextensões da região · metros', object.half_extents || [1, 1, 1], next => change('half_extents', next)));
+      panel.append(makeField('Prioridade', object.priority || 0, next => change('priority', next)));
+      if (object.kind === 'segment') panel.append(makeField('Fim do segmento · metros', object.end || object.center || [0, 0, 0], next => change('end', next)));
+      const inverse = document.createElement('label'); inverse.className = 'field-check';
+      const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = Boolean(object.inverse); checkbox.addEventListener('change', () => change('inverse', checkbox.checked));
+      inverse.append(checkbox, document.createTextNode('Inverter direção da gravidade')); panel.append(inverse);
+    }
+    if (object.speed !== undefined) panel.append(makeField('Velocidade', object.speed, next => change('speed', next)));
+    if (object.health !== undefined) panel.append(makeField('Vida', object.health, next => change('health', next)));
+    if (object.motion) {
+      const subheading = document.createElement('h2'); subheading.textContent = 'Movimento'; subheading.style.marginTop = '22px'; panel.append(subheading);
+      for (const [key, title] of [['kind', 'Tipo'], ['axis', 'Eixo'], ['speed', 'Velocidade · rad/s'], ['amplitude', 'Amplitude · m'], ['phase', 'Fase · rad']]) {
+        if (object.motion[key] !== undefined) panel.append(makeField(title, object.motion[key], next => { object.motion[key] = next; markDirty(); rebuildScene(); }));
+      }
+    }
+    panel.append(makeField('Variações · IDs separados por vírgula', object.variants?.join(', ') || '', next => { object.variants = next.split(',').map(s => s.trim()).filter(Boolean); markDirty(); rebuildScene(); }));
+  }
+  refreshJsonEditor();
+  panel.querySelectorAll('input').forEach(input => { input.disabled = Boolean(sim); });
+}
+
+function refreshJsonEditor() {
+  // Large imported collision maps should not stringify a second full copy just
+  // because the inspector changes selection while its JSON disclosure is shut.
+  $('object-json').value = $('json-details').open && level ? JSON.stringify(selectedObject() || level, null, 2) : '';
+}
+
+function updateTitles() {
+  $('level-title').textContent = level.name || level.id || 'Fase sem título';
+  $('level-description').textContent = level.description || '';
+  const provenance = level.provenance;
+  $('provenance-note').textContent = typeof provenance === 'string' ? provenance : provenance?.notice || provenance?.note || provenance?.description || 'Geometria autoral aproximada. Os arquivos incluem entidades e mecânicas editáveis; não representam uma extração dos mapas originais.';
+}
+
+async function loadLevel(file) {
+  const token = ++loadToken;
+  if (sim) await stopSimulation();
+  const document = await api(`/api/levels/${encodeURIComponent(file)}`);
+  if (token !== loadToken) return;
+  level = document;
+  filename = file;
+  $('level-select').value = file;
+  useLevel();
+}
+
+function useLevel() {
+  dirty = false; elapsed = 0; selected = null;
+  $('play-button').disabled = false;
+  $('coordinates').textContent = 'Y ↑';
+  $('save-button').textContent = 'Salvar fase';
+  variant = level.default_variant || level.variants?.[0]?.id || 'default';
+  $('variant-select').replaceChildren();
+  for (const v of level.variants?.length ? level.variants : [{ id: 'default', name: 'Padrão' }]) {
+    const option = document.createElement('option'); option.value = v.id; option.textContent = v.name || v.id; $('variant-select').append(option);
+  }
+  $('variant-select').value = variant;
+  updateTitles(); rebuildScene(false); frameAll();
+  notify('Fase carregada. Selecione um objeto para editar.');
+}
+
+function frameAll() {
+  if (!level) return;
+  const box = new THREE.Box3();
+  for (const item of renderObjects) if (item.node.visible && item.group !== 'gravity_fields' && item.group !== 'hazards' && !isAuxiliary(item.group, item.object)) {
+    box.expandByObject(item.node);
+    if (item.pathData) for (const point of item.pathData.points) box.expandByPoint(point.clone().add(item.pathData.offset));
+  }
+  if (box.isEmpty()) box.setFromCenterAndSize(new THREE.Vector3(), new THREE.Vector3(20, 20, 20));
+  const center = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const halfFov = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * Math.min(camera.aspect, 1));
+  const distance = Math.max(12, size.length() * .55 / Math.sin(halfFov));
+  camera.far = Math.max(2000, distance * 6 + size.length() * 2);
+  camera.near = Math.max(.02, Math.min(.2, distance / 5000));
+  camera.updateProjectionMatrix();
+  controls.maxDistance = camera.far * .7;
+  scene.fog.density = .7 / Math.max(size.length() * 4, 1000);
+  controls.target.copy(center);
+  camera.position.copy(center).add(new THREE.Vector3(.9, .65, 1).normalize().multiplyScalar(distance));
+  controls.update();
+  grid.position.y = Math.min(-.02, box.min.y - .06);
+}
+
+function focusSelection() {
+  const item = renderObjects.find(o => selected?.group === o.group && selected?.index === o.index);
+  if (!item) return;
+  const box = new THREE.Box3().setFromObject(item.node);
+  const center = box.getCenter(new THREE.Vector3());
+  const distance = Math.max(4, box.getSize(new THREE.Vector3()).length() * 1.6);
+  const direction = camera.position.clone().sub(controls.target).normalize();
+  controls.target.copy(center); camera.position.copy(center).addScaledVector(direction, distance); controls.update();
+}
+
+function animateObjects(time) {
+  world.children.filter(node => node.userData.spawn).forEach(node => { node.visible = !sim; });
+  const scaled = time * (currentVariant()?.time_scale ?? 1);
+  const collected = new Set(sim?.collected || []), defeated = new Set(sim?.defeated || []), visited = new Set(sim?.waypoints || []);
+  const spawned = sim?.spawned_collectibles ? new Set(sim.spawned_collectibles) : null, spent = new Set([...(sim?.activated_switches || []), ...(sim?.broken_breakables || [])]);
+  for (const item of renderObjects) {
+    const { node, object, group, basePosition, baseQuaternion } = item;
+    node.position.copy(basePosition); node.quaternion.copy(baseQuaternion);
+    node.visible = isVisibleEntry(group, object) && !collected.has(object.id) && !defeated.has(object.id) && !(group === 'waypoints' && visited.has(object.id)) && !(spent.has(object.id)) && !(group === 'collectibles' && spawned && !spawned.has(object.id));
+    if (group === 'collectibles' && sim?.collectible_positions?.[object.id]) node.position.copy(vec(sim.collectible_positions[object.id]));
+    node.scale.setScalar(group === 'waypoints' && sim?.next_waypoint === object.id ? 1.12 + Math.sin(time * 6) * .06 : 1);
+    const editing = transformMode && !sim && selected?.group === group && selected?.index === item.index;
+    if (object.motion && !editing && ['platforms', 'meshes'].includes(group)) {
+      const motion = object.motion;
+      if (item.pathData) node.position.copy(samplePath(item.pathData, scaled));
+      const axis = vec(motion.axis || [0, 1, 0]).normalize();
+      const phase = (motion.speed || 0) * scaled + (motion.phase || 0);
+      if (motion.kind === 'rotate' || motion.kind === 'swing') node.quaternion.copy(new THREE.Quaternion().setFromAxisAngle(axis, motion.kind === 'swing' ? Math.sin(phase) * (motion.amplitude || 0) : phase)).multiply(baseQuaternion);
+      else if (motion.kind === 'ping_pong') node.position.addScaledVector(axis, Math.sin(phase) * (motion.amplitude || 0));
+    }
+    if (group === 'gravity_fields' && node.visible) updateGravityVisual(node, object);
+    if (group === 'collectibles' && !editing) node.rotateY(time * 1.7);
+    if (group === 'enemies' && object.kind === 'thwomp' && !editing) node.position.y += Math.max(0, Math.sin(scaled * (object.speed || 0))) * 3;
+    else if (group === 'enemies' && object.patrol?.length > 1 && object.speed && !editing) {
+      const points = object.patrol.map(p => vec(p));
+      const total = points.slice(1).reduce((sum, p, i) => sum + p.distanceTo(points[i]), 0);
+      if (total > 0) {
+        let distance = ((scaled * object.speed) % (total * 2) + total * 2) % (total * 2);
+        if (distance > total) distance = total * 2 - distance;
+        for (let i = 1; i < points.length; i++) {
+          const length = points[i].distanceTo(points[i - 1]);
+          if (distance <= length && length > 0) { node.position.copy(points[i - 1]).lerp(points[i], distance / length); break; }
+          distance -= length;
+        }
+      }
+    }
+  }
+  refreshSelection();
+}
+
+function addObject() {
+  if (!level || sim) return;
+  const kind = $('add-kind').value;
+  const group = ['coin', 'red_coin', 'purple_coin', 'blue_coin', 'star'].includes(kind) ? 'collectibles' : kind;
+  const id = `${kind}_${Date.now().toString(36)}`;
+  const position = controls.target.toArray().map(n => Math.round(n * 10) / 10);
+  let object;
+  if (group === 'platforms') object = { id, shape: 'box', position, size: [4, .5, 4], rotation: [0, 0, 0], material: 'stone' };
+  else if (group === 'collectibles') object = { id, kind, position, radius: kind === 'star' ? .5 : .25, value: kind === 'red_coin' ? 2 : 1 };
+  else if (group === 'enemies') object = { id, kind: 'goomba', position, radius: .45, health: 1, patrol: [position, [position[0] + 3, position[1], position[2]]], speed: 1 };
+  else if (group === 'hazards') object = { id, kind: 'lava', position, size: [4, .2, 4], rotation: [0, 0, 0] };
+  else if (group === 'switches') object = { id, kind: 'ground_pound', position, radius: .45, variants: [] };
+  else if (group === 'breakables') object = { id, kind: 'box', position, size: [.8, .6, .8], variants: [] };
+  else if (group === 'waypoints') object = { id, position, radius: 1, reward: .1, yaw: 0, spawn: false, respawn: false, ordered: true, variants: [] };
+  else object = { id, kind: 'point', center: position, strength: 25, radius: 10, priority: 0 };
+  level[group] ||= []; level[group].push(object);
+  selected = { group, index: level[group].length - 1 };
+  markDirty(); rebuildScene(); notify(`${id} adicionado.`);
+}
+
+async function save() {
+  if (!level) return;
+  const name = filename || `${level.id || 'new_level'}.json`;
+  await api(`/api/levels/${encodeURIComponent(name)}`, { method: 'PUT', body: JSON.stringify(level) });
+  filename = name; dirty = false; $('save-button').textContent = 'Salvar fase'; notify(`Salvo em levels/${name}`);
+  if (![...$('level-select').options].some(option => option.value === name)) {
+    const option = document.createElement('option'); option.value = name; option.textContent = level.name || name; $('level-select').append(option);
+  }
+  $('level-select').value = name;
+}
+
+function exportLevel() {
+  if (!level) return;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(level, null, 2) + '\n'], { type: 'application/json' }));
+  const link = document.createElement('a'); link.href = url; link.download = filename || `${level.id || 'level'}.json`; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function startSimulation() {
+  if (!level || simBusy) return;
+  if (transformMode) setTransformMode(null);
+  simBusy = true;
+  $('play-button').disabled = true;
+  $('play-button').textContent = 'Carregando…';
+  notify('Preparando colisão e simulação nativa…', false, 10000);
+  try {
+    const result = await api('/api/sim/start', { method: 'POST', body: JSON.stringify({ level, variant }) });
+    sim = result.state; lastStep = 0; player.visible = true;
+    $('play-button').textContent = '■ Parar'; $('play-button').classList.add('active');
+    $('sim-hud').hidden = false;
+    $('variant-select').disabled = true;
+    updateInspector(); updateSimulationView();
+    notify('WASD: mover · Espaço: pular · Shift: agachar · E: giro · Esc: parar', false, 7000);
+    renderer.domElement.tabIndex = 0; renderer.domElement.focus();
+    controls.target.copy(vec(sim.position)); camera.position.copy(vec(sim.position)).add(new THREE.Vector3(10, 8, 12));
+  } catch (error) { notify(error.message, true, 9000); }
+  finally { simBusy = false; $('play-button').disabled = false; if (!sim) $('play-button').textContent = '▶ Jogar'; }
+}
+
+async function stopSimulation() {
+  sim = null; player.visible = false; keys.clear();
+  $('play-button').textContent = '▶ Jogar'; $('play-button').classList.remove('active');
+  $('sim-hud').hidden = true; $('variant-select').disabled = false;
+  $('coordinates').textContent = 'Y ↑';
+  try { await api('/api/sim/stop', { method: 'POST', body: '{}' }); } catch (_) { /* The server may already be shut down. */ }
+  rebuildScene();
+}
+
+function updateSimulationView() {
+  if (!sim) return;
+  player.position.copy(vec(sim.position));
+  // State positions describe the collision center; the model starts at its feet.
+  const up = vec(sim.up || [0, 1, 0]).normalize();
+  player.position.addScaledVector(up, -.55);
+  if (Array.isArray(sim.facing)) {
+    const forward = vec(sim.facing).normalize();
+    const right = new THREE.Vector3().crossVectors(up, forward).normalize();
+    const correctedForward = new THREE.Vector3().crossVectors(right, up).normalize();
+    player.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, correctedForward));
+  } else {
+    player.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), up);
+    if (typeof sim.facing === 'number') player.rotateY(sim.facing);
+  }
+  const activeWaypoints = (level?.waypoints || []).filter(isActive);
+  const visitedWaypoints = new Set(sim.waypoints || []);
+  const visitedCount = activeWaypoints.filter(object => visitedWaypoints.has(object.id)).length;
+  const waypointHud = level?.waypoints?.length ? `\n◆ Waypoints ${visitedCount}/${activeWaypoints.length}   Próximo: ${sim.next_waypoint || '—'}   Checkpoint: ${sim.respawn_waypoint || '—'}   Mortes: ${sim.deaths ?? 0}` : '';
+  $('sim-hud').textContent = `♥ ${sim.health ?? 8}   ● ${sim.coins ?? 0}${level?.collectibles?.some(c => c.kind === 'purple_coin') ? `   ◈ ${sim.purple_coins ?? 0}` : ''}${level?.collectibles?.some(c => c.kind === 'blue_coin') ? `   ◇ ${sim.blue_coins ?? 0}` : ''}   ★ ${sim.stars ?? 0}   ${(sim.time || 0).toFixed(1)}s${sim.success ? '   FASE CONCLUÍDA' : sim.terminated ? '   FIM DE JOGO' : sim.truncated ? '   LIMITE DE TEMPO' : ''}${waypointHud}`;
+  const target = vec(sim.position);
+  const delta = target.clone().sub(controls.target);
+  controls.target.addScaledVector(delta, .2); camera.position.addScaledVector(delta, .2);
+  $('coordinates').textContent = sim.position?.map((n, i) => `${['X', 'Y', 'Z'][i]} ${n.toFixed(1)}`).join('  ') || 'Y ↑';
+}
+
+async function stepSimulation(now) {
+  if (!sim || simBusy || sim.terminated || sim.truncated || now - lastStep < 1000 / 30) return;
+  lastStep = now; simBusy = true;
+  const actions = [Number(keys.has('KeyD')) - Number(keys.has('KeyA')), Number(keys.has('KeyS')) - Number(keys.has('KeyW')), Number(keys.has('Space')), Number(keys.has('ShiftLeft') || keys.has('ShiftRight')), Number(keys.has('KeyE'))];
+  try {
+    const result = await api('/api/sim/step', { method: 'POST', body: JSON.stringify({ actions, steps: 1 }) });
+    // Ignore a delayed response if the user stopped during this request.
+    if (sim) { sim = result.state; updateSimulationView(); }
+  } catch (error) { notify(error.message, true); await stopSimulation(); }
+  finally { simBusy = false; }
+}
+
+$('search').addEventListener('input', renderList);
+$('json-details').addEventListener('toggle', refreshJsonEditor);
+$('level-select').addEventListener('change', async event => { try { await loadLevel(event.target.value); } catch (e) { notify(e.message, true); } });
+$('variant-select').addEventListener('change', event => { variant = event.target.value; elapsed = 0; rebuildScene(); });
+$('frame-button').addEventListener('click', frameAll);
+$('animate-button').addEventListener('click', () => { if (transformMode) { setTransformMode(null); animate = true; } else animate = !animate; $('animate-button').classList.toggle('active', animate); });
+$('gravity-button').addEventListener('click', () => { showGravity = !showGravity; $('gravity-button').classList.toggle('active', showGravity); rebuildScene(); });
+$('auxiliary-button').addEventListener('click', () => { showAuxiliary = !showAuxiliary; $('auxiliary-button').classList.toggle('active', showAuxiliary); rebuildScene(); });
+$('add-button').addEventListener('click', addObject);
+$('save-button').addEventListener('click', () => save().catch(error => notify(error.message, true)));
+$('export-button').addEventListener('click', exportLevel);
+$('open-button').addEventListener('click', () => $('file-input').click());
+$('file-input').addEventListener('change', async event => {
+  try {
+    const file = event.target.files[0]; if (!file) return;
+    if (sim) await stopSimulation();
+    const doc = JSON.parse(await file.text());
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw new Error('Arquivo de fase inválido.');
+    level = doc; filename = file.name; useLevel(); markDirty();
+  } catch (error) { notify(error.message, true); }
+  event.target.value = '';
+});
+$('apply-json').addEventListener('click', () => {
+  try {
+    const doc = JSON.parse($('object-json').value);
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw new Error('O JSON deve conter um objeto.');
+    if (selected) level[selected.group][selected.index] = doc;
+    else { level = doc; useLevel(); }
+    markDirty(); rebuildScene(); notify('JSON aplicado.');
+  } catch (error) { notify(error.message, true); }
+});
+$('duplicate-button').addEventListener('click', () => {
+  const original = selectedObject(); if (!original || sim) return;
+  const object = structuredClone(original); object.id = `${object.id || 'object'}_copy_${Date.now().toString(36)}`;
+  { const key = selected.group === 'gravity_fields' ? 'center' : 'position'; object[key] = [...(object[key] || [0, 0, 0])]; object[key][0] += 1;
+    if (selected.group === 'gravity_fields') { if (object.region_center) object.region_center[0] += 1; if (object.end) object.end[0] += 1; }
+    if (selected.group === 'enemies' && object.patrol) object.patrol = object.patrol.map(([x, y, z]) => [x + 1, y, z]);
+    if (['platforms', 'meshes'].includes(selected.group) && compilePath(object.motion)) { object.motion.path_offset = [...(object.motion.path_offset || [0, 0, 0])]; object.motion.path_offset[0] += 1; }
+  }
+  level[selected.group].push(object); selected.index = level[selected.group].length - 1;
+  markDirty(); rebuildScene();
+});
+$('delete-button').addEventListener('click', () => {
+  if (!selected || sim) return;
+  const doomed = selectedObject();
+  const dependents = ['switches', 'breakables'].includes(selected.group) ? (level.collectibles || []).filter(item => item.spawn?.source === doomed?.id).map(item => item.id) : [];
+  if (dependents.length) { notify(`Não é possível excluir ${doomed.id}: ${dependents.slice(0, 3).join(', ')}${dependents.length > 3 ? '…' : ''} dependem dele via spawn.source.`); return; }
+  level[selected.group].splice(selected.index, 1); selected = null; markDirty(); rebuildScene(); });
+$('play-button').addEventListener('click', () => sim ? stopSimulation() : startSimulation());
+
+let pointerDown;
+renderer.domElement.addEventListener('pointerdown', event => { pointerDown = [event.clientX, event.clientY]; });
+renderer.domElement.addEventListener('pointerup', event => {
+  if (transform.axis || !pointerDown || Math.hypot(event.clientX - pointerDown[0], event.clientY - pointerDown[1]) > 4 || event.button !== 0) return;
+  const bounds = renderer.domElement.getBoundingClientRect();
+  pointer.set((event.clientX - bounds.left) / bounds.width * 2 - 1, -(event.clientY - bounds.top) / bounds.height * 2 + 1);
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(world.children, true).filter(hit => hit.object.userData.entry && isWorldVisible(hit.object));
+  select(hits[0]?.object.userData.entry || null);
+});
+window.addEventListener('keydown', event => {
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+  if (event.code === 'Escape' && sim) { stopSimulation(); return; }
+  if (sim && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyE'].includes(event.code)) { event.preventDefault(); keys.add(event.code); }
+  if ((event.ctrlKey || event.metaKey) && event.code === 'KeyS') { event.preventDefault(); save().catch(error => notify(error.message, true)); }
+  if (event.code === 'KeyF' && !sim) focusSelection();
+  if (event.code === 'KeyG' && selected && !sim) setTransformMode(transformMode === 'translate' ? null : 'translate');
+  if (event.code === 'KeyR' && selected && !sim && ['platforms', 'meshes', 'hazards', 'gravity_fields'].includes(selected.group)) setTransformMode(transformMode === 'rotate' ? null : 'rotate');
+});
+window.addEventListener('keyup', event => keys.delete(event.code));
+window.addEventListener('blur', () => keys.clear());
+window.addEventListener('beforeunload', event => { if (dirty) event.preventDefault(); });
+const resize = new ResizeObserver(() => { const host = $('canvas-host'); camera.aspect = host.clientWidth / host.clientHeight; camera.updateProjectionMatrix(); renderer.setSize(host.clientWidth, host.clientHeight); });
+resize.observe($('canvas-host'));
+
+function render(now) {
+  const dt = Math.min(clock.getDelta(), .1);
+  if (animate && !sim) elapsed += dt;
+  if (level) animateObjects(sim?.time ?? elapsed);
+  if (sim) stepSimulation(now);
+  controls.update(); renderer.render(scene, camera);
+  requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+
+try {
+  const data = await api('/api/levels');
+  for (const item of data.levels) { const option = document.createElement('option'); option.value = item.file; option.textContent = item.name; $('level-select').append(option); }
+  if (data.levels.length) {
+    const requested = new URLSearchParams(location.search).get('level');
+    await loadLevel(data.levels.find(item => item.file === requested)?.file || data.levels[0].file);
+    $('level-select').disabled = false;
+  }
+  else { $('level-title').textContent = 'Nenhuma fase encontrada'; notify('Use Abrir JSON ou adicione arquivos em levels/.', true, 10000); }
+} catch (error) { notify(`Falha ao carregar: ${error.message}`, true, 10000); }
