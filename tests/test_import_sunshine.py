@@ -180,7 +180,7 @@ class ImageTests(unittest.TestCase):
             if g == 1:
                 packed = (struct.pack(">I", 150) + piece[:150] + struct.pack(">I", 0x80000000 | 50) + bytes(68)
                           + struct.pack(">I", chunk - 200) + piece[200:])
-                packed_size = chunk
+                packed_size = len(packed)
                 payload = compressor.compress(packed)
             else:
                 payload = compressor.compress(piece)

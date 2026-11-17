@@ -943,6 +943,37 @@ pub struct Hazard {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sleep_signal: Option<String>,
 }
+fn fludd_nozzle() -> String {
+    "hover".into()
+}
+fn fludd_water() -> f32 {
+    100.0
+}
+fn refill_radius() -> f32 {
+    1.5
+}
+/// Sunshine's FLUDD, driven by the `spin` action while the profile is `sunshine`.
+/// `nozzle`: `hover` (airborne: slow fall and a little lift while water lasts), `rocket` (grounded: hold to charge,
+/// then a high jump) or `turbo` (grounded: fast running). The tank holds `water_max` units and refills in water and
+/// at `refills`. A level without `fludd` is a Mario without FLUDD: the button does nothing.
+/// The rates are approximations of the gameplay, not values from the game's parameter files.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Fludd {
+    #[serde(default = "fludd_nozzle")]
+    pub nozzle: String,
+    #[serde(default = "fludd_water")]
+    pub water_max: f32,
+}
+/// A spot that fills the FLUDD tank when the character touches it (Sunshine's `WaterRecoverObj`).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Refill {
+    pub id: String,
+    pub position: Vec3,
+    #[serde(default = "refill_radius")]
+    pub radius: f32,
+    #[serde(default)]
+    pub variants: Vec<String>,
+}
 fn collapse_seconds() -> f32 {
     140.0 / 60.0
 }
@@ -1077,6 +1108,10 @@ pub struct Level {
     pub water: Vec<Water>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub clones: Vec<ReplayClone>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fludd: Option<Fludd>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub refills: Vec<Refill>,
     #[serde(default = "steps")]
     pub max_steps: u32,
     #[serde(default, skip_serializing_if = "RewardConfig::is_empty")]
@@ -1137,7 +1172,7 @@ impl Level {
         check(
             matches!(
                 self.physics_profile.as_str(),
-                "mario64" | "galaxy" | "mario64_ds"
+                "mario64" | "galaxy" | "mario64_ds" | "sunshine"
             ),
             "unknown physics_profile",
         )?;
@@ -1161,6 +1196,20 @@ impl Level {
             matches!(self.terrain.as_str(), "" | "default" | "slide"),
             "terrain must be default or slide",
         )?;
+        if let Some(f) = &self.fludd {
+            check(
+                matches!(f.nozzle.as_str(), "hover" | "rocket" | "turbo")
+                    && f.water_max.is_finite()
+                    && f.water_max > 0.0,
+                "fludd nozzle must be hover, rocket or turbo and water_max positive",
+            )?;
+        }
+        for r in &self.refills {
+            check(
+                r.position.is_finite() && r.radius.is_finite() && r.radius > 0.0,
+                "refill needs a finite position and a positive radius",
+            )?;
+        }
         for c in &self.clones {
             check(
                 c.delay_seconds.is_finite()
