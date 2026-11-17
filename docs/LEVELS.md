@@ -432,6 +432,23 @@ A triangle whose surface label contains `DEATH` ends the episode on contact; lab
 
 A mesh with `collapse` is solid until the character has stood on it for `seconds`; then its collision disappears for good (it never comes back within the episode). Only a grounded character standing on it starts the countdown, and the countdown is not paused. It matches Galaxy's `CollapsePlane` ([Petari](https://github.com/SMGCommunity/Petari/blob/master/src/Game/MapObj/CollapsePlane.cpp): 140 frames by default, `Obj_arg0` otherwise, counted at 60 Hz). The shrinking before the vanish is not simulated, and `collapse` is ignored on meshes that have `motion`. The snapshot lists `collapsed_meshes`.
 
+## Triggered motion, one-shot paths and signal-gated meshes
+
+```json
+{"meshes": [
+  {"id": "carpet", "vertices": [...], "triangles": [...],
+   "motion": {"kind": "rotate", "axis": [0, 1, 0], "speed": 0, "path": [[0, 0, 0], [20, 0, 0]], "path_speed": 3,
+              "path_once": true, "trigger_delay": 0.7}},
+  {"id": "bridge", "vertices": [...], "triangles": [...], "require_signal": "pressed", "block_signal": "retract"}
+]}
+```
+
+- `path_once` (non-looping path without `path_pauses`): the mesh travels the path once at `path_speed` and stays at its last point instead of ping-ponging.
+- `trigger_delay` (seconds, any motion kind): the mesh's motion clock stays at zero until the character has stood on it, uninterrupted and grounded, for that long; from then on the clock runs from zero. A mesh nobody stands on never moves. This is SM64's `PlatformOnTrack` (waits 21 frames) and, with a delay of 0, the elevator. The trigger is not drawn by the editor, which shows these meshes moving from time 0.
+- `require_signal` / `block_signal` on a **static** mesh: it is solid only while the stage signal is on / off (the signals of `switch_areas` and `signal_logic`). They are rejected on meshes with `motion` and when no node writes the signal. SM64's `bhvAnimatesOnFloorSwitchPress` swaps collision models; the Rainbow Ride importer models each model as a gated mesh. Gates use the signals of the previous substep, like the gravity fields.
+
+See [IMPORT_RAINBOW_RIDE](IMPORT_RAINBOW_RIDE.md) for the level that uses them.
+
 ## Replay clones
 
 ```json

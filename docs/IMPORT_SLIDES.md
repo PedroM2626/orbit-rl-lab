@@ -39,7 +39,7 @@ Some DS KCL files store two bytes of padding after the normals and a few prisms 
 
 ## Rainbow Ride and Rainbow Cruise
 
-Two Rainbow courses are included as partial levels, because both depend on moving platforms that are not ported:
+Rainbow Ride now has a version with its moving platforms ([IMPORT_RAINBOW_RIDE](IMPORT_RAINBOW_RIDE.md)). Two partial levels remain, because they have no moving platforms:
 
 - `sm64_rainbow_ride_static.json`: the static collision of Rainbow Ride (area 1, 1,582 triangles, US version), its 5 star positions (one variant each), 8 red coins and 6 coins, imported with `tools/import_sm64.py --level rr --area 1 --version us`. The collision source has a `#ifdef VERSION_JP` block; `--version` resolves such version blocks explicitly and refuses any other conditional. The carpets, flying platforms, cruiser and other moving objects are in the unsupported-records report, so most stars are unreachable.
 - `sm64ds_rainbow_cruise_original.json`: the DS `rainbow_cruise` stage, with its entrance and its 78 coins and **no goal** (variant `collect`), imported by `tools/import_sm64ds_slides.py`. It is a coin-collection level, not a completable course.

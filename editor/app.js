@@ -132,13 +132,14 @@ function compilePath(motion) {
   const lengths = [0];
   for (let i = 1; i < points.length; i++) lengths.push(lengths[i - 1] + points[i].distanceTo(points[i - 1]));
   const total = lengths.at(-1);
-  return total > 1e-6 ? { points, lengths, total, speed: motion.path_speed, phase: motion.path_phase || 0, loop: Boolean(motion.path_loop), offset: vec(motion.path_offset) } : null;
+  return total > 1e-6 ? { points, lengths, total, speed: motion.path_speed, phase: motion.path_phase || 0, loop: Boolean(motion.path_loop), once: Boolean(motion.path_once), offset: vec(motion.path_offset) } : null;
 }
 
 function samplePath(path, time) {
   const cycle = path.total * (path.loop ? 1 : 2);
   let distance = ((time * path.speed + path.phase) % cycle + cycle) % cycle;
-  if (!path.loop && distance > path.total) distance = path.total * 2 - distance;
+  if (path.once) distance = Math.min(Math.max(time * path.speed + path.phase, 0), path.total);
+  else if (!path.loop && distance > path.total) distance = path.total * 2 - distance;
   let low = 0, high = path.points.length - 1;
   while (high - low > 1) { const middle = (low + high) >> 1; if (path.lengths[middle] <= distance) low = middle; else high = middle; }
   const length = path.lengths[high] - path.lengths[low];
