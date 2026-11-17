@@ -1,0 +1,1136 @@
+{
+  "schema_version": 1,
+  "id": "twisty_trials",
+  "name": "Twisty Trials Galaxy (inspired)",
+  "game": "Super Mario Galaxy 2",
+  "description": "Narrow rolling beams and resting islands; Double Time doubles mechanism speed.",
+  "physics_profile": "galaxy",
+  "provenance": {
+    "kind": "original_approximation",
+    "fidelity": "mechanics_inspired",
+    "notice": "Original analytic-geometry approximation for RL research. Not an exact map, asset extraction, binary-compatible game implementation, or fidelity-validated port.",
+    "sources": [
+      "https://github.com/SMGCommunity/Garigari"
+    ]
+  },
+  "spawn": {
+    "position": [
+      0.0,
+      0.55,
+      0.0
+    ],
+    "yaw": 0.0
+  },
+  "bounds": {
+    "min": [
+      -10.0,
+      -18.0,
+      -20.0
+    ],
+    "max": [
+      115.0,
+      25.0,
+      20.0
+    ]
+  },
+  "max_steps": 7200,
+  "default_variant": "spinning_spinning",
+  "variants": [
+    {
+      "id": "spinning_spinning",
+      "name": "Spinning and Spinning",
+      "time_scale": 1,
+      "goal_star": "spinning_spinning_star"
+    },
+    {
+      "id": "double_time",
+      "name": "Turning Turning Double Time",
+      "time_scale": 2,
+      "goal_star": "double_time_star"
+    }
+  ],
+  "gravity": {
+    "mode": "uniform",
+    "vector": [
+      0,
+      -25,
+      0
+    ]
+  },
+  "gravity_fields": [],
+  "platforms": [
+    {
+      "id": "start_island",
+      "shape": "box",
+      "position": [
+        0.0,
+        -0.5,
+        0.0
+      ],
+      "size": [
+        8.0,
+        1.0,
+        8.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "wood"
+    },
+    {
+      "id": "rolling_beam_01",
+      "shape": "box",
+      "position": [
+        6.0,
+        -0.65,
+        1.17557
+      ],
+      "size": [
+        5.5,
+        1.3,
+        3.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "copper",
+      "motion": {
+        "kind": "rotate",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "speed": -0.51,
+        "phase": 0.13
+      }
+    },
+    {
+      "id": "rolling_beam_02",
+      "shape": "box",
+      "position": [
+        12.0,
+        -0.65,
+        1.90211
+      ],
+      "size": [
+        5.5,
+        1.3,
+        3.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "copper",
+      "motion": {
+        "kind": "rotate",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "speed": 0.6,
+        "phase": 0.26
+      }
+    },
+    {
+      "id": "rolling_beam_03",
+      "shape": "box",
+      "position": [
+        18.0,
+        -0.65,
+        1.90211
+      ],
+      "size": [
+        5.5,
+        1.3,
+        3.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "copper",
+      "motion": {
+        "kind": "rotate",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "speed": -0.42,
+        "phase": 0.39
+      }
+    },
+    {
+      "id": "rolling_beam_04",
+      "shape": "box",
+      "position": [
+        24.0,
+        -0.65,
+        1.17557
+      ],
+      "size": [
+        5.5,
+        1.3,
+        3.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "copper",
+      "motion": {
+        "kind": "rotate",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "speed": 0.51,
+        "phase": 0.52
+      }
+    },
+    {
+      "id": "rest_05",
+      "shape": "box",
+      "position": [
+        30.0,
+        -0.5,
+        0.0
+      ],
+      "size": [
+        5.0,
+        1.0,
+        7.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "wood"
+    },
+    {
+      "id": "rolling_beam_06",
+      "shape": "box",
+      "position": [
+        36.0,
+        -0.65,
+        -1.17557
+      ],
+      "size": [
+        5.5,
+        1.3,
+        3.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "copper",
+      "motion": {
+        "kind": "rotate",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "speed": 0.42,
+        "phase": 0.78
+      }
+    },
+    {
+      "id": "rolling_beam_07",
+      "shape": "box",
+      "position": [
+        42.0,
+        -0.65,
+        -1.90211
+      ],
+      "size": [
+        5.5,
+        1.3,
+        3.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "copper",
+      "motion": {
+        "kind": "rotate",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "speed": -0.51,
+        "phase": 0.91
+      }
+    },
+    {
+      "id": "rolling_beam_08",
+      "shape": "box",
+      "position": [
+        48.0,
+        -0.65,
+        -1.90211
+      ],
+      "size": [
+        5.5,
+        1.3,
+        3.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "copper",
+      "motion": {
+        "kind": "rotate",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "speed": 0.6,
+        "phase": 1.04
+      }
+    },
+    {
+      "id": "rolling_beam_09",
+      "shape": "box",
+      "position": [
+        54.0,
+        -0.65,
+        -1.17557
+      ],
+      "size": [
+        5.5,
+        1.3,
+        3.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "copper",
+      "motion": {
+        "kind": "rotate",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "speed": -0.42,
+        "phase": 1.17
+      }
+    },
+    {
+      "id": "rest_10",
+      "shape": "box",
+      "position": [
+        60.0,
+        -0.5,
+        -0.0
+      ],
+      "size": [
+        5.0,
+        1.0,
+        7.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "wood"
+    },
+    {
+      "id": "rolling_beam_11",
+      "shape": "box",
+      "position": [
+        66.0,
+        -0.65,
+        1.17557
+      ],
+      "size": [
+        5.5,
+        1.3,
+        3.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "copper",
+      "motion": {
+        "kind": "rotate",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "speed": -0.6,
+        "phase": 1.4300000000000002
+      }
+    },
+    {
+      "id": "rolling_beam_12",
+      "shape": "box",
+      "position": [
+        72.0,
+        -0.65,
+        1.90211
+      ],
+      "size": [
+        5.5,
+        1.3,
+        3.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "copper",
+      "motion": {
+        "kind": "rotate",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "speed": 0.42,
+        "phase": 1.56
+      }
+    },
+    {
+      "id": "rolling_beam_13",
+      "shape": "box",
+      "position": [
+        78.0,
+        -0.65,
+        1.90211
+      ],
+      "size": [
+        5.5,
+        1.3,
+        3.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "copper",
+      "motion": {
+        "kind": "rotate",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "speed": -0.51,
+        "phase": 1.69
+      }
+    },
+    {
+      "id": "rolling_beam_14",
+      "shape": "box",
+      "position": [
+        84.0,
+        -0.65,
+        1.17557
+      ],
+      "size": [
+        5.5,
+        1.3,
+        3.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "copper",
+      "motion": {
+        "kind": "rotate",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "speed": 0.6,
+        "phase": 1.82
+      }
+    },
+    {
+      "id": "rolling_beam_15",
+      "shape": "box",
+      "position": [
+        90.0,
+        -0.65,
+        0.0
+      ],
+      "size": [
+        5.5,
+        1.3,
+        3.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "copper",
+      "motion": {
+        "kind": "rotate",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "speed": -0.42,
+        "phase": 1.9500000000000002
+      }
+    },
+    {
+      "id": "rest_16",
+      "shape": "box",
+      "position": [
+        96.0,
+        -0.5,
+        -1.17557
+      ],
+      "size": [
+        5.0,
+        1.0,
+        7.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "wood"
+    },
+    {
+      "id": "finish_island",
+      "shape": "box",
+      "position": [
+        103.0,
+        -0.5,
+        0.0
+      ],
+      "size": [
+        8.0,
+        1.0,
+        8.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "wood"
+    }
+  ],
+  "collectibles": [
+    {
+      "id": "coin_01_0",
+      "kind": "coin",
+      "position": [
+        5.0,
+        0.85,
+        1.17557
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_01_1",
+      "kind": "coin",
+      "position": [
+        6.0,
+        0.85,
+        1.17557
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_01_2",
+      "kind": "coin",
+      "position": [
+        7.0,
+        0.85,
+        1.17557
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_02_0",
+      "kind": "coin",
+      "position": [
+        11.0,
+        0.85,
+        1.90211
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_02_1",
+      "kind": "coin",
+      "position": [
+        12.0,
+        0.85,
+        1.90211
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_02_2",
+      "kind": "coin",
+      "position": [
+        13.0,
+        0.85,
+        1.90211
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_03_0",
+      "kind": "coin",
+      "position": [
+        17.0,
+        0.85,
+        1.90211
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_03_1",
+      "kind": "coin",
+      "position": [
+        18.0,
+        0.85,
+        1.90211
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_03_2",
+      "kind": "coin",
+      "position": [
+        19.0,
+        0.85,
+        1.90211
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_04_0",
+      "kind": "coin",
+      "position": [
+        23.0,
+        0.85,
+        1.17557
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_04_1",
+      "kind": "coin",
+      "position": [
+        24.0,
+        0.85,
+        1.17557
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_04_2",
+      "kind": "coin",
+      "position": [
+        25.0,
+        0.85,
+        1.17557
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_05_0",
+      "kind": "coin",
+      "position": [
+        29.0,
+        0.85,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_05_1",
+      "kind": "coin",
+      "position": [
+        30.0,
+        0.85,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_05_2",
+      "kind": "coin",
+      "position": [
+        31.0,
+        0.85,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_06_0",
+      "kind": "coin",
+      "position": [
+        35.0,
+        0.85,
+        -1.17557
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_06_1",
+      "kind": "coin",
+      "position": [
+        36.0,
+        0.85,
+        -1.17557
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_06_2",
+      "kind": "coin",
+      "position": [
+        37.0,
+        0.85,
+        -1.17557
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_07_0",
+      "kind": "coin",
+      "position": [
+        41.0,
+        0.85,
+        -1.90211
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_07_1",
+      "kind": "coin",
+      "position": [
+        42.0,
+        0.85,
+        -1.90211
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_07_2",
+      "kind": "coin",
+      "position": [
+        43.0,
+        0.85,
+        -1.90211
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_08_0",
+      "kind": "coin",
+      "position": [
+        47.0,
+        0.85,
+        -1.90211
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_08_1",
+      "kind": "coin",
+      "position": [
+        48.0,
+        0.85,
+        -1.90211
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_08_2",
+      "kind": "coin",
+      "position": [
+        49.0,
+        0.85,
+        -1.90211
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_09_0",
+      "kind": "coin",
+      "position": [
+        53.0,
+        0.85,
+        -1.17557
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_09_1",
+      "kind": "coin",
+      "position": [
+        54.0,
+        0.85,
+        -1.17557
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_09_2",
+      "kind": "coin",
+      "position": [
+        55.0,
+        0.85,
+        -1.17557
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_10_0",
+      "kind": "coin",
+      "position": [
+        59.0,
+        0.85,
+        -0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_10_1",
+      "kind": "coin",
+      "position": [
+        60.0,
+        0.85,
+        -0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_10_2",
+      "kind": "coin",
+      "position": [
+        61.0,
+        0.85,
+        -0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_11_0",
+      "kind": "coin",
+      "position": [
+        65.0,
+        0.85,
+        1.17557
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_11_1",
+      "kind": "coin",
+      "position": [
+        66.0,
+        0.85,
+        1.17557
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_11_2",
+      "kind": "coin",
+      "position": [
+        67.0,
+        0.85,
+        1.17557
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_12_0",
+      "kind": "coin",
+      "position": [
+        71.0,
+        0.85,
+        1.90211
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_12_1",
+      "kind": "coin",
+      "position": [
+        72.0,
+        0.85,
+        1.90211
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_12_2",
+      "kind": "coin",
+      "position": [
+        73.0,
+        0.85,
+        1.90211
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_13_0",
+      "kind": "coin",
+      "position": [
+        77.0,
+        0.85,
+        1.90211
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_13_1",
+      "kind": "coin",
+      "position": [
+        78.0,
+        0.85,
+        1.90211
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_13_2",
+      "kind": "coin",
+      "position": [
+        79.0,
+        0.85,
+        1.90211
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_14_0",
+      "kind": "coin",
+      "position": [
+        83.0,
+        0.85,
+        1.17557
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_14_1",
+      "kind": "coin",
+      "position": [
+        84.0,
+        0.85,
+        1.17557
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_14_2",
+      "kind": "coin",
+      "position": [
+        85.0,
+        0.85,
+        1.17557
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_15_0",
+      "kind": "coin",
+      "position": [
+        89.0,
+        0.85,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_15_1",
+      "kind": "coin",
+      "position": [
+        90.0,
+        0.85,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_15_2",
+      "kind": "coin",
+      "position": [
+        91.0,
+        0.85,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_16_0",
+      "kind": "coin",
+      "position": [
+        95.0,
+        0.85,
+        -1.17557
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_16_1",
+      "kind": "coin",
+      "position": [
+        96.0,
+        0.85,
+        -1.17557
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_16_2",
+      "kind": "coin",
+      "position": [
+        97.0,
+        0.85,
+        -1.17557
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "spinning_spinning_star",
+      "kind": "star",
+      "position": [
+        104.0,
+        0.9,
+        0.0
+      ],
+      "radius": 0.55,
+      "value": 1,
+      "variants": [
+        "spinning_spinning"
+      ],
+      "requires": {}
+    },
+    {
+      "id": "double_time_star",
+      "kind": "star",
+      "position": [
+        104.0,
+        0.9,
+        0.0
+      ],
+      "radius": 0.55,
+      "value": 1,
+      "variants": [
+        "double_time"
+      ],
+      "requires": {}
+    }
+  ],
+  "enemies": [],
+  "hazards": [],
+  "goals": [
+    {
+      "id": "spinning_spinning_goal",
+      "star_id": "spinning_spinning_star",
+      "description": "Spinning and Spinning"
+    },
+    {
+      "id": "double_time_goal",
+      "star_id": "double_time_star",
+      "description": "Turning Turning Double Time"
+    }
+  ],
+  "metadata": {
+    "units": "meters",
+    "angles": "radians",
+    "up_axis": "+Y",
+    "exact_original_geometry": false,
+    "limitations": [
+      "Original course layout and analytic rotating beams; no Yoshi, game models, or exact stage collision data."
+    ]
+  }
+}

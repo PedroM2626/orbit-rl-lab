@@ -1,0 +1,1311 @@
+{
+  "schema_version": 1,
+  "id": "sweet_sweet",
+  "name": "Sweet Sweet Galaxy (inspired)",
+  "game": "Super Mario Galaxy",
+  "description": "Floating dessert platforms, candy bridges and spike traps with an optional faster variant.",
+  "physics_profile": "galaxy",
+  "provenance": {
+    "kind": "original_approximation",
+    "fidelity": "mechanics_inspired",
+    "notice": "Original analytic-geometry approximation for RL research. Not an exact map, asset extraction, binary-compatible game implementation, or fidelity-validated port.",
+    "sources": [
+      "https://github.com/SMGCommunity/Petari"
+    ]
+  },
+  "spawn": {
+    "position": [
+      0.0,
+      0.55,
+      0.0
+    ],
+    "yaw": 0.0
+  },
+  "bounds": {
+    "min": [
+      -10.0,
+      -18.0,
+      -15.0
+    ],
+    "max": [
+      90.0,
+      25.0,
+      30.0
+    ]
+  },
+  "max_steps": 7200,
+  "default_variant": "rocky_road",
+  "variants": [
+    {
+      "id": "rocky_road",
+      "name": "Rocky Road",
+      "time_scale": 1,
+      "goal_star": "rocky_road_star"
+    },
+    {
+      "id": "speedster",
+      "name": "Rocky Road Speedster (training variant)",
+      "time_scale": 1.6,
+      "goal_star": "speedster_star"
+    }
+  ],
+  "gravity": {
+    "mode": "uniform",
+    "vector": [
+      0,
+      -25,
+      0
+    ]
+  },
+  "gravity_fields": [],
+  "platforms": [
+    {
+      "id": "cookie_start",
+      "shape": "box",
+      "position": [
+        0.0,
+        -0.5,
+        0.0
+      ],
+      "size": [
+        8.0,
+        1.0,
+        8.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "cookie"
+    },
+    {
+      "id": "cookie_01",
+      "shape": "box",
+      "position": [
+        4.5,
+        -0.15,
+        2.61344
+      ],
+      "size": [
+        3.8,
+        1.0,
+        4.2
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "cookie"
+    },
+    {
+      "id": "cookie_02",
+      "shape": "box",
+      "position": [
+        9.0,
+        0.2,
+        4.45604
+      ],
+      "size": [
+        3.8,
+        1.0,
+        4.2
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "chocolate"
+    },
+    {
+      "id": "candy_bridge_02",
+      "shape": "box",
+      "position": [
+        11.0,
+        0.35,
+        4.45604
+      ],
+      "size": [
+        3.0,
+        0.3,
+        1.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "candy",
+      "motion": {
+        "kind": "ping_pong",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "amplitude": 0.65,
+        "speed": 1,
+        "phase": 0.4
+      }
+    },
+    {
+      "id": "cookie_03",
+      "shape": "box",
+      "position": [
+        13.5,
+        -0.5,
+        4.98433
+      ],
+      "size": [
+        3.8,
+        1.0,
+        4.2
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "cookie"
+    },
+    {
+      "id": "cookie_04",
+      "shape": "box",
+      "position": [
+        18.0,
+        -0.15,
+        4.04248
+      ],
+      "size": [
+        3.8,
+        1.0,
+        4.2
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "chocolate"
+    },
+    {
+      "id": "cookie_05",
+      "shape": "box",
+      "position": [
+        22.5,
+        0.2,
+        1.9083
+      ],
+      "size": [
+        3.8,
+        1.0,
+        4.2
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "cookie"
+    },
+    {
+      "id": "cookie_06",
+      "shape": "box",
+      "position": [
+        27.0,
+        -0.5,
+        -0.78873
+      ],
+      "size": [
+        3.8,
+        1.0,
+        4.2
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "chocolate"
+    },
+    {
+      "id": "candy_bridge_06",
+      "shape": "box",
+      "position": [
+        29.0,
+        -0.35,
+        -0.78873
+      ],
+      "size": [
+        3.0,
+        0.3,
+        1.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "candy",
+      "motion": {
+        "kind": "ping_pong",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "amplitude": 0.65,
+        "speed": 1,
+        "phase": 1.2000000000000002
+      }
+    },
+    {
+      "id": "cookie_07",
+      "shape": "box",
+      "position": [
+        31.5,
+        -0.15,
+        -3.25313
+      ],
+      "size": [
+        3.8,
+        1.0,
+        4.2
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "cookie"
+    },
+    {
+      "id": "cookie_08",
+      "shape": "box",
+      "position": [
+        36.0,
+        0.2,
+        -4.75801
+      ],
+      "size": [
+        3.8,
+        1.0,
+        4.2
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "chocolate"
+    },
+    {
+      "id": "cookie_09",
+      "shape": "box",
+      "position": [
+        40.5,
+        -0.5,
+        -4.85952
+      ],
+      "size": [
+        3.8,
+        1.0,
+        4.2
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "cookie"
+    },
+    {
+      "id": "cookie_10",
+      "shape": "box",
+      "position": [
+        45.0,
+        -0.15,
+        -3.5277
+      ],
+      "size": [
+        3.8,
+        1.0,
+        4.2
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "chocolate"
+    },
+    {
+      "id": "candy_bridge_10",
+      "shape": "box",
+      "position": [
+        47.0,
+        0.0,
+        -3.5277
+      ],
+      "size": [
+        3.0,
+        0.3,
+        1.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "candy",
+      "motion": {
+        "kind": "ping_pong",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "amplitude": 0.65,
+        "speed": 1,
+        "phase": 2.0
+      }
+    },
+    {
+      "id": "cookie_11",
+      "shape": "box",
+      "position": [
+        49.5,
+        0.2,
+        -1.15539
+      ],
+      "size": [
+        3.8,
+        1.0,
+        4.2
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "cookie"
+    },
+    {
+      "id": "cookie_12",
+      "shape": "box",
+      "position": [
+        54.0,
+        -0.5,
+        1.55771
+      ],
+      "size": [
+        3.8,
+        1.0,
+        4.2
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "chocolate"
+    },
+    {
+      "id": "cookie_13",
+      "shape": "box",
+      "position": [
+        58.5,
+        -0.15,
+        3.81136
+      ],
+      "size": [
+        3.8,
+        1.0,
+        4.2
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "cookie"
+    },
+    {
+      "id": "cookie_14",
+      "shape": "box",
+      "position": [
+        63.0,
+        0.2,
+        4.94084
+      ],
+      "size": [
+        3.8,
+        1.0,
+        4.2
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "chocolate"
+    },
+    {
+      "id": "candy_bridge_14",
+      "shape": "box",
+      "position": [
+        65.0,
+        0.35,
+        4.94084
+      ],
+      "size": [
+        3.0,
+        0.3,
+        1.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "candy",
+      "motion": {
+        "kind": "ping_pong",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "amplitude": 0.65,
+        "speed": 1,
+        "phase": 2.8000000000000003
+      }
+    },
+    {
+      "id": "cookie_15",
+      "shape": "box",
+      "position": [
+        67.5,
+        -0.5,
+        4.61302
+      ],
+      "size": [
+        3.8,
+        1.0,
+        4.2
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "cookie"
+    },
+    {
+      "id": "cookie_16",
+      "shape": "box",
+      "position": [
+        72.0,
+        -0.15,
+        2.92459
+      ],
+      "size": [
+        3.8,
+        1.0,
+        4.2
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "chocolate"
+    },
+    {
+      "id": "cookie_17",
+      "shape": "box",
+      "position": [
+        76.5,
+        0.2,
+        0.37354
+      ],
+      "size": [
+        3.8,
+        1.0,
+        4.2
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "cookie"
+    },
+    {
+      "id": "cake_finish",
+      "shape": "box",
+      "position": [
+        82.0,
+        -0.2,
+        0.0
+      ],
+      "size": [
+        8.0,
+        1.4,
+        8.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "cake"
+    }
+  ],
+  "collectibles": [
+    {
+      "id": "coin_01_0",
+      "kind": "coin",
+      "position": [
+        3.65,
+        1.0,
+        2.31344
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_01_1",
+      "kind": "coin",
+      "position": [
+        4.5,
+        1.0,
+        2.31344
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_01_2",
+      "kind": "coin",
+      "position": [
+        5.35,
+        1.0,
+        2.31344
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_02_0",
+      "kind": "coin",
+      "position": [
+        8.15,
+        1.35,
+        4.15604
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_02_1",
+      "kind": "coin",
+      "position": [
+        9.0,
+        1.35,
+        4.15604
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_02_2",
+      "kind": "coin",
+      "position": [
+        9.85,
+        1.35,
+        4.15604
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_03_0",
+      "kind": "coin",
+      "position": [
+        12.65,
+        0.65,
+        4.68433
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_03_1",
+      "kind": "coin",
+      "position": [
+        13.5,
+        0.65,
+        4.68433
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_03_2",
+      "kind": "coin",
+      "position": [
+        14.35,
+        0.65,
+        4.68433
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_04_0",
+      "kind": "coin",
+      "position": [
+        17.15,
+        1.0,
+        3.74248
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_04_1",
+      "kind": "coin",
+      "position": [
+        18.0,
+        1.0,
+        3.74248
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_04_2",
+      "kind": "coin",
+      "position": [
+        18.85,
+        1.0,
+        3.74248
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_05_0",
+      "kind": "coin",
+      "position": [
+        21.65,
+        1.35,
+        1.6083
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_05_1",
+      "kind": "coin",
+      "position": [
+        22.5,
+        1.35,
+        1.6083
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_05_2",
+      "kind": "coin",
+      "position": [
+        23.35,
+        1.35,
+        1.6083
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_06_0",
+      "kind": "coin",
+      "position": [
+        26.15,
+        0.65,
+        -1.08873
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_06_1",
+      "kind": "coin",
+      "position": [
+        27.0,
+        0.65,
+        -1.08873
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_06_2",
+      "kind": "coin",
+      "position": [
+        27.85,
+        0.65,
+        -1.08873
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_07_0",
+      "kind": "coin",
+      "position": [
+        30.65,
+        1.0,
+        -3.55313
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_07_1",
+      "kind": "coin",
+      "position": [
+        31.5,
+        1.0,
+        -3.55313
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_07_2",
+      "kind": "coin",
+      "position": [
+        32.35,
+        1.0,
+        -3.55313
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_08_0",
+      "kind": "coin",
+      "position": [
+        35.15,
+        1.35,
+        -5.05801
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_08_1",
+      "kind": "coin",
+      "position": [
+        36.0,
+        1.35,
+        -5.05801
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_08_2",
+      "kind": "coin",
+      "position": [
+        36.85,
+        1.35,
+        -5.05801
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_09_0",
+      "kind": "coin",
+      "position": [
+        39.65,
+        0.65,
+        -5.15952
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_09_1",
+      "kind": "coin",
+      "position": [
+        40.5,
+        0.65,
+        -5.15952
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_09_2",
+      "kind": "coin",
+      "position": [
+        41.35,
+        0.65,
+        -5.15952
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_10_0",
+      "kind": "coin",
+      "position": [
+        44.15,
+        1.0,
+        -3.8277
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_10_1",
+      "kind": "coin",
+      "position": [
+        45.0,
+        1.0,
+        -3.8277
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_10_2",
+      "kind": "coin",
+      "position": [
+        45.85,
+        1.0,
+        -3.8277
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_11_0",
+      "kind": "coin",
+      "position": [
+        48.65,
+        1.35,
+        -1.45539
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_11_1",
+      "kind": "coin",
+      "position": [
+        49.5,
+        1.35,
+        -1.45539
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_11_2",
+      "kind": "coin",
+      "position": [
+        50.35,
+        1.35,
+        -1.45539
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_12_0",
+      "kind": "coin",
+      "position": [
+        53.15,
+        0.65,
+        1.25771
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_12_1",
+      "kind": "coin",
+      "position": [
+        54.0,
+        0.65,
+        1.25771
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_12_2",
+      "kind": "coin",
+      "position": [
+        54.85,
+        0.65,
+        1.25771
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_13_0",
+      "kind": "coin",
+      "position": [
+        57.65,
+        1.0,
+        3.51136
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_13_1",
+      "kind": "coin",
+      "position": [
+        58.5,
+        1.0,
+        3.51136
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_13_2",
+      "kind": "coin",
+      "position": [
+        59.35,
+        1.0,
+        3.51136
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_14_0",
+      "kind": "coin",
+      "position": [
+        62.15,
+        1.35,
+        4.64084
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_14_1",
+      "kind": "coin",
+      "position": [
+        63.0,
+        1.35,
+        4.64084
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_14_2",
+      "kind": "coin",
+      "position": [
+        63.85,
+        1.35,
+        4.64084
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_15_0",
+      "kind": "coin",
+      "position": [
+        66.65,
+        0.65,
+        4.31302
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_15_1",
+      "kind": "coin",
+      "position": [
+        67.5,
+        0.65,
+        4.31302
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_15_2",
+      "kind": "coin",
+      "position": [
+        68.35,
+        0.65,
+        4.31302
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_16_0",
+      "kind": "coin",
+      "position": [
+        71.15,
+        1.0,
+        2.62459
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_16_1",
+      "kind": "coin",
+      "position": [
+        72.0,
+        1.0,
+        2.62459
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_16_2",
+      "kind": "coin",
+      "position": [
+        72.85,
+        1.0,
+        2.62459
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_17_0",
+      "kind": "coin",
+      "position": [
+        75.65,
+        1.35,
+        0.07354
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_17_1",
+      "kind": "coin",
+      "position": [
+        76.5,
+        1.35,
+        0.07354
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_17_2",
+      "kind": "coin",
+      "position": [
+        77.35,
+        1.35,
+        0.07354
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "rocky_road_star",
+      "kind": "star",
+      "position": [
+        83.0,
+        1.35,
+        0.0
+      ],
+      "radius": 0.55,
+      "value": 1,
+      "variants": [
+        "rocky_road"
+      ],
+      "requires": {}
+    },
+    {
+      "id": "speedster_star",
+      "kind": "star",
+      "position": [
+        83.0,
+        1.35,
+        0.0
+      ],
+      "radius": 0.55,
+      "value": 1,
+      "variants": [
+        "speedster"
+      ],
+      "requires": {}
+    }
+  ],
+  "enemies": [
+    {
+      "id": "goomba_6",
+      "kind": "goomba",
+      "position": [
+        27.0,
+        0.55,
+        -0.78873
+      ],
+      "patrol": [
+        [
+          26.1,
+          0.55,
+          -0.78873
+        ],
+        [
+          27.9,
+          0.55,
+          -0.78873
+        ]
+      ],
+      "speed": 0.65,
+      "radius": 0.55,
+      "health": 1,
+      "stompable": true
+    },
+    {
+      "id": "goomba_12",
+      "kind": "goomba",
+      "position": [
+        54.0,
+        0.55,
+        1.55771
+      ],
+      "patrol": [
+        [
+          53.1,
+          0.55,
+          1.55771
+        ],
+        [
+          54.9,
+          0.55,
+          1.55771
+        ]
+      ],
+      "speed": 0.65,
+      "radius": 0.55,
+      "health": 1,
+      "stompable": true
+    }
+  ],
+  "hazards": [
+    {
+      "id": "spikes_04",
+      "kind": "spike",
+      "position": [
+        18.0,
+        0.5,
+        5.44248
+      ],
+      "size": [
+        2.0,
+        0.4,
+        1.0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "spikes_07",
+      "kind": "spike",
+      "position": [
+        31.5,
+        0.5,
+        -1.85313
+      ],
+      "size": [
+        2.0,
+        0.4,
+        1.0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "spikes_11",
+      "kind": "spike",
+      "position": [
+        49.5,
+        0.85,
+        0.24461
+      ],
+      "size": [
+        2.0,
+        0.4,
+        1.0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "spikes_14",
+      "kind": "spike",
+      "position": [
+        63.0,
+        0.85,
+        6.34084
+      ],
+      "size": [
+        2.0,
+        0.4,
+        1.0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "goals": [
+    {
+      "id": "rocky_road_goal",
+      "star_id": "rocky_road_star",
+      "description": "Rocky Road"
+    },
+    {
+      "id": "speedster_goal",
+      "star_id": "speedster_star",
+      "description": "Rocky Road Speedster (training variant)"
+    }
+  ],
+  "metadata": {
+    "units": "meters",
+    "angles": "radians",
+    "up_axis": "+Y",
+    "exact_original_geometry": false,
+    "limitations": [
+      "The dessert course is newly authored; traps use analytic hazards rather than the original disappearing-platform scripts."
+    ]
+  }
+}
