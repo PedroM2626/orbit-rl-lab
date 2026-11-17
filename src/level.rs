@@ -1214,6 +1214,32 @@ pub struct Mesh {
     /// ...and while this one is off.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub block_signal: Option<String>,
+    /// Galaxy `AssemblyBlock`: the part waits at a home point and flies into place when the character comes near.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub assembly: Option<Assembly>,
+}
+fn assembly_home() -> Vec3 {
+    Vec3::new(0.0, 10.0, 10.0)
+}
+fn assembly_step() -> f32 {
+    10.0 / 60.0
+}
+/// Petari `AssemblyBlock.cpp`: the part floats (solid) at `position + home_offset`. When the character is within
+/// `search_distance` of its assembled position it flies there in `step_seconds` (not solid meanwhile) and becomes
+/// solid. Then either it vanishes for good `timer_seconds` later (`Obj_arg7 = 0`), or, without a timer, it flies
+/// back home once the character is more than `search_distance + 0.5` m away. `sleep_signal`: absent while that
+/// stage signal is off (`SW_SLEEP`).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Assembly {
+    #[serde(default = "assembly_home")]
+    pub home_offset: Vec3,
+    pub search_distance: f32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timer_seconds: Option<f32>,
+    #[serde(default = "assembly_step")]
+    pub step_seconds: f32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sleep_signal: Option<String>,
 }
 impl Mesh {
     pub fn pose(&self, time: f32) -> (Vec3, Quat) {
@@ -1903,6 +1929,27 @@ impl Level {
                 m.motion.is_none() || (m.require_signal.is_none() && m.block_signal.is_none()),
                 "mesh signals are supported only on static meshes",
             )?;
+            if let Some(a) = &m.assembly {
+                check(
+                    m.motion.is_none()
+                        && m.collapse.is_none()
+                        && m.require_signal.is_none()
+                        && m.block_signal.is_none(),
+                    "an assembly mesh has no motion, collapse or mesh signals",
+                )?;
+                check(
+                    a.home_offset.is_finite()
+                        && a.search_distance.is_finite()
+                        && a.search_distance > 0.0
+                        && a.step_seconds.is_finite()
+                        && a.step_seconds > 0.0
+                        && a.timer_seconds.is_none_or(|t| t.is_finite() && t > 0.0),
+                    "invalid assembly parameters",
+                )?;
+                if let Some(signal) = &a.sleep_signal {
+                    check(written(signal), "assembly sleep_signal is never written")?;
+                }
+            }
             check(
                 m.surface_velocity.is_finite(),
                 "invalid mesh surface velocity",

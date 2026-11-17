@@ -319,3 +319,70 @@ fn a_flame_jet_can_point_up_like_a_lava_geyser() {
     run(&mut state, &c, 60, [0.0; 5]);
     assert_eq!(state.health, 8);
 }
+
+fn assembly_level(timer: Option<f32>, spawn: [f32; 3]) -> CompiledLevel {
+    let mut assembly = json!({"home_offset": [0, 10, 10], "search_distance": 6.0});
+    if let Some(t) = timer {
+        assembly["timer_seconds"] = json!(t);
+    }
+    level(
+        json!({"meshes": [floor(-2.0, 60.0),
+            {"id": "part", "position": [0, 0, 0], "vertices": square(2.0), "triangles": [[0, 2, 1], [0, 3, 2]], "assembly": assembly}]}),
+        spawn,
+    )
+}
+
+fn part_y(state: &State, c: &CompiledLevel) -> f64 {
+    state.json(c)["mesh_poses"]["part"]["position"][1]
+        .as_f64()
+        .unwrap()
+}
+
+#[test]
+fn an_assembly_part_waits_at_home_and_flies_in_when_the_character_comes_near() {
+    // far away: the part stays at its home point (10 m up, 10 m back)
+    let c = assembly_level(None, [30.0, -1.5, 0.0]);
+    let mut far = State::new(&c, 0);
+    run(&mut far, &c, 20, [0.0; 5]);
+    assert!((part_y(&far, &c) - 10.0).abs() < 1e-3);
+    // standing 4 m away (within 6 m): it assembles in 10 frames at 60 Hz and becomes solid
+    let c = assembly_level(None, [0.0, -1.5, 4.0]);
+    let mut near = State::new(&c, 0);
+    run(&mut near, &c, 30, [0.0; 5]);
+    assert!(
+        part_y(&near, &c).abs() < 1e-3,
+        "assembled: {}",
+        part_y(&near, &c)
+    );
+    near.position = glam::Vec3::new(0.0, 0.6, 0.0);
+    run(&mut near, &c, 10, [0.0; 5]);
+    assert!(near.grounded, "the assembled part is solid");
+    // walking away: without a timer it flies back home
+    near.position = glam::Vec3::new(30.0, -1.5, 0.0);
+    run(&mut near, &c, 30, [0.0; 5]);
+    assert!(
+        (part_y(&near, &c) - 10.0).abs() < 1e-3,
+        "returned: {}",
+        part_y(&near, &c)
+    );
+}
+
+#[test]
+fn a_timed_assembly_part_vanishes_for_good() {
+    let c = assembly_level(Some(1.0), [0.0, -1.5, 4.0]);
+    let mut state = State::new(&c, 0);
+    run(&mut state, &c, 20, [0.0; 5]);
+    assert!(state.json(&c)["hidden_meshes"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    run(&mut state, &c, 40, [0.0; 5]);
+    assert_eq!(
+        state.json(&c)["hidden_meshes"][0],
+        "part",
+        "gone 1 s after assembling"
+    );
+    state.position = glam::Vec3::new(0.0, 0.6, 0.0);
+    run(&mut state, &c, 10, [0.0; 5]);
+    assert!(state.position.y < 0.0, "no collision once vanished");
+}

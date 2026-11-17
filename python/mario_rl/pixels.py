@@ -226,12 +226,12 @@ class PixelRenderer:
                             k in (surfaces[i] if i < len(surfaces) else "")
                             for k in ("DEATH", "BURNING", "DAMAGE")
                         )
-                        else COLORS["moving" if mesh.get("motion") else "mesh"]
+                        else COLORS["moving" if (mesh.get("motion") or mesh.get("assembly")) else "mesh"]
                     )
                     for i in range(len(triangles))
                 ]
             )
-            if mesh.get("motion"):
+            if mesh.get("motion") or mesh.get("assembly"):
                 self.dynamic.append(
                     {
                         "id": mesh["id"],
@@ -380,6 +380,7 @@ class PixelRenderer:
         )
         defeated = set(state.get("defeated") or [])
         poses = state.get("mesh_poses") or {}
+        hidden = set(state.get("hidden_meshes") or [])
         near = (
             np.linalg.norm(self.static_centres - centre, axis=1) < self.far
             if len(self.static_centres)
@@ -398,7 +399,7 @@ class PixelRenderer:
                 tris.append(s["tri"][keep])
                 colors.append(s["colors"][keep])
         for body in self.dynamic:
-            if (body["require"] and body["require"] not in signals) or (
+            if body["id"] in hidden or (body["require"] and body["require"] not in signals) or (
                 body["block"] and body["block"] in signals
             ):
                 continue
@@ -621,6 +622,11 @@ try:
 
         `grayscale=True` uses one channel per frame. With `keep_vector=True` the observation is a dict with
         `pixels` and `vector` (the original 64 floats).
+
+        With `batch_render=True` (the default when the library has it) frames come from `BatchEnv.render`: the whole
+        frame is drawn natively from the simulator state, with no JSON snapshot and no Python triangle work. It draws
+        the same scene as `PixelRenderer` (see tests/test_native_batch_render.py). For many environments at once,
+        call `BatchEnv.render` directly (examples/train_ppo_pixels.py).
         """
 
         def __init__(
@@ -630,13 +636,24 @@ try:
             stack=4,
             grayscale=False,
             keep_vector=False,
+            batch_render=None,
             **renderer_options,
         ):
             super().__init__(env)
             native = env.unwrapped.native
-            self.renderer = PixelRenderer(
+            self.size = size
+            self.camera = {"fov": renderer_options.get("fov", 75.0), "distance": renderer_options.get("distance", 5.0),
+                           "lift": renderer_options.get("height", 2.2), "far": renderer_options.get("far", 60.0)}
+            available = hasattr(native._lib, "mrl_render")
+            if batch_render is None:  # an explicit Python backend keeps the per-frame PixelRenderer
+                batch_render = available and renderer_options.get("backend", "auto") == "auto"
+            self.batch_render = bool(batch_render)
+            if self.batch_render and not available:
+                raise RuntimeError("Rebuild the native library: mrl_render is missing")
+            self.renderer = None if self.batch_render else PixelRenderer(
                 native.level, native.variant, size=size, **renderer_options
             )
+            self._buffer = None
             self.stack, self.grayscale, self.keep_vector = stack, grayscale, keep_vector
             channels = 1 if grayscale else 3
             pixels = gym.spaces.Box(
@@ -650,6 +667,10 @@ try:
             self._frames = []
 
         def _frame(self):
+            if self.batch_render:
+                self._buffer = self.env.unwrapped.native.render(
+                    self.size[1], self.size[0], 1 if self.grayscale else 3, out=self._buffer, **self.camera)
+                return self._buffer[0].transpose(2, 0, 1).copy()
             image = self.renderer.render(self.env.unwrapped.native.state(0))
             if self.grayscale:
                 image = (image @ np.array([0.299, 0.587, 0.114])).astype(np.uint8)[

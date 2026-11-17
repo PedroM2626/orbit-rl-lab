@@ -4,6 +4,9 @@ use crate::{
 };
 use glam::{EulerRot, Quat, Vec3};
 use rayon::prelude::*;
+
+mod render;
+pub use render::{Camera, RenderScene};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
@@ -79,6 +82,8 @@ pub struct MovingMesh {
     pub mesh: usize,
     pub local_bvh: Bvh,
     pub bounds: Aabb,
+    /// Assembly parts: the stage signal that keeps them awake (resolved into `CompiledLevel::moving_sleep`).
+    pub sleep_name: Option<String>,
 }
 /// Dynamic state of one moving mesh (see `State::update_mesh_dynamics`).
 #[derive(Clone, Copy, Default)]
@@ -95,6 +100,9 @@ struct MeshDyn {
     ticks: f32,
     vel: f32,
     acc: f32,
+    /// Assembly parts: 0 waiting at home, 1 assembling, 2 assembled, 3 returning, 4 vanished; seconds in the mode.
+    phase: u8,
+    phase_time: f32,
 }
 #[derive(Clone, Copy)]
 enum Support {
@@ -297,6 +305,9 @@ impl WaterTriangle {
     }
 }
 /// The variant's resolved reward settings (level `reward` overridden by `variant.reward`).
+/// A collision segment of a hazard: start, end and radius.
+pub type Segment = (Vec3, Vec3, f32);
+
 pub struct CompiledReward {
     goal_weight: f32,
     goal_clamp: f32,
@@ -373,6 +384,8 @@ pub struct CompiledLevel {
     hearts: Vec<usize>,
     pub moving_bounds: Vec<Aabb>,
     pub moving_meshes: Vec<MovingMesh>,
+    /// Per moving mesh: the signal index an assembly part needs to be awake.
+    moving_sleep: Vec<Option<usize>>,
     collapse_meshes: Vec<CollapseMesh>,
     /// Indices of the active replay clones in `level.clones`.
     clones: Vec<usize>,
@@ -455,7 +468,8 @@ impl CompiledLevel {
         {
             let (position, rotation) = m.pose(0.0);
             let gated = m.require_signal.is_some() || m.block_signal.is_some();
-            let collapses = (m.collapse.is_some() || gated) && m.motion.is_none();
+            let dynamic = m.motion.is_some() || m.assembly.is_some();
+            let collapses = (m.collapse.is_some() || gated) && !dynamic;
             let mut collapse_shapes = Vec::new();
             let mut local_shapes = Vec::new();
             for (i, t) in m.triangles.iter().enumerate() {
@@ -468,7 +482,7 @@ impl CompiledLevel {
                     m.vertices[t[2] as usize],
                 ];
                 let shape = Shape::Triangle {
-                    vertices: if m.motion.is_some() {
+                    vertices: if dynamic {
                         local_vertices
                     } else {
                         local_vertices.map(|v| position + rotation * v)
@@ -480,7 +494,7 @@ impl CompiledLevel {
                     surface_velocity: m.surface_velocity + surface_flow,
                     props: surface_props,
                 };
-                if m.motion.is_some() {
+                if dynamic {
                     local_shapes.push(shape);
                 } else if collapses {
                     collapse_shapes.push(shape);
@@ -519,6 +533,16 @@ impl CompiledLevel {
                     mesh: mesh_index,
                     local_bvh: Bvh::new(local_shapes),
                     bounds: motion_bounds(m.position, radius, motion),
+                    sleep_name: None,
+                });
+            } else if let Some(assembly) = &m.assembly {
+                let radius = m.vertices.iter().map(|v| v.length()).fold(0.0, f32::max);
+                moving_meshes.push(MovingMesh {
+                    mesh: mesh_index,
+                    local_bvh: Bvh::new(local_shapes),
+                    bounds: Aabb::sphere(m.position, radius)
+                        .union(Aabb::sphere(m.position + assembly.home_offset, radius)),
+                    sleep_name: assembly.sleep_signal.clone(),
                 });
             }
         }
@@ -786,6 +810,10 @@ impl CompiledLevel {
                 reach: (tip * tip + bar.lift * bar.lift).sqrt() + bar.sensor_radius,
             });
         }
+        let moving_sleep: Vec<Option<usize>> = moving_meshes
+            .iter()
+            .map(|m| m.sleep_name.as_deref().map(&mut intern))
+            .collect();
         for collapsing in collapse_meshes.iter_mut() {
             let mesh = &level.meshes[collapsing.mesh];
             collapsing.require = mesh.require_signal.as_deref().map(&mut intern);
@@ -868,6 +896,7 @@ impl CompiledLevel {
             moving,
             moving_bounds,
             moving_meshes,
+            moving_sleep,
             collapse_meshes,
             clones: level_clones,
             waypoints,
@@ -2189,7 +2218,7 @@ impl State {
                     });
                 }
                 for (j, moving) in c.moving_meshes.iter().enumerate() {
-                    if !broad.overlaps(moving.bounds) {
+                    if !broad.overlaps(moving.bounds) || !self.mesh_solid(c, j) {
                         continue;
                     }
                     let mesh = &c.level.meshes[moving.mesh];
@@ -2590,7 +2619,10 @@ impl State {
             } else {
                 let j = i - c.level.platforms.len();
                 let p = &c.level.meshes[c.moving_meshes[j].mesh];
-                (self.mesh_pose(c, j).0, p.motion.as_ref().unwrap().speed)
+                (
+                    self.mesh_pose(c, j).0,
+                    p.motion.as_ref().map_or(0.0, |m| m.speed),
+                )
             };
             put3(out, 54 + j * 4, local(position - self.position) / 50.0);
             out[57 + j * 4] = speed * c.time_scale / 10.0;
@@ -2602,12 +2634,47 @@ impl State {
     fn mesh_pose(&self, c: &CompiledLevel, j: usize) -> (Vec3, Quat) {
         let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
         let d = &self.mesh_dyn[j];
+        if let Some(a) = &mesh.assembly {
+            let rotation = Quat::from_euler(
+                EulerRot::XYZ,
+                mesh.rotation.x,
+                mesh.rotation.y,
+                mesh.rotation.z,
+            );
+            let home = mesh.position + a.home_offset;
+            let rate = (d.phase_time / a.step_seconds).clamp(0.0, 1.0);
+            let position = match d.phase {
+                1 => home.lerp(mesh.position, rate),
+                2 | 4 => mesh.position,
+                3 => mesh.position.lerp(home, rate),
+                _ => home,
+            };
+            return (position, rotation);
+        }
         let (mut position, mut rotation) = mesh.pose(d.clock * c.time_scale);
         if mesh.motion.as_ref().is_some_and(|m| m.kind == "seesaw") {
             rotation *= Quat::from_rotation_x(d.ticks * std::f32::consts::TAU / 65536.0);
         }
         position.y -= d.fall;
         (position, rotation)
+    }
+    /// Whether moving mesh `j` exists and is solid now (assembly parts are not while flying, asleep or gone).
+    fn mesh_solid(&self, c: &CompiledLevel, j: usize) -> bool {
+        let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
+        if mesh.assembly.is_none() {
+            return true;
+        }
+        let d = &self.mesh_dyn[j];
+        matches!(d.phase, 0 | 2) && self.mesh_awake(c, j)
+    }
+    /// Assembly parts with a `sleep_signal` exist only while it is on.
+    fn mesh_awake(&self, c: &CompiledLevel, j: usize) -> bool {
+        c.moving_sleep[j].is_none_or(|s| self.signals[s])
+    }
+    /// Whether moving mesh `j` is drawn (assembly parts are hidden when asleep or vanished).
+    pub(crate) fn mesh_visible(&self, c: &CompiledLevel, j: usize) -> bool {
+        let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
+        mesh.assembly.is_none() || (self.mesh_dyn[j].phase != 4 && self.mesh_awake(c, j))
     }
     /// Advances the dynamic state of every moving mesh by one substep.
     ///
@@ -2617,9 +2684,48 @@ impl State {
     ///   once vacated (`trigger_return`), or resets after `reset_seconds` without anyone on it.
     /// * A seesaw runs SM64's `bhv_seesaw_platform_update` at 30 Hz: it tilts towards the character
     ///   standing on it and otherwise oscillates back to level.
+    /// * Assembly parts (Galaxy's `AssemblyBlock`) run their wait/assemble/vanish or return cycle.
     fn update_mesh_dynamics(&mut self, c: &CompiledLevel) {
         for j in 0..c.moving_meshes.len() {
             let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
+            if let Some(a) = &mesh.assembly {
+                let awake = self.mesh_awake(c, j);
+                let distance = self.position.distance(mesh.position);
+                let dead = self.terminated;
+                let d = &mut self.mesh_dyn[j];
+                d.phase_time += DT;
+                if !awake {
+                    if d.phase != 4 {
+                        d.phase = 0;
+                        d.phase_time = 0.0;
+                    }
+                    continue;
+                }
+                match d.phase {
+                    0 if distance < a.search_distance && !dead => {
+                        d.phase = 1;
+                        d.phase_time = 0.0;
+                    }
+                    1 if d.phase_time >= a.step_seconds => {
+                        d.phase = 2;
+                        d.phase_time = 0.0;
+                    }
+                    2 => match a.timer_seconds {
+                        Some(t) if d.phase_time >= t => d.phase = 4,
+                        None if distance > a.search_distance + 0.5 && !dead => {
+                            d.phase = 3;
+                            d.phase_time = 0.0;
+                        }
+                        _ => {}
+                    },
+                    3 if d.phase_time >= a.step_seconds => {
+                        d.phase = 0;
+                        d.phase_time = 0.0;
+                    }
+                    _ => {}
+                }
+                continue;
+            }
             let Some(motion) = &mesh.motion else { continue };
             let standing =
                 self.grounded && matches!(self.support, Some(Support::Mesh(k)) if k == j);
@@ -2897,11 +3003,10 @@ impl State {
             self.health = (self.health + 1).min(8);
         }
     }
-    pub fn json(&self, c: &CompiledLevel) -> serde_json::Value {
-        let mut json = serde_json::to_value(self).unwrap();
-        // Render the actual runtime collision segments, including trigger timers
-        // and sleep signals, rather than reimplementing them in each viewer.
-        let mut segments = std::collections::BTreeMap::new();
+    /// The active damaging segments of flame jets, fire bars and electric rails, per hazard index:
+    /// `(start, end, radius)`. Used by the JSON snapshot and the native renderer.
+    pub fn hazard_segment_list(&self, c: &CompiledLevel) -> Vec<(usize, Vec<Segment>)> {
+        let mut out = Vec::new();
         for (k, jet) in c.jets.iter().enumerate() {
             let hazard = &c.level.hazards[jet.hazard];
             let spec = hazard.flame_jet.as_ref().unwrap();
@@ -2915,12 +3020,14 @@ impl State {
                     1.0 - (t - spec.full_seconds) / spec.shrink_seconds.max(1e-6) * (13.0 / 15.0);
             }
             let front = Quat::from_axis_angle(Vec3::Y, spec.angular_speed * self.time) * jet.front;
-            segments.insert(
-                hazard.id.clone(),
-                vec![serde_json::json!({
-                    "start":hazard.position,"end":hazard.position+front*length,"radius":spec.radius
-                })],
-            );
+            out.push((
+                jet.hazard,
+                vec![(
+                    hazard.position,
+                    hazard.position + front * length,
+                    spec.radius,
+                )],
+            ));
         }
         for (k, bar) in c.fire_bars.iter().enumerate() {
             if bar.sleep.is_some_and(|s| !self.signals[s]) {
@@ -2937,11 +3044,14 @@ impl State {
                         bar.up,
                         std::f32::consts::TAU * stick as f32 / spec.sticks as f32,
                     ) * front;
-                    serde_json::json!({"start":hazard.position+direction*spec.stick_distance+lift,
-                    "end":hazard.position+direction*tip+lift,"radius":spec.sensor_radius})
+                    (
+                        hazard.position + direction * spec.stick_distance + lift,
+                        hazard.position + direction * tip + lift,
+                        spec.sensor_radius,
+                    )
                 })
-                .collect::<Vec<_>>();
-            segments.insert(hazard.id.clone(), sticks);
+                .collect();
+            out.push((bar.hazard, sticks));
         }
         for (k, compiled) in c.electric_rails.iter().enumerate() {
             if self.electric_disabled[k] || compiled.sleep.is_some_and(|s| !self.signals[s]) {
@@ -2952,16 +3062,37 @@ impl State {
             let mut rails = Vec::new();
             for layer in 0..rail.layers {
                 for edge in rail.path.windows(2) {
-                    rails.push(serde_json::json!({"start":edge[0]+self.rail_up(c,rail,edge[0])*layer as f32,
-                        "end":edge[1]+self.rail_up(c,rail,edge[1])*layer as f32,"radius":rail.radius}));
+                    rails.push((
+                        edge[0] + self.rail_up(c, rail, edge[0]) * layer as f32,
+                        edge[1] + self.rail_up(c, rail, edge[1]) * layer as f32,
+                        rail.radius,
+                    ));
                 }
                 for &post in &rail.posts {
                     let p = post + self.rail_up(c, rail, post) * layer as f32;
-                    rails.push(serde_json::json!({"start":p,"end":p,"radius":0.35}));
+                    rails.push((p, p, 0.35));
                 }
             }
-            segments.insert(hazard.id.clone(), rails);
+            out.push((compiled.hazard, rails));
         }
+        out
+    }
+    pub fn json(&self, c: &CompiledLevel) -> serde_json::Value {
+        let mut json = serde_json::to_value(self).unwrap();
+        // Render the actual runtime collision segments, including trigger timers
+        // and sleep signals, rather than reimplementing them in each viewer.
+        let segments: std::collections::BTreeMap<String, Vec<serde_json::Value>> = self
+            .hazard_segment_list(c)
+            .into_iter()
+            .map(|(hazard, list)| {
+                (
+                    c.level.hazards[hazard].id.clone(),
+                    list.into_iter()
+                        .map(|(start, end, radius)| serde_json::json!({"start": start, "end": end, "radius": radius}))
+                        .collect(),
+                )
+            })
+            .collect();
         json["hazard_segments"] = serde_json::json!(segments);
         json["clone_positions"] = serde_json::json!(self
             .clone_positions(c)
@@ -2988,6 +3119,10 @@ impl State {
             );
         }
         json["mesh_poses"] = serde_json::json!(poses);
+        json["hidden_meshes"] = serde_json::json!((0..c.moving_meshes.len())
+            .filter(|&j| !self.mesh_visible(c, j))
+            .map(|j| &c.level.meshes[c.moving_meshes[j].mesh].id)
+            .collect::<Vec<_>>());
         json["collapsed_meshes"] = serde_json::json!(self
             .collapsed
             .iter()
@@ -3102,6 +3237,8 @@ pub fn tangent(up: Vec3) -> (Vec3, Vec3) {
 pub struct Batch {
     pub compiled: Arc<CompiledLevel>,
     pub states: Vec<State>,
+    /// Static camera geometry, prepared on the first `render` call.
+    render_scene: std::sync::OnceLock<render::RenderScene>,
 }
 /// An immutable exact episode checkpoint. Geometry stays shared and is never copied.
 pub struct Snapshot {
@@ -3149,7 +3286,18 @@ impl Batch {
         let states = (0..count)
             .map(|i| State::new(&compiled, seed.wrapping_add(i as u64)))
             .collect();
-        Ok(Self { compiled, states })
+        Ok(Self {
+            compiled,
+            states,
+            render_scene: std::sync::OnceLock::new(),
+        })
+    }
+    /// Chase-camera images of every environment, `n * height * width * channels` bytes (HWC per frame).
+    pub fn render(&self, camera: &Camera, out: &mut [u8]) -> Result<(), String> {
+        let scene = self
+            .render_scene
+            .get_or_init(|| render::RenderScene::new(&self.compiled));
+        render::render_batch(&self.compiled, scene, &self.states, camera, out)
     }
     pub fn reset(&mut self, mask: Option<&[u8]>, seed: u64, obs: &mut [f32]) {
         for (i, s) in self.states.iter_mut().enumerate() {

@@ -465,6 +465,15 @@ See [IMPORT_RAINBOW_RIDE](IMPORT_RAINBOW_RIDE.md) for the level that uses them.
 
 **Hearts** (`hearts: [{"id", "position", "radius"}]`). While the character touches one it heals one health unit per spin; the spin rate is `(200 * speed in units/frame + 1000) / 65536` turns per frame at 30 Hz as in `bhv_recovery_heart_loop` (about 0.46 units per second standing still). The heart is not consumed.
 
+## Assembly parts
+
+```json
+{"meshes": [{"id": "part", "position": [0, 0, 0], "vertices": [...], "triangles": [...],
+  "assembly": {"home_offset": [0, 10, 10], "search_distance": 9.0, "timer_seconds": 6.0, "sleep_signal": "BZone:1"}}]}
+```
+
+Galaxy's `AssemblyBlock` ([Petari](https://github.com/SMGCommunity/Petari/blob/master/src/Game/MapObj/AssemblyBlock.cpp)): the mesh waits, solid, at `position + home_offset` (world axes). When the character comes within `search_distance` of its assembled position it flies there in `step_seconds` (default 10 frames at 60 Hz) without collision and becomes solid. With `timer_seconds` it then vanishes for good after that long (`Obj_arg7 = 0`); without it, it flies back home once the character is more than `search_distance + 0.5` m away. With `sleep_signal` the part exists only while that stage signal is on. An assembly mesh cannot also have `motion`, `collapse` or mesh signals. The floating rotation and bobbing at the home point are not simulated. The snapshot lists absent parts in `hidden_meshes`, and `mesh_poses` gives the current pose of the others.
+
 ## Surface labels
 
 A mesh's per-triangle `surfaces` labels (SM64 `SURFACE_*` names) have these effects:

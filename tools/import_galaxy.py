@@ -360,6 +360,23 @@ class GalaxyImporter:
             motion = self._motion(obj)
             if motion:
                 mesh["motion"] = motion
+            elif name.startswith("AssemblyBlock"):
+                # Petari AssemblyBlock.cpp: waits at a home point (the linked name position, by default +1000 units in Y and Z),
+                # assembles in 10 frames when Mario is within Obj_arg0 units (default: twice the model's bounding radius), and
+                # either vanishes Obj_arg1 frames later (default 300) when Obj_arg7 == 0 or flies back once Mario is 50 units farther.
+                row = obj["record"]
+                radius = max((math.sqrt(sum(c * c for c in v)) for v in vertices), default=1.0)
+                search = optional_arg(row, 0, -1)
+                assembly = {"home_offset": mul((0.0, 1000.0, 1000.0), self.scale),
+                            "search_distance": search * self.scale if search > 0 else 2.0 * radius,
+                            "source": {"class": name, "obj_arg0": search, "obj_arg1": optional_arg(row, 1, 300),
+                                       "obj_arg7": optional_arg(row, 7, -1),
+                                       "notice": "Home point: the default offset; a linked NamePos home is not read. The floating rotation and bobbing are not simulated."}}
+                if optional_arg(row, 7, -1) == 0:
+                    assembly["timer_seconds"] = optional_arg(row, 1, 300) / 60.0
+                if int(row.get("SW_SLEEP", -1)) >= 0:
+                    assembly["sleep_signal"] = signal_key(obj["zone"], row["SW_SLEEP"])
+                mesh["assembly"] = assembly
             elif name == "CollapsePlane":
                 # Petari CollapsePlane.cpp: Obj_arg0 frames (default 140) after the player stands on it, at 60 Hz; it never returns.
                 frames = optional_arg(obj["record"], 0, COLLAPSE_FRAMES)
@@ -771,6 +788,14 @@ class GalaxyImporter:
                     self.unsupported["FireBar:sleep_signal_without_ported_writer"] += 1
                     continue
             hazards.append(bar); mapped["fire_bars"] += 1
+        for mesh in meshes:
+            assembly = mesh.get("assembly")
+            if assembly and assembly.get("sleep_signal") and assembly["sleep_signal"] not in written:
+                # Nothing ported writes the switch: keep the part awake rather than permanently absent.
+                self.unsupported["AssemblyBlock:sleep_signal_without_ported_writer"] += 1
+                assembly["source"]["unported_sleep_signal"] = assembly.pop("sleep_signal")
+            if assembly:
+                mapped["assembly_parts"] += 1
         for rail, sleep, disable, zone in electric_rails:
             if sleep >= 0: rail["sleep_signal"] = signal_key(zone, sleep)
             if disable >= 0: rail["electric_rail"]["disable_signal"] = signal_key(zone, disable)
@@ -806,6 +831,7 @@ class GalaxyImporter:
             self.warnings.append("SwitchArea: the player position is the simulator body centre minus its collision radius")
         consumers = Counter()
         mapped_ids = {item["id"] for item in switch_areas} | {n["id"] for n in logic_nodes} | {bar["id"] for bar, _, _ in fire_bars}
+        mapped_ids |= {m["id"].rsplit("_collision_", 1)[0] for m in meshes if m.get("assembly", {}).get("sleep_signal")}
         for obj in self.instances.values():
             if obj["id"] in mapped_ids:
                 continue

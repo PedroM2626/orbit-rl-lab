@@ -1,0 +1,236 @@
+"""PPO from pixels: natively rendered chase-camera frames, a CNN on the GPU, discrete actions.
+
+    python examples/train_ppo_pixels.py --level levels/tutorial.json --variant segment_landing --num-envs 128 --updates 300
+
+Frames come from `BatchEnv.render` (all environments drawn in parallel inside the native library, no JSON), are
+stacked (`--stack`, grayscale by default) and kept as uint8 on the device. The policy is a small Nature-style CNN
+over the stack; `--with-vector` also feeds the 64-float state vector to the heads (a hybrid observation). Actions
+are the 21 `compact21` controls. One JSON line per update reports throughput (environment steps per second,
+including rendering and the PPO update) and the success rate of finished episodes.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import sys
+import time
+
+import numpy as np
+import torch
+from torch import nn
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "python"))
+
+from mario_rl import BatchEnv  # noqa: E402
+from mario_rl.wrappers import action_table  # noqa: E402
+
+
+class PixelPolicy(nn.Module):
+    def __init__(self, channels, size, actions, vector_dim=0):
+        super().__init__()
+        self.cnn = nn.Sequential(
+            nn.Conv2d(channels, 32, 8, stride=4), nn.ReLU(),
+            nn.Conv2d(32, 64, 4, stride=2), nn.ReLU(),
+            nn.Conv2d(64, 64, 3, stride=1), nn.ReLU(), nn.Flatten())
+        with torch.no_grad():
+            flat = self.cnn(torch.zeros(1, channels, size, size)).shape[1]
+        self.vector_dim = vector_dim
+        self.body = nn.Sequential(nn.Linear(flat + vector_dim, 512), nn.ReLU())
+        self.policy = nn.Linear(512, actions)
+        self.value = nn.Linear(512, 1)
+        nn.init.orthogonal_(self.policy.weight, 0.01)
+        nn.init.zeros_(self.policy.bias)
+
+    def forward(self, frames, vector=None):
+        x = self.cnn(frames.float() / 255.0)
+        if self.vector_dim:
+            x = torch.cat([x, vector.clamp(-10, 10)], dim=1)
+        h = self.body(x)
+        return self.policy(h), self.value(h).squeeze(-1)
+
+
+def evaluate(checkpoint, level, variant, episodes, seed, device, greedy=True, cap=3000):
+    """Success rate of a saved pixel policy over `episodes` parallel episodes (greedy by default)."""
+    saved = torch.load(checkpoint, map_location=device, weights_only=False)
+    size, channels_total, vector_dim = int(saved["size"]), int(saved["channels"]), int(saved["vector_dim"])
+    stack_n = int(saved["args"]["stack"])
+    channels = channels_total // stack_n
+    table = action_table(saved["actions"])
+    model = PixelPolicy(channels_total, size, len(table), vector_dim).to(device)
+    model.load_state_dict(saved["model"])
+    model.eval()
+    with BatchEnv(level, variant=variant, num_envs=episodes, seed=seed) as env:
+        env.reset(seed=seed)
+        frames = torch.as_tensor(env.render(size, size, channels), device=device).permute(0, 3, 1, 2)
+        stack = frames.repeat(1, stack_n, 1, 1)
+        done = np.zeros(episodes, dtype=bool)
+        success = np.zeros(episodes, dtype=bool)
+        steps = np.zeros(episodes, dtype=int)
+        for _ in range(cap):
+            with torch.no_grad():
+                logits, _ = model(stack, torch.as_tensor(env.observations, device=device) if vector_dim else None)
+                action = logits.argmax(-1) if greedy else torch.distributions.Categorical(logits=logits).sample()
+            env.step(table[action.cpu().numpy()])
+            steps[~done] += 1
+            newly = ~done & (env.terminated | env.truncated)
+            for i in np.flatnonzero(newly):
+                success[i] = bool(env.state(int(i)).get("success"))
+            done |= newly
+            if done.all():
+                break
+            fresh = torch.as_tensor(env.render(size, size, channels), device=device).permute(0, 3, 1, 2)
+            stack = torch.cat([stack[:, channels:], fresh], dim=1)
+    return float(success.mean()), float(steps[success].mean()) if success.any() else float("nan")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--level", type=Path, default=Path("levels/tutorial.json"))
+    parser.add_argument("--variant", default="segment_landing")
+    parser.add_argument("--num-envs", type=int, default=128)
+    parser.add_argument("--steps", type=int, default=128, help="rollout length per environment")
+    parser.add_argument("--updates", type=int, default=200)
+    parser.add_argument("--size", type=int, default=64)
+    parser.add_argument("--stack", type=int, default=4)
+    parser.add_argument("--rgb", action="store_true")
+    parser.add_argument("--with-vector", action="store_true", help="also give the 64-float state vector to the network")
+    parser.add_argument("--epochs", type=int, default=3)
+    parser.add_argument("--minibatch-size", type=int, default=2048)
+    parser.add_argument("--lr", type=float, default=2.5e-4)
+    parser.add_argument("--gamma", type=float, default=0.99)
+    parser.add_argument("--gae-lambda", type=float, default=0.95)
+    parser.add_argument("--clip", type=float, default=0.2)
+    parser.add_argument("--entropy", type=float, default=0.01)
+    parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--checkpoint", type=Path, default=Path("runs/ppo_pixels.pt"))
+    parser.add_argument("--log", type=Path)
+    parser.add_argument("--evaluate", type=Path, help="only evaluate this checkpoint (greedy and sampled) and exit")
+    parser.add_argument("--episodes", type=int, default=32)
+    args = parser.parse_args()
+    if args.size < 36:
+        parser.error("--size must be at least 36 for the CNN's three convolutions")
+    if args.evaluate:
+        for greedy in (True, False):
+            rate, length = evaluate(args.evaluate, args.level, args.variant, args.episodes, args.seed + 7, torch.device(args.device), greedy)
+            print(json.dumps({"checkpoint": str(args.evaluate), "greedy": greedy, "episodes": args.episodes,
+                              "success_rate": rate, "mean_length": length}))
+        return
+    torch.manual_seed(args.seed)
+    rng = np.random.default_rng(args.seed)
+    device = torch.device(args.device)
+    table = action_table("compact21")
+    table_t = table  # numpy lookup for the native step
+    channels = 3 if args.rgb else 1
+    n, t = args.num_envs, args.steps
+    env = BatchEnv(args.level, variant=args.variant, num_envs=n, seed=args.seed)
+    env.reset(seed=args.seed)
+    frame_buffer = None
+    frame_buffer = env.render(args.size, args.size, channels, out=frame_buffer)
+
+    def to_planes(frames):  # (n, h, w, c) -> (n, c, h, w) on the device
+        return torch.as_tensor(frames, device=device).permute(0, 3, 1, 2)
+
+    stack = to_planes(frame_buffer).repeat(1, args.stack, 1, 1)
+    vector_dim = env.obs_dim if args.with_vector else 0
+    model = PixelPolicy(channels * args.stack, args.size, len(table), vector_dim).to(device)
+    optimizer = torch.optim.Adam(model.parameters(), lr=args.lr, eps=1e-5)
+    obs_buf = torch.zeros((t, n, channels * args.stack, args.size, args.size), dtype=torch.uint8, device=device)
+    vec_buf = torch.zeros((t, n, max(vector_dim, 1)), device=device)
+    act_buf = torch.zeros((t, n), dtype=torch.long, device=device)
+    logp_buf = torch.zeros((t, n), device=device)
+    rew_buf = torch.zeros((t, n), device=device)
+    done_buf = torch.zeros((t, n), device=device)
+    val_buf = torch.zeros((t, n), device=device)
+    episode_return = np.zeros(n)
+    finished, successes, returns = 0, 0, []
+    log = args.log.open("w") if args.log else None
+    start = time.perf_counter()
+    total = 0
+    for update in range(1, args.updates + 1):
+        update_start = time.perf_counter()
+        update_finished = update_success = 0
+        for step in range(t):
+            vector = torch.as_tensor(env.observations, device=device)
+            obs_buf[step] = stack
+            if vector_dim:
+                vec_buf[step] = vector
+            with torch.no_grad():
+                logits, value = model(stack, vector if vector_dim else None)
+                dist = torch.distributions.Categorical(logits=logits)
+                action = dist.sample()
+            act_buf[step], logp_buf[step], val_buf[step] = action, dist.log_prob(action), value
+            _, reward, terminated, truncated, _ = env.step(table_t[action.cpu().numpy()])
+            done = terminated | truncated
+            rew_buf[step] = torch.as_tensor(reward, device=device)
+            done_buf[step] = torch.as_tensor(done, device=device, dtype=torch.float32)
+            episode_return += reward
+            if done.any():
+                for i in np.flatnonzero(done):
+                    success = bool(env.state(int(i)).get("success"))
+                    finished += 1
+                    update_finished += 1
+                    successes += success
+                    update_success += success
+                    returns.append(episode_return[i])
+                    episode_return[i] = 0.0
+                env.reset_done(done, seed=int(rng.integers(0, 2**31)))
+            frame_buffer = env.render(args.size, args.size, channels, out=frame_buffer)
+            fresh = to_planes(frame_buffer)
+            stack = torch.cat([stack[:, channels:], fresh], dim=1)
+            if done.any():  # new episodes start with a full stack of their first frame
+                mask = torch.as_tensor(done, device=device)
+                stack[mask] = fresh[mask].repeat(1, args.stack, 1, 1)
+        total += n * t
+        rollout_seconds = time.perf_counter() - update_start
+        with torch.no_grad():
+            _, next_value = model(stack, torch.as_tensor(env.observations, device=device) if vector_dim else None)
+        advantages = torch.zeros_like(rew_buf)
+        last = torch.zeros(n, device=device)
+        for step in reversed(range(t)):
+            following = next_value if step == t - 1 else val_buf[step + 1]
+            nonterminal = 1.0 - done_buf[step]
+            delta = rew_buf[step] + args.gamma * following * nonterminal - val_buf[step]
+            last = delta + args.gamma * args.gae_lambda * nonterminal * last
+            advantages[step] = last
+        targets = advantages + val_buf
+        b_obs = obs_buf.reshape(t * n, *obs_buf.shape[2:])
+        b_vec = vec_buf.reshape(t * n, -1)
+        b_act, b_logp = act_buf.reshape(-1), logp_buf.reshape(-1)
+        b_adv, b_tgt = advantages.reshape(-1), targets.reshape(-1)
+        for _ in range(args.epochs):
+            order = torch.randperm(t * n, device=device)
+            for begin in range(0, t * n, args.minibatch_size):
+                idx = order[begin:begin + args.minibatch_size]
+                logits, value = model(b_obs[idx], b_vec[idx] if vector_dim else None)
+                dist = torch.distributions.Categorical(logits=logits)
+                ratio = (dist.log_prob(b_act[idx]) - b_logp[idx]).exp()
+                adv = b_adv[idx]
+                adv = (adv - adv.mean()) / (adv.std() + 1e-8)
+                policy_loss = -torch.min(ratio * adv, ratio.clamp(1 - args.clip, 1 + args.clip) * adv).mean()
+                value_loss = 0.5 * (value - b_tgt[idx]).pow(2).mean()
+                loss = policy_loss + 0.5 * value_loss - args.entropy * dist.entropy().mean()
+                optimizer.zero_grad()
+                loss.backward()
+                nn.utils.clip_grad_norm_(model.parameters(), 0.5)
+                optimizer.step()
+        elapsed = time.perf_counter() - start
+        record = {"update": update, "transitions": total, "steps_per_second": round(total / elapsed),
+                  "rollout_steps_per_second": round(n * t / rollout_seconds),
+                  "episodes": finished, "success_rate": round(update_success / update_finished, 4) if update_finished else None,
+                  "total_success_rate": round(successes / finished, 4) if finished else 0.0,
+                  "mean_return_recent": round(float(np.mean(returns[-100:])), 3) if returns else None}
+        print(json.dumps(record), flush=True)
+        if log:
+            log.write(json.dumps(record) + "\n")
+            log.flush()
+    args.checkpoint.parent.mkdir(parents=True, exist_ok=True)
+    torch.save({"model": model.state_dict(), "args": {**{k: str(v) for k, v in vars(args).items()}, "stack": args.stack}, "actions": "compact21",
+                "channels": channels * args.stack, "size": args.size, "vector_dim": vector_dim}, args.checkpoint)
+    env.close()
+
+
+if __name__ == "__main__":
+    main()

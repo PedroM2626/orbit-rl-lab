@@ -20,11 +20,40 @@ env = StateFeatures(DiscreteActions(MarioEnv("levels/tutorial.json"), preset="co
 
 ## Pixel observations (`python/mario_rl/pixels.py`)
 
-`PixelRenderer(level, variant, size=(64, 64), backend="auto")` uses a native Rust z-buffer rasterizer when the library exports `mrl_rasterize`, falling back to NumPy on older builds. Explicit `backend="native"` requires a rebuilt library; `backend="numpy"` selects the reference renderer. Near-plane clipping, depth and the camera are checked against NumPy. Geometry preparation and state JSON extraction remain in Python; this is a CPU renderer, with no GPU batching, textures or shadows.
+`PixelRenderer(level, variant, size=(64, 64), backend="auto")` uses a native Rust z-buffer rasterizer when the library exports `mrl_rasterize`, falling back to NumPy on older builds. Explicit `backend="native"` requires a rebuilt library; `backend="numpy"` selects the reference renderer. Near-plane clipping, depth and the camera are checked against NumPy. In this per-frame path geometry preparation and state JSON extraction remain in Python. The batched native path below avoids both.
 
 Moving poses, collapsed meshes, signal gates, dormant/expired and moving collectibles, clouds, replay clones, water, refills and active flame/electric collision segments follow runtime state. `PixelObservation(env, size, stack, grayscale, keep_vector)` returns stacked uint8 frames, or pixels plus the vector. The fixed chase camera differs from the games' cameras.
 
 Use `tools/benchmark_observations.py --pixels-only --pixel-backends numpy native --steps-per-row 100 --blas-threads 1` for matching seeded controls and equal frame counts. The BLAS limit requires the optional `threadpoolctl` package. End-to-end measurements include simulation, state JSON, geometry preparation, rasterization and stacking. A raster-only or fixed-scene measurement must not be compared with end-to-end throughput.
+
+## Native batch rendering and pixel training
+
+`BatchEnv.render(width, height, channels=1, fov=75, distance=5, lift=2.2, far=60)` draws the chase-camera image of every environment of the batch inside the native library (`mrl_render`, `src/sim/render.rs`). There is no state JSON and no Python work per frame. The static scene (level triangles, platforms, hazard boxes and poles, with the same colors and lighting as `PixelRenderer`) is built once per batch and grouped into 8 m clusters. Each frame culls clusters and triangles against the view frustum and fog distance, adds the runtime objects (moving and assembly meshes, collectibles, enemies, hearts, clouds, clones, active flame/electric segments, the character) and rasterizes environments in parallel with Rayon. The result is a uint8 array `(n, height, width, channels)`; pass `out=` to reuse a buffer. A test checks that frames match `PixelRenderer` within a mean absolute difference of 1 gray level (measured about 0.04).
+
+`PixelObservation` uses this path by default when the library exports `mrl_render` and no `backend` is given (`batch_render=False` or an explicit `backend` selects the per-frame `PixelRenderer`).
+
+Throughput on Sweet Sweet Galaxy (14,716 triangles, six electric rails): `tools/benchmark_observations.py --seconds 4`, idle Windows machine with 16 logical CPUs and Python 3.13.1, single short run. Source and hashes are in `benchmarks/observations_native_batch.json`; numbers from another machine or a busy one will differ.
+
+| Observation | Steps per second |
+| --- | ---: |
+| Vector, `BatchEnv`, 1 / 16 / 256 / 1,024 environments | 28,927 / 55,227 / 100,207 / 125,561 |
+| Pixels 64x64 gray, `BatchEnv.render`, 1 environment | 1,637 |
+| Pixels 64x64 gray, `BatchEnv.render`, 16 environments | 5,006 |
+| Pixels 64x64 gray, `BatchEnv.render`, 64 environments | 8,914 |
+| Pixels 64x64 gray, `BatchEnv.render`, 256 environments | 10,490 |
+| `PixelObservation`, 1 environment: 64x64 gray x4 / 84x84 RGB x4 / 128x128 RGB x1 | 1,619 / 1,149 / 647 |
+| Per-frame `PixelRenderer` (JSON + Python scene, Rust raster), 64x64 gray x4 (earlier run) | 77 |
+
+So pixels went from about 77 steps per second to about 10,500 with a batch of 256 (about 136 times faster), while the vector observation remains about 10 times faster still. Rendering itself costs about 0.66 ms per 64x64 frame of Sweet Sweet on one thread (0.16 ms on the tutorial). Rendering is CPU-only: there are no textures, shadows or GPU rasterization, and the camera is a fixed chase camera, not the games' camera.
+
+`examples/train_ppo_pixels.py` trains PPO on these frames with a CNN on the GPU (PyTorch with CUDA; it falls back to the CPU):
+
+```powershell
+python examples/train_ppo_pixels.py --level levels/tutorial.json --variant segment_landing --num-envs 128 --updates 300 --checkpoint runs/pixels/segment_landing.pt
+python examples/train_ppo_pixels.py --level levels/tutorial.json --variant segment_landing --evaluate runs/pixels/segment_landing.pt --episodes 32
+```
+
+The policy is a Nature-style CNN over 4 stacked 64x64 grayscale frames (`--rgb`, `--stack`, `--size` of at least 36) with `compact21` discrete actions; `--with-vector` also feeds the 64-float vector. On an RTX 3060 Laptop GPU the run above (4.9 million transitions) took about 14 minutes end to end (5,700 steps/s including the updates) and reached 99.5% success over all training episodes. Evaluated afterwards from 32 fresh starts, the sampled policy succeeded 32/32 (mean 64 steps), and the greedy (argmax) policy 0/32: the learned behavior depends on the stochastic action choice, so report sampled and greedy results separately. This is a short variant of the tutorial, not a full mission.
 
 ## Reverse (anchor) curriculum (`python/mario_rl/curriculum.py`)
 
@@ -54,7 +83,7 @@ On the tutorial the search finds the full `main` and `coin_route` missions in on
 
 `--segment N` switches to a **staged search**: the best prefix found so far is fixed and only the next `N` macro actions are searched (each candidate is followed by 8 idle macro actions, so a jump that cannot land is discarded before it is chosen). It needs a level with a route reward and solved Sweet Sweet Galaxy, which the plain search could not: see [SWEET_SWEET_AGENT](SWEET_SWEET_AGENT.md), together with current imitation results, negative PPO/nearest-neighbour attempts and their limits. Staged search uses exact prefix checkpoints; `--prefix-sequence` and `--prefix-macros` can reuse a verified nonterminal prefix.
 
-## Historical steps per second by observation
+## Historical steps per second by observation (before native batch rendering)
 
 `tools/benchmark_observations.py` (results in `benchmarks/observations.json`) on Sweet Sweet Galaxy, one machine (16 logical CPUs, Windows 11, Python 3.13), 6 s per row. A step is one agent action, 1/30 s of game time (4 simulation substeps).
 
