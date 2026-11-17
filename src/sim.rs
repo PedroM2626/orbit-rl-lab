@@ -5,6 +5,7 @@ use crate::{
 use glam::{EulerRot, Quat, Vec3};
 use rayon::prelude::*;
 use serde::Serialize;
+use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -168,6 +169,13 @@ struct CompiledJet {
     hazard: usize,
     front: Vec3,
 }
+struct CompiledElectricRail {
+    hazard: usize,
+    sleep: Option<usize>,
+    disable: Option<usize>,
+    min: Vec3,
+    max: Vec3,
+}
 struct CompiledFireBar {
     hazard: usize,
     sleep: Option<usize>,
@@ -316,6 +324,8 @@ impl CompiledReward {
 }
 
 pub struct CompiledLevel {
+    /// Identifies the complete level and selected variant, for exact-state transfers.
+    pub snapshot_key: [u8; 32],
     pub level: Level,
     pub reward: CompiledReward,
     /// `terrain: "slide"`: every floor is slippery.
@@ -357,6 +367,7 @@ pub struct CompiledLevel {
     field_offset0: Vec<Vec3>,
     fire_bars: Vec<CompiledFireBar>,
     jets: Vec<CompiledJet>,
+    electric_rails: Vec<CompiledElectricRail>,
     /// Indices of the active poles and hearts in the level.
     poles: Vec<usize>,
     hearts: Vec<usize>,
@@ -386,6 +397,9 @@ impl CompiledLevel {
         } else {
             variant.to_string()
         };
+        let snapshot_key =
+            Sha256::digest(serde_json::to_vec(&(&level, &variant)).map_err(|e| e.to_string())?)
+                .into();
         let v = level.variants.iter().find(|v| v.id == variant);
         if v.is_none() && !(variant.is_empty() && level.variants.is_empty()) {
             return Err(format!("unknown variant: {variant}"));
@@ -623,7 +637,10 @@ impl CompiledLevel {
             .hazards
             .iter()
             .filter(|h| {
-                active(&h.variants, &variant) && h.fire_bar.is_none() && h.flame_jet.is_none()
+                active(&h.variants, &variant)
+                    && h.fire_bar.is_none()
+                    && h.flame_jet.is_none()
+                    && h.electric_rail.is_none()
             })
             .map(|h| Shape::Box {
                 center: h.position,
@@ -730,12 +747,34 @@ impl CompiledLevel {
             .map(|(i, _)| i)
             .collect();
         let mut fire_bars = Vec::new();
+        let mut electric_rails = Vec::new();
         for (index, h) in level
             .hazards
             .iter()
             .enumerate()
             .filter(|(_, h)| active(&h.variants, &variant))
         {
+            if let Some(rail) = &h.electric_rail {
+                let margin =
+                    Vec3::splat((rail.layers - 1) as f32 + BODY_RADIUS + rail.radius.max(0.35));
+                electric_rails.push(CompiledElectricRail {
+                    hazard: index,
+                    sleep: h.sleep_signal.as_deref().map(&mut intern),
+                    disable: rail.disable_signal.as_deref().map(&mut intern),
+                    min: rail
+                        .path
+                        .iter()
+                        .chain(&rail.posts)
+                        .fold(Vec3::splat(f32::INFINITY), |a, &b| a.min(b))
+                        - margin,
+                    max: rail
+                        .path
+                        .iter()
+                        .chain(&rail.posts)
+                        .fold(Vec3::splat(f32::NEG_INFINITY), |a, &b| a.max(b))
+                        + margin,
+                });
+            }
             let Some(bar) = &h.fire_bar else { continue };
             let q = Quat::from_euler(EulerRot::XYZ, h.rotation.x, h.rotation.y, h.rotation.z);
             let tip = bar.stick_distance + bar.ball_spacing * (bar.balls - 1) as f32;
@@ -812,6 +851,7 @@ impl CompiledLevel {
             })
             .collect();
         Ok(Self {
+            snapshot_key,
             level,
             reward,
             slide,
@@ -851,6 +891,7 @@ impl CompiledLevel {
             field_offset0,
             fire_bars,
             jets,
+            electric_rails,
             poles: level_poles,
             hearts: level_hearts,
         })
@@ -949,7 +990,18 @@ fn motion_bounds(position: Vec3, radius: f32, motion: &crate::level::Motion) -> 
 }
 
 #[derive(Clone, Serialize)]
+pub struct CloudPlatform {
+    pub position: Vec3,
+    pub rotation: Quat,
+    pub size: Vec3,
+    pub seconds_left: f32,
+}
+
+#[derive(Clone, Serialize)]
 pub struct State {
+    pub cloud_form: bool,
+    pub cloud_charges: u32,
+    pub cloud_platforms: Vec<CloudPlatform>,
     pub position: Vec3,
     pub velocity: Vec3,
     pub up: Vec3,
@@ -1007,6 +1059,8 @@ pub struct State {
     /// Per flame jet: seconds into its cycle (negative: idle).
     #[serde(skip)]
     jet_time: Vec<f32>,
+    #[serde(skip)]
+    electric_disabled: Vec<bool>,
     #[serde(skip)]
     toggle_prev: Vec<bool>,
     /// The character's position after every action, for the replay clones.
@@ -1138,6 +1192,9 @@ impl State {
             .as_ref()
             .map_or(0.0, |r| route_best / r.total);
         Self {
+            cloud_form: false,
+            cloud_charges: 0,
+            cloud_platforms: Vec::new(),
             route_progress,
             novelty_cells: 0,
             in_water: false,
@@ -1153,6 +1210,7 @@ impl State {
             pole_block: 0.0,
             heal_acc: 0.0,
             jet_time: vec![-1.0; c.jets.len()],
+            electric_disabled: vec![false; c.electric_rails.len()],
             toggle_prev: vec![false; c.logic.len()],
             history: if c.clones.is_empty() {
                 Vec::new()
@@ -1273,6 +1331,9 @@ impl State {
         let (_, forward) = tangent(self.up);
         self.facing = Quat::from_axis_angle(self.up, spawn.yaw) * forward;
         self.health = 8;
+        self.cloud_form = false;
+        self.cloud_charges = 0;
+        self.cloud_platforms.clear();
         self.pole = None;
         self.terminated = false;
         self.grounded = false;
@@ -1378,6 +1439,8 @@ impl State {
             return;
         }
         self.health = self.health.saturating_sub(2);
+        self.cloud_form = false;
+        self.cloud_charges = 0;
         self.invulnerable = 1.0;
         self.velocity += direction.normalize_or_zero() * 5.0 + self.up * 5.0;
         if self.health == 0 {
@@ -1479,6 +1542,15 @@ impl State {
         self.collected[i] = true;
         self.collectible_ttl[i] = 0;
         match item.kind.as_str() {
+            "cloud_flower" => {
+                self.cloud_form = !self.in_water;
+                self.cloud_charges = if self.in_water {
+                    0
+                } else {
+                    c.level.cloud.unwrap_or_default().charges
+                };
+                self.collectible_ttl[i] = item.respawn_steps;
+            }
             "red_coin" => {
                 self.red_coins += 1;
                 self.coins += item.value;
@@ -1709,7 +1781,23 @@ impl State {
         self.spin_held = action[4] > 0.5;
         if spin {
             self.spin_cooldown = 0.6;
-            if !self.grounded {
+            if self.cloud_form && self.cloud_charges > 0 && !self.grounded {
+                let cfg = c.level.cloud.unwrap_or_default();
+                self.cloud_charges -= 1;
+                if self.cloud_platforms.len() >= cfg.charges as usize {
+                    self.cloud_platforms.remove(0);
+                }
+                self.cloud_platforms.push(CloudPlatform {
+                    position: self.position - self.up * (BODY_RADIUS + cfg.size.y * 0.5 - 0.0001),
+                    rotation: Quat::from_rotation_arc(Vec3::Y, self.up),
+                    size: cfg.size,
+                    seconds_left: cfg.lifetime,
+                });
+                self.velocity -= self.up * self.velocity.dot(self.up);
+                self.grounded = true;
+                self.support = None;
+                self.coyote = 0.1;
+            } else if !self.grounded {
                 self.velocity += self.up * 2.0;
             }
         }
@@ -1734,6 +1822,8 @@ impl State {
             self.in_water = in_water;
             if in_water {
                 self.ground_pound = false;
+                self.cloud_form = false;
+                self.cloud_charges = 0;
             }
             let (right, forward) = tangent(self.up);
             let desired = (right * action[0] + forward * action[1]).clamp_length_max(1.0);
@@ -1995,6 +2085,9 @@ impl State {
                 vertical = self.up * vy;
                 gscale = 0.0;
             }
+            if self.cloud_form {
+                gscale *= c.level.cloud.unwrap_or_default().gravity_scale;
+            }
             self.velocity = planar + vertical + gravity * DT * gscale;
             self.velocity = self.velocity.clamp_length_max(65.0);
             if let Some(v) = pole_velocity {
@@ -2024,6 +2117,21 @@ impl State {
             self.ground_props = SurfaceProps::default();
             let broad = Aabb::sphere(self.position, BODY_RADIUS + 0.6);
             for _ in 0..2 {
+                if self.cloud_form {
+                    for i in 0..self.cloud_platforms.len() {
+                        let cloud = &self.cloud_platforms[i];
+                        let shape = Shape::Box {
+                            center: cloud.position,
+                            half: cloud.size * 0.5,
+                            rotation: cloud.rotation,
+                        };
+                        if let Some((normal, depth)) = shape.contact(self.position, BODY_RADIUS) {
+                            if normal.dot(self.up) > 0.55 && self.velocity.dot(self.up) <= 0.0 {
+                                self.resolve(normal, depth, None, Vec3::ZERO);
+                            }
+                        }
+                    }
+                }
                 c.bvh.query(broad, |shape| {
                     if let Some((normal, depth)) = shape.contact(self.position, BODY_RADIUS) {
                         if matches!(shape, Shape::Triangle { lethal: true, .. }) {
@@ -2151,6 +2259,7 @@ impl State {
             self.update_signal_logic(c);
             self.update_fire_bars(c);
             self.update_flame_jets(c);
+            self.update_electric_rails(c, action[3] > 0.5 && self.grounded);
             self.try_grab_pole(c);
             self.update_hearts(c);
             for shape in &c.hazards {
@@ -2259,6 +2368,22 @@ impl State {
             }
         }
         self.steps += 1;
+        for cloud in &mut self.cloud_platforms {
+            cloud.seconds_left -= CONTROL_DT;
+        }
+        self.cloud_platforms
+            .retain(|cloud| cloud.seconds_left > 0.0);
+        for &i in &c.coins {
+            if c.level.collectibles[i].kind == "cloud_flower"
+                && self.collected[i]
+                && self.collectible_ttl[i] > 0
+            {
+                self.collectible_ttl[i] -= 1;
+                if self.collectible_ttl[i] == 0 {
+                    self.collected[i] = false;
+                }
+            }
+        }
         if let Some(fludd) = &c.level.fludd {
             for &i in &c.refills {
                 let refill = &c.level.refills[i];
@@ -2403,6 +2528,7 @@ impl State {
                 "red_coin" => 0.5,
                 "purple_coin" => 0.35,
                 "blue_coin" => 0.4,
+                "cloud_flower" => 0.6,
                 _ => 1.0,
             };
             out[28 + j * 5] = self.requirements_met(item) as u8 as f32;
@@ -2705,6 +2831,55 @@ impl State {
             }
         }
     }
+    fn rail_up(&self, c: &CompiledLevel, rail: &crate::level::ElectricRail, point: Vec3) -> Vec3 {
+        rail.up
+            .unwrap_or_else(|| -self.gravity_here(c, point))
+            .normalize_or(Vec3::Y)
+    }
+    fn update_electric_rails(&mut self, c: &CompiledLevel, squat: bool) {
+        for (k, compiled) in c.electric_rails.iter().enumerate() {
+            if compiled.disable.is_some_and(|s| self.signals[s]) {
+                self.electric_disabled[k] = true;
+            }
+            if self.electric_disabled[k] || compiled.sleep.is_some_and(|s| !self.signals[s]) {
+                continue;
+            }
+            if self.position.cmplt(compiled.min).any() || self.position.cmpgt(compiled.max).any() {
+                continue;
+            }
+            let rail = c.level.hazards[compiled.hazard]
+                .electric_rail
+                .as_ref()
+                .unwrap();
+            for layer in 0..rail.layers {
+                if !squat {
+                    for edge in rail.path.windows(2) {
+                        let a = edge[0] + self.rail_up(c, rail, edge[0]) * layer as f32;
+                        let b = edge[1] + self.rail_up(c, rail, edge[1]) * layer as f32;
+                        let segment = b - a;
+                        let near = a + segment
+                            * ((self.position - a).dot(segment)
+                                / segment.length_squared().max(1e-12))
+                            .clamp(0.0, 1.0);
+                        if self.position.distance_squared(near)
+                            < (BODY_RADIUS + rail.radius).powi(2)
+                        {
+                            self.damage(self.position - near);
+                            break;
+                        }
+                    }
+                }
+                // The endpoint actors still attack a crouching player (35 game units).
+                for &post in &rail.posts {
+                    let point = post + self.rail_up(c, rail, post) * layer as f32;
+                    if self.position.distance_squared(point) < (BODY_RADIUS + 0.35).powi(2) {
+                        self.damage(self.position - point);
+                        break;
+                    }
+                }
+            }
+        }
+    }
     /// Recovery hearts heal while touched: one health unit per spin, and the spin rate grows with speed
     /// (`bhv_recovery_heart_loop`: `healCounter += 4` per turn, 4 counter units per health unit).
     fn update_hearts(&mut self, c: &CompiledLevel) {
@@ -2724,6 +2899,70 @@ impl State {
     }
     pub fn json(&self, c: &CompiledLevel) -> serde_json::Value {
         let mut json = serde_json::to_value(self).unwrap();
+        // Render the actual runtime collision segments, including trigger timers
+        // and sleep signals, rather than reimplementing them in each viewer.
+        let mut segments = std::collections::BTreeMap::new();
+        for (k, jet) in c.jets.iter().enumerate() {
+            let hazard = &c.level.hazards[jet.hazard];
+            let spec = hazard.flame_jet.as_ref().unwrap();
+            let t = self.jet_time[k];
+            if t < 0.0 || t >= spec.full_seconds + spec.shrink_seconds {
+                continue;
+            }
+            let mut length = spec.range * (t / spec.grow_seconds).min(1.0);
+            if t > spec.full_seconds {
+                length *=
+                    1.0 - (t - spec.full_seconds) / spec.shrink_seconds.max(1e-6) * (13.0 / 15.0);
+            }
+            let front = Quat::from_axis_angle(Vec3::Y, spec.angular_speed * self.time) * jet.front;
+            segments.insert(
+                hazard.id.clone(),
+                vec![serde_json::json!({
+                    "start":hazard.position,"end":hazard.position+front*length,"radius":spec.radius
+                })],
+            );
+        }
+        for (k, bar) in c.fire_bars.iter().enumerate() {
+            if bar.sleep.is_some_and(|s| !self.signals[s]) {
+                continue;
+            }
+            let hazard = &c.level.hazards[bar.hazard];
+            let spec = hazard.fire_bar.as_ref().unwrap();
+            let front = Quat::from_axis_angle(bar.up, self.fire_angle[k]) * bar.front;
+            let tip = spec.stick_distance + spec.ball_spacing * (spec.balls - 1) as f32;
+            let lift = bar.up * spec.lift;
+            let sticks = (0..spec.sticks)
+                .map(|stick| {
+                    let direction = Quat::from_axis_angle(
+                        bar.up,
+                        std::f32::consts::TAU * stick as f32 / spec.sticks as f32,
+                    ) * front;
+                    serde_json::json!({"start":hazard.position+direction*spec.stick_distance+lift,
+                    "end":hazard.position+direction*tip+lift,"radius":spec.sensor_radius})
+                })
+                .collect::<Vec<_>>();
+            segments.insert(hazard.id.clone(), sticks);
+        }
+        for (k, compiled) in c.electric_rails.iter().enumerate() {
+            if self.electric_disabled[k] || compiled.sleep.is_some_and(|s| !self.signals[s]) {
+                continue;
+            }
+            let hazard = &c.level.hazards[compiled.hazard];
+            let rail = hazard.electric_rail.as_ref().unwrap();
+            let mut rails = Vec::new();
+            for layer in 0..rail.layers {
+                for edge in rail.path.windows(2) {
+                    rails.push(serde_json::json!({"start":edge[0]+self.rail_up(c,rail,edge[0])*layer as f32,
+                        "end":edge[1]+self.rail_up(c,rail,edge[1])*layer as f32,"radius":rail.radius}));
+                }
+                for &post in &rail.posts {
+                    let p = post + self.rail_up(c, rail, post) * layer as f32;
+                    rails.push(serde_json::json!({"start":p,"end":p,"radius":0.35}));
+                }
+            }
+            segments.insert(hazard.id.clone(), rails);
+        }
+        json["hazard_segments"] = serde_json::json!(segments);
         json["clone_positions"] = serde_json::json!(self
             .clone_positions(c)
             .iter()
@@ -2864,7 +3103,44 @@ pub struct Batch {
     pub compiled: Arc<CompiledLevel>,
     pub states: Vec<State>,
 }
+/// An immutable exact episode checkpoint. Geometry stays shared and is never copied.
+pub struct Snapshot {
+    key: [u8; 32],
+    state: State,
+}
 impl Batch {
+    pub fn snapshot(&self, index: usize) -> Result<Snapshot, String> {
+        Ok(Snapshot {
+            key: self.compiled.snapshot_key,
+            state: self
+                .states
+                .get(index)
+                .ok_or("snapshot index out of range")?
+                .clone(),
+        })
+    }
+    pub fn restore(
+        &mut self,
+        snapshot: &Snapshot,
+        mask: Option<&[u8]>,
+        obs: &mut [f32],
+    ) -> Result<(), String> {
+        if snapshot.key != self.compiled.snapshot_key {
+            return Err("snapshot belongs to a different level or variant".into());
+        }
+        if mask.is_some_and(|m| m.len() != self.states.len())
+            || obs.len() != self.states.len() * OBS_DIM
+        {
+            return Err("invalid restore buffer length".into());
+        }
+        for (i, state) in self.states.iter_mut().enumerate() {
+            if mask.is_none_or(|m| m[i] != 0) {
+                *state = snapshot.state.clone();
+            }
+            state.observe(&self.compiled, &mut obs[i * OBS_DIM..(i + 1) * OBS_DIM]);
+        }
+        Ok(())
+    }
     pub fn new(level: Level, variant: &str, count: usize, seed: u64) -> Result<Self, String> {
         if count == 0 {
             return Err("num_envs must be positive".into());

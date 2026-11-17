@@ -506,3 +506,20 @@ With the `sunshine` profile and a `fludd`, the fifth action works the equipped n
 | `turbo` | Grounded, button held: forward speed pinned to 24 m/s (`mDashMax` 80); empties a full tank in 8 s (approximation) |
 
 Hover's rise and braking and the turbo speed come from the game's tables; the water consumption, the rocket's launch and the refill rates do not (the decompilation does not resolve them): see [IMPORT_SUNSHINE](IMPORT_SUNSHINE.md#movement-and-fludd). There is no water spray, no nozzle switching and no refill animation.
+
+## Cloud Flower and electric rails
+
+A Galaxy collectible with `kind: "cloud_flower"` grants the configured number of charges and the Cloud Mario form. The first Twisty Trials mission imports its original `SpinCloudItem`; Double Time has no flower placement. Defaults can be overridden per level:
+
+```json
+{"cloud":{"charges":3,"lifetime":10,"size":[3,0.25,2],"gravity_scale":0.65},
+ "collectibles":[{"id":"flower","kind":"cloud_flower","position":[0,1,0],"radius":0.75,"respawn_steps":600}]}
+```
+
+An airborne spin press creates one stationary cloud aligned to local gravity, consumes one charge and stops vertical velocity. Holding spin does not repeatedly create platforms. Only Cloud Mario can stand on their upper surfaces; they expire after `lifetime`. Damage or water removes the transformation, and checkpoint respawn clears its platforms. Recollecting the flower refills charges. `respawn_steps: 0` (the default) makes it a one-time item; positive values are supported only for directly placed Cloud Flowers. The nearby collectible type is 0.6, distinct from stars; the 64-float vector has no charge counter, so use `StateFeatures(include_cloud=True)` or pixels for power-up experiments.
+
+Three charges, airborne spins, temporary clouds and damage/water cancellation follow the [Nintendo manual](https://m1.nintendo.net/docvc/RVL/USA/SB4E/SB4E_E.pdf). Platform dimensions, 10-second lifetime, 20-second flower respawn and gravity scaling are configurable reference assumptions, not decompiled matching values.
+
+`hazards` accepts `kind: "electric_rail"` with `electric_rail: {"path": [[x,y,z],...], "posts": [[x,y,z],...], "layers": 1, "radius": 0.3}`. Paths and posts use world coordinates. Each layer is one metre above the preceding one, following local gravity; an optional `up` freezes its upward direction. Wires damage unless the player is grounded and crouching; posts have a separate 0.35 m sensor and still damage while crouching. A `sleep_signal` gates the actor; `electric_rail.disable_signal` permanently disables it after that stage bit turns on.
+
+The Galaxy importer samples original cubic path handles, preserves the post-suppression point flag and height layers, and imports all six Sweet Sweet rails. Actors with frozen initial gravity or switches without ported writers remain explicitly unsupported. Geometry is sampled and electric attacks use generic damage/knockback; the game's effects, 20-frame visual fade and inactive-post pushing are not simulated. Active wires, fire bars and flame jets are exposed in `state.hazard_segments` for consistent rendering.

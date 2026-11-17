@@ -10,6 +10,15 @@ extern "C" {
  * Status: 0 = success, -1 = error; errors are local to the calling thread. */
 void *mrl_create(const char *path, const char *variant, size_t num_envs, uint64_t seed);
 void mrl_destroy(void *handle);
+/* Immutable exact episode checkpoint from this library/build, transferable to
+ * an identical level and variant in another batch. NULL mask broadcasts to all.
+ * Destroy each snapshot once, even after destroying the source batch. */
+void *mrl_snapshot(const void *handle, size_t index);
+void mrl_snapshot_destroy(void *snapshot);
+int mrl_restore(void *handle, const void *snapshot, const uint8_t *mask, float *observations);
+/* Camera-space triangles [N,3,3], lit RGB [N,3], uint8 RGB output [H,W,3]. */
+int mrl_rasterize(const float *triangles, const float *colors, size_t count,
+                  size_t width, size_t height, float focal, float far_plane, uint8_t *rgb);
 size_t mrl_obs_dim(void);
 size_t mrl_action_dim(void);
 const char *mrl_last_error(void);

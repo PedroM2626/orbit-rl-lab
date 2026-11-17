@@ -61,6 +61,18 @@ class LearningToolTests(unittest.TestCase):
             self.assertTrue(np.isfinite(observation).all())
             env.close()
 
+    def test_cloud_features_are_opt_in_and_expose_available_charges(self):
+        from mario_rl import MarioEnv
+        from mario_rl.wrappers import StateFeatures
+        document=json.loads(json.dumps(FLAT));document["physics_profile"]="galaxy"
+        document["collectibles"].append({"id":"flower","kind":"cloud_flower","position":[0,.5,0]})
+        with tempfile.TemporaryDirectory() as folder:
+            env=StateFeatures(MarioEnv(write_level(folder,document),variant="v"),include_cloud=True)
+            try:
+                observation,_=env.reset();self.assertEqual(observation.shape,(77,))
+                observation,*_=env.step([0,0,0,0,0]);np.testing.assert_array_equal(observation[-3:],[1,1,0])
+            finally:env.close()
+
     def test_pixel_renderer_follows_the_character_and_the_wrapper_stacks_frames(self):
         from mario_rl import MarioEnv
         from mario_rl.pixels import PixelObservation, PixelRenderer
@@ -134,6 +146,20 @@ class LearningToolTests(unittest.TestCase):
                     for _ in range(result["hold"]):
                         env.step(table[macro][None, :])
                 self.assertTrue(env.state(0)["success"])
+
+    def test_staged_search_restores_the_exact_prefix_and_reports_absolute_steps(self):
+        import search_route
+        from mario_rl.wrappers import action_table
+        with tempfile.TemporaryDirectory() as folder:
+            path=write_level(folder)
+            result=search_route.search_staged(path,"v",segment=10,generations=6,population=64,hold=6,
+                max_stages=8,initial_prefix=[1,1],log=lambda *_:None)
+            self.assertTrue(result["found"],result)
+            with BatchEnv(path,variant="v") as env:
+                for label in result["actions"]:
+                    for _ in range(result["hold"]):env.step(action_table("compact21")[label][None,:])
+                self.assertTrue(env.state()["success"])
+                self.assertEqual(env.state()["steps"],result["steps"])
 
 
 if __name__ == "__main__":

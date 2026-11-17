@@ -1,0 +1,113 @@
+{
+  "controller": "distilled_neural_policy",
+  "learned_policy": true,
+  "checkpoint": "runs\\sweet\\electric_policy.pt",
+  "checkpoint_sha256": "3c97e89a91dda48fec201c468a05232c6683657c800ba34a1174a421991dc987",
+  "level": "levels\\sweet_sweet_original.json",
+  "level_sha256": "493eb9808e3c80da854b6a53d6ec4b105c2e668b46bd86db956843f0cd70079d",
+  "variant": "scenario_1",
+  "epsilon": 0,
+  "seed": 0,
+  "seconds": 73.43704789999174,
+  "transitions_per_second": 231.81759734110872,
+  "includes_video_rendering": true,
+  "success_rate": 1.0,
+  "episodes": [
+    {
+      "success": true,
+      "steps": 2128,
+      "return": 36.880352157284506,
+      "perturbations": 0,
+      "external_cap": false,
+      "position": [
+        267.173095703125,
+        11.591766357421875,
+        -119.35956573486328
+      ]
+    },
+    {
+      "success": true,
+      "steps": 2128,
+      "return": 36.880352157284506,
+      "perturbations": 0,
+      "external_cap": false,
+      "position": [
+        267.173095703125,
+        11.591766357421875,
+        -119.35956573486328
+      ]
+    },
+    {
+      "success": true,
+      "steps": 2128,
+      "return": 36.880352157284506,
+      "perturbations": 0,
+      "external_cap": false,
+      "position": [
+        267.173095703125,
+        11.591766357421875,
+        -119.35956573486328
+      ]
+    },
+    {
+      "success": true,
+      "steps": 2128,
+      "return": 36.880352157284506,
+      "perturbations": 0,
+      "external_cap": false,
+      "position": [
+        267.173095703125,
+        11.591766357421875,
+        -119.35956573486328
+      ]
+    },
+    {
+      "success": true,
+      "steps": 2128,
+      "return": 36.880352157284506,
+      "perturbations": 0,
+      "external_cap": false,
+      "position": [
+        267.173095703125,
+        11.591766357421875,
+        -119.35956573486328
+      ]
+    },
+    {
+      "success": true,
+      "steps": 2128,
+      "return": 36.880352157284506,
+      "perturbations": 0,
+      "external_cap": false,
+      "position": [
+        267.173095703125,
+        11.591766357421875,
+        -119.35956573486328
+      ]
+    },
+    {
+      "success": true,
+      "steps": 2128,
+      "return": 36.880352157284506,
+      "perturbations": 0,
+      "external_cap": false,
+      "position": [
+        267.173095703125,
+        11.591766357421875,
+        -119.35956573486328
+      ]
+    },
+    {
+      "success": true,
+      "steps": 2128,
+      "return": 36.880352157284506,
+      "perturbations": 0,
+      "external_cap": false,
+      "position": [
+        267.173095703125,
+        11.591766357421875,
+        -119.35956573486328
+      ]
+    }
+  ]
+}

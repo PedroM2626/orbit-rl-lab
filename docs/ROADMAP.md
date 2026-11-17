@@ -6,19 +6,19 @@ This page lists what is known to be missing, wrong-by-approximation or unverifie
 
 | Area | Pending |
 | --- | --- |
-| Super Mario Galaxy 1/2 | Bowser's 15-state fight sequence (`KoopaVs3`) and its three BossZone gravity fields; `AssemblyBlockPartsTimerA` (55 proximity-assembled platforms); `ElectricRail`; Yoshi in Twisty Trials; the shrinking animation of `CollapsePlane`; `InstantInferno`, `SuperDreamer` and `LuigiOnMarioParts` (no decompiled source for Galaxy 2); the real behavior, delay and effect of the chasing clones (a 5 s damaging replay clone is an assumption); Toy Time's 180 s limit comes from the wiki, not the disc; `SpinCloudItem` (the Cloud Flower, no source in Petari), `ElectricRail` (no usable constants) and `LavaProminence`. Added since: 1-ups, Life Up hearts, `NeedlePlant` damage boxes, `LavaGeyser` jets (Petari timings, assumed height) and stationary markers for `PunchingKinoko`, `Karon`, `HomingKiller` and `MagnumKiller` |
+| Super Mario Galaxy 1/2 | Bowser's 15-state fight sequence (`KoopaVs3`) and its three BossZone gravity fields; `AssemblyBlockPartsTimerA` (55 proximity-assembled platforms); Yoshi in Twisty Trials; the shrinking animation of `CollapsePlane`; `InstantInferno`, `SuperDreamer` and `LuigiOnMarioParts` (no decompiled source for Galaxy 2); the real behavior, delay and effect of the chasing clones (a 5 s damaging replay clone is an assumption); Toy Time's 180 s limit comes from the wiki, not the disc; exact Cloud Mario movement and power-up timings (current three-charge reference mechanics are functional), frozen-gravity ElectricRail actors, electric damage/fade effects and `LavaProminence`. Added since: 1-ups, Life Up hearts, `NeedlePlant` damage boxes, `LavaGeyser` jets (Petari timings, assumed height) and stationary markers for `PunchingKinoko`, `Karon`, `HomingKiller` and `MagnumKiller` |
 | Super Mario Sunshine | Enemies other than the Strollin' Stu markers, the rolling blocks, lamp traps and other moving objects, the rail stops/flags and the lift state machines (lifts and rail blocks do move back and forth at the rail speed); nozzle switching, water spraying and aiming; wall slide, dive and the other states; drowning (no air-meter code found); whether each course's Shine is reachable with the approximate physics; the red-coin timer is calibrated against wiki limits, not read from code; the nozzle given by a `NozzleBox` and the nozzle choice per course are inferences |
 | Sunshine calibration | The unit conversion (0.3 m/s per game unit, i.e. 120 Mario updates per second) is an inference; the FLUDD water economy (hover/turbo duration, rocket launch and cost, refill) is gameplay-based because the nozzle tables' semantics are unresolved; the jump-chain window and the swim-entry depth are approximate |
 | Super Mario 64 DS | Amps, Flame Chomp, Heave-Ho, power-up and 1-up blocks, caps, signs, poles; CLPS surface effects (friction, sound, water, camera); the random clock; enemy AI; the DS movement machine and character abilities (`mario64_ds` is a simplified profile); the Princess's Secret Slide has an inferred spawn and no coins (its level descriptor in the archive was not found); slide finish positions come from the author's emulator project |
 | Super Mario 64 | Rainbow Ride is imported with its platforms, poles, flamethrowers and hearts ([IMPORT_RAINBOW_RIDE](IMPORT_RAINBOW_RIDE.md)) but without Chuckya, Lakitus, Fly Guy, fire spitters, amps, 1-ups and boxes, and its stars have not been proven reachable; the other courses have generic objects only ([IMPORT_COURSES](IMPORT_COURSES.md): no course-specific machinery, enemy AI, doors, warps, cap boxes, vertical wind or flowing water); the slide movement is an approximation (`terrain: "slide"`); the reference `sm64` backend does not implement rewards, water, terrain, collapse, clones or FLUDD |
-| Editor | Replay clones, refills, the FLUDD tank and flame jets are not drawn/animated in Play; no automated JavaScript tests; it is not a mesh modeler |
+| Editor | The editor is not a mesh modeler; original model/texture animation is outside its reference visuals. Runtime clones/clouds, refills, FLUDD, flames and electric rails are shown; runtime helpers and route recording have automated JavaScript tests |
 
 ## Known gaps in learning
 
-- Sweet Sweet Galaxy is completed in the simulator by a searched sequence, but no learned policy completes it: behavior cloning, DAgger and PPO all reached 0% ([SWEET_SWEET_AGENT](SWEET_SWEET_AGENT.md)). Nothing has been run in the real game.
-- PPO solves the tutorial's short `segment_landing` variant (about 99% of training episodes and 50 of 50 deterministic evaluations). It does **not** solve the full tutorial missions (`main`, `coin_route`), even with the new novelty, route and approach rewards (three 300-update runs: 0, 0 and 2 successes in about 8,000 episodes each). No trained policy exists for any imported level.
+- Sweet Sweet has a searched sequence and a neural imitation policy that complete deterministic starts with all six electric rails (2,128 actions, 8/8 evaluations). The policy fails all 8 trials with 1% random action replacement; robust learned control remains unresolved ([SWEET_SWEET_AGENT](SWEET_SWEET_AGENT.md)). An isolated, matched-control Dolphin probe ran; policy transfer requires a validated observation/camera adapter and movement calibration.
+- PPO solves the tutorial's short `segment_landing` variant (about 99% of training episodes and 50 of 50 deterministic evaluations). It does **not** solve the full tutorial missions (`main`, `coin_route`), even with the new novelty, route and approach rewards (three 300-update runs: 0, 0 and 2 successes in about 8,000 episodes each). The Sweet Sweet imitation result is separate from these PPO results.
 - The reward terms (route, goal approach, novelty, idle limit) have unit tests but no measured benefit yet; the reverse curriculum (`AnchorCurriculum`) is implemented and unit-tested but has not been used in a training run.
-- The default observation is a 64-float state vector. Wrappers add a discrete action set, 10 extra state features and pixels ([LEARNING](LEARNING.md)), but no agent has been trained on them.
+- The default observation is a 64-float state vector. Wrappers add discrete actions, 10 extra state features (13 with cloud features) and pixels ([LEARNING](LEARNING.md)); the Sweet Sweet imitation policy uses compact21 actions and the base vector, with an encoding of its observed clock. No pixel or augmented-feature policy has been trained.
 - The human routes validate the DS and Galaxy 1 imports but have only been used to validate, not for imitation or shaping experiments.
 
 ## Known gaps in engineering
@@ -40,17 +40,17 @@ This page lists what is known to be missing, wrong-by-approximation or unverifie
 
 **Learning**
 
-- State snapshot and restore in the native interface, so that a search can act as a closed-loop expert (DAgger with re-planning) and anchors can start from exact states; this is the blocker for turning the Sweet Sweet solution into a learned policy.
-- A bridge to the author's Dolphin harness (smg-rl): the `compact21` to `motor8` mapping and a frame-by-frame comparison of the simulator's first seconds with the recorded human route, to measure the sim-to-game gap before testing any agent.
-- A native rasterizer for pixels (35 steps per second now).
+- Use the implemented exact snapshot/restore, re-planning expert and exact-state anchor bank to obtain a robust learned Sweet Sweet policy. These components are tested; their presence alone does not solve robust imitation.
+- Extend the working isolated Dolphin probe to a validated 64-feature observation adapter, calibrated camera-relative controls and comparisons over the human route. Compound input masks are supported by the native bridge, so they need not be forced into exclusive motor8 actions.
+- Further pixel throughput work: scene preparation and state JSON remain in Python. Rasterization now has a Rust backend with a NumPy reference; GPU rendering and native scene batching remain future work.
 
 - Use the reverse curriculum with the imported human routes as anchors, and curriculum runs on `main` and `coin_route` with the route/novelty/approach rewards at larger budgets.
 - A value-based agent (IQN/BTR-style) next to PPO and a recurrent policy trained on the discrete actions and the extra features; a faster (native or GPU) rasterizer and domain randomization for pixel agents.
-- Videos in the evaluation harness (`tools/evaluate_levels.py` writes tables only).
+- Broader frozen-policy evaluations and videos across levels (`evaluate_levels.py --video-dir` now records PPO or distilled policies).
 - Imitation from the human routes (behavior cloning or DQfD-style demonstrations) to bootstrap the policy.
 
 **Tooling**
 
-- Video: `tools/render_video.py` renders any level with a built-in demo controller; it could take a checkpoint, record trajectories from the editor, and draw collapsing planes, clones, FLUDD and water.
-- Editor: show FLUDD, water and clones in Play, edit `reward`, `water`, `clones` and `fludd` in the inspector, and an in-editor route recorder.
+- Video: `tools/render_video.py` now accepts PPO/distilled checkpoints and editor/evaluation JSONL recordings, using runtime effects in the native pixel renderer. Higher fidelity game graphics remain outside scope.
+- Editor: runtime effects, configuration JSON panels and trajectory export are implemented. More specialized visual tools for water meshes, clone parameters and rewards could replace the generic JSON panels.
 - Packaged releases of the library (CI runs formatting, clippy, the Rust and Python tests on Linux and Windows).

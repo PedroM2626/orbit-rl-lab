@@ -78,7 +78,7 @@ waypoints, the next point, the respawn checkpoint and the death counter.
 
 In **Play**, dormant collectibles stay hidden until they appear, and those already collected, expired, activated or broken disappear according to the Rust state. The HUD shows `◈` (purple) and `◇` (blue) when the level contains them, and `TIME LIMIT` when the variant's `max_steps` runs out.
 
-Water bodies are drawn as translucent blue surfaces and a `reward.route` as a yellow polyline; neither is selectable. In **Play**, moving, triggered, tilting and falling meshes are posed from the simulator's `mesh_poses`, collapsed and signal-gated meshes disappear, and poles (cylinders) and hearts (pink spheres) are drawn; outside Play (editing) triggered meshes move from time 0 and all gated states are visible. Flame jets are drawn as their (unit) hazard box and are not animated. Replay clones, FLUDD refills and the FLUDD tank are not drawn or shown in **Play** (the simulation applies them; the state is in the snapshot).
+Water bodies are drawn as translucent blue surfaces and a `reward.route` as a yellow polyline; neither is selectable. In **Play**, moving, triggered, tilting and falling meshes are posed from the simulator's `mesh_poses`, collapsed and signal-gated meshes disappear, and poles (cylinders) and hearts (pink spheres) are drawn; outside Play (editing) triggered meshes move from time 0 and all gated states are visible. Active flame jets, fire bars and electric rails use `hazard_segments` from the native state. Replay clones and temporary clouds are drawn with pooled meshes; FLUDD refills appear as blue markers and the HUD shows the tank, swimming and Cloud Mario charges. These are reference visuals, not original game assets.
 
 Imported static meshes appear as triangle geometry. Their vertices can be changed
 in the JSON, but the editor is not a mesh modeler. Objects inactive in the variant
@@ -165,3 +165,13 @@ the same server instance.
 The included courses are authored approximations identified by `provenance`,
 with debugging materials and entities. The preview does not reproduce the games'
 original art nor guarantee visual or physical fidelity to any title.
+
+## Recording and level configuration
+
+During Play, **Record** starts a trajectory at the current state. **End recording** or **Stop** retains it; **Export route** downloads JSONL with an initial state and one action/state pair per completed native step. A new recording replaces the previous in-memory recording. Starting a new Play session clears it. Stopping leaves the export available. A recording begun midway through an episode is a partial trajectory; state JSON is not an exact checkpoint.
+
+`python tools/render_video.py --level levels/twisty_trials_original.json --variant spinning_spinning --record path/to/route.jsonl --seconds 90 --output runs/route.mp4` renders those stored states without replaying physics.
+
+The level inspector includes JSON panels for `reward`, `water`, `clones`, `fludd` and `cloud`. **Apply** changes the loaded document and marks it unsaved; native validation runs on Play or the CLI validate command; Save preserves the edited JSON, including work in progress. Cloud Flowers and FLUDD refill markers can be added with **+**. The editor preserves unrecognized source/provenance fields.
+
+Runtime visibility, effect cleanup and immutable route recording have Node tests (`node --test tests/editor_runtime.test.mjs`). The HTTP server explicitly serves `.mjs` with a JavaScript MIME type on Windows.

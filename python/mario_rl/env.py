@@ -28,9 +28,9 @@ def _find_library(explicit: str | Path | None) -> Path:
             raise FileNotFoundError(f"Native library does not exist: {path}")
         return path
     filename = (
-        "mario_rl.dll" if sys.platform == "win32"
-        else "libmario_rl.dylib" if sys.platform == "darwin"
-        else "libmario_rl.so"
+        "mario_rl.dll"
+        if sys.platform == "win32"
+        else "libmario_rl.dylib" if sys.platform == "darwin" else "libmario_rl.so"
     )
     roots = [Path.cwd(), *Path(__file__).resolve().parents]
     for root in roots:
@@ -72,7 +72,47 @@ def _bind(path: Path):
     lib.mrl_action_dim.restype = ct.c_size_t
     lib.mrl_state_json.argtypes = [ct.c_void_p, ct.c_size_t, ct.c_void_p, ct.c_size_t]
     lib.mrl_state_json.restype = ct.c_size_t
+    if hasattr(lib, "mrl_snapshot"):
+        lib.mrl_snapshot.argtypes = [ct.c_void_p, ct.c_size_t]
+        lib.mrl_snapshot.restype = ct.c_void_p
+        lib.mrl_snapshot_destroy.argtypes = [ct.c_void_p]
+        lib.mrl_snapshot_destroy.restype = None
+        lib.mrl_restore.argtypes = [ct.c_void_p, ct.c_void_p, ct.c_void_p, f32]
+        lib.mrl_restore.restype = ct.c_int
     return lib
+
+
+class Snapshot:
+    """Immutable exact native state. Owns its memory independently of the source batch.
+
+    Process-local, reusable, and transferable to batches of the identical level
+    and variant. Close it when no longer needed (or use a context manager).
+    """
+
+    def __init__(self, env, index):
+        self._lib = env._lib
+        self.library_path = env.library_path
+        self._handle = self._lib.mrl_snapshot(env._handle, index)
+        if not self._handle:
+            raise NativeError(env._error())
+        self.terminated = bool(env.terminated[index])
+        self.truncated = bool(env.truncated[index])
+
+    def close(self):
+        if getattr(self, "_handle", None):
+            self._lib.mrl_snapshot_destroy(self._handle)
+            self._handle = None
+
+    def __enter__(self):
+        if not self._handle:
+            raise RuntimeError("Snapshot is closed")
+        return self
+
+    def __exit__(self, *_):
+        self.close()
+
+    def __del__(self):
+        self.close()
 
 
 class BatchEnv:
@@ -105,8 +145,10 @@ class BatchEnv:
         self.level = level_path
         self.variant = variant
         self._handle = self._lib.mrl_create(
-            str(level_path).encode("utf-8"), variant.encode("utf-8"),
-            self.num_envs, _seed(seed),
+            str(level_path).encode("utf-8"),
+            variant.encode("utf-8"),
+            self.num_envs,
+            _seed(seed),
         )
         if not self._handle:
             raise NativeError(self._error())
@@ -120,7 +162,11 @@ class BatchEnv:
 
     def _error(self) -> str:
         value = self._lib.mrl_last_error()
-        return value.decode("utf-8", errors="replace") if value else "Native simulation error"
+        return (
+            value.decode("utf-8", errors="replace")
+            if value
+            else "Native simulation error"
+        )
 
     def _check(self, result: int):
         if result != 0:
@@ -144,7 +190,9 @@ class BatchEnv:
         if mask.shape != (self.num_envs,):
             raise ValueError(f"mask must have shape ({self.num_envs},)")
         mask = (mask != 0).astype(np.uint8)
-        self._check(self._lib.mrl_reset_done(self._handle, mask, _seed(seed), self.observations))
+        self._check(
+            self._lib.mrl_reset_done(self._handle, mask, _seed(seed), self.observations)
+        )
         self._terminated[mask != 0] = 0
         self._truncated[mask != 0] = 0
         return self.observations, {}
@@ -153,17 +201,25 @@ class BatchEnv:
         self._ensure_open()
         actions = np.ascontiguousarray(actions, dtype=np.float32)
         if actions.shape != (self.num_envs, self.action_dim):
-            raise ValueError(f"actions must have shape ({self.num_envs}, {self.action_dim})")
+            raise ValueError(
+                f"actions must have shape ({self.num_envs}, {self.action_dim})"
+            )
         if not np.isfinite(actions).all():
             raise ValueError("actions must contain only finite numbers")
         # A one-row observation slice can already be contiguous. The Rust ABI
         # requires disjoint input/output buffers even in that case.
         if np.shares_memory(actions, self.observations):
             actions = actions.copy()
-        self._check(self._lib.mrl_step(
-            self._handle, actions, self.observations, self.rewards,
-            self._terminated, self._truncated,
-        ))
+        self._check(
+            self._lib.mrl_step(
+                self._handle,
+                actions,
+                self.observations,
+                self.rewards,
+                self._terminated,
+                self._truncated,
+            )
+        )
         return self.observations, self.rewards, self.terminated, self.truncated, {}
 
     def state(self, index: int = 0) -> dict:
@@ -179,6 +235,42 @@ class BatchEnv:
         if written != required:
             raise NativeError(self._error())
         return json.loads(data.value.decode("utf-8"))
+
+    def snapshot(self, index=0):
+        """Capture every hidden timer, dynamic object, input latch and reward state."""
+        self._ensure_open()
+        if not hasattr(self._lib, "mrl_snapshot"):
+            raise NativeError("Rebuild the native library to enable exact snapshots")
+        if not 0 <= index < self.num_envs:
+            raise IndexError(index)
+        return Snapshot(self, index)
+
+    def restore(self, snapshot, mask=None):
+        """Broadcast an exact state to all slots or a mask, without replaying actions."""
+        self._ensure_open()
+        if not isinstance(snapshot, Snapshot) or not snapshot._handle:
+            raise ValueError("Expected an open native Snapshot")
+        if self.library_path != snapshot.library_path:
+            raise ValueError("Snapshot and batch must use the same native library")
+        if mask is None:
+            selected = np.ones(self.num_envs, dtype=bool)
+            pointer = None
+        else:
+            values = np.asarray(mask)
+            if values.shape != (self.num_envs,):
+                raise ValueError("Invalid restore mask shape")
+            selected = values != 0
+            values = np.ascontiguousarray(selected, dtype=np.uint8)
+            pointer = ct.c_void_p(values.ctypes.data)
+        self._check(
+            self._lib.mrl_restore(
+                self._handle, snapshot._handle, pointer, self.observations
+            )
+        )
+        self._terminated[selected] = snapshot.terminated
+        self._truncated[selected] = snapshot.truncated
+        self.rewards[selected] = 0
+        return self.observations, {}
 
     def close(self):
         handle = getattr(self, "_handle", None)

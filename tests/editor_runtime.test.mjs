@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { collectibleVisible, runtimeEffects, RouteRecording } from '../editor/runtime.mjs';
+
+test('runtime reveals spawned rewards and removes collected or expired rewards', () => {
+  assert.equal(collectibleVisible('star', null), true);
+  assert.equal(collectibleVisible('star', { spawned_collectibles: [] }), false);
+  assert.equal(collectibleVisible('star', { spawned_collectibles: ['star'] }), true);
+  assert.equal(collectibleVisible('star', { spawned_collectibles: ['star'], expired_collectibles: ['star'] }), false);
+  assert.equal(collectibleVisible('star', { collected: ['star'] }), false);
+});
+
+test('effects disappear when the simulation stops or hazards expire', () => {
+  const level = { clones: [{ id: 'chaser', radius: .7 }] };
+  const state = { clone_positions: { chaser: [1, 2, 3] }, cloud_platforms: [{ position: [3, 4, 5], size: [3, .25, 2] }], hazard_segments: { flame: [{ start: [0, 0, 0], end: [0, 0, 2], radius: .5 }] } };
+  const effects = runtimeEffects(level, state);
+  assert.equal(effects.length, 3);
+  assert.equal(effects.find(e => e.kind === 'clone').radius, .7);
+  assert.equal(runtimeEffects(level, {}).length, 0);
+  assert.equal(runtimeEffects(level, null).length, 0);
+});
+
+test('recorded controls and positions are immutable and exported in order', () => {
+  const state = { position: [1, 2, 3], steps: 0 };
+  const route = new RouteRecording({ id: 'course' }, 'main', state);
+  const action = [1, 0, 1, 0, 0];
+  state.steps = 1; route.append(action, state);
+  state.position[0] = 99; action[0] = -1;
+  const frames = route.jsonl().trim().split('\n').map(JSON.parse);
+  assert.equal(frames[0].state.steps, 0);
+  assert.equal(frames[1].state.steps, 1);
+  assert.equal(frames[1].state.position[0], 1);
+  assert.equal(frames[1].action[0], 1);
+});

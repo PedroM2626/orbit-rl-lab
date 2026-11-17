@@ -1,0 +1,74 @@
+{
+  "scope": "same control inputs, 0.2 s per decision; no policy transfer or camera calibration",
+  "game_id": "RMGE01",
+  "slot": 1,
+  "state_sha256": "64803de568f274c12927301ef6ef3753cff2afea5cf7954652b22bf43840a0e1",
+  "frames_per_decision": 12,
+  "sim_steps_per_decision": 6,
+  "level_sha256": "493eb9808e3c80da854b6a53d6ec4b105c2e668b46bd86db956843f0cd70079d",
+  "dolphin_archive_sha256": "1c68b1bd0bc109b1e5739249de544c94d1d8d891001f70a84788716b35a40836",
+  "graphics": "Vulkan",
+  "seconds": 4.183273200003896,
+  "decisions_per_second": 4.5418979568397075,
+  "dolphin_decisions_per_second": 4.610529522472938,
+  "sim_actions_per_second": 2117.8686752137137,
+  "bridge": {
+    "request": 20,
+    "response": 20,
+    "completed_frames": 12,
+    "step_complete_sequence": 20,
+    "field_count": 229,
+    "acknowledged_field": 229,
+    "readback_us": 3672,
+    "frame_wait_us": 5,
+    "skipped_presents": 0,
+    "reconciliations": 0,
+    "rejected_state": 0,
+    "pixel_format": 1,
+    "cpu_batch_us": 132228,
+    "cpu_idle_us": 24,
+    "dispatch_us": 214,
+    "present_us": 3568,
+    "scale_us": 0,
+    "image_bytes": 7056,
+    "source_width": 834,
+    "source_height": 456,
+    "queue_drain_calls": 12,
+    "preprocess_us": 814,
+    "capture_mode": 1
+  },
+  "initial_position_game_units": [
+    -50.0,
+    45.0000114440918,
+    -50.0
+  ],
+  "stage": "BeltConveyerExGalaxy",
+  "scenario": 1,
+  "decisions": 19,
+  "last": {
+    "decision": 18,
+    "action": [
+      0.0,
+      -1.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "displacement_difference_m": 13.05635349981805,
+    "game_position": [
+      -56.634178161621094,
+      -1276.9000244140625,
+      -1123.2904052734375
+    ],
+    "game_dead": false,
+    "game_complete": false,
+    "sim_position": [
+      -0.5000216364860535,
+      -7.116052627563477,
+      -23.27166175842285
+    ],
+    "sim_terminated": true
+  },
+  "caveat": "One short probe; controls are not camera-calibrated and collision-centre offsets differ. Wii 12-frame decisions and simulator 30 Hz actions are different units. Not a policy evaluation.",
+  "harness_commit": "557bef428fe76eeeda3a58a554ce1bbc1b046dc3"
+}

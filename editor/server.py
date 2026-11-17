@@ -120,6 +120,9 @@ SIMULATION = Simulation()
 class EditorHandler(SimpleHTTPRequestHandler):
     """Only JSON levels beneath the configured directory can be written."""
     levels_dir = DEFAULT_LEVELS
+    # Windows registry MIME mappings can classify .mjs as text/plain. Module
+    # imports must have a JavaScript type, especially with nosniff enabled.
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".js": "application/javascript", ".mjs": "application/javascript"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(EDITOR), **kwargs)

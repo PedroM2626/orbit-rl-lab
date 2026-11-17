@@ -1,0 +1,56 @@
+{
+  "controller": "snapshot_replanning_expert",
+  "learned_policy": false,
+  "level": "levels/sweet_sweet_original.json",
+  "variant": "scenario_1",
+  "epsilon": 0.01,
+  "seed": 0,
+  "seconds": 454.66716060001636,
+  "success_rate": 1.0,
+  "episodes": [
+    {
+      "episode": 0,
+      "success": true,
+      "steps": 2124,
+      "perturbations": 29,
+      "position": [
+        267.73687744140625,
+        12.039015769958496,
+        -119.36820220947266
+      ]
+    },
+    {
+      "episode": 1,
+      "success": true,
+      "steps": 2129,
+      "perturbations": 16,
+      "position": [
+        267.1275939941406,
+        11.777600288391113,
+        -119.05864715576172
+      ]
+    },
+    {
+      "episode": 2,
+      "success": true,
+      "steps": 2128,
+      "perturbations": 19,
+      "position": [
+        267.15289306640625,
+        11.739683151245117,
+        -119.11431884765625
+      ]
+    },
+    {
+      "episode": 3,
+      "success": true,
+      "steps": 2124,
+      "perturbations": 12,
+      "position": [
+        267.7184753417969,
+        12.039015769958496,
+        -119.35220336914062
+      ]
+    }
+  ]
+}

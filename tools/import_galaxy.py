@@ -590,6 +590,7 @@ class GalaxyImporter:
             variants.append({"id": variant_id(self.galaxy, number), "name": name, "time_scale": 1.0})
         meshes, collectibles, enemies, hazards, gravity_fields = [], [], [], [], []
         switch_areas, fire_bars, logic_nodes, clones, hearts = [], [], [], [], []
+        electric_rails = []
         spawns = {}
         source_stars = []
         mapped = Counter()
@@ -620,6 +621,26 @@ class GalaxyImporter:
             if name == "Coin":
                 collectibles.append({**base, "kind": "coin", "position": add(position, mul(up, 0.7)), "radius": 0.55, "value": 1})
                 mapped["coins"] += 1
+                continue
+            if name == "SpinCloudItem":
+                collectibles.append({**base,"kind":"cloud_flower","radius":0.75,"value":1,"respawn_steps":600})
+                mapped["cloud_flowers"]+=1
+                self.warnings.append(f"{obj['id']}: Cloud Flower uses official three-charge/spin/damage-water rules; dimensions, 10s lifetime, 20s item regeneration and gravity scale are reference parameters, not a matching actor port")
+                continue
+            if name == "ElectricRail":
+                rail = self._rail(obj)
+                if rail is None:
+                    self.unsupported["ElectricRail:missing_path"] += 1
+                    continue
+                if optional_arg(row, 4, 0):
+                    self.unsupported["ElectricRail:frozen_initial_gravity"] += 1
+                    continue
+                info, points, curve = rail
+                posts = [mul(add(obj["zone_translation"], apply(obj["zone_rotation"], vector(p, "pnt0"))), self.scale)
+                         for p in points if int(p.get("point_arg0", -1)) == -1]
+                hazard = {**base, "kind": "electric_rail", "electric_rail": {
+                    "path": curve, "posts": posts, "layers": optional_arg(row, 0, 1), "radius": 30 * self.scale}}
+                electric_rails.append((hazard, int(row.get("SW_SLEEP", -1)), int(row.get("SW_A", -1)), obj["zone"]))
                 continue
             if name in ("PowerStar", "GrandStar", "GreenStar"):
                 active = list(obj["variants"])
@@ -750,6 +771,13 @@ class GalaxyImporter:
                     self.unsupported["FireBar:sleep_signal_without_ported_writer"] += 1
                     continue
             hazards.append(bar); mapped["fire_bars"] += 1
+        for rail, sleep, disable, zone in electric_rails:
+            if sleep >= 0: rail["sleep_signal"] = signal_key(zone, sleep)
+            if disable >= 0: rail["electric_rail"]["disable_signal"] = signal_key(zone, disable)
+            if any(signal not in written for signal in (rail.get("sleep_signal"), rail["electric_rail"].get("disable_signal")) if signal is not None):
+                self.unsupported["ElectricRail:signal_without_ported_writer"] += 1
+                continue
+            hazards.append(rail); mapped["electric_rails"] += 1
         for field in gravity_fields:
             extra = self.field_extras.get(field["id"])
             if not extra:
