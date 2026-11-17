@@ -49,8 +49,9 @@ class GameDiscoveryTests(unittest.TestCase):
             with patch.object(sys,"argv",["import_roms.py","--roms",str(roms),"--levels",str(levels),"--assets",str(root/"assets"),"--dry-run"]),contextlib.redirect_stdout(output):
                 import_roms.main()
             commands=json.loads(output.getvalue())["commands"]
-            self.assertEqual(len(commands),2)
-            self.assertTrue(all(c[1].endswith("import_sm64ds.py") for c in commands))
+            self.assertEqual(len(commands),3)
+            self.assertTrue(all("import_sm64ds" in c[1] for c in commands))
+            self.assertTrue(commands[2][1].endswith("import_sm64ds_slides.py"))
             self.assertIn("original",commands[1])
             self.assertTrue(commands[1][commands[1].index("--output")+1].endswith("ttc_ds_original.json"))
 
