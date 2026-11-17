@@ -1,0 +1,611 @@
+use glam::Vec3;
+use mario_rl::{
+    level::Level,
+    sim::{Batch, CompiledLevel, State, ACTION_DIM, BODY_RADIUS, OBS_DIM},
+};
+use serde_json::{json, Value};
+
+fn fixture() -> Value {
+    json!({
+        "schema_version": 1, "id": "test", "name": "Integration fixture",
+        "spawn": {"position": [0.0, 0.45, 0.0]},
+        "bounds": {"min": [-100.0, -50.0, -100.0], "max": [100.0, 100.0, 100.0]},
+        "max_steps": 3000,
+        "platforms": [{"id": "floor", "position": [0.0, -0.5, 0.0], "size": [100.0, 1.0, 100.0]}]
+    })
+}
+
+fn compile(value: Value) -> CompiledLevel {
+    CompiledLevel::new(serde_json::from_value(value).unwrap(), "").unwrap()
+}
+
+fn run_batch(batch: &mut Batch, action: [f32; ACTION_DIM]) -> Vec<f32> {
+    let n = batch.states.len();
+    let actions: Vec<f32> = (0..n).flat_map(|_| action).collect();
+    let mut obs = vec![0.0; n * OBS_DIM];
+    batch.step(
+        &actions,
+        &mut obs,
+        &mut vec![0.0; n],
+        &mut vec![0; n],
+        &mut vec![0; n],
+    );
+    obs
+}
+
+#[test]
+fn serial_and_parallel_batches_reproduce_trajectories_after_reset() {
+    let level: Level = serde_json::from_value(fixture()).unwrap();
+    let mut serial = Batch::new(level.clone(), "", 1, 42).unwrap();
+    let mut parallel = Batch::new(level, "", 65, 42).unwrap();
+    let mut expected = Vec::new();
+    for step in 0..100 {
+        let action = [0.4, 0.2, if step % 30 == 8 { 1.0 } else { 0.0 }, 0.0, 0.0];
+        let one = run_batch(&mut serial, action);
+        let many = run_batch(&mut parallel, action);
+        assert_eq!(&one, &many[..OBS_DIM]);
+        expected.extend(one);
+    }
+    serial.reset(None, 42, &mut vec![0.0; OBS_DIM]);
+    let mut replay = Vec::new();
+    for step in 0..100 {
+        replay.extend(run_batch(
+            &mut serial,
+            [0.4, 0.2, if step % 30 == 8 { 1.0 } else { 0.0 }, 0.0, 0.0],
+        ));
+    }
+    assert_eq!(expected, replay);
+}
+
+#[test]
+fn truncation_does_not_autoreset_and_masked_reset_preserves_other_episodes() {
+    let mut value = fixture();
+    value["max_steps"] = json!(2);
+    let mut batch = Batch::new(serde_json::from_value(value).unwrap(), "", 2, 0).unwrap();
+    run_batch(&mut batch, [1.0, 0.0, 0.0, 0.0, 0.0]);
+    run_batch(&mut batch, [1.0, 0.0, 0.0, 0.0, 0.0]);
+    assert!(batch.states.iter().all(|s| s.truncated && !s.terminated));
+    let end = batch.states[0].position;
+    let time = batch.states[0].time;
+    run_batch(&mut batch, [-1.0, 0.0, 1.0, 0.0, 0.0]);
+    assert_eq!(batch.states[0].position, end);
+    assert_eq!(batch.states[0].time, time);
+    let mut observations = vec![0.0; 2 * OBS_DIM];
+    batch.reset(Some(&[1, 0]), 55, &mut observations);
+    assert_eq!(batch.states[0].steps, 0);
+    assert!(!batch.states[0].truncated);
+    assert_eq!(batch.states[1].steps, 2);
+    assert!(batch.states[1].truncated);
+    assert_eq!(batch.states[1].position, end);
+}
+
+#[test]
+fn radial_gravity_supports_a_planet_and_jump_follows_local_up() {
+    let mut value = fixture();
+    value["spawn"]["position"] = json!([5.45, 0.0, 0.0]);
+    value["platforms"] =
+        json!([{"id": "planet", "shape": "sphere", "position": [0.0, 0.0, 0.0], "radius": 5.0}]);
+    value["gravity_fields"] = json!([{
+        "id": "planet_gravity", "kind": "point", "center": [0.0, 0.0, 0.0],
+        "radius": 30.0, "strength": 28.0
+    }]);
+    let compiled = compile(value);
+    assert!(
+        (compiled.gravity_at(Vec3::new(0.0, 10.0, 0.0)) - Vec3::new(0.0, -28.0, 0.0)).length()
+            < 1e-5
+    );
+    let mut state = State::new(&compiled, 0);
+    for _ in 0..90 {
+        state.step(&compiled, &[0.0; ACTION_DIM]);
+    }
+    assert!(state.grounded);
+    assert!((state.position.length() - (5.0 + BODY_RADIUS)).abs() < 0.01);
+    assert!(state.up.dot(state.position.normalize()) > 0.999);
+    state.step(&compiled, &[0.0, 0.0, 1.0, 0.0, 0.0]);
+    assert!(!state.grounded);
+    assert!(state.position.x > 5.6);
+    assert!(state.velocity.x > 8.0);
+}
+
+#[test]
+fn red_coin_requirements_keep_a_star_locked_until_collection() {
+    let mut value = fixture();
+    value["collectibles"] = json!([
+        {"id": "goal", "kind": "star", "position": [0.0, 0.5, 0.0], "requires": {"red_coins": 2, "coins": 4}},
+        {"id": "red_a", "kind": "red_coin", "position": [3.0, 0.5, 0.0], "value": 2},
+        {"id": "red_b", "kind": "red_coin", "position": [6.0, 0.5, 0.0], "value": 2}
+    ]);
+    let compiled = compile(value);
+    let mut state = State::new(&compiled, 0);
+    state.step(&compiled, &[0.0; ACTION_DIM]);
+    assert!(!state.done() && !state.collected[0]);
+    state.position = Vec3::new(3.0, BODY_RADIUS, 0.0);
+    state.step(&compiled, &[0.0; ACTION_DIM]);
+    assert_eq!((state.red_coins, state.coins), (1, 2));
+    state.position = Vec3::new(0.0, BODY_RADIUS, 0.0);
+    state.step(&compiled, &[0.0; ACTION_DIM]);
+    assert!(!state.collected[0]);
+    state.position = Vec3::new(6.0, BODY_RADIUS, 0.0);
+    state.step(&compiled, &[0.0; ACTION_DIM]);
+    assert_eq!((state.red_coins, state.coins), (2, 4));
+    state.position = Vec3::new(0.0, BODY_RADIUS, 0.0);
+    state.step(&compiled, &[0.0; ACTION_DIM]);
+    assert_eq!(state.stars, 1);
+    assert!(state.success && state.terminated && !state.truncated);
+}
+
+#[test]
+fn stomping_an_enemy_bounces_and_side_contact_damages_once() {
+    let mut value = fixture();
+    value["enemies"] =
+        json!([{"id": "goomba", "kind": "goomba", "position": [0.0, 0.5, 0.0], "radius": 0.5}]);
+    let compiled = compile(value);
+    let mut stomp = State::new(&compiled, 0);
+    stomp.position = Vec3::new(0.0, 1.42, 0.0);
+    stomp.velocity = Vec3::new(0.0, -5.0, 0.0);
+    stomp.step(&compiled, &[0.0; ACTION_DIM]);
+    assert_eq!(stomp.enemy_kills, 1);
+    assert_eq!(stomp.enemy_health[0], 0);
+    assert_eq!(stomp.health, 8);
+    assert!(stomp.velocity.y > 8.0);
+    let mut side = State::new(&compiled, 0);
+    side.position = Vec3::new(0.8, BODY_RADIUS, 0.0);
+    side.step(&compiled, &[0.0; ACTION_DIM]);
+    assert_eq!(side.health, 6);
+    assert_eq!(side.enemy_kills, 0);
+    side.step(&compiled, &[0.0; ACTION_DIM]);
+    assert_eq!(
+        side.health, 6,
+        "invulnerability must suppress repeated per-substep damage"
+    );
+}
+
+#[test]
+fn galaxy_spin_defeats_a_nearby_enemy_without_contact() {
+    let mut value = fixture();
+    value["physics_profile"] = json!("galaxy");
+    value["enemies"] =
+        json!([{"id": "goomba", "kind": "goomba", "position": [1.5, 0.5, 0.0], "radius": 0.5}]);
+    let compiled = compile(value);
+    let mut state = State::new(&compiled, 0);
+    state.step(&compiled, &[0.0, 0.0, 0.0, 0.0, 1.0]);
+    assert_eq!(state.enemy_kills, 1);
+    assert_eq!(state.health, 8);
+}
+
+#[test]
+fn moving_and_rotating_platforms_carry_a_grounded_player() {
+    for motion in [
+        json!({"kind": "ping_pong", "axis": [1.0, 0.0, 0.0], "amplitude": 3.0, "speed": 1.0}),
+        json!({"kind": "rotate", "axis": [0.0, 1.0, 0.0], "speed": 1.0}),
+    ] {
+        let mut value = fixture();
+        value["spawn"]["position"] = json!([2.0, 0.45, 0.0]);
+        value["platforms"][0]["size"] = json!([20.0, 1.0, 20.0]);
+        value["platforms"][0]["motion"] = motion;
+        let compiled = compile(value);
+        let mut state = State::new(&compiled, 0);
+        for _ in 0..30 {
+            state.step(&compiled, &[0.0; ACTION_DIM]);
+        }
+        assert!(state.grounded);
+        assert!((state.position.y - BODY_RADIUS).abs() < 0.01);
+        assert!(state.position.distance(Vec3::new(2.0, BODY_RADIUS, 0.0)) > 1.0);
+        let (center, rotation) = compiled.level.platforms[0].pose(state.time);
+        let local = rotation.conjugate() * (state.position - center);
+        assert!((local.x - 2.0).abs() < 0.05);
+        assert!(local.z.abs() < 0.05);
+    }
+}
+
+#[test]
+fn tutorial_main_star_is_reachable_with_running_and_three_short_jumps() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("levels/tutorial.json");
+    let compiled = CompiledLevel::new(Level::load(path).unwrap(), "main").unwrap();
+    let mut state = State::new(&compiled, 0);
+    let jump_points = [6.8, 15.0, 22.0];
+    let mut next_jump = 0;
+    for _ in 0..300 {
+        let jump = state.grounded
+            && next_jump < jump_points.len()
+            && state.position.x >= jump_points[next_jump];
+        if jump {
+            next_jump += 1;
+        }
+        state.step(
+            &compiled,
+            &[1.0, 0.0, if jump { 1.0 } else { 0.0 }, 0.0, 0.0],
+        );
+        if state.done() {
+            break;
+        }
+    }
+    assert!(
+        state.success,
+        "tutorial route failed at {:?}, jumps={next_jump}, health={}",
+        state.position, state.health
+    );
+    assert_eq!(state.stars, 1);
+}
+
+#[test]
+fn tutorial_coin_mission_is_reachable_by_recovering_coins_after_each_jump() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("levels/tutorial.json");
+    let compiled = CompiledLevel::new(Level::load(path).unwrap(), "coin_route").unwrap();
+    let mut state = State::new(&compiled, 42);
+    let stages = [
+        Some(6.8),
+        None,
+        Some(11.0),
+        Some(15.0),
+        None,
+        Some(20.0),
+        Some(22.0),
+        None,
+        Some(26.0),
+        Some(32.0),
+    ];
+    let mut stage = 0;
+    let mut jump_started = false;
+    for _ in 0..1200 {
+        if stage >= stages.len() {
+            break;
+        }
+        let mut jump = false;
+        let move_x = if let Some(target) = stages[stage] {
+            let action =
+                (0.6 * (target - state.position.x) - 0.12 * state.velocity.x).clamp(-1.0, 1.0);
+            if (target - state.position.x).abs() < 0.18
+                && state.velocity.x.abs() < 0.8
+                && state.grounded
+            {
+                stage += 1;
+            }
+            action
+        } else {
+            if !jump_started {
+                jump = true;
+                jump_started = true;
+            } else if state.grounded {
+                stage += 1;
+                jump_started = false;
+            }
+            1.0
+        };
+        let move_z = (-0.6 * state.position.z - 0.12 * state.velocity.z).clamp(-1.0, 1.0);
+        state.step(
+            &compiled,
+            &[move_x, move_z, if jump { 1.0 } else { 0.0 }, 0.0, 0.0],
+        );
+        if state.done() {
+            break;
+        }
+    }
+    assert!(
+        state.success,
+        "coin mission failed at {:?}, stage={stage}, coins={}",
+        state.position, state.coins
+    );
+    assert_eq!(state.coins, 10);
+    assert_eq!(state.stars, 1);
+}
+
+#[test]
+fn ordered_waypoints_gate_rewards_and_unlock_star_requirements() {
+    let mut value = fixture();
+    value["waypoints"] = json!([
+        {"id": "route_1", "position": [2.0, 0.45, 0.0], "radius": 0.5, "reward": 1.0, "ordered": true},
+        {"id": "route_2", "position": [4.0, 0.45, 0.0], "radius": 0.5, "reward": 2.0, "ordered": true}
+    ]);
+    value["collectibles"] = json!([
+        {"id": "goal", "kind": "star", "position": [6.0, 0.45, 0.0], "requires": {"waypoints": 2}}
+    ]);
+    let compiled = compile(value);
+    let mut state = State::new(&compiled, 0);
+
+    state.position = Vec3::new(4.0, BODY_RADIUS, 0.0);
+    state.step(&compiled, &[0.0; ACTION_DIM]);
+    assert!(!state.visited_waypoints[1]);
+    assert_eq!(state.next_waypoint, 0);
+
+    state.position = Vec3::new(2.0, BODY_RADIUS, 0.0);
+    let reward = state.step(&compiled, &[0.0; ACTION_DIM]);
+    assert!(state.visited_waypoints[0]);
+    assert_eq!(state.next_waypoint, 1);
+    assert!((reward - 0.998).abs() < 1e-4);
+
+    state.position = Vec3::new(6.0, BODY_RADIUS, 0.0);
+    state.step(&compiled, &[0.0; ACTION_DIM]);
+    assert!(!state.success && !state.collected[0]);
+
+    state.position = Vec3::new(4.0, BODY_RADIUS, 0.0);
+    let reward = state.step(&compiled, &[0.0; ACTION_DIM]);
+    assert!(state.visited_waypoints[1]);
+    assert_eq!(state.next_waypoint, 2);
+    assert!((reward - 1.998).abs() < 1e-4);
+
+    state.position = Vec3::new(6.0, BODY_RADIUS, 0.0);
+    state.step(&compiled, &[0.0; ACTION_DIM]);
+    assert!(state.success && state.collected[0]);
+}
+
+#[test]
+fn waypoint_rewards_are_granted_only_once_and_guide_observation() {
+    let mut value = fixture();
+    value["waypoints"] = json!([
+        {"id": "bonus", "position": [2.0, 0.45, 0.0], "radius": 0.5, "reward": 1.5, "ordered": true}
+    ]);
+    let compiled = compile(value);
+    let mut state = State::new(&compiled, 0);
+    let mut observation = vec![0.0; OBS_DIM];
+    state.observe(&compiled, &mut observation);
+    assert!((observation[18] - 2.0 / 50.0).abs() < 1e-5);
+
+    state.position = Vec3::new(2.0, BODY_RADIUS, 0.0);
+    let reward = state.step(&compiled, &[0.0; ACTION_DIM]);
+    assert!((reward - 1.498).abs() < 1e-4);
+    let reward = state.step(&compiled, &[0.0; ACTION_DIM]);
+    assert!((reward + 0.002).abs() < 1e-4);
+    assert_eq!(state.json(&compiled)["waypoints"], json!(["bonus"]));
+}
+
+#[test]
+fn spawn_waypoint_starts_after_completed_route_without_free_rewards() {
+    let mut value = fixture();
+    value["variants"] = json!([
+        {"id": "segment", "spawn_waypoint": "route_2", "goal_star": "goal"}
+    ]);
+    value["default_variant"] = json!("segment");
+    value["waypoints"] = json!([
+        {"id": "route_1", "position": [2.0, 0.45, 0.0], "reward": 1.0, "ordered": true},
+        {"id": "route_2", "position": [4.0, 0.45, 0.0], "reward": 1.0, "ordered": true, "spawn": true, "respawn": true, "yaw": 1.2},
+        {"id": "route_3", "position": [6.0, 0.45, 0.0], "reward": 1.0, "ordered": true}
+    ]);
+    value["collectibles"] = json!([
+        {"id": "goal", "kind": "star", "position": [8.0, 0.45, 0.0], "requires": {"waypoints": 2}}
+    ]);
+    let compiled = compile(value);
+    let state = State::new(&compiled, 42);
+    assert_eq!(state.position, Vec3::new(4.0, BODY_RADIUS, 0.0));
+    assert_eq!(state.waypoint_count(), 2);
+    assert_eq!(state.next_waypoint, 2);
+    assert_eq!(state.deaths, 0);
+    let snapshot = state.json(&compiled);
+    assert_eq!(snapshot["waypoints"], json!(["route_1", "route_2"]));
+    assert_eq!(snapshot["next_waypoint"], json!("route_3"));
+    assert_eq!(snapshot["respawn_waypoint"], json!("route_2"));
+}
+
+#[test]
+fn respawn_waypoint_restores_health_and_preserves_route_progress() {
+    let mut value = fixture();
+    value["waypoints"] = json!([
+        {"id": "checkpoint", "position": [2.0, 0.45, 0.0], "reward": 1.0, "ordered": true, "respawn": true}
+    ]);
+    value["hazards"] = json!([
+        {"id": "void", "kind": "kill", "position": [4.0, 0.45, 0.0], "size": [1.0, 2.0, 2.0]}
+    ]);
+    let compiled = compile(value);
+    let mut state = State::new(&compiled, 0);
+    state.position = Vec3::new(2.0, BODY_RADIUS, 0.0);
+    state.step(&compiled, &[0.0; ACTION_DIM]);
+    assert!(state.visited_waypoints[0]);
+
+    state.position = Vec3::new(4.0, BODY_RADIUS, 0.0);
+    state.health = 2;
+    let reward = state.step(&compiled, &[0.0; ACTION_DIM]);
+    assert!(!state.done());
+    assert_eq!(state.health, 8);
+    assert_eq!(state.deaths, 1);
+    assert_eq!(state.position, Vec3::new(2.0, BODY_RADIUS, 0.0));
+    assert!(state.visited_waypoints[0]);
+    assert!((reward + 5.002).abs() < 1e-4);
+
+    let mut without_checkpoint = State::new(&compiled, 0);
+    without_checkpoint.position = Vec3::new(4.0, BODY_RADIUS, 0.0);
+    without_checkpoint.step(&compiled, &[0.0; ACTION_DIM]);
+    assert!(without_checkpoint.terminated);
+    assert_eq!(without_checkpoint.deaths, 0);
+}
+
+#[test]
+fn invalid_spawn_waypoint_references_are_rejected() {
+    let mut value = fixture();
+    value["waypoints"] = json!([
+        {"id": "checkpoint", "position": [2.0, 0.45, 0.0], "spawn": true}
+    ]);
+    value["variants"] = json!([
+        {"id": "ambiguous", "spawn": {"position": [0.0, 0.45, 0.0]}, "spawn_waypoint": "checkpoint"}
+    ]);
+    assert!(serde_json::from_value::<Level>(value.clone())
+        .unwrap()
+        .validate()
+        .is_err());
+    value["variants"] = json!([
+        {"id": "unknown", "spawn_waypoint": "missing"}
+    ]);
+    assert!(serde_json::from_value::<Level>(value)
+        .unwrap()
+        .validate()
+        .is_err());
+}
+
+fn pound_onto_floor(compiled: &CompiledLevel, state: &mut State, x: f32, z: f32) {
+    state.position = Vec3::new(x, 2.0, z);
+    state.velocity = Vec3::ZERO;
+    state.grounded = false;
+    state.step(compiled, &[0.0, 0.0, 0.0, 1.0, 0.0]);
+    for _ in 0..60 {
+        if state.grounded {
+            break;
+        }
+        state.step(compiled, &[0.0, 0.0, 0.0, 1.0, 0.0]);
+    }
+}
+
+#[test]
+fn ground_pound_switch_spawns_linked_coin_only_after_activation() {
+    let mut value = fixture();
+    value["switches"] = json!([
+        {"id": "blue_switch", "kind": "ground_pound", "position": [0.0, 0.0, 0.0], "radius": 1.0}
+    ]);
+    value["collectibles"] = json!([
+        {"id": "blue_coin", "kind": "coin", "position": [6.0, 0.45, 0.0], "radius": 0.6,
+         "spawn": {"trigger": "switch", "source": "blue_switch", "at": "authored", "lifetime_steps": 40}}
+    ]);
+    let compiled = compile(value);
+    let mut state = State::new(&compiled, 0);
+    assert!(!state.collectible_spawned[0]);
+
+    // Standing on the coin's authored position does nothing while it is dormant.
+    state.position = Vec3::new(6.0, BODY_RADIUS, 0.0);
+    state.step(&compiled, &[0.0; ACTION_DIM]);
+    assert!(!state.collected[0] && state.coins == 0);
+
+    // Diving through the switch's reach does nothing until the pound lands.
+    state.position = Vec3::new(0.0, 1.6, 0.0);
+    state.velocity = Vec3::ZERO;
+    state.grounded = false;
+    state.step(&compiled, &[0.0, 0.0, 0.0, 1.0, 0.0]);
+    assert_eq!(state.activated_switches, vec![false]);
+    pound_onto_floor(&compiled, &mut state, 0.0, 0.0);
+    assert_eq!(state.activated_switches, vec![true]);
+    assert!(state.collectible_spawned[0]);
+    assert_eq!(state.collectible_positions[0], Vec3::new(6.0, 0.45, 0.0));
+
+    let snapshot = state.json(&compiled);
+    assert_eq!(snapshot["activated_switches"], json!(["blue_switch"]));
+    assert_eq!(snapshot["spawned_collectibles"], json!(["blue_coin"]));
+
+    // The timer starts at activation and expires an uncollected coin permanently.
+    state.position = Vec3::new(-20.0, BODY_RADIUS, 0.0);
+    for _ in 0..60 {
+        state.step(&compiled, &[0.0; ACTION_DIM]);
+    }
+    assert!(!state.collectible_spawned[0] && state.expired_collectibles[0]);
+    pound_onto_floor(&compiled, &mut state, 0.0, 0.0);
+    assert!(
+        !state.collectible_spawned[0],
+        "a switch fires only once per episode"
+    );
+
+    // Reset clears every dynamic state.
+    let fresh = State::new(&compiled, 0);
+    assert_eq!(fresh.activated_switches, vec![false]);
+    assert!(!fresh.expired_collectibles[0]);
+}
+
+#[test]
+fn breakable_box_releases_loot_once_at_its_position() {
+    let mut value = fixture();
+    value["breakables"] = json!([
+        {"id": "box", "kind": "box", "position": [3.0, 0.5, 0.0], "size": [1.0, 1.0, 1.0]}
+    ]);
+    value["collectibles"] = json!([
+        {"id": "box_coin", "kind": "coin", "position": [0.0, 0.45, 0.0], "radius": 0.6, "value": 3,
+         "spawn": {"trigger": "breakable", "source": "box", "at": "source"}}
+    ]);
+    let compiled = compile(value);
+    let mut state = State::new(&compiled, 0);
+    assert!(!state.collectible_spawned[0] && !state.broken_breakables[0]);
+
+    // Walking into a box without a ground pound does not break it.
+    state.position = Vec3::new(3.0, 0.5, 0.0);
+    state.step(&compiled, &[0.0; ACTION_DIM]);
+    assert!(!state.broken_breakables[0]);
+
+    pound_onto_floor(&compiled, &mut state, 3.0, 0.0);
+    assert!(state.broken_breakables[0]);
+    assert!(state.collectible_spawned[0]);
+    assert_eq!(state.collectible_positions[0], Vec3::new(3.0, 0.5, 0.0));
+    state.step(&compiled, &[0.0; ACTION_DIM]);
+    assert!(state.collected[0]);
+    assert_eq!(state.coins, 3);
+
+    let coins = state.coins;
+    pound_onto_floor(&compiled, &mut state, 3.0, 0.0);
+    assert_eq!(state.coins, coins, "loot appears only once");
+    assert_eq!(state.json(&compiled)["broken_breakables"], json!(["box"]));
+}
+
+#[test]
+fn requirement_spawn_places_loot_at_player_and_gates_success() {
+    let mut value = fixture();
+    value["collectibles"] = json!([
+        {"id": "coin_a", "kind": "coin", "position": [2.0, 0.45, 0.0], "radius": 0.6, "value": 2},
+        {"id": "hundred_star", "kind": "star", "position": [30.0, 0.45, 0.0], "radius": 0.6,
+         "requires": {"coins": 2},
+         "spawn": {"trigger": "requirements", "at": "player"}}
+    ]);
+    let compiled = compile(value);
+    let mut state = State::new(&compiled, 0);
+    assert!(state.collectible_spawned[0] && !state.collectible_spawned[1]);
+    state.position = Vec3::new(2.0, BODY_RADIUS, 0.0);
+    state.step(&compiled, &[0.0; ACTION_DIM]);
+    assert_eq!(state.coins, 2);
+    // The star appears at the player and is collected in the same action.
+    assert_eq!(state.collectible_positions[1].x, 2.0);
+    assert!(state.collected[1] && state.success);
+}
+
+#[test]
+fn invalid_dynamic_spawn_references_are_rejected() {
+    let mut value = fixture();
+    value["collectibles"] = json!([
+        {"id": "coin", "kind": "coin", "position": [1.0, 0.45, 0.0],
+         "spawn": {"trigger": "switch", "source": "missing"}}
+    ]);
+    assert!(serde_json::from_value::<Level>(value.clone())
+        .unwrap()
+        .validate()
+        .is_err());
+    value["switches"] = json!([
+        {"id": "s", "kind": "ground_pound", "position": [0.0, 0.0, 0.0]}
+    ]);
+    value["collectibles"] = json!([
+        {"id": "coin", "kind": "coin", "position": [1.0, 0.45, 0.0],
+         "spawn": {"trigger": "switch", "source": "s", "at": "player"}}
+    ]);
+    assert!(serde_json::from_value::<Level>(value)
+        .unwrap()
+        .validate()
+        .is_err());
+}
+
+#[test]
+fn purple_coins_count_separately_unlock_a_star_and_variants_limit_time() {
+    let mut value = fixture();
+    value["variants"] = json!([{"id": "comet", "max_steps": 5, "goal_star": "star"}]);
+    value["collectibles"] = json!([
+        {"id": "p1", "kind": "purple_coin", "position": [1.0, 0.45, 0.0], "radius": 0.6},
+        {"id": "p2", "kind": "purple_coin", "position": [3.0, 0.45, 0.0], "radius": 0.6},
+        {"id": "b1", "kind": "blue_coin", "position": [5.0, 0.45, 0.0], "radius": 0.6},
+        {"id": "star", "kind": "star", "position": [0.0, 0.45, 3.0], "radius": 0.6,
+         "requires": {"purple_coins": 2},
+         "spawn": {"trigger": "requirements", "at": "authored"}}
+    ]);
+    let compiled =
+        CompiledLevel::new(serde_json::from_value(value.clone()).unwrap(), "comet").unwrap();
+    assert_eq!(compiled.max_steps, 5);
+    let mut state = State::new(&compiled, 0);
+    assert!(!state.collectible_spawned[3]);
+    state.position = Vec3::new(1.0, BODY_RADIUS, 0.0);
+    state.step(&compiled, &[0.0; ACTION_DIM]);
+    assert_eq!((state.purple_coins, state.coins), (1, 0));
+    assert!(!state.collectible_spawned[3]);
+    state.position = Vec3::new(3.0, BODY_RADIUS, 0.0);
+    state.step(&compiled, &[0.0; ACTION_DIM]);
+    assert_eq!(state.purple_coins, 2);
+    assert!(
+        state.collectible_spawned[3],
+        "star appears at 2 purple coins"
+    );
+    assert_eq!(state.json(&compiled)["purple_coins"], json!(2));
+    state.position = Vec3::new(5.0, BODY_RADIUS, 0.0);
+    state.step(&compiled, &[0.0; ACTION_DIM]);
+    assert_eq!((state.blue_coins, state.coins), (1, 0));
+    for _ in 0..2 {
+        state.step(&compiled, &[0.0; ACTION_DIM]);
+    }
+    assert!(state.truncated, "variant time limit applies");
+}

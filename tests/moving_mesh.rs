@@ -1,0 +1,106 @@
+use glam::Vec3;
+use mario_rl::{
+    level::Level,
+    sim::{CompiledLevel, State},
+};
+use serde_json::json;
+
+#[test]
+fn triangle_mesh_pose_and_motion_carry_a_grounded_character() {
+    for motion in [
+        json!({"kind":"ping_pong","axis":[1,0,0],"speed":1,"amplitude":3}),
+        json!({"kind":"rotate","axis":[0,1,0],"speed":1}),
+        json!({"kind":"rotate","axis":[0,1,0],"speed":1,"path":[[3,0,0],[13,0,0]],"path_speed":3}),
+        json!({"kind":"swing","axis":[0,1,0],"speed":1,"amplitude":1}),
+    ] {
+        let level:Level=serde_json::from_value(json!({
+            "schema_version":1,"id":"moving_mesh","name":"Moving triangles",
+            "spawn":{"position":[5,0.45,0]},"bounds":{"min":[-50,-30,-50],"max":[50,50,50]},
+            "meshes":[{"id":"floor","position":[3,0,0],"vertices":[[-10,0,-10],[10,0,-10],[10,0,10],[-10,0,10]],"triangles":[[0,2,1],[0,3,2]],"motion":motion}]
+        })).unwrap();
+        let c = CompiledLevel::new(level, "").unwrap();
+        assert_eq!(c.moving_meshes.len(), 1);
+        let mut state = State::new(&c, 0);
+        for _ in 0..30 {
+            state.step(&c, &[0.0; 5]);
+        }
+        assert!(state.grounded && !state.done());
+        assert!(state.position.distance(Vec3::new(5.0, 0.45, 0.0)) > 1.0);
+        let (p, q) = c.level.meshes[0].pose(state.time);
+        let local = q.conjugate() * (state.position - p);
+        assert!((local.x - 2.0).abs() < 0.05 && local.z.abs() < 0.05);
+    }
+}
+
+#[test]
+fn oriented_gravity_regions_and_variant_filters_select_local_field() {
+    let level:Level=serde_json::from_value(json!({
+        "schema_version":1,"id":"regions","name":"Regional gravity",
+        "spawn":{"position":[0,1,0]},"bounds":{"min":[-50,-30,-50],"max":[50,50,50]},
+        "default_variant":"a","variants":[{"id":"a"},{"id":"b"}],
+        "gravity_fields":[
+            {"id":"box","kind":"uniform","vector":[-20,0,0],"center":[0,0,0],"radius":2,"priority":1,"region_shape":"box","half_extents":[4,1,1],"rotation":[0,0,1.5707964],"variants":["a"]},
+            {"id":"segment","kind":"segment","center":[0,0,0],"end":[0,10,0],"radius":20,"priority":0,"strength":28,"inverse":true}
+        ]
+    })).unwrap();
+    let c = CompiledLevel::new(level.clone(), "a").unwrap();
+    assert_eq!(
+        c.gravity_at(Vec3::new(0.0, 3.0, 0.0)),
+        Vec3::new(-20.0, 0.0, 0.0)
+    );
+    let other = CompiledLevel::new(level, "b").unwrap();
+    assert!(
+        (other.gravity_at(Vec3::new(2.0, 3.0, 0.0)) - Vec3::new(28.0, 0.0, 0.0)).length() < 0.001
+    );
+}
+
+#[test]
+fn conveyor_floor_transports_without_changing_its_geometry() {
+    let level:Level=serde_json::from_value(json!({
+        "schema_version":1,"id":"conveyor","name":"Conveyor",
+        "spawn":{"position":[0,0.45,0]},"bounds":{"min":[-50,-30,-50],"max":[50,50,50]},
+        "meshes":[{"id":"floor","vertices":[[-10,0,-10],[10,0,-10],[10,0,10],[-10,0,10]],"triangles":[[0,2,1],[0,3,2]],"surface_velocity":[2,0,0]}]
+    })).unwrap();
+    let c = CompiledLevel::new(level, "").unwrap();
+    let mut state = State::new(&c, 0);
+    for _ in 0..30 {
+        state.step(&c, &[0.0; 5]);
+    }
+    assert!(state.grounded);
+    assert!(state.position.x > 1.9 && state.position.x < 2.1);
+    assert!(state.velocity.x.abs() < 0.01);
+}
+
+#[test]
+fn same_priority_gravity_blends_inverse_square_weights() {
+    let level:Level=serde_json::from_value(json!({
+        "schema_version":1,"id":"blend","name":"Gravity blend",
+        "spawn":{"position":[0,0,0]},"bounds":{"min":[-10,-10,-10],"max":[10,10,10]},
+        "gravity_fields":[
+            {"id":"left","kind":"point","center":[-1,0,0],"radius":10,"strength":28,"falloff":"inverse_square"},
+            {"id":"below","kind":"point","center":[0,-2,0],"radius":10,"strength":28,"falloff":"inverse_square"}
+        ]
+    })).unwrap();
+    let c = CompiledLevel::new(level, "").unwrap();
+    let expected = Vec3::new(-1.0, -0.25, 0.0).normalize() * 28.0;
+    assert!(c.gravity_at(Vec3::ZERO).distance(expected) < 0.001);
+}
+
+#[test]
+fn damaging_triangle_bounces_and_preserves_invulnerability() {
+    let level:Level=serde_json::from_value(json!({
+        "schema_version":1,"id":"damage","name":"Hot floor",
+        "spawn":{"position":[0,0.45,0]},"bounds":{"min":[-50,-30,-50],"max":[50,50,50]},
+        "meshes":[{"id":"floor","vertices":[[-10,0,-10],[10,0,-10],[10,0,10],[-10,0,10]],"triangles":[[0,2,1],[0,3,2]],"surfaces":["SURFACE_BURNING","SURFACE_BURNING"]}]
+    })).unwrap();
+    let c = CompiledLevel::new(level, "").unwrap();
+    let mut state = State::new(&c, 0);
+    state.step(&c, &[0.0; 5]);
+    assert_eq!(state.health, 6);
+    assert!(!state.done());
+    assert!(state.velocity.y > 1.0);
+    for _ in 0..5 {
+        state.step(&c, &[0.0; 5]);
+    }
+    assert_eq!(state.health, 6);
+}

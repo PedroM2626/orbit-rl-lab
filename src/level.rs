@@ -1,0 +1,1321 @@
+use glam::{EulerRot, Quat, Vec3};
+use serde::{Deserialize, Serialize};
+use std::{collections::HashSet, path::Path};
+
+fn one() -> f32 {
+    1.0
+}
+fn radius() -> f32 {
+    0.5
+}
+fn strength() -> f32 {
+    28.0
+}
+fn steps() -> u32 {
+    3600
+}
+fn health() -> u32 {
+    1
+}
+fn box_shape() -> String {
+    "box".into()
+}
+fn profile() -> String {
+    "mario64".into()
+}
+fn gravity_vector() -> Vec3 {
+    Vec3::new(0.0, -28.0, 0.0)
+}
+fn unit_size() -> Vec3 {
+    Vec3::ONE
+}
+fn sphere_region() -> String {
+    "sphere".into()
+}
+fn constant_mode() -> String {
+    "constant".into()
+}
+fn reference_distance() -> f32 {
+    20.0
+}
+fn authored_spawn_position() -> String {
+    "authored".into()
+}
+fn hold_mode() -> String {
+    "hold".into()
+}
+fn fire_balls() -> u32 {
+    5
+}
+fn fire_sticks() -> u32 {
+    1
+}
+fn fire_stick_distance() -> f32 {
+    1.4
+}
+fn fire_ball_spacing() -> f32 {
+    1.0
+}
+fn fire_lift() -> f32 {
+    0.5
+}
+fn fire_sensor_radius() -> f32 {
+    0.3
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Spawn {
+    pub position: Vec3,
+    #[serde(default)]
+    pub yaw: f32,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Waypoint {
+    pub id: String,
+    pub position: Vec3,
+    #[serde(default = "radius")]
+    pub radius: f32,
+    #[serde(default)]
+    pub reward: f32,
+    #[serde(default)]
+    pub yaw: f32,
+    #[serde(default)]
+    pub spawn: bool,
+    #[serde(default)]
+    pub respawn: bool,
+    #[serde(default)]
+    pub ordered: bool,
+    #[serde(default)]
+    pub variants: Vec<String>,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Bounds {
+    pub min: Vec3,
+    pub max: Vec3,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Variant {
+    pub id: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default = "one")]
+    pub time_scale: f32,
+    #[serde(default)]
+    pub spawn: Option<Spawn>,
+    #[serde(default)]
+    pub spawn_waypoint: Option<String>,
+    #[serde(default)]
+    pub goal_star: Option<String>,
+    /// Per-variant episode limit (e.g. a comet time limit); the level's `max_steps` otherwise.
+    #[serde(default)]
+    pub max_steps: Option<u32>,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Gravity {
+    #[serde(default)]
+    pub mode: String,
+    #[serde(default = "gravity_vector")]
+    pub vector: Vec3,
+}
+impl Default for Gravity {
+    fn default() -> Self {
+        Self {
+            mode: "uniform".into(),
+            vector: gravity_vector(),
+        }
+    }
+}
+/// Makes a gravity field ride a moving actor (Galaxy `MapParts_ID` follower). Only the
+/// translation of `motion.path` is applied (a field never rotates with its carrier).
+/// The carrier moves while `run_signal` is on (always when absent); each rising edge
+/// restarts it from its initial position, as `MapPartsRailMover::start` does.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct FieldFollow {
+    pub motion: Motion,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run_signal: Option<String>,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct GravityField {
+    pub id: String,
+    pub kind: String,
+    #[serde(default)]
+    pub center: Vec3,
+    #[serde(default)]
+    pub vector: Vec3,
+    #[serde(default = "strength")]
+    pub strength: f32,
+    pub radius: f32,
+    #[serde(default)]
+    pub priority: i32,
+    #[serde(default)]
+    pub variants: Vec<String>,
+    #[serde(default = "sphere_region")]
+    pub region_shape: String,
+    #[serde(default)]
+    pub region_center: Option<Vec3>,
+    #[serde(default = "unit_size")]
+    pub half_extents: Vec3,
+    #[serde(default)]
+    pub rotation: Vec3,
+    #[serde(default)]
+    pub end: Vec3,
+    #[serde(default)]
+    pub inverse: bool,
+    #[serde(default)]
+    pub path: Vec<Vec3>,
+    #[serde(default = "constant_mode")]
+    pub falloff: String,
+    #[serde(default)]
+    pub distance_offset: f32,
+    #[serde(default = "reference_distance")]
+    pub reference_distance: f32,
+    #[serde(default = "constant_mode")]
+    pub distance_mode: String,
+    /// Active only while this signal is on (`SW_A` of `GlobalGravityObj`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub require_signal: Option<String>,
+    /// Inactive while this signal is on (`SW_B`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub block_signal: Option<String>,
+    /// The field exists only while this signal is on (`SW_SLEEP`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sleep_signal: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub follow: Option<FieldFollow>,
+    #[serde(skip)]
+    inverse_rotation: Option<Quat>,
+}
+impl GravityField {
+    fn inverse_q(&self) -> Quat {
+        self.inverse_rotation.unwrap_or_else(|| {
+            Quat::from_euler(
+                EulerRot::XYZ,
+                self.rotation.x,
+                self.rotation.y,
+                self.rotation.z,
+            )
+            .conjugate()
+        })
+    }
+    pub fn mass_position(&self, position: Vec3) -> Vec3 {
+        if self.kind == "segment" {
+            return closest_segment(position, self.center, self.end);
+        }
+        if self.kind == "wire" {
+            let mut nearest = self.center;
+            let mut distance = f32::INFINITY;
+            for pair in self.path.windows(2) {
+                let q = closest_segment(position, pair[0], pair[1]);
+                let d = q.distance_squared(position);
+                if d < distance {
+                    nearest = q;
+                    distance = d;
+                }
+            }
+            return nearest;
+        }
+        self.center
+    }
+    pub fn contains(&self, position: Vec3) -> bool {
+        if self.region_shape == "unlimited" {
+            return true;
+        }
+        if self.kind == "wire" {
+            return position.distance_squared(self.mass_position(position))
+                <= self.radius * self.radius;
+        }
+        if self.region_shape == "sphere" {
+            return position.distance_squared(self.region_center.unwrap_or(self.center))
+                <= self.radius * self.radius;
+        }
+        let local = self.inverse_q() * (position - self.region_center.unwrap_or(self.center));
+        match self.region_shape.as_str() {
+            "unlimited" => true,
+            "box" => local.abs().cmple(self.half_extents).all(),
+            "cylinder" => {
+                local.x * local.x + local.z * local.z <= self.radius * self.radius
+                    && local.y.abs() <= self.half_extents.y
+            }
+            _ => local.length_squared() <= self.radius * self.radius,
+        }
+    }
+    pub fn acceleration(&self, position: Vec3) -> Vec3 {
+        let result = match self.kind.as_str() {
+            "point" | "segment" | "wire" => {
+                (self.mass_position(position) - position).normalize_or_zero() * self.strength
+            }
+            _ => self.vector,
+        };
+        let result = if self.falloff == "inverse_square" {
+            let distance = if self.kind == "uniform" {
+                let local =
+                    self.inverse_q() * (position - self.region_center.unwrap_or(self.center));
+                self.reference_distance
+                    + match self.distance_mode.as_str() {
+                        "radial" => (local.x * local.x + local.z * local.z).sqrt(),
+                        "local_x" => local.x.abs(),
+                        "local_y" => local.y.abs(),
+                        "local_z" => local.z.abs(),
+                        _ => 0.0,
+                    }
+            } else {
+                position.distance(self.mass_position(position))
+            };
+            result / (distance - self.distance_offset).max(0.01).powi(2)
+        } else {
+            result
+        };
+        if self.inverse {
+            -result
+        } else {
+            result
+        }
+    }
+}
+fn closest_segment(p: Vec3, a: Vec3, b: Vec3) -> Vec3 {
+    let d = b - a;
+    a + d * ((p - a).dot(d) / d.length_squared().max(1e-8)).clamp(0.0, 1.0)
+}
+/// A stop on a ping-pong rail (Galaxy `MapPartsRailMover` `point_arg5`): the platform halts
+/// for `seconds` when it reaches `distance` metres along the path, in either direction.
+/// A stop at distance 0 or at the path length is an end stop; the very first leg does not
+/// stop at its own starting position.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct PathPause {
+    pub distance: f32,
+    pub seconds: f32,
+}
+/// One piece of a precomputed stop-and-go timeline: ends at `end`, moving linearly
+/// from path distance `from` to `to` (equal for a stop).
+#[derive(Clone, Copy, Debug)]
+struct Leg {
+    end: f32,
+    from: f32,
+    to: f32,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Motion {
+    pub kind: String,
+    pub axis: Vec3,
+    pub speed: f32,
+    #[serde(default)]
+    pub amplitude: f32,
+    #[serde(default)]
+    pub phase: f32,
+    #[serde(default)]
+    pub path: Vec<Vec3>,
+    #[serde(default)]
+    pub path_speed: f32,
+    #[serde(default)]
+    pub path_loop: bool,
+    #[serde(default)]
+    pub path_phase: f32,
+    #[serde(default)]
+    pub path_offset: Vec3,
+    /// Stops on a non-looping path; empty keeps the plain constant-speed ping-pong.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub path_pauses: Vec<PathPause>,
+    #[serde(skip)]
+    cumulative: Vec<f32>,
+    /// Legs from the start phase to the first end arrival, then one full cycle.
+    #[serde(skip)]
+    prefix: Vec<Leg>,
+    #[serde(skip)]
+    cycle: Vec<Leg>,
+}
+impl Motion {
+    pub fn prepare(&mut self) {
+        self.cumulative.clear();
+        if !self.path.is_empty() {
+            self.cumulative.push(0.0);
+        }
+        for pair in self.path.windows(2) {
+            self.cumulative
+                .push(self.cumulative.last().copied().unwrap_or(0.0) + pair[0].distance(pair[1]));
+        }
+        self.prefix.clear();
+        self.cycle.clear();
+        let length = self.cumulative.last().copied().unwrap_or(0.0);
+        if self.path_pauses.is_empty() || self.path_loop || length < 1e-6 || self.path_speed <= 0.0
+        {
+            return;
+        }
+        let epsilon = 1e-4 * length.max(1.0);
+        let stop_at = |d: f32| -> f32 {
+            self.path_pauses
+                .iter()
+                .filter(|p| (p.distance - d).abs() <= epsilon)
+                .map(|p| p.seconds)
+                .sum()
+        };
+        let mut interior: Vec<PathPause> = self
+            .path_pauses
+            .iter()
+            .copied()
+            .filter(|p| p.distance > epsilon && p.distance < length - epsilon)
+            .collect();
+        interior.sort_by(|a, b| a.distance.total_cmp(&b.distance));
+        // Appends a leg-by-leg trip from `from` to `to`, stopping at interior pauses on the way.
+        let travel = |legs: &mut Vec<Leg>, now: &mut f32, from: f32, to: f32| {
+            let mut at = from;
+            let ascending = to >= from;
+            let mut stops: Vec<PathPause> = interior
+                .iter()
+                .copied()
+                .filter(|p| {
+                    if ascending {
+                        p.distance > from + epsilon && p.distance < to
+                    } else {
+                        p.distance < from - epsilon && p.distance > to
+                    }
+                })
+                .collect();
+            if !ascending {
+                stops.reverse();
+            }
+            for stop in stops {
+                *now += (stop.distance - at).abs() / self.path_speed;
+                legs.push(Leg {
+                    end: *now,
+                    from: at,
+                    to: stop.distance,
+                });
+                at = stop.distance;
+                *now += stop.seconds;
+                legs.push(Leg {
+                    end: *now,
+                    from: at,
+                    to: at,
+                });
+            }
+            *now += (to - at).abs() / self.path_speed;
+            legs.push(Leg {
+                end: *now,
+                from: at,
+                to,
+            });
+        };
+        let start = self.path_phase.clamp(0.0, length);
+        let mut now = 0.0;
+        let mut prefix = Vec::new();
+        travel(&mut prefix, &mut now, start, length);
+        let mut cycle = Vec::new();
+        let mut cycle_time = 0.0;
+        let end_stop = stop_at(length);
+        cycle_time += end_stop;
+        cycle.push(Leg {
+            end: cycle_time,
+            from: length,
+            to: length,
+        });
+        travel(&mut cycle, &mut cycle_time, length, 0.0);
+        cycle_time += stop_at(0.0);
+        cycle.push(Leg {
+            end: cycle_time,
+            from: 0.0,
+            to: 0.0,
+        });
+        travel(&mut cycle, &mut cycle_time, 0.0, length);
+        self.prefix = prefix;
+        self.cycle = cycle;
+    }
+    /// Path distance at `time` for a stop-and-go timeline.
+    fn timeline_distance(&self, time: f32) -> f32 {
+        let at = |legs: &[Leg], t: f32| -> f32 {
+            let i = legs.partition_point(|leg| leg.end <= t).min(legs.len() - 1);
+            let begin = if i == 0 { 0.0 } else { legs[i - 1].end };
+            let span = legs[i].end - begin;
+            if span <= 1e-9 {
+                legs[i].to
+            } else {
+                legs[i].from + (legs[i].to - legs[i].from) * ((t - begin) / span).clamp(0.0, 1.0)
+            }
+        };
+        let arrival = self.prefix.last().map_or(0.0, |leg| leg.end);
+        if time < arrival {
+            return at(&self.prefix, time);
+        }
+        let period = self.cycle.last().map_or(0.0, |leg| leg.end);
+        if period <= 1e-9 {
+            return self.cycle.last().map_or(0.0, |leg| leg.to);
+        }
+        at(&self.cycle, (time - arrival).rem_euclid(period))
+    }
+    pub fn path_position(&self, default: Vec3, time: f32) -> Vec3 {
+        if self.path.len() < 2 || self.path_speed <= 0.0 {
+            return default;
+        }
+        let fallback;
+        let cumulative = if self.cumulative.len() == self.path.len() {
+            &self.cumulative
+        } else {
+            let mut c = vec![0.0];
+            for p in self.path.windows(2) {
+                c.push(c.last().unwrap() + p[0].distance(p[1]));
+            }
+            fallback = c;
+            &fallback
+        };
+        let length = *cumulative.last().unwrap();
+        if length < 1e-6 {
+            return self.path[0] + self.path_offset;
+        }
+        let mut d = if !self.cycle.is_empty() {
+            self.timeline_distance(time.max(0.0))
+        } else if self.path_loop {
+            (time * self.path_speed + self.path_phase).rem_euclid(length)
+        } else {
+            (time * self.path_speed + self.path_phase).rem_euclid(2.0 * length)
+        };
+        if self.cycle.is_empty() && !self.path_loop && d > length {
+            d = 2.0 * length - d;
+        }
+        let next = cumulative
+            .partition_point(|&value| value <= d)
+            .clamp(1, self.path.len() - 1);
+        let fraction = ((d - cumulative[next - 1])
+            / (cumulative[next] - cumulative[next - 1]).max(1e-8))
+        .clamp(0.0, 1.0);
+        self.path[next - 1].lerp(self.path[next], fraction) + self.path_offset
+    }
+    fn validate(&self) -> bool {
+        matches!(self.kind.as_str(), "rotate" | "ping_pong" | "swing")
+            && self.axis.is_finite()
+            && self.axis.length() > 0.01
+            && self.speed.is_finite()
+            && self.amplitude.is_finite()
+            && self.phase.is_finite()
+            && self.path.iter().all(|p| p.is_finite())
+            && self.path_speed.is_finite()
+            && self.path_speed >= 0.0
+            && self.path_phase.is_finite()
+            && self.path_offset.is_finite()
+            && self.path_pauses.iter().all(|p| {
+                p.distance.is_finite()
+                    && p.distance >= 0.0
+                    && p.seconds.is_finite()
+                    && p.seconds >= 0.0
+            })
+            && (self.path_pauses.is_empty() || !self.path_loop)
+    }
+    fn angle(&self, time: f32) -> f32 {
+        if self.kind == "swing" {
+            self.amplitude * (self.speed * time + self.phase).sin()
+        } else {
+            self.speed * time + self.phase
+        }
+    }
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Platform {
+    pub id: String,
+    #[serde(default = "box_shape")]
+    pub shape: String,
+    pub position: Vec3,
+    #[serde(default = "unit_size")]
+    pub size: Vec3,
+    #[serde(default = "radius")]
+    pub radius: f32,
+    #[serde(default)]
+    pub rotation: Vec3,
+    #[serde(default)]
+    pub motion: Option<Motion>,
+    #[serde(default)]
+    pub material: String,
+    #[serde(default)]
+    pub variants: Vec<String>,
+}
+impl Platform {
+    pub fn pose(&self, time: f32) -> (Vec3, Quat) {
+        let q = Quat::from_euler(
+            EulerRot::XYZ,
+            self.rotation.x,
+            self.rotation.y,
+            self.rotation.z,
+        );
+        match &self.motion {
+            Some(m) if m.kind == "rotate" || m.kind == "swing" => (
+                m.path_position(self.position, time),
+                Quat::from_axis_angle(m.axis.normalize_or_zero(), m.angle(time)) * q,
+            ),
+            Some(m) => (
+                m.path_position(self.position, time)
+                    + m.axis.normalize_or_zero() * m.amplitude * (m.speed * time + m.phase).sin(),
+                q,
+            ),
+            None => (self.position, q),
+        }
+    }
+}
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct Requirements {
+    #[serde(default)]
+    pub coins: u32,
+    #[serde(default)]
+    pub red_coins: u32,
+    #[serde(default)]
+    pub purple_coins: u32,
+    #[serde(default)]
+    pub blue_coins: u32,
+    #[serde(default)]
+    pub enemy_kills: u32,
+    #[serde(default)]
+    pub stars: u32,
+    #[serde(default)]
+    pub waypoints: u32,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SpawnRule {
+    pub trigger: String,
+    #[serde(default)]
+    pub source: Option<String>,
+    #[serde(default = "authored_spawn_position")]
+    pub at: String,
+    #[serde(default)]
+    pub lifetime_steps: u32,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Collectible {
+    pub id: String,
+    pub kind: String,
+    pub position: Vec3,
+    #[serde(default = "radius")]
+    pub radius: f32,
+    #[serde(default = "health")]
+    pub value: u32,
+    #[serde(default)]
+    pub requires: Requirements,
+    #[serde(default)]
+    pub spawn: Option<SpawnRule>,
+    #[serde(default)]
+    pub variants: Vec<String>,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Switch {
+    pub id: String,
+    pub kind: String,
+    pub position: Vec3,
+    #[serde(default = "radius")]
+    pub radius: f32,
+    #[serde(default)]
+    pub variants: Vec<String>,
+}
+/// Galaxy `SwitchArea`: writes the named stage signal from the player's position.
+///
+/// `box` and `cylinder` volumes have their origin on the base (`position`) and grow
+/// along the local +Y axis (`size.y` is the height); `sphere` is centred on `position`.
+/// `box` uses the full extents in `size`; `cylinder` and `sphere` use `radius`.
+/// `mode: "hold"` is on only while the player is inside; `"latch"` turns on at the
+/// first entry and stays on for the episode.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SwitchArea {
+    pub id: String,
+    pub signal: String,
+    #[serde(default = "box_shape")]
+    pub shape: String,
+    pub position: Vec3,
+    #[serde(default)]
+    pub rotation: Vec3,
+    #[serde(default = "unit_size")]
+    pub size: Vec3,
+    #[serde(default)]
+    pub radius: f32,
+    #[serde(default = "hold_mode")]
+    pub mode: String,
+    /// Only update while the player stands on the ground (`Obj_arg2` in Galaxy).
+    #[serde(default)]
+    pub ground_only: bool,
+    /// The area is inert until this signal is on (`SW_B` in Galaxy).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub enable_signal: Option<String>,
+    #[serde(default)]
+    pub variants: Vec<String>,
+}
+/// Pure signal logic (Galaxy `SwitchSynchronizer`/`SwitchSynchronizerReverse`/`TimerSwitch`).
+///
+/// - `reverse`: `output` is the inverse of `input` (it is on while `input` is off).
+/// - `follow`: `output` mirrors `input`.
+/// - `timer`: `duration` seconds after `input` first turns on, `output` turns on and
+///   stays on for the episode. `sleep_signal` pauses the countdown while it is off.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SignalLogic {
+    pub id: String,
+    pub kind: String,
+    pub output: String,
+    pub input: String,
+    #[serde(default)]
+    pub duration: f32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sleep_signal: Option<String>,
+    #[serde(default)]
+    pub variants: Vec<String>,
+}
+/// Parameters of a rotating fire bar (Galaxy `FireBar`). The bar rotates about the
+/// hazard's local +Y axis starting from local +Z; each stick is a line of `balls`
+/// fireballs, `ball_spacing` apart, starting `stick_distance` from the centre and
+/// `lift` above it. Only the closest point of any stick to the player is lethal.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct FireBar {
+    #[serde(default = "fire_balls")]
+    pub balls: u32,
+    #[serde(default = "fire_sticks")]
+    pub sticks: u32,
+    /// Radians per second; negative reverses the direction.
+    pub angular_speed: f32,
+    #[serde(default = "fire_stick_distance")]
+    pub stick_distance: f32,
+    #[serde(default = "fire_ball_spacing")]
+    pub ball_spacing: f32,
+    #[serde(default = "fire_lift")]
+    pub lift: f32,
+    #[serde(default = "fire_sensor_radius")]
+    pub sensor_radius: f32,
+    #[serde(default)]
+    pub phase: f32,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Breakable {
+    pub id: String,
+    pub kind: String,
+    pub position: Vec3,
+    pub size: Vec3,
+    #[serde(default)]
+    pub variants: Vec<String>,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Enemy {
+    pub id: String,
+    pub kind: String,
+    pub position: Vec3,
+    #[serde(default = "radius")]
+    pub radius: f32,
+    #[serde(default = "health")]
+    pub health: u32,
+    #[serde(default)]
+    pub patrol: Vec<Vec3>,
+    #[serde(default)]
+    pub speed: f32,
+    #[serde(default)]
+    pub variants: Vec<String>,
+}
+impl Enemy {
+    pub fn at(&self, t: f32) -> Vec3 {
+        if self.kind == "thwomp" {
+            return self.position + Vec3::Y * (t * self.speed).sin().max(0.0) * 3.0;
+        }
+        if self.patrol.len() < 2 || self.speed == 0.0 {
+            return self.position;
+        }
+        let length: f32 = self.patrol.windows(2).map(|w| w[0].distance(w[1])).sum();
+        if length < 1e-6 {
+            return self.position;
+        }
+        let cycle = (t * self.speed).rem_euclid(2.0 * length);
+        let mut d = if cycle > length {
+            2.0 * length - cycle
+        } else {
+            cycle
+        };
+        for pair in self.patrol.windows(2) {
+            let len = pair[0].distance(pair[1]);
+            if d <= len && len > 1e-6 {
+                return pair[0].lerp(pair[1], d / len);
+            }
+            d -= len;
+        }
+        *self.patrol.last().unwrap()
+    }
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Hazard {
+    pub id: String,
+    pub kind: String,
+    pub position: Vec3,
+    #[serde(default = "unit_size")]
+    pub size: Vec3,
+    #[serde(default)]
+    pub rotation: Vec3,
+    #[serde(default)]
+    pub variants: Vec<String>,
+    /// Required for `kind: "fire_bar"`; forbidden otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fire_bar: Option<FireBar>,
+    /// The hazard exists only while this stage signal is on (`SW_SLEEP`); only
+    /// `fire_bar` hazards support it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sleep_signal: Option<String>,
+}
+/// Optional triangle collision geometry, e.g. imported COL_VERTEX / COL_TRI data.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Mesh {
+    pub id: String,
+    pub vertices: Vec<Vec3>,
+    pub triangles: Vec<[u32; 3]>,
+    #[serde(default)]
+    pub surfaces: Vec<String>,
+    #[serde(default)]
+    pub variants: Vec<String>,
+    #[serde(default)]
+    pub position: Vec3,
+    #[serde(default)]
+    pub rotation: Vec3,
+    #[serde(default)]
+    pub motion: Option<Motion>,
+    #[serde(default)]
+    pub surface_velocity: Vec3,
+}
+impl Mesh {
+    pub fn pose(&self, time: f32) -> (Vec3, Quat) {
+        let q = Quat::from_euler(
+            EulerRot::XYZ,
+            self.rotation.x,
+            self.rotation.y,
+            self.rotation.z,
+        );
+        match &self.motion {
+            Some(m) if m.kind == "rotate" || m.kind == "swing" => (
+                m.path_position(self.position, time),
+                Quat::from_axis_angle(m.axis.normalize_or_zero(), m.angle(time)) * q,
+            ),
+            Some(m) => (
+                m.path_position(self.position, time)
+                    + m.axis.normalize_or_zero() * m.amplitude * (m.speed * time + m.phase).sin(),
+                q,
+            ),
+            None => (self.position, q),
+        }
+    }
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Level {
+    pub schema_version: u32,
+    pub id: String,
+    pub name: String,
+    #[serde(default = "profile")]
+    pub physics_profile: String,
+    pub spawn: Spawn,
+    pub bounds: Bounds,
+    #[serde(default)]
+    pub default_variant: String,
+    #[serde(default)]
+    pub variants: Vec<Variant>,
+    #[serde(default)]
+    pub gravity: Gravity,
+    #[serde(default)]
+    pub gravity_fields: Vec<GravityField>,
+    #[serde(default)]
+    pub platforms: Vec<Platform>,
+    #[serde(default)]
+    pub meshes: Vec<Mesh>,
+    #[serde(default)]
+    pub waypoints: Vec<Waypoint>,
+    #[serde(default)]
+    pub collectibles: Vec<Collectible>,
+    #[serde(default)]
+    pub switches: Vec<Switch>,
+    #[serde(default)]
+    pub switch_areas: Vec<SwitchArea>,
+    #[serde(default)]
+    pub signal_logic: Vec<SignalLogic>,
+    #[serde(default)]
+    pub breakables: Vec<Breakable>,
+    #[serde(default)]
+    pub enemies: Vec<Enemy>,
+    #[serde(default)]
+    pub hazards: Vec<Hazard>,
+    #[serde(default = "steps")]
+    pub max_steps: u32,
+    #[serde(flatten)]
+    pub metadata: serde_json::Map<String, serde_json::Value>,
+}
+pub fn active(variants: &[String], variant: &str) -> bool {
+    variants.is_empty() || variants.iter().any(|v| v == variant)
+}
+impl Level {
+    pub fn prepare_paths(&mut self) {
+        for field in &mut self.gravity_fields {
+            field.inverse_rotation = Some(
+                Quat::from_euler(
+                    EulerRot::XYZ,
+                    field.rotation.x,
+                    field.rotation.y,
+                    field.rotation.z,
+                )
+                .conjugate(),
+            );
+        }
+        for follow in self
+            .gravity_fields
+            .iter_mut()
+            .filter_map(|f| f.follow.as_mut())
+        {
+            follow.motion.prepare();
+        }
+        for motion in self
+            .platforms
+            .iter_mut()
+            .filter_map(|p| p.motion.as_mut())
+            .chain(self.meshes.iter_mut().filter_map(|m| m.motion.as_mut()))
+        {
+            motion.prepare();
+        }
+    }
+    pub fn load(path: impl AsRef<Path>) -> Result<Self, String> {
+        let path = path.as_ref();
+        let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let level: Self = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+        level.validate()?;
+        Ok(level)
+    }
+    pub fn validate(&self) -> Result<(), String> {
+        let check = |ok: bool, msg: &str| if ok { Ok(()) } else { Err(msg.to_owned()) };
+        check(self.schema_version == 1, "schema_version must be 1")?;
+        check(
+            !self.id.is_empty() && !self.name.is_empty(),
+            "id/name required",
+        )?;
+        check(
+            matches!(
+                self.physics_profile.as_str(),
+                "mario64" | "galaxy" | "mario64_ds"
+            ),
+            "unknown physics_profile",
+        )?;
+        check(
+            self.spawn.position.is_finite() && self.spawn.yaw.is_finite(),
+            "non-finite spawn",
+        )?;
+        check(
+            self.bounds.min.is_finite()
+                && self.bounds.max.is_finite()
+                && self.bounds.min.cmplt(self.bounds.max).all(),
+            "invalid bounds",
+        )?;
+        check(
+            self.spawn.position.cmpge(self.bounds.min).all()
+                && self.spawn.position.cmple(self.bounds.max).all(),
+            "spawn outside bounds",
+        )?;
+        check(self.max_steps > 0, "max_steps must be positive")?;
+        check(
+            self.variants.iter().all(|v| v.max_steps != Some(0)),
+            "variant max_steps must be positive",
+        )?;
+        check(
+            self.gravity.mode.is_empty() || self.gravity.mode == "uniform",
+            "fallback gravity.mode must be uniform",
+        )?;
+        check(
+            self.gravity.vector.is_finite() && self.gravity.vector.length() > 0.01,
+            "invalid gravity vector",
+        )?;
+        let variant_ids: HashSet<_> = self.variants.iter().map(|v| v.id.as_str()).collect();
+        check(
+            variant_ids.len() == self.variants.len(),
+            "duplicate variant id",
+        )?;
+        check(
+            self.default_variant.is_empty() || variant_ids.contains(self.default_variant.as_str()),
+            "unknown default_variant",
+        )?;
+        let mut ids = HashSet::new();
+        let mut entity = |id: &str, pos: Vec3, variants: &[String]| -> Result<(), String> {
+            check(
+                !id.is_empty() && ids.insert(id.to_owned()),
+                &format!("duplicate/empty entity id: {id}"),
+            )?;
+            check(pos.is_finite(), &format!("invalid position: {id}"))?;
+            for v in variants {
+                check(
+                    variant_ids.contains(v.as_str()),
+                    &format!("{id}: unknown variant {v}"),
+                )?;
+            }
+            Ok(())
+        };
+        for p in &self.platforms {
+            entity(&p.id, p.position, &p.variants)?;
+            check(
+                matches!(p.shape.as_str(), "box" | "sphere"),
+                "platform shape must be box/sphere",
+            )?;
+            check(
+                p.size.is_finite()
+                    && p.size.min_element() > 0.0
+                    && p.radius.is_finite()
+                    && p.radius > 0.0
+                    && p.rotation.is_finite(),
+                "invalid platform dimensions",
+            )?;
+            if let Some(m) = &p.motion {
+                check(m.validate(), "invalid motion/path")?;
+                check(
+                    matches!(m.kind.as_str(), "rotate" | "ping_pong" | "swing"),
+                    "unknown motion kind",
+                )?;
+                check(
+                    m.axis.is_finite()
+                        && m.axis.length() > 0.01
+                        && m.speed.is_finite()
+                        && m.amplitude.is_finite()
+                        && m.phase.is_finite(),
+                    "invalid motion",
+                )?;
+            }
+        }
+        for w in &self.waypoints {
+            entity(&w.id, w.position, &w.variants)?;
+            check(
+                w.radius > 0.0 && w.radius.is_finite() && w.reward.is_finite() && w.yaw.is_finite(),
+                "invalid waypoint",
+            )?;
+            if w.spawn || w.respawn {
+                check(
+                    w.position.cmpge(self.bounds.min).all()
+                        && w.position.cmple(self.bounds.max).all(),
+                    "spawn/respawn waypoint outside bounds",
+                )?;
+            }
+        }
+        for s in &self.switches {
+            entity(&s.id, s.position, &s.variants)?;
+            check(s.kind == "ground_pound", "unknown switch kind")?;
+            check(
+                s.radius > 0.0 && s.radius.is_finite(),
+                "invalid switch radius",
+            )?;
+        }
+        for b in &self.breakables {
+            entity(&b.id, b.position, &b.variants)?;
+            check(b.kind == "box", "unknown breakable kind")?;
+            check(
+                b.size.is_finite() && b.size.min_element() > 0.0,
+                "invalid breakable dimensions",
+            )?;
+        }
+        for c in &self.collectibles {
+            entity(&c.id, c.position, &c.variants)?;
+            check(
+                matches!(
+                    c.kind.as_str(),
+                    "coin" | "red_coin" | "purple_coin" | "blue_coin" | "star" | "grand_star"
+                ),
+                "unknown collectible kind",
+            )?;
+            check(
+                c.radius > 0.0 && c.radius.is_finite(),
+                "invalid collectible radius",
+            )?;
+            if let Some(spawn) = &c.spawn {
+                check(
+                    matches!(spawn.at.as_str(), "authored" | "player" | "source"),
+                    "unknown collectible spawn position",
+                )?;
+                let shares_variants = |source_variants: &[String]| {
+                    if self.variants.is_empty() {
+                        active(&c.variants, "") && active(source_variants, "")
+                    } else {
+                        self.variants
+                            .iter()
+                            .filter(|v| active(&c.variants, &v.id))
+                            .all(|v| active(source_variants, &v.id))
+                    }
+                };
+                match spawn.trigger.as_str() {
+                    "requirements" => {
+                        check(
+                            spawn.source.is_none()
+                                && matches!(spawn.at.as_str(), "authored" | "player")
+                                && spawn.lifetime_steps == 0,
+                            "requirements spawn forbids source/lifetime and uses authored/player",
+                        )?;
+                    }
+                    "switch" => {
+                        let source = spawn.source.as_deref().unwrap_or("");
+                        let switch = self.switches.iter().find(|s| s.id == source);
+                        check(
+                            switch.is_some_and(|s| shares_variants(&s.variants)),
+                            "switch spawn must reference a switch active in every applicable variant",
+                        )?;
+                        check(
+                            matches!(spawn.at.as_str(), "authored" | "source"),
+                            "switch spawn uses authored/source position",
+                        )?;
+                    }
+                    "breakable" => {
+                        let source = spawn.source.as_deref().unwrap_or("");
+                        let breakable = self.breakables.iter().find(|b| b.id == source);
+                        check(
+                            breakable.is_some_and(|b| shares_variants(&b.variants)),
+                            "breakable spawn must reference a breakable active in every applicable variant",
+                        )?;
+                        check(
+                            matches!(spawn.at.as_str(), "authored" | "source")
+                                && spawn.lifetime_steps == 0,
+                            "breakable spawn uses authored/source and forbids lifetime",
+                        )?;
+                    }
+                    _ => return Err("unknown collectible spawn trigger".into()),
+                }
+            }
+        }
+        for e in &self.enemies {
+            entity(&e.id, e.position, &e.variants)?;
+            check(
+                matches!(e.kind.as_str(), "goomba" | "thwomp" | "bobomb" | "boss"),
+                "unknown enemy kind",
+            )?;
+            check(
+                e.radius > 0.0
+                    && e.radius.is_finite()
+                    && e.speed.is_finite()
+                    && e.health > 0
+                    && e.patrol.iter().all(|p| p.is_finite()),
+                "invalid enemy",
+            )?;
+        }
+        for a in &self.switch_areas {
+            entity(&a.id, a.position, &a.variants)?;
+            check(
+                !a.signal.is_empty() && a.enable_signal.as_deref() != Some(a.signal.as_str()),
+                "switch area needs a signal distinct from its enable_signal",
+            )?;
+            check(
+                matches!(a.mode.as_str(), "hold" | "latch"),
+                "switch area mode must be hold/latch",
+            )?;
+            check(
+                matches!(a.shape.as_str(), "box" | "cylinder" | "sphere")
+                    && a.rotation.is_finite()
+                    && a.size.is_finite()
+                    && a.radius.is_finite(),
+                "invalid switch area shape",
+            )?;
+            check(
+                match a.shape.as_str() {
+                    "box" => a.size.min_element() > 0.0,
+                    "cylinder" => a.radius > 0.0 && a.size.y > 0.0,
+                    _ => a.radius > 0.0,
+                },
+                "invalid switch area dimensions",
+            )?;
+        }
+        for l in &self.signal_logic {
+            entity(&l.id, Vec3::ZERO, &l.variants)?;
+            check(
+                matches!(l.kind.as_str(), "reverse" | "follow" | "timer"),
+                "signal logic kind must be reverse/follow/timer",
+            )?;
+            check(
+                !l.output.is_empty() && !l.input.is_empty() && l.output != l.input,
+                "signal logic needs distinct non-empty input/output",
+            )?;
+            check(
+                (l.kind == "timer") == (l.duration > 0.0) && l.duration.is_finite(),
+                "timer logic requires a positive duration (and only timers use it)",
+            )?;
+            check(
+                l.sleep_signal.is_none() || l.kind == "timer",
+                "sleep_signal is supported only by timer logic",
+            )?;
+        }
+        let written = |name: &str| {
+            self.switch_areas.iter().any(|a| a.signal == name)
+                || self.signal_logic.iter().any(|l| l.output == name)
+        };
+        for a in &self.switch_areas {
+            check(
+                a.enable_signal.as_deref().is_none_or(written),
+                "switch area enable_signal is never written",
+            )?;
+        }
+        // Nodes run in file order on the signals defined so far, so an input must come
+        // from a switch area or an earlier node (this also forbids cycles).
+        let mut defined: HashSet<&str> = self
+            .switch_areas
+            .iter()
+            .map(|a| a.signal.as_str())
+            .collect();
+        for l in &self.signal_logic {
+            check(
+                defined.contains(l.input.as_str()) && l.sleep_signal.as_deref().is_none_or(written),
+                "signal logic input must be written by a switch area or an earlier node",
+            )?;
+            defined.insert(l.output.as_str());
+        }
+        for h in &self.hazards {
+            entity(&h.id, h.position, &h.variants)?;
+            check(
+                matches!(h.kind.as_str(), "lava" | "kill" | "spike" | "fire_bar"),
+                "unknown hazard",
+            )?;
+            check(
+                h.size.is_finite() && h.size.min_element() > 0.0 && h.rotation.is_finite(),
+                "invalid hazard",
+            )?;
+            check(
+                (h.kind == "fire_bar") == h.fire_bar.is_some(),
+                "fire_bar parameters are required by (and only valid for) kind fire_bar",
+            )?;
+            check(
+                h.sleep_signal.is_none() || h.kind == "fire_bar",
+                "sleep_signal is supported only by fire_bar hazards",
+            )?;
+            check(
+                h.sleep_signal.as_deref().is_none_or(written),
+                "hazard sleep_signal is never written",
+            )?;
+            if let Some(f) = &h.fire_bar {
+                check(
+                    f.balls >= 1
+                        && f.sticks >= 1
+                        && f.angular_speed.is_finite()
+                        && f.stick_distance.is_finite()
+                        && f.stick_distance >= 0.0
+                        && f.ball_spacing.is_finite()
+                        && f.ball_spacing > 0.0
+                        && f.lift.is_finite()
+                        && f.sensor_radius.is_finite()
+                        && f.sensor_radius > 0.0
+                        && f.phase.is_finite(),
+                    "invalid fire_bar parameters",
+                )?;
+            }
+        }
+        for f in &self.gravity_fields {
+            entity(&f.id, f.center, &f.variants)?;
+            check(
+                matches!(f.kind.as_str(), "uniform" | "point" | "segment" | "wire"),
+                "unknown gravity field",
+            )?;
+            check(
+                f.radius > 0.0
+                    && f.radius.is_finite()
+                    && f.strength > 0.0
+                    && f.strength.is_finite()
+                    && f.vector.is_finite(),
+                "invalid gravity field",
+            )?;
+            check(
+                f.kind != "uniform" || f.vector.length() > 0.01,
+                "uniform field requires vector",
+            )?;
+            check(
+                matches!(f.falloff.as_str(), "constant" | "inverse_square")
+                    && f.distance_offset.is_finite()
+                    && f.reference_distance.is_finite()
+                    && f.reference_distance >= 0.0
+                    && matches!(
+                        f.distance_mode.as_str(),
+                        "constant" | "radial" | "local_x" | "local_y" | "local_z"
+                    )
+                    && f.path.iter().all(|p| p.is_finite())
+                    && (f.kind != "wire" || f.path.len() >= 2),
+                "invalid gravity falloff/path",
+            )?;
+            check(
+                matches!(
+                    f.region_shape.as_str(),
+                    "sphere" | "box" | "cylinder" | "unlimited"
+                ) && f.rotation.is_finite()
+                    && f.half_extents.is_finite()
+                    && f.half_extents.min_element() > 0.0
+                    && f.region_center.is_none_or(|p| p.is_finite())
+                    && f.end.is_finite(),
+                "invalid gravity region",
+            )?;
+        }
+        for f in &self.gravity_fields {
+            for signal in [
+                &f.require_signal,
+                &f.block_signal,
+                &f.sleep_signal,
+                &f.follow
+                    .as_ref()
+                    .and_then(|follow| follow.run_signal.clone()),
+            ]
+            .into_iter()
+            .flatten()
+            {
+                check(written(signal), "gravity field signal is never written")?;
+            }
+            if let Some(follow) = &f.follow {
+                check(
+                    follow.motion.validate() && follow.motion.path.len() >= 2,
+                    "invalid gravity field follow motion",
+                )?;
+            }
+        }
+        for m in &self.meshes {
+            entity(&m.id, m.position, &m.variants)?;
+            check(m.rotation.is_finite(), "invalid mesh rotation")?;
+            check(
+                m.surface_velocity.is_finite(),
+                "invalid mesh surface velocity",
+            )?;
+            if let Some(motion) = &m.motion {
+                check(motion.validate(), "invalid mesh motion/path")?;
+                check(
+                    matches!(motion.kind.as_str(), "rotate" | "ping_pong" | "swing")
+                        && motion.axis.is_finite()
+                        && motion.axis.length() > 0.01
+                        && motion.speed.is_finite()
+                        && motion.amplitude.is_finite()
+                        && motion.phase.is_finite(),
+                    "invalid mesh motion",
+                )?;
+            }
+            check(
+                m.vertices.iter().all(|v| v.is_finite()),
+                "invalid mesh vertex",
+            )?;
+            check(
+                m.triangles
+                    .iter()
+                    .flatten()
+                    .all(|&i| (i as usize) < m.vertices.len()),
+                "mesh index out of range",
+            )?;
+            check(
+                m.surfaces.is_empty() || m.surfaces.len() == m.triangles.len(),
+                "mesh surfaces must match triangles",
+            )?;
+        }
+        for v in &self.variants {
+            check(
+                v.time_scale >= 0.0 && v.time_scale.is_finite(),
+                "invalid variant time_scale",
+            )?;
+            if let Some(s) = &v.spawn {
+                check(
+                    s.position.is_finite() && s.yaw.is_finite(),
+                    "invalid variant spawn",
+                )?;
+            }
+            check(
+                v.spawn.is_none() || v.spawn_waypoint.is_none(),
+                "variant spawn and spawn_waypoint are mutually exclusive",
+            )?;
+            if let Some(id) = &v.spawn_waypoint {
+                check(
+                    self.waypoints
+                        .iter()
+                        .any(|w| &w.id == id && w.spawn && active(&w.variants, &v.id)),
+                    "spawn_waypoint must reference an active spawn waypoint",
+                )?;
+            }
+            if let Some(goal) = &v.goal_star {
+                check(
+                    self.collectibles.iter().any(|c| {
+                        &c.id == goal
+                            && matches!(c.kind.as_str(), "star" | "grand_star")
+                            && active(&c.variants, &v.id)
+                    }),
+                    "goal_star must reference active star",
+                )?;
+            }
+        }
+        Ok(())
+    }
+}
