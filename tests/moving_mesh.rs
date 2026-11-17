@@ -121,16 +121,28 @@ fn a_triggered_mesh_waits_for_the_character_then_travels_once_and_stays_at_the_e
     for _ in 0..10 {
         state.step(&c, &[0.0; 5]);
     }
-    assert!(state.grounded && state.position.x.abs() < 0.2, "still waiting at {}", state.position.x);
+    assert!(
+        state.grounded && state.position.x.abs() < 0.2,
+        "still waiting at {}",
+        state.position.x
+    );
     for _ in 0..60 {
         state.step(&c, &[0.0; 5]);
     }
     // 2.33 s elapsed, 0.5 s standing delay: the carpet has covered about 4 m/s * 1.8 s
-    assert!(state.grounded && state.position.x > 5.0 && state.position.x < 9.5, "moving at {}", state.position.x);
+    assert!(
+        state.grounded && state.position.x > 5.0 && state.position.x < 9.5,
+        "moving at {}",
+        state.position.x
+    );
     for _ in 0..200 {
         state.step(&c, &[0.0; 5]);
     }
-    assert!(state.grounded && (state.position.x - 20.0).abs() < 0.3, "parked at {}", state.position.x);
+    assert!(
+        state.grounded && (state.position.x - 20.0).abs() < 0.3,
+        "parked at {}",
+        state.position.x
+    );
 }
 
 #[test]
@@ -175,7 +187,10 @@ fn a_signal_gated_mesh_is_solid_only_while_its_signal_is_on() {
     for _ in 0..10 {
         state.step(&c, &[0.0; 5]);
     }
-    assert!(state.signals.iter().any(|&on| on), "the pad turned the signal on");
+    assert!(
+        state.signals.iter().any(|&on| on),
+        "the pad turned the signal on"
+    );
     let mut on_bridge = State::new(&c, 0);
     on_bridge.position = Vec3::new(10.0, 0.45, 0.0);
     for _ in 0..10 {

@@ -893,7 +893,13 @@ impl CompiledLevel {
 }
 
 /// One frame (1/30 s) of `bhv_seesaw_platform_update`; the pitch is in 1/65536 of a turn.
-fn seesaw_frame(d: &mut MeshDyn, standing: bool, mesh: &crate::level::Mesh, motion: &crate::level::Motion, player: Vec3) {
+fn seesaw_frame(
+    d: &mut MeshDyn,
+    standing: bool,
+    mesh: &crate::level::Mesh,
+    motion: &crate::level::Motion,
+    player: Vec3,
+) {
     d.ticks += d.vel.trunc();
     if standing {
         let delta = player - mesh.position;
@@ -1736,7 +1742,8 @@ impl State {
                 let local = oldq.conjugate() * (self.position - oldp);
                 self.position = newp + newq * local;
             }
-            let (pole_velocity, pole_blocks_jump) = self.update_pole(c, &action, jump && sub == 0, crouch);
+            let (pole_velocity, pole_blocks_jump) =
+                self.update_pole(c, &action, jump && sub == 0, crouch);
             let jump = jump && !pole_blocks_jump;
             if pole_blocks_jump && self.pole.is_none() {
                 vertical = self.up * self.velocity.dot(self.up);
@@ -2446,7 +2453,8 @@ impl State {
         for j in 0..c.moving_meshes.len() {
             let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
             let Some(motion) = &mesh.motion else { continue };
-            let standing = self.grounded && matches!(self.support, Some(Support::Mesh(k)) if k == j);
+            let standing =
+                self.grounded && matches!(self.support, Some(Support::Mesh(k)) if k == j);
             let player = self.position;
             let d = &mut self.mesh_dyn[j];
             if motion.kind == "seesaw" {
@@ -2523,11 +2531,9 @@ impl State {
                         }
                     }
                 }
-                5 => {
-                    if !standing {
-                        d.mode = 0;
-                        d.stand = 0.0;
-                    }
+                5 if !standing => {
+                    d.mode = 0;
+                    d.stand = 0.0;
                 }
                 _ => {}
             }
@@ -2618,7 +2624,9 @@ impl State {
     fn update_flame_jets(&mut self, c: &CompiledLevel) {
         for k in 0..c.jets.len() {
             let hazard = &c.level.hazards[c.jets[k].hazard];
-            let Some(spec) = &hazard.flame_jet else { continue };
+            let Some(spec) = &hazard.flame_jet else {
+                continue;
+            };
             if self.jet_time[k] < 0.0 {
                 if self.position.distance(hazard.position) >= spec.trigger_distance {
                     continue;
@@ -2661,7 +2669,8 @@ impl State {
         for &i in &c.hearts {
             let heart = &c.level.hearts[i];
             if self.position.distance(heart.position) < heart.radius + BODY_RADIUS {
-                let units_per_frame = (self.velocity - self.up * self.velocity.dot(self.up)).length() * 100.0 / 30.0;
+                let units_per_frame =
+                    (self.velocity - self.up * self.velocity.dot(self.up)).length() * 100.0 / 30.0;
                 let spins_per_second = 30.0 * (200.0 * units_per_frame + 1000.0) / 65536.0;
                 self.heal_acc += spins_per_second * DT;
             }
@@ -2679,15 +2688,25 @@ impl State {
             .map(|(i, p)| (c.level.clones[*i].id.clone(), serde_json::json!(p)))
             .collect::<std::collections::BTreeMap<_, _>>());
         json["pole"] = serde_json::json!(self.pole.map(|k| &c.level.poles[k].id));
-        json["mesh_poses"] = serde_json::json!((0..c.moving_meshes.len())
-            .map(|j| {
-                let (p, q) = self.mesh_pose(c, j);
-                (
-                    c.level.meshes[c.moving_meshes[j].mesh].id.clone(),
-                    serde_json::json!({"position": p, "rotation": q}),
-                )
-            })
-            .collect::<std::collections::BTreeMap<_, _>>());
+        let mut poses: std::collections::BTreeMap<String, serde_json::Value> =
+            (0..c.moving_meshes.len())
+                .map(|j| {
+                    let (p, q) = self.mesh_pose(c, j);
+                    (
+                        c.level.meshes[c.moving_meshes[j].mesh].id.clone(),
+                        serde_json::json!({"position": p, "rotation": q}),
+                    )
+                })
+                .collect();
+        for &i in &c.moving {
+            let platform = &c.level.platforms[i];
+            let (p, q) = platform.pose(self.time * c.time_scale);
+            poses.insert(
+                platform.id.clone(),
+                serde_json::json!({"position": p, "rotation": q}),
+            );
+        }
+        json["mesh_poses"] = serde_json::json!(poses);
         json["collapsed_meshes"] = serde_json::json!(self
             .collapsed
             .iter()

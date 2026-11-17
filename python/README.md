@@ -33,6 +33,8 @@ The actions are `[move_x, move_z, jump, crouch, spin]`, with components in `[-1,
 
 `BatchEnv.state(index)` returns a JSON snapshot for inspection and must not be part of the training loop. With waypoints, the snapshot includes `waypoints`, `next_waypoint`, `respawn_waypoint` and `deaths`; with dynamic events, `spawned_collectibles`, `collectible_positions`, `expired_collectibles`, `activated_switches` and `broken_breakables`; the `purple_coins` and `blue_coins` counters accompany `coins`; `route_progress`, `novelty_cells`, `in_water`, `water` (FLUDD tank), `collapsed_meshes` and `clone_positions` expose the reward, water, FLUDD, collapsing-plane and clone state; the tutorial offers the `segment_landing` variant to start at a checkpoint. Rewards, requirements, the ordered route and respawn follow [the level format](../docs/LEVELS.md). Each instance must be accessed from one thread at a time. The native call releases the GIL; independent instances can run in separate threads. The Rust backend can also parallelize the batch, so measure the effect of multiple threads/processes before increasing them.
 
+Wrappers for a discrete action set, extra state features, pixel observations and a reverse curriculum are described in [LEARNING](../docs/LEARNING.md).
+
 For one instance under the Gymnasium contract:
 
 ```python
