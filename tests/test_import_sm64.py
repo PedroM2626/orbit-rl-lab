@@ -10,7 +10,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from import_sm64 import ImportFailure, IntegerConstants, import_level, parse_collision, write_atomic
+from import_sm64 import ImportFailure, IntegerConstants, import_level, parse_collision, resolve_conditionals, write_atomic
 
 
 COLLISION = """
@@ -194,6 +194,26 @@ class ImportTests(unittest.TestCase):
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 2)
         self.assertFalse(output.exists())
+
+
+class VersionConditionalTests(unittest.TestCase):
+    SOURCE = "a\n#ifdef VERSION_JP\njp\n#else\nother\n#endif\nz\n#ifndef VERSION_EU\nnot_eu\n#endif\n"
+
+    def test_branches_follow_the_chosen_version(self):
+        self.assertEqual(resolve_conditionals(self.SOURCE, "jp"), "a\njp\nz\nnot_eu\n")
+        self.assertEqual(resolve_conditionals(self.SOURCE, "us"), "a\nother\nz\nnot_eu\n")
+        self.assertEqual(resolve_conditionals(self.SOURCE, "eu"), "a\nother\nz\n")
+
+    def test_unknown_macros_and_expressions_are_refused(self):
+        for bad in ("#ifdef SOMETHING\nx\n#endif\n", "#if VERSION_JP\nx\n#endif\n", "#ifdef VERSION_JP\nx\n", "#endif\n"):
+            with self.assertRaises(ImportFailure):
+                resolve_conditionals(bad, "us")
+        with self.assertRaises(ImportFailure):
+            resolve_conditionals(self.SOURCE, "xx")
+
+    def test_plain_import_still_refuses_conditionals(self):
+        with self.assertRaises(ImportFailure):
+            parse_collision("#ifdef VERSION_JP\n#endif\n" + COLLISION)
 
 
 if __name__ == "__main__":
