@@ -1,5 +1,5 @@
 use crate::{
-    collision::{Aabb, Bvh, Shape},
+    collision::{Aabb, Bvh, Shape, SurfaceProps},
     level::{active, Collectible, Level, NoveltyReward, RewardConfig, RouteReward, Spawn},
 };
 use glam::{EulerRot, Quat, Vec3};
@@ -446,6 +446,8 @@ impl CompiledLevel {
             let mut local_shapes = Vec::new();
             for (i, t) in m.triangles.iter().enumerate() {
                 let surface = m.surfaces.get(i).map_or("", |s| s.as_str());
+                let (surface_props, surface_flow, surface_lethal) =
+                    SurfaceProps::from_label(surface);
                 let local_vertices = [
                     m.vertices[t[0] as usize],
                     m.vertices[t[1] as usize],
@@ -457,11 +459,12 @@ impl CompiledLevel {
                     } else {
                         local_vertices.map(|v| position + rotation * v)
                     },
-                    lethal: surface.contains("DEATH"),
+                    lethal: surface.contains("DEATH") || surface_lethal,
                     damage: surface.contains("BURNING")
                         || surface.contains("DAMAGE")
                         || surface.contains("NEEDLE"),
-                    surface_velocity: m.surface_velocity,
+                    surface_velocity: m.surface_velocity + surface_flow,
+                    props: surface_props,
                 };
                 if m.motion.is_some() {
                     local_shapes.push(shape);
@@ -953,6 +956,8 @@ pub struct State {
     pub coins: u32,
     pub red_coins: u32,
     pub purple_coins: u32,
+    /// 1-up mushrooms collected (SM64 lives; they do not change health).
+    pub one_ups: u32,
     pub blue_coins: u32,
     pub stars: u32,
     pub time: f32,
@@ -1066,6 +1071,11 @@ pub struct State {
     support: Option<Support>,
     #[serde(skip)]
     ground_velocity: Vec3,
+    /// Properties of the surface under the character and of the last triangle touched this substep.
+    #[serde(skip)]
+    ground_props: SurfaceProps,
+    #[serde(skip)]
+    pending_props: SurfaceProps,
     #[serde(skip)]
     wall_normal: Vec3,
     #[serde(skip)]
@@ -1160,6 +1170,7 @@ impl State {
             coins: 0,
             red_coins: 0,
             purple_coins: 0,
+            one_ups: 0,
             blue_coins: 0,
             stars: 0,
             time: 0.0,
@@ -1211,6 +1222,8 @@ impl State {
             respawn_waypoint,
             support: None,
             ground_velocity: Vec3::ZERO,
+            ground_props: SurfaceProps::default(),
+            pending_props: SurfaceProps::default(),
             wall_normal: Vec3::ZERO,
             coyote: 0.0,
             wall_timer: 0.0,
@@ -1482,6 +1495,10 @@ impl State {
             "coin" => {
                 self.coins += item.value;
                 self.health = (self.health + 1).min(8);
+                *reward += 0.1;
+            }
+            "one_up" => {
+                self.one_ups += item.value;
                 *reward += 0.1;
             }
             _ => {
@@ -1808,6 +1825,16 @@ impl State {
             }
             let mut max_speed = if self.grounded && crouch { 4.0 } else { 10.0 };
             let mut acceleration = if self.grounded { 50.0 } else { 17.0 };
+            let ground_grip = if self.grounded {
+                self.ground_props.grip
+            } else {
+                1.0
+            };
+            if self.grounded {
+                max_speed *= self.ground_props.slow;
+                acceleration *= ground_grip;
+                planar += self.ground_props.wind * DT;
+            }
             if in_water {
                 max_speed = SWIM_SPEED;
                 acceleration = 20.0;
@@ -1919,7 +1946,7 @@ impl State {
                 let turning = self.facing.lerp(desired.normalize(), (DT * 14.0).min(1.0));
                 self.facing = (turning - self.up * turning.dot(self.up)).normalize_or_zero();
             } else if self.grounded && !sliding {
-                planar *= (1.0 - 12.0 * DT).max(0.0);
+                planar *= (1.0 - 12.0 * ground_grip * DT).max(0.0);
             }
             if in_water && !c.sunshine {
                 planar *= (1.0 - 1.5 * DT).max(0.0);
@@ -1991,6 +2018,7 @@ impl State {
             self.grounded = false;
             self.support = None;
             self.ground_velocity = Vec3::ZERO;
+            self.ground_props = SurfaceProps::default();
             let broad = Aabb::sphere(self.position, BODY_RADIUS + 0.6);
             for _ in 0..2 {
                 c.bvh.query(broad, |shape| {
@@ -2009,6 +2037,9 @@ impl State {
                         } else {
                             Vec3::ZERO
                         };
+                        if let Shape::Triangle { props, .. } = shape {
+                            self.pending_props = *props;
+                        }
                         self.resolve(normal, depth, None, velocity);
                     }
                 });
@@ -2019,6 +2050,7 @@ impl State {
                     let shape =
                         Shape::platform(&c.level.platforms[i], (self.time + DT) * c.time_scale);
                     if let Some((normal, depth)) = shape.contact(self.position, BODY_RADIUS) {
+                        self.pending_props = SurfaceProps::default();
                         self.resolve(normal, depth, Some(Support::Platform(i)), Vec3::ZERO);
                     }
                 }
@@ -2037,6 +2069,9 @@ impl State {
                             }
                             if matches!(shape, Shape::Triangle { damage: true, .. }) {
                                 self.damage(normal);
+                            }
+                            if let Shape::Triangle { props, .. } = shape {
+                                self.pending_props = *props;
                             }
                             self.resolve(normal, depth, Some(Support::Collapse(j)), Vec3::ZERO);
                         }
@@ -2059,6 +2094,9 @@ impl State {
                                 }
                                 if matches!(shape, Shape::Triangle { damage: true, .. }) {
                                     self.damage(rotation * normal);
+                                }
+                                if let Shape::Triangle { props, .. } = shape {
+                                    self.pending_props = *props;
                                 }
                                 self.resolve(
                                     rotation * normal,
@@ -2299,6 +2337,7 @@ impl State {
             self.grounded = true;
             self.support = support;
             self.ground_velocity = surface_velocity;
+            self.ground_props = self.pending_props;
         } else if slope.abs() < 0.25 {
             self.wall_normal = normal;
             self.wall_timer = 0.15;

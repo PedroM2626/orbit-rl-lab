@@ -1508,7 +1508,13 @@ impl Level {
             check(
                 matches!(
                     c.kind.as_str(),
-                    "coin" | "red_coin" | "purple_coin" | "blue_coin" | "star" | "grand_star"
+                    "coin"
+                        | "red_coin"
+                        | "purple_coin"
+                        | "blue_coin"
+                        | "one_up"
+                        | "star"
+                        | "grand_star"
                 ),
                 "unknown collectible kind",
             )?;

@@ -33,7 +33,7 @@ tables and a report of unmapped actors. Extracted data and ROMs stay local in
 
 ## Other N64 courses
 
-`sm64_<course>_static.json` (20 courses) are static imports with star/coin placements and the Mario start; see [IMPORT_COURSES](IMPORT_COURSES.md).
+`sm64_<course>_static.json` (20 courses) have collision (with slippery, icy, quicksand and wind surfaces), water, generic moving platforms, poles, flamethrowers, hearts, coin formations, stationary enemy markers, 1-ups and the star placements; course-specific machinery and enemy behavior are not simulated; see [IMPORT_COURSES](IMPORT_COURSES.md).
 
 ## Curriculum maps
 

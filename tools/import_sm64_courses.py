@@ -20,6 +20,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import import_sm64 as static  # noqa: E402
+import import_sm64_objects as objects  # noqa: E402
 
 COURSES = {
     "bob": "Bob-omb Battlefield", "wf": "Whomp's Fortress", "jrb": "Jolly Roger Bay", "ccm": "Cool, Cool Mountain",
@@ -38,6 +39,7 @@ def import_course(source, folder, area=1, scale=0.01, version="us"):
         raise static.ImportFailure(f"{collision} is missing from the checkout")
     document = static.import_level(collision=collision, source=Path(source), level=folder, area=area, scale=scale,
                                    script=level / "script.c", macro=level / "areas" / str(area) / "macro.inc.c", version=version)
+    objects.add_course_objects(document, source, folder, area, scale, version)
     document["id"] = f"sm64_{folder}_static"
     document["name"] = f"{COURSES.get(folder, folder.upper())} (area {area}) - static collision"
     document["description"] = ("Static collision, star/coin placements and the Mario start of the original course. Water, lava, moving objects, "

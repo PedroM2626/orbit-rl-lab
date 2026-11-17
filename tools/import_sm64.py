@@ -207,6 +207,9 @@ def resolve_conditionals(text, version):
     return "".join(out)
 
 
+FORCE_SURFACES = ("HORIZONTAL_WIND", "MOVING_QUICKSAND")  # surfaces whose force parameter the simulator uses
+
+
 def parse_collision(text, scale=.01):
     if not math.isfinite(scale) or scale <= 0:
         raise ImportFailure("Scale must be finite and positive")
@@ -271,9 +274,13 @@ def parse_collision(text, scale=.01):
                 count = 4 if name == "COL_TRI_SPECIAL" else 3
                 if current is None or surface is None or len(args) != count: raise ImportFailure(f"Invalid {name}")
                 current["triangles"].append([constants.value(a) for a in args[:3]])
-                current["surfaces"].append(surface)
-                if count == 4:
-                    unsupported.append(record(call, "Triangle force/parameter preserved but not simulated", mesh=current["id"], triangle=len(current["triangles"]) - 1))
+                if count == 4 and any(token in surface for token in FORCE_SURFACES):
+                    # The force parameter (push angle and speed index) is part of the label: SURFACE_X@param.
+                    current["surfaces"].append(f"{surface}@{constants.value(args[3])}")
+                else:
+                    current["surfaces"].append(surface)
+                    if count == 4:
+                        unsupported.append(record(call, "Triangle force/parameter preserved but not simulated", mesh=current["id"], triangle=len(current["triangles"]) - 1))
             elif name == "COL_TRI_STOP":
                 finish_group()
                 expected_triangles = None
