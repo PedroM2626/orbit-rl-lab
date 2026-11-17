@@ -4,7 +4,7 @@ A local reinforcement-learning framework with a **Rust** core, render-free physi
 
 There are two simulation paths: **batched Rust**, with its own physics and local gravity, and an optional **SM64** backend, which runs the controller ported from the decompilation, compiled locally, with the user's US ROM. The original levels were imported from local data, and the authored maps remain as curricula.
 
-**State of this version:** it is a runnable framework with original data and training support, not a complete port of the four games. The Rust physics is approximate; several actors, switches, the Bowser sequence and the original DS missions are still incomplete. See [the content and fidelity matrix](docs/STATUS.md) before treating an imported level as a full reproduction.
+**State of this version:** it is a runnable framework with original data and training support, not a complete port of the four games; [ROADMAP](docs/ROADMAP.md) lists what is pending and what could be added. The Rust physics is approximate; several actors, switches, the Bowser sequence and the original DS missions are still incomplete. See [the content and fidelity matrix](docs/STATUS.md) before treating an imported level as a full reproduction.
 
 ## Run
 
@@ -114,6 +114,16 @@ with BatchEnv("levels/tick_tock_clock.json", num_envs=256) as env:
 There is no autoreset. After an episode ends, `step` keeps the state and returns zero reward until reset. Seeds are accepted/reserved by the API; the current maps have no noise or domain randomization. Repeating the same actions produces the same states on the same build/platform.
 
 The five actions are `[move_x, move_z, jump, crouch, spin]`. Buttons activate above 0.5; jumping depends on the rising edge. With local gravity, the movement axes are projected onto the tangent plane. Simplified running, air control, consecutive jumps, long jump, backflip, side flip, wall jump, ground pound and the Galaxy spin are included. See [the simulation contract](docs/SIMULATION.md) and [the Python interface](python/README.md).
+
+## Video
+
+`tools/render_video.py` runs a level in the real simulator and renders it with matplotlib and ffmpeg (no GPU): a chase camera follows the character (red, with a yellow dot for its heading) while rotating meshes move. A demo controller patrols, jumps and spins:
+
+```powershell
+python tools/render_video.py --level levels/twisty_trials_original.json --variant spinning_spinning --seconds 10 --azimuth 0 --elevation 28 --output docs/media/twisty_trials_demo.mp4
+```
+
+`docs/media/twisty_trials_demo.mp4` is the result for Twisty Trials. It needs NumPy, matplotlib, imageio and imageio-ffmpeg, and the compiled library.
 
 ## Terminal and performance
 

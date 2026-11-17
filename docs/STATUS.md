@@ -1,5 +1,7 @@
 # Implemented content and fidelity limits
 
+The list of pending work and possible additions is in [ROADMAP](ROADMAP.md).
+
 The project provides an executable RL simulator, training/evaluation, level
 files and an editor. The imported original data and the game behavior are
 distinct layers: preserving a mesh or a position is not the same as porting the
