@@ -154,3 +154,45 @@ fn invalid_triggered_motion_is_rejected() {
         assert!(level.validate().is_err());
     }
 }
+
+fn gated_level(spawn_x: f32) -> Level {
+    // A switch pad at the spawn writes `pressed`; a bridge to the east only exists while it is on.
+    serde_json::from_value(json!({
+        "schema_version":1,"id":"gated","name":"Gated mesh",
+        "spawn":{"position":[spawn_x,0.45,0]},"bounds":{"min":[-50,-30,-50],"max":[50,50,50]},
+        "meshes":[
+            {"id":"pad","vertices":[[-3,0,-3],[3,0,-3],[3,0,3],[-3,0,3]],"triangles":[[0,2,1],[0,3,2]]},
+            {"id":"bridge","position":[10,0,0],"vertices":[[-3,0,-3],[3,0,-3],[3,0,3],[-3,0,3]],"triangles":[[0,2,1],[0,3,2]],"require_signal":"pressed"}
+        ],
+        "switch_areas":[{"id":"pad_area","signal":"pressed","shape":"box","position":[0,0,0],"size":[2,1,2],"mode":"latch","ground_only":true}]
+    })).unwrap()
+}
+
+#[test]
+fn a_signal_gated_mesh_is_solid_only_while_its_signal_is_on() {
+    let c = CompiledLevel::new(gated_level(0.0), "").unwrap();
+    let mut state = State::new(&c, 0);
+    for _ in 0..10 {
+        state.step(&c, &[0.0; 5]);
+    }
+    assert!(state.signals.iter().any(|&on| on), "the pad turned the signal on");
+    let mut on_bridge = State::new(&c, 0);
+    on_bridge.position = Vec3::new(10.0, 0.45, 0.0);
+    for _ in 0..10 {
+        on_bridge.step(&c, &[0.0; 5]);
+    }
+    // the latch is still off in this fresh state, so the bridge is absent and the body falls
+    assert!(!on_bridge.grounded && on_bridge.position.y < 0.0);
+    // walking from the pad onto the bridge after the latch fired: the bridge holds
+    for _ in 0..90 {
+        state.step(&c, &[1.0, 0.0, 0.0, 0.0, 0.0]);
+    }
+    assert!(state.position.x > 6.0, "crossed to {}", state.position.x);
+}
+
+#[test]
+fn a_mesh_signal_nobody_writes_is_rejected() {
+    let mut level = gated_level(0.0);
+    level.meshes[1].require_signal = Some("ghost".into());
+    assert!(level.validate().is_err());
+}
