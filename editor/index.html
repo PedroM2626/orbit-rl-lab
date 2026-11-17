@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Orbit RL · Editor de fases</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2309111e'/%3E%3Cpath d='M32 8 56 32 32 56 8 32Z' fill='%237ee7c7'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%2309111e'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">ORBIT <b>RL</b><small>3D ENVIRONMENT LAB</small></a>
+    <label class="level-picker">FASE <select id="level-select" aria-label="Fase" disabled></select></label>
+    <label>VARIAÇÃO <select id="variant-select" aria-label="Variação"></select></label>
+    <div class="header-actions"><button id="open-button">Abrir JSON</button><button id="export-button">Exportar</button><button id="save-button" class="primary">Salvar fase</button></div>
+    <input id="file-input" type="file" accept=".json,application/json" hidden>
+  </header>
+  <main>
+    <aside class="library">
+      <div class="section-title">CENA <span id="object-count">0</span></div>
+      <input id="search" type="search" placeholder="Buscar objeto…" aria-label="Buscar objeto">
+      <div class="add-controls"><select id="add-kind" aria-label="Tipo de objeto"><option value="platforms">Plataforma</option><option value="coin">Moeda</option><option value="red_coin">Moeda vermelha</option><option value="purple_coin">Moeda roxa (Galaxy)</option><option value="blue_coin">Moeda azul (Sunshine)</option><option value="star">Estrela</option><option value="enemies">Inimigo</option><option value="hazards">Perigo</option><option value="gravity_fields">Gravidade</option><option value="waypoints">Waypoint</option><option value="switches">Switch (ground pound)</option><option value="breakables">Caixa quebrável</option></select><button id="add-button" title="Adicionar objeto">+</button></div>
+      <div id="object-list" role="listbox" aria-label="Objetos da fase"></div>
+      <div class="library-footer"><span class="dot"></span> Arquivos JSON · edição local</div>
+    </aside>
+    <section id="viewport" aria-label="Editor 3D">
+      <div class="viewport-top"><div><span class="eyebrow">VISUALIZAÇÃO 3D</span><h1 id="level-title">Carregando fases…</h1><p id="level-description"></p></div><div class="view-actions"><button id="frame-button">Enquadrar</button><button id="animate-button" class="active">⏵ Animação</button><button id="gravity-button">Campos G</button><button id="auxiliary-button">Volumes</button><button id="play-button" disabled>▶ Jogar</button></div></div>
+      <div id="canvas-host"></div>
+      <div class="viewport-bottom"><span>Arraste para orbitar · scroll para zoom · clique para selecionar</span><span id="coordinates">Y ↑</span></div>
+      <div id="status" role="status">Inicializando renderizador…</div>
+      <div id="sim-hud" hidden></div>
+      <div class="legend"><span><i class="coin"></i>Moeda</span><span><i class="star"></i>Estrela</span><span><i class="enemy"></i>Inimigo</span><span><i class="spawn"></i>Início</span><span><i class="waypoint"></i>Waypoint</span><span><i class="switch"></i>Switch</span><span><i class="box"></i>Caixa</span></div>
+    </section>
+    <aside class="inspector">
+      <div class="section-title">PROPRIEDADES <span id="selected-type">FASE</span></div>
+      <div id="inspector-content"></div>
+      <details class="json-panel" id="json-details"><summary>JSON do objeto</summary><textarea id="object-json" spellcheck="false" aria-label="JSON do objeto"></textarea><button id="apply-json">Aplicar JSON</button></details>
+      <div class="inspector-actions"><button id="duplicate-button">Duplicar</button><button id="delete-button" class="danger">Excluir</button></div>
+      <div class="note" id="provenance-note">Geometria autoral aproximada; este editor preserva os campos adicionais do arquivo.</div>
+    </aside>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
