@@ -1025,6 +1025,10 @@ pub struct Level {
     pub max_steps: u32,
     #[serde(default, skip_serializing_if = "RewardConfig::is_empty")]
     pub reward: RewardConfig,
+    /// Ground behavior: "" / "default", or "slide" (every floor is slippery, as in the
+    /// slide courses: no ground friction, only gentle steering, gravity accelerates along slopes).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub terrain: String,
     #[serde(flatten)]
     pub metadata: serde_json::Map<String, serde_json::Value>,
 }
@@ -1097,6 +1101,10 @@ impl Level {
             "spawn outside bounds",
         )?;
         check(self.max_steps > 0, "max_steps must be positive")?;
+        check(
+            matches!(self.terrain.as_str(), "" | "default" | "slide"),
+            "terrain must be default or slide",
+        )?;
         self.reward.validate()?;
         for v in &self.variants {
             if let Some(r) = &v.reward {

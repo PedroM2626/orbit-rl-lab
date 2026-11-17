@@ -817,3 +817,41 @@ fn invalid_reward_settings_are_rejected() {
         assert!(level.validate().is_err(), "{bad} should be rejected");
     }
 }
+
+#[test]
+fn slide_terrain_accelerates_down_slopes_while_default_terrain_does_not() {
+    let mut value = fixture();
+    value["platforms"] = json!([{"id": "ramp", "position": [0.0, 0.0, 0.0], "size": [80.0, 1.0, 30.0],
+        "rotation": [0.0, 0.0, 0.5]}]);
+    value["spawn"]["position"] = json!([0.0, 3.0, 0.0]);
+    value["bounds"]["min"] = json!([-100.0, -100.0, -100.0]);
+    let plain = compile(value.clone());
+    value["terrain"] = json!("slide");
+    let slide = compile(value);
+    let (mut a, mut b) = (State::new(&plain, 0), State::new(&slide, 0));
+    for _ in 0..100 {
+        a.step(&plain, &[0.0; ACTION_DIM]);
+        b.step(&slide, &[0.0; ACTION_DIM]);
+    }
+    assert!(
+        a.velocity.length() < 5.0,
+        "default terrain speed {}",
+        a.velocity.length()
+    );
+    assert!(
+        b.velocity.length() > 12.0,
+        "slide speed {}",
+        b.velocity.length()
+    );
+    assert!(
+        b.position.x < -10.0,
+        "slides down the slope: {}",
+        b.position.x
+    );
+    // steering turns the slide instead of stopping it
+    let before = b.velocity.length();
+    for _ in 0..15 {
+        b.step(&slide, &[0.0, 1.0, 0.0, 0.0, 0.0]);
+    }
+    assert!(b.velocity.length() > 0.8 * before);
+}
