@@ -20,7 +20,7 @@ Independent or ordered waypoints grant their `reward` field once per episode. Or
 
 Collectibles can stay dormant until an event: a ground-pound switch, a broken box or met requirements (`spawn`), with an optional lifetime. Switches only activate when *landing* from the ground pound. The rules and the format are in [LEVELS](LEVELS.md#dynamic-events).
 
-Reward per action: cost -0.002; progress toward the goal 0.02 × the distance change (clamped to ±2 m per action); coin +0.1 (also purple and blue, per pickup); red coin +0.2; defeated enemy +0.5; configured per-waypoint reward; star +10; success +25 additional; death or respawn -5. The reward is a baseline, not an ideal definition for each mission. The coin goal may need another curriculum or reward to keep the policy from chasing a locked star early.
+Reward per action: cost -0.002; progress toward the goal 0.02 × the distance change (clamped to ±2 m per action); coin +0.1 (also purple and blue, per pickup); red coin +0.2; defeated enemy +0.5; configured per-waypoint reward; star +10; success +25 additional; death or respawn -5. Optional extra terms (a continuous route reward, a 3D approach reward in `delta` or `best` mode, a count-based novelty bonus and an idle limit) are configured per level or variant in [LEVELS](LEVELS.md#reward-configuration). The reward is a baseline, not an ideal definition for each mission. The coin goal may need another curriculum or reward to keep the policy from chasing a locked star early.
 
 ## Observation (64 float32)
 

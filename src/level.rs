@@ -109,6 +109,203 @@ pub struct Variant {
     /// Per-variant episode limit (e.g. a comet time limit); the level's `max_steps` otherwise.
     #[serde(default)]
     pub max_steps: Option<u32>,
+    /// Per-variant reward settings; keys present here replace the level's `reward` keys.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reward: Option<RewardConfig>,
+}
+fn goal_weight() -> f32 {
+    0.02
+}
+fn goal_clamp() -> f32 {
+    2.0
+}
+fn delta_mode() -> String {
+    "delta".into()
+}
+/// Reward for approaching the goal star (or an explicit `target`) in 3D.
+/// `mode: "delta"` pays the signed change in distance each action (the classic shaping);
+/// `mode: "best"` pays only for new closest approaches, so it cannot be farmed by oscillating.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct GoalProgress {
+    #[serde(default = "goal_weight")]
+    pub weight: f32,
+    #[serde(default = "goal_clamp")]
+    pub clamp: f32,
+    #[serde(default = "delta_mode")]
+    pub mode: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<Vec3>,
+}
+fn route_weight() -> f32 {
+    0.05
+}
+fn route_corridor() -> f32 {
+    3.0
+}
+fn route_lookahead() -> f32 {
+    12.0
+}
+fn route_lookbehind() -> f32 {
+    2.0
+}
+fn route_observe_distance() -> f32 {
+    6.0
+}
+/// Continuous route reward: `weight` per meter of new progress along the polyline `points`.
+/// Progress is a high-water mark of arc length: it is never paid twice and never taken back.
+/// Only positions within `corridor` meters of the route, and within `lookahead`/`lookbehind`
+/// meters of arc length around the high-water mark, earn credit, so shortcuts across the map and
+/// respawns do not.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct RouteReward {
+    pub points: Vec<Vec3>,
+    #[serde(default = "route_weight")]
+    pub weight: f32,
+    #[serde(default = "route_corridor")]
+    pub corridor: f32,
+    #[serde(default = "route_lookahead")]
+    pub lookahead: f32,
+    #[serde(default = "route_lookbehind")]
+    pub lookbehind: f32,
+    #[serde(default)]
+    pub require_grounded: bool,
+    /// When true, observation slots 18–21 point `observe_distance` meters ahead on the route
+    /// (after the ordered waypoints are exhausted). Off by default: the agent then has to discover the path.
+    #[serde(default)]
+    pub observe: bool,
+    #[serde(default = "route_observe_distance")]
+    pub observe_distance: f32,
+}
+fn novelty_cell() -> f32 {
+    2.0
+}
+fn novelty_bonus() -> f32 {
+    0.02
+}
+/// Count-based exploration bonus: `bonus` for the first visit to each grid cell in an episode,
+/// `bonus * revisit_decay^visits` afterwards (0 = first visit only), capped by `budget` per episode (0 = no cap).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct NoveltyReward {
+    #[serde(default = "novelty_cell")]
+    pub cell: f32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vertical_cell: Option<f32>,
+    #[serde(default = "novelty_bonus")]
+    pub bonus: f32,
+    #[serde(default)]
+    pub revisit_decay: f32,
+    #[serde(default)]
+    pub budget: f32,
+    #[serde(default)]
+    pub grounded_only: bool,
+}
+/// Optional reward settings; every key is independent and they combine additively with the
+/// base reward (step cost, coins, stars, death) and with the per-waypoint `reward` values.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct RewardConfig {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub goal_progress: Option<GoalProgress>,
+    /// Multiplies every waypoint `reward` (0 disables waypoint rewards without removing the waypoints).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub waypoint_scale: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub route: Option<RouteReward>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub novelty: Option<NoveltyReward>,
+    /// Truncate the episode after this many actions without progress (a waypoint, route progress,
+    /// a collectible, or a new closest approach to the goal). 0/absent: no idle limit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub idle_steps: Option<u32>,
+}
+impl RewardConfig {
+    pub fn is_empty(&self) -> bool {
+        self.goal_progress.is_none()
+            && self.waypoint_scale.is_none()
+            && self.route.is_none()
+            && self.novelty.is_none()
+            && self.idle_steps.is_none()
+    }
+    /// `self` overridden key by key with `over`.
+    pub fn merged(&self, over: Option<&RewardConfig>) -> RewardConfig {
+        let Some(o) = over else {
+            return self.clone();
+        };
+        RewardConfig {
+            goal_progress: o
+                .goal_progress
+                .clone()
+                .or_else(|| self.goal_progress.clone()),
+            waypoint_scale: o.waypoint_scale.or(self.waypoint_scale),
+            route: o.route.clone().or_else(|| self.route.clone()),
+            novelty: o.novelty.clone().or_else(|| self.novelty.clone()),
+            idle_steps: o.idle_steps.or(self.idle_steps),
+        }
+    }
+    pub fn validate(&self) -> Result<(), String> {
+        let check = |ok: bool, msg: &str| if ok { Ok(()) } else { Err(msg.to_owned()) };
+        if let Some(g) = &self.goal_progress {
+            check(
+                g.weight.is_finite() && g.clamp.is_finite() && g.clamp > 0.0,
+                "reward.goal_progress weight/clamp must be finite (clamp > 0)",
+            )?;
+            check(
+                matches!(g.mode.as_str(), "delta" | "best"),
+                "reward.goal_progress.mode must be delta or best",
+            )?;
+            check(
+                g.target.is_none_or(|t| t.is_finite()),
+                "reward.goal_progress.target must be finite",
+            )?;
+        }
+        if let Some(s) = self.waypoint_scale {
+            check(s.is_finite(), "reward.waypoint_scale must be finite")?;
+        }
+        if let Some(r) = &self.route {
+            check(
+                r.points.len() >= 2,
+                "reward.route needs at least two points",
+            )?;
+            check(
+                r.points.iter().all(|p| p.is_finite()),
+                "reward.route points must be finite",
+            )?;
+            check(
+                r.points.windows(2).any(|w| w[0].distance(w[1]) > 1e-6),
+                "reward.route must have a positive length",
+            )?;
+            check(
+                r.weight.is_finite()
+                    && r.corridor.is_finite()
+                    && r.corridor > 0.0
+                    && r.lookahead.is_finite()
+                    && r.lookahead > 0.0
+                    && r.lookbehind.is_finite()
+                    && r.lookbehind >= 0.0
+                    && r.observe_distance.is_finite()
+                    && r.observe_distance >= 0.0,
+                "reward.route weight/corridor/lookahead/lookbehind must be finite and positive",
+            )?;
+        }
+        if let Some(n) = &self.novelty {
+            check(
+                n.cell.is_finite() && n.cell > 0.0,
+                "reward.novelty.cell must be positive",
+            )?;
+            check(
+                n.vertical_cell.is_none_or(|v| v.is_finite() && v > 0.0),
+                "reward.novelty.vertical_cell must be positive",
+            )?;
+            check(
+                n.bonus.is_finite()
+                    && n.revisit_decay.is_finite()
+                    && (0.0..1.0).contains(&n.revisit_decay)
+                    && n.budget.is_finite()
+                    && n.budget >= 0.0,
+                "reward.novelty bonus/revisit_decay (0..1)/budget must be finite and non-negative",
+            )?;
+        }
+        Ok(())
+    }
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Gravity {
@@ -826,6 +1023,8 @@ pub struct Level {
     pub hazards: Vec<Hazard>,
     #[serde(default = "steps")]
     pub max_steps: u32,
+    #[serde(default, skip_serializing_if = "RewardConfig::is_empty")]
+    pub reward: RewardConfig,
     #[serde(flatten)]
     pub metadata: serde_json::Map<String, serde_json::Value>,
 }
@@ -898,6 +1097,12 @@ impl Level {
             "spawn outside bounds",
         )?;
         check(self.max_steps > 0, "max_steps must be positive")?;
+        self.reward.validate()?;
+        for v in &self.variants {
+            if let Some(r) = &v.reward {
+                r.validate()?;
+            }
+        }
         check(
             self.variants.iter().all(|v| v.max_steps != Some(0)),
             "variant max_steps must be positive",

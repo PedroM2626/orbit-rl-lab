@@ -1,10 +1,11 @@
 use crate::{
     collision::{Aabb, Bvh, Shape},
-    level::{active, Collectible, Level, Spawn},
+    level::{active, Collectible, Level, NoveltyReward, RewardConfig, RouteReward, Spawn},
 };
 use glam::{EulerRot, Quat, Vec3};
 use rayon::prelude::*;
 use serde::Serialize;
+use std::collections::HashMap;
 use std::sync::Arc;
 
 pub const OBS_DIM: usize = 64;
@@ -93,8 +94,100 @@ struct CompiledFireBar {
     reach: f32,
 }
 
+/// A route polyline with cumulative arc lengths, for the continuous route reward.
+pub struct CompiledRoute {
+    points: Vec<Vec3>,
+    cumulative: Vec<f32>,
+    total: f32,
+    cfg: RouteReward,
+}
+impl CompiledRoute {
+    fn new(cfg: &RouteReward) -> Self {
+        let mut cumulative = vec![0.0];
+        for w in cfg.points.windows(2) {
+            cumulative.push(cumulative.last().unwrap() + w[0].distance(w[1]));
+        }
+        let total = *cumulative.last().unwrap();
+        Self {
+            points: cfg.points.clone(),
+            cumulative,
+            total,
+            cfg: cfg.clone(),
+        }
+    }
+    /// Closest approach `(arc length, distance)` to the route among points whose arc length lies in `[lo, hi]`.
+    fn project(&self, p: Vec3, lo: f32, hi: f32) -> Option<(f32, f32)> {
+        let first = self
+            .cumulative
+            .partition_point(|&s| s < lo)
+            .saturating_sub(1)
+            .min(self.points.len() - 2);
+        let mut best: Option<(f32, f32)> = None;
+        for i in first..self.points.len() - 1 {
+            if self.cumulative[i] > hi {
+                break;
+            }
+            let (a, b) = (self.points[i], self.points[i + 1]);
+            let ab = b - a;
+            let len2 = ab.length_squared();
+            if len2 <= 1e-12 {
+                continue;
+            }
+            let t = ((p - a).dot(ab) / len2).clamp(0.0, 1.0);
+            let s = (self.cumulative[i] + t * len2.sqrt()).clamp(lo, hi);
+            let d = p.distance(a + ab * t);
+            if best.is_none_or(|(_, bd)| d < bd) {
+                best = Some((s, d));
+            }
+        }
+        best
+    }
+    fn point_at(&self, s: f32) -> Vec3 {
+        let s = s.clamp(0.0, self.total);
+        let i = self
+            .cumulative
+            .partition_point(|&c| c <= s)
+            .saturating_sub(1)
+            .min(self.points.len() - 2);
+        let len = self.cumulative[i + 1] - self.cumulative[i];
+        let t = if len > 1e-9 {
+            (s - self.cumulative[i]) / len
+        } else {
+            0.0
+        };
+        self.points[i].lerp(self.points[i + 1], t)
+    }
+}
+/// The variant's resolved reward settings (level `reward` overridden by `variant.reward`).
+pub struct CompiledReward {
+    goal_weight: f32,
+    goal_clamp: f32,
+    goal_best: bool,
+    goal_target: Option<Vec3>,
+    waypoint_scale: f32,
+    route: Option<CompiledRoute>,
+    novelty: Option<NoveltyReward>,
+    idle_steps: u32,
+}
+impl CompiledReward {
+    fn new(cfg: &RewardConfig) -> Self {
+        let goal = cfg.goal_progress.as_ref();
+        Self {
+            goal_weight: goal.map_or(0.02, |g| g.weight),
+            goal_clamp: goal.map_or(2.0, |g| g.clamp),
+            goal_best: goal.is_some_and(|g| g.mode == "best"),
+            goal_target: goal.and_then(|g| g.target),
+            waypoint_scale: cfg.waypoint_scale.unwrap_or(1.0),
+            route: cfg.route.as_ref().map(CompiledRoute::new),
+            novelty: cfg.novelty.clone(),
+            idle_steps: cfg.idle_steps.unwrap_or(0),
+        }
+    }
+}
+
 pub struct CompiledLevel {
     pub level: Level,
+    pub reward: CompiledReward,
     pub variant: String,
     pub spawn: Spawn,
     pub spawn_waypoint: Option<usize>,
@@ -161,6 +254,7 @@ impl CompiledLevel {
         let goal = v
             .and_then(|v| v.goal_star.as_ref())
             .and_then(|id| level.collectibles.iter().position(|c| &c.id == id));
+        let reward = CompiledReward::new(&level.reward.merged(v.and_then(|v| v.reward.as_ref())));
         let mut shapes = Vec::new();
         let mut moving = Vec::new();
         let mut moving_bounds = Vec::new();
@@ -459,6 +553,7 @@ impl CompiledLevel {
         let field_offset0 = vec![Vec3::ZERO; field_gates.len()];
         Ok(Self {
             level,
+            reward,
             variant,
             spawn,
             spawn_waypoint,
@@ -562,6 +657,20 @@ pub struct State {
     pub success: bool,
     pub enemy_kills: u32,
     pub deaths: u32,
+    /// Fraction of the reward route covered so far (high-water mark; 0 without a route).
+    pub route_progress: f32,
+    /// Distinct novelty cells visited this episode (0 without a novelty reward).
+    pub novelty_cells: u32,
+    #[serde(skip)]
+    route_best: f32,
+    #[serde(skip)]
+    goal_best: f32,
+    #[serde(skip)]
+    novelty: HashMap<(i32, i32, i32), u32>,
+    #[serde(skip)]
+    novelty_paid: f32,
+    #[serde(skip)]
+    idle: u32,
     #[serde(skip)]
     pub collected: Vec<bool>,
     #[serde(skip)]
@@ -661,7 +770,25 @@ impl State {
                 next_waypoint = position + 1;
             }
         }
+        // An episode that starts partway along the route (an anchor spawn) is not paid for the part behind it.
+        let route_best = c.reward.route.as_ref().map_or(0.0, |r| {
+            r.project(c.spawn.position, 0.0, r.total)
+                .filter(|&(_, d)| d <= r.cfg.corridor)
+                .map_or(0.0, |(s, _)| s)
+        });
+        let route_progress = c
+            .reward
+            .route
+            .as_ref()
+            .map_or(0.0, |r| route_best / r.total);
         Self {
+            route_progress,
+            novelty_cells: 0,
+            route_best,
+            goal_best: f32::INFINITY,
+            novelty: HashMap::new(),
+            novelty_paid: 0.0,
+            idle: 0,
             position: c.spawn.position,
             velocity: Vec3::ZERO,
             up,
@@ -783,14 +910,65 @@ impl State {
         self.spin_cooldown = 0.0;
         true
     }
-    fn goal_distance(&self, c: &CompiledLevel) -> f32 {
-        c.goal.map_or(0.0, |i| {
-            if self.collectible_spawned[i] {
-                self.position.distance(self.collectible_positions[i])
-            } else {
-                0.0
-            }
+    /// The goal point: the reward's explicit `target`, else the goal star once it has appeared.
+    fn goal_point(&self, c: &CompiledLevel) -> Option<Vec3> {
+        c.reward.goal_target.or_else(|| {
+            c.goal
+                .filter(|&i| self.collectible_spawned[i])
+                .map(|i| self.collectible_positions[i])
         })
+    }
+    fn goal_distance(&self, c: &CompiledLevel) -> f32 {
+        self.goal_point(c)
+            .map_or(0.0, |p| self.position.distance(p))
+    }
+    /// Pays `weight` per meter of new route progress; returns whether progress was made.
+    fn route_step(&mut self, c: &CompiledLevel, reward: &mut f32) -> bool {
+        let Some(route) = &c.reward.route else {
+            return false;
+        };
+        if route.cfg.require_grounded && !self.grounded {
+            return false;
+        }
+        let lo = (self.route_best - route.cfg.lookbehind).max(0.0);
+        let hi = (self.route_best + route.cfg.lookahead).min(route.total);
+        let Some((s, distance)) = route.project(self.position, lo, hi) else {
+            return false;
+        };
+        if distance > route.cfg.corridor || s <= self.route_best {
+            return false;
+        }
+        *reward += route.cfg.weight * (s - self.route_best);
+        self.route_best = s;
+        self.route_progress = s / route.total;
+        true
+    }
+    /// Count-based exploration bonus for the current grid cell.
+    fn novelty_step(&mut self, c: &CompiledLevel) -> f32 {
+        let Some(cfg) = &c.reward.novelty else {
+            return 0.0;
+        };
+        if cfg.grounded_only && !self.grounded {
+            return 0.0;
+        }
+        let vertical = cfg.vertical_cell.unwrap_or(cfg.cell);
+        let key = (
+            (self.position.x / cfg.cell).floor() as i32,
+            (self.position.y / vertical).floor() as i32,
+            (self.position.z / cfg.cell).floor() as i32,
+        );
+        let visits = self.novelty.entry(key).or_insert(0);
+        let mut pay = cfg.bonus * cfg.revisit_decay.powi(*visits as i32);
+        *visits += 1;
+        if *visits == 1 {
+            pay = cfg.bonus;
+            self.novelty_cells = self.novelty.len() as u32;
+        }
+        if cfg.budget > 0.0 {
+            pay = pay.min((cfg.budget - self.novelty_paid).max(0.0));
+        }
+        self.novelty_paid += pay;
+        pay
     }
     fn damage(&mut self, direction: Vec3) {
         if self.invulnerable > 0.0 {
@@ -1086,6 +1264,9 @@ impl State {
             return 0.0;
         }
         let before = self.goal_distance(c);
+        let items_before =
+            self.coins + self.red_coins + self.purple_coins + self.blue_coins + self.stars;
+        let mut progressed = false;
         let action = [
             action[0].clamp(-1.0, 1.0),
             action[1].clamp(-1.0, 1.0),
@@ -1344,7 +1525,8 @@ impl State {
                     continue;
                 }
                 self.visited_waypoints[i] = true;
-                reward += waypoint.reward;
+                reward += waypoint.reward * c.reward.waypoint_scale;
+                progressed = true;
                 if waypoint.ordered {
                     self.next_waypoint += 1;
                 }
@@ -1384,7 +1566,46 @@ impl State {
         if self.steps >= c.max_steps && !self.terminated {
             self.truncated = true;
         }
-        reward += 0.02 * (before - self.goal_distance(c)).clamp(-2.0, 2.0);
+        let best_mode = c.reward.goal_best;
+        if let Some(point) = self.goal_point(c) {
+            let distance = self.position.distance(point);
+            if distance < self.goal_best - 1e-3 {
+                if self.goal_best.is_finite() {
+                    progressed = true;
+                    if best_mode {
+                        reward += c.reward.goal_weight
+                            * (self.goal_best - distance).min(c.reward.goal_clamp);
+                    }
+                }
+                self.goal_best = distance;
+            }
+        }
+        if !best_mode {
+            let after = self.goal_distance(c);
+            reward += c.reward.goal_weight
+                * (before - after).clamp(-c.reward.goal_clamp, c.reward.goal_clamp);
+        }
+        if !self.terminated {
+            if self.route_step(c, &mut reward) {
+                progressed = true;
+            }
+            reward += self.novelty_step(c);
+        }
+        if self.coins + self.red_coins + self.purple_coins + self.blue_coins + self.stars
+            > items_before
+        {
+            progressed = true;
+        }
+        if c.reward.idle_steps > 0 {
+            if progressed {
+                self.idle = 0;
+            } else {
+                self.idle += 1;
+                if self.idle >= c.reward.idle_steps && !self.terminated {
+                    self.truncated = true;
+                }
+            }
+        }
         if self.terminated && !self.success {
             reward -= 5.0;
         }
@@ -1428,10 +1649,10 @@ impl State {
         let local = |d: Vec3| Vec3::new(d.dot(x), d.dot(self.up), d.dot(z));
         let target = if self.next_waypoint < c.ordered_waypoints.len() {
             Some(c.level.waypoints[c.ordered_waypoints[self.next_waypoint]].position)
+        } else if let Some(route) = c.reward.route.as_ref().filter(|r| r.cfg.observe) {
+            Some(route.point_at(self.route_best + route.cfg.observe_distance))
         } else {
-            c.goal
-                .filter(|&i| self.collectible_spawned[i])
-                .map(|i| self.collectible_positions[i])
+            self.goal_point(c)
         };
         if let Some(target) = target {
             let d = target - self.position;

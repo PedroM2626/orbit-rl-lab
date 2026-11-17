@@ -609,3 +609,211 @@ fn purple_coins_count_separately_unlock_a_star_and_variants_limit_time() {
     }
     assert!(state.truncated, "variant time limit applies");
 }
+
+fn route_fixture() -> Value {
+    let mut value = fixture();
+    value["reward"] =
+        json!({"route": {"points": [[0.0, 0.45, 0.0], [30.0, 0.45, 0.0]], "weight": 0.05}});
+    value
+}
+
+fn run(
+    state: &mut State,
+    compiled: &CompiledLevel,
+    action: [f32; ACTION_DIM],
+    steps: usize,
+) -> f32 {
+    (0..steps).map(|_| state.step(compiled, &action)).sum()
+}
+
+#[test]
+fn route_reward_pays_new_progress_once_and_only_inside_the_corridor() {
+    let compiled = compile(route_fixture());
+    let mut state = State::new(&compiled, 0);
+    assert_eq!(state.route_progress, 0.0);
+    let forward = run(&mut state, &compiled, [1.0, 0.0, 0.0, 0.0, 0.0], 40);
+    let coast = run(&mut state, &compiled, [0.0; ACTION_DIM], 60);
+    let progress = state.route_progress;
+    assert!(progress > 0.1 && progress < 1.0, "progress {progress}");
+    // base cost is -0.002 per action; the rest is 0.05 per meter of high-water progress
+    let expected = -0.002 * 100.0 + 0.05 * 30.0 * progress;
+    assert!(
+        (forward + coast - expected).abs() < 1e-3,
+        "{} vs {expected}",
+        forward + coast
+    );
+    // going back pays nothing and never lowers the high-water mark
+    run(&mut state, &compiled, [-1.0, 0.0, 0.0, 0.0, 0.0], 25);
+    assert_eq!(state.route_progress, progress);
+}
+
+#[test]
+fn route_reward_ignores_positions_outside_the_corridor() {
+    let mut value = fixture();
+    value["reward"] =
+        json!({"route": {"points": [[0.0, 0.45, 20.0], [30.0, 0.45, 20.0]], "corridor": 3.0}});
+    let compiled = compile(value);
+    let mut state = State::new(&compiled, 0);
+    let total = run(&mut state, &compiled, [1.0, 0.0, 0.0, 0.0, 0.0], 40);
+    assert_eq!(state.route_progress, 0.0);
+    assert!((total - (-0.002 * 40.0)).abs() < 1e-4);
+}
+
+#[test]
+fn an_anchor_spawn_starts_partway_along_the_route_without_payment() {
+    let mut value = route_fixture();
+    value["spawn"]["position"] = json!([15.0, 0.45, 0.0]);
+    let compiled = compile(value);
+    let state = State::new(&compiled, 0);
+    assert!((state.route_progress - 0.5).abs() < 1e-3);
+}
+
+#[test]
+fn novelty_pays_each_new_cell_once_and_respects_the_budget() {
+    let mut value = fixture();
+    value["reward"] = json!({"novelty": {"cell": 2.0, "bonus": 0.1}});
+    let compiled = compile(value.clone());
+    let mut state = State::new(&compiled, 0);
+    let still = run(&mut state, &compiled, [0.0; ACTION_DIM], 10);
+    assert_eq!(state.novelty_cells, 1);
+    assert!((still - (-0.02 + 0.1)).abs() < 1e-4, "{still}");
+    let mut state = State::new(&compiled, 0);
+    let moving = run(&mut state, &compiled, [1.0, 0.0, 0.0, 0.0, 0.0], 60);
+    assert!(state.novelty_cells >= 4, "cells {}", state.novelty_cells);
+    assert!((moving - (-0.002 * 60.0 + 0.1 * state.novelty_cells as f32)).abs() < 1e-3);
+    value["reward"]["novelty"]["budget"] = json!(0.25);
+    let capped = compile(value);
+    let mut state = State::new(&capped, 0);
+    let paid = run(&mut state, &capped, [1.0, 0.0, 0.0, 0.0, 0.0], 60);
+    assert!((paid - (-0.002 * 60.0 + 0.25)).abs() < 1e-3, "{paid}");
+}
+
+#[test]
+fn novelty_revisits_decay_and_a_new_episode_clears_the_cells() {
+    let mut value = fixture();
+    value["reward"] = json!({"novelty": {"cell": 4.0, "bonus": 0.2, "revisit_decay": 0.5}});
+    let compiled = compile(value);
+    let mut state = State::new(&compiled, 0);
+    let first = state.step(&compiled, &[0.0; ACTION_DIM]);
+    let second = state.step(&compiled, &[0.0; ACTION_DIM]);
+    assert!((first - (-0.002 + 0.2)).abs() < 1e-5);
+    assert!((second - (-0.002 + 0.1)).abs() < 1e-5);
+    let fresh = State::new(&compiled, 0);
+    assert_eq!(fresh.novelty_cells, 0);
+}
+
+fn goal_fixture(reward: Value) -> Value {
+    let mut value = fixture();
+    value["collectibles"] = json!([{"id": "goal", "kind": "star", "position": [20.0, 0.5, 0.0]}]);
+    value["variants"] = json!([{"id": "v", "goal_star": "goal"}]);
+    value["default_variant"] = json!("v");
+    if !reward.is_null() {
+        value["reward"] = reward;
+    }
+    value
+}
+
+#[test]
+fn best_mode_goal_progress_pays_only_new_closest_approaches() {
+    let compiled = compile(goal_fixture(
+        json!({"goal_progress": {"mode": "best", "weight": 0.5}}),
+    ));
+    let mut state = State::new(&compiled, 0);
+    let toward = run(&mut state, &compiled, [1.0, 0.0, 0.0, 0.0, 0.0], 20);
+    assert!(toward > 0.5, "approach reward {toward}");
+    run(&mut state, &compiled, [-1.0, 0.0, 0.0, 0.0, 0.0], 20);
+    let wobble = run(&mut state, &compiled, [1.0, 0.0, 0.0, 0.0, 0.0], 10);
+    assert!(
+        wobble < 0.0,
+        "re-approaching old ground must not pay: {wobble}"
+    );
+}
+
+#[test]
+fn default_reward_is_unchanged_and_the_goal_weight_can_be_turned_off() {
+    let plain = compile(goal_fixture(Value::Null));
+    let empty = compile(goal_fixture(json!({})));
+    let off = compile(goal_fixture(json!({"goal_progress": {"weight": 0.0}})));
+    let (mut a, mut b, mut c) = (
+        State::new(&plain, 0),
+        State::new(&empty, 0),
+        State::new(&off, 0),
+    );
+    let ra = run(&mut a, &plain, [1.0, 0.0, 0.0, 0.0, 0.0], 20);
+    let rb = run(&mut b, &empty, [1.0, 0.0, 0.0, 0.0, 0.0], 20);
+    let rc = run(&mut c, &off, [1.0, 0.0, 0.0, 0.0, 0.0], 20);
+    assert_eq!(ra, rb);
+    assert!(ra > rc);
+    assert!((rc - (-0.002 * 20.0)).abs() < 1e-4);
+}
+
+#[test]
+fn an_explicit_target_replaces_the_goal_star_for_approach_reward() {
+    let mut value = fixture();
+    value["reward"] = json!({"goal_progress": {"weight": 0.1, "target": [15.0, 0.45, 0.0]}});
+    let compiled = compile(value);
+    let mut state = State::new(&compiled, 0);
+    let toward = run(&mut state, &compiled, [1.0, 0.0, 0.0, 0.0, 0.0], 20);
+    assert!(toward > 0.0, "{toward}");
+    let mut obs = vec![0.0; OBS_DIM];
+    state.observe(&compiled, &mut obs);
+    assert!(obs[21] > 0.0, "the target distance is observed");
+}
+
+#[test]
+fn idle_limit_truncates_only_without_progress() {
+    let mut value = fixture();
+    value["reward"] = json!({"idle_steps": 20});
+    let compiled = compile(value);
+    let mut state = State::new(&compiled, 0);
+    run(&mut state, &compiled, [0.0; ACTION_DIM], 19);
+    assert!(!state.truncated);
+    run(&mut state, &compiled, [0.0; ACTION_DIM], 1);
+    assert!(state.truncated && !state.terminated);
+    let mut value = route_fixture();
+    value["reward"]["idle_steps"] = json!(20);
+    let compiled = compile(value);
+    let mut state = State::new(&compiled, 0);
+    run(&mut state, &compiled, [1.0, 0.0, 0.0, 0.0, 0.0], 60);
+    assert!(!state.truncated, "route progress keeps the episode alive");
+}
+
+#[test]
+fn variant_reward_overrides_individual_level_keys() {
+    let mut value = fixture();
+    value["reward"] = json!({"novelty": {"bonus": 0.1}, "idle_steps": 5});
+    value["variants"] = json!([
+        {"id": "base"},
+        {"id": "quiet", "reward": {"novelty": {"bonus": 0.0}}}
+    ]);
+    value["default_variant"] = json!("base");
+    let level: Level = serde_json::from_value(value).unwrap();
+    let base = CompiledLevel::new(level.clone(), "base").unwrap();
+    let quiet = CompiledLevel::new(level, "quiet").unwrap();
+    let (mut a, mut b) = (State::new(&base, 0), State::new(&quiet, 0));
+    let ra = a.step(&base, &[0.0; ACTION_DIM]);
+    let rb = b.step(&quiet, &[0.0; ACTION_DIM]);
+    assert!(ra > rb + 0.09);
+    run(&mut b, &quiet, [0.0; ACTION_DIM], 5);
+    assert!(
+        b.truncated,
+        "the level's idle limit still applies to the overriding variant"
+    );
+}
+
+#[test]
+fn invalid_reward_settings_are_rejected() {
+    for bad in [
+        json!({"route": {"points": [[0.0, 0.0, 0.0]]}}),
+        json!({"route": {"points": [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]}}),
+        json!({"route": {"points": [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]], "corridor": 0.0}}),
+        json!({"novelty": {"cell": 0.0}}),
+        json!({"novelty": {"revisit_decay": 1.5}}),
+        json!({"goal_progress": {"mode": "sideways"}}),
+    ] {
+        let mut value = fixture();
+        value["reward"] = bad.clone();
+        let level: Level = serde_json::from_value(value).unwrap();
+        assert!(level.validate().is_err(), "{bad} should be rejected");
+    }
+}

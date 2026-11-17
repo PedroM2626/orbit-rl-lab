@@ -44,6 +44,18 @@ class RouteTests(unittest.TestCase):
             with self.assertRaises(routes.RouteError):
                 routes.load_points(path, "waypoints")
 
+    def test_reward_route_goes_to_the_level_or_to_one_variant(self):
+        points = [[0, 0, 0], [0, 0, 100], [100, 0, 100]]
+        whole = routes.add_reward_route(level(), points, "h", "r.json", 0.01, 0.05, 3.0, 12.0, False, None)
+        self.assertEqual(len(whole["reward"]["route"]["points"]), 3)
+        self.assertAlmostEqual(whole["reward"]["route"]["points"][1][1], routes.BODY_RADIUS)
+        one = routes.add_reward_route(level(), points, "h", "r.json", 0.01, 0.05, 3.0, 12.0, True, "b")
+        self.assertNotIn("reward", one)
+        self.assertTrue(one["variants"][1]["reward"]["route"]["observe"])
+        self.assertNotIn("reward", one["variants"][0])
+        with self.assertRaises(routes.RouteError):
+            routes.add_reward_route(level(), points, "h", "r.json", 0.01, 0.05, 3.0, 12.0, False, "missing")
+
     def test_publish_refuses_to_overwrite_without_force(self):
         with tempfile.TemporaryDirectory() as folder:
             target = Path(folder) / "out.json"

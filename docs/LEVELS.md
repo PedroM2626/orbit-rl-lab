@@ -368,3 +368,30 @@ file.
 - `kind: "purple_coin"` (Galaxy) and `kind: "blue_coin"` (Sunshine) increment their own counters (`purple_coins`, `blue_coins`) and do **not** add to `coins`. `requires` accepts `purple_coins` and `blue_coins`, for example for a star that only appears with 100 purple coins.
 - A variant can have its own `max_steps` (a comet or mission limit). Without it, the level's `max_steps` applies. The value must be positive and the episode is truncated when it is reached.
 - The 64-value observation does not change: purple and blue items appear in the nearby-collectibles list with their own types (0.35 and 0.4).
+
+## Reward configuration
+
+A level can have an optional top-level `reward` object, and a variant can override single keys with its own `reward`. Without it nothing changes: the base reward of [SIMULATION](SIMULATION.md) (step cost, coins, stars, death) plus the waypoint rewards and the classic goal shaping. The keys are independent and their rewards add up, so a *guided* setup (route + waypoints) and a *discovery* setup (goal approach + novelty) are just different combinations. Only the Rust backend reads this object.
+
+| Key | Reward |
+| --- | --- |
+| `waypoints` (the level's list, unchanged) | A fixed `reward` the first time each waypoint is reached; `reward.waypoint_scale` multiplies all of them (0 turns them off without removing the waypoints). |
+| `route` | **Continuous route reward.** `weight` (default 0.05) per meter of new progress along the polyline `points`. Progress is a high-water mark of arc length: it is never paid twice and never taken back. Credit needs the character within `corridor` meters (default 3) of the route and within `lookahead`/`lookbehind` meters of arc length (12 / 2) of the high-water mark, so shortcuts and respawns earn nothing. `require_grounded` limits credit to grounded positions. An episode that starts partway along the route (an anchor spawn) is not paid for the part behind it. `observe: true` makes observation slots 18–21 point `observe_distance` meters ahead on the route once the ordered waypoints run out; leave it off to have the agent discover the path. |
+| `goal_progress` | **Approach to the target in 3D.** `weight` (default 0.02) times the reduction of the 3D distance to the goal star, or to the explicit `target` point when given, clamped to ±`clamp` meters per action (default 2). `mode: "delta"` (default) pays the signed change every action; `mode: "best"` pays only for new closest approaches, so it cannot be farmed by oscillating. `weight: 0` disables it. |
+| `novelty` | **Exploration bonus.** `bonus` (default 0.02) the first time each grid cell (`cell` meters wide, `vertical_cell` tall; default 2) is entered in an episode; `revisit_decay` (0–1, default 0) pays `bonus × decay^visits` on later visits; `budget` caps the total paid per episode (0 = no cap); `grounded_only` skips airborne positions. |
+| `idle_steps` | Truncates the episode after this many actions without progress: a waypoint, route progress, a collectible, or a new closest approach to the goal. Novelty does not count as progress. |
+
+```json
+{
+  "reward": {
+    "waypoint_scale": 0.5,
+    "route": {"points": [[0, 0.45, 0], [10, 0.45, 0], [10, 3.45, 12]], "weight": 0.05, "corridor": 3.0},
+    "goal_progress": {"mode": "best", "weight": 0.05, "target": [10, 3.45, 12]},
+    "novelty": {"cell": 2.0, "bonus": 0.02, "budget": 2.0},
+    "idle_steps": 600
+  },
+  "variants": [{"id": "explore", "reward": {"waypoint_scale": 0, "novelty": {"bonus": 0.05}}}]
+}
+```
+
+The snapshot exposes `route_progress` (fraction of the route covered) and `novelty_cells`. `tools/import_routes.py --as reward-route` (or `both`) builds a `reward.route` from a recorded route; see [ROUTES](ROUTES.md). Keep the totals in proportion: the route and waypoint rewards, and a novelty `budget`, should stay well below the star's +10, or the agent learns to farm them.
