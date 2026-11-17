@@ -1,0 +1,912 @@
+"""Read-only NitroFS + genuine SM64DS fixed-point KCL static collision import.
+
+Independent format implementation. Primary references: SM64DSe-Ultimate
+Documentation/kcl_format.txt and src/core/{formats/KCL.cs,NitroROM.cs}.
+Never executes game code, patches the ROM, or overwrites it.
+"""
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import struct
+import sys
+import tempfile
+
+from galaxy_formats import FormatError, _cross, _dot, _range, _unpack
+from import_sm64 import write_atomic
+import sm64ds_level_data as level_data
+import sm64ds_mechanisms as mechanisms
+
+
+TTC_PATH = "data/stage/clock_tower/clock_tower.kcl"
+TTC_DIRECTORY = "data/stage/clock_tower/"
+# Descriptor order (LVL_Overlay.h): model, collision, minimap tiles, minimap palette.
+TTC_DESCRIPTOR_FILES = [TTC_DIRECTORY + name for name in
+                        ("clock_tower_all.bmd", "clock_tower.kcl", "clock_tower_icg.bin", "clock_tower_icl.bin")]
+FORMAT_REFERENCES = [
+    "https://github.com/Gota7/SM64DSe-Ultimate/blob/master/Documentation/kcl_format.txt",
+    "https://github.com/Gota7/SM64DSe-Ultimate/blob/master/src/core/formats/KCL.cs",
+    "https://github.com/Gota7/SM64DSe-Ultimate/blob/master/src/core/NitroROM.cs",
+]
+
+
+@dataclass(frozen=True)
+class NitroFile:
+    file_id: int
+    path: str
+    offset: int
+    size: int
+
+
+def _component(name):
+    if not name or name in (".", "..") or any(c in name for c in "/\\:\0"):
+        raise FormatError(f"Unsafe NitroFS path component: {name!r}")
+    return name
+
+
+def nitrofs_files(rom):
+    """Return path->NitroFile for named files, validating FNT/FAT without extraction."""
+    _range(rom, 0, 0x80, "Nintendo DS header")
+    fnt_offset, fnt_size, fat_offset, fat_size = _unpack("<4I", rom, 0x40, "NitroFS table pointers")
+    _range(rom, fnt_offset, fnt_size, "NitroFS FNT")
+    _range(rom, fat_offset, fat_size, "NitroFS FAT")
+    if fat_size % 8 or fnt_size < 8:
+        raise FormatError("Invalid NitroFS table size")
+    fnt = rom[fnt_offset:fnt_offset + fnt_size]
+    directory_count = _unpack("<H", fnt, 6, "NitroFS root directory count")[0]
+    if not 1 <= directory_count <= 4096:
+        raise FormatError("Invalid NitroFS directory count")
+    _range(fnt, 0, directory_count * 8, "NitroFS directory table")
+    fat = list(struct.iter_unpack("<2I", rom[fat_offset:fat_offset + fat_size]))
+    for start, end in fat:
+        if end < start:
+            raise FormatError("NitroFS FAT entry has reversed bounds")
+        _range(rom, start, end - start, "NitroFS FAT entry")
+    result, ids, paths_lower = {}, set(), set()
+    stack = [(0xF000, "", ())]
+    while stack:
+        directory_id, prefix, ancestors = stack.pop()
+        index = directory_id - 0xF000
+        if not 0 <= index < directory_count or directory_id in ancestors or len(ancestors) > 256:
+            raise FormatError("NitroFS directory cycle/index invalid")
+        subtable, first_file, _ = _unpack("<IHH", fnt, index * 8, "NitroFS directory node")
+        if subtable < directory_count * 8:
+            raise FormatError("NitroFS filename stream overlaps directory table")
+        cursor, file_id = subtable, first_file
+        while True:
+            _range(fnt, cursor, 1, "NitroFS filename length")
+            marker = fnt[cursor]
+            cursor += 1
+            if marker == 0:
+                break
+            length = marker & 0x7F
+            if not length:
+                raise FormatError("NitroFS filename is empty")
+            _range(fnt, cursor, length, "NitroFS filename")
+            name = _component(fnt[cursor:cursor + length].decode("shift_jis", errors="strict"))
+            cursor += length
+            path = prefix + name
+            if marker & 0x80:
+                child = _unpack("<H", fnt, cursor, "NitroFS child directory ID")[0]
+                cursor += 2
+                stack.append((child, path + "/", ancestors + (directory_id,)))
+            else:
+                if file_id >= len(fat) or file_id in ids:
+                    raise FormatError("NitroFS file ID out of FAT range or duplicated")
+                if path.casefold() in paths_lower:
+                    raise FormatError("Duplicate/case-colliding NitroFS path")
+                start, end = fat[file_id]
+                result[path] = NitroFile(file_id, path, start, end - start)
+                ids.add(file_id)
+                paths_lower.add(path.casefold())
+                file_id += 1
+    return result
+
+
+def decompress_lz10(data, *, max_output_size=256 * 1024 * 1024):
+    """Nintendo LZ10; accepts SM64DS 'LZ77' wrapper, or raw uncompressed data."""
+    data = bytes(data)
+    wrapped = data.startswith(b"LZ77")
+    if wrapped:
+        data = data[4:]
+    if not data or data[0] != 0x10:
+        if wrapped:
+            raise FormatError("SM64DS LZ77 wrapper has no LZ10 stream")
+        return data
+    _range(data, 0, 4, "DS LZ10 header")
+    target = int.from_bytes(data[1:4], "little")
+    if target > max_output_size:
+        raise FormatError("DS LZ10 expansion exceeds configured limit")
+    output = bytearray()
+    cursor = 4
+    while len(output) < target:
+        _range(data, cursor, 1, "DS LZ10 flags")
+        flags = data[cursor]
+        cursor += 1
+        for bit in range(7, -1, -1):
+            if len(output) == target:
+                break
+            if flags & (1 << bit):
+                token = _unpack(">H", data, cursor, "DS LZ10 back-reference")[0]
+                cursor += 2
+                count, distance = (token >> 12) + 3, (token & 4095) + 1
+                if distance > len(output) or len(output) + count > target:
+                    raise FormatError("DS LZ10 reference exceeds input/output window")
+                period = output[-distance:]
+                output.extend((period * ((count + distance - 1) // distance))[:count])
+            else:
+                _range(data, cursor, 1, "DS LZ10 literal")
+                output.append(data[cursor])
+                cursor += 1
+    return bytes(output)
+
+
+def parse_ds_kcl(data, scale=10.0):
+    """SM64DS KCL: little endian, fixed-point positions/normals/prism lengths.
+
+    Source editor coordinates are point/64000, normal/1024, length/65536000.
+    scale=10 maps editor coordinates to the framework's approximate meters.
+    Surface indices address the level overlay's CLPS table, not fixed meanings.
+    """
+    data = decompress_lz10(data)
+    if not math.isfinite(scale) or scale <= 0:
+        raise FormatError("SM64DS KCL scale must be finite and positive")
+    _range(data, 0, 56, "SM64DS KCL header")
+    points_at, normals_at, stored_prisms, octree_at = _unpack("<4I", data, 0, "SM64DS KCL offsets")
+    prisms_at = stored_prisms + 16
+    if not 56 <= points_at <= normals_at <= prisms_at <= octree_at <= len(data):
+        raise FormatError("SM64DS KCL offsets are unordered or out of range")
+    if (normals_at - points_at) % 12 or (prisms_at - normals_at) % 6 or (octree_at - prisms_at) % 16:
+        raise FormatError("SM64DS KCL section length is misaligned")
+    points = [tuple(v / 64000 for v in p) for p in struct.iter_unpack("<3i", data[points_at:normals_at])]
+    normals = [tuple(v / 1024 for v in p) for p in struct.iter_unpack("<3h", data[normals_at:prisms_at])]
+    vertices, triangles, surfaces, indices = [], [], [], []
+    for number, row in enumerate(struct.iter_unpack("<I6H", data[prisms_at:octree_at])):
+        stored_length, point_id, face_id, side_a, side_b, side_c, terrain = row
+        if point_id >= len(points) or max(face_id, side_a, side_b, side_c) >= len(normals):
+            raise FormatError(f"SM64DS prism {number}: vector ID out of range")
+        length = stored_length / 65536000
+        if length <= 0:
+            raise FormatError(f"SM64DS prism {number}: zero length")
+        anchor, direction, far_plane = points[point_id], normals[face_id], normals[side_c]
+        corners = [anchor]
+        for edge_id in (side_b, side_a):
+            tangent = _cross(direction, normals[edge_id])
+            divisor = _dot(tangent, far_plane)
+            if abs(divisor) < 1e-15:
+                raise FormatError(f"SM64DS prism {number}: degenerate plane intersection")
+            factor = length / divisor
+            corners.append(tuple(anchor[i] + tangent[i] * factor for i in range(3)))
+        ab = tuple(corners[1][i] - anchor[i] for i in range(3))
+        ac = tuple(corners[2][i] - anchor[i] for i in range(3))
+        normal = _cross(ab, ac)
+        if _dot(normal, normal) < 1e-20:
+            raise FormatError(f"SM64DS prism {number}: zero area")
+        if _dot(normal, direction) < 0:
+            corners[1], corners[2] = corners[2], corners[1]
+        first = len(vertices)
+        vertices.extend([[v * scale for v in p] for p in corners])
+        triangles.append([first, first + 1, first + 2])
+        surfaces.append(f"SM64DS_CLPS_{terrain}")
+        indices.append(terrain)
+    if not triangles:
+        raise FormatError("SM64DS KCL contains no triangle prisms")
+    return {"id": "sm64ds_ttc_static_collision", "vertices": vertices, "triangles": triangles,
+            "surfaces": surfaces, "metadata": {"format": "SM64DS fixed-point KCL", "scale": scale,
+                "position_divisor": 64000, "normal_divisor": 1024, "length_divisor": 65536000,
+                "position_count": len(points), "normal_count": len(normals), "prism_count": len(triangles),
+                "clps_indices": indices, "clps_semantics_resolved": False, "original_octree_imported": False}}
+
+
+def _fallback_spawn(mesh):
+    """Inspection spawn, deliberately not presented as the original entrance."""
+    candidates = []
+    for index, triangle in enumerate(mesh["triangles"]):
+        if mesh["surfaces"][index] == "SM64DS_CLPS_0":
+            continue  # TTC's broad bottom plane is unsuitable for inspection.
+        points = [mesh["vertices"][i] for i in triangle]
+        ab = [points[1][i] - points[0][i] for i in range(3)]
+        ac = [points[2][i] - points[0][i] for i in range(3)]
+        normal = _cross(ab, ac)
+        magnitude = math.sqrt(_dot(normal, normal))
+        if magnitude > 1 and normal[1] / magnitude > .999:
+            center = [sum(p[i] for p in points) / 3 for i in range(3)]
+            candidates.append((center[1], -magnitude, center))
+    if not candidates:
+        raise FormatError("No horizontal inspection floor; provide --spawn X Y Z")
+    center = min(candidates)[2]
+    return [center[0], center[1] + .55, center[2]]
+
+
+def import_rom(rom_path, *, scale=10.0, spawn=None):
+    rom_path = Path(rom_path)
+    rom = rom_path.read_bytes()
+    if rom[:12] != b"S.MARIO64DS\0":
+        raise FormatError("ROM title is not Super Mario 64 DS")
+    files = nitrofs_files(rom)
+    if TTC_PATH not in files:
+        raise FormatError(f"Tick Tock Clock KCL not found: {TTC_PATH}")
+    entry = files[TTC_PATH]
+    raw = rom[entry.offset:entry.offset + entry.size]
+    decoded = decompress_lz10(raw)
+    mesh = parse_ds_kcl(decoded, scale)
+    initial = list(spawn) if spawn is not None else _fallback_spawn(mesh)
+    if len(initial) != 3 or not all(math.isfinite(v) for v in initial):
+        raise FormatError("Spawn requires three finite center coordinates")
+    vertices = mesh["vertices"] + [initial]
+    bounds = {"min": [min(p[i] for p in vertices) - 15 for i in range(3)],
+              "max": [max(p[i] for p in vertices) + 15 for i in range(3)]}
+    level = {"schema_version": 1, "id": "tick_tock_clock_ds_static_import", "name": "Tick Tock Clock DS — genuine static collision",
+        "game": "Super Mario 64 DS", "physics_profile": "mario64_ds", "description": "Genuine local-ROM static collision. Original entities, moving mechanisms and game physics are not reconstructed.",
+        "spawn": {"position": initial, "yaw": 0}, "bounds": bounds, "max_steps": 7200,
+        "default_variant": "static_inspection", "variants": [{"id": "static_inspection", "name": "Static geometry inspection", "time_scale": 1}],
+        "gravity": {"mode": "uniform", "vector": [0, -25, 0]}, "gravity_fields": [], "platforms": [], "meshes": [mesh],
+        "collectibles": [], "enemies": [], "hazards": [],
+        "provenance": {"kind": "imported_static_geometry", "fidelity": "genuine_static_kcl_only_unvalidated",
+            "source_rom": {"path": str(rom_path.resolve()), "sha256": hashlib.sha256(rom).hexdigest(), "size": len(rom),
+                           "game_code": rom[12:16].decode("ascii", errors="replace"), "revision": rom[0x1E]},
+            "source_file": {"path": entry.path, "file_id": entry.file_id, "offset": entry.offset, "size": entry.size,
+                            "sha256": hashlib.sha256(raw).hexdigest(), "decoded_sha256": hashlib.sha256(decoded).hexdigest()},
+            "format_references": FORMAT_REFERENCES,
+            "rights_notice": "Nintendo game-derived data, outside the framework MIT license. Only the user's local ROM was read; it was not modified."},
+        "metadata": {"units": "approximate meters", "nitrofs_named_file_count": len(files), "source_static_geometry": True,
+            "original_dynamic_geometry": False, "original_entities": False, "original_movement_physics": False,
+            "original_spawn": False, "spawn_source": "explicit override" if spawn is not None else "lowest nonzero-CLPS horizontal triangle inspection centroid",
+            "import_report": {"unsupported_records": [
+                {"kind": "level_overlay", "reason": "Original entrances, objects, missions and CLPS surface meanings live in level-overlay data; not decoded by this static importer."},
+                {"kind": "dynamic_objects", "reason": "Clock mechanisms use separate collision resources and runtime transforms; absent from this static mesh."},
+                {"kind": "character_physics", "reason": "Framework DS profile is a simplified movement model; DS character switching and abilities are not original implementations."}]},
+            "limitations": ["This file is static inspection geometry, not a complete playable DS mission.",
+                            "CLPS indices remain labels; death, friction and surface-specific effects are not inferred.",
+                            "Default spawn is a supported inspection platform, not the original game entrance.",
+                            "Scale maps SM64DSe coordinate units to approximate framework meters and is explicitly editable."]}}
+    return level, rom, files
+
+
+# ---------------------------------------------------------------------------
+# Original level-overlay data (entrances, objects, CLPS, mechanisms) -- levels/ttc_ds_original.json
+# ---------------------------------------------------------------------------
+OVERLAY_REFERENCES = [
+    "https://github.com/tangosdev/sm64ds-decomp/blob/main/include/LVL_Overlay.h",
+    "https://github.com/tangosdev/sm64ds-decomp/blob/main/include/CLPS.h",
+    "https://github.com/tangosdev/sm64ds-decomp/blob/main/src/game/stages/LevelObjects.cpp",
+    "https://github.com/tangosdev/sm64ds-decomp/blob/main/src/game/actors/d_a_coin.cpp",
+    "https://github.com/tangosdev/sm64ds-decomp/blob/main/src/game/actors/d_a_star.cpp",
+    "https://github.com/tangosdev/sm64ds-decomp/blob/main/src/game/actors/d_a_obj_bc_switch.cpp",
+    "https://github.com/tangosdev/sm64ds-decomp/blob/main/src/game/actors/d_a_obj_switch.cpp",
+    "https://github.com/tangosdev/sm64ds-decomp/tree/main/src/game/actors (d_a_obj_ct_*.cpp mechanisms)",
+    "https://github.com/Gota7/SM64DSe-Ultimate/blob/master/assets/objectdb.xml",
+]
+# Object id -> (actor id, internal name, display name), from SM64DSe-Ultimate objectdb.xml for the ids
+# that occur in TTC. Names are reference labels. The actor ids are cross-checked against
+# sObjToActorIdTable as read from the ROM; they are never used instead of it.
+OBJECT_REFERENCE = {
+    0: (191, "PLAYER", "Player"), 15: (200, "KURIBO", "Goomba"), 19: (206, "BOMBHEI", "Bob-omb"),
+    20: (181, "RED_BOMBHEI", "Bob-omb Buddy"), 30: (20, "HATENA_BLOCK", "? Block"), 31: (21, "ITEM_BLOCK", "! Block"),
+    37: (288, "COIN", "Yellow Coin"), 38: (289, "RED_COIN", "Red Coin"), 39: (290, "BLUE_COIN", "Blue Coin"),
+    44: (12, "STAR_SWITCH", "Star Switch"), 60: (177, "STAR_CAMERA", "Star Camera"), 61: (178, "STAR", "Power Star"),
+    62: (179, "SILVER_STAR", "Silver Star"), 63: (180, "STARBASE", "Star Marker"), 66: (161, "DOSUN", "Thwomp"),
+    76: (184, "TATEFUDA", "Sign Post"), 79: (297, "HEART", "Healing Heart"),
+    86: (108, "CT_MECHA01", "TTC Mecha 01"), 88: (110, "CT_MECHA03", "TTC Mecha 03 (Pendulum)"),
+    89: (111, "CT_MECHA04L", "TTC Mecha 04L (Large Conveyor Belt)"), 90: (112, "CT_MECHA04S", "TTC Mecha 04S (Small Conveyor Belt)"),
+    91: (113, "CT_MECHA05", "TTC Mecha 05"), 92: (114, "CT_MECHA06", "TTC Mecha 06"),
+    96: (118, "CT_MECHA09", "TTC Mecha 09"), 97: (119, "CT_MECHA10", "TTC Mecha 10"),
+    98: (120, "CT_MECHA11", "TTC Mecha 11"), 99: (121, "CT_MECHA12L", "TTC Mecha 12L"), 100: (122, "CT_MECHA12S", "TTC Mecha 12S"),
+    153: (266, "BIRIKYU", "Amp"), 161: (270, "KERONPA", "Flame Chomp"), 243: (287, "BAR", "Invisible Pole"),
+    251: (238, "POPOI", "Heave Ho"), 254: (269, "OBJ_MARIO_CAP", "Cap"), 284: (17, "BLOCK_LL", "Black Brick Block"),
+    305: (10, "BC_SWITCH", "Blue Coin Switch"), 315: (357, "ENEMY_SWITCH", "Enemy Switch Tag"), 316: (358, "ENEMY_CREATE", "Enemy Spawner"),
+}
+STAR_IDS = range(1, 8)
+CLOCKS = mechanisms.CLOCKS
+BLUE_COIN_DEFAULT_FRAMES = 250  # d_a_obj_bc_switch.cpp: seed 0/0xFF -> 250; otherwise (param >> 8 & 0xFF) * 10
+STAND_ON_RADIUS = 1.52          # d_a_obj_switch.cpp: switch registers the player within 0x98000 (152 units)
+STAR_RADIUS = 1.0               # d_a_star.cpp: collision cylinder radius 0x64000 (100 units)
+ITEM_BLOCK_SIZE = 1.5           # objectdb.xml: block is roughly 0.15 editor units across
+UNSUPPORTED_REASONS = {
+    "mechanism_visual": "Decorative TTC gear: the ROM ships only a model (no .kcl) for this actor, so there is nothing to collide with.",
+    "star_logic": "Star camera/marker/switch helper whose behavior is expressed by the imported goal star; kept raw.",
+    "enemy": "No framework enemy kind reproduces this actor (Amp, Flame Chomp, Heave-Ho or spawner logic); kept raw.",
+    "block": "Block contents are a power-up, a 1-up or Wario-only logic; the framework has no equivalent.",
+    "no_equivalent": "No equivalent framework entity; record preserved.",
+    "player": "Additional entrance slot (other players); only entrance 0 / player 0 is the spawn.",
+    "metadata": "Level metadata (camera/minimap/fog/view) has no framework equivalent; record preserved.",
+    "coin": "Coin type other than permanent type 1 (bounce/timed behavior) is not modeled.",
+}
+REASON_BY_NAME = {"STAR_CAMERA": "star_logic", "KERONPA": "enemy", "BIRIKYU": "enemy", "POPOI": "enemy",
+                  "ENEMY_SWITCH": "enemy", "ENEMY_CREATE": "enemy", "HATENA_BLOCK": "block", "ITEM_BLOCK": "block",
+                  "BLOCK_LL": "block", "PLAYER": "player", "CT_MECHA12L": "mechanism_visual", "CT_MECHA12S": "mechanism_visual"}
+ENEMY_KINDS = {"KURIBO": "goomba", "BOMBHEI": "bobomb", "DOSUN": "thwomp"}
+ENEMY_NOTE = ("Position and kind only: the framework enemy is stationary, so the original AI is not reproduced "
+              "(same convention as the N64 importer).")
+
+
+def _nibbles(value):
+    return [(value >> shift) & 0xF for shift in (12, 8, 4, 0)]
+
+
+def decode_object_param(name, param):
+    """Parameter fields documented by objectdb.xml / the decompiled actors; the raw value is always kept."""
+    fields = {"raw": param, "nibbles_msb_first": _nibbles(param)}
+    if name == "COIN":
+        fields.update(type=param & 0xF, act_nibble=(param >> 4) & 0xF)
+    elif name == "RED_COIN":
+        fields.update(type=param & 0xF, star_filter=(param >> 4) & 7)  # d_a_coin.cpp: mSpawnFilter
+    elif name == "BLUE_COIN":
+        fields.update(type=param & 0xF, match_event=(param >> 4) & 0xF)
+    elif name in ("STAR", "SILVER_STAR", "STARBASE"):
+        fields.update(kind=(param >> 4) & 0xF, star_id=param & 0xF)  # d_a_star.cpp: kind / StarID
+    elif name == "STAR_CAMERA":
+        fields.update(star_id=param & 0xF)
+    elif name in ("HATENA_BLOCK", "ITEM_BLOCK"):
+        fields.update(contents=param & 0xFF, amount_or_star_id=param >> 8)
+    elif name == "STAR_SWITCH":
+        fields.update(star_id=param & 0xF, time_limit_raw=(param >> 8) & 0xFF)
+    elif name == "BC_SWITCH":
+        seed = (param >> 8) & 0xFF
+        fields.update(match_event=param & 0xF, time_seed=seed,
+                      coin_frames=BLUE_COIN_DEFAULT_FRAMES if seed in (0, 0xFF) else seed * 10)
+    elif name == "BAR":
+        fields.update(height_hundredths=param & 0xFF, handstand=bool((param >> 8) & 0xFF))
+    elif name == "BIRIKYU":
+        fields.update(path_diameter_tenths=param & 0xF)
+    elif name and name.startswith("CT_MECHA"):
+        fields.update(low_byte=param & 0xFF, high_byte=(param >> 8) & 0xFF)
+    return fields
+
+
+def read_ttc_level_data(rom, files):
+    """Locate and decode TTC's level overlay without relying on fixed overlay numbers/offsets."""
+    overlays = level_data.parse_overlay_table(rom)
+    decoded_overlays, stored_overlays = {}, {}
+    for overlay in overlays:
+        stored_overlays[overlay.overlay_id], decoded_overlays[overlay.overlay_id] = level_data.overlay_bytes(rom, overlay)
+    decoded0 = decoded_overlays[0]
+    table = level_data.find_internal_file_table(decoded0, overlays[0].ram_address)
+    internal_ids = {}
+    for number, path in enumerate(table["paths"]):
+        internal_ids.setdefault(path, number)
+    missing = [path for path in TTC_DESCRIPTOR_FILES if path not in internal_ids or path not in files]
+    if missing:
+        raise FormatError(f"TTC files missing from the internal table or NitroFS: {missing}")
+    ids = [internal_ids[path] for path in TTC_DESCRIPTOR_FILES]
+    matches = []
+    for overlay in overlays:
+        for offset in level_data.find_level_descriptor(decoded_overlays[overlay.overlay_id], overlay.ram_address, ids):
+            matches.append((overlay, offset))
+    if len(matches) != 1:
+        raise FormatError(f"Expected exactly one TTC LVL_Overlay descriptor, found {len(matches)}")
+    overlay, offset = matches[0]
+    data = decoded_overlays[overlay.overlay_id]
+    parsed = level_data.parse_level_overlay(data, overlay.ram_address, offset)
+    actor_table = None
+    if len(overlays) > 2:
+        anchors = {object_id: values[0] for object_id, values in OBJECT_REFERENCE.items()}
+        try:
+            actor_table = level_data.locate_object_actor_table(decoded_overlays[2], overlays[2].ram_address, anchors)
+            actor_table["overlay_id"] = overlays[2].overlay_id
+            actor_table["overlay_stored_sha256"] = level_data.sha256(stored_overlays[2])
+        except FormatError:
+            actor_table = None
+    return {"overlay": overlay, "stored": stored_overlays[overlay.overlay_id], "decoded": data, "parsed": parsed,
+            "internal_ids": ids, "internal_paths": internal_ids, "internal_table_offset": table["offset"],
+            "internal_table_size": len(table["paths"]), "overlay0_stored_sha256": level_data.sha256(stored_overlays[0]),
+            "actor_table": actor_table, "overlays": overlays, "decoded_overlays": decoded_overlays,
+            "stored_overlays": stored_overlays}
+
+
+def _scaled_position(position, scale):
+    """Object s16 coordinates are thousandths of the KCL editor unit (verified against TTC floors)."""
+    return [round(value / 1000 * scale, 6) for value in position]
+
+
+def _variant_names(stars, clocks=CLOCKS):
+    return [f"star_{number}_{clock}" for number in sorted(stars) for clock in clocks]
+
+
+def _variants_for(stars):
+    """Entity variants for a set of star ids; an empty list means 'every variant'."""
+    stars = set(stars)
+    return [] if stars == set(STAR_IDS) else _variant_names(stars)
+
+
+def enrich_object_records(parsed, actor_table):
+    """Attach actor ids (ROM table), reference names and decoded parameters to every object record."""
+    actor_ids = actor_table["actor_ids"] if actor_table else None
+    for table in parsed["object_tables"]:
+        for sub in table["sub_tables"]:
+            for record in sub["records"]:
+                if sub["category_name"] not in ("standard", "entrance", "simple"):
+                    continue
+                object_id = record["object_id"]
+                reference = OBJECT_REFERENCE.get(object_id)
+                rom_actor = actor_ids[object_id] if actor_ids is not None and object_id < len(actor_ids) else None
+                name = reference[1] if reference else None
+                record["actor_id"] = rom_actor
+                record["reference"] = ({"internal_name": reference[1], "display_name": reference[2],
+                                        "actor_id": reference[0], "source": "SM64DSe-Ultimate objectdb.xml",
+                                        "rom_actor_matches": rom_actor == reference[0] if rom_actor is not None else None}
+                                       if reference else None)
+                record["param_fields"] = decode_object_param(name or "", record["param"])
+                record["star_filter"] = sub["star_filter"]
+                record["area"] = table["area"]
+    return parsed
+
+
+def _entity_id(prefix, record, table, sub):
+    area = "g" if table["area"] < 0 else str(table["area"])
+    return f"ds_ttc_{prefix}_a{area}_t{sub['index']}_{record['index']:03d}"
+
+
+def _records(parsed):
+    for table in parsed["object_tables"]:
+        for sub in table["sub_tables"]:
+            for record in sub["records"]:
+                name = (record.get("reference") or {}).get("internal_name")
+                base = {"area": table["area"], "category": sub["category_name"], "star_filter": sub["star_filter"],
+                        "table_index": sub["index"], "index": record["index"], "overlay_offset": record["overlay_offset"],
+                        "ram_address": record["ram_address"], "sha256": record["sha256"]}
+                if "object_id" in record:
+                    base.update(object_id=record["object_id"], actor_id=record.get("actor_id"), internal_name=name)
+                yield table, sub, record, name, base
+
+
+def _source(record, sub):
+    return {"overlay_offset": record["overlay_offset"], "sha256": record["sha256"], "param": record["param"],
+            "star_filter": sub["star_filter"]}
+
+
+def _allowed(sub, extra=None):
+    stars = set(STAR_IDS)
+    if sub["star_filter"]:
+        stars &= {sub["star_filter"]}
+    if extra is not None:
+        stars &= set(extra)
+    return stars
+
+
+def build_playable_entities(parsed, scale):
+    """Framework entities for the original records, each tagged exact/approximate in the import report."""
+    out = {"collectibles": [], "switches": [], "breakables": [], "enemies": [], "spawn": None, "goals": {},
+           "mapped": [], "unsupported": []}
+    records = list(_records(parsed))
+    pos = lambda record: _scaled_position(record["position"], scale)
+
+    def mapped(base, entity, reason, fidelity):
+        out["mapped"].append({**base, "entity": entity, "fidelity": fidelity, "reason": reason})
+
+    red_coins = {}
+    for table, sub, record, name, base in records:
+        if name == "RED_COIN" and record["param_fields"]["type"] == 1:
+            red_coins.setdefault(record["param_fields"]["star_filter"], []).append(record)
+    bc_switch = {}
+    for table, sub, record, name, base in records:
+        if name == "BC_SWITCH":
+            fields = record["param_fields"]
+            switch_id = _entity_id("blue_coin_switch", record, table, sub)
+            out["switches"].append({"id": switch_id, "kind": "ground_pound", "position": pos(record),
+                                    "radius": STAND_ON_RADIUS, "variants": _variants_for(_allowed(sub)),
+                                    "source": {**_source(record, sub), "fidelity": "reference_approximation",
+                                               "notice": "The ROM switch fires when the player stands on it; the framework switch fires on a ground pound."}})
+            bc_switch[fields["match_event"]] = (switch_id, fields["coin_frames"], base, sub)  # 30 FPS logic == framework step
+            mapped(base, switch_id, "Blue-coin switch (event bit = param & 15).", "reference_approximation")
+    star_switch = {}
+    for table, sub, record, name, base in records:
+        if name == "STAR_SWITCH":
+            fields = record["param_fields"]
+            switch_id = _entity_id("star_switch", record, table, sub)
+            out["switches"].append({"id": switch_id, "kind": "ground_pound", "position": pos(record),
+                                    "radius": STAND_ON_RADIUS, "variants": _variants_for(_allowed(sub, {fields["star_id"]})),
+                                    "source": {**_source(record, sub), "fidelity": "reference_approximation",
+                                               "notice": "The ROM switch fires when stood on or ground-pounded; the framework switch fires on a ground pound."}})
+            star_switch[fields["star_id"]] = switch_id
+            mapped(base, switch_id, "Star switch (reveals the caged star of the same star id).", "reference_approximation")
+
+    def add_star(star_id, record, table, sub, base, requires=None, spawn=None, kind_note=""):
+        identifier = _entity_id(f"star_{star_id}", record, table, sub)
+        star = {"id": identifier, "kind": "star", "position": pos(record), "radius": STAR_RADIUS, "value": 1,
+                "variants": _variant_names({star_id}), "source": {**_source(record, sub), "star_id": star_id, "note": kind_note}}
+        if requires:
+            star["requires"] = requires
+        if spawn:
+            star["spawn"] = spawn
+        out["collectibles"].append(star)
+        out["goals"][star_id] = identifier
+        return identifier
+
+    silver = [r for r in records if r[3] == "SILVER_STAR"]
+    for table, sub, record, name, base in records:
+        fields = record.get("param_fields", {})
+        if "object_id" not in record:
+            out["unsupported"].append({**base, "reason": UNSUPPORTED_REASONS["metadata"]})
+            continue
+        if sub["category_name"] == "entrance":
+            if out["spawn"] is None and table["area"] < 0 and sub["star_filter"] == 0 and name == "PLAYER":
+                position = pos(record)
+                out["spawn"] = {"position": [position[0], round(position[1] + .55, 6), position[2]],
+                                "yaw": math.radians(record["rotation_degrees"][1]), "entrance_position": position}
+                mapped(base, "spawn", "Entrance table index 0, player 0 (entranceIndex assumed 0).", "exact_position")
+            else:
+                out["unsupported"].append({**base, "reason": UNSUPPORTED_REASONS["player"]})
+            continue
+        if name in ("COIN", "RED_COIN"):
+            stars = _allowed(sub, {fields["star_filter"]} if name == "RED_COIN" else None)
+            if fields["type"] != 1 or not stars:
+                out["unsupported"].append({**base, "reason": UNSUPPORTED_REASONS["coin"] if stars else
+                                           "The record's star filter and its table's star filter never coincide."})
+                continue
+            kind = "coin" if name == "COIN" else "red_coin"
+            identifier = _entity_id(kind, record, table, sub)
+            out["collectibles"].append({"id": identifier, "kind": kind, "position": pos(record), "radius": .34,
+                                        "value": 1 if kind == "coin" else 2, "variants": _variants_for(stars),
+                                        "source": _source(record, sub)})
+            mapped(base, identifier, "Permanent stationary coin (type 1); star-ID filter expressed as variants.", "exact_position")
+        elif name == "BLUE_COIN":
+            event = fields["match_event"]
+            if fields["type"] != 1 or event not in bc_switch or not _allowed(sub):
+                out["unsupported"].append({**base, "reason": "Blue coin without a matching switch or of a non-switch type."})
+                continue
+            switch_id, lifetime, _, _ = bc_switch[event]
+            identifier = _entity_id("blue_coin", record, table, sub)
+            out["collectibles"].append({"id": identifier, "kind": "coin", "position": pos(record), "radius": .34, "value": 5,
+                                        "variants": _variants_for(_allowed(sub)),
+                                        "spawn": {"trigger": "switch", "source": switch_id, "at": "authored", "lifetime_steps": lifetime},
+                                        "source": {**_source(record, sub), "match_event": event}})
+            mapped(base, identifier, "Blue coin (type 1): appears while the matching switch timer runs.", "reference_approximation")
+        elif name == "STAR" and fields["kind"] == 0 and sub["star_filter"] == 0 and fields["star_id"] in STAR_IDS:
+            add_star(fields["star_id"], record, table, sub, base, kind_note="Direct Power Star (kind 0)")
+            mapped(base, out["goals"][fields["star_id"]], "Direct star; goal of the variants with the same star id.", "exact_position")
+        elif name == "STAR" and fields["kind"] == 6 and fields["star_id"] in STAR_IDS:
+            count = len([s for s in silver if s[2]["param_fields"]["star_id"] == fields["star_id"]])
+            add_star(fields["star_id"], record, table, sub, base, requires={"stars": count},
+                     spawn={"trigger": "requirements", "at": "authored"},
+                     kind_note="Star Sphere (kind 6): appears once the Silver Stars are collected")
+            mapped(base, out["goals"][fields["star_id"]], f"Star sphere; requires {count} Silver Stars.", "reference_approximation")
+        elif name == "SILVER_STAR" and fields["star_id"] in STAR_IDS and _allowed(sub, {fields["star_id"]}):
+            identifier = _entity_id(f"silver_star_{fields['star_id']}", record, table, sub)
+            out["collectibles"].append({"id": identifier, "kind": "star", "position": pos(record), "radius": STAR_RADIUS,
+                                        "value": 1, "variants": _variant_names({fields["star_id"]}),
+                                        "source": {**_source(record, sub), "silver_star": True,
+                                                   "note": "Silver Star: counted as a framework star (not the goal) to gate the star sphere."}})
+            mapped(base, identifier, "Silver Star adapted as a non-goal star; the bounce (kind 1) is not modeled.", "reference_approximation")
+        elif name == "STARBASE" and fields["kind"] == 0 and fields["star_id"] in red_coins:
+            needed = len(red_coins[fields["star_id"]])
+            add_star(fields["star_id"], record, table, sub, base, requires={"red_coins": needed},
+                     spawn={"trigger": "requirements", "at": "authored"},
+                     kind_note="Star Marker (kind 0) where the red-coin star lands (SpawnRedCoinStarIfNecessary)")
+            mapped(base, out["goals"][fields["star_id"]], f"Red-coin star at its marker; requires {needed} red coins.", "reference_approximation")
+        elif name == "STARBASE" and fields["kind"] == 6 and fields["star_id"] in star_switch:
+            add_star(fields["star_id"], record, table, sub, base,
+                     spawn={"trigger": "switch", "source": star_switch[fields["star_id"]], "at": "authored"},
+                     kind_note="Switch star (marker kind 6): revealed by the star switch of the same id")
+            mapped(base, out["goals"][fields["star_id"]], "Caged star at its marker, revealed by the star switch.", "reference_approximation")
+        elif name in ("ITEM_BLOCK", "HATENA_BLOCK") and fields["contents"] == 0 and fields["amount_or_star_id"] not in (0, 0xFF):
+            box_id = _entity_id("block", record, table, sub)
+            position = pos(record)
+            out["breakables"].append({"id": box_id, "kind": "box", "position": position, "size": [ITEM_BLOCK_SIZE] * 3,
+                                      "variants": _variants_for(_allowed(sub)), "source": {**_source(record, sub), "fidelity": "reference_approximation"}})
+            coin_id = _entity_id("block_coins", record, table, sub)
+            out["collectibles"].append({"id": coin_id, "kind": "coin", "position": position, "radius": .34,
+                                        "value": fields["amount_or_star_id"], "variants": _variants_for(_allowed(sub)),
+                                        "spawn": {"trigger": "breakable", "source": box_id, "at": "source"},
+                                        "source": {**_source(record, sub), "coin_amount": fields["amount_or_star_id"]}})
+            mapped(base, box_id, f"Coin block ({fields['amount_or_star_id']} coins); broken by a ground pound in the framework.", "reference_approximation")
+        elif name in ENEMY_KINDS:
+            enemy_id = _entity_id(ENEMY_KINDS[name], record, table, sub)
+            out["enemies"].append({"id": enemy_id, "kind": ENEMY_KINDS[name], "position": pos(record), "radius": .5, "health": 1,
+                                   "speed": 0.0, "patrol": [], "variants": _variants_for(_allowed(sub)),
+                                   "source": {**_source(record, sub), "fidelity": "reference_approximation", "notice": ENEMY_NOTE}})
+            mapped(base, enemy_id, ENEMY_NOTE, "reference_approximation")
+        elif name in ("BC_SWITCH", "STAR_SWITCH"):
+            continue  # mapped in the switch pre-pass
+        elif name and name.startswith("CT_MECHA") and name not in mechanisms.VISUAL_ONLY:
+            continue  # handled by the mechanism builder (meshes)
+        else:
+            reason = REASON_BY_NAME.get(name)
+            if name == "STARBASE" or name == "STAR":
+                reason = "star_logic"
+            out["unsupported"].append({**base, "reason": UNSUPPORTED_REASONS[reason or "no_equivalent"]})
+    return out
+
+
+def _asset_entry(path, files, rom):
+    entry = files[path]
+    return {"path": path, "file_id": entry.file_id, "size": entry.size,
+            "sha256": hashlib.sha256(rom[entry.offset:entry.offset + entry.size]).hexdigest()}
+
+
+def build_mechanism_meshes(parsed, files, rom, ttc, tables, scale):
+    """One mesh per mechanism record and clock setting, from the actor's own KCL and the ROM tables."""
+    meshes, mapped, assets = [], [], {}
+    ids = ttc["internal_paths"]
+    for table, sub, record, name, base in _records(parsed):
+        if not name or not name.startswith("CT_MECHA"):
+            continue
+        if name in mechanisms.VISUAL_ONLY:
+            folder = mechanisms.VISUAL_ONLY[name]
+            prefix = f"data/special_obj/{folder}/"
+            if not any(path.startswith(prefix) and path.endswith(".kcl") for path in files):
+                assets.setdefault(name, {"role": "visual only (model, no collision)",
+                                         "assets": [_asset_entry(p, files, rom) for p in sorted(files) if p.startswith(prefix)]})
+                continue
+        folder = mechanisms.ASSET_FOLDERS[name]
+        kcl_path = f"data/special_obj/{folder}/{folder}.kcl"
+        if kcl_path not in files or kcl_path not in ids:
+            raise FormatError(f"Mechanism collision {kcl_path} missing from NitroFS or the internal table")
+        owner = mechanisms.ASSET_OWNER.get(name)
+        if owner:
+            owner_id, _ = mechanisms.find_overlay_base(ttc["decoded_overlays"], owner)
+            pair = [ids[kcl_path] - 1, ids[kcl_path]]  # model then collision ids are consecutive in the table
+            if not mechanisms.asset_ids_present(ttc["decoded_overlays"][owner_id], pair):
+                raise FormatError(f"{name}: asset ids {pair} not referenced by overlay {owner_id}")
+        entry = files[kcl_path]
+        raw = rom[entry.offset:entry.offset + entry.size]
+        kcl_scale = scale * mechanisms.KCL_SCALE[name]
+        kcl = parse_ds_kcl(raw, kcl_scale)
+        assets[name] = {"association": "folder named after the actor (internal name); asset ids cross-checked in the "
+                                       "owning overlay where one exists", "kcl": {**_asset_entry(kcl_path, files, rom),
+                        "internal_file_id": ids[kcl_path], "load_scale": mechanisms.KCL_SCALE[name]}}
+        if record["rotation_raw"][0] or record["rotation_raw"][2]:
+            raise FormatError(f"{name}: non-yaw initial rotation is not supported")
+        for clock in CLOCKS:
+            setting = mechanisms.CLOCK_SETTING[clock]
+            rotation, motion, surface, offset, info = mechanisms.motion_for(name, setting, record, tables, scale)
+            position = _scaled_position(record["position"], scale)
+            mesh_position = [round(position[i] + offset[i], 6) for i in range(3)]
+            if motion is not None and motion.get("path"):
+                motion["path"] = [[round(position[i] + p[i], 6) for i in range(3)] for p in motion["path"]]
+            mesh = {"id": _entity_id(f"mech_{name.lower()}", record, table, sub) + f"_{clock}",
+                    "vertices": [[round(c, 6) for c in v] for v in kcl["vertices"]], "triangles": kcl["triangles"],
+                    "surfaces": [f"SM64DS_{name}_CLPS_{i}" for i in kcl["metadata"]["clps_indices"]],
+                    "variants": _variant_names(STAR_IDS, (clock,)), "position": mesh_position,
+                    "rotation": [round(v, 9) for v in rotation]}
+            if motion is not None:
+                mesh["motion"] = motion
+            if any(surface):
+                mesh["surface_velocity"] = [round(v, 6) for v in surface]
+            mesh["source"] = {**_source(record, sub), "internal_name": name, "kcl": kcl_path, "area": table["area"]}
+            mesh["motion_reference"] = info
+            meshes.append(mesh)
+        mapped.append({**base, "entity": "meshes per clock setting", "fidelity": "see motion_reference",
+                       "reason": "Actor collision mesh at the original position/yaw with motion from the decoded ROM tables."})
+    return meshes, mapped, assets
+
+
+def _mechanism_clps(ttc, tables_meta):
+    """Decode every CLPS block in the mechanism overlay 35 and name the ones actors reference directly."""
+    overlay = ttc["overlay"]
+    data = ttc["decoded"]
+    base = tables_meta["bases"]["ov035"]["decompilation_base"]
+    named = {}
+    for name, address in mechanisms.MECHANISM_CLPS.items():
+        named[name] = address - base
+    found = level_data.scan_clps_blocks(data, overlay.ram_address)
+    for block in found:
+        block["actor"] = next((n for n, off in named.items() if off == block["overlay_offset"]), None)
+        block["is_level_clps"] = block["overlay_offset"] == ttc["parsed"]["clps"]["overlay_offset"]
+    return found
+
+
+def import_original_rom(rom_path, *, scale=10.0):
+    """Static KCL + original entrances/objects/CLPS/mechanisms from the user's local SM64DS ROM."""
+    rom_path = Path(rom_path)
+    rom = rom_path.read_bytes()
+    if rom[:12] != b"S.MARIO64DS\0":
+        raise FormatError("ROM title is not Super Mario 64 DS")
+    files = nitrofs_files(rom)
+    if TTC_PATH not in files:
+        raise FormatError(f"Tick Tock Clock KCL not found: {TTC_PATH}")
+    entry = files[TTC_PATH]
+    raw = rom[entry.offset:entry.offset + entry.size]
+    decoded_kcl = decompress_lz10(raw)
+    mesh = parse_ds_kcl(decoded_kcl, scale)
+    ttc = read_ttc_level_data(rom, files)
+    parsed = enrich_object_records(ttc["parsed"], ttc["actor_table"])
+    clps_count = parsed["clps"]["count"]
+    if max(mesh["metadata"]["clps_indices"]) >= clps_count:
+        raise FormatError("KCL attribute indexes beyond the level CLPS table")
+    mesh["id"] = "sm64ds_ttc_static_collision"
+    mesh["metadata"].update(clps_count=clps_count, clps_fields_decoded=True, clps_semantics_resolved=False,
+                            clps_source_overlay_offset=parsed["clps"]["overlay_offset"])
+    tables, tables_values, bases = mechanisms.read_tables(ttc["decoded_overlays"])
+    tables_meta = {"tables": tables_values, "bases": bases}
+    mech_meshes, mech_mapped, mech_assets = build_mechanism_meshes(parsed, files, rom, ttc, tables, scale)
+    built = build_playable_entities(parsed, scale)
+    spawn = built["spawn"]
+    if spawn is None:
+        raise FormatError("No player entrance found in the level-wide object table")
+    built["mapped"].extend(mech_mapped)
+    points = ([p for m in [mesh] + mech_meshes for p in m["vertices"]] + [spawn["position"]] +
+              [c["position"] for c in built["collectibles"]] + [e["position"] for e in built["enemies"]] +
+              [b["position"] for b in built["breakables"]] + [s["position"] for s in built["switches"]])
+    bounds = {"min": [min(p[i] for p in points) - 15 for i in range(3)], "max": [max(p[i] for p in points) + 15 for i in range(3)]}
+    for moving in mech_meshes:  # include each mechanism's full reach (rotation radius, travel path or swing)
+        radius = max(math.sqrt(sum(c * c for c in v)) for v in moving["vertices"])
+        motion = moving.get("motion") or {}
+        centers = [moving["position"]] + [list(p) for p in motion.get("path", [])]
+        extra = radius + (abs(motion.get("amplitude", 0.0)) if motion.get("kind") == "ping_pong" else 0.0)
+        for center in centers:
+            for i in range(3):
+                bounds["min"][i] = min(bounds["min"][i], center[i] - extra - 1)
+                bounds["max"][i] = max(bounds["max"][i], center[i] + extra + 1)
+    overlay = ttc["overlay"]
+    actor_table = ttc["actor_table"]
+    object_count = sum(len(sub["records"]) for table in parsed["object_tables"] for sub in table["sub_tables"])
+    sources = [{**overlay.as_dict(), "role": "TTC LVL_Overlay descriptor, CLPS, object tables and mecha10/11 actors",
+                "stored_sha256": level_data.sha256(ttc["stored"]), "decoded_sha256": level_data.sha256(ttc["decoded"]),
+                "descriptor_offset": parsed["descriptor"]["overlay_offset"]},
+               {"overlay_id": 0, "role": "engine internal file-ID -> path table (locates the descriptor by file IDs)",
+                "table_offset": ttc["internal_table_offset"], "table_entries": ttc["internal_table_size"],
+                "stored_sha256": ttc["overlay0_stored_sha256"]}]
+    if actor_table:
+        sources.append({"overlay_id": actor_table["overlay_id"], "role": "sObjToActorIdTable (object id -> actor id)",
+                        "table_offset": actor_table["overlay_offset"], "table_entries": len(actor_table["actor_ids"]),
+                        "stored_sha256": actor_table["overlay_stored_sha256"],
+                        "location": "unique match of documented anchors; every anchor verified"})
+    for key, info in bases.items():
+        if info["overlay_id"] != overlay.overlay_id:
+            sources.append({"overlay_id": info["overlay_id"], "role": f"mechanism tables ({key})",
+                            "decompilation_base": info["decompilation_base"],
+                            "stored_sha256": level_data.sha256(ttc["stored_overlays"][info["overlay_id"]])})
+    variants = [{"id": f"star_{n}_{clock}", "name": f"Star-ID filter {n}, clock {clock}", "time_scale": 1,
+                 **({"goal_star": built["goals"][n]} if n in built["goals"] else {})}
+                for n in STAR_IDS for clock in CLOCKS]
+    level = {"schema_version": 1, "id": "tick_tock_clock_ds_original_overlay_data",
+        "name": "Tick Tock Clock DS — original overlay data", "game": "Super Mario 64 DS", "physics_profile": "mario64_ds",
+        "description": "Genuine DS static and mechanism collision plus entrance, object and CLPS records decoded from the "
+                       "level overlay, with clock-setting variants and star goals. Original runtime behavior is approximated.",
+        "spawn": {"position": spawn["position"], "yaw": spawn["yaw"]}, "bounds": bounds, "max_steps": 7200,
+        "default_variant": "star_1_slow", "variants": variants,
+        "gravity": {"mode": "uniform", "vector": [0, -25, 0]}, "gravity_fields": [], "platforms": [],
+        "meshes": [mesh] + mech_meshes, "collectibles": built["collectibles"], "switches": built["switches"],
+        "breakables": built["breakables"], "enemies": built["enemies"], "hazards": [],
+        "provenance": {"kind": "imported_original_ds_level_overlay",
+            "fidelity": "genuine_collision_and_overlay_records_reference_motion",
+            "original_collision_data": True, "original_level_overlay_data": True, "original_dynamic_geometry": True,
+            "original_movement_physics": False, "exact_original_runtime": False,
+            "source_rom": {"path": str(rom_path.resolve()), "sha256": hashlib.sha256(rom).hexdigest(), "size": len(rom),
+                           "game_code": rom[12:16].decode("ascii", errors="replace"), "revision": rom[0x1E]},
+            "source_files": [{"path": entry.path, "file_id": entry.file_id, "offset": entry.offset, "size": entry.size,
+                              "sha256": hashlib.sha256(raw).hexdigest(), "decoded_sha256": hashlib.sha256(decoded_kcl).hexdigest()}],
+            "source_overlays": sources,
+            "internal_file_ids": dict(zip(TTC_DESCRIPTOR_FILES, ttc["internal_ids"])),
+            "format_references": FORMAT_REFERENCES + OVERLAY_REFERENCES,
+            "rights_notice": "Nintendo game-derived data, outside the framework MIT license. Only the user's local ROM was read; it was not modified."},
+        "metadata": {"units": "approximate meters", "nitrofs_named_file_count": len(files), "source_static_geometry": True,
+            "original_dynamic_geometry": True, "original_entities": "complete_records_partial_behavior",
+            "original_movement_physics": False, "original_spawn": "entrance_table_index_0", "scale": scale,
+            "frame_rate": {"frames_per_second": mechanisms.FPS, "evidence": mechanisms.FRAME_RATE_EVIDENCE},
+            "position_conversion": "object s16 / 1000 * scale (same editor unit as KCL points / 64000 * scale); mechanism KCLs also apply the actor's load scale",
+            "spawn_source": "level-wide entrance table, record 0 (player), +0.55 center offset; y not snapped to collision",
+            "spawn_entrance_position": spawn["entrance_position"],
+            "variant_semantics": "star_N_clock: gCurrentStarId == N (LoadObjects filter, d_a_coin.cpp) and clock setting slow(0)/fast(1)/stopped(3); "
+                                 "the random setting (2) uses the game RNG and is not reproducible",
+            "original_level_data": {
+                "descriptor": parsed["descriptor"], "clps": parsed["clps"], "object_tables": parsed["object_tables"],
+                "object_record_count": object_count,
+                "object_actor_table": ({"overlay_offset": actor_table["overlay_offset"], "ram_address": actor_table["ram_address"],
+                                        "entries": len(actor_table["actor_ids"]), "verified_against_reference": True}
+                                       if actor_table else {"verified_against_reference": False}),
+                "mechanism_tables": tables_meta, "mechanism_assets": mech_assets,
+                "clps_blocks_in_overlay": _mechanism_clps(ttc, tables_meta)},
+            "import_report": {"mapped_records": built["mapped"], "unsupported_records": built["unsupported"],
+                "counts": {"records_total": object_count, "mapped": len(built["mapped"]),
+                           "unsupported": len(built["unsupported"]), "collectibles": len(built["collectibles"]),
+                           "switches": len(built["switches"]), "breakables": len(built["breakables"]),
+                           "enemies": len(built["enemies"]), "mechanism_meshes": len(mech_meshes)}},
+            "limitations": [
+                "Stepped and piston-like mechanisms (CT_MECHA01, 05, 10) and the pendulum use mean-rate/sinusoid adapters "
+                "(motion_reference.fidelity = reference_approximation); gears, platforms, conveyors and elevators are exact.",
+                "The random clock setting (2) is not reproduced; there are no variants for it.",
+                "Enemies are stationary; Amp, Flame Chomp, Heave-Ho, power-up blocks, the Wario-only brick, signs, caps, hearts and poles have no framework equivalent.",
+                "Switches fire on a ground pound in the framework (the ROM also accepts standing on them).",
+                "CLPS fields are decoded and kept, but the framework does not apply friction/sound/camera/water effects.",
+                "Silver Stars are counted as non-goal framework stars to gate the star sphere.",
+                "Coins use the framework's simplified pickup (heal/reward), not the DS coin actor."]}}
+    return level, rom, files
+
+
+def _write_bytes(path, payload, force=False):
+    path = Path(path)
+    if path.exists() and not force:
+        if path.read_bytes() == payload:
+            return  # Extraction is resumable without overwriting different data.
+        raise FormatError(f"Extraction output exists with different data: {path}; use --force")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, prefix="." + path.name + ".", suffix=".tmp", delete=False) as stream:
+            temporary = Path(stream.name)
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+        if force:
+            os.replace(temporary, path)
+        elif os.name == "nt":
+            os.rename(temporary, path)
+        else:
+            os.link(temporary, path)
+            temporary.unlink()
+        temporary = None
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
+def extract_nitrofs(rom, files, directory, *, all_files=False, force=False):
+    directory = Path(directory).resolve()
+    extracted = []
+    for path, entry in files.items():
+        if not all_files and not path.startswith("data/stage/clock_tower/"):
+            continue
+        target = (directory / path).resolve()
+        if not target.is_relative_to(directory):
+            raise FormatError("Extraction path escapes output directory")
+        payload = rom[entry.offset:entry.offset + entry.size]
+        _write_bytes(target, payload, force)
+        extracted.append({"path": path, "file_id": entry.file_id, "offset": entry.offset, "size": entry.size,
+                          "sha256": hashlib.sha256(payload).hexdigest()})
+    return extracted
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rom", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--mode", choices=("static", "original"), default="static",
+                        help="static: KCL only (levels/ttc_ds_static.json); original: KCL plus entrances/objects/CLPS decoded "
+                             "from the level overlay (levels/ttc_ds_original.json)")
+    parser.add_argument("--scale", type=float, default=10)
+    parser.add_argument("--spawn", type=float, nargs=3, metavar=("X", "Y", "Z"))
+    parser.add_argument("--extract-dir", type=Path, help="Optional local NitroFS extraction directory; compressed bytes preserved")
+    parser.add_argument("--extract-all", action="store_true", help="Extract all named NitroFS files, otherwise only the TTC folder")
+    parser.add_argument("--force", action="store_true")
+    args = parser.parse_args(argv)
+    try:
+        if args.output.exists() and not args.force:
+            raise FormatError(f"Output exists: {args.output}; use --force")
+        if args.output.resolve() == args.rom.resolve():
+            raise FormatError("Output must not be the input ROM")
+        if args.mode == "original":
+            if args.spawn is not None:
+                raise FormatError("--spawn is not accepted in original mode: the spawn is the original entrance")
+            level, rom, files = import_original_rom(args.rom, scale=args.scale)
+        else:
+            level, rom, files = import_rom(args.rom, scale=args.scale, spawn=args.spawn)
+        if args.extract_dir:
+            extracted = extract_nitrofs(rom, files, args.extract_dir, all_files=args.extract_all, force=args.force)
+            manifest = {"source_rom": level["provenance"]["source_rom"], "files": extracted,
+                        "notice": "Read-only extraction from the local user-supplied ROM. Game-derived data is outside the framework MIT license."}
+            manifest_path = args.extract_dir / "nitrofs_manifest.json"
+            if manifest_path.exists():
+                previous = json.loads(manifest_path.read_text(encoding="utf8"))
+                if previous.get("source_rom", {}).get("sha256") != manifest["source_rom"]["sha256"] and not args.force:
+                    raise FormatError("Extraction manifest belongs to a different ROM; use a new directory or --force")
+                if previous.get("source_rom", {}).get("sha256") == manifest["source_rom"]["sha256"]:
+                    merged = {entry["path"]: entry for entry in previous.get("files", [])}
+                    merged.update({entry["path"]: entry for entry in extracted})
+                    manifest["files"] = [merged[path] for path in sorted(merged)]
+            write_atomic(manifest_path, manifest, force=args.force or manifest_path.exists())
+        write_atomic(args.output, level, force=args.force)
+        if args.mode == "original":
+            counts = level["metadata"]["import_report"]["counts"]
+            print(f"Imported genuine SM64DS TTC static collision ({len(level['meshes'][0]['triangles'])} triangles) and original overlay data: "
+                  f"{counts['records_total']} records, {counts['collectibles']} collectibles -> {args.output}")
+            print(f"{counts['mechanism_meshes']} mechanism meshes, {counts['switches']} switches, {counts['enemies']} enemies; "
+                  f"{counts['unsupported']} records without a framework equivalent stay raw in metadata.import_report; "
+                  "exact_original_runtime=false.")
+        else:
+            print(f"Imported genuine SM64DS TTC static collision: {len(level['meshes'][0]['triangles'])} triangles -> {args.output}")
+            print(f"NitroFS: {len(files)} named files. Partial geometry import: original entities, CLPS meanings and dynamic mechanisms remain unimplemented.")
+        return 0
+    except (FormatError, ValueError, OSError, UnicodeError) as exc:
+        print(f"SM64DS import failed: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

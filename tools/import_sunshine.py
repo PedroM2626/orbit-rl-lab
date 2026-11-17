@@ -1,0 +1,335 @@
+"""Import Super Mario Sunshine secret courses (`*_ex*.szs`) from a local disc image.
+
+Reads the user's own image (plain ISO or Dolphin RVZ) without modifying it and
+writes one level JSON per course. This imports original collision, placements
+and the rules the scene data states explicitly; it does not run the game's code
+(FLUDD, water, enemies and moving objects are not simulated).
+
+    python tools/import_sunshine.py --image "roms/Super Mario Sunshine (...).rvz" --all-secret --output-dir levels
+    python tools/import_sunshine.py --image IMAGE --scene dolpic_ex0 --output levels/sms_dolpic_ex0_original.json
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import struct
+import sys
+import tempfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from galaxy_formats import decompress, rarc_files  # noqa: E402
+from gc_image import FileSystem, Image  # noqa: E402
+
+SCALE = 0.01  # game units -> meters (Mario is ~160 units tall)
+CONTROL_HZ = 30
+BODY_OFFSET = 0.55  # the simulator body is centered above Mario's feet position
+WORLDS = {"bia": "Bianco Hills", "rico": "Ricco Harbor", "mam": "Gelato Beach", "sirena": "Sirena Beach",
+          "mare": "Noki Bay", "monte": "Pianta Village", "dolpic": "Delfino Plaza", "coro": "Corona"}
+# BGType (low 12 bits) behaviour, from doldecomp/sms include/Map/MapData.hpp.
+WATER_TYPES = {0x100, 0x101, 0x102, 0x103}  # Mario passes through water surfaces (swimming is not simulated)
+PHASE_THROUGH = {0x400, 0x201, 0x203}       # only Mario / warps phase through
+DEATH_TYPES = {0x800, 0x801}
+RED_COIN_VALUE = 2
+RED_COINS_FOR_SHINE = 8  # a red-coin Shine needs all eight (Super Mario Wiki)
+HUNDRED_COINS = 100
+BLUE_COIN_NOTE = "Blue coins have their own counter; they do not count toward the 100-coin Shine (Super Mario Wiki)."
+
+
+class ImportFailure(ValueError):
+    pass
+
+
+def secret_scenes(fs):
+    return sorted(p.rsplit("/", 1)[-1][:-4] for p in fs.list("data/scene/") if re.search(r"_ex\d+\.szs$", p))
+
+
+def parse_col(data, scale=SCALE):
+    """Return (vertices, triangles, surfaces, skipped) from a Sunshine `.col` file."""
+    if len(data) < 16:
+        raise ImportFailure("collision file is too short")
+    vertex_count, vertex_offset, group_count, group_offset = struct.unpack_from(">4I", data, 0)
+    if vertex_offset + 12 * vertex_count > len(data) or group_offset + 24 * group_count > len(data):
+        raise ImportFailure("collision header points outside the file")
+    vertices = [[c * scale for c in struct.unpack_from(">3f", data, vertex_offset + 12 * i)] for i in range(vertex_count)]
+    triangles, surfaces, skipped = [], [], {}
+    for g in range(group_count):
+        kind, count, _flags, _pad, index_offset = struct.unpack_from(">HHHHI", data, group_offset + 24 * g)
+        base = kind & 0x0FFF
+        if index_offset + 6 * count > len(data):
+            raise ImportFailure("collision group indices point outside the file")
+        if base in WATER_TYPES or base in PHASE_THROUGH:
+            skipped[f"0x{kind:04X}"] = skipped.get(f"0x{kind:04X}", 0) + count
+            continue
+        surface = "SURFACE_DEATH_PLANE" if base in DEATH_TYPES else f"SMS_BG_0x{kind:04X}"
+        for t in range(count):
+            a, b, c = struct.unpack_from(">3H", data, index_offset + 6 * t)
+            if max(a, b, c) >= vertex_count:
+                raise ImportFailure("collision triangle references a missing vertex")
+            triangles.append([a, b, c])
+            surfaces.append(surface)
+    return vertices, triangles, surfaces, skipped
+
+
+def scan_nodes(scene, wanted=None):
+    """Find JDrama nodes by their header (size, hash, type name, hash, name)."""
+    nodes = []
+    for offset in range(0, len(scene) - 12):
+        (size,) = struct.unpack_from(">I", scene, offset)
+        if not 12 <= size <= len(scene) - offset:
+            continue
+        _hash, length = struct.unpack_from(">HH", scene, offset + 4)
+        if not 2 <= length <= 40:
+            continue
+        kind = scene[offset + 8:offset + 8 + length]
+        if not re.fullmatch(rb"[A-Za-z][A-Za-z0-9_]*", kind):
+            continue
+        kind = kind.decode("ascii")
+        if wanted is not None and kind not in wanted:
+            continue
+        cursor = offset + 8 + length
+        _hash2, name_length = struct.unpack_from(">HH", scene, cursor)
+        if cursor + 4 + name_length > offset + size:
+            continue
+        name = scene[cursor + 4:cursor + 4 + name_length].decode("shift_jis", "replace")
+        nodes.append({"offset": offset, "size": size, "type": kind, "name": name,
+                      "payload": scene[cursor + 4 + name_length:offset + size]})
+    return nodes
+
+
+def decode_object(node):
+    """TMapObjBase-style payload: position, rotation (degrees), scale, label, class data."""
+    payload = node["payload"]
+    if len(payload) < 38:
+        return None
+    transform = struct.unpack_from(">9f", payload, 0)
+    if not all(math.isfinite(v) for v in transform):
+        return None
+    (length,) = struct.unpack_from(">H", payload, 36)
+    if 38 + length > len(payload):
+        return None
+    rest = payload[38 + length:]
+    key = None
+    for match in re.finditer(rb"\x00([\x03-\x30])([A-Za-z_][A-Za-z0-9_]*)", rest):
+        if len(match.group(2)) == match.group(1)[0]:
+            key = match.group(2).decode("ascii")
+            end = match.end()
+            break
+    else:
+        end = 0
+    return {"id": f"{node['type'].lower()}_{node['offset']}", "type": node["type"], "name": node["name"],
+            "position": list(transform[0:3]), "rotation": list(transform[3:6]), "scale": list(transform[6:9]),
+            "key": key, "after_key": rest[end:], "rest": rest, "offset": node["offset"]}
+
+
+def euler_radians(degrees):
+    return [math.radians(v) for v in degrees]
+
+
+def scaled(values):
+    return [v * SCALE for v in values]
+
+
+def classify_shine(name):
+    if "赤コイン" in name:
+        return "red_coins"
+    if "１００" in name or "100" in name:
+        return "hundred_coins"
+    return "main"
+
+
+def timer_frames(obj):
+    """First u32 after the RedCoinSwitch model key; 30 FPS frames (unverified)."""
+    data = obj["after_key"]
+    if len(data) >= 4:
+        (value,) = struct.unpack_from(">I", data, 0)
+        if 0 < value <= 30 * 60 * 10:
+            return value
+    return 0
+
+
+def build_level(scene_name, szs_bytes, source_info):
+    files = rarc_files(decompress(szs_bytes))
+    if "map/map.col" not in files or "map/scene.bin" not in files:
+        raise ImportFailure(f"{scene_name}: archive has no map/map.col or map/scene.bin")
+    report = {"scene": scene_name, "skipped_collision_types": {}, "unmapped_actor_counts": {}, "warnings": [],
+              "original_runtime_ported": False}
+    vertices, triangles, surfaces, skipped = parse_col(files["map/map.col"])
+    for key, count in skipped.items():
+        report["skipped_collision_types"][key] = report["skipped_collision_types"].get(key, 0) + count
+    meshes = [{"id": f"{scene_name}_map", "vertices": vertices, "triangles": triangles, "surfaces": surfaces,
+               "position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0], "source": {"file": "map/map.col"}}]
+    scene = files["map/scene.bin"]
+    objects = [o for o in (decode_object(n) for n in scan_nodes(scene)) if o]
+    by_type = {}
+    for obj in objects:
+        by_type.setdefault(obj["type"], []).append(obj)
+
+    mario = by_type.get("Mario", [None])[0]
+    if mario is None:
+        raise ImportFailure(f"{scene_name}: no Mario start object")
+    position = scaled(mario["position"])
+    spawn = {"position": [position[0], position[1] + BODY_OFFSET, position[2]], "yaw": math.radians(mario["rotation"][1])}
+
+    collectibles, switches = [], []
+    for obj in by_type.get("RedCoinSwitch", []):
+        frames = timer_frames(obj)
+        p = scaled(obj["position"])
+        switches.append({"id": f"redcoinswitch_{obj['offset']}", "kind": "ground_pound", "position": [p[0], p[1] + 0.3, p[2]],
+                         "radius": 0.9, "source": {"class": "RedCoinSwitch", "timer_frames": frames,
+                                                   "notice": "Trigger region approximating the switch plate; the timer is the first u32 after the model key, read as 30 FPS frames (unverified)."}})
+    switch = switches[0] if switches else None
+    if len(switches) > 1:
+        report["warnings"].append("several RedCoinSwitch objects: red coins are linked to the first one")
+    lifetime = (switch["source"]["timer_frames"] if switch else 0)
+    for obj in by_type.get("Coin", []):
+        p = scaled(obj["position"])
+        collectibles.append({"id": obj["id"], "kind": "coin", "position": p, "radius": 0.5, "value": 1,
+                             "source": {"class": "Coin", "offset": obj["offset"]}})
+    reds = []
+    for obj in by_type.get("CoinRed", []):
+        p = scaled(obj["position"])
+        item = {"id": obj["id"], "kind": "red_coin", "position": p, "radius": 0.5, "value": RED_COIN_VALUE,
+                "source": {"class": "CoinRed", "offset": obj["offset"]}}
+        if switch:
+            item["spawn"] = {"trigger": "switch", "source": switch["id"], "at": "authored"}
+            if lifetime:
+                item["spawn"]["lifetime_steps"] = lifetime
+        collectibles.append(item)
+        reds.append(item)
+    for obj in by_type.get("CoinBlue", []):
+        p = scaled(obj["position"])
+        collectibles.append({"id": obj["id"], "kind": "blue_coin", "position": p, "radius": 0.5, "value": 1,
+                             "source": {"class": "CoinBlue", "offset": obj["offset"], "notice": BLUE_COIN_NOTE}})
+
+    yellow_value = sum(c["value"] for c in collectibles if c["kind"] in ("coin", "red_coin"))
+    variants, shines = [], []
+    for obj in by_type.get("Shine", []):
+        role = classify_shine(obj["name"])
+        p = scaled(obj["position"])
+        shine = {"id": obj["id"], "kind": "star", "position": p, "radius": 0.9, "value": 1,
+                 "source": {"class": "Shine", "name": obj["name"], "role": role, "offset": obj["offset"]}}
+        if role == "red_coins":
+            if len(reds) < RED_COINS_FOR_SHINE:
+                report["warnings"].append(f"{obj['id']}: red-coin Shine omitted; this scene places only {len(reds)} of {RED_COINS_FOR_SHINE} red coins")
+                continue
+            shine["requires"] = {"red_coins": RED_COINS_FOR_SHINE}
+            shine["spawn"] = {"trigger": "requirements", "at": "authored"}
+        elif role == "hundred_coins":
+            if yellow_value < HUNDRED_COINS:
+                report["warnings"].append(f"{obj['id']}: 100-coin Shine omitted; this scene offers only {yellow_value} coins")
+                continue
+            shine["requires"] = {"coins": HUNDRED_COINS}
+            shine["spawn"] = {"trigger": "requirements", "at": "authored"}
+        shines.append((role, shine))
+    used = {}
+    for role, shine in shines:
+        used[role] = used.get(role, 0) + 1
+        variant_id = role if used[role] == 1 else f"{role}_{used[role]}"
+        shine["variants"] = [variant_id]
+        variants.append({"id": variant_id, "name": {"main": "Main Shine", "red_coins": "Red Coin Shine",
+                                                    "hundred_coins": "100-Coin Shine"}[role] + ("" if used[role] == 1 else f" ({used[role]})"),
+                         "goal_star": shine["id"], "spawn": spawn})
+        collectibles.append(shine)
+    if not variants:
+        variants.append({"id": "collect", "name": "Coin collection (no Shine placed in this scene)", "spawn": spawn})
+        report["warnings"].append("no Shine object in scene.bin; the Shine for this course appears through game code that is not imported")
+
+    # Static objects that carry their own collision file.
+    handled = {"Mario", "Coin", "CoinRed", "CoinBlue", "Shine", "RedCoinSwitch"}
+    placed = 0
+    for obj in objects:
+        if obj["type"] in handled or not (obj["key"] or obj["type"]):
+            continue
+        candidates = []
+        for stem in (obj["key"], obj["type"]):
+            if stem:
+                candidates += [f"mapobj/{stem.lower()}.col", f"{stem.lower()}.col"]
+        path = next((c for c in candidates if c in files), None)
+        if path is None:
+            report["unmapped_actor_counts"][obj["type"]] = report["unmapped_actor_counts"].get(obj["type"], 0) + 1
+            continue
+        v, t, s, sk = parse_col(files[path])
+        if not t:
+            continue
+        sx, sy, sz = obj["scale"]
+        v = [[a * sx, b * sy, c * sz] for a, b, c in v]
+        if sx * sy * sz < 0:
+            t = [[a, c, b] for a, b, c in t]
+        meshes.append({"id": f"{obj['id']}_collision", "vertices": v, "triangles": t, "surfaces": s,
+                       "position": scaled(obj["position"]), "rotation": euler_radians(obj["rotation"]),
+                       "source": {"class": obj["type"], "name": obj["name"], "collision_file": path, "offset": obj["offset"]}})
+        placed += 1
+    report["objects_with_collision"] = placed
+    report["unmapped_actor_counts"] = dict(sorted(report["unmapped_actor_counts"].items()))
+    report["movement_not_ported"] = sorted(t for t in by_type if re.search(r"Lift|Roll|Rail|Rotat|Cloud|Wave|Float|Move|Swing|Spin", t))
+
+    points = [spawn["position"]] + [c["position"] for c in collectibles] + [m_["position"] for m_ in meshes[1:]]
+    for mesh in meshes:
+        points.extend([[mesh["position"][i] + vtx[i] for i in range(3)] for vtx in mesh["vertices"][::7]])
+    bounds = {"min": [min(p[i] for p in points) - 30 for i in range(3)], "max": [max(p[i] for p in points) + 30 for i in range(3)]}
+    prefix = scene_name.split("_ex")[0]
+    world = WORLDS.get(prefix, prefix)
+    document = {
+        "schema_version": 1, "id": f"sms_{scene_name}_original", "name": f"Super Mario Sunshine secret course {scene_name} ({world}, local disc import)",
+        "description": "Original collision and placements; FLUDD, water, enemies and moving objects are not simulated.",
+        "physics_profile": "mario64", "spawn": spawn, "bounds": bounds, "max_steps": 18000,
+        "default_variant": variants[0]["id"], "variants": variants, "gravity": {"mode": "uniform", "vector": [0, -28, 0]},
+        "platforms": [], "meshes": meshes, "collectibles": collectibles, "enemies": [], "hazards": [],
+        "provenance": {"kind": "local_disc_import", "source_game": "Super Mario Sunshine", "scene": scene_name, "unit_scale": SCALE,
+                       "original_collision_data": True, "exact_original_runtime": False, **source_info,
+                       "notice": "Original locally read collision/placement data with simplified physics. See import_report."},
+        "import_report": report,
+    }
+    if switches:
+        document["switches"] = switches
+    return document
+
+
+def write_atomic(path, payload, force=False):
+    path = Path(path)
+    if path.exists() and not force:
+        raise ImportFailure(f"Output exists: {path}; use --force to replace it")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, suffix=".tmp", delete=False) as handle:
+        temporary = Path(handle.name)
+        json.dump(payload, handle, allow_nan=False, separators=(",", ":"))
+    os.replace(temporary, path)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--image", type=Path, required=True, help="Super Mario Sunshine ISO/GCM or RVZ")
+    parser.add_argument("--scene", help="scene name such as dolpic_ex0")
+    parser.add_argument("--all-secret", action="store_true", help="import every *_ex* scene")
+    parser.add_argument("--output", type=Path, help="output file (with --scene)")
+    parser.add_argument("--output-dir", type=Path, default=Path("levels"))
+    parser.add_argument("--force", action="store_true")
+    args = parser.parse_args(argv)
+    try:
+        with Image(args.image) as image:
+            fs = FileSystem(image)
+            if not fs.game_id.startswith("GMS"):
+                raise ImportFailure(f"not a Super Mario Sunshine image (game id {fs.game_id})")
+            scenes = secret_scenes(fs) if args.all_secret else [args.scene] if args.scene else []
+            if not scenes:
+                parser.error("pass --scene NAME or --all-secret")
+            for name in scenes:
+                path = f"data/scene/{name}.szs"
+                data = fs.read(path)
+                info = {"source_image": {"game_id": fs.game_id, "region_file": args.image.name},
+                        "source_file": {"path": path, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}}
+                document = build_level(name, data, info)
+                target = args.output if args.output and not args.all_secret else args.output_dir / f"{document['id']}.json"
+                write_atomic(target, document, args.force)
+                print(f"{target}: {len(document['meshes'])} meshes, {len(document['collectibles'])} collectibles, variants {[v['id'] for v in document['variants']]}")
+    except (ImportFailure, ValueError, OSError) as exc:
+        parser.exit(1, f"Sunshine import failed: {exc}\n")
+
+
+if __name__ == "__main__":
+    main()

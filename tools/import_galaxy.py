@@ -1,0 +1,844 @@
+"""Import local Super Mario Galaxy 1/2 collision geometry and placement tables.
+
+This imports original data, not the original game runtime. Unsupported actor,
+switch, animation and mission semantics remain explicitly listed in the report.
+"""
+
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import tempfile
+
+from galaxy_formats import FormatError, parse_bcsv, parse_kcl, rarc_files
+
+IDENTITY = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
+ZERO = (0.0, 0.0, 0.0)
+KNOWN = {
+    "BeltConveyerExGalaxy": ("sweet_sweet_original", "Sweet Sweet Galaxy", [1]),
+    "SecretAthleticGalaxy": ("twisty_trials_original", "Twisty Trials Galaxy", [1, 2]),
+    "KoopaBattleVs3Galaxy": ("center_of_the_universe_original", "Bowser's Galaxy Reactor / Center of the Universe", [1]),
+    "FactoryGalaxy": ("luigis_purple_coins_original", "Toy Time Galaxy - Luigi's Purple Coins", [5]),
+    "MarioOnMarioGalaxy": ("luigis_purple_coin_chaos_original", "Mario Squared Galaxy - Luigi's Purple Coin Chaos", [2]),
+}
+# Purple Comet rules. The star of a purple-coin mission appears once this many
+# coins are collected (PurpleCoinHolder::declarePowerStarCoin100 in Petari).
+PURPLE_COIN_STAR_COUNT = 100
+# Galaxy 1 stores no comet time limit in ScenarioData; these come from the Super
+# Mario Wiki (external, not read from the disc). Galaxy 2 provides CometLimitTimer.
+EXTERNAL_COMET_LIMIT_SECONDS = {("FactoryGalaxy", 5): 180}
+CONTROL_HZ = 30
+FIELD_NAMES = [
+    "ScenarioName", "PowerStarType", "AppearPowerStarObj", "Comet", "MarioNo",
+    "ShapeModelNo", "RotateSpeed", "RotateAxis", "RotateAngle", "RotateAccelType",
+    "RotateStopTime", "RotateType", "MoveConditionType", "SignMotionType", "no",
+    "closed", "type", "Floor_code", "Wall_code", "Sound_code", "Camera_id",
+    *[f"path_arg{i}" for i in range(8)], *[f"point_arg{i}" for i in range(8)],
+    *[f"pnt{i}_{axis}" for i in range(3) for axis in "xyz"],
+]
+
+
+class ImportFailure(ValueError):
+    pass
+
+
+def add(a, b):
+    return tuple(x + y for x, y in zip(a, b))
+
+
+def mul(v, s):
+    return tuple(x * s for x in v)
+
+
+def apply(matrix, vector):
+    return tuple(sum(matrix[i][j] * vector[j] for j in range(3)) for i in range(3))
+
+
+def compose(a, b):
+    return tuple(tuple(sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)) for i in range(3))
+
+
+def rotation(degrees):
+    """Nintendo SRT convention: apply X, then Y, then Z to column vectors."""
+    x, y, z = map(math.radians, degrees)
+    sx, cx, sy, cy, sz, cz = math.sin(x), math.cos(x), math.sin(y), math.cos(y), math.sin(z), math.cos(z)
+    rx = ((1, 0, 0), (0, cx, -sx), (0, sx, cx))
+    ry = ((cy, 0, sy), (0, 1, 0), (-sy, 0, cy))
+    rz = ((cz, -sz, 0), (sz, cz, 0), (0, 0, 1))
+    return compose(rz, compose(ry, rx))
+
+
+def euler_xyz(matrix):
+    """Convert a rotation matrix to the runtime's intrinsic XYZ Euler angles."""
+    y = math.asin(max(-1.0, min(1.0, matrix[0][2])))
+    if abs(math.cos(y)) > 1e-7:
+        return [math.atan2(-matrix[1][2], matrix[2][2]), y, math.atan2(-matrix[0][1], matrix[0][0])]
+    return [math.atan2(matrix[2][1], matrix[1][1]), y, 0.0]
+
+
+def vector(record, prefix, default=0.0):
+    return tuple(float(record.get(f"{prefix}_{axis}", default)) for axis in "xyz")
+
+
+def unit(vector_):
+    norm = math.sqrt(sum(v * v for v in vector_))
+    return mul(vector_, 1 / norm) if norm > 1e-10 else ZERO
+
+
+def active_layer(layer, mask):
+    layer = layer.lower()
+    if layer == "common":
+        return True
+    return len(layer) == 6 and layer.startswith("layer") and "a" <= layer[-1] <= "p" and bool(int(mask) & (1 << (ord(layer[-1]) - ord("a"))))
+
+
+def slug(name):
+    return re.sub(r"[^a-zA-Z0-9_]+", "_", str(name)).strip("_").lower()
+
+
+def variant_id(galaxy, number):
+    if galaxy == "SecretAthleticGalaxy" and number in (1, 2):
+        return "spinning_spinning" if number == 1 else "double_time"
+    return f"scenario_{number}"
+
+
+def signal_key(zone, number):
+    """Galaxy stage-switch scope: ids below 1000 are per zone, 1000+ are global (id - 1000)."""
+    number = int(number)
+    return f"global:{number - 1000}" if number >= 1000 else f"{zone}:{number}"
+
+
+def optional_arg(record, index, default):
+    """Mirror JMapUtil getJMapInfoArgNNoInit: a missing or -1 argument keeps the default."""
+    value = record.get(f"Obj_arg{index}", -1)
+    return default if value is None or int(value) == -1 else int(value)
+
+
+def angular_speed(record):
+    raw = float(record.get("RotateSpeed", 0))
+    angle = float(record.get("RotateAngle", 0))
+    if raw == -1 or angle < 0:
+        return 0.0
+    if int(record.get("RotateAccelType", 0)) == 2:
+        return math.radians(angle / raw) * 60 if raw else 0.0
+    return math.radians(raw * 0.01) * 60.0
+
+
+def flatten_rail(points, closed=False, steps=16):
+    """Sample source cubic handles; return native-unit points in zone space."""
+    if len(points) < 2:
+        return []
+    ordered = sorted(points, key=lambda row: int(row.get("id", 0)))
+    pairs = list(zip(ordered, ordered[1:]))
+    if closed:
+        pairs.append((ordered[-1], ordered[0]))
+    output = [vector(ordered[0], "pnt0")]
+    for first, second in pairs:
+        a, b, c, d = vector(first, "pnt0"), vector(first, "pnt2"), vector(second, "pnt1"), vector(second, "pnt0")
+        for step in range(1, steps + 1):
+            t = step / steps
+            weights = ((1 - t)**3, 3 * (1 - t)**2 * t, 3 * (1 - t) * t * t, t**3)
+            point = tuple(sum(weight * control[i] for weight, control in zip(weights, (a, b, c, d))) for i in range(3))
+            if math.dist(point, output[-1]) > 1e-8:
+                output.append(point)
+    return output
+
+
+def project_rail(points, position):
+    best, phase, traversed = None, 0.0, 0.0
+    for first, second in zip(points, points[1:]):
+        delta = tuple(b - a for a, b in zip(first, second))
+        length2 = sum(v * v for v in delta)
+        if length2 < 1e-12:
+            continue
+        t = max(0.0, min(1.0, sum((p - a) * v for p, a, v in zip(position, first, delta)) / length2))
+        projected = add(first, mul(delta, t))
+        distance = math.dist(projected, position)
+        if best is None or distance < best[0]:
+            best = (distance, projected)
+            phase = traversed + t * math.sqrt(length2)
+        traversed += math.sqrt(length2)
+    if best is None:
+        raise ImportFailure("rail has no non-degenerate segments")
+    return phase, tuple(p - q for p, q in zip(position, best[1])), traversed
+
+
+class GalaxyImporter:
+    def __init__(self, root, galaxy, *, scale=0.01, scenarios=None, all_scenarios=False):
+        self.root = Path(root).resolve()
+        self.galaxy = galaxy
+        self.scale = float(scale)
+        if not math.isfinite(self.scale) or self.scale <= 0:
+            raise ImportFailure("scale must be finite and positive")
+        if not self.root.is_dir():
+            raise ImportFailure(f"extracted filesystem does not exist: {self.root}")
+        self.index = {}
+        for path in self.root.rglob("*"):
+            if path.is_file() and path.suffix.lower() == ".arc":
+                self.index.setdefault(path.name.lower(), []).append(path)
+        self.archives = {}
+        self.archive_manifest = {}
+        self.zone_tables = {}
+        self.instances = {}
+        self.warnings = []
+        self.unsupported = Counter()
+        self.mesh_sources = []
+        self.field_extras = {}
+        self.asset_cache = {}
+        self.game = 2 if self._find(f"{galaxy}Map.arc", "stagedata") else 1
+        scenario_path = self._find(f"{galaxy}Scenario.arc", "stagedata", required=True)
+        archive = self._archive(scenario_path)
+        zone_data = self._suffix(archive, "zonelist.bcsv")
+        self.zones = [str(row["ZoneName"]) for row in parse_bcsv(zone_data)]
+        self.scenarios = parse_bcsv(self._suffix(archive, "scenariodata.bcsv"), [*FIELD_NAMES, *self.zones])
+        if not self.scenarios:
+            raise ImportFailure("ScenarioData is empty")
+        desired = scenarios
+        if desired is None and not all_scenarios and galaxy in KNOWN:
+            desired = KNOWN[galaxy][2]
+        available = {int(row.get("ScenarioNo", i + 1)) for i, row in enumerate(self.scenarios)}
+        if desired is not None and not set(desired) <= available:
+            raise ImportFailure(f"unknown scenario numbers: {sorted(set(desired) - available)}")
+        self.selected = [row for i, row in enumerate(self.scenarios) if desired is None or int(row.get("ScenarioNo", i + 1)) in desired]
+
+    def _find(self, basename, category, required=False):
+        candidates = [p for p in self.index.get(basename.lower(), []) if category in [part.lower() for part in p.parts]]
+        if not candidates and required:
+            raise ImportFailure(f"missing {category}/{basename} under {self.root}")
+        if len(candidates) > 1:
+            raise ImportFailure(f"ambiguous {basename}: {candidates}")
+        return candidates[0] if candidates else None
+
+    def _archive(self, path):
+        key = str(path)
+        if key not in self.archives:
+            data = path.read_bytes()
+            self.archives[key] = rarc_files(data)
+            self.archive_manifest[key] = {
+                "path": str(path.relative_to(self.root)).replace("\\", "/"),
+                "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data),
+            }
+        return self.archives[key]
+
+    @staticmethod
+    def _suffix(archive, suffix):
+        matches = [data for name, data in archive.items() if name.lower().endswith(suffix.lower())]
+        if len(matches) != 1:
+            raise ImportFailure(f"expected one archive member ending with {suffix}, found {len(matches)}")
+        return matches[0]
+
+    def _tables(self, zone):
+        if zone in self.zone_tables:
+            return self.zone_tables[zone]
+        main = self._find(f"{zone}Map.arc", "stagedata") or self._find(f"{zone}.arc", "stagedata", required=True)
+        paths = [main]
+        if self.game == 2:
+            paths += [p for suffix in ("Design", "Sound", "Demo") if (p := self._find(f"{zone}{suffix}.arc", "stagedata"))]
+        tables = []
+        for path in paths:
+            for name, data in self._archive(path).items():
+                parts = name.replace("\\", "/").split("/")
+                if "jmp" not in [part.lower() for part in parts]:
+                    continue
+                j = next(i for i, part in enumerate(parts) if part.lower() == "jmp")
+                parts = parts[j + 1:]
+                if len(parts) < 2:
+                    continue
+                category = parts[0].lower()
+                layer = parts[1].lower() if len(parts) >= 3 else "common"
+                try:
+                    rows = parse_bcsv(data, [*FIELD_NAMES, *self.zones])
+                except FormatError as exc:
+                    raise ImportFailure(f"{path.name}:{name}: {exc}") from exc
+                tables.append({"archive": path.name, "path": name, "category": category,
+                               "layer": layer, "type": parts[-1].lower().split(".")[0], "records": rows})
+        self.zone_tables[zone] = tables
+        return tables
+
+    def _walk(self, zone, scenario, parent_r=IDENTITY, parent_t=ZERO, instance="root", ancestry=()):
+        if zone in ancestry:
+            raise ImportFailure(f"cyclic zone placement: {' -> '.join((*ancestry, zone))}")
+        mask = int(scenario.get(zone, 0))
+        number = int(scenario["ScenarioNo"])
+        variant = variant_id(self.galaxy, number)
+        for table in self._tables(zone):
+            if not active_layer(table["layer"], mask):
+                continue
+            for index, row in enumerate(table["records"]):
+                if not all(f"pos_{axis}" in row for axis in "xyz"):
+                    continue
+                local_position = vector(row, "pos")
+                world_position = add(parent_t, apply(parent_r, local_position))
+                world_rotation = compose(parent_r, rotation(vector(row, "dir")))
+                context = f"{instance}/{zone}/{table['archive']}/{table['path']}/{index}"
+                if table["type"] == "stageobjinfo":
+                    child = str(row.get("name", ""))
+                    if child not in self.zones:
+                        raise ImportFailure(f"unregistered child zone: {child}")
+                    self._walk(child, scenario, world_rotation, world_position, context, (*ancestry, zone))
+                    continue
+                if context not in self.instances:
+                    name = str(row.get("name", table["type"]))
+                    identifier = slug(name) + "_" + hashlib.sha1(context.encode()).hexdigest()[:12]
+                    self.instances[context] = {
+                        "id": identifier, "name": name, "zone": zone, "table": table["path"],
+                        "archive": table["archive"], "table_type": table["type"], "index": index,
+                        "variants": [], "position": world_position, "rotation": world_rotation,
+                        "zone_rotation": parent_r, "zone_translation": parent_t, "record": row,
+                    }
+                self.instances[context]["variants"].append(variant)
+
+    def _collision(self, obj):
+        name = obj["name"]
+        shape = int(obj["record"].get("ShapeModelNo", -1))
+        candidates = ([f"{name}{shape:02d}"] if shape >= 0 else []) + [name]
+        archive_path = next((p for candidate in candidates if (p := self._find(candidate + ".arc", "objectdata"))), None)
+        if archive_path is None:
+            return []
+        cache_key = str(archive_path)
+        if cache_key not in self.asset_cache:
+            archive = self._archive(archive_path)
+            parts = []
+            for filename, data in archive.items():
+                if not filename.lower().endswith(".kcl"):
+                    continue
+                try:
+                    parsed = parse_kcl(data)
+                except FormatError as exc:
+                    raise ImportFailure(f"{archive_path.name}:{filename}: {exc}") from exc
+                pa_suffix = str(Path(filename).with_suffix(".pa")).replace("\\", "/").lower()
+                pa = next((value for key, value in archive.items() if key.lower() == pa_suffix), None)
+                attributes = parse_bcsv(pa, FIELD_NAMES) if pa is not None else []
+                parts.append((filename, parsed, attributes))
+            self.asset_cache[cache_key] = parts
+        result = []
+        object_scale = vector(obj["record"], "scale", 1.0)
+        for part_index, (filename, parsed, attributes) in enumerate(self.asset_cache[cache_key]):
+            vertices = [mul(apply(obj["rotation"], tuple(a * b for a, b in zip(vertex, object_scale))), self.scale) for vertex in parsed["vertices"]]
+            triangles = parsed["triangles"]
+            if math.prod(object_scale) < 0:
+                triangles = [[tri[0], tri[2], tri[1]] for tri in triangles]
+            surfaces = []
+            for group in parsed["groups"]:
+                attribute = attributes[group] if 0 <= group < len(attributes) else {}
+                floor = attribute.get("Floor_code", 0)
+                if floor in (1, "Death"):
+                    surface = "SURFACE_DEATH_PLANE"
+                elif floor in (4, "DamageNormal"):
+                    surface = "SURFACE_DAMAGE_NORMAL"
+                elif floor in (10, "DamageFire"):
+                    surface = "SURFACE_BURNING"
+                elif floor in (12, "FireDance"):
+                    surface = "SURFACE_DAMAGE_FIRE_DANCE"
+                    self.warnings.append(f"{obj['id']}: PA FireDance uses generic damage; original fire reaction is not ported")
+                elif floor in (15, "DamageElectric"):
+                    surface = "SURFACE_DAMAGE_ELECTRIC"
+                elif floor in (24, "Needle"):
+                    surface = "SURFACE_NEEDLE"
+                else:
+                    surface = f"KCL_GROUP_{group}"
+                    if floor in (25, 31, "SinkDeath", "SinkDeathMud"):
+                        self.warnings.append(f"{obj['id']}: PA sinking/death behavior retained as metadata, not implemented")
+                surfaces.append(surface)
+            mesh = {"id": f"{obj['id']}_collision_{part_index}", "vertices": vertices,
+                    "triangles": triangles, "surfaces": surfaces, "variants": obj["variants"],
+                    "position": mul(obj["position"], self.scale), "rotation": [0, 0, 0]}
+            motion = self._motion(obj)
+            if motion:
+                mesh["motion"] = motion
+            result.append(mesh)
+            self.mesh_sources.append({"mesh_id": mesh["id"], "object_id": obj["id"],
+                                      "archive": archive_path.name, "member": filename,
+                                      "groups": parsed["groups"], "attributes": attributes,
+                                      "metadata": parsed["metadata"]})
+        return result
+
+    def _motion(self, obj, handled=()):
+        row = obj["record"]
+        if obj["table_type"] != "mappartsinfo":
+            return None
+        speed = angular_speed(row)
+        path = self._rail(obj)
+        if speed == 0 and path is None:
+            return None
+        axis_no = int(row.get("RotateAxis", 0))
+        axis_no = axis_no if 0 <= axis_no <= 2 else 0
+        axis = apply(obj["rotation"], tuple(1.0 if i == axis_no else 0.0 for i in range(3)))
+        unported = []
+        if float(row.get("RotateAngle", 0)) > 0:
+            unported.append("RotateAngle stop state machine")
+        if int(row.get("MoveConditionType", 0)) != 0:
+            unported.append("MoveConditionType")
+        if int(row.get("SignMotionType", 0)) != 0:
+            unported.append("SignMotionType")
+        motion = {"kind": "rotate", "axis": axis, "speed": speed, "phase": 0.0}
+        if path is not None:
+            info, points, curve = path
+            speeds = [float(p.get("point_arg0", -1)) for p in points]
+            usable = [s for s in speeds if s > 0]
+            if usable:
+                path_speed = usable[0] * self.scale * 60.0
+                if int(points[0].get("point_arg7", 0)) == 1:
+                    path_speed = sum(math.dist(a, b) for a, b in zip(curve, curve[1:])) / (usable[0] / 60.0)
+                phase, offset, length = project_rail(curve, mul(obj["position"], self.scale))
+                loop = str(info.get("closed", "OPEN")).upper() in ("CLOSE", "CLOSED") or int(info.get("path_arg1", -1)) == 2
+                motion.update(path=curve, path_speed=path_speed, path_phase=min(phase, max(0, length - 1e-6)) if loop else phase,
+                              path_loop=loop, path_offset=offset)
+                unported += self._rail_extras(obj, info, points, curve, motion, speeds, handled)
+            else:
+                self.warnings.append(f"{obj['id']}: source rail has no explicit positive speed; retained without invented translation")
+        if unported:
+            self.warnings.append(f"{obj['id']}: {', '.join(unported)} present in the source record but not ported; "
+                                 "the platform moves continuously")
+        return motion
+
+    def _rail_extras(self, obj, info, points, curve, motion, speeds, handled=()):
+        """Port MapPartsRailMover stop times; return the rail features that remain unported."""
+        row, unported = obj["record"], []
+        if len({s for s in speeds if s > 0}) > 1:
+            unported.append("per-point rail speeds")
+        if any(int(p.get("point_arg1", -1)) > 0 for p in points):
+            unported.append("rail acceleration time")
+        if int(info.get("path_arg1", -1)) in (0, 3):
+            unported.append(f"MoveStopType {int(info['path_arg1'])}")
+        if int(info.get("path_arg4", -1)) not in (-1, 0):
+            unported.append("RailInitPosType")
+        for key in ("SW_A", "SW_B", "SW_APPEAR", "SW_DEAD", "SW_SLEEP"):
+            if int(row.get(key, -1)) >= 0 and key not in handled:
+                unported.append(f"{key} start/appear switch")
+        stops = [(k, int(p.get("point_arg5", -1))) for k, p in enumerate(sorted(points, key=lambda r: int(r.get("id", 0))))]
+        stops = [(k, frames) for k, frames in stops if frames > 0]
+        if stops:
+            if motion["path_loop"]:
+                unported.append("stop times on a looping rail")
+            else:
+                ordered = sorted(points, key=lambda r: int(r.get("id", 0)))
+                pauses = []
+                for k, frames in stops:
+                    position = mul(add(obj["zone_translation"], apply(obj["zone_rotation"], vector(ordered[k], "pnt0"))), self.scale)
+                    pauses.append({"distance": project_rail(curve, position)[0], "seconds": frames / 60.0})
+                motion["path_pauses"] = pauses
+        return unported
+
+    def _rail(self, obj):
+        path_id = int(obj["record"].get("CommonPath_ID", -1))
+        if path_id < 0:
+            return None
+        tables = self._tables(obj["zone"])
+        info = next((row for table in tables if table["category"] == "path" and table["path"].lower().split("/")[-1] == "commonpathinfo"
+                     for row in table["records"] if int(row.get("l_id", -1)) == path_id), None)
+        if info is None:
+            self.warnings.append(f"{obj['id']}: referenced rail {path_id} is missing")
+            return None
+        point_suffix = f"commonpathpointinfo.{int(info.get('no', path_id))}"
+        points = next((table["records"] for table in tables if table["path"].lower().endswith(point_suffix)), [])
+        closed = str(info.get("closed", "OPEN")).upper() in ("CLOSE", "CLOSED")
+        curve = flatten_rail(points, closed)
+        curve = [mul(add(obj["zone_translation"], apply(obj["zone_rotation"], point)), self.scale) for point in curve]
+        return (info, points, curve) if len(curve) >= 2 else None
+
+    def _gravity(self, obj):
+        name, row, r = obj["name"], obj["record"], obj["rotation"]
+        if not name.startswith("Global") or "Gravity" not in name:
+            return None
+        if row.get("Gravity_type", "Normal") not in ("Normal", ""):
+            self.unsupported[f"non_player_gravity:{name}"] += 1
+            return None
+        position = mul(obj["position"], self.scale)
+        up = apply(r, (0, 1, 0))
+        dimensions = mul(vector(row, "scale", 1), 500 * self.scale)
+        range_ = float(row.get("Range", -1))
+        field = {"id": obj["id"], "kind": "uniform", "center": position,
+                 "vector": mul(up, -28.0), "strength": 28.0, "priority": int(row.get("Priority", 0)),
+                 "radius": max(range_ * self.scale, 0.01), "region_shape": "unlimited" if range_ < 0 else "sphere",
+                 "inverse": int(row.get("Inverse", -1)) > 0, "variants": obj["variants"],
+                 "falloff": "inverse_square", "distance_offset": float(row.get("Distant", 0)) * self.scale,
+                 "reference_distance": 20.0, "distance_mode": "constant"}
+        base_distance = float(row.get("Obj_arg0", -1))
+        if base_distance >= 0:
+            field["reference_distance"] = max(0.01, base_distance * self.scale)
+        if name == "GlobalPointGravity":
+            field["kind"] = "point"
+            field["radius"] = max((range_ + float(row.get("Distant", 0))) * self.scale, 0.01)
+        elif name == "GlobalPlaneGravityInBox":
+            field.update(region_shape="box", region_center=add(position, mul(up, dimensions[1])),
+                         half_extents=dimensions, rotation=euler_xyz(r))
+            distance_axis = int(row.get("Obj_arg1", -1))
+            if distance_axis in (0, 1, 2):
+                field["distance_mode"] = f"local_{'xyz'[distance_axis]}"
+        elif name == "GlobalPlaneGravityInCylinder":
+            half_height = dimensions[1] * 0.5
+            field.update(region_shape="cylinder", region_center=add(position, mul(up, half_height)),
+                         half_extents=[dimensions[0], half_height, dimensions[0]], rotation=euler_xyz(r),
+                         radius=dimensions[0], distance_mode="radial")
+        elif name == "GlobalSegmentGravity":
+            field["kind"] = "segment"
+            field["end"] = add(position, mul(up, dimensions[1] * 2))
+        elif name == "GlobalWireGravity":
+            rail = self._rail(obj)
+            if rail is None:
+                self.unsupported[f"gravity:{name}:missing_rail"] += 1
+                return None
+            field.update(kind="wire", path=rail[2])
+            field["radius"] = max((range_ + float(row.get("Distant", 0))) * self.scale, 0.01)
+            self.warnings.append(f"{obj['id']}: wire gravity uses a sampled source Bezier rail")
+        elif name != "GlobalPlaneGravity":
+            self.unsupported[f"gravity:{name}"] += 1
+            return None
+        gates = {name: signal_key(obj["zone"], row[key]) for key, name in
+                 (("SW_A", "require_signal"), ("SW_B", "block_signal"), ("SW_SLEEP", "sleep_signal")) if int(row.get(key, -1)) >= 0}
+        carrier = None
+        if int(row.get("MapParts_ID", -1)) >= 0:
+            carrier = next((other for other in self.instances.values() if other["table_type"] == "mappartsinfo"
+                            and other["zone"] == obj["zone"] and int(other["record"].get("l_id", -2)) == int(row["MapParts_ID"])), None)
+        unhandled = [key for key in ("SW_APPEAR", "FollowId", "Obj_ID") if int(row.get(key, -1)) >= 0]
+        if int(row.get("MapParts_ID", -1)) >= 0 and carrier is None:
+            unhandled.append("MapParts_ID carrier not found")
+        if gates or carrier is not None or unhandled:
+            self.field_extras[obj["id"]] = {"gates": gates, "carrier": carrier, "unhandled": unhandled}
+        return field
+
+    def _switch_area(self, obj):
+        """Map SwitchCube/SwitchCylinder/SwitchSphere (Petari SwitchArea, AreaForm*)."""
+        name, row, zone = obj["name"], obj["record"], obj["zone"]
+        if int(row.get("SW_A", -1)) < 0:
+            self.unsupported[f"{name}:without_SW_A"] += 1
+            return None
+        arg0, arg1, arg2 = (int(row.get(f"Obj_arg{i}", -1)) for i in range(3))
+        if arg1 != -1:
+            self.unsupported[f"{name}:Obj_arg1_clear_mode"] += 1
+            return None
+        scale = vector(row, "scale", 1.0)
+        area = {"id": obj["id"], "signal": signal_key(zone, row["SW_A"]),
+                "position": mul(obj["position"], self.scale), "rotation": euler_xyz(obj["rotation"]),
+                "mode": "hold" if arg0 != -1 else "latch", "ground_only": arg2 != -1,
+                "variants": obj["variants"]}
+        if int(row.get("SW_B", -1)) >= 0:
+            area["enable_signal"] = signal_key(zone, row["SW_B"])
+        if name == "SwitchCube":  # base-origin cube: x/z centred, y from 0 to 1000*scale
+            area.update(shape="box", size=mul(scale, 1000 * self.scale))
+        elif name == "SwitchCylinder":  # AreaFormCylinder: radius 500*scale_x, height 500*scale_y
+            area.update(shape="cylinder", radius=scale[0] * 500 * self.scale, size=[1.0, scale[1] * 500 * self.scale, 1.0])
+        else:  # SwitchSphere: radius 500*scale_x
+            area.update(shape="sphere", radius=scale[0] * 500 * self.scale)
+        return area
+
+    def _signal_logic(self, obj):
+        """Map SwitchSynchronizerReverse (A = not B) and TimerSwitch (B on -> A on after Obj_arg0 frames)."""
+        name, row, zone = obj["name"], obj["record"], obj["zone"]
+        out, source = int(row.get("SW_A", -1)), int(row.get("SW_B", -1))
+        if out < 0 or source < 0:
+            self.unsupported[f"{name}:missing_SW_A_or_SW_B"] += 1
+            return None
+        node = {"id": obj["id"], "kind": "reverse", "output": signal_key(zone, out),
+                "input": signal_key(zone, source), "variants": obj["variants"]}
+        if name == "TimerSwitch":
+            frames = optional_arg(row, 0, -1)
+            if frames <= 0:  # TimerSwitch::control never fires with a non-positive limit
+                self.unsupported["TimerSwitch:never_fires"] += 1
+                return None
+            node.update(kind="timer", duration=frames / 60.0)
+            if int(row.get("SW_SLEEP", -1)) >= 0:
+                node["sleep_signal"] = signal_key(zone, row["SW_SLEEP"])
+        return node
+
+    def _fire_bar(self, obj):
+        """Map FireBar with Petari FireBar.cpp semantics (speed 0.1*Obj_arg1 deg/frame at 60 Hz)."""
+        row = obj["record"]
+        balls, sticks = optional_arg(row, 0, 5), optional_arg(row, 7, 1)
+        if balls < 1 or sticks < 1:
+            self.unsupported["FireBar:invalid_counts"] += 1
+            return None
+        speed = optional_arg(row, 1, -1)
+        bar = {"id": obj["id"], "kind": "fire_bar", "position": mul(obj["position"], self.scale),
+               "size": [1.0, 1.0, 1.0], "rotation": euler_xyz(obj["rotation"]), "variants": obj["variants"],
+               "fire_bar": {"balls": balls, "sticks": sticks,
+                            "angular_speed": math.radians(0.1 * speed * 60.0),
+                            "stick_distance": optional_arg(row, 5, 140) * self.scale,
+                            "ball_spacing": 100 * self.scale, "lift": 50 * self.scale,
+                            "sensor_radius": 30 * self.scale, "phase": 0.0}}
+        if any(int(row.get(key, -1)) >= 0 for key in ("SW_APPEAR", "SW_DEAD", "SW_A", "SW_B")):
+            self.warnings.append(f"{obj['id']}: FireBar switches other than SW_SLEEP are retained as metadata only")
+        return bar
+
+    def build(self, level_id=None):
+        for scenario in self.selected:
+            self._walk(self.galaxy, scenario)
+        variants = []
+        for row in self.selected:
+            number = int(row["ScenarioNo"])
+            name = "Spinning and Spinning and Spinning" if self.galaxy == "SecretAthleticGalaxy" and number == 1 else "Turning Turning Double Time" if self.galaxy == "SecretAthleticGalaxy" and number == 2 else str(row.get("ScenarioName", f"Scenario {number}"))
+            variants.append({"id": variant_id(self.galaxy, number), "name": name, "time_scale": 1.0})
+        meshes, collectibles, enemies, hazards, gravity_fields = [], [], [], [], []
+        switch_areas, fire_bars, logic_nodes = [], [], []
+        spawns = {}
+        source_stars = []
+        mapped = Counter()
+        for obj in self.instances.values():
+            name, row = obj["name"], obj["record"]
+            position = mul(obj["position"], self.scale)
+            up = apply(obj["rotation"], (0, 1, 0))
+            base = {"id": obj["id"], "position": position, "variants": obj["variants"]}
+            if obj["table_type"] == "startinfo" and name == "Mario":
+                forward = apply(obj["rotation"], (0, 0, 1))
+                spawn = {"position": add(position, mul(up, 0.55)), "yaw": math.atan2(forward[0], forward[2])}
+                for variant in obj["variants"]:
+                    priority = 0 if int(row.get("MarioNo", -1)) == 0 else 1
+                    if variant not in spawns or priority < spawns[variant][0]:
+                        spawns[variant] = (priority, spawn)
+                mapped["spawns"] += 1
+                continue
+            gravity = self._gravity(obj)
+            if gravity is not None:
+                gravity_fields.append(gravity); mapped["gravity_fields"] += 1
+                continue
+            if obj["table_type"] not in ("objinfo", "mappartsinfo", "areaobjinfo", "childobjinfo"):
+                continue
+            if name == "PurpleCoin":
+                collectibles.append({**base, "kind": "purple_coin", "position": add(position, mul(up, 0.7)), "radius": 0.55, "value": 1})
+                mapped["purple_coins"] += 1
+                continue
+            if name == "Coin":
+                collectibles.append({**base, "kind": "coin", "position": add(position, mul(up, 0.7)), "radius": 0.55, "value": 1})
+                mapped["coins"] += 1
+                continue
+            if name in ("PowerStar", "GrandStar", "GreenStar"):
+                active = list(obj["variants"])
+                if self.game == 2:
+                    active = [v for v in active if next(row_ for row_ in self.selected if variant_id(self.galaxy, int(row_["ScenarioNo"])) == v).get("PowerStarType", "Normal") == ("Green" if name == "GreenStar" else "Normal")]
+                if active:
+                    collectible = {**base, "variants": active, "kind": "grand_star" if name == "GrandStar" else "star", "radius": 0.75, "value": 1}
+                    if name == "GrandStar" and self.galaxy == "KoopaBattleVs3Galaxy":
+                        collectible["requires"] = {"enemy_kills": 1}
+                        self.warnings.append(f"{obj['id']}: Grand Star appearance approximated by one boss kill; original Bowser battle and cutscene state machine is not ported")
+                    collectibles.append(collectible)
+                    source_stars.append((collectible, int(row.get("Obj_arg0", -1))))
+                    mapped["stars"] += 1
+                continue
+            enemy_type = {"Kuribo": "goomba", "KuriboMini": "goomba", "BomHei": "bobomb", "Dossun": "thwomp", "DossunBig": "thwomp", "KoopaVs3": "boss"}.get(name)
+            if enemy_type:
+                radius = 2.0 if enemy_type == "boss" else 0.65
+                enemies.append({**base, "kind": enemy_type, "position": add(position, mul(up, radius)), "radius": radius, "health": 3 if enemy_type == "boss" else 1})
+                mapped["enemies"] += 1
+                self.warnings.append(f"{obj['id']}: {name} uses simplified native {enemy_type} behavior")
+                continue
+            if name == "DeathCube" or name == "DeathArea":
+                half = mul(vector(row, "scale", 1), 500 * self.scale)
+                hazards.append({**base, "kind": "kill", "position": add(position, mul(up, half[1])),
+                                "size": mul(half, 2), "rotation": euler_xyz(obj["rotation"])})
+                mapped["death_areas"] += 1
+                continue
+            if name in ("SwitchCube", "SwitchCylinder", "SwitchSphere"):
+                area = self._switch_area(obj)
+                if area is not None:
+                    switch_areas.append(area); mapped["switch_areas"] += 1
+                continue
+            if name in ("SwitchSynchronizerReverse", "TimerSwitch"):
+                node = self._signal_logic(obj)
+                if node is not None:
+                    logic_nodes.append(node)
+                continue
+            if name == "FireBar":
+                bar = self._fire_bar(obj)
+                if bar is not None:
+                    fire_bars.append((bar, int(row.get("SW_SLEEP", -1)), obj["zone"]))
+                continue
+            collision = self._collision(obj)
+            if collision:
+                meshes.extend(collision); mapped["collision_objects"] += 1
+            else:
+                self.unsupported[name] += 1
+        # Resolve the signal graph: keep only what can be simulated faithfully. Nodes are ordered so each input
+        # is written by an area or an earlier node; anything fed by a signal nobody ported to write is reported.
+        while True:
+            defined = {area["signal"] for area in switch_areas}
+            ordered, pending, progressed = [], list(logic_nodes), True
+            while progressed:
+                progressed = False
+                for node in list(pending):
+                    if node["input"] in defined:
+                        ordered.append(node); defined.add(node["output"]); pending.remove(node); progressed = True
+            kept_nodes = [n for n in ordered if n.get("sleep_signal") is None or n["sleep_signal"] in defined]
+            kept_areas = [a for a in switch_areas if a.get("enable_signal") is None or a["enable_signal"] in defined]
+            if len(kept_nodes) == len(logic_nodes) and len(kept_areas) == len(switch_areas):
+                break
+            for key, dropped in (("SignalLogic:input_without_ported_writer", len(logic_nodes) - len(kept_nodes)),
+                                 ("SwitchArea:enable_signal_without_ported_writer", len(switch_areas) - len(kept_areas))):
+                if dropped:
+                    self.unsupported[key] += dropped
+            logic_nodes, switch_areas = kept_nodes, kept_areas
+        logic_nodes = ordered
+        written = defined
+        if switch_areas:
+            mapped["switch_areas"] = len(switch_areas)
+        else:
+            mapped.pop("switch_areas", None)
+        if logic_nodes:
+            mapped["signal_logic"] = len(logic_nodes)
+        for bar, sleep, zone in fire_bars:
+            if sleep >= 0:
+                bar["sleep_signal"] = signal_key(zone, sleep)
+                if bar["sleep_signal"] not in written:
+                    # No ported actor writes the bit: a permanently asleep bar would misrepresent the game.
+                    self.unsupported["FireBar:sleep_signal_without_ported_writer"] += 1
+                    continue
+            hazards.append(bar); mapped["fire_bars"] += 1
+        for field in gravity_fields:
+            extra = self.field_extras.get(field["id"])
+            if not extra:
+                continue
+            gates, carrier, unhandled = extra["gates"], extra["carrier"], extra["unhandled"]
+            if gates and all(signal in written for signal in gates.values()):
+                field.update(gates)
+            elif gates:
+                self.warnings.append(f"{field['id']}: gravity switches {sorted(gates.values())} have no ported writer; "
+                                     "field kept initially active (approximation of the unported switch source)")
+            if carrier is not None:
+                motion = self._motion(carrier, handled=("SW_B",))
+                run = signal_key(carrier["zone"], carrier["record"]["SW_B"]) if int(carrier["record"].get("SW_B", -1)) >= 0 else None
+                if (motion is None or not motion.get("path") or motion.get("speed", 0) != 0 or motion.get("path_speed", 0) <= 0):
+                    self.warnings.append(f"{field['id']}: carrier {carrier['name']} has no translation-only rail; field kept static")
+                elif run is not None and run not in written:
+                    self.warnings.append(f"{field['id']}: carrier switch {run} has no ported writer; field kept at its authored position")
+                else:
+                    field["follow"] = {"motion": motion, **({"run_signal": run} if run else {})}
+                    mapped["gravity_followers"] += 1
+            if unhandled:
+                self.warnings.append(f"{field['id']}: gravity attachments {unhandled} retained as metadata only")
+        if switch_areas or fire_bars:
+            self.warnings.append("FireBar: damage, knock-back and the burn reaction use the simulator's generic damage; "
+                                 "the stick sensor uses the simulator body radius instead of Mario's hit sensor")
+            self.warnings.append("SwitchArea: the player position is the simulator body centre minus its collision radius")
+        consumers = Counter()
+        mapped_ids = {item["id"] for item in switch_areas} | {n["id"] for n in logic_nodes} | {bar["id"] for bar, _, _ in fire_bars}
+        for obj in self.instances.values():
+            if obj["id"] in mapped_ids:
+                continue
+            row = obj["record"]
+            if any(f"{obj['zone']}:{int(row[key])}" in written or (int(row[key]) >= 1000 and f"global:{int(row[key]) - 1000}" in written)
+                   for key in ("SW_APPEAR", "SW_DEAD", "SW_A", "SW_B", "SW_SLEEP") if isinstance(row.get(key), int) and int(row[key]) >= 0):
+                consumers[obj["name"]] += 1
+        if not meshes:
+            raise ImportFailure("no KCL collision meshes were found; provide the extracted ObjectData alongside StageData")
+        for variant, scenario in zip(variants, self.selected):
+            if variant["id"] not in spawns:
+                raise ImportFailure(f"no active Mario StartInfo for {variant['id']}")
+            variant["spawn"] = spawns[variant["id"]][1]
+            wanted = int(scenario.get("PowerStarId", 1))
+            stars = [(star, sid) for star, sid in source_stars if variant["id"] in star["variants"]]
+            goals = [star for star, sid in stars if sid > 0 and wanted & (1 << (sid - 1))] if self.game == 2 else [star for star, sid in stars if sid == wanted]
+            if not goals and len(stars) == 1:
+                goals = [stars[0][0]]
+            if goals:
+                variant["goal_star"] = goals[0]["id"]
+                has_purple = any(c["kind"] == "purple_coin" and variant["id"] in c["variants"] for c in collectibles)
+                if has_purple and set(goals[0]["variants"]) <= {v["id"] for v in variants if any(
+                        c["kind"] == "purple_coin" and v["id"] in c["variants"] for c in collectibles)}:
+                    goals[0]["requires"] = {"purple_coins": PURPLE_COIN_STAR_COUNT}
+                    goals[0]["spawn"] = {"trigger": "requirements", "at": "authored"}
+            else:
+                self.warnings.append(f"{variant['id']}: no unique placed goal star; runtime-spawned mission behavior requires implementation")
+            number = int(scenario.get("ScenarioNo"))
+            limit = int(scenario.get("CometLimitTimer", 0) or 0)
+            limit_source = "ScenarioData.CometLimitTimer"
+            if not limit and (self.galaxy, number) in EXTERNAL_COMET_LIMIT_SECONDS:
+                limit, limit_source = EXTERNAL_COMET_LIMIT_SECONDS[(self.galaxy, number)], "external: Super Mario Wiki (not in ScenarioData)"
+            if limit > 0:
+                variant["max_steps"] = limit * CONTROL_HZ
+                variant["time_limit"] = {"seconds": limit, "source": limit_source,
+                                         "note": "Episode truncates at the limit; the original kills Mario when the comet timer expires."}
+        points = [variant["spawn"]["position"] for variant in variants]
+        points += [mul(obj["position"], self.scale) for obj in self.instances.values()]
+        for mesh in meshes:
+            points.extend(add(mesh["position"], vertex) for vertex in mesh["vertices"])
+            motion = mesh.get("motion", {})
+            if motion.get("path"):
+                radius = max((math.sqrt(sum(v * v for v in point)) for point in mesh["vertices"]), default=0)
+                for center in motion["path"]:
+                    center = add(center, motion.get("path_offset", ZERO))
+                    points.extend([add(center, (radius, radius, radius)), add(center, (-radius, -radius, -radius))])
+        minimum = [min(p[i] for p in points) - 30 for i in range(3)]
+        maximum = [max(p[i] for p in points) + 30 for i in range(3)]
+        identifier, title, _ = KNOWN.get(self.galaxy, (slug(self.galaxy) + "_retail", self.galaxy, []))
+        source_objects = []
+        for obj in self.instances.values():
+            source_objects.append({k: value for k, value in obj.items() if k != "zone_rotation" and k != "zone_translation"})
+        report = {"galaxy": self.galaxy, "game": self.game, "selected_scenarios": [int(r["ScenarioNo"]) for r in self.selected],
+                  "mapped": dict(mapped), "meshes": len(meshes), "triangles": sum(len(m["triangles"]) for m in meshes),
+                  "moving_meshes": sum("motion" in m for m in meshes), "unmapped_actor_counts": dict(sorted(self.unsupported.items())),
+                  "stage_signal_consumers_not_ported": dict(sorted(consumers.items())),
+                  "warnings": sorted(set(self.warnings)), "original_runtime_ported": False}
+        return {
+            "schema_version": 1, "id": level_id or identifier, "name": title + " (local disc import)",
+            "physics_profile": "galaxy", "spawn": variants[0]["spawn"], "bounds": {"min": minimum, "max": maximum},
+            "max_steps": 18000, "default_variant": variants[0]["id"], "variants": variants,
+            "gravity": {"mode": "uniform", "vector": [0, -28, 0]}, "gravity_fields": gravity_fields,
+            "platforms": [], "switch_areas": switch_areas, "signal_logic": logic_nodes, "meshes": meshes, "collectibles": collectibles, "enemies": enemies, "hazards": hazards,
+            "provenance": {"kind": "local_disc_import", "source_galaxy": self.galaxy, "source_game": self.game,
+                           "unit_scale": self.scale, "original_collision_data": True, "exact_original_runtime": False,
+                           "notice": "Original locally extracted collision/placement data; simplified physics and actor behavior. See import_report for unsupported semantics."},
+            "import_report": report, "source_scenario_data": self.scenarios, "source_zone_list": self.zones,
+            "source_tables": self.zone_tables, "source_objects": source_objects, "source_meshes": self.mesh_sources,
+            "source_archives": list(self.archive_manifest.values()),
+        }
+
+
+def write_atomic(path, payload, force=False):
+    """Publish a complete JSON file, refusing an existing destination by default."""
+    path = Path(path)
+    if path.exists() and not force:
+        raise ImportFailure(f"Output exists: {path}; use --force to replace it")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n", dir=path.parent,
+                                         prefix="." + path.name + ".", suffix=".tmp", delete=False) as stream:
+            temporary = Path(stream.name)
+            json.dump(payload, stream, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        if force:
+            os.replace(temporary, path)
+        elif os.name == "nt":
+            os.rename(temporary, path)
+        else:
+            os.link(temporary, path)
+            temporary.unlink()
+        temporary = None
+    except FileExistsError as exc:
+        raise ImportFailure(f"Output exists: {path}; use --force to replace it") from exc
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", required=True, type=Path, help="extracted filesystem containing StageData and ObjectData (recursive discovery)")
+    parser.add_argument("--galaxy", required=True)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--scale", type=float, default=0.01)
+    parser.add_argument("--scenarios", type=int, nargs="+")
+    parser.add_argument("--all-scenarios", action="store_true")
+    parser.add_argument("--id", dest="level_id")
+    parser.add_argument("--force", action="store_true", help="Replace an existing output file")
+    args = parser.parse_args(argv)
+    try:
+        if args.output.exists() and not args.force:
+            raise ImportFailure(f"Output exists: {args.output}; use --force to replace it")
+        imported = GalaxyImporter(args.root, args.galaxy, scale=args.scale, scenarios=args.scenarios, all_scenarios=args.all_scenarios).build(args.level_id)
+        write_atomic(args.output, imported, args.force)
+        print(json.dumps({"output": str(args.output.resolve()), **imported["import_report"]}, ensure_ascii=True, indent=2))
+    except (ImportFailure, FormatError, OSError, ValueError) as exc:
+        parser.exit(1, f"Galaxy import failed: {exc}\n")
+
+
+if __name__ == "__main__":
+    main()
