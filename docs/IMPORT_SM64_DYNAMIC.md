@@ -1,4 +1,4 @@
-# Tick Tock Clock: colisão original e movimento de referência
+# Tick Tock Clock: original collision and reference motion
 
 ```powershell
 python tools/import_sm64_dynamic.py `
@@ -8,116 +8,116 @@ python tools/import_sm64_dynamic.py `
   --force
 ```
 
-O importador lê um checkout local de `n64decomp/sm64`. Reutiliza o parser de
-`tools/import_sm64.py` para os arrays `COL_VERTEX` / `COL_TRI`, posições do
-script e objetos macro; não executa C ou código do jogo e não baixa recursos.
-O argumento opcional `--rom` registra nome, tamanho e SHA-256 para rastreabilidade.
-A geometria vem do checkout, e a correspondência entre o ROM e esse checkout
-não é validada por este importador. Nenhum ROM é necessário no treinamento.
+The importer reads a local checkout of `n64decomp/sm64`. It reuses the parser of
+`tools/import_sm64.py` for the `COL_VERTEX` / `COL_TRI` arrays, script positions
+and macro objects; it does not run C or game code and does not download
+resources. The optional `--rom` argument records name, size and SHA-256 for
+traceability. The geometry comes from the checkout, and the match between the ROM
+and that checkout is not validated by this importer. No ROM is needed for
+training.
 
-`--output` também aceita o alias `--out`. `--force` substitui atomicamente um
-arquivo existente. Sem ele, a publicação recusa sobrescrita. `--scale` é a
-conversão de unidades do SM64 para metros, com padrão `0.01`.
+`--output` also accepts the alias `--out`. `--force` atomically replaces an
+existing file. Without it, publication refuses to overwrite. `--scale` is the
+conversion from SM64 units to meters, with a default of `0.01`.
 
-`--base-level caminho.json` permite acrescentar a geometria dinâmica a um
-TTC estático já importado, preservando campos adicionais do documento. Sem esse
-argumento, a parte estática e as posições selecionadas são importadas novamente
-dos arquivos locais. `--origin-url` acrescenta links de origem aos registros de
-arquivos; use um prefixo de URL fixado a um commit, por exemplo o prefixo
+`--base-level path.json` allows adding the dynamic geometry to an already-imported
+static TTC, preserving additional fields of the document. Without this argument,
+the static part and the selected positions are imported again from the local
+files. `--origin-url` adds source links to the file records; use a URL prefix
+pinned to a commit, for example the prefix
 `https://github.com/n64decomp/sm64/blob/<commit>`.
 
-## O que é original
+## What is original
 
-O documento preserva vértices, índices de triângulos e rótulos de superfícies
-dos arquivos `levels/ttc/*/collision.inc.c`, em metros, e as posições, yaw,
-parâmetros e linhas de `levels/ttc/areas/1/macro.inc.c`. Cada malha registra
-esses campos em `source`. A origem inclui SHA-256 dos arquivos lidos e o commit
-Git local, quando disponível.
+The document preserves vertices, triangle indices and surface labels of the
+`levels/ttc/*/collision.inc.c` files, in meters, and the positions, yaw,
+parameters and lines of `levels/ttc/areas/1/macro.inc.c`. Each mesh records these
+fields in `source`. The origin includes the SHA-256 of the files read and the
+local Git commit, when available.
 
-A referência local inicial usada no desenvolvimento foi o commit `9921382`.
-O importador não depende desse commit específico e registra a revisão que
-realmente foi lida. A lista de modelos / comportamentos é conferível em
-`include/macro_presets.inc.c`; os parâmetros dos mecanismos vêm de
-`src/game/behaviors/ttc_*.inc.c`, `include/object_constants.h` e
+The initial local reference used in development was commit `9921382`. The importer
+does not depend on that specific commit and records the revision that was actually
+read. The list of models / behaviors can be checked in
+`include/macro_presets.inc.c`; the mechanisms' parameters come from
+`src/game/behaviors/ttc_*.inc.c`, `include/object_constants.h` and
 `src/game/obj_behaviors_2.c`.
 
-No checkout de referência, o resultado contém 58 posições de objetos com
-colisão, 12 modelos de colisão dinâmica, o terreno estático e seis estrelas
-selecionadas do script, além de uma estrela de referência para 100 moedas.
-Há três cópias condicionais por relógio para cada
-posição: 175 malhas e 24 variantes no arquivo completo. Somente as malhas da
-variante escolhida participam do ambiente compilado. As cópias permitem taxas
-diferentes por mecanismo no relógio rápido, sem depender de um único fator
-global de tempo.
+In the reference checkout, the result contains 58 object positions with collision,
+12 dynamic collision models, the static terrain and six stars selected from the
+script, plus a reference star for 100 coins. There are three conditional copies per
+clock for each position: 175 meshes and 24 variants in the complete file. Only the
+meshes of the chosen variant take part in the compiled environment. The copies
+allow different rates per mechanism on the fast clock, without depending on a
+single global time factor.
 
-As engrenagens 2D pequenas / grandes são puramente visuais: seus arquivos de
-colisão são vazios e o comportamento só carrega colisão para o ponteiro. O
-importador registra essas omissões, sem fabricar superfícies para elas.
+The small / large 2D gears are purely visual: their collision files are empty and
+the behavior only loads collision for the hand. The importer records these
+omissions, without fabricating surfaces for them.
 
-## O que é aproximado
+## What is approximated
 
-Todos os adaptadores de movimento são marcados como `reference_approximation`
-em `motion_reference`. Isso distingue os dados de colisão das máquinas de
-estado que não são executadas.
+All the motion adapters are marked `reference_approximation` in
+`motion_reference`. This distinguishes the collision data from the state machines
+that are not executed.
 
-| Mecanismo | Referência usada |
+| Mechanism | Reference used |
 | --- | --- |
-| Cubo / prisma rotativo | Giro contínuo médio no eixo de roll local; os intervalos, o mergulho e as rotações em degraus são aproximados |
-| Pêndulo | Oscilação angular senoidal, amplitude inicial original e período aproximado a partir da aceleração original |
-| Esteira | Malha imóvel e `surface_velocity` constante: 1,26 m/s no lento, 2,52 m/s no rápido, zero parado, orientada pelo yaw |
-| Barra que sai da parede | Trilho uniforme entre a origem e o avanço de 250 unidades; recuo, aceleração, overshoot e atrasos são aproximados |
-| Hexágono / triângulo | Rotação de yaw com 200 / 400 unidades angulares por frame no lento / rápido |
-| Bloco do poço | Trilho de 330 unidades, com período médio incluindo os tempos de espera; o relógio parado inicia no topo |
-| Elevador | Trilho entre origem e o pico definido pelo parâmetro macro, a 6 / 10 unidades por frame |
-| Ponteiro | Rotação média no sentido horário; os incrementos e a aproximação de yaw são preservados como parâmetros de referência |
-| Spinner | Rotação de pitch com 200 / 600 unidades angulares por frame no lento / rápido |
+| Rotating cube / prism | Average continuous spin on the local roll axis; the intervals, the dive and the stepwise rotations are approximated |
+| Pendulum | Sinusoidal angular oscillation, original initial amplitude and a period approximated from the original acceleration |
+| Conveyor | Still mesh and constant `surface_velocity`: 1.26 m/s slow, 2.52 m/s fast, zero stopped, oriented by the yaw |
+| Bar that comes out of the wall | Uniform rail between the origin and the 250-unit advance; retraction, acceleration, overshoot and delays are approximated |
+| Hexagon / triangle | Yaw rotation with 200 / 400 angular units per frame slow / fast |
+| Pit block | A 330-unit rail, with an average period including the wait times; the stopped clock starts at the top |
+| Elevator | Rail between the origin and the peak defined by the macro parameter, at 6 / 10 units per frame |
+| Hand | Average clockwise rotation; the increments and the yaw approach are preserved as reference parameters |
+| Spinner | Pitch rotation with 200 / 600 angular units per frame slow / fast |
 
-As conversões angulares usam 65.536 unidades por volta e a referência de 30
-frames por segundo do jogo. A física do agente continua sendo a física do
-framework. Contato, transporte por plataformas e esteiras usam o simulador
-Rust, sem executar os comportamentos do SM64.
+The angular conversions use 65,536 units per turn and the game's reference of 30
+frames per second. The agent's physics remains the framework's physics. Contact,
+transport by platforms and conveyors use the Rust simulator, without running the
+SM64 behaviors.
 
-## Relógios e missões
+## Clocks and missions
 
-Por padrão, cada missão do importador estático ganha variantes `*_slow`,
-`*_fast` e `*_stopped`. `--clock slow`, `--clock fast` ou `--clock stopped`
-gera somente a configuração pedida. As malhas usam máscaras `variants` e as
-estrelas mantêm IDs / requisitos existentes. A variante padrão é a missão
-padrão do documento estático no primeiro relógio solicitado.
+By default, each mission of the static importer gets `*_slow`, `*_fast` and
+`*_stopped` variants. `--clock slow`, `--clock fast` or `--clock stopped`
+generates only the requested setting. The meshes use `variants` masks and the
+stars keep their existing IDs / requirements. The default variant is the static
+document's default mission on the first requested clock.
 
-Não há variante que pretenda executar `TTC_SPEED_RANDOM`: o RNG sincronizado,
-atrasos aleatórios e reversões das máquinas de estado originais não foram
-portados. Essas ausências aparecem em `metadata.import_report`.
+There is no variant that claims to run `TTC_SPEED_RANDOM`: the synchronized RNG,
+random delays and reversals of the original state machines were not ported. These
+absences appear in `metadata.import_report`.
 
-## Moedas e objetivo de 100 moedas
+## Coins and the 100-coin goal
 
-O arquivo contém 33 entidades de moedas com valor total disponível de 126.
-Oito moedas vermelhas e duas moedas amarelas vêm diretamente do importador
-estático; as adaptações restantes são registradas individualmente em `source`.
+The file contains 33 coin entities with a total available value of 126. Eight red
+coins and two yellow coins come directly from the static importer; the remaining
+adaptations are recorded individually in `source`.
 
-| Preset original | Representação no ambiente |
+| Original preset | Representation in the environment |
 | --- | --- |
-| `macro_blue_coin_switch` | Entidade `switches` (`ground_pound`) na posição original; região de gatilho, sem a colisão sólida do modelo |
-| `macro_hidden_blue_coin` | Moeda de valor 5 na posição original, dormente até o switch mais próximo receber um ground pound; expira 240 passos depois (`blue_coin.inc.c`: 200 quadros + 20 piscadas de 2 quadros, a 30 FPS) |
-| `macro_box_three_coins` / `macro_box_ten_coins` | Entidade `breakables` com o hitbox original (raio 40, altura 30) e uma moeda de valor 3 / 10 liberada na posição da caixa quando ela é quebrada por ground pound; as moedas individuais e sua física não são executadas |
-| `macro_coin_line_horizontal` | Cinco moedas com offsets locais exatos de −320, −160, 0, 160 e 320 unidades no eixo Z, orientadas pelo yaw; a altura usa projeção de referência no terreno estático |
+| `macro_blue_coin_switch` | A `switches` entity (`ground_pound`) at the original position; a trigger region, without the model's solid collision |
+| `macro_hidden_blue_coin` | A value-5 coin at the original position, dormant until the nearest switch receives a ground pound; it expires 240 steps later (`blue_coin.inc.c`: 200 frames + 20 blinks of 2 frames, at 30 FPS) |
+| `macro_box_three_coins` / `macro_box_ten_coins` | A `breakables` entity with the original hitbox (radius 40, height 30) and a value-3 / 10 coin released at the box position when it is broken by ground pound; the individual coins and their physics are not run |
+| `macro_coin_line_horizontal` | Five coins with exact local offsets of −320, −160, 0, 160 and 320 units on the Z axis, oriented by the yaw; the height uses a reference projection onto the static terrain |
 
-Os offsets da formação vêm de `src/game/behaviors/coin.inc.c`, e a transformação
-relativa é definida em `src/game/object_helpers.c`. A projeção não executa o
-carregamento de pisos de todos os atores originais e pode diferir da inicialização
-do jogo completo.
+The formation offsets come from `src/game/behaviors/coin.inc.c`, and the relative
+transform is defined in `src/game/object_helpers.c`. The projection does not run
+the floor loading of all the original actors and may differ from the complete
+game's initialization.
 
-Cada relógio tem a variante `hundred_coins_*`. Seu objetivo é uma estrela com
-`requires.coins = 100` e `spawn = {"trigger": "requirements", "at": "player"}`:
-ela só existe ao atingir 100 moedas e nasce onde o jogador estava, como no jogo
-(`interact_coin` → `bhv_spawn_star_no_level_exit`). A animação de salto da
-estrela não é modelada. A posição em `position` é só o valor de reserva do
-schema e não é usada quando `at` é `player`.
+Each clock has the `hundred_coins_*` variant. Its goal is a star with
+`requires.coins = 100` and `spawn = {"trigger": "requirements", "at": "player"}`:
+it only exists on reaching 100 coins and appears where the player was, as in the
+game (`interact_coin` → `bhv_spawn_star_no_level_exit`). The star's jump
+animation is not modeled. The value in `position` is only the schema's fallback
+and is unused when `at` is `player`.
 
-Eventos portados: switch → moedas azuis temporizadas, caixa → moedas e estrela
-de 100 moedas no jogador (veja [LEVELS](LEVELS.md#eventos-dinâmicos)). O
-resumo está em `import_report.dynamic_event_entities`. Loot de inimigos,
-punch/dive para quebrar caixas, polos, câmera e comportamentos de inimigos
-continuam parciais. Ter a colisão original não garante que todas as rotas e missões sejam
-completáveis com a física aproximada. Inspecione os registros e valide a
-travessia antes de usar uma missão como avaliação de fidelidade ao jogo.
+Ported events: switch → timed blue coins, box → coins and the 100-coin star at the
+player (see [LEVELS](LEVELS.md#dynamic-events)). The summary is in
+`import_report.dynamic_event_entities`. Enemy loot, punch/dive to break boxes,
+poles, camera and enemy behaviors remain partial. Having the original collision
+does not guarantee that all routes and missions are completable with the
+approximate physics. Inspect the records and validate traversal before using a
+mission as an evaluation of fidelity to the game.

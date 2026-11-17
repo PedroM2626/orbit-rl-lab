@@ -1,6 +1,6 @@
-# Interface Python
+# Python interface
 
-Na raiz do repositório:
+From the repository root:
 
 ```powershell
 cargo build --release
@@ -11,7 +11,7 @@ python examples/train_ppo.py --level levels/tutorial.json --num-envs 128
 python examples/evaluate.py --checkpoint runs/ppo.pt --episodes 20
 ```
 
-`pip install -e python` instala apenas NumPy. O extra `gym` acrescenta Gymnasium, e `train` acrescenta Gymnasium e PyTorch. A biblioteca nativa precisa ser compilada separadamente. Se estiver fora do repositório, defina `MARIO_RL_LIBRARY` como o caminho absoluto da DLL/so/dylib produzida pelo Cargo.
+`pip install -e python` installs only NumPy. The `gym` extra adds Gymnasium, and `train` adds Gymnasium and PyTorch. The native library must be built separately. If it is outside the repository, set `MARIO_RL_LIBRARY` to the absolute path of the DLL/so/dylib produced by Cargo.
 
 ```python
 import numpy as np
@@ -23,17 +23,17 @@ with BatchEnv("levels/twisty_trials.json", num_envs=256, seed=42) as env:
     for step in range(1000):
         obs, reward, terminated, truncated, info = env.step(actions)
         done = terminated | truncated
-        # Leia/copie a observação final antes de resetar. Ela importa para
-        # bootstrap de valor quando truncated=True e terminated=False.
+        # Read/copy the final observation before resetting. It matters for
+        # value bootstrapping when truncated=True and terminated=False.
         if done.any():
             obs, info = env.reset_done(done, seed=step + 43)
 ```
 
-As ações são `[move_x, move_z, jump, crouch, spin]`, com componentes em `[-1, 1]`; botões são ativados acima de `0.5`. A dimensão de observação é consultada na biblioteca. `BatchEnv` retorna os arrays de trabalho internos: `step`, `reset` e `reset_done` sobrescrevem seus valores. Use `.copy()` para guardar transições. Não há autoreset. Um ambiente encerrado precisa de reset antes de iniciar outro episódio.
+The actions are `[move_x, move_z, jump, crouch, spin]`, with components in `[-1, 1]`; buttons activate above `0.5`. The observation dimension is queried from the library. `BatchEnv` returns the internal working arrays: `step`, `reset` and `reset_done` overwrite their values. Use `.copy()` to store transitions. There is no autoreset. A finished environment needs a reset before starting another episode.
 
-`BatchEnv.state(index)` retorna um snapshot JSON para inspeção e não deve entrar no loop de treinamento. Com waypoints, o snapshot inclui `waypoints`, `next_waypoint`, `respawn_waypoint` e `deaths`; com eventos dinâmicos, `spawned_collectibles`, `collectible_positions`, `expired_collectibles`, `activated_switches` e `broken_breakables`; os contadores `purple_coins` e `blue_coins` acompanham `coins`; o tutorial oferece a variação `segment_landing` para iniciar em um checkpoint. Recompensas, requisitos, rota ordenada e respawn seguem [o formato de fases](../docs/LEVELS.md). Cada instância deve ser acessada de uma thread por vez. A chamada nativa libera o GIL; instâncias independentes podem executar em threads distintas. O backend Rust também pode paralelizar o lote, portanto meça o efeito de múltiplas threads/processos antes de aumentá-los.
+`BatchEnv.state(index)` returns a JSON snapshot for inspection and must not be part of the training loop. With waypoints, the snapshot includes `waypoints`, `next_waypoint`, `respawn_waypoint` and `deaths`; with dynamic events, `spawned_collectibles`, `collectible_positions`, `expired_collectibles`, `activated_switches` and `broken_breakables`; the `purple_coins` and `blue_coins` counters accompany `coins`; the tutorial offers the `segment_landing` variant to start at a checkpoint. Rewards, requirements, the ordered route and respawn follow [the level format](../docs/LEVELS.md). Each instance must be accessed from one thread at a time. The native call releases the GIL; independent instances can run in separate threads. The Rust backend can also parallelize the batch, so measure the effect of multiple threads/processes before increasing them.
 
-Para uma instância no contrato Gymnasium:
+For one instance under the Gymnasium contract:
 
 ```python
 from mario_rl import MarioEnv
@@ -44,19 +44,19 @@ obs, reward, terminated, truncated, info = env.step(env.action_space.sample())
 env.close()
 ```
 
-O exemplo PPO grava métricas JSONL e checkpoints PyTorch. `--normalize-obs` normaliza as observações por média/desvio móveis, guardados no checkpoint (a avaliação os restaura; checkpoints antigos continuam carregando); `--normalize-reward` escala as recompensas pelo desvio do retorno descontado e só vale no treino. `--log-std-init` e `--entropy` ajustam a exploração. Ele usa GAE com bootstrap no estado final de um truncamento, interrompe o traço entre episódios e avalia a política gaussiana antes de `tanh` para calcular as razões de probabilidade. A regularização de entropia usa a gaussiana de base. A política processa observações de estado; não há renderização de imagens durante treinamento. `--device cuda` move somente a política para GPU: o simulador continua na CPU, com transferências por passo.
+The PPO example writes JSONL metrics and PyTorch checkpoints. `--normalize-obs` normalizes observations by running mean/std, stored in the checkpoint (evaluation restores them; old checkpoints still load); `--normalize-reward` scales rewards by the std of the discounted return and applies to training only. `--log-std-init` and `--entropy` tune exploration. It uses GAE with bootstrapping at the final state of a truncation, cuts the trace between episodes and evaluates the Gaussian policy before `tanh` to compute the probability ratios. Entropy regularization uses the base Gaussian. The policy processes state observations; no images are rendered during training. `--device cuda` moves only the policy to the GPU: the simulator stays on the CPU, with per-step transfers.
 
-As métricas PPO incluem `success_rate` nos últimos 100 episódios completos e `total_success_rate` acumulada; ambas ficam `null` antes da primeira conclusão. `evaluate.py` carrega o checkpoint e mede sucesso, retorno e duração em episódios separados, usando `tanh` da média da política por padrão. `--sample --seed 42` avalia ações amostradas com semente fixa. `--max-steps` acrescenta um limite externo, contabilizado separadamente dos truncamentos do simulador. `--record runs/evaluation.jsonl` seleciona um único ambiente e grava ações/recompensas/estados. O caminho da fase e a variante vêm do checkpoint, com sobrescrita por `--level` e `--variant`.
+The PPO metrics include `success_rate` over the last 100 completed episodes and the cumulative `total_success_rate`; both are `null` before the first completion. `evaluate.py` loads the checkpoint and measures success, return and duration in separate episodes, using `tanh` of the policy mean by default. `--sample --seed 42` evaluates sampled actions with a fixed seed. `--max-steps` adds an external limit, counted separately from the simulator's truncations. `--record runs/evaluation.jsonl` selects a single environment and writes actions/rewards/states. The level path and variant come from the checkpoint, overridable with `--level` and `--variant`.
 
-O script é uma linha de base executável. Não foi apresentado como agente treinado que já resolve as fases nem como benchmark de melhor algoritmo. Ajuste recompensas, orçamento e arquitetura ao objetivo experimental.
+The script is a runnable baseline. It is not presented as a trained agent that already solves the levels, nor as a best-algorithm benchmark. Adjust rewards, budget and architecture to the experimental goal.
 
-`scripted_tutorial.py` é uma verificação separada: segue waypoints fixos, salta os três intervalos e volta para recuperar moedas. Usa snapshots de estado para conferir que as missões `main` e `coin_route` terminam com dez moedas e uma estrela. Esse controlador não aprende e não representa desempenho de RL.
+`scripted_tutorial.py` is a separate verification: it follows fixed waypoints, jumps the three gaps and returns to recover coins. It uses state snapshots to check that the `main` and `coin_route` missions finish with ten coins and a star. This controller does not learn and does not represent RL performance.
 
-O backend padrão é `--backend rust`, com lotes nativos e física aproximada. Para usar a movimentação portada de SM64 sobre colisão importada, compile o [backend de referência](../docs/SM64_REFERENCE.md) e execute:
+The default backend is `--backend rust`, with native batches and approximate physics. To use the ported SM64 movement over imported collision, build the [reference backend](../docs/SM64_REFERENCE.md) and run:
 
 ```powershell
 python examples/train_ppo.py --backend sm64 --num-envs 1 --level levels/ttc_sm64_static.json --rom roms/baserom.us.z64 --checkpoint runs/sm64.pt
 python examples/evaluate.py --checkpoint runs/sm64.pt --episodes 10
 ```
 
-O backend `sm64` tem um mundo global por processo e exige `--num-envs 1`. Ele aceita malhas e caixas estáticas ou móveis, com `rotate`, `ping_pong`, `swing` e trajetórias `path` descritas no JSON, mas sem gravidade Galaxy. `surface_velocity` ainda não implementa esteiras, e esferas e gravidade regional não são suportadas. A referência usa a movimentação de SM64; moedas e objetivos são avaliados pelo wrapper, enquanto inimigos e scripts originais não são executados e o RNG original não é reproduzido. Os movimentos importados são determinísticos e não equivalem ao runtime completo do jogo. Seus eixos de ação e suas 64 observações têm outro contrato. Os checkpoints registram o backend e o layout; a avaliação restaura backend/ROM salvos e recusa troca de backend incompatível. Checkpoints antigos sem essa identificação são tratados como Rust. A referência não oferece o paralelismo nem a vazão do simulador Rust em lote.
+The `sm64` backend has one global world per process and requires `--num-envs 1`. It accepts static or moving meshes and boxes, with `rotate`, `ping_pong`, `swing` and `path` trajectories described in the JSON, but without Galaxy gravity. `surface_velocity` does not yet implement conveyors, and spheres and regional gravity are not supported. The reference uses SM64 movement; coins and goals are evaluated by the wrapper, while enemies and original scripts are not run and the original RNG is not reproduced. The imported movements are deterministic and are not equivalent to the game's full runtime. Its action axes and its 64 observations have a different contract. Checkpoints record the backend and the layout; evaluation restores the saved backend/ROM and refuses to switch to an incompatible backend. Older checkpoints without this identification are treated as Rust. The reference does not offer the parallelism or throughput of the batched Rust simulator.

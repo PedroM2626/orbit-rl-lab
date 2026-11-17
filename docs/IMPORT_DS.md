@@ -1,218 +1,222 @@
-# Tick Tock Clock original de Super Mario 64 DS
+# Original Tick Tock Clock from Super Mario 64 DS
 
-O projeto lê dados **genuínos** de Tick Tock Clock (TTC) diretamente da ROM
-Nintendo DS fornecida localmente, em dois níveis de profundidade:
+The project reads **genuine** Tick Tock Clock (TTC) data directly from the
+locally supplied Nintendo DS ROM, at two depths:
 
-| Saída | Conteúdo | Comando |
+| Output | Content | Command |
 | --- | --- | --- |
-| `levels/ttc_ds_static.json` | só a colisão estática KCL (1.102 triângulos) | `--mode static` (padrão) |
-| `levels/ttc_ds_original.json` | a mesma colisão **mais** entradas, objetos, CLPS e mecanismos do relógio (colisão própria e movimento), com variantes de estrela e de relógio | `--mode original` |
+| `levels/ttc_ds_static.json` | static KCL collision only (1,102 triangles) | `--mode static` (default) |
+| `levels/ttc_ds_original.json` | the same collision **plus** entrances, objects, CLPS and the clock mechanisms (their own collision and motion), with star and clock variants | `--mode original` |
 
-Ambos ficam separados de `levels/tick_tock_clock_ds.json`, o percurso autoral
-aproximado com missões. O importador não executa código do jogo, não emula o DS,
-não aplica patches e nunca modifica a ROM. Arquivos JSON existentes só são
-substituídos com `--force`; a ROM nunca é aceita como saída.
+Both stay separate from `levels/tick_tock_clock_ds.json`, the approximate authored
+course with missions. The importer does not run game code, does not emulate the
+DS, applies no patches and never modifies the ROM. Existing JSON files are only
+replaced with `--force`; the ROM is never accepted as an output.
 
 ```powershell
-# colisão estática (como antes)
+# static collision (as before)
 python tools/import_sm64ds.py --rom "roms/Super Mario 64 DS (USA) (Rev 1).nds" --output levels/ttc_ds_static.json --extract-dir local_assets/sm64ds --extract-all
-# colisão + dados originais do overlay (nova saída)
+# collision + original overlay data (new output)
 python tools/import_sm64ds.py --rom "roms/Super Mario 64 DS (USA) (Rev 1).nds" --output levels/ttc_ds_original.json --mode original
 ```
 
-`--extract-dir` é opcional. Com `--extract-all`, extrai os 1.833 arquivos nomeados
-do NitroFS; sem a opção, só a pasta de TTC. Os bytes extraídos permanecem como na
-ROM (inclusive a compressão) e `nitrofs_manifest.json` guarda IDs, tamanhos e
-SHA-256. `local_assets/` e `roms/` ficam fora do versionamento. `--spawn` só vale
-no modo estático; no modo `original` o ponto inicial é a entrada original.
+`--extract-dir` is optional. With `--extract-all`, it extracts the 1,833 named
+NitroFS files; without the option, only the TTC folder. The extracted bytes stay
+as in the ROM (including compression) and `nitrofs_manifest.json` keeps IDs,
+sizes and SHA-256. `local_assets/` and `roms/` are kept out of version control.
+`--spawn` only applies in static mode; in `original` mode the starting point is
+the original entrance. `tools/import_roms.py` generates both outputs.
 
-O código novo está em `tools/sm64ds_level_data.py` (leitores de overlay),
-`tools/sm64ds_mechanisms.py` (tabelas e máquinas de estado dos mecanismos) e em
-`tools/import_sm64ds.py` (`import_original_rom`). As estruturas seguem as
-referências públicas
+The new code is in `tools/sm64ds_level_data.py` (overlay readers),
+`tools/sm64ds_mechanisms.py` (mechanism tables and state machines) and in
+`tools/import_sm64ds.py` (`import_original_rom`). The structures follow the public
+references
 [`LVL_Overlay.h`](https://github.com/tangosdev/sm64ds-decomp/blob/main/include/LVL_Overlay.h),
-[`CLPS.h`](https://github.com/tangosdev/sm64ds-decomp/blob/main/include/CLPS.h) e
+[`CLPS.h`](https://github.com/tangosdev/sm64ds-decomp/blob/main/include/CLPS.h) and
 [`LevelObjects.cpp`](https://github.com/tangosdev/sm64ds-decomp/blob/main/src/game/stages/LevelObjects.cpp)
-do projeto sm64ds-decomp, e os nomes de objetos vêm do
-[`objectdb.xml`](https://github.com/Gota7/SM64DSe-Ultimate/blob/master/assets/objectdb.xml)
-do SM64DSe-Ultimate. O código foi escrito a partir dos formatos; nada de terceiros
-foi incorporado.
+of the sm64ds-decomp project, and the object names come from the SM64DSe-Ultimate
+[`objectdb.xml`](https://github.com/Gota7/SM64DSe-Ultimate/blob/master/assets/objectdb.xml).
+The code was written from the formats; nothing from third parties was
+incorporated.
 
-## O que é genuíno (lido da ROM USA Rev 1)
+## What is genuine (read from the USA Rev 1 ROM)
 
-Os endereços do decompilado **não valem** nesta revisão (por exemplo, a tabela
-`sObjToActorIdTable` fica em 0x0210CBF4 no decomp e em 0x021043E8 nesta ROM), e o
-offset fixo do descritor usado por editores antigos também não. Por isso o
-importador **localiza** cada estrutura por conteúdo e valida todos os ponteiros:
+The decompilation's addresses **do not hold** for this revision (for example, the
+`sObjToActorIdTable` table is at 0x0210CBF4 in the decomp and at 0x021043E8 in
+this ROM), and neither does the fixed descriptor offset used by older editors.
+The importer therefore **locates** each structure by content and validates every
+pointer:
 
-1. **Tabela de overlays ARM9** (cabeçalho 0x50, 103 entradas de 32 bytes) e FAT
-   dão os arquivos de overlay. Os comprimidos usam LZ retroativo ("BLZ"); o
-   decodificador valida rodapé, janela e limites.
-2. **Overlay 0** contém a tabela interna "ID de arquivo → caminho" (1.824
-   entradas, em 0x11244 desta ROM, achada como uma corrida de ponteiros para
-   caminhos ASCII). Ela atribui a TTC os IDs internos **1574** (`clock_tower_all.bmd`),
-   **1572** (`clock_tower.kcl`), **1575** e **1576** (minimapa).
-3. O descritor `LVL_Overlay` é qualquer registro cujos quatro `u16` seguidos sejam
-   esses IDs, com ponteiros válidos e um bloco `CLPS` de verdade. Exige-se
-   **exatamente uma** ocorrência em todos os overlays: ela está no **overlay 35**
-   (RAM 0x021082C0, 6.848 bytes descomprimidos), offset **0xF1C**. O bloco `CLPS`
-   solto que aparece nesse overlay não é usado como prova.
-4. O descritor aponta para CLPS, para a tabela de objetos geral (área −1) e para o
-   vetor de áreas (1 área). Cada tabela tem sub-tabelas por categoria, e o byte 0
-   de cada sub-tabela guarda a categoria (5 bits baixos) e o **filtro de estrela**
-   (3 bits altos). Como em `LoadObjects`, a sub-tabela só carrega quando o filtro é
-   0 ou igual ao `gCurrentStarId`.
-5. `sObjToActorIdTable` (id de objeto → id de ator) é achada por uma corrida única
-   de âncoras documentadas e só é aceita se **todas** as 37 âncoras conferem;
-   assim, os ids de ator lidos da ROM batem com a referência para os 37 tipos de
-   objeto de TTC.
+1. The **ARM9 overlay table** (header 0x50, 103 entries of 32 bytes) and the FAT
+   give the overlay files. Compressed ones use backward LZ ("BLZ"); the decoder
+   validates the footer, window and bounds.
+2. **Overlay 0** contains the internal "file ID → path" table (1,824 entries, at
+   0x11244 in this ROM, found as a run of pointers to ASCII paths). It assigns
+   TTC the internal IDs **1574** (`clock_tower_all.bmd`), **1572**
+   (`clock_tower.kcl`), **1575** and **1576** (minimap).
+3. The `LVL_Overlay` descriptor is any record whose four consecutive `u16` are
+   those IDs, with valid pointers and a real `CLPS` block. **Exactly one**
+   occurrence in all overlays is required: it is in **overlay 35** (RAM
+   0x021082C0, 6,848 bytes decompressed), offset **0xF1C**. The loose `CLPS` block
+   that appears in that overlay is not used as proof.
+4. The descriptor points to CLPS, to the general object table (area −1) and to the
+   area vector (1 area). Each table has sub-tables per category, and byte 0 of
+   each sub-table holds the category (low 5 bits) and the **star filter** (high 3
+   bits). As in `LoadObjects`, the sub-table only loads when the filter is 0 or
+   equal to `gCurrentStarId`.
+5. `sObjToActorIdTable` (object id → actor id) is found by a unique run of
+   documented anchors and is only accepted if **all** 37 anchors match; the actor
+   ids read from the ROM thus agree with the reference for the 37 TTC object
+   types.
 
-### Conteúdo decodificado
+### Decoded content
 
-- **4 entradas** (tabela geral): jogador nas posições (1470, −3010, 128),
-  (1770, −3010, 128), (1470, −3010, 428), (1770, −3010, 428), rotação Y −25486
-  (−140°), parâmetro 0x528. O carregador usa uma entrada por jogador a partir do
-  índice de entrada escolhido; o índice 0 é assumido para o spawn.
-- **Área 0:** 90 objetos padrão e 31 "simples" comuns a todas as missões; 1 objeto
-  padrão com filtro 6 (Bob-omb Buddy) e 6 simples com filtro 7 (5 Silver Stars e
-  1 estrela).
-- **Outras tabelas gerais:** 6 registros de visão, 1 de tile de minimapa, 1 de
-  névoa, 1 de escala de minimapa e 1 de câmera de estrela. Total: **142 registros**.
-- **12 entradas CLPS** (8 bytes, 'CLPS', passo 8), com os campos das máscaras de
-  `CLPS.h` (som, água, visão, classe de piso, comportamento de câmera, tipo de
-  superfície, atravessa-câmera, tóxico, só-câmera, caminho). O maior índice usado
-  pelo KCL é 11, coerente com as 12 entradas.
-- **Objetos relevantes:** 7 moedas amarelas, 8 moedas vermelhas (parâmetro 0x61:
-  tipo 1, filtro de estrela 6), 9 moedas azuis e 1 interruptor azul, 5 Silver
-  Stars, 4 estrelas diretas (IDs 1, 3, 4 e 5) e 1 de filtro 7, 2 marcadores de
-  estrela, 1 interruptor de estrela, 1 câmera de estrela, 54 instâncias de
-  mecanismos `CT_MECHA*` (50 com colisão e 4 engrenagens só decorativas), 13 blocos, 5 Goombas, 1 Bob-omb, 1 Thwomp, 1 Flame Chomp,
-  2 Amps, 1 Heave-Ho, 2 postes invisíveis, 4 bonés, 1 coração e 1 placa.
+- **4 entries** (general table): player at positions (1470, −3010, 128),
+  (1770, −3010, 128), (1470, −3010, 428), (1770, −3010, 428), Y rotation −25486
+  (−140°), parameter 0x528. The loader uses one entry per player starting at the
+  chosen entrance index; index 0 is assumed for the spawn.
+- **Area 0:** 90 standard objects and 31 "simple" ones common to all missions; 1
+  standard object with filter 6 (Bob-omb Buddy) and 6 simple ones with filter 7
+  (5 Silver Stars and 1 star).
+- **Other general tables:** 6 view records, 1 minimap tile, 1 fog, 1 minimap scale
+  and 1 star camera. Total: **142 records**.
+- **12 CLPS entries** (8 bytes, 'CLPS', stride 8), with the mask fields from
+  `CLPS.h` (sound, water, view, floor class, camera behavior, surface type,
+  camera pass-through, toxic, camera-only, path). The largest index used by the
+  KCL is 11, consistent with the 12 entries.
+- **Relevant objects:** 7 yellow coins, 8 red coins (parameter 0x61: type 1, star
+  filter 6), 9 blue coins and 1 blue switch, 5 Silver Stars, 4 direct stars (IDs
+  1, 3, 4 and 5) and 1 with filter 7, 2 star markers, 1 star switch, 1 star camera,
+  54 `CT_MECHA*` mechanism instances (50 with collision and 4 decorative-only
+  gears), 13 blocks, 5 Goombas, 1 Bob-omb, 1 Thwomp, 1 Flame Chomp, 2 Amps, 1
+  Heave-Ho, 2 invisible poles, 4 caps, 1 heart and 1 sign.
 
-Cada registro bruto é preservado em
-`metadata.original_level_data.object_tables[*].sub_tables[*].records[*]` com
-`overlay_offset`, `ram_address`, `raw_hex` e `sha256`; o descritor, o CLPS e as
-sub-tabelas também guardam bytes brutos e offsets. `provenance.source_overlays`
-guarda os hashes SHA-256 do overlay 35 (armazenado e descomprimido), do overlay 0 e
-do overlay 2, e `provenance.source_rom` o hash da ROM.
+Each raw record is preserved in
+`metadata.original_level_data.object_tables[*].sub_tables[*].records[*]` with
+`overlay_offset`, `ram_address`, `raw_hex` and `sha256`; the descriptor, the CLPS
+and the sub-tables also keep raw bytes and offsets. `provenance.source_overlays`
+holds the SHA-256 hashes of overlay 35 (stored and decompressed), overlay 0 and
+overlay 2, and `provenance.source_rom` the ROM hash.
 
-### Escala e eixos
+### Scale and axes
 
-As posições dos objetos são `s16` em milésimos da unidade de editor do KCL
-(pontos / 64.000). O importador usa `s16 / 1000 × escala` (escala padrão 10), a
-mesma conversão da malha. A verificação foi feita contra a própria ROM: objetos
-no chão como o Bob-omb Buddy e a placa, em y = −4710, ficam exatamente sobre os
-triângulos horizontais da malha em y = −47,1. Não há troca de eixos. As KCL dos
-mecanismos usam a mesma conversão, multiplicada pela escala de carga que cada
-ator informa em `InitResources` (0x1000 = 1,0 ou 0x199 = 0,1). Os ângulos de 16
-bits viram radianos (65536 = 1 volta) com a mesma convenção destro dos outros
-importadores; essa equivalência de sinal de yaw não foi comprovada na ROM.
+Object positions are `s16` in thousandths of the KCL editor unit (points /
+64,000). The importer uses `s16 / 1000 × scale` (default scale 10), the same
+conversion as the mesh. The check was made against the ROM itself: objects on the
+ground such as the Bob-omb Buddy and the sign, at y = −4710, sit exactly on the
+mesh's horizontal triangles at y = −47.1. There is no axis swap. The KCLs of the
+mechanisms use the same conversion, multiplied by the load scale that each actor
+reports in `InitResources` (0x1000 = 1.0 or 0x199 = 0.1). The 16-bit angles
+become radians (65536 = 1 turn) with the same right-handed convention as the
+other importers; this yaw-sign equivalence was not proven on the ROM.
 
-### Taxa de quadros
+### Frame rate
 
-A lógica do jogo roda a **30 quadros por segundo**, a mesma duração do passo do
-framework. Evidências: o `objectdb.xml` descreve o tempo do interruptor azul em
-terços de segundo a 30 FPS, e o decompilado multiplica o parâmetro por 10 quadros;
-a mão de segundos do relógio avança 6° (passo −1092) por tique. Velocidades por
-quadro viram metros por segundo multiplicando por 30.
+The game logic runs at **30 frames per second**, the same duration as the
+framework's step. Evidence: `objectdb.xml` describes the blue switch's time in
+thirds of a second at 30 FPS, and the decompilation multiplies the parameter by 10
+frames; the clock's seconds hand advances 6° (step −1092) per tick. Per-frame
+speeds become meters per second by multiplying by 30.
 
-## Mecanismos do relógio (decodificados dos overlays)
+## Clock mechanisms (decoded from the overlays)
 
-Os ajustes do relógio são `lento` (0), `rápido` (1), `aleatório` (2) e `parado`
-(3). As tabelas de velocidade e tempo de cada mecanismo ficam nos overlays 35 e
-65. O decompilado nomeia essas tabelas por endereço; o **layout** dos overlays
-coincide com esta ROM, mas o endereço de carga não. Cada overlay é localizado por
-duas strings RTTI (`16daObjCtMecha10_c`/`…11_c` no 35, `…Mecha03_c`/`…Kaitendai_c`
-no 65) que devem dar a mesma base, e cada tabela passa por uma checagem (a entrada
-"parado" é zero; a tabela das engrenagens é 200/400). As associações entre objeto
-e arquivo vêm da tabela interna de arquivos, e para `CT_MECHA10/11` os ids de
-modelo/colisão são conferidos no pool de constantes do overlay 35.
+The clock settings are `slow` (0), `fast` (1), `random` (2) and `stopped` (3). The
+speed and time tables of each mechanism are in overlays 35 and 65. The
+decompilation names these tables by address; the overlays' **layout** matches this
+ROM, but the load address does not. Each overlay is located through two RTTI
+strings (`16daObjCtMecha10_c`/`…11_c` in 35, `…Mecha03_c`/`…Kaitendai_c` in 65)
+that must give the same base, and each table passes a check (the "stopped" entry is
+zero; the gears' table is 200/400). The associations between object and file come
+from the internal file table, and for `CT_MECHA10/11` the model/collision ids are
+checked in overlay 35's constant pool.
 
-| Objeto | Colisão (NitroFS) | Valores da ROM | Fidelidade |
+| Object | Collision (NitroFS) | ROM values | Fidelity |
 | --- | --- | --- | --- |
-| `CT_MECHA06` (5 engrenagens) | `ct_mecha_obj06` | guinada 200 (lento) / 400 (rápido) unidades por quadro | exata |
-| `CT_MECHA11` (13 plataformas) | `ct_mecha_obj11` | giro em X 200 / 600 por quadro, eixo local X | exata |
-| `CT_MECHA04L/S` (esteiras) | `ct_mecha_obj04l/s` | velocidade 4096 / 8192; avanço de 4·v por quadro ao longo do yaw | exata (`surface_velocity`) |
-| `CT_MECHA09` (elevadores) | `ct_mecha_obj09` | 24576 / 40960 por quadro; curso 0xA000 × byte baixo do parâmetro | exata (trajeto vai-e-volta, velocidade constante) |
-| `CT_MECHA10` (ponteiro) | `ct_mecha_obj10` | passo −1092, pausa 20 / 5 quadros | aproximada: passo a passo → taxa média (erro ≤ 6°) |
-| `CT_MECHA01` (cubos) | `ct_mecha_obj01` | passo 16384, espera 120 / 40, pulo | aproximada: ciclo de 158 / 78 quadros → taxa média; o pulo não é modelado |
-| `CT_MECHA03` (pêndulos) | `ct_mecha_obj03` | aceleração 13 / 22, ângulo inicial 0x1964 | aproximada: oscilador de aceleração constante → senoide de mesma amplitude e período (128 / 96 quadros) |
-| `CT_MECHA05` (êmbolos) | `ct_mecha_obj05` | espera 55 / 30, curso 0xFA000 | aproximada: ciclo simulado quadro a quadro (184 / 159) → senoide ajustada; parado = estendido |
-| `CT_MECHA12L/S` | só modelo | — | sem colisão na ROM |
+| `CT_MECHA06` (5 gears) | `ct_mecha_obj06` | yaw 200 (slow) / 400 (fast) units per frame | exact |
+| `CT_MECHA11` (13 platforms) | `ct_mecha_obj11` | X spin 200 / 600 per frame, local X axis | exact |
+| `CT_MECHA04L/S` (conveyors) | `ct_mecha_obj04l/s` | speed 4096 / 8192; advance of 4·v per frame along the yaw | exact (`surface_velocity`) |
+| `CT_MECHA09` (elevators) | `ct_mecha_obj09` | 24576 / 40960 per frame; travel 0xA000 × low byte of the parameter | exact (back-and-forth path, constant speed) |
+| `CT_MECHA10` (hand) | `ct_mecha_obj10` | step −1092, pause 20 / 5 frames | approximate: stepwise → average rate (error ≤ 6°) |
+| `CT_MECHA01` (cubes) | `ct_mecha_obj01` | step 16384, wait 120 / 40, jump | approximate: 158 / 78-frame cycle → average rate; the jump is not modeled |
+| `CT_MECHA03` (pendulums) | `ct_mecha_obj03` | acceleration 13 / 22, initial angle 0x1964 | approximate: constant-acceleration oscillator → sinusoid with the same amplitude and period (128 / 96 frames) |
+| `CT_MECHA05` (plungers) | `ct_mecha_obj05` | wait 55 / 30, travel 0xFA000 | approximate: cycle simulated frame by frame (184 / 159) → fitted sinusoid; stopped = extended |
+| `CT_MECHA12L/S` | model only | — | no collision in the ROM |
 
-Cada mecanismo gera uma malha por ajuste de relógio (`…_slow`, `…_fast`,
-`…_stopped`), na posição e no yaw originais, restrita às variantes desse relógio. A
-malha guarda `motion_reference` com os valores exatos da ROM, o quadro-a-quadro
-simulado e a fidelidade (`exact` ou `reference_approximation`, com a descrição do
-adaptador). As tabelas, os offsets e os valores lidos ficam em
-`metadata.original_level_data.mechanism_tables`; todos os 13 blocos CLPS do overlay
-35 (o da fase e os dos mecanismos) ficam em `clps_blocks_in_overlay`.
+Each mechanism generates one mesh per clock setting (`…_slow`, `…_fast`,
+`…_stopped`), at the original position and yaw, restricted to that clock's
+variants. The mesh keeps `motion_reference` with the exact ROM values, the
+simulated frame-by-frame motion and the fidelity (`exact` or
+`reference_approximation`, with the adapter's description). The tables, offsets
+and values read are in `metadata.original_level_data.mechanism_tables`; all 13
+CLPS blocks of overlay 35 (the level's and the mechanisms') are in
+`clps_blocks_in_overlay`.
 
-O ajuste **aleatório** usa o gerador do jogo e não é reproduzível, por isso não
-há variantes para ele.
+The **random** setting uses the game's generator and is not reproducible, so it
+has no variants.
 
-## Fase jogável gerada (`levels/ttc_ds_original.json`)
+## Generated playable level (`levels/ttc_ds_original.json`)
 
-Variantes: `star_N_<relógio>` com N de 1 a 7 (`gCurrentStarId == N`) e relógio
-`slow`, `fast` ou `stopped`, num total de 21. O padrão é `star_1_slow`. Cada
-variante tem como `goal_star` a estrela do seu ID.
+Variants: `star_N_<clock>` with N from 1 to 7 (`gCurrentStarId == N`) and clock
+`slow`, `fast` or `stopped`, 21 in total. The default is `star_1_slow`. Each
+variant has the star of its ID as `goal_star`.
 
-| Entidade | Origem | Observação |
+| Entity | Source | Note |
 | --- | --- | --- |
-| Spawn | entrada 0, jogador 0; yaw original; +0,55 de centro | fica no ar (17 unidades acima do piso estático; sem ações o agente pousa em y = −46,65 com saúde 8) |
-| 7 moedas amarelas | tipo 1 | posição exata |
-| 8 moedas vermelhas (valor 2) | tipo 1, filtro 6 | só nas variantes `star_6_*` |
-| 9 moedas azuis (valor 5) | tipo 1, evento 1 | aparecem pelo interruptor azul por 250 quadros (parâmetro 0xFF) |
-| Interruptor azul / de estrela | `BC_SWITCH`, `STAR_SWITCH` | raio 1,52 (distância de contato do ROM); o framework aciona por ground pound, a ROM também aceita pisar |
-| Estrelas 1, 3, 4, 5 | estrelas diretas (tipo 0) | meta das variantes correspondentes |
-| Estrela 2 | marcador tipo 6 | aparece pelo interruptor de estrela |
-| Estrela 6 | marcador tipo 0 | exige as 8 moedas vermelhas |
-| Estrela 7 | esfera de estrela (tipo 6) | exige 5 Silver Stars |
-| 5 Silver Stars | estrelas do framework, **não meta** | adaptador para a esfera; o quique (tipo 1) não é modelado |
-| 9 blocos de moedas | `! Block` com conteúdo 0 | caixa 1,5 m quebrada por ground pound + moedas do bloco |
-| 5 Goombas, 1 Bob-omb, 1 Thwomp | posição e tipo | parados; a IA original não é reproduzida |
-| 150 malhas de mecanismos | ver acima | |
+| Spawn | entry 0, player 0; original yaw; +0.55 center | in the air (17 units above the static floor; with no actions the agent lands at y = −46.65 with health 8) |
+| 7 yellow coins | type 1 | exact position |
+| 8 red coins (value 2) | type 1, filter 6 | only in the `star_6_*` variants |
+| 9 blue coins (value 5) | type 1, event 1 | appear through the blue switch for 250 frames (parameter 0xFF) |
+| Blue / star switch | `BC_SWITCH`, `STAR_SWITCH` | radius 1.52 (the ROM's contact distance); the framework activates by ground pound, the ROM also accepts stepping on it |
+| Stars 1, 3, 4, 5 | direct stars (type 0) | goal of the matching variants |
+| Star 2 | type 6 marker | appears through the star switch |
+| Star 6 | type 0 marker | requires the 8 red coins |
+| Star 7 | star sphere (type 6) | requires 5 Silver Stars |
+| 5 Silver Stars | framework stars, **not a goal** | adapter for the sphere; the bounce (type 1) is not modeled |
+| 9 coin blocks | `! Block` with content 0 | 1.5 m box broken by ground pound + the block's coins |
+| 5 Goombas, 1 Bob-omb, 1 Thwomp | position and type | stationary; the original AI is not reproduced |
+| 150 mechanism meshes | see above | |
 
-`provenance.exact_original_runtime=false`, `original_movement_physics=false` e
-`original_dynamic_geometry=true`. `metadata.import_report` lista os 105 registros
-mapeados, cada um com a fidelidade (`exact_position`, `reference_approximation` ou a
-indicação de `motion_reference` dos mecanismos), e os **37 registros sem
-equivalente**, com motivo, área, categoria, filtro, offset e hash.
+`provenance.exact_original_runtime=false`, `original_movement_physics=false` and
+`original_dynamic_geometry=true`. `metadata.import_report` lists the 105 mapped
+records, each with its fidelity (`exact_position`, `reference_approximation` or the
+mechanisms' `motion_reference` indication), and the **37 records with no
+equivalent**, with reason, area, category, filter, offset and hash.
 
-## O que não tem equivalente no framework (permanece só nos registros originais)
+## What has no equivalent in the framework (stays only in the original records)
 
-| Registros | Motivo |
+| Records | Reason |
 | --- | --- |
-| Amps (2), Flame Chomp, Heave-Ho, Enemy Switch/Spawner | o framework só tem Goomba, Bob-omb, Thwomp e chefe, todos sem a IA original |
-| `? Block` (2), `! Block` de 1-up, bloco preto (Wario) | conteúdo de power-up/1-up ou lógica específica de personagem |
-| Bob-omb Buddy, placa, bonés (4), coração, postes invisíveis (2) | sem entidade equivalente |
-| Entradas 1–3, registros de visão, névoa, minimapa, câmera de estrela | metadados de câmera/minimapa e posições dos outros jogadores |
-| Efeitos dos CLPS (atrito, som, água, câmera, `surface_type`) | os campos estão decodificados e preservados, mas o simulador só interpreta rótulos de morte/dano; `clps_semantics_resolved=false` e nenhuma morte, atrito ou dano é inferido |
-| Tabelas de caminhos/nós, portas, saídas, teleportes | TTC não usa essas categorias; os leitores de portas, saídas e teleportes têm testes sintéticos, mas o layout de caminhos/destinos de teleporte não foi validado |
-| Máquina de movimento de DS e habilidades dos personagens | o perfil `mario64_ds` do framework é simplificado |
+| Amps (2), Flame Chomp, Heave-Ho, Enemy Switch/Spawner | the framework only has Goomba, Bob-omb, Thwomp and boss, all without the original AI |
+| `? Block` (2), 1-up `! Block`, black block (Wario) | power-up/1-up content or character-specific logic |
+| Bob-omb Buddy, sign, caps (4), heart, invisible poles (2) | no equivalent entity |
+| Entries 1–3, view records, fog, minimap, star camera | camera/minimap metadata and the other players' positions |
+| CLPS effects (friction, sound, water, camera, `surface_type`) | the fields are decoded and preserved, but the simulator only interprets death/damage labels; `clps_semantics_resolved=false` and no death, friction or damage is inferred |
+| Path/node tables, doors, exits, teleports | TTC does not use these categories; the door, exit and teleport readers have synthetic tests, but the layout of paths/teleport destinations was not validated |
+| DS movement machine and character abilities | the framework's `mario64_ds` profile is simplified |
 
-Limites que continuam valendo para o que foi importado: os adaptadores de
-mecanismo marcados como aproximados; o ajuste aleatório; moedas com a coleta
-simplificada do framework (cura e recompensa, não o ator de DS); e um spawn cuja
-sustentação original, se existir, não foi identificada.
+Limits that still hold for what was imported: the mechanism adapters marked as
+approximate; the random setting; coins with the framework's simplified collection
+(healing and reward, not the DS actor); and a spawn whose original support, if
+any, was not identified.
 
-## Formato da colisão e escala
+## Collision format and scale
 
-SM64DS usa um KCL diferente do KCL de Galaxy: little-endian, pontos e
-comprimentos inteiros e normais de 16 bits. A implementação segue o leitor do
+SM64DS uses a KCL different from Galaxy's: little-endian, integer points and
+lengths and 16-bit normals. The implementation follows the reader in
 [SM64DSe-Ultimate](https://github.com/Gota7/SM64DSe-Ultimate/blob/master/src/core/formats/KCL.cs):
-pontos / 64.000, normais / 1.024 e comprimentos / 65.536.000. A
-[documentação histórica](https://github.com/Gota7/SM64DSe-Ultimate/blob/master/Documentation/kcl_format.txt)
-informa uma escala de normais diferente do leitor; os vetores da ROM têm magnitude
-próxima de 1.024, confirmando o leitor. `--scale` (padrão 10) converte unidades de
-editor em metros aproximados e não é uma calibração validada da física de DS.
+points / 64,000, normals / 1,024 and lengths / 65,536,000. The
+[historical documentation](https://github.com/Gota7/SM64DSe-Ultimate/blob/master/Documentation/kcl_format.txt)
+gives a normal scale different from the reader's; the ROM's vectors have a
+magnitude close to 1,024, confirming the reader. `--scale` (default 10) converts
+editor units to approximate meters and is not a validated calibration of DS
+physics.
 
-Dados da ROM local: código `ASME`, revisão 1, 16.777.216 bytes; KCL de TTC com ID
-NitroFS 1330 (32.132 bytes comprimidos, 47.772 descomprimidos, 323 pontos, 1.418
-vetores e **1.102 triângulos**). Os dados derivados do jogo conservam os direitos de
-seus titulares e **não recebem a licença MIT do framework**.
+Local ROM data: code `ASME`, revision 1, 16,777,216 bytes; TTC's KCL with NitroFS
+ID 1330 (32,132 bytes compressed, 47,772 decompressed, 323 points, 1,418 vectors
+and **1,102 triangles**). Data derived from the game keeps its holders' rights and
+is **not covered by the framework's MIT license**.
 
-## Verificar
+## Verify
 
 ```powershell
 python -m unittest discover -s tests -p test_sm64ds.py -v
@@ -220,16 +224,15 @@ python -m unittest discover -s tests -p "test_*.py"
 .\target\debug\mario-rl.exe validate levels/ttc_ds_original.json levels/ttc_ds_static.json
 ```
 
-Os testes obrigatórios usam arquivos binários sintéticos autorais: NitroFS, LZ10,
-KCL, tabela de overlays, codificador BLZ de teste, tabela interna de arquivos,
-descritor, tabelas de objetos com filtros, CLPS, tabela de atores, overlays
-"parecidos" com o 35 e o 65 (âncoras RTTI e tabelas nos offsets do decompilado) e
-erros (ponteiros fora do overlay, descritor ausente/duplicado, magia CLPS
-incorreta, índice KCL além do CLPS, âncora ausente ou duplicada, entrada "parado"
-não nula). Eles cobrem as simulações quadro a quadro dos mecanismos, os valores
-exatos e os adaptadores declarados, estrelas, interruptores, moedas azuis, blocos e
-inimigos. Os testes opcionais da ROM local confirmam overlay 35, offset 0xF1C, IDs
-1574/1572/1575/1576, as contagens acima, os ids de ator contra a referência, as
-tabelas dos mecanismos, as 150 malhas, as 21 variantes e seus objetivos, que o
-arquivo gravado coincide com uma nova importação e que a ROM conserva o hash.
-Nenhum teste exige redistribuir a ROM.
+The mandatory tests use synthetic authored binary files: NitroFS, LZ10, KCL,
+overlay table, a test BLZ encoder, internal file table, descriptor, object tables
+with filters, CLPS, actor table, overlays "similar" to 35 and 65 (RTTI anchors and
+tables at the decompilation's offsets) and errors (pointers outside the overlay,
+missing/duplicate descriptor, wrong CLPS magic, KCL index beyond CLPS, missing or
+duplicate anchor, nonzero "stopped" entry). They cover the frame-by-frame
+simulations of the mechanisms, the exact values and the declared adapters, stars,
+switches, blue coins, blocks and enemies. The optional tests on the local ROM
+confirm overlay 35, offset 0xF1C, IDs 1574/1572/1575/1576, the counts above, the
+actor ids against the reference, the mechanism tables, the 150 meshes, the 21
+variants and their goals, that the written file matches a fresh import and that
+the ROM keeps its hash. No test requires redistributing the ROM.

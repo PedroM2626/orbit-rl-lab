@@ -1,14 +1,14 @@
 # Mario RL 3D
 
-Framework local de reinforcement learning com núcleo **Rust**, física sem renderização, ambientes em lote paralelizados com Rayon, interface Python/Gymnasium, exemplo PPO e editor 3D offline.
+A local reinforcement-learning framework with a **Rust** core, render-free physics, Rayon-parallel batched environments, a Python/Gymnasium interface, a PPO example and an offline 3D editor.
 
-Há dois caminhos de simulação: **Rust em lote**, com física própria e gravidade local, e um backend opcional **SM64**, com o controlador portado da decompilação compilado localmente e a ROM US do usuário. Os níveis originais foram importados dos dados locais, e os mapas autorais permanecem como currículos.
+There are two simulation paths: **batched Rust**, with its own physics and local gravity, and an optional **SM64** backend, which runs the controller ported from the decompilation, compiled locally, with the user's US ROM. The original levels were imported from local data, and the authored maps remain as curricula.
 
-**Estado desta versão:** é um framework executável com dados originais e suporte a treinamento, não um port completo dos quatro jogos. A física Rust é aproximada; vários atores, switches, a sequência de Bowser e as missões originais de DS ainda estão incompletos. Consulte [a matriz de conteúdo e fidelidade](docs/STATUS.md) antes de tratar uma fase importada como reprodução integral.
+**State of this version:** it is a runnable framework with original data and training support, not a complete port of the four games. The Rust physics is approximate; several actors, switches, the Bowser sequence and the original DS missions are still incomplete. See [the content and fidelity matrix](docs/STATUS.md) before treating an imported level as a full reproduction.
 
-## Executar
+## Run
 
-Windows / PowerShell, na raiz do projeto:
+Windows / PowerShell, from the project root:
 
 ```powershell
 .\tools\build.ps1 -Test
@@ -17,9 +17,9 @@ python examples/smoke.py --gym-check
 python editor/server.py
 ```
 
-Abra [o editor local](http://127.0.0.1:8765). O editor usa Three.js incluído no repositório e funciona sem CDN. Clique em **Jogar** para controlar a mesma física Rust usada no treinamento. WASD move, Espaço salta, Shift agacha e E gira no perfil Galaxy.
+Open [the local editor](http://127.0.0.1:8765). The editor ships Three.js in the repository and works without a CDN. Click **Play** to control the same Rust physics used for training. WASD moves, Space jumps, Shift crouches and E spins in the Galaxy profile.
 
-`tools/build.ps1` usa MSVC se o linker estiver no ambiente; caso contrário instala/seleciona a toolchain GNU do Rust sem alterar a configuração global. Em Linux/macOS, ou em um terminal MSVC configurado:
+`tools/build.ps1` uses MSVC if the linker is in the environment; otherwise it installs/selects the Rust GNU toolchain without changing the global configuration. On Linux/macOS, or in a configured MSVC terminal:
 
 ```sh
 cargo build --release
@@ -27,47 +27,47 @@ cargo test
 python -m pip install -e 'python[train]'
 ```
 
-O editor sozinho exige apenas Python. A simulação interativa exige a biblioteca Rust compilada. A interface de treino básica exige NumPy; Gymnasium e PyTorch são extras.
+The editor alone needs only Python. Interactive simulation needs the compiled Rust library. The basic training interface needs NumPy; Gymnasium and PyTorch are extras.
 
-## Fases
+## Levels
 
-Dados originais disponíveis nesta máquina:
+Original data available on this machine:
 
-| Arquivo | Conteúdo importado |
+| File | Imported content |
 | --- | --- |
-| `levels/tick_tock_clock_original.json` | Colisão original estática e móvel, estrelas, moedas/pacotes e variantes de relógio com movimentos de referência |
-| `levels/ttc_ds_static.json` | 1.102 triângulos genuínos de DS; fase de inspeção, sem os objetos das missões |
-| `levels/ttc_ds_original.json` | TTC de DS com entrada, objetos, CLPS e mecanismos do relógio (colisão e movimento lidos da ROM; alguns aproximados), 21 variantes de estrela × relógio |
-| `levels/twisty_trials_original.json` | As duas missões com colocações, rotações e trilhos próprios; 2.290 triângulos |
-| `levels/sweet_sweet_original.json` | Colisões, posicionamento, trilhos, moedas e estrela; 14.716 triângulos |
-| `levels/center_of_the_universe_original.json` | 16.823 triângulos, 32 campos de gravidade, objetos, inimigos e Grand Star; scripts de Bowser incompletos |
-| `levels/luigis_purple_coins_original.json` | Toy Time Galaxy, cenário 5: 150 moedas roxas (100 abrem a estrela) e limite de 180 s (valor da wiki, não do disco) |
-| `levels/luigis_purple_coin_chaos_original.json` | Mario Squared Galaxy, cenário 2: 100 moedas roxas e limite de 120 s lido do disco; sem piso que some, veneno ou perseguidores |
-| `levels/sms_<cena>_original.json` (20 arquivos) | Fases secretas de Super Mario Sunshine (`*_ex*`): colisão, moedas, switch de moedas vermelhas e Shines; sem FLUDD, água, inimigos ou objetos móveis. Veja [IMPORT_SUNSHINE](docs/IMPORT_SUNSHINE.md) |
+| `levels/tick_tock_clock_original.json` | Original static and moving collision, stars, coins/packs and clock variants with reference motions |
+| `levels/ttc_ds_static.json` | 1,102 genuine DS triangles; an inspection level without the mission objects |
+| `levels/ttc_ds_original.json` | DS Tick Tock Clock with entrance, objects, CLPS and clock mechanisms (collision and motion read from the ROM; some approximated), 21 star × clock variants |
+| `levels/twisty_trials_original.json` | Both missions with their own placements, rotations and rails; 2,290 triangles |
+| `levels/sweet_sweet_original.json` | Collision, placement, rails, coins and star; 14,716 triangles |
+| `levels/center_of_the_universe_original.json` | 16,823 triangles, 32 gravity fields, objects, enemies and Grand Star; Bowser scripts incomplete |
+| `levels/luigis_purple_coins_original.json` | Toy Time Galaxy, scenario 5: 150 purple coins (100 open the star) and a 180 s limit (a wiki value, not from the disc) |
+| `levels/luigis_purple_coin_chaos_original.json` | Mario Squared Galaxy, scenario 2: 100 purple coins and a 120 s limit read from the disc; no vanishing floor, poison or chasers |
+| `levels/sms_<scene>_original.json` (20 files) | Super Mario Sunshine secret courses (`*_ex*`): collision, coins, the red-coin switch and Shines; no FLUDD, water, enemies or moving objects. See [IMPORT_SUNSHINE](docs/IMPORT_SUNSHINE.md) |
 
-Os seguintes percursos autorais também estão disponíveis para currículo e edição:
+These authored courses are also available for curricula and editing:
 
-| Arquivo | Variações e mecânicas |
+| File | Variants and mechanics |
 | --- | --- |
-| `levels/tick_tock_clock.json` | 6 missões + 100 moedas; torre, pêndulos, ponteiros, elevadores e blocos giratórios |
-| `levels/tick_tock_clock_ds.json` | 8 missões, incluindo a coleta de estrelas prateadas; personagens DS simplificados |
-| `levels/twisty_trials.json` | Spinning and Spinning e Double Time; plataformas giratórias |
-| `levels/sweet_sweet.json` | Rocky Road e Speedster; plataformas, espinhos, moedas e inimigos |
-| `levels/center_of_the_universe.json` | Percurso com planetas, gravidade local/radial e chefe simplificado |
-| `levels/tutorial.json` | Duas missões curtas para integração e currículo |
-| `levels/ttc_sm64_static.json` | Colisão estática original de TTC importada da decompilação pública: 730 vértices e 1.150 triângulos; mecanismos dinâmicos ainda ausentes |
+| `levels/tick_tock_clock.json` | 6 missions + 100 coins; tower, pendulums, hands, elevators and spinning blocks |
+| `levels/tick_tock_clock_ds.json` | 8 missions, including the silver star collection; simplified DS characters |
+| `levels/twisty_trials.json` | Spinning and Spinning and Double Time; rotating platforms |
+| `levels/sweet_sweet.json` | Rocky Road and Speedster; platforms, spikes, coins and enemies |
+| `levels/center_of_the_universe.json` | A course with planets, local/radial gravity and a simplified boss |
+| `levels/tutorial.json` | Two short missions for integration and curricula |
+| `levels/ttc_sm64_static.json` | Original static TTC collision imported from the public decompilation: 730 vertices and 1,150 triangles; dynamic mechanisms still missing |
 
-Cada arquivo conserva seus dados e procedência; os importados incluem relatórios dos registros ainda não convertidos. Os jogos em `roms/` e a extração em `local_assets/` ficam excluídos do versionamento. Os dados derivados dos jogos conservam sua procedência e não recebem a licença MIT do código novo. Veja [o formato dos níveis](docs/LEVELS.md), [o editor](docs/EDITOR.md) e [as referências técnicas](docs/REFERENCES.md).
+Each file keeps its data and provenance; imported ones include reports of the records not yet converted. The games in `roms/` and the extraction in `local_assets/` are excluded from version control. Game-derived data keeps its provenance and is not covered by the MIT license of the new code. See [the level format](docs/LEVELS.md), [the editor](docs/EDITOR.md) and [the technical references](docs/REFERENCES.md).
 
-Para preparar novamente os níveis a partir da pasta `roms`, mantendo níveis já existentes:
+To prepare the levels again from the `roms` folder, keeping existing levels:
 
 ```powershell
 python tools/import_roms.py --roms roms --dolphin-tool E:\Dolphin-x64\DolphinTool.exe
 ```
 
-Use `--dry-run` para ver os comandos e `--force` para regenerar explicitamente os arquivos. A imagem do Sunshine (ISO ou RVZ) é lida direto, sem DolphinTool; Galaxy 1/2 ainda precisam dele. Em uma instalação nova, a importação N64 requer um checkout local de `n64decomp/sm64` em `local_assets/sm64_source` ou `--sm64-source <pasta>`. Os importadores não modificam as ROMs. Há instruções específicas para [SM64 estático](docs/IMPORT.md), [TTC com mecanismos](docs/IMPORT_SM64_DYNAMIC.md), [DS](docs/IMPORT_DS.md), [Galaxy 1/2](docs/IMPORT_GALAXY.md) (inclui Luigi's Purple Coins e Chaos) e [fases secretas do Sunshine](docs/IMPORT_SUNSHINE.md).
+Use `--dry-run` to see the commands and `--force` to explicitly regenerate the files. The Sunshine image (ISO or RVZ) is read directly, without DolphinTool; Galaxy 1/2 still need it. On a fresh install, the N64 import requires a local checkout of `n64decomp/sm64` in `local_assets/sm64_source` or `--sm64-source <folder>`. The importers never modify the ROMs. There are specific instructions for [static SM64](docs/IMPORT.md), [TTC with mechanisms](docs/IMPORT_SM64_DYNAMIC.md), [DS](docs/IMPORT_DS.md), [Galaxy 1/2](docs/IMPORT_GALAXY.md) (including Luigi's Purple Coins and Chaos) and the [Sunshine secret courses](docs/IMPORT_SUNSHINE.md).
 
-## Treinar
+## Train
 
 ```powershell
 python examples/train_ppo.py --level levels/tutorial.json --num-envs 128
@@ -76,22 +76,22 @@ python examples/evaluate.py --checkpoint runs/ppo.pt --episodes 10
 python examples/scripted_tutorial.py --variant both
 ```
 
-O PPO salva métricas e checkpoints. `--normalize-obs` e `--normalize-reward` ativam normalização por médias móveis (a de observações é gravada no checkpoint e restaurada na avaliação); em testes curtos sem elas o treino colapsou. O exemplo testa o ciclo de treinamento; não inclui uma política já capaz de resolver as fases: nos testes feitos, a melhor execução teve 47 sucessos em 672 episódios na variante curta do tutorial. Observe taxa de sucesso e retorno por missão para avaliar aprendizado.
+PPO saves metrics and checkpoints. `--normalize-obs` and `--normalize-reward` enable running-statistics normalization (the observation statistics are stored in the checkpoint and restored at evaluation); in short tests the training collapsed without them. The example exercises the training loop; it does not include a policy able to solve the levels: in the tests run so far, the best run had 47 successes in 672 episodes on the short tutorial variant.
 
-Para usar o controlador original de SM64, compile a dependência opcional e selecione o backend `sm64` com uma instância. O backend compartilha estado global nativo e suas observações diferem das do Rust; checkpoints conservam a identificação do backend.
+To use the original SM64 controller, build the optional dependency and select the `sm64` backend with one instance. The backend shares native global state and its observations differ from the Rust ones; checkpoints keep the backend identification.
 
 ```powershell
 python tools/build_libsm64.py --fetch
 python examples/train_ppo.py --backend sm64 --num-envs 1 --level levels/ttc_sm64_static.json --rom roms/baserom.us.z64
 ```
 
-Veja [o contrato do backend SM64](docs/SM64_REFERENCE.md). Ele exige a ROM US suportada e não implementa a física de Galaxy ou de DS.
+See [the SM64 backend contract](docs/SM64_REFERENCE.md). It requires the supported US ROM and does not implement Galaxy or DS physics.
 
-`scripted_tutorial.py` é um controlador determinístico de verificação que conclui as duas missões do tutorial com dez moedas e uma estrela. Ele consulta snapshots para testar a física e a conclusão dos objetivos; não é um agente aprendido.
+`scripted_tutorial.py` is a deterministic verification controller that completes both tutorial missions with ten coins and a star. It reads snapshots to test the physics and objective completion; it is not a learned agent.
 
-Waypoints podem conceder recompensas únicas, formar rotas ordenadas, desbloquear estrelas por `requires.waypoints`, definir checkpoints de respawn e servir como início de uma variação com `spawn_waypoint`. O tutorial inclui `segment_landing` para treinar a partir do meio do percurso; recompensas anteriores ao spawn não são concedidas. O editor permite criar e configurar esses pontos visualmente. Veja [o formato e as regras](docs/LEVELS.md).
+Waypoints can grant one-time rewards, form ordered routes, unlock stars through `requires.waypoints`, define respawn checkpoints and serve as the start of a variant through `spawn_waypoint`. The tutorial includes `segment_landing` to train from the middle of the course; rewards before the spawn are not granted. The editor creates and configures these points visually. See [the format and rules](docs/LEVELS.md).
 
-Colecionáveis também podem ficar dormentes até um evento: `switches` (ground pound) e `breakables` (caixas) liberam moedas — inclusive com tempo de vida, como as moedas azuis de Tick Tock Clock — e uma estrela pode nascer na posição do jogador ao atingir seus `requires` (estrela de 100 moedas). O importador de TTC já emite essas regras; veja [Eventos dinâmicos](docs/LEVELS.md#eventos-dinâmicos).
+Collectibles can also stay dormant until an event: `switches` (ground pound) and `breakables` (boxes) release coins — including with a lifetime, like the blue coins of Tick Tock Clock — and a star can appear at the player's position once its `requires` are met (the 100-coin star). The TTC importer already emits these rules; see [Dynamic events](docs/LEVELS.md#dynamic-events).
 
 ```python
 import numpy as np
@@ -101,17 +101,17 @@ with BatchEnv("levels/tick_tock_clock.json", num_envs=256) as env:
     obs, info = env.reset(seed=42)
     actions = np.zeros((256, 5), dtype=np.float32)
     obs, reward, terminated, truncated, info = env.step(actions)
-    # Os arrays são reutilizados: copie antes de armazenar em um rollout.
+    # The arrays are reused: copy them before storing them in a rollout.
     done = terminated | truncated
     if done.any():
         obs, info = env.reset_done(done, seed=43)
 ```
 
-Não há autoreset. Após fim do episódio, `step` mantém o estado e retorna recompensa zero até o reset. Seeds são aceitas/reservadas na API; os mapas atuais não têm ruído nem randomização de domínio. Repetições com as mesmas ações produzem os mesmos estados no mesmo build/plataforma.
+There is no autoreset. After an episode ends, `step` keeps the state and returns zero reward until reset. Seeds are accepted/reserved by the API; the current maps have no noise or domain randomization. Repeating the same actions produces the same states on the same build/platform.
 
-As cinco ações são `[move_x, move_z, jump, crouch, spin]`. Botões ativam acima de 0.5; o salto depende da borda de subida. Com gravidade local, os eixos de movimento são projetados no plano tangente. Há corrida, controle no ar, saltos consecutivos, salto longo, mortal para trás, salto lateral, salto na parede, ground pound e giro Galaxy simplificados. Veja [o contrato da simulação](docs/SIMULATION.md) e [a interface Python](python/README.md).
+The five actions are `[move_x, move_z, jump, crouch, spin]`. Buttons activate above 0.5; jumping depends on the rising edge. With local gravity, the movement axes are projected onto the tangent plane. Simplified running, air control, consecutive jumps, long jump, backflip, side flip, wall jump, ground pound and the Galaxy spin are included. See [the simulation contract](docs/SIMULATION.md) and [the Python interface](python/README.md).
 
-## Terminal e desempenho
+## Terminal and performance
 
 ```powershell
 .\target\release\mario-rl.exe validate
@@ -122,23 +122,23 @@ python tools/benchmark.py --threads 1 4 8 16 --repeats 3
 .\target\release\mario-rl.exe add levels/tutorial.json platforms '{"id":"new_box","position":[40,-0.5,0],"size":[4,1,4]}'
 ```
 
-`validate` verifica referências, IDs, dimensões e parâmetros. `set` usa JSON Pointer; `add` adiciona uma entidade. Ambos validam antes de substituir o arquivo. O editor também permite salvar/exportar JSON, adicionar objetos, ajustar rotação/movimento e visualizar campos de gravidade. O gerador `python tools/generate_levels.py` recria os exemplos e **sobrescreve** os arquivos correspondentes; mantenha cópias de mapas editados.
+`validate` checks references, IDs, dimensions and parameters. `set` uses a JSON Pointer; `add` adds an entity. Both validate before replacing the file. The editor can also save/export JSON, add objects, adjust rotation/motion and visualize gravity fields. The generator `python tools/generate_levels.py` recreates the examples and **overwrites** the corresponding files; keep copies of edited maps.
 
-O núcleo usa `f32`, passo fixo, quatro subpassos por ação, BVH para colisão estática e malhas, geometria compartilhada entre instâncias e buffers contíguos reutilizados na fronteira C/Python. Não há parsing JSON, alocação de objetos de cena ou renderização no loop normal de `step`. Lotes a partir de 64 instâncias usam Rayon. Ajuste `RAYON_NUM_THREADS` antes de iniciar o processo para medir o efeito na sua CPU.
+The core uses `f32`, a fixed step, four substeps per action, a BVH for static and mesh collision, geometry shared between instances and contiguous buffers reused at the C/Python boundary. There is no JSON parsing, scene-object allocation or rendering in the normal `step` loop. Batches of 64 or more instances use Rayon. Set `RAYON_NUM_THREADS` before starting the process to measure the effect on your CPU.
 
-O benchmark inclui física, observações de estado e resets; não inclui a rede neural nem renderização. Rust/CPU foi escolhido para esta implementação de colisões e mecanismos heterogêneos. Não há evidência aqui de que seja mais rápido que todo backend JAX: o simulador não roda na GPU e não é diferenciável. `--device cuda` do PPO move apenas a política para GPU.
+The benchmark includes physics, state observations and resets; it does not include the neural network or rendering. Rust/CPU was chosen for this implementation of collisions and heterogeneous mechanisms. There is no evidence here that it is faster than every JAX backend: the simulator does not run on the GPU and is not differentiable. PPO's `--device cuda` moves only the policy to the GPU.
 
-As medições reproduzíveis da máquina de desenvolvimento ficam em [benchmarks](docs/BENCHMARKS.md), com os resultados brutos em `benchmarks/latest.json`.
+Reproducible measurements from the development machine are in [benchmarks](docs/BENCHMARKS.md), with the raw results in `benchmarks/latest.json`.
 
-## Estrutura
+## Layout
 
 ```text
-src/           schema, colisão/BVH, física, lote, C ABI e CLI
-levels/        arquivos de fases autocontidos
-python/        interface ctypes e adaptador Gymnasium
-examples/      smoke test e PPO
-editor/        editor Three.js + servidor Python local
-tools/         build, gerador, importação N64/DS/Wii/GameCube e referência SM64
-tests/         testes de comportamento da simulação
-docs/          contratos, referências, formato e limites
+src/           schema, collision/BVH, physics, batching, C ABI and CLI
+levels/        self-contained level files
+python/        ctypes interface and Gymnasium adapter
+examples/      smoke test and PPO
+editor/        Three.js editor + local Python server
+tools/         build, generator, N64/DS/Wii/GameCube import and SM64 reference
+tests/         simulation behavior tests
+docs/          contracts, references, format and limits
 ```

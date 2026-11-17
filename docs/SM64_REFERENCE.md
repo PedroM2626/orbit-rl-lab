@@ -1,43 +1,42 @@
-# Movimentação de SM64 com libsm64
+# SM64 movement with libsm64
 
-Além do simulador Rust rápido, o projeto oferece um backend opcional com a
-**movimentação portada de Super Mario 64**, por meio de
-[libsm64](https://github.com/libsm64/libsm64). Ele torna possível testar e
-treinar uma instância com esse controlador sobre colisão importada, e gravar
-trajetórias para comparar com a física aproximada do backend rápido.
+Besides the fast Rust simulator, the project offers an optional backend with the
+**ported Super Mario 64 movement**, through
+[libsm64](https://github.com/libsm64/libsm64). It makes it possible to test and
+train one instance with that controller over imported collision, and to record
+trajectories to compare with the fast backend's approximate physics.
 
-É uma biblioteca externa separada, compilada em `local_assets/libsm64/dist/`.
-Ela usa a ROM US fornecida em `roms/baserom.us.z64` para obter animações e
-texturas em memória. Nenhuma ROM é baixada ou incorporada à biblioteca do
-framework. A ROM suportada tem SHA-1
-`9bef1128717f958171a4afac3ed78ee2bb4e86ce`.
+It is a separate external library, built in `local_assets/libsm64/dist/`. It uses
+the US ROM supplied at `roms/baserom.us.z64` to obtain animations and textures in
+memory. No ROM is downloaded or embedded in the framework's library. The
+supported ROM has SHA-1 `9bef1128717f958171a4afac3ed78ee2bb4e86ce`.
 
-## Compilar e executar
+## Build and run
 
 ```powershell
 python tools/build_libsm64.py --fetch --jobs 4
 python tools/sm64_reference.py --rom roms/baserom.us.z64 --level levels/ttc_sm64_static.json --steps 240 --jump-at 120 --output runs/sm64_reference_ttc.jsonl
 ```
 
-`--fetch` só cria um checkout quando ele ainda não existe. A revisão padrão
-fixada é `fd11813208272b4271d92bd92feb8f3fdbe61be5`. O build usa GCC/MinGW já
-instalado, sem mudar a toolchain global, sem exigir SDL/GLEW e sem compilar o
-programa gráfico de demonstração. `--cc` aceita o caminho do compilador e
-`--source` permite outro checkout. Fontes, objetos e biblioteca ficam fora do
-versionamento. O manifesto do build registra revisão, compilador, flags e
-SHA-256 da biblioteca.
+`--fetch` only creates a checkout when one does not exist yet. The pinned default
+revision is `fd11813208272b4271d92bd92feb8f3fdbe61be5`. The build uses an
+already-installed GCC/MinGW, without changing the global toolchain, without
+requiring SDL/GLEW and without building the graphical demo program. `--cc`
+accepts the compiler path and `--source` allows another checkout. Sources,
+objects and the library stay out of version control. The build manifest records
+the revision, compiler, flags and the library's SHA-256.
 
-O gerador de geometria do próprio libsm64 busca dois arquivos C públicos de
-Mario em uma revisão fixa de `n64decomp/sm64`. Essa preparação ocorre dentro
-do checkout externo, e não altera as fontes Rust ou a ROM.
+libsm64's own geometry generator fetches two public Mario C files at a pinned
+revision of `n64decomp/sm64`. This preparation happens inside the external
+checkout and does not change the Rust sources or the ROM.
 
-Na execução verificada neste projeto, o ponto inicial original de TTC fica
-com os pés em Y=-48.22 m. Depois de 120 quadros sem ações, um único quadro de
-A produz um salto de aproximadamente 0.965 m, seguido de pouso na mesma altura
-e saúde 8. O arquivo gravado tem 241 estados. Segurar A por mais quadros muda
-a altura, conforme a mecânica de salto variável do controlador.
+In the run verified in this project, TTC's original starting point has the feet at
+Y=-48.22 m. After 120 frames with no actions, a single frame of A produces a jump
+of about 0.965 m, followed by a landing at the same height and health 8. The
+recorded file has 241 states. Holding A for more frames changes the height,
+according to the controller's variable-jump mechanic.
 
-## API Python e Gymnasium
+## Python and Gymnasium API
 
 ```python
 from mario_rl.reference import SM64ReferenceEnv
@@ -49,107 +48,105 @@ env = SM64ReferenceEnv(
 )
 obs, info = env.reset(seed=42)
 obs, reward, terminated, truncated, info = env.step([0, 0, 1, 0, 0])
-print(info["state"])  # posição dos pés, velocidade, ação e animação do libsm64
+print(info["state"])  # feet position, velocity, action and animation from libsm64
 env.close()
 ```
 
-Para gravação e controle direto, `SM64Reference` oferece `reset()`,
-`tick(action)`, `state()`, `close()` e gerenciador de contexto. `library=` ou
-`LIBSM64_LIBRARY` pode selecionar outra biblioteca compatível. A DLL padrão
-no Windows é `local_assets/libsm64/dist/libsm64.dll`.
+For recording and direct control, `SM64Reference` offers `reset()`,
+`tick(action)`, `state()`, `close()` and a context manager. `library=` or
+`LIBSM64_LIBRARY` can select another compatible library. The default DLL on
+Windows is `local_assets/libsm64/dist/libsm64.dll`.
 
-As ações são `[stick_x, stick_y, A, Z, unused]`, com analógico de -1 a 1 e
-botões ativados acima de 0.5. O analógico usa o referencial da câmera fixa
-do libsm64. A quinta ação não representa giro Galaxy; B não está atribuído
-nesta interface. São 30 quadros de simulação por segundo.
+The actions are `[stick_x, stick_y, A, Z, unused]`, with the analog stick from -1
+to 1 and buttons activated above 0.5. The stick uses libsm64's fixed camera frame.
+The fifth action does not represent the Galaxy spin; B is not assigned in this
+interface. There are 30 simulation frames per second.
 
-`state()` informa a posição dos **pés** em metros e velocidade em m/s. Isso
-é diferente do centro da esfera observado no backend Rust. O reset faz um
-quadro nativo sem ações para preencher o estado, registrado em `info`.
+`state()` reports the position of the **feet** in meters and velocity in m/s. This
+differs from the sphere center observed in the Rust backend. Reset performs one
+native frame with no actions to fill the state, recorded in `info`.
 
-As 64 observações têm um contrato próprio: posição/100 nos índices 0–2,
-velocidade/20 em 3–5, seno/cosseno da direção em 6–7, saúde/8 em 8, moedas/100
-em 9, moedas vermelhas/8 em 10, estrelas em 11, deslocamento para o próximo
-waypoint ordenado ou, quando não houver um, para o colecionável mais próximo/100
-em 12–14, fração do limite de passos em 15 e zeros nos demais. **Checkpoints do
-backend Rust não são intercambiáveis** com esse contrato.
+The 64 observations have their own contract: position/100 in indices 0–2,
+velocity/20 in 3–5, sine/cosine of the direction in 6–7, health/8 in 8, coins/100
+in 9, red coins/8 in 10, stars in 11, displacement to the next ordered waypoint
+or, when there is none, to the nearest collectible/100 in 12–14, fraction of the
+step limit in 15 and zeros in the rest. **Checkpoints of the Rust backend are not
+interchangeable** with this contract.
 
-## Fidelidade e eficiência
+## Fidelity and efficiency
 
-A movimentação vem do código decompilado portado pelo libsm64, em vez das
-equações aproximadas do núcleo Rust. Isso não transforma a biblioteca no
-runtime completo do jogo: o port tem suas próprias adaptações, e não há
-garantia de correspondência de todos os casos com o console original.
+The movement comes from the decompiled code ported by libsm64, instead of the Rust
+core's approximate equations. This does not turn the library into the game's full
+runtime: the port has its own adaptations, and there is no guarantee that every
+case matches the original console.
 
-Esta integração aceita colisão triangular e caixas, estáticas ou móveis, em
-perfis SM64/DS. Objetos com `motion` são criados pela API de objetos de
-superfície do libsm64 e atualizados antes de cada tick. São suportados
-`rotate`, `ping_pong`, `swing` e translação por `path`/`path_speed`; uma
-trajetória pode ser combinada com esses movimentos, e `time_scale` da variante
-afeta o tempo dos mecanismos. Mario pode ser transportado por uma plataforma
-móvel. O helper privado `_surfaces` continua aceitando apenas geometria
-estática: o backend separa os objetos dinâmicos antes de chamá-lo.
+This integration accepts triangle collision and boxes, static or moving, in
+SM64/DS profiles. Objects with `motion` are created through libsm64's surface
+object API and updated before each tick. `rotate`, `ping_pong`, `swing` and
+translation by `path`/`path_speed` are supported; a trajectory can be combined
+with these motions, and the variant's `time_scale` affects the mechanisms' time.
+Mario can be carried by a moving platform. The private `_surfaces` helper still
+accepts only static geometry: the backend separates the dynamic objects before
+calling it.
 
-Em um mapa DS, o controlador continua sendo o de **SM64**, e não a movimentação
-original de DS. Perfis Galaxy, gravidade regional e esferas são recusados
-explicitamente. `surface_velocity` ainda não produz esteiras; os objetos que
-usam esse recurso são identificados em `unsupported_surface_velocity`. Use
-`ttc_sm64_static.json` para a colisão estática importada de TTC ou
-`tick_tock_clock_original.json` para incluir os mecanismos móveis descritos no
-JSON. Esses movimentos são aproximações determinísticas dos parâmetros
-importados, não a execução dos behavior scripts nem uma reprodução completa da
-lógica do relógio original.
+On a DS map, the controller is still **SM64's**, not the original DS movement.
+Galaxy profiles, regional gravity and spheres are explicitly refused.
+`surface_velocity` does not yet produce conveyors; objects that use this feature
+are identified in `unsupported_surface_velocity`. Use `ttc_sm64_static.json` for
+TTC's imported static collision or `tick_tock_clock_original.json` to include the
+moving mechanisms described in the JSON. These motions are deterministic
+approximations of the imported parameters, not the execution of the behavior
+scripts nor a complete reproduction of the original clock's logic.
 
-O adaptador Gym processa moedas, estrelas, waypoints e requisitos simples em
-Python. Ele segue o mesmo contrato de [LEVELS](LEVELS.md): bônus únicos, rota
-ordenada, `spawn_waypoint` e checkpoints com `deaths`, preservando o tempo do
-episódio no respawn. Começar em um waypoint ordenado não concede as recompensas
-anteriores. Os snapshots incluem `waypoints`, `next_waypoint`,
-`respawn_waypoint` e `deaths`.
+The Gym adapter processes coins, stars, waypoints and simple requirements in
+Python. It follows the same contract as [LEVELS](LEVELS.md): one-time bonuses,
+ordered route, `spawn_waypoint` and checkpoints with `deaths`, preserving the
+episode time on respawn. Starting at an ordered waypoint does not grant the earlier
+rewards. Snapshots include `waypoints`, `next_waypoint`, `respawn_waypoint` and
+`deaths`.
 
-Os eventos dinâmicos de [LEVELS](LEVELS.md#eventos-dinâmicos) (`switches`,
-`breakables`, `spawn`) seguem a mesma regra do núcleo Rust, na mesma ordem:
-interações de ground pound, spawn por requisitos, coleta e novo spawn por
-requisitos. O ground pound é detectado pelas ações reais do libsm64
-(`ACT_GROUND_POUND` / `ACT_GROUND_POUND_LAND`); o switch exige a aterrissagem.
-O adaptador não coleta itens antes de ativados. Testes sem ROM cobrem as regras;
-a detecção das ações foi verificada com a ROM local.
+The dynamic events of [LEVELS](LEVELS.md#dynamic-events) (`switches`,
+`breakables`, `spawn`) follow the same rule as the Rust core, in the same order:
+ground-pound interactions, spawn by requirements, collection and a new spawn by
+requirements. The ground pound is detected from libsm64's real actions
+(`ACT_GROUND_POUND` / `ACT_GROUND_POUND_LAND`); the switch requires the landing.
+The adapter does not collect items before they are activated. Tests without a ROM
+cover the rules; the action detection was verified with the local ROM.
 
-Inimigos, scripts de missão e interações originais não são executados, e o RNG
-original não é reproduzido. O critério de coleta é aproximado e aparece como
-limitação na API. O limite de passos usa `truncated`, enquanto morte sem
-checkpoint, saída dos limites sem checkpoint e sucesso usam `terminated`.
+Enemies, mission scripts and original interactions are not run, and the original
+RNG is not reproduced. The collection criterion is approximate and appears as a
+limitation in the API. The step limit uses `truncated`, while death without a
+checkpoint, leaving the bounds without a checkpoint and success use `terminated`.
 
-Há **um mundo por processo**, com lock durante toda a sua vida e chamadas
-nativas serializadas. libsm64 troca ponteiros globais internamente; criar
-vários IDs de Mario no mesmo mundo não fornece ambientes de RL independentes.
-Use processos separados para isolamento. Este backend não é uma alternativa
-vetorizada ao lote Rust e não promete a mesma taxa de passos.
+There is **one world per process**, with a lock for its whole life and serialized
+native calls. libsm64 swaps global pointers internally; creating several Mario IDs
+in the same world does not provide independent RL environments. Use separate
+processes for isolation. This backend is not a vectorized alternative to the Rust
+batch and does not promise the same step rate.
 
-A execução não abre janela, renderer ou áudio. A API nativa atual ainda exige
-buffers de geometria válidos e processa a árvore de animação/geometria em cada
-quadro. Os buffers são reutilizados; passar `NULL` não é um modo seguro de
-desativar essa etapa. Suprimir toda a árvore poderia alterar atualizações de
-animação usadas pelos estados do personagem, por isso o backend preserva essa
-etapa ao avaliar fidelidade.
+Execution opens no window, renderer or audio. The current native API still
+requires valid geometry buffers and processes the animation/geometry tree on every
+frame. The buffers are reused; passing `NULL` is not a safe way to disable that
+stage. Suppressing the whole tree could alter animation updates used by the
+character's states, so the backend preserves that stage when assessing fidelity.
 
-## Verificação e procedência
+## Verification and provenance
 
 ```powershell
 python -m unittest discover -s tests -p test_sm64_reference.py -v
 ```
 
-Os testes básicos verificam ABI C, padding, orientação de pisos e a rejeição
-de movimento pelo helper exclusivamente estático. Quando a ROM e DLL locais
-existem, também verificam repouso, salto, pouso, estados finitos, reset e
-isolamento do mundo. Um controle sintético confere que uma caixa `ping_pong`
-transporta Mario sem ações, e outro teste executa os 51 objetos dinâmicos da
-variante `star_01_slow` de TTC por 120 ticks. O fluxo de waypoints cobre
-recompensa única, spawn em segmento e respawn com preservação de passos. O
-adaptador também passou pelo `gymnasium.utils.env_checker.check_env`.
+The basic tests verify the C ABI, padding, floor orientation and the rejection of
+motion by the exclusively static helper. When the local ROM and DLL exist, they
+also verify rest, jump, landing, finite states, reset and world isolation. A
+synthetic control checks that a `ping_pong` box carries Mario with no actions, and
+another test runs the 51 dynamic objects of TTC's `star_01_slow` variant for 120
+ticks. The waypoint flow covers one-time rewards, segment spawn and respawn with
+step preservation. The adapter also passed
+`gymnasium.utils.env_checker.check_env`.
 
-As referências técnicas são o [header público](https://github.com/libsm64/libsm64/blob/fd11813208272b4271d92bd92feb8f3fdbe61be5/src/libsm64.h),
-o [tick do controlador](https://github.com/libsm64/libsm64/blob/fd11813208272b4271d92bd92feb8f3fdbe61be5/src/libsm64.c)
-e o [adaptador de geometria](https://github.com/libsm64/libsm64/blob/fd11813208272b4271d92bd92feb8f3fdbe61be5/src/gfx_adapter.c).
-O checkout conserva sua própria licença. Dados do jogo obtidos da ROM
-continuam fora da licença MIT do framework.
+The technical references are the [public header](https://github.com/libsm64/libsm64/blob/fd11813208272b4271d92bd92feb8f3fdbe61be5/src/libsm64.h),
+the [controller tick](https://github.com/libsm64/libsm64/blob/fd11813208272b4271d92bd92feb8f3fdbe61be5/src/libsm64.c)
+and the [geometry adapter](https://github.com/libsm64/libsm64/blob/fd11813208272b4271d92bd92feb8f3fdbe61be5/src/gfx_adapter.c).
+The checkout keeps its own license. Game data obtained from the ROM stays outside
+the framework's MIT license.
