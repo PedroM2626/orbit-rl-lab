@@ -15848,7 +15848,9 @@
         ],
         "path_speed": 3.0,
         "path_once": true,
-        "trigger_delay": 0.7
+        "trigger_delay": 0.7,
+        "fall_gravity": 9.0,
+        "reset_seconds": 7.7
       }
     },
     {
@@ -16280,7 +16282,9 @@
         ],
         "path_speed": 3.0,
         "path_once": true,
-        "trigger_delay": 0.7
+        "trigger_delay": 0.7,
+        "fall_gravity": 9.0,
+        "reset_seconds": 7.7
       }
     },
     {
@@ -16777,7 +16781,9 @@
         ],
         "path_speed": 3.0,
         "path_once": true,
-        "trigger_delay": 0.7
+        "trigger_delay": 0.7,
+        "fall_gravity": 9.0,
+        "reset_seconds": 7.7
       }
     },
     {
@@ -17284,7 +17290,9 @@
         ],
         "path_speed": 3.0,
         "path_once": true,
-        "trigger_delay": 0.7
+        "trigger_delay": 0.7,
+        "fall_gravity": 9.0,
+        "reset_seconds": 7.7
       }
     },
     {
@@ -18957,6 +18965,17 @@
         "yaw_degrees": 270,
         "behavior_parameter": 327680,
         "collision_file": "levels/rr/seesaw_platform/collision.inc.c"
+      },
+      "motion": {
+        "kind": "seesaw",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "speed": 0.0,
+        "phase": 0.0,
+        "unit_scale": 100.0
       }
     },
     {
@@ -19101,6 +19120,17 @@
         "yaw_degrees": 270,
         "behavior_parameter": 327680,
         "collision_file": "levels/rr/seesaw_platform/collision.inc.c"
+      },
+      "motion": {
+        "kind": "seesaw",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "speed": 0.0,
+        "phase": 0.0,
+        "unit_scale": 100.0
       }
     },
     {
@@ -20120,7 +20150,11 @@
         "spawner_index": 0
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -20268,7 +20302,11 @@
         "spawner_index": 1
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -20416,7 +20454,11 @@
         "spawner_index": 2
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -20564,7 +20606,11 @@
         "spawner_index": 3
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -20712,7 +20758,11 @@
         "spawner_index": 4
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -20860,7 +20910,11 @@
         "spawner_index": 5
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -21008,7 +21062,11 @@
         "spawner_index": 6
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -21156,7 +21214,11 @@
         "spawner_index": 7
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -21304,7 +21366,11 @@
         "spawner_index": 8
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -21452,7 +21518,11 @@
         "spawner_index": 9
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -21600,7 +21670,11 @@
         "spawner_index": 10
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -21748,7 +21822,11 @@
         "spawner_index": 11
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -21896,7 +21974,11 @@
         "spawner_index": 12
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -22044,7 +22126,11 @@
         "spawner_index": 13
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -22192,7 +22278,11 @@
         "spawner_index": 14
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -22340,7 +22430,11 @@
         "spawner_index": 15
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -22488,7 +22582,11 @@
         "spawner_index": 16
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -22636,7 +22734,11 @@
         "spawner_index": 17
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -22784,7 +22886,11 @@
         "spawner_index": 18
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -22932,7 +23038,11 @@
         "spawner_index": 19
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -23080,7 +23190,11 @@
         "spawner_index": 20
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -23228,7 +23342,11 @@
         "spawner_index": 21
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -23376,7 +23494,11 @@
         "spawner_index": 22
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -23524,7 +23646,11 @@
         "spawner_index": 23
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -23672,7 +23798,11 @@
         "spawner_index": 24
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -23820,7 +23950,11 @@
         "spawner_index": 25
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -23968,7 +24102,11 @@
         "spawner_index": 26
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -24116,7 +24254,11 @@
         "spawner_index": 27
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -24264,7 +24406,11 @@
         "spawner_index": 28
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -24412,7 +24558,11 @@
         "spawner_index": 29
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -24560,7 +24710,11 @@
         "spawner_index": 30
       },
       "collapse": {
-        "seconds": 1.5
+        "seconds": 1.5,
+        "respawn": [
+          10.0,
+          20.0
+        ]
       }
     },
     {
@@ -24730,7 +24884,8 @@
         ],
         "path_speed": 3.0,
         "path_once": true,
-        "trigger_delay": 0.0
+        "trigger_delay": 0.0,
+        "trigger_return": true
       }
     },
     {
@@ -25573,7 +25728,7 @@
         "frames": "idle: FRAME4 model collision; pressed: base model collision (intermediate animation frames are skipped)",
         "collision_file": "levels/rr/tricky_triangles_5/collision.inc.c"
       },
-      "block_signal": "rr_switch_pressed"
+      "block_signal": "rr_triangles_extended"
     },
     {
       "id": "rr_triangles_extended",
@@ -26287,717 +26442,7 @@
         "frames": "idle: FRAME4 model collision; pressed: base model collision (intermediate animation frames are skipped)",
         "collision_file": "levels/rr/tricky_triangles_1/collision.inc.c"
       },
-      "require_signal": "rr_switch_pressed",
-      "block_signal": "rr_triangles_retract"
-    },
-    {
-      "id": "rr_triangles_retracted",
-      "vertices": [
-        [
-          -5.11,
-          4.1,
-          2.05
-        ],
-        [
-          -7.16,
-          6.91,
-          0.0
-        ],
-        [
-          -9.21,
-          4.1,
-          2.05
-        ],
-        [
-          -5.11,
-          4.1,
-          -2.04
-        ],
-        [
-          -9.21,
-          4.1,
-          -2.04
-        ],
-        [
-          -1.01,
-          2.05,
-          -2.04
-        ],
-        [
-          -5.11,
-          2.05,
-          -2.04
-        ],
-        [
-          -3.06,
-          4.86,
-          0.0
-        ],
-        [
-          -1.01,
-          2.05,
-          2.05
-        ],
-        [
-          -5.11,
-          2.05,
-          2.05
-        ],
-        [
-          3.0700000000000003,
-          0.0,
-          2.05
-        ],
-        [
-          1.02,
-          2.82,
-          0.0
-        ],
-        [
-          -1.01,
-          0.0,
-          2.05
-        ],
-        [
-          3.0700000000000003,
-          0.0,
-          -2.04
-        ],
-        [
-          -1.01,
-          0.0,
-          -2.04
-        ],
-        [
-          11.26,
-          -2.04,
-          -2.04
-        ],
-        [
-          11.26,
-          -2.04,
-          2.05
-        ],
-        [
-          7.17,
-          -2.04,
-          -2.04
-        ],
-        [
-          7.17,
-          -4.09,
-          -2.04
-        ],
-        [
-          7.17,
-          -4.09,
-          2.05
-        ],
-        [
-          3.0700000000000003,
-          -4.09,
-          -2.04
-        ],
-        [
-          -5.11,
-          -6.13,
-          -2.04
-        ],
-        [
-          -9.21,
-          -6.13,
-          -2.04
-        ],
-        [
-          -5.11,
-          -6.13,
-          2.05
-        ],
-        [
-          3.0700000000000003,
-          -6.13,
-          -2.04
-        ],
-        [
-          3.0700000000000003,
-          -6.13,
-          2.05
-        ],
-        [
-          -1.01,
-          -6.13,
-          -2.04
-        ],
-        [
-          -1.01,
-          -4.09,
-          -2.04
-        ],
-        [
-          -5.11,
-          -4.09,
-          -2.04
-        ],
-        [
-          -1.01,
-          -4.09,
-          2.05
-        ],
-        [
-          9.22,
-          0.77,
-          0.0
-        ],
-        [
-          7.17,
-          -2.04,
-          2.05
-        ],
-        [
-          5.12,
-          -1.27,
-          0.0
-        ],
-        [
-          3.0700000000000003,
-          -4.09,
-          2.05
-        ],
-        [
-          -7.16,
-          -3.3200000000000003,
-          0.0
-        ],
-        [
-          -9.21,
-          -6.13,
-          2.05
-        ],
-        [
-          1.02,
-          -3.3200000000000003,
-          0.0
-        ],
-        [
-          -1.01,
-          -6.13,
-          2.05
-        ],
-        [
-          -3.06,
-          -1.27,
-          0.0
-        ],
-        [
-          -5.11,
-          -4.09,
-          2.05
-        ],
-        [
-          9.73,
-          -5.88,
-          -6.34
-        ],
-        [
-          9.73,
-          -1.53,
-          -6.34
-        ],
-        [
-          4.61,
-          -5.88,
-          -6.34
-        ],
-        [
-          0.51,
-          -5.88,
-          -6.34
-        ],
-        [
-          -3.5700000000000003,
-          -5.88,
-          -6.34
-        ],
-        [
-          -7.67,
-          -5.88,
-          -6.34
-        ],
-        [
-          -10.23,
-          -6.9,
-          -6.34
-        ],
-        [
-          9.73,
-          -6.9,
-          -6.34
-        ],
-        [
-          -10.23,
-          -5.88,
-          -6.34
-        ],
-        [
-          8.700000000000001,
-          -5.88,
-          -6.34
-        ],
-        [
-          8.700000000000001,
-          -1.53,
-          -6.34
-        ],
-        [
-          5.63,
-          -5.88,
-          -6.34
-        ],
-        [
-          5.63,
-          -3.5700000000000003,
-          -6.34
-        ],
-        [
-          4.61,
-          -3.5700000000000003,
-          -6.34
-        ],
-        [
-          1.54,
-          -5.88,
-          -6.34
-        ],
-        [
-          1.54,
-          0.51,
-          -6.34
-        ],
-        [
-          0.51,
-          0.51,
-          -6.34
-        ],
-        [
-          -2.5500000000000003,
-          -5.88,
-          -6.34
-        ],
-        [
-          -2.5500000000000003,
-          2.56,
-          -6.34
-        ],
-        [
-          -3.5700000000000003,
-          2.56,
-          -6.34
-        ],
-        [
-          -6.65,
-          4.61,
-          -6.34
-        ],
-        [
-          -7.67,
-          4.61,
-          -6.34
-        ],
-        [
-          -6.65,
-          -5.88,
-          -6.34
-        ]
-      ],
-      "triangles": [
-        [
-          16,
-          31,
-          17
-        ],
-        [
-          25,
-          37,
-          26
-        ],
-        [
-          25,
-          26,
-          24
-        ],
-        [
-          29,
-          28,
-          27
-        ],
-        [
-          29,
-          39,
-          28
-        ],
-        [
-          23,
-          22,
-          21
-        ],
-        [
-          23,
-          35,
-          22
-        ],
-        [
-          8,
-          9,
-          6
-        ],
-        [
-          16,
-          17,
-          15
-        ],
-        [
-          19,
-          20,
-          18
-        ],
-        [
-          19,
-          33,
-          20
-        ],
-        [
-          10,
-          14,
-          13
-        ],
-        [
-          10,
-          12,
-          14
-        ],
-        [
-          8,
-          6,
-          5
-        ],
-        [
-          40,
-          46,
-          47
-        ],
-        [
-          40,
-          48,
-          46
-        ],
-        [
-          41,
-          49,
-          40
-        ],
-        [
-          41,
-          50,
-          49
-        ],
-        [
-          42,
-          51,
-          52
-        ],
-        [
-          42,
-          52,
-          53
-        ],
-        [
-          43,
-          54,
-          55
-        ],
-        [
-          43,
-          55,
-          56
-        ],
-        [
-          44,
-          57,
-          58
-        ],
-        [
-          44,
-          58,
-          59
-        ],
-        [
-          45,
-          60,
-          61
-        ],
-        [
-          45,
-          62,
-          60
-        ],
-        [
-          0,
-          2,
-          4
-        ],
-        [
-          0,
-          4,
-          3
-        ],
-        [
-          0,
-          1,
-          2
-        ],
-        [
-          3,
-          1,
-          0
-        ],
-        [
-          4,
-          2,
-          1
-        ],
-        [
-          3,
-          4,
-          1
-        ],
-        [
-          5,
-          6,
-          7
-        ],
-        [
-          5,
-          7,
-          8
-        ],
-        [
-          8,
-          7,
-          9
-        ],
-        [
-          6,
-          9,
-          7
-        ],
-        [
-          10,
-          11,
-          12
-        ],
-        [
-          13,
-          11,
-          10
-        ],
-        [
-          14,
-          12,
-          11
-        ],
-        [
-          13,
-          14,
-          11
-        ],
-        [
-          15,
-          17,
-          30
-        ],
-        [
-          15,
-          30,
-          16
-        ],
-        [
-          16,
-          30,
-          31
-        ],
-        [
-          17,
-          31,
-          30
-        ],
-        [
-          18,
-          32,
-          19
-        ],
-        [
-          19,
-          32,
-          33
-        ],
-        [
-          18,
-          20,
-          32
-        ],
-        [
-          20,
-          33,
-          32
-        ],
-        [
-          21,
-          34,
-          23
-        ],
-        [
-          21,
-          22,
-          34
-        ],
-        [
-          22,
-          35,
-          34
-        ],
-        [
-          23,
-          34,
-          35
-        ],
-        [
-          24,
-          36,
-          25
-        ],
-        [
-          25,
-          36,
-          37
-        ],
-        [
-          26,
-          37,
-          36
-        ],
-        [
-          24,
-          26,
-          36
-        ],
-        [
-          27,
-          38,
-          29
-        ],
-        [
-          27,
-          28,
-          38
-        ],
-        [
-          28,
-          39,
-          38
-        ],
-        [
-          29,
-          38,
-          39
-        ]
-      ],
-      "surfaces": [
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_DEFAULT",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY",
-        "SURFACE_VERY_SLIPPERY"
-      ],
-      "position": [
-        58.620000000000005,
-        -13.47,
-        65.64
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "source": {
-        "script_file": "levels/rr/script.c",
-        "script_line": 42,
-        "behavior": "bhvAnimatesOnFloorSwitchPress",
-        "position_units": [
-          5862,
-          -1347,
-          6564
-        ],
-        "yaw_degrees": 0,
-        "behavior_parameter": 131072,
-        "frames": "idle: FRAME4 model collision; pressed: base model collision (intermediate animation frames are skipped)",
-        "collision_file": "levels/rr/tricky_triangles_5/collision.inc.c"
-      },
-      "require_signal": "rr_triangles_retract"
+      "require_signal": "rr_triangles_extended"
     }
   ],
   "collectibles": [
@@ -29471,7 +28916,260 @@
       "health": 1
     }
   ],
-  "hazards": [],
+  "hazards": [
+    {
+      "id": "rr_rrrotatingbridgeplatform_029_flames",
+      "kind": "flame_jet",
+      "position": [
+        50.43,
+        13.42,
+        3.0
+      ],
+      "size": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flame_jet": {
+        "range": 14.25,
+        "radius": 0.5,
+        "trigger_distance": 20.0,
+        "grow_seconds": 0.5,
+        "full_seconds": 2.0,
+        "shrink_seconds": 0.4666666666666667,
+        "rest_seconds": 2.033333333333333,
+        "angular_speed": -0.36815538909255385
+      },
+      "source": {
+        "script_file": "levels/rr/script.c",
+        "script_line": 29,
+        "behavior": "bhvRRRotatingBridgePlatform",
+        "position_units": [
+          5043,
+          1342,
+          300
+        ],
+        "yaw_degrees": 0,
+        "behavior_parameter": 65536,
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_flamethrower_054",
+      "kind": "flame_jet",
+      "position": [
+        -58.09,
+        -18.34,
+        57.19
+      ],
+      "size": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flame_jet": {
+        "range": 14.25,
+        "radius": 0.5,
+        "trigger_distance": 20.0,
+        "grow_seconds": 0.5,
+        "full_seconds": 2.0,
+        "shrink_seconds": 0.4666666666666667,
+        "rest_seconds": 2.033333333333333,
+        "angular_speed": 0.0
+      },
+      "source": {
+        "script_file": "levels/rr/script.c",
+        "script_line": 54,
+        "behavior": "bhvFlamethrower",
+        "position_units": [
+          -5809,
+          -1834,
+          5719
+        ],
+        "yaw_degrees": 0,
+        "behavior_parameter": 0,
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_flamethrower_055",
+      "kind": "flame_jet",
+      "position": [
+        -48.38,
+        -10.15,
+        40.81
+      ],
+      "size": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flame_jet": {
+        "range": 14.25,
+        "radius": 0.5,
+        "trigger_distance": 20.0,
+        "grow_seconds": 0.5,
+        "full_seconds": 2.0,
+        "shrink_seconds": 0.4666666666666667,
+        "rest_seconds": 2.033333333333333,
+        "angular_speed": 0.0
+      },
+      "source": {
+        "script_file": "levels/rr/script.c",
+        "script_line": 55,
+        "behavior": "bhvFlamethrower",
+        "position_units": [
+          -4838,
+          -1015,
+          4081
+        ],
+        "yaw_degrees": 0,
+        "behavior_parameter": 0,
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_flamethrower_056",
+      "kind": "flame_jet",
+      "position": [
+        33.01,
+        -18.34,
+        56.17
+      ],
+      "size": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flame_jet": {
+        "range": 14.25,
+        "radius": 0.5,
+        "trigger_distance": 20.0,
+        "grow_seconds": 0.5,
+        "full_seconds": 2.0,
+        "shrink_seconds": 0.4666666666666667,
+        "rest_seconds": 2.033333333333333,
+        "angular_speed": 0.0
+      },
+      "source": {
+        "script_file": "levels/rr/script.c",
+        "script_line": 56,
+        "behavior": "bhvFlamethrower",
+        "position_units": [
+          3301,
+          -1834,
+          5617
+        ],
+        "yaw_degrees": 0,
+        "behavior_parameter": 0,
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_flamethrower_057",
+      "kind": "flame_jet",
+      "position": [
+        67.72,
+        -7.57,
+        -6.0600000000000005
+      ],
+      "size": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flame_jet": {
+        "range": 14.25,
+        "radius": 0.5,
+        "trigger_distance": 20.0,
+        "grow_seconds": 0.5,
+        "full_seconds": 2.0,
+        "shrink_seconds": 0.4666666666666667,
+        "rest_seconds": 2.033333333333333,
+        "angular_speed": 0.0
+      },
+      "source": {
+        "script_file": "levels/rr/script.c",
+        "script_line": 57,
+        "behavior": "bhvFlamethrower",
+        "position_units": [
+          6772,
+          -757,
+          -606
+        ],
+        "yaw_degrees": 0,
+        "behavior_parameter": 0,
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_flamethrower_058",
+      "kind": "flame_jet",
+      "position": [
+        -41.87,
+        32.13,
+        -66.3
+      ],
+      "size": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flame_jet": {
+        "range": 14.25,
+        "radius": 0.5,
+        "trigger_distance": 20.0,
+        "grow_seconds": 0.5,
+        "full_seconds": 2.0,
+        "shrink_seconds": 0.4666666666666667,
+        "rest_seconds": 2.033333333333333,
+        "angular_speed": 0.0
+      },
+      "source": {
+        "script_file": "levels/rr/script.c",
+        "script_line": 58,
+        "behavior": "bhvFlamethrower",
+        "position_units": [
+          -4187,
+          3213,
+          -6630
+        ],
+        "yaw_degrees": 0,
+        "behavior_parameter": 0,
+        "classification": "reference_approximation"
+      }
+    }
+  ],
   "goals": [
     {
       "id": "star_01_goal",
@@ -30011,7 +29709,7 @@
             "bhvPlatformOnTrack"
           ],
           "line": 21,
-          "reason": "Original collision and trajectory; starts 21 frames after Mario stands on it, moves at 10 units/frame and parks at the last waypoint (the original then falls and resets; its turning to follow the track and the 8-unit dip are not modelled).",
+          "reason": "Original collision and trajectory; starts 21 frames after Mario stands on it, moves at 10 units/frame, falls at the last waypoint and resets after 231 frames without Mario on it (its turning to follow the track and the 8-unit dip are not modelled).",
           "classification": "reference_approximation",
           "entity_id": "rr_platformontrack_021"
         },
@@ -30029,7 +29727,7 @@
             "bhvPlatformOnTrack"
           ],
           "line": 22,
-          "reason": "Original collision and trajectory; starts 21 frames after Mario stands on it, moves at 10 units/frame and parks at the last waypoint (the original then falls and resets; its turning to follow the track and the 8-unit dip are not modelled).",
+          "reason": "Original collision and trajectory; starts 21 frames after Mario stands on it, moves at 10 units/frame, falls at the last waypoint and resets after 231 frames without Mario on it (its turning to follow the track and the 8-unit dip are not modelled).",
           "classification": "reference_approximation",
           "entity_id": "rr_platformontrack_022"
         },
@@ -30047,7 +29745,7 @@
             "bhvPlatformOnTrack"
           ],
           "line": 23,
-          "reason": "Original collision and trajectory; starts 21 frames after Mario stands on it, moves at 10 units/frame and parks at the last waypoint (the original then falls and resets; its turning to follow the track and the 8-unit dip are not modelled).",
+          "reason": "Original collision and trajectory; starts 21 frames after Mario stands on it, moves at 10 units/frame, falls at the last waypoint and resets after 231 frames without Mario on it (its turning to follow the track and the 8-unit dip are not modelled).",
           "classification": "reference_approximation",
           "entity_id": "rr_platformontrack_023"
         },
@@ -30065,7 +29763,7 @@
             "bhvPlatformOnTrack"
           ],
           "line": 24,
-          "reason": "Original collision and trajectory; starts 21 frames after Mario stands on it, moves at 10 units/frame and parks at the last waypoint (the original then falls and resets; its turning to follow the track and the 8-unit dip are not modelled).",
+          "reason": "Original collision and trajectory; starts 21 frames after Mario stands on it, moves at 10 units/frame, falls at the last waypoint and resets after 231 frames without Mario on it (its turning to follow the track and the 8-unit dip are not modelled).",
           "classification": "reference_approximation",
           "entity_id": "rr_platformontrack_024"
         },
@@ -30155,7 +29853,7 @@
             "bhvRRRotatingBridgePlatform"
           ],
           "line": 29,
-          "reason": "Original collision and constant yaw rate; the flames it shoots (bhv_flamethrower_loop) are not simulated.",
+          "reason": "Original collision and constant yaw rate; its flamethrower (bhv_flamethrower_loop) is a rotating flame_jet hazard.",
           "classification": "reference_behavior",
           "entity_id": "rr_rrrotatingbridgeplatform_029"
         },
@@ -30173,8 +29871,8 @@
             "bhvSeesawPlatform"
           ],
           "line": 36,
-          "reason": "Original collision at rest; it does not tilt towards Mario (the original adds up to 50 ticks/frame of pitch speed).",
-          "classification": "reference_approximation",
+          "reason": "Original collision; the tilt runs bhv_seesaw_platform_update at 30 Hz (pitch speed up to 50 ticks/frame towards Mario, oscillate_toward 0 otherwise).",
+          "classification": "reference_behavior",
           "entity_id": "rr_seesawplatform_036"
         },
         {
@@ -30191,8 +29889,8 @@
             "bhvSeesawPlatform"
           ],
           "line": 37,
-          "reason": "Original collision at rest; it does not tilt towards Mario (the original adds up to 50 ticks/frame of pitch speed).",
-          "classification": "reference_approximation",
+          "reason": "Original collision; the tilt runs bhv_seesaw_platform_update at 30 Hz (pitch speed up to 50 ticks/frame towards Mario, oscillate_toward 0 otherwise).",
+          "classification": "reference_behavior",
           "entity_id": "rr_seesawplatform_037"
         },
         {
@@ -30245,7 +29943,7 @@
             "bhvDonutPlatformSpawner"
           ],
           "line": 40,
-          "reason": "31 original donut platform positions; each one falls 1.5 s after Mario first stands on it. The spawner's distance-based respawn is not modelled.",
+          "reason": "31 original donut platform positions; each one falls 1.5 s after Mario first stands on it. Each comes back when Mario is 10-20 m from it (the spawner's 1000-2000 unit ring).",
           "classification": "reference_approximation",
           "entity_count": 31
         },
@@ -30263,9 +29961,207 @@
             "bhvRRElevatorPlatform"
           ],
           "line": 41,
-          "reason": "Original collision and heights; starts at the top and descends once when stood on, at its 10 units/frame top speed (the acceleration and the ride back up are not modelled).",
+          "reason": "Original collision and heights; starts at the top, descends when stood on and returns when vacated, at its 10 units/frame top speed (the acceleration ramp is not modelled).",
           "classification": "reference_approximation",
           "entity_id": "rr_rrelevatorplatform_041"
+        },
+        {
+          "macro": "OBJECT",
+          "args": [
+            "MODEL_NONE",
+            "614",
+            "-2857",
+            "3671",
+            "0",
+            "0",
+            "0",
+            "BPARAM2(204)",
+            "bhvPoleGrabbing"
+          ],
+          "line": 44,
+          "reason": "Original position and hitbox (radius 80, height 10 * parameter); grab, climb, slide, kick and let go follow act_holding_pole.",
+          "classification": "reference_approximation",
+          "entity_id": "rr_pole_044"
+        },
+        {
+          "macro": "OBJECT",
+          "args": [
+            "MODEL_NONE",
+            "621",
+            "-4598",
+            "7362",
+            "0",
+            "0",
+            "0",
+            "BPARAM2(117)",
+            "bhvPoleGrabbing"
+          ],
+          "line": 45,
+          "reason": "Original position and hitbox (radius 80, height 10 * parameter); grab, climb, slide, kick and let go follow act_holding_pole.",
+          "classification": "reference_approximation",
+          "entity_id": "rr_pole_045"
+        },
+        {
+          "macro": "OBJECT",
+          "args": [
+            "MODEL_NONE",
+            "5119",
+            "3819",
+            "3325",
+            "0",
+            "0",
+            "0",
+            "BPARAM2(97)",
+            "bhvPoleGrabbing"
+          ],
+          "line": 46,
+          "reason": "Original position and hitbox (radius 80, height 10 * parameter); grab, climb, slide, kick and let go follow act_holding_pole.",
+          "classification": "reference_approximation",
+          "entity_id": "rr_pole_046"
+        },
+        {
+          "macro": "OBJECT",
+          "args": [
+            "MODEL_NONE",
+            "3554",
+            "2891",
+            "-2327",
+            "0",
+            "0",
+            "0",
+            "BPARAM2(193)",
+            "bhvPoleGrabbing"
+          ],
+          "line": 47,
+          "reason": "Original position and hitbox (radius 80, height 10 * parameter); grab, climb, slide, kick and let go follow act_holding_pole.",
+          "classification": "reference_approximation",
+          "entity_id": "rr_pole_047"
+        },
+        {
+          "macro": "OBJECT",
+          "args": [
+            "MODEL_NONE",
+            "2680",
+            "214",
+            "295",
+            "0",
+            "0",
+            "0",
+            "BPARAM2(98)",
+            "bhvPoleGrabbing"
+          ],
+          "line": 48,
+          "reason": "Original position and hitbox (radius 80, height 10 * parameter); grab, climb, slide, kick and let go follow act_holding_pole.",
+          "classification": "reference_approximation",
+          "entity_id": "rr_pole_048"
+        },
+        {
+          "macro": "OBJECT",
+          "args": [
+            "MODEL_NONE",
+            "3811",
+            "1033",
+            "295",
+            "0",
+            "0",
+            "0",
+            "BPARAM2(98)",
+            "bhvPoleGrabbing"
+          ],
+          "line": 49,
+          "reason": "Original position and hitbox (radius 80, height 10 * parameter); grab, climb, slide, kick and let go follow act_holding_pole.",
+          "classification": "reference_approximation",
+          "entity_id": "rr_pole_049"
+        },
+        {
+          "macro": "OBJECT",
+          "args": [
+            "MODEL_NONE",
+            "-5809",
+            "-1834",
+            "5719",
+            "0",
+            "0",
+            "0",
+            "0",
+            "bhvFlamethrower"
+          ],
+          "line": 54,
+          "reason": "Original position and flame timings (bhv_flamethrower_loop): a flame_jet hazard of 14.25 m, active for 60 frames and dying out over 14 (flame arcs and the per-flame hit boxes are approximated by a straight capsule).",
+          "classification": "reference_approximation",
+          "entity_id": "rr_flamethrower_054"
+        },
+        {
+          "macro": "OBJECT",
+          "args": [
+            "MODEL_NONE",
+            "-4838",
+            "-1015",
+            "4081",
+            "0",
+            "0",
+            "0",
+            "0",
+            "bhvFlamethrower"
+          ],
+          "line": 55,
+          "reason": "Original position and flame timings (bhv_flamethrower_loop): a flame_jet hazard of 14.25 m, active for 60 frames and dying out over 14 (flame arcs and the per-flame hit boxes are approximated by a straight capsule).",
+          "classification": "reference_approximation",
+          "entity_id": "rr_flamethrower_055"
+        },
+        {
+          "macro": "OBJECT",
+          "args": [
+            "MODEL_NONE",
+            "3301",
+            "-1834",
+            "5617",
+            "0",
+            "0",
+            "0",
+            "0",
+            "bhvFlamethrower"
+          ],
+          "line": 56,
+          "reason": "Original position and flame timings (bhv_flamethrower_loop): a flame_jet hazard of 14.25 m, active for 60 frames and dying out over 14 (flame arcs and the per-flame hit boxes are approximated by a straight capsule).",
+          "classification": "reference_approximation",
+          "entity_id": "rr_flamethrower_056"
+        },
+        {
+          "macro": "OBJECT",
+          "args": [
+            "MODEL_NONE",
+            "6772",
+            "-757",
+            "-606",
+            "0",
+            "0",
+            "0",
+            "0",
+            "bhvFlamethrower"
+          ],
+          "line": 57,
+          "reason": "Original position and flame timings (bhv_flamethrower_loop): a flame_jet hazard of 14.25 m, active for 60 frames and dying out over 14 (flame arcs and the per-flame hit boxes are approximated by a straight capsule).",
+          "classification": "reference_approximation",
+          "entity_id": "rr_flamethrower_057"
+        },
+        {
+          "macro": "OBJECT",
+          "args": [
+            "MODEL_NONE",
+            "-4187",
+            "3213",
+            "-6630",
+            "0",
+            "0",
+            "0",
+            "0",
+            "bhvFlamethrower"
+          ],
+          "line": 58,
+          "reason": "Original position and flame timings (bhv_flamethrower_loop): a flame_jet hazard of 14.25 m, active for 60 frames and dying out over 14 (flame arcs and the per-flame hit boxes are approximated by a straight capsule).",
+          "classification": "reference_approximation",
+          "entity_id": "rr_flamethrower_058"
         },
         {
           "macro": "OBJECT",
@@ -30281,7 +30177,7 @@
             "bhvFloorSwitchAnimatesObject"
           ],
           "line": 43,
-          "reason": "Original switch collision (scaled 1.5) and a press region within 127.5 units; latched, one press only.",
+          "reason": "Original switch collision (scaled 1.5) and a press region within 127.5 units; each press toggles the triangles, which also retract after 250 frames.",
           "classification": "reference_approximation",
           "entity_id": "rr_purple_switch"
         },
@@ -30299,12 +30195,11 @@
             "bhvAnimatesOnFloorSwitchPress"
           ],
           "line": 42,
-          "reason": "Original collision models of the idle and extended states; they swap while the switch's signal is on for 250 frames.",
+          "reason": "Original collision models of the idle and extended states; they swap while the toggle is on (250 frames after a press, or until the next press).",
           "classification": "reference_approximation",
           "entity_ids": [
             "rr_triangles_idle",
-            "rr_triangles_extended",
-            "rr_triangles_retracted"
+            "rr_triangles_extended"
           ]
         },
         {
@@ -30317,6 +30212,19 @@
             "900"
           ],
           "line": 15,
+          "reason": "Original macro placement; formation offsets from coin.inc.c, ground projection on static collision only.",
+          "classification": "reference_approximation"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_recovery_heart",
+            "0",
+            "-550",
+            "-1050",
+            "-50"
+          ],
+          "line": 17,
           "reason": "Original macro placement; formation offsets from coin.inc.c, ground projection on static collision only.",
           "classification": "reference_approximation"
         },
@@ -30343,6 +30251,19 @@
             "-1300"
           ],
           "line": 19,
+          "reason": "Original macro placement; formation offsets from coin.inc.c, ground projection on static collision only.",
+          "classification": "reference_approximation"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_recovery_heart",
+            "0",
+            "-7071",
+            "-1705",
+            "-31"
+          ],
+          "line": 20,
           "reason": "Original macro placement; formation offsets from coin.inc.c, ground projection on static collision only.",
           "classification": "reference_approximation"
         },
@@ -31539,248 +31460,6 @@
           "behavior": "bhvRRCruiserWing"
         },
         {
-          "macro": "OBJECT",
-          "args": [
-            "MODEL_NONE",
-            "614",
-            "-2857",
-            "3671",
-            "0",
-            "0",
-            "0",
-            "BPARAM2(204)",
-            "bhvPoleGrabbing"
-          ],
-          "line": 44,
-          "reason": "Poles cannot be grabbed or climbed (no pole mechanic).",
-          "position": [
-            6.140000000000001,
-            -28.57,
-            36.71
-          ],
-          "behavior": "bhvPoleGrabbing"
-        },
-        {
-          "macro": "OBJECT",
-          "args": [
-            "MODEL_NONE",
-            "621",
-            "-4598",
-            "7362",
-            "0",
-            "0",
-            "0",
-            "BPARAM2(117)",
-            "bhvPoleGrabbing"
-          ],
-          "line": 45,
-          "reason": "Poles cannot be grabbed or climbed (no pole mechanic).",
-          "position": [
-            6.21,
-            -45.980000000000004,
-            73.62
-          ],
-          "behavior": "bhvPoleGrabbing"
-        },
-        {
-          "macro": "OBJECT",
-          "args": [
-            "MODEL_NONE",
-            "5119",
-            "3819",
-            "3325",
-            "0",
-            "0",
-            "0",
-            "BPARAM2(97)",
-            "bhvPoleGrabbing"
-          ],
-          "line": 46,
-          "reason": "Poles cannot be grabbed or climbed (no pole mechanic).",
-          "position": [
-            51.19,
-            38.19,
-            33.25
-          ],
-          "behavior": "bhvPoleGrabbing"
-        },
-        {
-          "macro": "OBJECT",
-          "args": [
-            "MODEL_NONE",
-            "3554",
-            "2891",
-            "-2327",
-            "0",
-            "0",
-            "0",
-            "BPARAM2(193)",
-            "bhvPoleGrabbing"
-          ],
-          "line": 47,
-          "reason": "Poles cannot be grabbed or climbed (no pole mechanic).",
-          "position": [
-            35.54,
-            28.91,
-            -23.27
-          ],
-          "behavior": "bhvPoleGrabbing"
-        },
-        {
-          "macro": "OBJECT",
-          "args": [
-            "MODEL_NONE",
-            "2680",
-            "214",
-            "295",
-            "0",
-            "0",
-            "0",
-            "BPARAM2(98)",
-            "bhvPoleGrabbing"
-          ],
-          "line": 48,
-          "reason": "Poles cannot be grabbed or climbed (no pole mechanic).",
-          "position": [
-            26.8,
-            2.14,
-            2.95
-          ],
-          "behavior": "bhvPoleGrabbing"
-        },
-        {
-          "macro": "OBJECT",
-          "args": [
-            "MODEL_NONE",
-            "3811",
-            "1033",
-            "295",
-            "0",
-            "0",
-            "0",
-            "BPARAM2(98)",
-            "bhvPoleGrabbing"
-          ],
-          "line": 49,
-          "reason": "Poles cannot be grabbed or climbed (no pole mechanic).",
-          "position": [
-            38.11,
-            10.33,
-            2.95
-          ],
-          "behavior": "bhvPoleGrabbing"
-        },
-        {
-          "macro": "OBJECT",
-          "args": [
-            "MODEL_NONE",
-            "-5809",
-            "-1834",
-            "5719",
-            "0",
-            "0",
-            "0",
-            "0",
-            "bhvFlamethrower"
-          ],
-          "line": 54,
-          "reason": "Flamethrower flames (hit boxes launched at 95 units/frame while Mario is within 2000 units) are not simulated.",
-          "position": [
-            -58.09,
-            -18.34,
-            57.19
-          ],
-          "behavior": "bhvFlamethrower"
-        },
-        {
-          "macro": "OBJECT",
-          "args": [
-            "MODEL_NONE",
-            "-4838",
-            "-1015",
-            "4081",
-            "0",
-            "0",
-            "0",
-            "0",
-            "bhvFlamethrower"
-          ],
-          "line": 55,
-          "reason": "Flamethrower flames (hit boxes launched at 95 units/frame while Mario is within 2000 units) are not simulated.",
-          "position": [
-            -48.38,
-            -10.15,
-            40.81
-          ],
-          "behavior": "bhvFlamethrower"
-        },
-        {
-          "macro": "OBJECT",
-          "args": [
-            "MODEL_NONE",
-            "3301",
-            "-1834",
-            "5617",
-            "0",
-            "0",
-            "0",
-            "0",
-            "bhvFlamethrower"
-          ],
-          "line": 56,
-          "reason": "Flamethrower flames (hit boxes launched at 95 units/frame while Mario is within 2000 units) are not simulated.",
-          "position": [
-            33.01,
-            -18.34,
-            56.17
-          ],
-          "behavior": "bhvFlamethrower"
-        },
-        {
-          "macro": "OBJECT",
-          "args": [
-            "MODEL_NONE",
-            "6772",
-            "-757",
-            "-606",
-            "0",
-            "0",
-            "0",
-            "0",
-            "bhvFlamethrower"
-          ],
-          "line": 57,
-          "reason": "Flamethrower flames (hit boxes launched at 95 units/frame while Mario is within 2000 units) are not simulated.",
-          "position": [
-            67.72,
-            -7.57,
-            -6.0600000000000005
-          ],
-          "behavior": "bhvFlamethrower"
-        },
-        {
-          "macro": "OBJECT",
-          "args": [
-            "MODEL_NONE",
-            "-4187",
-            "3213",
-            "-6630",
-            "0",
-            "0",
-            "0",
-            "0",
-            "bhvFlamethrower"
-          ],
-          "line": 58,
-          "reason": "Flamethrower flames (hit boxes launched at 95 units/frame while Mario is within 2000 units) are not simulated.",
-          "position": [
-            -41.87,
-            32.13,
-            -66.3
-          ],
-          "behavior": "bhvFlamethrower"
-        },
-        {
           "macro": "MACRO_OBJECT",
           "args": [
             "macro_bobomb_buddy_opens_cannon_1",
@@ -31871,42 +31550,6 @@
             0.0
           ],
           "behavior": "macro_enemy_lakitu"
-        },
-        {
-          "macro": "MACRO_OBJECT",
-          "args": [
-            "macro_recovery_heart",
-            "0",
-            "-550",
-            "-1050",
-            "-50"
-          ],
-          "line": 17,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            -5.5,
-            -10.5,
-            -0.5
-          ],
-          "behavior": "macro_recovery_heart"
-        },
-        {
-          "macro": "MACRO_OBJECT",
-          "args": [
-            "macro_recovery_heart",
-            "0",
-            "-7071",
-            "-1705",
-            "-31"
-          ],
-          "line": 20,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            -70.71000000000001,
-            -17.05,
-            -0.31
-          ],
-          "behavior": "macro_recovery_heart"
         },
         {
           "macro": "MACRO_OBJECT",
@@ -32198,28 +31841,210 @@
           "behavior": "macro_fire_spitter"
         }
       ],
-      "dynamic_collision_instances": 51,
-      "moving_or_gated_meshes": 48,
+      "dynamic_collision_instances": 50,
+      "moving_or_gated_meshes": 49,
       "unmapped_by_design": [
-        "Pole grabbing and climbing",
-        "Flamethrowers and the fire shot by the rotating bridge",
-        "Seesaw tilt",
-        "Elevator return trip and acceleration",
-        "Carpet turning along the track, falling at the end and resetting",
-        "Donut platform respawn",
-        "Repeated switch presses",
-        "Enemies (Bobombs, Goomba, Lakitu, Fly Guy, Chuckya, fire spitters), 1-up mushrooms, boxes, heart pickups, cannon"
+        "Carpet turning along the track and the 8-unit dip",
+        "Elevator acceleration ramp",
+        "The individual flames and their hit boxes (a straight capsule replaces them)",
+        "Donut falling physics and explosion",
+        "The intermediate frames of the tricky-triangle animation",
+        "Enemies (Chuckya, Lakitus, Fly Guy, fire spitters, circling amps, Bob-omb buddy), 1-up mushrooms and lives, exclamation boxes, the cannon, the cruiser wings"
       ]
     },
     "limitations": [
       "Object collision models, placements and trajectories are original; actor state machines are replaced by reference motion (see import_report.mapped_objects).",
-      "Not simulated: poles, flamethrowers and the rotating bridge's fire, seesaw tilt, enemies, 1-ups, boxes, cannon, heart pickups, camera and warps (the fading warps at the top).",
-      "Carpets stay at the end of their track; the elevator makes one descent; donut platforms never respawn; the switch can be pressed once.",
+      "Not simulated: Chuckya, Lakitus, Fly Guy, fire spitters, amps, 1-ups and lives, boxes, the cannon, the camera and the warps (the fading warps at the top).",
+      "Reference approximations: carpets move at a constant 10 units/frame and do not turn; the elevator has no acceleration ramp; flames are straight capsules; donuts vanish 1.5 s after the first contact.",
       "Reachability of the five stars with the framework's physics has not been verified."
     ],
     "original_dynamic_actor_behavior": false,
     "reference_motion_classification": "reference_approximation"
   },
+  "poles": [
+    {
+      "id": "rr_pole_044",
+      "position": [
+        6.140000000000001,
+        -28.57,
+        36.71
+      ],
+      "height": 20.400000000000002,
+      "radius": 0.8,
+      "source": {
+        "script_file": "levels/rr/script.c",
+        "script_line": 44,
+        "behavior": "bhvPoleGrabbing",
+        "position_units": [
+          614,
+          -2857,
+          3671
+        ],
+        "yaw_degrees": 0,
+        "behavior_parameter": 13369344,
+        "hitbox_height_units": 2040,
+        "hitbox_radius_units": 80
+      }
+    },
+    {
+      "id": "rr_pole_045",
+      "position": [
+        6.21,
+        -45.980000000000004,
+        73.62
+      ],
+      "height": 11.700000000000001,
+      "radius": 0.8,
+      "source": {
+        "script_file": "levels/rr/script.c",
+        "script_line": 45,
+        "behavior": "bhvPoleGrabbing",
+        "position_units": [
+          621,
+          -4598,
+          7362
+        ],
+        "yaw_degrees": 0,
+        "behavior_parameter": 7667712,
+        "hitbox_height_units": 1170,
+        "hitbox_radius_units": 80
+      }
+    },
+    {
+      "id": "rr_pole_046",
+      "position": [
+        51.19,
+        38.19,
+        33.25
+      ],
+      "height": 9.700000000000001,
+      "radius": 0.8,
+      "source": {
+        "script_file": "levels/rr/script.c",
+        "script_line": 46,
+        "behavior": "bhvPoleGrabbing",
+        "position_units": [
+          5119,
+          3819,
+          3325
+        ],
+        "yaw_degrees": 0,
+        "behavior_parameter": 6356992,
+        "hitbox_height_units": 970,
+        "hitbox_radius_units": 80
+      }
+    },
+    {
+      "id": "rr_pole_047",
+      "position": [
+        35.54,
+        28.91,
+        -23.27
+      ],
+      "height": 19.3,
+      "radius": 0.8,
+      "source": {
+        "script_file": "levels/rr/script.c",
+        "script_line": 47,
+        "behavior": "bhvPoleGrabbing",
+        "position_units": [
+          3554,
+          2891,
+          -2327
+        ],
+        "yaw_degrees": 0,
+        "behavior_parameter": 12648448,
+        "hitbox_height_units": 1930,
+        "hitbox_radius_units": 80
+      }
+    },
+    {
+      "id": "rr_pole_048",
+      "position": [
+        26.8,
+        2.14,
+        2.95
+      ],
+      "height": 9.8,
+      "radius": 0.8,
+      "source": {
+        "script_file": "levels/rr/script.c",
+        "script_line": 48,
+        "behavior": "bhvPoleGrabbing",
+        "position_units": [
+          2680,
+          214,
+          295
+        ],
+        "yaw_degrees": 0,
+        "behavior_parameter": 6422528,
+        "hitbox_height_units": 980,
+        "hitbox_radius_units": 80
+      }
+    },
+    {
+      "id": "rr_pole_049",
+      "position": [
+        38.11,
+        10.33,
+        2.95
+      ],
+      "height": 9.8,
+      "radius": 0.8,
+      "source": {
+        "script_file": "levels/rr/script.c",
+        "script_line": 49,
+        "behavior": "bhvPoleGrabbing",
+        "position_units": [
+          3811,
+          1033,
+          295
+        ],
+        "yaw_degrees": 0,
+        "behavior_parameter": 6422528,
+        "hitbox_height_units": 980,
+        "hitbox_radius_units": 80
+      }
+    }
+  ],
+  "hearts": [
+    {
+      "id": "rr_heart_014",
+      "position": [
+        -5.5,
+        -10.25,
+        -0.5
+      ],
+      "radius": 0.5,
+      "source": {
+        "preset": "macro_recovery_heart",
+        "macro_line": 17,
+        "position_units": [
+          -550,
+          -1050,
+          -50
+        ]
+      }
+    },
+    {
+      "id": "rr_heart_017",
+      "position": [
+        -70.71000000000001,
+        -16.8,
+        -0.31
+      ],
+      "radius": 0.5,
+      "source": {
+        "preset": "macro_recovery_heart",
+        "macro_line": 20,
+        "position_units": [
+          -7071,
+          -1705,
+          -31
+        ]
+      }
+    }
+  ],
   "switches": [
     {
       "id": "rr_blue_coin_switch_045",
@@ -32259,22 +32084,21 @@
         1.0
       ],
       "radius": 1.2750000000000001,
-      "mode": "latch",
+      "mode": "hold",
       "ground_only": true,
       "source": {
         "behavior": "bhvFloorSwitchAnimatesObject",
         "script_line": 43,
-        "lateral_distance_units": 127.5,
-        "notice": "Latched once: the original switch can be pressed again after the triangles retract."
+        "lateral_distance_units": 127.5
       }
     }
   ],
   "signal_logic": [
     {
-      "id": "rr_triangles_timer",
-      "kind": "timer",
+      "id": "rr_triangles_toggle",
+      "kind": "toggle",
       "input": "rr_switch_pressed",
-      "output": "rr_triangles_retract",
+      "output": "rr_triangles_extended",
       "duration": 8.333333333333334
     }
   ]

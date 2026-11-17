@@ -5,15 +5,17 @@ object collision models and the placements in `levels/rr/script.c`, and drives t
 reference motion read from the decompiled behaviors (`src/game/behaviors/*.inc.c`):
 
 * flying carpets (`bhvPlatformOnTrack`): start after Mario stands on them for 21 frames, follow
-  their trajectory at 10 units per frame and stay at its end (`trigger_delay` + `path_once`);
+  their trajectory at 10 units per frame, fall at its end and reset when left alone (`trigger_delay`,
+  `path_once`, `fall_gravity`, `reset_seconds`);
 * octagonal platforms, the rotating bridge: constant yaw rotation;
 * pendulum platforms: constant-acceleration swing approximated by a harmonic one;
 * sliding (vertical) platforms: back-and-forth with 11-frame stops at both ends;
-* the elevator: descends once when stood on (its return trip is not modelled);
-* donut platforms: fall once stood on (a `collapse` mesh);
-* seesaws: flat (their tilt towards Mario is not modelled);
-* the purple switch and the tricky triangles: the switch writes a signal and the triangles swap
-  between their two collision models for 250 frames (signal-gated meshes).
+* the elevator: descends when stood on and returns when vacated (`trigger_return`);
+* donut platforms: fall once stood on and come back when Mario is 10-20 m away (`collapse.respawn`);
+* seesaws: SM64's tilt-towards-Mario update at 30 Hz (`kind: "seesaw"`);
+* the purple switch and the tricky triangles: each press toggles a signal for 250 frames and the
+  triangles swap between their two collision models (`toggle` logic, signal-gated meshes);
+* poles (`poles`), flamethrowers and the rotating bridge's fire (`flame_jet` hazards) and recovery hearts.
 
     python tools/import_sm64_rr.py --source local_assets/sm64_source --output levels/sm64_rainbow_ride_original.json --force
 """
@@ -38,20 +40,25 @@ TRACK_SPEED = 10.0
 SLIDING_SPEED = {"vertical": 10.0}
 STOP_FRAMES = 11  # `oTimer > 10` in sliding_platform_2.inc.c: eleven frames of stop at each end
 CARPET_WAIT_FRAMES = 21  # `oTimer > 20` while Mario stands on the carpet
+CARPET_GRAVITY = 9.0  # SET_OBJ_PHYSICS gravity -100 (hundredths of a unit per frame squared) -> 1 unit/frame^2
+CARPET_RESET_FRAMES = 150 + 81  # cur_obj_wait_then_blink(150, 40): 150 idle frames, then 40 blinks of two frames
 DONUT_SECONDS = 1.5  # 15 frames of shaking plus roughly a second of slow fall under Mario
+DONUT_RESPAWN = [10.0, 20.0]  # the spawner creates a donut when Mario is 1000-2000 units away
+FLAME_RANGE_UNITS = 95 * 15  # forward velocity 95 for a flame lifetime of 15 frames
+FLAME_TRIGGER_UNITS = 2000  # `oDistanceToMario < 2000`
+FLAME_FULL_FRAMES, FLAME_SHRINK_FRAMES, FLAME_REST_FRAMES = 60, 14, 61
+FLAME_GROW_FRAMES = 15
+FLAME_RADIUS_UNITS = 50  # hitbox radius of bhvFlamethrowerFlame
 SWITCH_SCALE = 1.5  # `cur_obj_scale(1.5)` in purple_switch.inc.c scales the collision too
 TRIANGLES_FRAMES = 250  # D_80331ACC[2]
 SWITCH_RADIUS_UNITS = 127.5  # lateral distance Mario must be within to press it
 HANDLED_BEHAVIORS = {"bhvPlatformOnTrack", "bhvOctagonalPlatformRotating", "bhvRRRotatingBridgePlatform",
                      "bhvSlidingPlatform2", "bhvSwingPlatform", "bhvRRElevatorPlatform", "bhvDonutPlatformSpawner",
-                     "bhvSeesawPlatform", "bhvAnimatesOnFloorSwitchPress", "bhvFloorSwitchAnimatesObject"}
+                     "bhvSeesawPlatform", "bhvAnimatesOnFloorSwitchPress", "bhvFloorSwitchAnimatesObject",
+                     "bhvPoleGrabbing", "bhvFlamethrower"}
 FORMATION_PRESETS = {"macro_coin_line_horizontal", "macro_coin_line_horizontal_flying", "macro_coin_line_vertical_flying",
                      "macro_coin_ring_horizontal", "macro_coin_ring_horizontal_flying"}
 BLUE_PRESETS = {"macro_blue_coin_switch", "macro_hidden_blue_coin"}
-UNSUPPORTED_NOTES = {
-    "bhvPoleGrabbing": "Poles cannot be grabbed or climbed (no pole mechanic).",
-    "bhvFlamethrower": "Flamethrower flames (hit boxes launched at 95 units/frame while Mario is within 2000 units) are not simulated.",
-}
 
 
 def bparam(expression, constants):
@@ -101,6 +108,7 @@ class Builder:
         self.symbols = collision_symbols(self.rr)
         self.meshes, self.mapped, self.unsupported = [], [], []
         self.areas, self.logic = [], []
+        self.poles, self.hazards, self.hearts = [], [], []
 
     def remember(self, path):
         info = static.file_info(path, self.source)
@@ -186,11 +194,12 @@ def import_rr(source, *, scale=.01, version="us", origin_url=None):
                 path = [builder.scaled(point) for point in trajectory]
                 speed = TRACK_SPEED * FPS * scale
                 motion = {"kind": "rotate", "axis": [0, 1, 0], "speed": 0.0, "phase": 0.0, "path": path,
-                          "path_speed": speed, "path_once": True, "trigger_delay": CARPET_WAIT_FRAMES / FPS}
+                          "path_speed": speed, "path_once": True, "trigger_delay": CARPET_WAIT_FRAMES / FPS,
+                          "fall_gravity": CARPET_GRAVITY, "reset_seconds": CARPET_RESET_FRAMES / FPS}
                 builder.add_mesh(identifier, templates, path[0], yaw, {**source_info, "collision_file": label,
                                  "trajectory": track_path_names[(parameter >> 16) & 0xF]}, motion=motion)
-                record(call, "Original collision and trajectory; starts 21 frames after Mario stands on it, moves at 10 units/frame and parks at the last waypoint "
-                             "(the original then falls and resets; its turning to follow the track and the 8-unit dip are not modelled).",
+                record(call, "Original collision and trajectory; starts 21 frames after Mario stands on it, moves at 10 units/frame, falls at the last waypoint "
+                             "and resets after 231 frames without Mario on it (its turning to follow the track and the 8-unit dip are not modelled).",
                        "reference_approximation", entity_id=identifier)
             elif behavior == "bhvOctagonalPlatformRotating":
                 templates, label, _ = builder.collision("rr_seg7_collision_07029508")
@@ -204,7 +213,9 @@ def import_rr(source, *, scale=.01, version="us", origin_url=None):
                 motion = {"kind": "rotate", "axis": [0, 1, 0], "speed": -0x80 * TICKS_TO_RAD * FPS, "phase": 0.0}
                 builder.add_mesh(identifier, templates, position, yaw, {**source_info, "collision_file": label,
                                  "yaw_ticks_per_frame": -0x80}, motion=motion)
-                record(call, "Original collision and constant yaw rate; the flames it shoots (bhv_flamethrower_loop) are not simulated.",
+                builder.hazards.append(flame_hazard(f"{identifier}_flames", position, 0.0, scale, source_info,
+                                                    angular_speed=-0x80 * TICKS_TO_RAD * FPS))
+                record(call, "Original collision and constant yaw rate; its flamethrower (bhv_flamethrower_loop) is a rotating flame_jet hazard.",
                        "reference_behavior", entity_id=identifier)
             elif behavior == "bhvSlidingPlatform2":
                 flags = (parameter >> 16) & 0xFFFF
@@ -243,11 +254,11 @@ def import_rr(source, *, scale=.01, version="us", origin_url=None):
                 templates, label, _ = builder.collision("rr_seg7_collision_elevator_platform")
                 end = [position[0], bottom * scale, position[2]]
                 motion = {"kind": "rotate", "axis": [0, 1, 0], "speed": 0.0, "phase": 0.0, "path": [position, end],
-                          "path_speed": 10.0 * FPS * scale, "path_once": True, "trigger_delay": 0.0}
+                          "path_speed": 10.0 * FPS * scale, "path_once": True, "trigger_delay": 0.0, "trigger_return": True}
                 builder.add_mesh(identifier, templates, position, yaw, {**source_info, "collision_file": label,
                                  "bottom_units": bottom}, motion=motion)
-                record(call, "Original collision and heights; starts at the top and descends once when stood on, at its 10 units/frame top speed "
-                             "(the acceleration and the ride back up are not modelled).", "reference_approximation", entity_id=identifier)
+                record(call, "Original collision and heights; starts at the top, descends when stood on and returns when vacated, at its 10 units/frame top speed "
+                             "(the acceleration ramp is not modelled).", "reference_approximation", entity_id=identifier)
             elif behavior == "bhvDonutPlatformSpawner":
                 donut_spawners.append(call)
                 text = (source / "src/game/behaviors/donut_platform.inc.c").read_text(encoding="utf-8-sig")
@@ -258,18 +269,30 @@ def import_rr(source, *, scale=.01, version="us", origin_url=None):
                     donut = [signed16(int(v, 16)) for v in triple]
                     builder.add_mesh(f"rr_donut_{number:02d}", templates, builder.scaled(donut), 0.0,
                                      {**source_info, "collision_file": label, "position_units": donut, "spawner_index": number},
-                                     collapse={"seconds": DONUT_SECONDS})
+                                     collapse={"seconds": DONUT_SECONDS, "respawn": DONUT_RESPAWN})
                 record(call, f"{len(triples)} original donut platform positions; each one falls {DONUT_SECONDS} s after Mario first stands on it. "
-                             "The spawner's distance-based respawn is not modelled.", "reference_approximation",
+                             "Each comes back when Mario is 10-20 m from it (the spawner's 1000-2000 unit ring).", "reference_approximation",
                        entity_count=len(triples))
             elif behavior == "bhvSeesawPlatform":
                 symbol = ("rr_seg7_collision_07029750", "rr_seg7_collision_07029858")[second - 5] if second in (5, 6) else None
                 if symbol is None:
                     raise static.ImportFailure(f"Seesaw collision index {second} is not used by Rainbow Ride")
                 templates, label, _ = builder.collision(symbol)
-                builder.add_mesh(identifier, templates, position, yaw, {**source_info, "collision_file": label})
-                record(call, "Original collision at rest; it does not tilt towards Mario (the original adds up to 50 ticks/frame of pitch speed).",
-                       "reference_approximation", entity_id=identifier)
+                builder.add_mesh(identifier, templates, position, yaw, {**source_info, "collision_file": label},
+                                 motion={"kind": "seesaw", "axis": [1, 0, 0], "speed": 0.0, "phase": 0.0, "unit_scale": 1.0 / scale})
+                record(call, "Original collision; the tilt runs bhv_seesaw_platform_update at 30 Hz (pitch speed up to 50 ticks/frame towards Mario, oscillate_toward 0 otherwise).",
+                       "reference_behavior", entity_id=identifier)
+            elif behavior == "bhvPoleGrabbing":
+                height = ((parameter >> 16) & 0xFF) * 10
+                builder.poles.append({"id": f"rr_pole_{call.line:03d}", "position": position, "height": height * scale, "radius": 0.8,
+                                      "source": {**source_info, "hitbox_height_units": height, "hitbox_radius_units": 80}})
+                record(call, "Original position and hitbox (radius 80, height 10 * parameter); grab, climb, slide, kick and let go follow act_holding_pole.",
+                       "reference_approximation", entity_id=builder.poles[-1]["id"])
+            elif behavior == "bhvFlamethrower":
+                builder.hazards.append(flame_hazard(f"rr_flamethrower_{call.line:03d}", position, yaw, scale, source_info))
+                record(call, "Original position and flame timings (bhv_flamethrower_loop): a flame_jet hazard of 14.25 m, active for 60 frames and dying out over 14 "
+                             "(flame arcs and the per-flame hit boxes are approximated by a straight capsule).",
+                       "reference_approximation", entity_id=builder.hazards[-1]["id"])
             elif behavior == "bhvAnimatesOnFloorSwitchPress":
                 # Resolved together with the switch below.
                 switch_positions.append(("triangles", call, position, yaw, source_info, second))
@@ -289,13 +312,12 @@ def import_rr(source, *, scale=.01, version="us", origin_url=None):
         top = max(v[1] for template in pad for v in template["vertices"])
         builder.areas.append({"id": "rr_purple_switch_area", "signal": "rr_switch_pressed", "shape": "cylinder",
                               "position": [switch_position[0], switch_position[1] + top - .15, switch_position[2]],
-                              "size": [1.0, 1.3, 1.0], "radius": SWITCH_RADIUS_UNITS * scale, "mode": "latch", "ground_only": True,
+                              "size": [1.0, 1.3, 1.0], "radius": SWITCH_RADIUS_UNITS * scale, "mode": "hold", "ground_only": True,
                               "source": {"behavior": "bhvFloorSwitchAnimatesObject", "script_line": switch_call.line,
-                                         "lateral_distance_units": SWITCH_RADIUS_UNITS,
-                                         "notice": "Latched once: the original switch can be pressed again after the triangles retract."}})
-        builder.logic.append({"id": "rr_triangles_timer", "kind": "timer", "input": "rr_switch_pressed",
-                              "output": "rr_triangles_retract", "duration": TRIANGLES_FRAMES / FPS})
-        record(switch_call, "Original switch collision (scaled 1.5) and a press region within 127.5 units; latched, one press only.",
+                                         "lateral_distance_units": SWITCH_RADIUS_UNITS}})
+        builder.logic.append({"id": "rr_triangles_toggle", "kind": "toggle", "input": "rr_switch_pressed",
+                              "output": "rr_triangles_extended", "duration": TRIANGLES_FRAMES / FPS})
+        record(switch_call, "Original switch collision (scaled 1.5) and a press region within 127.5 units; each press toggles the triangles, which also retract after 250 frames.",
                "reference_approximation", entity_id="rr_purple_switch")
         builder.remember(source / "src/game/behaviors/purple_switch.inc.c")
         builder.remember(source / "src/game/behaviors/animated_floor_switch.inc.c")
@@ -303,13 +325,11 @@ def import_rr(source, *, scale=.01, version="us", origin_url=None):
             rest, rest_label, _ = builder.collision("rr_seg7_collision_0702A6B4")
             full, full_label, _ = builder.collision("rr_seg7_collision_07029924")
             extra = {**info, "frames": "idle: FRAME4 model collision; pressed: base model collision (intermediate animation frames are skipped)"}
-            builder.add_mesh("rr_triangles_idle", rest, position, yaw, {**extra, "collision_file": rest_label}, block_signal="rr_switch_pressed")
+            builder.add_mesh("rr_triangles_idle", rest, position, yaw, {**extra, "collision_file": rest_label}, block_signal="rr_triangles_extended")
             builder.add_mesh("rr_triangles_extended", full, position, yaw, {**extra, "collision_file": full_label},
-                             require_signal="rr_switch_pressed", block_signal="rr_triangles_retract")
-            builder.add_mesh("rr_triangles_retracted", rest, position, yaw, {**extra, "collision_file": rest_label},
-                             require_signal="rr_triangles_retract")
-            record(call, "Original collision models of the idle and extended states; they swap while the switch's signal is on for 250 frames.",
-                   "reference_approximation", entity_ids=["rr_triangles_idle", "rr_triangles_extended", "rr_triangles_retracted"])
+                             require_signal="rr_triangles_extended")
+            record(call, "Original collision models of the idle and extended states; they swap while the toggle is on (250 frames after a press, or until the next press).",
+                   "reference_approximation", entity_ids=["rr_triangles_idle", "rr_triangles_extended"])
 
     # Coin formations and the blue-coin switch from the macro list.
     macro_text = macro_path.read_text(encoding="utf-8-sig")
@@ -322,6 +342,11 @@ def import_rr(source, *, scale=.01, version="us", origin_url=None):
         preset = call.args[0]
         if preset in FORMATION_PRESETS:
             collectibles.extend(formation_coins(call, number, scale, macro_constants, floor_meshes))
+            formation_calls.append(call)
+        elif preset == "macro_recovery_heart":
+            units = [macro_constants.value(v) for v in call.args[2:5]]
+            builder.hearts.append({"id": f"rr_heart_{number:03d}", "position": [units[0] * scale, units[1] * scale + .25, units[2] * scale], "radius": 0.5,
+                                   "source": {"preset": preset, "macro_line": call.line, "position_units": units}})
             formation_calls.append(call)
         elif preset == "macro_blue_coin_switch":
             ground_switches.append(dynamic.switch_entity(call, number, scale, macro_constants))
@@ -351,20 +376,22 @@ def import_rr(source, *, scale=.01, version="us", origin_url=None):
         entry for entry in report["unsupported_records"]
         if not (entry.get("line") in handled_lines and entry.get("macro") in ({"OBJECT", "OBJECT_WITH_ACTS"} | {c.name for c in formation_calls})
                 and (entry.get("args", [""] * 9)[8 if str(entry.get("macro", "")).startswith("OBJECT") else 0]
-                     in HANDLED_BEHAVIORS | FORMATION_PRESETS | BLUE_PRESETS))]
-    for entry in report["unsupported_records"]:
-        behavior = entry.get("behavior") or (entry.get("args") or [""] * 9)[8 if str(entry.get("macro", "")).startswith("OBJECT") and len(entry.get("args", [])) > 8 else 0]
-        if behavior in UNSUPPORTED_NOTES:
-            entry["reason"] = UNSUPPORTED_NOTES[behavior]
+                     in HANDLED_BEHAVIORS | FORMATION_PRESETS | BLUE_PRESETS | {"macro_recovery_heart"}))]
     report["unsupported_records"].extend(builder.unsupported)
     report["mapped_objects"].extend(builder.mapped)
     report["dynamic_collision_instances"] = len(builder.meshes)
     report["moving_or_gated_meshes"] = sum(1 for m in builder.meshes if m.get("motion") or m.get("collapse") or m.get("require_signal") or m.get("block_signal"))
     report["unmapped_by_design"] = [
-        "Pole grabbing and climbing", "Flamethrowers and the fire shot by the rotating bridge", "Seesaw tilt", "Elevator return trip and acceleration",
-        "Carpet turning along the track, falling at the end and resetting", "Donut platform respawn", "Repeated switch presses",
-        "Enemies (Bobombs, Goomba, Lakitu, Fly Guy, Chuckya, fire spitters), 1-up mushrooms, boxes, heart pickups, cannon"]
+        "Carpet turning along the track and the 8-unit dip", "Elevator acceleration ramp", "The individual flames and their hit boxes (a straight capsule replaces them)",
+        "Donut falling physics and explosion", "The intermediate frames of the tricky-triangle animation",
+        "Enemies (Chuckya, Lakitus, Fly Guy, fire spitters, circling amps, Bob-omb buddy), 1-up mushrooms and lives, exclamation boxes, the cannon, the cruiser wings"]
     document["collectibles"].extend(collectibles)
+    if builder.poles:
+        document["poles"] = builder.poles
+    if builder.hearts:
+        document["hearts"] = builder.hearts
+    if builder.hazards:
+        document["hazards"] = list(document.get("hazards") or []) + builder.hazards
     if ground_switches:
         document["switches"] = ground_switches
     document["meshes"].extend(builder.meshes)
@@ -392,11 +419,21 @@ def import_rr(source, *, scale=.01, version="us", origin_url=None):
                     reference_motion_classification="reference_approximation")
     metadata["limitations"] = [
         "Object collision models, placements and trajectories are original; actor state machines are replaced by reference motion (see import_report.mapped_objects).",
-        "Not simulated: poles, flamethrowers and the rotating bridge's fire, seesaw tilt, enemies, 1-ups, boxes, cannon, heart pickups, camera and warps (the fading warps at the top).",
-        "Carpets stay at the end of their track; the elevator makes one descent; donut platforms never respawn; the switch can be pressed once.",
+        "Not simulated: Chuckya, Lakitus, Fly Guy, fire spitters, amps, 1-ups and lives, boxes, the cannon, the camera and the warps (the fading warps at the top).",
+        "Reference approximations: carpets move at a constant 10 units/frame and do not turn; the elevator has no acceleration ramp; flames are straight capsules; donuts vanish 1.5 s after the first contact.",
         "Reachability of the five stars with the framework's physics has not been verified.",
     ]
     return document
+
+
+def flame_hazard(identifier, position, yaw, scale, source_info, angular_speed=0.0):
+    """`bhvFlamethrower` (and the rotating bridge's flames): a periodic flame_jet hazard from the object's position."""
+    return {"id": identifier, "kind": "flame_jet", "position": list(position), "size": [1.0, 1.0, 1.0], "rotation": [0.0, yaw, 0.0],
+            "flame_jet": {"range": FLAME_RANGE_UNITS * scale, "radius": FLAME_RADIUS_UNITS * scale,
+                          "trigger_distance": FLAME_TRIGGER_UNITS * scale, "grow_seconds": FLAME_GROW_FRAMES / FPS,
+                          "full_seconds": FLAME_FULL_FRAMES / FPS, "shrink_seconds": FLAME_SHRINK_FRAMES / FPS,
+                          "rest_seconds": FLAME_REST_FRAMES / FPS, "angular_speed": angular_speed},
+            "source": {**source_info, "classification": "reference_approximation"}}
 
 
 def formation_coins(call, number, scale, constants, floor_meshes):

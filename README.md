@@ -44,7 +44,7 @@ Original data available on this machine:
 | `levels/luigis_purple_coins_original.json` | Toy Time Galaxy, scenario 5: 150 purple coins (100 open the star) and a 180 s limit (a wiki value, not from the disc) |
 | `levels/luigis_purple_coin_chaos_original.json` | Mario Squared Galaxy, scenario 2: 100 purple coins and a 120 s limit read from the disc; vanishing planes and a lethal mud floor, an approximated chasing clone; `InstantInferno`, `SuperDreamer` and `LuigiOnMarioParts` not ported |
 | `levels/sm64_{ccm_slide,princess_secret_slide,ttm_slide}_original.json`, `levels/sm64ds_{ccm,ttm}_slide_original.json` | Slide courses (original collision and coins, slide terrain, finish star); see [IMPORT_SLIDES](docs/IMPORT_SLIDES.md) |
-| `levels/sm64_rainbow_ride_original.json` | Rainbow Ride with its moving platforms (carpets, octagons, lifts, pendulums, donuts, the switch-driven triangles) as reference motion; no poles, flames, enemies or 1-ups; see [IMPORT_RAINBOW_RIDE](docs/IMPORT_RAINBOW_RIDE.md) |
+| `levels/sm64_rainbow_ride_original.json` | Rainbow Ride with its moving platforms (carpets, octagons, lifts, pendulums, seesaws, donuts, the switch-driven triangles), poles, flamethrowers and hearts as reference behavior; no Chuckya, Lakitus, Fly Guy, 1-ups or boxes; see [IMPORT_RAINBOW_RIDE](docs/IMPORT_RAINBOW_RIDE.md) |
 | `levels/sm64_rainbow_ride_static.json`, `levels/sm64ds_rainbow_cruise_original.json` | Rainbow Ride's static collision only (the older partial import) and Rainbow Cruise (DS, coins only): the DS moving platforms are not ported |
 | `levels/sms_<scene>_original.json` (20 files) | Super Mario Sunshine secret courses (`*_ex*`): collision, coins, the red-coin switch, Shines, water, and a movement profile calibrated on the game's parameter tables, with FLUDD in the 4 courses that have it; no enemies or moving objects. See [IMPORT_SUNSHINE](docs/IMPORT_SUNSHINE.md) |
 
@@ -124,7 +124,7 @@ The five actions are `[move_x, move_z, jump, crouch, spin]`. Buttons activate ab
 python tools/render_video.py --level levels/twisty_trials_original.json --variant spinning_spinning --seconds 10 --azimuth 0 --elevation 28 --output docs/media/twisty_trials_demo.mp4
 ```
 
-`docs/media/twisty_trials_demo.mp4` is the result for Twisty Trials. It needs NumPy, matplotlib, imageio and imageio-ffmpeg, and the compiled library.
+`docs/media/twisty_trials_demo.mp4` is the result for Twisty Trials. Moving meshes are drawn at the poses the simulator reports (`mesh_poses`), so triggered, tilting and falling platforms look right; `--idle` sends no input and `--spawn x y z` starts elsewhere: `docs/media/rainbow_ride_carpet.mp4` stands on Rainbow Ride's first flying carpet and rides it (`--level levels/sm64_rainbow_ride_original.json --variant static --seconds 14 --idle --spawn 45 -17.5 20.5 --azimuth -60 --elevation 25`). It needs NumPy, matplotlib, imageio and imageio-ffmpeg, and the compiled library.
 
 ## Terminal and performance
 

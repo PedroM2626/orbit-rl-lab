@@ -72,9 +72,14 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(sum(1 for m in meshes.values() if (m.get("motion") or {}).get("trigger_delay") is not None), 5)  # 4 carpets + elevator
         report = self.document["metadata"]["import_report"]
         names = {entry.get("args", [None] * 9)[8] for entry in report["unsupported_records"] if entry.get("macro") == "OBJECT"}
-        self.assertIn("bhvPoleGrabbing", names)
-        self.assertIn("bhvFlamethrower", names)
-        self.assertNotIn("bhvPlatformOnTrack", names)
+        for handled in ("bhvPoleGrabbing", "bhvFlamethrower", "bhvPlatformOnTrack"):
+            self.assertNotIn(handled, names)
+        self.assertEqual(len(self.document["poles"]), 6)
+        self.assertEqual(len(self.document["hearts"]), 2)
+        flames = [h for h in self.document["hazards"] if h["kind"] == "flame_jet"]
+        self.assertEqual(len(flames), 6)  # 5 flamethrowers and the rotating bridge's
+        self.assertEqual(sum(1 for h in flames if h["flame_jet"]["angular_speed"]), 1)
+        self.assertAlmostEqual(self.document["poles"][0]["height"], 20.4)
         self.assertNotIn("bhvSeesawPlatform", names)
 
     def test_motion_parameters_follow_the_behaviors(self):
@@ -88,6 +93,13 @@ class ImportTests(unittest.TestCase):
         carpet = meshes["rr_platformontrack_021"]["motion"]
         self.assertTrue(carpet["path_once"])
         self.assertAlmostEqual(carpet["trigger_delay"], 0.7)
+        self.assertEqual(carpet["fall_gravity"], 9.0)
+        self.assertAlmostEqual(carpet["reset_seconds"], 7.7, places=1)
+        self.assertTrue(meshes["rr_rrelevatorplatform_041"]["motion"]["trigger_return"])
+        seesaw = meshes["rr_seesawplatform_036"]["motion"]
+        self.assertEqual(seesaw["kind"], "seesaw")
+        self.assertAlmostEqual(seesaw["unit_scale"], 100.0)
+        self.assertEqual(meshes["rr_donut_00"]["collapse"]["respawn"], [10.0, 20.0])
         swing = meshes["rr_swingplatform_038"]["motion"]
         self.assertAlmostEqual(swing["amplitude"], 0x2000 * rr.TICKS_TO_RAD)
         self.assertAlmostEqual(swing["speed"], 0.736, places=3)
@@ -95,10 +107,10 @@ class ImportTests(unittest.TestCase):
     def test_switch_and_triangles_form_a_signal_chain(self):
         document, meshes = self.document, self.meshes()
         self.assertEqual(document["switch_areas"][0]["signal"], "rr_switch_pressed")
-        self.assertEqual(document["signal_logic"][0]["output"], "rr_triangles_retract")
-        self.assertEqual(meshes["rr_triangles_idle"]["block_signal"], "rr_switch_pressed")
-        self.assertEqual(meshes["rr_triangles_extended"]["require_signal"], "rr_switch_pressed")
-        self.assertEqual(meshes["rr_triangles_retracted"]["require_signal"], "rr_triangles_retract")
+        self.assertEqual(document["signal_logic"][0]["kind"], "toggle")
+        self.assertEqual(document["signal_logic"][0]["output"], "rr_triangles_extended")
+        self.assertEqual(meshes["rr_triangles_idle"]["block_signal"], "rr_triangles_extended")
+        self.assertEqual(meshes["rr_triangles_extended"]["require_signal"], "rr_triangles_extended")
 
     def test_committed_level_matches_a_fresh_import(self):
         committed = ROOT / "levels" / "sm64_rainbow_ride_original.json"

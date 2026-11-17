@@ -2640,7 +2640,12 @@ impl State {
                 let f = (t - spec.full_seconds) / spec.shrink_seconds.max(1e-6);
                 length *= 1.0 - f * (13.0 / 15.0);
             }
-            let segment = c.jets[k].front * length;
+            let front = if spec.angular_speed != 0.0 {
+                Quat::from_axis_angle(Vec3::Y, spec.angular_speed * self.time) * c.jets[k].front
+            } else {
+                c.jets[k].front
+            };
+            let segment = front * length;
             let along = ((self.position - hazard.position).dot(segment)
                 / segment.length_squared().max(1e-12))
             .clamp(0.0, 1.0);
