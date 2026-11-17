@@ -1,0 +1,58 @@
+import json
+import math
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import import_routes as routes
+
+
+def level():
+    return {"default_variant": "a", "variants": [{"id": "a"}, {"id": "b"}], "waypoints": []}
+
+
+class RouteTests(unittest.TestCase):
+    def test_points_become_ordered_scaled_waypoints_with_yaw_and_anchors(self):
+        points = [[0, 0, 0], [0, 0, 100], [100, 50, 100], [100, 50, 300]]
+        out = routes.add_route(level(), points, "abc", "r.json", 0.01, 1.0, 0.1, 2, None)
+        w = out["waypoints"]
+        self.assertEqual([p["id"] for p in w], ["route_000", "route_001", "route_002", "route_003"])
+        self.assertAlmostEqual(w[2]["position"][1], 0.5 + routes.BODY_RADIUS)
+        self.assertAlmostEqual(w[0]["yaw"], 0.0)                 # +Z
+        self.assertAlmostEqual(w[1]["yaw"], math.pi / 2)         # +X
+        self.assertAlmostEqual(w[3]["yaw"], 0.0)                 # last point keeps the previous heading
+        self.assertEqual([p["spawn"] for p in w], [True, False, True, False])
+        self.assertTrue(all(p["ordered"] and p["variants"] == ["a"] for p in w))
+        self.assertEqual(out["metadata"]["human_route"]["source_sha256"], "abc")
+
+    def test_default_reward_keeps_total_below_the_star_value(self):
+        points = [[i * 100, 0, 0] for i in range(400)]
+        out = routes.add_route(level(), points, "x", "r.json", 0.01, 1.0, None, 0, "b")
+        total = sum(w["reward"] for w in out["waypoints"])
+        self.assertLess(total, routes.STAR_VALUE)
+        with self.assertRaises(routes.RouteError):
+            routes.add_route(level(), points, "x", "r.json", 0.01, 1.0, 0.05, 0, "b")
+
+    def test_bad_inputs_fail_explicitly(self):
+        with self.assertRaises(routes.RouteError):
+            routes.add_route(level(), [[0, 0, 0], [1, 0, 0]], "x", "r.json", 0.01, 1.0, 0.1, 0, "missing")
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "r.json"
+            path.write_text(json.dumps({"waypoints": [[0, 0, "x"], [1, 2, 3]]}))
+            with self.assertRaises(routes.RouteError):
+                routes.load_points(path, "waypoints")
+
+    def test_publish_refuses_to_overwrite_without_force(self):
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / "out.json"
+            routes.publish(target, {"a": 1}, False)
+            with self.assertRaises(routes.RouteError):
+                routes.publish(target, {"a": 2}, False)
+            routes.publish(target, {"a": 2}, True)
+            self.assertEqual(json.loads(target.read_text())["a"], 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
