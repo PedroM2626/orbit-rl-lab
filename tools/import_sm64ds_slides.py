@@ -19,6 +19,7 @@ import argparse
 import hashlib
 import math
 from pathlib import Path
+import struct
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -34,9 +35,61 @@ SLIDES = [
      "finish_units": (-6342.00, -5700.00, -6625.27), "kill_y_units": -6500, "max_steps": 2400},
     {"id": "ttm_slide", "stage": "high_slider", "name": "Tall Tall Mountain slide (DS)",
      "finish_units": (-514.75, -13645.99, -11697.84), "kill_y_units": -14500, "max_steps": 3000},
+    {"id": "pss_slide", "stage": "peach_slider", "name": "Princess's Secret Slide (DS)", "archive": "ARCHIVE/vs3.narc",
+     "finish_units": (-6240.00, -4480.00, 4510.00), "kill_y_units": None, "max_steps": 3000},
     {"id": "rainbow_cruise", "stage": "rainbow_cruise", "name": "Rainbow Cruise (DS)", "terrain": "",
      "finish_units": None, "kill_y_units": None, "max_steps": 3600},
 ]
+
+
+def narc_children(rom, entry):
+    """Files inside a NARC archive stored in NitroFS, as `NitroFile`s with absolute ROM offsets.
+
+    The Princess's Secret Slide stage is not a loose NitroFS file: `ARCHIVE/vs3.narc` holds
+    `data/stage/peach_slider/*`. The archive is a NARC (BTAF allocation table, BTNF name table, GMIF data).
+    """
+    data = rom[entry.offset:entry.offset + entry.size]
+    if data[:4] != b"NARC":
+        raise ds.FormatError(f"{entry.path} is not a NARC archive")
+    sections, cursor = {}, 16
+    while cursor + 8 <= len(data):
+        tag, size = data[cursor:cursor + 4], struct.unpack_from("<I", data, cursor + 4)[0]
+        sections[tag] = (cursor + 8, size)
+        if size < 8:
+            raise ds.FormatError("NARC section with an invalid size")
+        cursor += size
+    table, _ = sections[b"BTAF"]
+    count = struct.unpack_from("<H", data, table)[0]
+    base = sections[b"GMIF"][0]
+    spans = [struct.unpack_from("<II", data, table + 4 + i * 8) for i in range(count)]
+    names, _ = sections[b"BTNF"]
+    result = {}
+
+    def walk(directory_offset, prefix, file_id, depth=0):
+        if depth > 16:
+            raise ds.FormatError("NARC directory nesting is too deep")
+        cursor = names + directory_offset
+        while True:
+            kind = data[cursor]
+            cursor += 1
+            if kind == 0:
+                return
+            name = data[cursor:cursor + (kind & 0x7F)].decode("ascii")
+            cursor += kind & 0x7F
+            if kind & 0x80:
+                child = struct.unpack_from("<H", data, cursor)[0] & 0xFFF
+                cursor += 2
+                offset, first, _ = struct.unpack_from("<IHH", data, names + child * 8)
+                walk(offset, prefix + name + "/", first, depth + 1)
+            else:
+                start, end = spans[file_id]
+                path = prefix + name
+                result[path] = ds.NitroFile(file_id=file_id, path=path, offset=entry.offset + base + start, size=end - start)
+                file_id += 1
+
+    root_offset, root_first, _ = struct.unpack_from("<IHH", data, names)
+    walk(root_offset, "", root_first)
+    return result
 
 
 def stage_descriptor_files(stage):
@@ -80,29 +133,52 @@ def meters(position):
     return [value / 1000 * SCALE for value in position]
 
 
+def inferred_ends(mesh):
+    """Start and end of a slide from its geometry alone: centroids of the single highest and lowest upward-facing triangles.
+
+    Used only when the stage's level overlay could not be decoded; the result is an inference, not ROM data.
+    """
+    vertices, upward = mesh["vertices"], []
+    for a, b, c in mesh["triangles"]:
+        p, q, r = vertices[a], vertices[b], vertices[c]
+        normal_y = (q[2] - p[2]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[2] - p[2])
+        if abs(normal_y) > 1e-6:
+            upward.append(([(p[i] + q[i] + r[i]) / 3 for i in range(3)], normal_y > 0))
+    floors = [centre for centre, up in upward if up] or [centre for centre, _ in upward]
+    return max(floors, key=lambda c: c[1]), min(floors, key=lambda c: c[1])
+
+
 def build_slide(spec, rom, files):
     stage = spec["stage"]
     kcl = files[f"data/stage/{stage}/{stage}.kcl"]
     raw_kcl = rom[kcl.offset:kcl.offset + kcl.size]
     mesh = ds.parse_ds_kcl(raw_kcl, SCALE, skip_degenerate=True)
     mesh["id"] = f"{stage}_collision"
-    parsed, overlay_id = read_stage_overlay(rom, files, stage)
-    entrances = [r for _, r in records(parsed, "entrance")]
-    if not entrances:
-        raise ds.FormatError(f"{stage}: no entrance record")
-    entrance = min(entrances, key=lambda r: r["index"])
-    position = meters(entrance["position"])
-    spawn = {"position": [position[0], position[1] + 0.55, position[2]], "yaw": math.radians(entrance["rotation_degrees"][1])}
-    coins = []
-    for area, record in records(parsed, "simple", COIN_OBJECT_ID):
-        coins.append({"id": f"slide_coin_{len(coins):03d}", "kind": "coin", "position": meters(record["position"]), "radius": 0.34, "value": 1,
-                      "source": {"object": "COIN", "overlay_offset": record["overlay_offset"], "sha256": record["sha256"], "param": record["param"]}})
+    coins, overlay_id, inferred = [], None, bool(spec.get("archive"))
+    finish_inferred = inferred and spec["finish_units"] is None
+    if inferred:
+        start, end = inferred_ends(mesh)
+        spawn = {"position": [start[0], start[1] + 0.55, start[2]], "yaw": 0.0}
+        if finish_inferred:
+            spec = {**spec, "finish_units": [value / SCALE * 1000 for value in end]}
+    else:
+        parsed, overlay_id = read_stage_overlay(rom, files, stage)
+        entrances = [r for _, r in records(parsed, "entrance")]
+        if not entrances:
+            raise ds.FormatError(f"{stage}: no entrance record")
+        entrance = min(entrances, key=lambda r: r["index"])
+        position = meters(entrance["position"])
+        spawn = {"position": [position[0], position[1] + 0.55, position[2]], "yaw": math.radians(entrance["rotation_degrees"][1])}
+        for area, record in records(parsed, "simple", COIN_OBJECT_ID):
+            coins.append({"id": f"slide_coin_{len(coins):03d}", "kind": "coin", "position": meters(record["position"]), "radius": 0.34, "value": 1,
+                          "source": {"object": "COIN", "overlay_offset": record["overlay_offset"], "sha256": record["sha256"], "param": record["param"]}})
     items = list(coins)
     if spec["finish_units"] is not None:
         finish = meters(spec["finish_units"])
         items.append({"id": "slide_finish", "kind": "star", "position": [finish[0], finish[1] + 0.9, finish[2]], "radius": FINISH_RADIUS, "value": 1,
-                      "source": {"finish": "TRACK_GOALS target of the author's project", "url": FINISH_SOURCE, "target_units": list(spec["finish_units"]),
-                                 "notice": "A sphere of radius 6 m stands in for the project's horizontal radius with a thin vertical band."}})
+                      "source": ({"finish": "inferred from the geometry (lowest upward-facing triangles); not ROM data", "target_units": list(spec["finish_units"])} if finish_inferred else
+                                 {"finish": "TRACK_GOALS target of the author's project", "url": FINISH_SOURCE, "target_units": list(spec["finish_units"]),
+                                  "notice": "A sphere of radius 6 m stands in for the project's horizontal radius with a thin vertical band."})})
     points = mesh["vertices"] + [spawn["position"]] + [c["position"] for c in items]
     kill_y = spec["kill_y_units"] / 100.0 if spec["kill_y_units"] is not None else min(p[1] for p in points) - 10
     bounds = {"min": [min(p[0] for p in points) - 10, kill_y, min(p[2] for p in points) - 10],
@@ -124,17 +200,20 @@ def build_slide(spec, rom, files):
         "provenance": {"kind": "imported_from_local_rom", "fidelity": "static_collision_entrance_coins_slide_terrain_approximated",
                        "source_rom": {"sha256": hashlib.sha256(rom).hexdigest(), "game_code": rom[12:16].decode("ascii", errors="replace"), "revision": rom[0x1E]},
                        "source_files": {"kcl": {"path": kcl.path, "file_id": kcl.file_id, "sha256": hashlib.sha256(raw_kcl).hexdigest()}},
-                       "level_overlay": {"overlay_id": overlay_id, "descriptor_files": stage_descriptor_files(stage)},
-                       **({"finish_source": FINISH_SOURCE} if spec["finish_units"] is not None else {}),
+                       **({"level_overlay": {"overlay_id": overlay_id, "descriptor_files": stage_descriptor_files(stage)}} if not inferred else
+                          {"level_overlay": None, "archive": spec["archive"]}),
+                       **({"finish_source": FINISH_SOURCE} if spec["finish_units"] is not None and not finish_inferred else {}),
                        "rights_notice": "Nintendo game-derived data, outside the framework MIT license. Only the user's local ROM was read."},
         "metadata": {"units": "approximate meters", "coins": len(coins), "scale": SCALE,
-                     "spawn_source": "entrance 0 plus 0.55 m (rotation sign convention not verified)",
+                     "spawn_source": ("highest upward-facing triangle plus 0.55 m (inferred; the stage descriptor was not found)" if inferred
+                                      else "entrance 0 plus 0.55 m (rotation sign convention not verified)"),
                      "skipped_degenerate_prisms": mesh["metadata"].get("skipped_degenerate_prisms", 0),
                      "limitations": ["Slide terrain approximates the game's slide movement; the DS movement machine is not reproduced." if is_slide
                                      else "Moving carpets, platforms and enemies are not ported: this stage is not completable.",
                                      "The finish position and the lowest height come from the author's emulator project, not from decoded ROM logic." if spec["finish_units"] is not None
                                      else "There is no goal: the stage's stars are not imported.",
-                                     "Only yellow coins are imported; other objects, CLPS surface effects and the Silver Stars are not."]},
+                                     "Only yellow coins are imported; other objects, CLPS surface effects and the Silver Stars are not.",
+                                     *(["The spawn is inferred from the geometry (the stage is stored in the VS-mode archive ARCHIVE/vs3.narc and its level descriptor was not found) and there are no coins; the finish is the value from the author's project, which lies exactly on this stage's floor."] if inferred else [])]},
     }
 
 
@@ -151,7 +230,10 @@ def main(argv=None):
         for spec in SLIDES:
             if args.only and spec["id"] not in args.only:
                 continue
-            level = build_slide(spec, rom, files)
+            stage_files = files
+            if spec.get("archive"):
+                stage_files = {**files, **narc_children(rom, files[spec["archive"]])}
+            level = build_slide(spec, rom, stage_files)
             target = args.output_dir / f"sm64ds_{spec['id']}_original.json"
             import_json_write(target, level, args.force)
             print(f"{target}: {len(level['meshes'][0]['triangles'])} triangles, {level['metadata']['coins']} coins")

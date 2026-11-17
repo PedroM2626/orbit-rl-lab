@@ -733,14 +733,14 @@ impl Motion {
             })
             && (self.path_pauses.is_empty() || !self.path_loop)
             && (!self.path_once || (!self.path_loop && self.path_pauses.is_empty()))
-            && self.trigger_delay.map_or(true, |d| d.is_finite() && d >= 0.0)
+            && self.trigger_delay.is_none_or(|d| d.is_finite() && d >= 0.0)
             && (!self.trigger_return || (self.path_once && self.trigger_delay.is_some()))
-            && self
-                .reset_seconds
-                .map_or(true, |s| s.is_finite() && s > 0.0 && self.path_once && self.trigger_delay.is_some())
-            && self
-                .fall_gravity
-                .map_or(true, |g| g.is_finite() && g > 0.0 && self.path_once && self.trigger_delay.is_some())
+            && self.reset_seconds.is_none_or(|s| {
+                s.is_finite() && s > 0.0 && self.path_once && self.trigger_delay.is_some()
+            })
+            && self.fall_gravity.is_none_or(|g| {
+                g.is_finite() && g > 0.0 && self.path_once && self.trigger_delay.is_some()
+            })
             && self.unit_scale.is_finite()
             && self.unit_scale > 0.0
             && (self.kind != "seesaw" || (self.path.is_empty() && self.trigger_delay.is_none()))
@@ -1365,9 +1365,9 @@ impl Level {
                     "mesh collapse seconds must be positive",
                 )?;
                 check(
-                    collapse
-                        .respawn
-                        .is_none_or(|r| r[0].is_finite() && r[1].is_finite() && 0.0 <= r[0] && r[0] < r[1]),
+                    collapse.respawn.is_none_or(|r| {
+                        r[0].is_finite() && r[1].is_finite() && 0.0 <= r[0] && r[0] < r[1]
+                    }),
                     "mesh collapse respawn needs 0 <= min < max",
                 )?;
             }
@@ -1679,9 +1679,17 @@ impl Level {
             )?;
             if let Some(j) = &h.flame_jet {
                 check(
-                    [j.range, j.radius, j.trigger_distance, j.grow_seconds, j.full_seconds, j.shrink_seconds, j.rest_seconds]
-                        .iter()
-                        .all(|v| v.is_finite() && *v >= 0.0)
+                    [
+                        j.range,
+                        j.radius,
+                        j.trigger_distance,
+                        j.grow_seconds,
+                        j.full_seconds,
+                        j.shrink_seconds,
+                        j.rest_seconds,
+                    ]
+                    .iter()
+                    .all(|v| v.is_finite() && *v >= 0.0)
                         && j.range > 0.0
                         && j.radius > 0.0
                         && j.angular_speed.is_finite()
