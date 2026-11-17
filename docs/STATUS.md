@@ -57,6 +57,8 @@ completed in both missions. The libsm64 controller ran real rest, jump and
 landing trajectories using the local ROM.
 
 The PPO loop produces finite gradients, metrics and checkpoints, and evaluation
-reloads the policies. This validates the integration. There is no trained policy
-shown to solve all the levels, nor validation of traversal for all the imported
-original missions.
+reloads the policies. This validates the integration. With observation and reward
+normalization, PPO learns the tutorial's short `segment_landing` variant (50 of 50
+deterministic evaluation episodes; recipe in the README). There is no trained
+policy shown to solve the full tutorial missions or any other level, nor
+validation of traversal for the imported original missions.
