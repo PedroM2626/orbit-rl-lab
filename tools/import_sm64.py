@@ -162,6 +162,51 @@ def record(call, reason, **extra):
     return {"macro": call.name, "args": call.args, "line": call.line, "reason": reason, **extra}
 
 
+VERSIONS = {"jp": "VERSION_JP", "us": "VERSION_US", "eu": "VERSION_EU", "sh": "VERSION_SH", "cn": "VERSION_CN"}
+
+
+def resolve_conditionals(text, version):
+    """Keep the branches of `#ifdef/#ifndef VERSION_*` ... `#else` ... `#endif` that apply to one game version.
+
+    Only version macros and plain nesting are understood; any other directive (`#if` expressions,
+    other macros, `#elif`) raises ImportFailure instead of being guessed.
+    """
+    if version not in VERSIONS:
+        raise ImportFailure(f"Unknown game version {version!r}; choose from {sorted(VERSIONS)}")
+    defined = {VERSIONS[version]}
+    out, stack = [], []  # stack of (this branch is active, parent is active)
+    active = True
+    for line in text.splitlines(keepends=True):
+        match = re.match(r"\s*#\s*(ifdef|ifndef|else|endif|if|elif)\b\s*(\w*)", line)
+        if not match:
+            if active:
+                out.append(line)
+            continue
+        directive, name = match.groups()
+        if directive in ("ifdef", "ifndef"):
+            if not name.startswith("VERSION_"):
+                raise ImportFailure(f"Conditional on {name!r} is not a game-version macro and is not resolved")
+            condition = (name in defined) == (directive == "ifdef")
+            stack.append((condition, active))
+            active = active and condition
+        elif directive == "else":
+            if not stack:
+                raise ImportFailure("#else without #if")
+            condition, parent = stack[-1]
+            stack[-1] = (not condition, parent)
+            active = parent and not condition
+        elif directive == "endif":
+            if not stack:
+                raise ImportFailure("#endif without #if")
+            _, parent = stack.pop()
+            active = parent
+        else:
+            raise ImportFailure(f"#{directive} is not resolved; preprocess the source for one game version first")
+    if stack:
+        raise ImportFailure("Unterminated conditional block")
+    return "".join(out)
+
+
 def parse_collision(text, scale=.01):
     if not math.isfinite(scale) or scale <= 0:
         raise ImportFailure("Scale must be finite and positive")
@@ -367,7 +412,7 @@ def file_info(path, source=None):
     return {"path": label, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
 
 
-def import_level(*, collision, source=None, level="ttc", area=1, scale=.01, script=None, macro=None, spawn=None, origin_url=None):
+def import_level(*, collision, source=None, level="ttc", area=1, scale=.01, script=None, macro=None, spawn=None, origin_url=None, version=None):
     if not re.fullmatch(r"[A-Za-z0-9_-]+", level):
         raise ImportFailure("Level must be a simple folder name")
     if area <= 0:
@@ -379,6 +424,8 @@ def import_level(*, collision, source=None, level="ttc", area=1, scale=.01, scri
         if not source or parsed_origin.scheme not in ("http", "https") or not parsed_origin.netloc or parsed_origin.query or parsed_origin.fragment:
             raise ImportFailure("--origin-url requires --source and a plain http(s) repository URL prefix")
     raw = collision.read_text(encoding="utf-8-sig")
+    if version:
+        raw = resolve_conditionals(raw, version)
     meshes, collision_unsupported = parse_collision(raw, scale)
     unsupported = [{"source": "collision", **r} for r in collision_unsupported]
     mapped, collectibles, enemies, files = [], [], [], [file_info(collision, source)]
@@ -503,6 +550,7 @@ def main(argv=None):
     parser.add_argument("--macro", type=Path, help="Override local macro.inc.c")
     parser.add_argument("--scale", type=float, default=.01, help="Meters per source unit, default .01")
     parser.add_argument("--origin-url", help="Optional provenance URL prefix matching --source; recorded only, never downloaded")
+    parser.add_argument("--version", choices=sorted(VERSIONS), help="Resolve #ifdef VERSION_* blocks of the collision source for this game version (otherwise conditionals are refused)")
     parser.add_argument("--spawn", type=float, nargs=3, metavar=("X", "Y", "Z"), help="Explicit avatar CENTER in meters")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--force", action="store_true")
@@ -519,7 +567,7 @@ def main(argv=None):
         payload = import_level(collision=collision, source=args.source, level=args.level, area=args.area, scale=args.scale,
                                script=args.script or (folder / "script.c" if folder else None),
                                macro=args.macro or (folder / "areas" / str(args.area) / "macro.inc.c" if folder else None), spawn=args.spawn,
-                               origin_url=args.origin_url)
+                               origin_url=args.origin_url, version=args.version)
         write_atomic(args.output, payload, args.force)
         counts = [sum(len(m[k]) for m in payload["meshes"]) for k in ("vertices", "triangles")]
         print(f"Imported STATIC collision: {counts[0]} vertices, {counts[1]} triangles -> {args.output}")

@@ -86,6 +86,10 @@ def main():
             skipped.append(f"{slide} (slides need levels/ccm, pss and ttm in the sm64 checkout; see docs/IMPORT_SLIDES.md)")
         else:
             level_job(slide, command("import_sm64_slides.py", "--source", source, "--output-dir", args.levels, *(["--force"] if args.force else [])))
+        rainbow = args.levels / "sm64_rainbow_ride_static.json"
+        if (args.force or not rainbow.exists()) and (source / "levels/rr/script.c").is_file():
+            level_job(rainbow, command("import_sm64.py", "--source", source, "--level", "rr", "--area", "1", "--version", "us", "--output", rainbow,
+                                       *(["--force"] if args.force else [])))
     if "ds" in games:
         out = args.levels / "ttc_ds_static.json"
         level_job(out, command("import_sm64ds.py", "--rom", games["ds"], "--output", out,

@@ -1,7 +1,9 @@
-"""Import the Super Mario 64 DS slide courses from the user's local ROM.
+"""Import Super Mario 64 DS slide courses (and Rainbow Cruise) from the user's local ROM.
 
-    snow_slider  Cool, Cool Mountain slide
-    high_slider  Tall Tall Mountain slide
+    snow_slider     Cool, Cool Mountain slide
+    high_slider     Tall Tall Mountain slide
+    rainbow_cruise  Rainbow Cruise: static collision, entrance and coins only (no finish: the moving carpets
+                    and platforms are not ported, so it is a collection level, not a completable course)
 
 Each stage's KCL collision, its entrance (spawn) and its coins come from the ROM (the level overlay is
 located by content, as for Tick Tock Clock). The finish and the lowest allowed height come from the
@@ -32,6 +34,8 @@ SLIDES = [
      "finish_units": (-6342.00, -5700.00, -6625.27), "kill_y_units": -6500, "max_steps": 2400},
     {"id": "ttm_slide", "stage": "high_slider", "name": "Tall Tall Mountain slide (DS)",
      "finish_units": (-514.75, -13645.99, -11697.84), "kill_y_units": -14500, "max_steps": 3000},
+    {"id": "rainbow_cruise", "stage": "rainbow_cruise", "name": "Rainbow Cruise (DS)", "terrain": "",
+     "finish_units": None, "kill_y_units": None, "max_steps": 3600},
 ]
 
 
@@ -93,36 +97,43 @@ def build_slide(spec, rom, files):
     for area, record in records(parsed, "simple", COIN_OBJECT_ID):
         coins.append({"id": f"slide_coin_{len(coins):03d}", "kind": "coin", "position": meters(record["position"]), "radius": 0.34, "value": 1,
                       "source": {"object": "COIN", "overlay_offset": record["overlay_offset"], "sha256": record["sha256"], "param": record["param"]}})
-    finish = meters(spec["finish_units"])
-    finish_star = {"id": "slide_finish", "kind": "star", "position": [finish[0], finish[1] + 0.9, finish[2]], "radius": FINISH_RADIUS, "value": 1,
-                   "source": {"finish": "TRACK_GOALS target of the author's project", "url": FINISH_SOURCE, "target_units": list(spec["finish_units"]),
-                              "notice": "A sphere of radius 6 m stands in for the project's horizontal radius with a thin vertical band."}}
-    items = coins + [finish_star]
+    items = list(coins)
+    if spec["finish_units"] is not None:
+        finish = meters(spec["finish_units"])
+        items.append({"id": "slide_finish", "kind": "star", "position": [finish[0], finish[1] + 0.9, finish[2]], "radius": FINISH_RADIUS, "value": 1,
+                      "source": {"finish": "TRACK_GOALS target of the author's project", "url": FINISH_SOURCE, "target_units": list(spec["finish_units"]),
+                                 "notice": "A sphere of radius 6 m stands in for the project's horizontal radius with a thin vertical band."}})
     points = mesh["vertices"] + [spawn["position"]] + [c["position"] for c in items]
-    kill_y = spec["kill_y_units"] / 100.0
+    kill_y = spec["kill_y_units"] / 100.0 if spec["kill_y_units"] is not None else min(p[1] for p in points) - 10
     bounds = {"min": [min(p[0] for p in points) - 10, kill_y, min(p[2] for p in points) - 10],
               "max": [max(p[0] for p in points) + 10, max(p[1] for p in points) + 10, max(p[2] for p in points) + 10]}
+    is_slide = spec.get("terrain", "slide") == "slide"
+    variant = ({"id": "slide", "name": "Reach the end, collecting coins", "time_scale": 1, "goal_star": "slide_finish"} if spec["finish_units"] is not None
+               else {"id": "collect", "name": "Collect the coins (no goal)", "time_scale": 1})
     return {
         "schema_version": 1, "id": f"sm64ds_{spec['id']}_original", "name": f"{spec['name']} (original collision)",
-        "game": "Super Mario 64 DS", "physics_profile": "mario64_ds", "terrain": "slide",
-        "description": "DS slide course read from the local ROM: original collision, entrance and coins, slide terrain, finish star at the end.",
+        "game": "Super Mario 64 DS", "physics_profile": "mario64_ds", **({"terrain": "slide"} if is_slide else {}),
+        "description": ("DS slide course read from the local ROM: original collision, entrance and coins, slide terrain, finish star at the end."
+                        if is_slide else "DS stage read from the local ROM: original collision, entrance and coins; no goal, moving parts not ported."),
         "spawn": spawn, "bounds": bounds, "max_steps": spec["max_steps"],
-        "default_variant": "slide", "variants": [{"id": "slide", "name": "Reach the end, collecting coins", "time_scale": 1, "goal_star": "slide_finish"}],
+        "default_variant": variant["id"], "variants": [variant],
         "gravity": {"mode": "uniform", "vector": [0, -25, 0]}, "gravity_fields": [],
         "platforms": [], "meshes": [mesh], "collectibles": items, "enemies": [], "hazards": [],
         "reward": {"idle_steps": 600},
-        "goals": [{"id": "slide_goal", "star_id": "slide_finish", "description": "Reach the end of the slide"}],
+        **({"goals": [{"id": "slide_goal", "star_id": "slide_finish", "description": "Reach the end of the slide"}]} if spec["finish_units"] is not None else {}),
         "provenance": {"kind": "imported_from_local_rom", "fidelity": "static_collision_entrance_coins_slide_terrain_approximated",
                        "source_rom": {"sha256": hashlib.sha256(rom).hexdigest(), "game_code": rom[12:16].decode("ascii", errors="replace"), "revision": rom[0x1E]},
                        "source_files": {"kcl": {"path": kcl.path, "file_id": kcl.file_id, "sha256": hashlib.sha256(raw_kcl).hexdigest()}},
                        "level_overlay": {"overlay_id": overlay_id, "descriptor_files": stage_descriptor_files(stage)},
-                       "finish_source": FINISH_SOURCE,
+                       **({"finish_source": FINISH_SOURCE} if spec["finish_units"] is not None else {}),
                        "rights_notice": "Nintendo game-derived data, outside the framework MIT license. Only the user's local ROM was read."},
         "metadata": {"units": "approximate meters", "coins": len(coins), "scale": SCALE,
                      "spawn_source": "entrance 0 plus 0.55 m (rotation sign convention not verified)",
                      "skipped_degenerate_prisms": mesh["metadata"].get("skipped_degenerate_prisms", 0),
-                     "limitations": ["Slide terrain approximates the game's slide movement; the DS movement machine is not reproduced.",
-                                     "The finish position and the lowest height come from the author's emulator project, not from decoded ROM logic.",
+                     "limitations": ["Slide terrain approximates the game's slide movement; the DS movement machine is not reproduced." if is_slide
+                                     else "Moving carpets, platforms and enemies are not ported: this stage is not completable.",
+                                     "The finish position and the lowest height come from the author's emulator project, not from decoded ROM logic." if spec["finish_units"] is not None
+                                     else "There is no goal: the stage's stars are not imported.",
                                      "Only yellow coins are imported; other objects, CLPS surface effects and the Silver Stars are not."]},
     }
 

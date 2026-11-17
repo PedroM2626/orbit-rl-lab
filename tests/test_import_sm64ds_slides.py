@@ -22,13 +22,17 @@ class LocalRomSlides(unittest.TestCase):
     def test_both_slides_have_original_collision_entrance_coins_and_a_finish(self):
         rom = ROM.read_bytes()
         files = ds.nitrofs_files(rom)
-        expected = {"ccm_slide": 72, "ttm_slide": 47}
+        expected = {"ccm_slide": 72, "ttm_slide": 47, "rainbow_cruise": 78}
         for spec in slides.SLIDES:
             level = slides.build_slide(spec, rom, files)
             self.assertEqual(level["metadata"]["coins"], expected[spec["id"]])
+            self.assertGreater(len(level["meshes"][0]["triangles"]), 1000)
+            if spec["finish_units"] is None:
+                self.assertNotIn("terrain", level)
+                self.assertNotIn("goal_star", level["variants"][0])
+                continue
             self.assertEqual(level["terrain"], "slide")
             self.assertEqual(level["variants"][0]["goal_star"], "slide_finish")
-            self.assertGreater(len(level["meshes"][0]["triangles"]), 1000)
             self.assertEqual(level["bounds"]["min"][1], spec["kill_y_units"] / 100.0)
 
 
