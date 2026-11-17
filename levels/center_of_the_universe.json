@@ -1,0 +1,1164 @@
+{
+  "schema_version": 1,
+  "id": "center_of_the_universe",
+  "name": "The Center of the Universe (inspired)",
+  "game": "Super Mario Galaxy",
+  "description": "A gravity curriculum with conventional approach, spherical planets, local gravity fields and a simplified stompable boss that unlocks the Grand Star.",
+  "physics_profile": "galaxy",
+  "provenance": {
+    "kind": "original_approximation",
+    "fidelity": "mechanics_inspired",
+    "notice": "Original analytic-geometry approximation for RL research. Not an exact map, asset extraction, binary-compatible game implementation, or fidelity-validated port.",
+    "sources": [
+      "https://github.com/SMGCommunity/Petari/tree/master/src/Game/Gravity"
+    ]
+  },
+  "spawn": {
+    "position": [
+      0.0,
+      0.55,
+      0.0
+    ],
+    "yaw": 0.0
+  },
+  "bounds": {
+    "min": [
+      -30.0,
+      -35.0,
+      -35.0
+    ],
+    "max": [
+      120.0,
+      45.0,
+      35.0
+    ]
+  },
+  "max_steps": 12000,
+  "default_variant": "final_battle",
+  "variants": [
+    {
+      "id": "final_battle",
+      "name": "The Fate of the Universe (simplified boss)",
+      "time_scale": 1,
+      "goal_star": "final_battle_star"
+    },
+    {
+      "id": "gravity_tour",
+      "name": "Gravity Tour (traversal curriculum)",
+      "time_scale": 1,
+      "goal_star": "gravity_tour_star"
+    }
+  ],
+  "gravity": {
+    "mode": "uniform",
+    "vector": [
+      0,
+      -25,
+      0
+    ]
+  },
+  "gravity_fields": [
+    {
+      "id": "planet_gravity_0",
+      "kind": "point",
+      "center": [
+        38,
+        -4.5,
+        0
+      ],
+      "radius": 12,
+      "strength": 25,
+      "priority": 10
+    },
+    {
+      "id": "planet_gravity_1",
+      "kind": "point",
+      "center": [
+        58,
+        -4.5,
+        0
+      ],
+      "radius": 12,
+      "strength": 25,
+      "priority": 11
+    },
+    {
+      "id": "planet_gravity_2",
+      "kind": "point",
+      "center": [
+        80,
+        -4.5,
+        0
+      ],
+      "radius": 14,
+      "strength": 25,
+      "priority": 12
+    },
+    {
+      "id": "arena_gravity",
+      "kind": "uniform",
+      "center": [
+        80,
+        9,
+        0
+      ],
+      "radius": 9,
+      "vector": [
+        0,
+        -25,
+        0
+      ],
+      "strength": 25,
+      "priority": 30
+    }
+  ],
+  "platforms": [
+    {
+      "id": "approach_start",
+      "shape": "box",
+      "position": [
+        0.0,
+        -0.5,
+        0.0
+      ],
+      "size": [
+        10.0,
+        1.0,
+        8.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "stone"
+    },
+    {
+      "id": "approach_1",
+      "shape": "box",
+      "position": [
+        4.3,
+        0.0,
+        0.0
+      ],
+      "size": [
+        4.5,
+        0.9,
+        4.5
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "stone"
+    },
+    {
+      "id": "approach_2",
+      "shape": "box",
+      "position": [
+        8.6,
+        0.45,
+        0.0
+      ],
+      "size": [
+        4.5,
+        0.9,
+        4.5
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "stone"
+    },
+    {
+      "id": "approach_3",
+      "shape": "box",
+      "position": [
+        12.9,
+        0.9,
+        0.0
+      ],
+      "size": [
+        4.5,
+        0.9,
+        4.5
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "stone"
+    },
+    {
+      "id": "approach_4",
+      "shape": "box",
+      "position": [
+        17.2,
+        1.35,
+        0.0
+      ],
+      "size": [
+        4.5,
+        0.9,
+        4.5
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "stone"
+    },
+    {
+      "id": "approach_5",
+      "shape": "box",
+      "position": [
+        21.5,
+        1.8,
+        0.0
+      ],
+      "size": [
+        4.5,
+        0.9,
+        4.5
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "stone"
+    },
+    {
+      "id": "approach_6",
+      "shape": "box",
+      "position": [
+        25.8,
+        2.25,
+        0.0
+      ],
+      "size": [
+        4.5,
+        0.9,
+        4.5
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "stone"
+    },
+    {
+      "id": "planet_0",
+      "shape": "sphere",
+      "position": [
+        38.0,
+        -4.5,
+        0.0
+      ],
+      "radius": 8,
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "material": "moon"
+    },
+    {
+      "id": "planet_1",
+      "shape": "sphere",
+      "position": [
+        58.0,
+        -4.5,
+        0.0
+      ],
+      "radius": 8,
+      "size": [
+        16,
+        16,
+        16
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "material": "moon"
+    },
+    {
+      "id": "planet_2",
+      "shape": "sphere",
+      "position": [
+        80.0,
+        -4.5,
+        0.0
+      ],
+      "radius": 10,
+      "size": [
+        20,
+        20,
+        20
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "material": "lava_rock"
+    },
+    {
+      "id": "transfer_01",
+      "shape": "box",
+      "position": [
+        48.0,
+        3.2,
+        0.0
+      ],
+      "size": [
+        6.2,
+        0.4,
+        3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "transfer_12",
+      "shape": "box",
+      "position": [
+        68.0,
+        4.1,
+        0.0
+      ],
+      "size": [
+        6.0,
+        0.4,
+        3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "arena",
+      "shape": "box",
+      "position": [
+        80.0,
+        6.3,
+        0.0
+      ],
+      "size": [
+        12.0,
+        1.0,
+        12.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "lava_rock"
+    }
+  ],
+  "collectibles": [
+    {
+      "id": "approach_coin_1_0",
+      "kind": "coin",
+      "position": [
+        4.3,
+        1.1,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "approach_coin_1_1",
+      "kind": "coin",
+      "position": [
+        5.1,
+        1.1,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "approach_coin_2_0",
+      "kind": "coin",
+      "position": [
+        8.6,
+        1.55,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "approach_coin_2_1",
+      "kind": "coin",
+      "position": [
+        9.4,
+        1.55,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "approach_coin_3_0",
+      "kind": "coin",
+      "position": [
+        12.9,
+        2.0,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "approach_coin_3_1",
+      "kind": "coin",
+      "position": [
+        13.7,
+        2.0,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "approach_coin_4_0",
+      "kind": "coin",
+      "position": [
+        17.2,
+        2.45,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "approach_coin_4_1",
+      "kind": "coin",
+      "position": [
+        18.0,
+        2.45,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "approach_coin_5_0",
+      "kind": "coin",
+      "position": [
+        21.5,
+        2.9,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "approach_coin_5_1",
+      "kind": "coin",
+      "position": [
+        22.3,
+        2.9,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "approach_coin_6_0",
+      "kind": "coin",
+      "position": [
+        25.8,
+        3.35,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "approach_coin_6_1",
+      "kind": "coin",
+      "position": [
+        26.6,
+        3.35,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_0_00",
+      "kind": "coin",
+      "position": [
+        38.0,
+        4.15,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_0_01",
+      "kind": "coin",
+      "position": [
+        41.31021,
+        3.49156,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_0_02",
+      "kind": "coin",
+      "position": [
+        44.11647,
+        1.61647,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_0_03",
+      "kind": "coin",
+      "position": [
+        45.99156,
+        -1.18979,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_0_04",
+      "kind": "coin",
+      "position": [
+        46.65,
+        -4.5,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_0_05",
+      "kind": "coin",
+      "position": [
+        45.99156,
+        -7.81021,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_0_06",
+      "kind": "coin",
+      "position": [
+        44.11647,
+        -10.61647,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_0_07",
+      "kind": "coin",
+      "position": [
+        41.31021,
+        -12.49156,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_0_08",
+      "kind": "coin",
+      "position": [
+        38.0,
+        -13.15,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_0_09",
+      "kind": "coin",
+      "position": [
+        34.68979,
+        -12.49156,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_0_10",
+      "kind": "coin",
+      "position": [
+        31.88353,
+        -10.61647,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_0_11",
+      "kind": "coin",
+      "position": [
+        30.00844,
+        -7.81021,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_0_12",
+      "kind": "coin",
+      "position": [
+        29.35,
+        -4.5,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_0_13",
+      "kind": "coin",
+      "position": [
+        30.00844,
+        -1.18979,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_0_14",
+      "kind": "coin",
+      "position": [
+        31.88353,
+        1.61647,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_0_15",
+      "kind": "coin",
+      "position": [
+        34.68979,
+        3.49156,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_1_00",
+      "kind": "coin",
+      "position": [
+        58.0,
+        4.15,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_1_01",
+      "kind": "coin",
+      "position": [
+        61.31021,
+        3.49156,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_1_02",
+      "kind": "coin",
+      "position": [
+        64.11647,
+        1.61647,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_1_03",
+      "kind": "coin",
+      "position": [
+        65.99156,
+        -1.18979,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_1_04",
+      "kind": "coin",
+      "position": [
+        66.65,
+        -4.5,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_1_05",
+      "kind": "coin",
+      "position": [
+        65.99156,
+        -7.81021,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_1_06",
+      "kind": "coin",
+      "position": [
+        64.11647,
+        -10.61647,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_1_07",
+      "kind": "coin",
+      "position": [
+        61.31021,
+        -12.49156,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_1_08",
+      "kind": "coin",
+      "position": [
+        58.0,
+        -13.15,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_1_09",
+      "kind": "coin",
+      "position": [
+        54.68979,
+        -12.49156,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_1_10",
+      "kind": "coin",
+      "position": [
+        51.88353,
+        -10.61647,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_1_11",
+      "kind": "coin",
+      "position": [
+        50.00844,
+        -7.81021,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_1_12",
+      "kind": "coin",
+      "position": [
+        49.35,
+        -4.5,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_1_13",
+      "kind": "coin",
+      "position": [
+        50.00844,
+        -1.18979,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_1_14",
+      "kind": "coin",
+      "position": [
+        51.88353,
+        1.61647,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_1_15",
+      "kind": "coin",
+      "position": [
+        54.68979,
+        3.49156,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_2_00",
+      "kind": "coin",
+      "position": [
+        80.0,
+        6.15,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_2_01",
+      "kind": "coin",
+      "position": [
+        84.07558,
+        5.33932,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_2_02",
+      "kind": "coin",
+      "position": [
+        87.53069,
+        3.03069,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_2_03",
+      "kind": "coin",
+      "position": [
+        89.83932,
+        -0.42442,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_2_04",
+      "kind": "coin",
+      "position": [
+        90.65,
+        -4.5,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_2_05",
+      "kind": "coin",
+      "position": [
+        89.83932,
+        -8.57558,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_2_06",
+      "kind": "coin",
+      "position": [
+        87.53069,
+        -12.03069,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_2_07",
+      "kind": "coin",
+      "position": [
+        84.07558,
+        -14.33932,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_2_08",
+      "kind": "coin",
+      "position": [
+        80.0,
+        -15.15,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_2_09",
+      "kind": "coin",
+      "position": [
+        75.92442,
+        -14.33932,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_2_10",
+      "kind": "coin",
+      "position": [
+        72.46931,
+        -12.03069,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_2_11",
+      "kind": "coin",
+      "position": [
+        70.16068,
+        -8.57558,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_2_12",
+      "kind": "coin",
+      "position": [
+        69.35,
+        -4.5,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_2_13",
+      "kind": "coin",
+      "position": [
+        70.16068,
+        -0.42442,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_2_14",
+      "kind": "coin",
+      "position": [
+        72.46931,
+        3.03069,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "planet_coin_2_15",
+      "kind": "coin",
+      "position": [
+        75.92442,
+        5.33932,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "final_battle_star",
+      "kind": "star",
+      "position": [
+        80.0,
+        8.2,
+        -2.6
+      ],
+      "radius": 0.55,
+      "value": 1,
+      "variants": [
+        "final_battle"
+      ],
+      "requires": {
+        "enemy_kills": 1
+      }
+    },
+    {
+      "id": "gravity_tour_star",
+      "kind": "star",
+      "position": [
+        80.0,
+        8.2,
+        -2.6
+      ],
+      "radius": 0.55,
+      "value": 1,
+      "variants": [
+        "gravity_tour"
+      ],
+      "requires": {}
+    }
+  ],
+  "enemies": [
+    {
+      "id": "final_boss",
+      "kind": "boss",
+      "position": [
+        80.0,
+        8.05,
+        0.0
+      ],
+      "patrol": [
+        [
+          77.5,
+          8.05,
+          0.0
+        ],
+        [
+          82.5,
+          8.05,
+          0.0
+        ]
+      ],
+      "speed": 0.8,
+      "radius": 1.25,
+      "health": 3,
+      "stompable": true
+    }
+  ],
+  "hazards": [
+    {
+      "id": "arena_lava_left",
+      "kind": "lava",
+      "position": [
+        80.0,
+        6.87,
+        -4.5
+      ],
+      "size": [
+        8.0,
+        0.2,
+        1.3
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "arena_lava_right",
+      "kind": "lava",
+      "position": [
+        80.0,
+        6.87,
+        4.5
+      ],
+      "size": [
+        8.0,
+        0.2,
+        1.3
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "goals": [
+    {
+      "id": "final_battle_goal",
+      "star_id": "final_battle_star",
+      "description": "The Fate of the Universe (simplified boss)"
+    },
+    {
+      "id": "gravity_tour_goal",
+      "star_id": "gravity_tour_star",
+      "description": "Gravity Tour (traversal curriculum)"
+    }
+  ],
+  "metadata": {
+    "units": "meters",
+    "angles": "radians",
+    "up_axis": "+Y",
+    "exact_original_geometry": false,
+    "limitations": [
+      "Original geometry and gravity volumes; the original final-battle scripting, cinematics and phases are absent.",
+      "Boss is a three-stomp surrogate, not Bowser's original fireball/spin/ground-pound battle logic.",
+      "Planet traversal is physical and supports arbitrary local up directions; transitions are newly authored."
+    ]
+  }
+}

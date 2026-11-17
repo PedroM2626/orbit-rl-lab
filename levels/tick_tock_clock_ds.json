@@ -1,0 +1,3601 @@
+{
+  "schema_version": 1,
+  "id": "tick_tock_clock_ds",
+  "name": "Tick Tock Clock (DS-inspired)",
+  "game": "Super Mario 64 DS",
+  "description": "Clockwork tower curriculum: spiral ledges, rolling blocks, pendulums, clock hand, elevators, moving bars, red coins, enemies and mission stars.",
+  "physics_profile": "mario64",
+  "provenance": {
+    "kind": "original_approximation",
+    "fidelity": "mechanics_inspired",
+    "notice": "Original analytic-geometry approximation for RL research. Not an exact map, asset extraction, binary-compatible game implementation, or fidelity-validated port.",
+    "sources": [
+      "https://github.com/n64decomp/sm64/tree/master/levels/ttc",
+      "https://github.com/n64decomp/sm64/blob/master/text/us/courses.h",
+      "https://github.com/tangosdev/sm64ds-decomp"
+    ]
+  },
+  "spawn": {
+    "position": [
+      8.0,
+      0.55,
+      0.0
+    ],
+    "yaw": 0.0
+  },
+  "bounds": {
+    "min": [
+      -20.0,
+      -12.0,
+      -20.0
+    ],
+    "max": [
+      20.0,
+      45.0,
+      20.0
+    ]
+  },
+  "max_steps": 7200,
+  "default_variant": "luigi_in_the_cage",
+  "variants": [
+    {
+      "id": "luigi_in_the_cage",
+      "name": "Luigi in the Cage (traversal surrogate)",
+      "time_scale": 1,
+      "goal_star": "luigi_in_the_cage_star",
+      "clock_mode": "normal"
+    },
+    {
+      "id": "pendulum_switch_star",
+      "name": "The Pendulum Switch Star (traversal surrogate)",
+      "time_scale": 0.8,
+      "goal_star": "pendulum_switch_star_star",
+      "clock_mode": "slow"
+    },
+    {
+      "id": "get_a_hand",
+      "name": "Get a Hand",
+      "time_scale": 1,
+      "goal_star": "get_a_hand_star",
+      "clock_mode": "normal"
+    },
+    {
+      "id": "stomp_on_the_thwomp",
+      "name": "Stomp on the Thwomp",
+      "time_scale": 1,
+      "goal_star": "stomp_on_the_thwomp_star",
+      "clock_mode": "normal"
+    },
+    {
+      "id": "timed_jumps",
+      "name": "Timed Jumps on Moving Bars",
+      "time_scale": 1.5,
+      "goal_star": "timed_jumps_star",
+      "clock_mode": "fast"
+    },
+    {
+      "id": "red_coins",
+      "name": "Stop Time for Red Coins",
+      "time_scale": 0,
+      "goal_star": "red_coins_star",
+      "clock_mode": "stopped"
+    },
+    {
+      "id": "silver_stars",
+      "name": "Tick Tock Silver Stars (simplified)",
+      "time_scale": 1,
+      "goal_star": "silver_stars_star"
+    },
+    {
+      "id": "hundred_coins",
+      "name": "100-Coin Star",
+      "time_scale": 1,
+      "goal_star": "hundred_coins_star"
+    }
+  ],
+  "gravity": {
+    "mode": "uniform",
+    "vector": [
+      0,
+      -25,
+      0
+    ]
+  },
+  "gravity_fields": [],
+  "platforms": [
+    {
+      "id": "entry_floor",
+      "shape": "box",
+      "position": [
+        0.0,
+        -0.5,
+        0.0
+      ],
+      "size": [
+        22.0,
+        1.0,
+        22.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_01",
+      "shape": "box",
+      "position": [
+        7.39104,
+        0.29,
+        3.06147
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_02",
+      "shape": "box",
+      "position": [
+        5.65685,
+        0.93,
+        5.65685
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_03",
+      "shape": "box",
+      "position": [
+        3.06147,
+        1.57,
+        7.39104
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "copper",
+      "motion": {
+        "kind": "rotate",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "speed": 0.36,
+        "phase": 0.12
+      }
+    },
+    {
+      "id": "spiral_04",
+      "shape": "box",
+      "position": [
+        0.0,
+        2.21,
+        8.0
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_05",
+      "shape": "box",
+      "position": [
+        -3.06147,
+        2.85,
+        7.39104
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_06",
+      "shape": "box",
+      "position": [
+        -5.65685,
+        3.49,
+        5.65685
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork",
+      "motion": {
+        "kind": "ping_pong",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "amplitude": 0.45,
+        "speed": 0.9,
+        "phase": 1.2000000000000002
+      }
+    },
+    {
+      "id": "spiral_07",
+      "shape": "box",
+      "position": [
+        -7.39104,
+        4.13,
+        3.06147
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_08",
+      "shape": "box",
+      "position": [
+        -8.0,
+        4.77,
+        0.0
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_09",
+      "shape": "box",
+      "position": [
+        -7.39104,
+        5.41,
+        -3.06147
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_10",
+      "shape": "box",
+      "position": [
+        -5.65685,
+        6.05,
+        -5.65685
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_11",
+      "shape": "box",
+      "position": [
+        -3.06147,
+        6.69,
+        -7.39104
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "copper",
+      "motion": {
+        "kind": "rotate",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "speed": 0.36,
+        "phase": 0.12
+      }
+    },
+    {
+      "id": "spiral_12",
+      "shape": "box",
+      "position": [
+        -0.0,
+        7.33,
+        -8.0
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_13",
+      "shape": "box",
+      "position": [
+        3.06147,
+        7.97,
+        -7.39104
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_14",
+      "shape": "box",
+      "position": [
+        5.65685,
+        8.61,
+        -5.65685
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork",
+      "motion": {
+        "kind": "ping_pong",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "amplitude": 0.45,
+        "speed": 0.9,
+        "phase": 2.8000000000000003
+      }
+    },
+    {
+      "id": "spiral_15",
+      "shape": "box",
+      "position": [
+        7.39104,
+        9.25,
+        -3.06147
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_16",
+      "shape": "box",
+      "position": [
+        8.0,
+        9.89,
+        -0.0
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_17",
+      "shape": "box",
+      "position": [
+        7.39104,
+        10.53,
+        3.06147
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_18",
+      "shape": "box",
+      "position": [
+        5.65685,
+        11.17,
+        5.65685
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_19",
+      "shape": "box",
+      "position": [
+        3.06147,
+        11.81,
+        7.39104
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "copper",
+      "motion": {
+        "kind": "rotate",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "speed": 0.36,
+        "phase": 0.12
+      }
+    },
+    {
+      "id": "spiral_20",
+      "shape": "box",
+      "position": [
+        0.0,
+        12.45,
+        8.0
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_21",
+      "shape": "box",
+      "position": [
+        -3.06147,
+        13.09,
+        7.39104
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_22",
+      "shape": "box",
+      "position": [
+        -5.65685,
+        13.73,
+        5.65685
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork",
+      "motion": {
+        "kind": "ping_pong",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "amplitude": 0.45,
+        "speed": 0.9,
+        "phase": 4.4
+      }
+    },
+    {
+      "id": "spiral_23",
+      "shape": "box",
+      "position": [
+        -7.39104,
+        14.37,
+        3.06147
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_24",
+      "shape": "box",
+      "position": [
+        -8.0,
+        15.01,
+        0.0
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_25",
+      "shape": "box",
+      "position": [
+        -7.39104,
+        15.65,
+        -3.06147
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_26",
+      "shape": "box",
+      "position": [
+        -5.65685,
+        16.29,
+        -5.65685
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_27",
+      "shape": "box",
+      "position": [
+        -3.06147,
+        16.93,
+        -7.39104
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "copper",
+      "motion": {
+        "kind": "rotate",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "speed": 0.36,
+        "phase": 0.12
+      }
+    },
+    {
+      "id": "spiral_28",
+      "shape": "box",
+      "position": [
+        -0.0,
+        17.57,
+        -8.0
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_29",
+      "shape": "box",
+      "position": [
+        3.06147,
+        18.21,
+        -7.39104
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_30",
+      "shape": "box",
+      "position": [
+        5.65685,
+        18.85,
+        -5.65685
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork",
+      "motion": {
+        "kind": "ping_pong",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "amplitude": 0.45,
+        "speed": 0.9,
+        "phase": 6.0
+      }
+    },
+    {
+      "id": "spiral_31",
+      "shape": "box",
+      "position": [
+        7.39104,
+        19.49,
+        -3.06147
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_32",
+      "shape": "box",
+      "position": [
+        8.0,
+        20.13,
+        -0.0
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_33",
+      "shape": "box",
+      "position": [
+        7.39104,
+        20.77,
+        3.06147
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_34",
+      "shape": "box",
+      "position": [
+        5.65685,
+        21.41,
+        5.65685
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_35",
+      "shape": "box",
+      "position": [
+        3.06147,
+        22.05,
+        7.39104
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "copper",
+      "motion": {
+        "kind": "rotate",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "speed": 0.36,
+        "phase": 0.12
+      }
+    },
+    {
+      "id": "spiral_36",
+      "shape": "box",
+      "position": [
+        0.0,
+        22.69,
+        8.0
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_37",
+      "shape": "box",
+      "position": [
+        -3.06147,
+        23.33,
+        7.39104
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_38",
+      "shape": "box",
+      "position": [
+        -5.65685,
+        23.97,
+        5.65685
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork",
+      "motion": {
+        "kind": "ping_pong",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "amplitude": 0.45,
+        "speed": 0.9,
+        "phase": 7.6000000000000005
+      }
+    },
+    {
+      "id": "spiral_39",
+      "shape": "box",
+      "position": [
+        -7.39104,
+        24.61,
+        3.06147
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_40",
+      "shape": "box",
+      "position": [
+        -8.0,
+        25.25,
+        0.0
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_41",
+      "shape": "box",
+      "position": [
+        -7.39104,
+        25.89,
+        -3.06147
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_42",
+      "shape": "box",
+      "position": [
+        -5.65685,
+        26.53,
+        -5.65685
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_43",
+      "shape": "box",
+      "position": [
+        -3.06147,
+        27.17,
+        -7.39104
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "copper",
+      "motion": {
+        "kind": "rotate",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "speed": 0.36,
+        "phase": 0.12
+      }
+    },
+    {
+      "id": "spiral_44",
+      "shape": "box",
+      "position": [
+        -0.0,
+        27.81,
+        -8.0
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_45",
+      "shape": "box",
+      "position": [
+        3.06147,
+        28.45,
+        -7.39104
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_46",
+      "shape": "box",
+      "position": [
+        5.65685,
+        29.09,
+        -5.65685
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork",
+      "motion": {
+        "kind": "ping_pong",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "amplitude": 0.45,
+        "speed": 0.9,
+        "phase": 9.200000000000001
+      }
+    },
+    {
+      "id": "spiral_47",
+      "shape": "box",
+      "position": [
+        7.39104,
+        29.73,
+        -3.06147
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "spiral_48",
+      "shape": "box",
+      "position": [
+        8.0,
+        30.37,
+        -0.0
+      ],
+      "size": [
+        4.7,
+        0.7,
+        4.7
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork"
+    },
+    {
+      "id": "red_coin_wheel",
+      "shape": "box",
+      "position": [
+        0.0,
+        0.05,
+        0.0
+      ],
+      "size": [
+        12.0,
+        0.15,
+        1.4
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "copper",
+      "motion": {
+        "kind": "rotate",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "speed": 0.65,
+        "phase": 0
+      }
+    },
+    {
+      "id": "clock_hand",
+      "shape": "box",
+      "position": [
+        0.0,
+        4.1,
+        0.0
+      ],
+      "size": [
+        16.0,
+        0.5,
+        1.8
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "gold",
+      "motion": {
+        "kind": "rotate",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "speed": 0.42,
+        "phase": 0
+      }
+    },
+    {
+      "id": "elevator",
+      "shape": "box",
+      "position": [
+        0.0,
+        11.0,
+        7.0
+      ],
+      "size": [
+        3.5,
+        0.6,
+        3.5
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "copper",
+      "motion": {
+        "kind": "ping_pong",
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "amplitude": 3.1,
+        "speed": 0.6,
+        "phase": 0
+      }
+    },
+    {
+      "id": "moving_bar_lower",
+      "shape": "box",
+      "position": [
+        0.0,
+        19.4,
+        -8.0
+      ],
+      "size": [
+        10.0,
+        0.5,
+        1.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "copper",
+      "motion": {
+        "kind": "ping_pong",
+        "axis": [
+          1,
+          0,
+          0
+        ],
+        "amplitude": 2,
+        "speed": 0.8,
+        "phase": 0
+      }
+    },
+    {
+      "id": "moving_bar_upper",
+      "shape": "box",
+      "position": [
+        0.0,
+        21.0,
+        -6.0
+      ],
+      "size": [
+        10.0,
+        0.5,
+        1.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "copper",
+      "motion": {
+        "kind": "ping_pong",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "amplitude": 1.8,
+        "speed": 0.8,
+        "phase": 3.141592653589793
+      }
+    },
+    {
+      "id": "pendulum_0",
+      "shape": "box",
+      "position": [
+        8.0,
+        12.74,
+        -0.0
+      ],
+      "size": [
+        0.6,
+        4.0,
+        0.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "copper",
+      "motion": {
+        "kind": "rotate",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "speed": 0.65,
+        "phase": 0.2
+      }
+    },
+    {
+      "id": "pendulum_1",
+      "shape": "box",
+      "position": [
+        8.0,
+        22.98,
+        -0.0
+      ],
+      "size": [
+        0.6,
+        4.0,
+        0.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "copper",
+      "motion": {
+        "kind": "rotate",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "speed": 0.65,
+        "phase": 1.2
+      }
+    },
+    {
+      "id": "thwomp_roof",
+      "shape": "box",
+      "position": [
+        8.0,
+        31.17,
+        -0.0
+      ],
+      "size": [
+        5.0,
+        1.6,
+        5.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "stone"
+    },
+    {
+      "id": "cage_rod_0",
+      "shape": "box",
+      "position": [
+        -4.76147,
+        8.54,
+        -9.09104
+      ],
+      "size": [
+        0.18,
+        3.0,
+        0.18
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "cage_rod_1",
+      "shape": "box",
+      "position": [
+        -1.36147,
+        8.54,
+        -9.09104
+      ],
+      "size": [
+        0.18,
+        3.0,
+        0.18
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "cage_rod_2",
+      "shape": "box",
+      "position": [
+        -4.76147,
+        8.54,
+        -5.69104
+      ],
+      "size": [
+        0.18,
+        3.0,
+        0.18
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "cage_rod_3",
+      "shape": "box",
+      "position": [
+        -1.36147,
+        8.54,
+        -5.69104
+      ],
+      "size": [
+        0.18,
+        3.0,
+        0.18
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "metal"
+    },
+    {
+      "id": "cage_roof",
+      "shape": "box",
+      "position": [
+        -3.06147,
+        10.04,
+        -7.39104
+      ],
+      "size": [
+        3.6,
+        0.2,
+        3.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "metal"
+    }
+  ],
+  "collectibles": [
+    {
+      "id": "coin_step_01_0",
+      "kind": "coin",
+      "position": [
+        6.74104,
+        1.19,
+        3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_01_1",
+      "kind": "coin",
+      "position": [
+        7.39104,
+        1.19,
+        3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_01_2",
+      "kind": "coin",
+      "position": [
+        8.04104,
+        1.19,
+        3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_02_0",
+      "kind": "coin",
+      "position": [
+        5.00685,
+        1.83,
+        5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_02_1",
+      "kind": "coin",
+      "position": [
+        5.65685,
+        1.83,
+        5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_02_2",
+      "kind": "coin",
+      "position": [
+        6.30685,
+        1.83,
+        5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_03_0",
+      "kind": "coin",
+      "position": [
+        2.41147,
+        2.47,
+        7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_03_1",
+      "kind": "coin",
+      "position": [
+        3.06147,
+        2.47,
+        7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_03_2",
+      "kind": "coin",
+      "position": [
+        3.71147,
+        2.47,
+        7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_04_0",
+      "kind": "coin",
+      "position": [
+        -0.65,
+        3.11,
+        8.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_04_1",
+      "kind": "coin",
+      "position": [
+        0.0,
+        3.11,
+        8.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_04_2",
+      "kind": "coin",
+      "position": [
+        0.65,
+        3.11,
+        8.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_05_0",
+      "kind": "coin",
+      "position": [
+        -3.71147,
+        3.75,
+        7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_05_1",
+      "kind": "coin",
+      "position": [
+        -3.06147,
+        3.75,
+        7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_05_2",
+      "kind": "coin",
+      "position": [
+        -2.41147,
+        3.75,
+        7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_06_0",
+      "kind": "coin",
+      "position": [
+        -6.30685,
+        4.39,
+        5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_06_1",
+      "kind": "coin",
+      "position": [
+        -5.65685,
+        4.39,
+        5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_06_2",
+      "kind": "coin",
+      "position": [
+        -5.00685,
+        4.39,
+        5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_07_0",
+      "kind": "coin",
+      "position": [
+        -8.04104,
+        5.03,
+        3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_07_1",
+      "kind": "coin",
+      "position": [
+        -7.39104,
+        5.03,
+        3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_07_2",
+      "kind": "coin",
+      "position": [
+        -6.74104,
+        5.03,
+        3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_08_0",
+      "kind": "coin",
+      "position": [
+        -8.65,
+        5.67,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_08_1",
+      "kind": "coin",
+      "position": [
+        -8.0,
+        5.67,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_08_2",
+      "kind": "coin",
+      "position": [
+        -7.35,
+        5.67,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_09_0",
+      "kind": "coin",
+      "position": [
+        -8.04104,
+        6.31,
+        -3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_09_1",
+      "kind": "coin",
+      "position": [
+        -7.39104,
+        6.31,
+        -3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_09_2",
+      "kind": "coin",
+      "position": [
+        -6.74104,
+        6.31,
+        -3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_10_0",
+      "kind": "coin",
+      "position": [
+        -6.30685,
+        6.95,
+        -5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_10_1",
+      "kind": "coin",
+      "position": [
+        -5.65685,
+        6.95,
+        -5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_10_2",
+      "kind": "coin",
+      "position": [
+        -5.00685,
+        6.95,
+        -5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_11_0",
+      "kind": "coin",
+      "position": [
+        -3.71147,
+        7.59,
+        -7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_11_1",
+      "kind": "coin",
+      "position": [
+        -3.06147,
+        7.59,
+        -7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_11_2",
+      "kind": "coin",
+      "position": [
+        -2.41147,
+        7.59,
+        -7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_12_0",
+      "kind": "coin",
+      "position": [
+        -0.65,
+        8.23,
+        -8.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_12_1",
+      "kind": "coin",
+      "position": [
+        -0.0,
+        8.23,
+        -8.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_12_2",
+      "kind": "coin",
+      "position": [
+        0.65,
+        8.23,
+        -8.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_13_0",
+      "kind": "coin",
+      "position": [
+        2.41147,
+        8.87,
+        -7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_13_1",
+      "kind": "coin",
+      "position": [
+        3.06147,
+        8.87,
+        -7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_13_2",
+      "kind": "coin",
+      "position": [
+        3.71147,
+        8.87,
+        -7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_14_0",
+      "kind": "coin",
+      "position": [
+        5.00685,
+        9.51,
+        -5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_14_1",
+      "kind": "coin",
+      "position": [
+        5.65685,
+        9.51,
+        -5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_14_2",
+      "kind": "coin",
+      "position": [
+        6.30685,
+        9.51,
+        -5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_15_0",
+      "kind": "coin",
+      "position": [
+        6.74104,
+        10.15,
+        -3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_15_1",
+      "kind": "coin",
+      "position": [
+        7.39104,
+        10.15,
+        -3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_15_2",
+      "kind": "coin",
+      "position": [
+        8.04104,
+        10.15,
+        -3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_16_0",
+      "kind": "coin",
+      "position": [
+        7.35,
+        10.79,
+        -0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_16_1",
+      "kind": "coin",
+      "position": [
+        8.0,
+        10.79,
+        -0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_16_2",
+      "kind": "coin",
+      "position": [
+        8.65,
+        10.79,
+        -0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_17_0",
+      "kind": "coin",
+      "position": [
+        6.74104,
+        11.43,
+        3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_17_1",
+      "kind": "coin",
+      "position": [
+        7.39104,
+        11.43,
+        3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_17_2",
+      "kind": "coin",
+      "position": [
+        8.04104,
+        11.43,
+        3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_18_0",
+      "kind": "coin",
+      "position": [
+        5.00685,
+        12.07,
+        5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_18_1",
+      "kind": "coin",
+      "position": [
+        5.65685,
+        12.07,
+        5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_18_2",
+      "kind": "coin",
+      "position": [
+        6.30685,
+        12.07,
+        5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_19_0",
+      "kind": "coin",
+      "position": [
+        2.41147,
+        12.71,
+        7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_19_1",
+      "kind": "coin",
+      "position": [
+        3.06147,
+        12.71,
+        7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_19_2",
+      "kind": "coin",
+      "position": [
+        3.71147,
+        12.71,
+        7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_20_0",
+      "kind": "coin",
+      "position": [
+        -0.65,
+        13.35,
+        8.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_20_1",
+      "kind": "coin",
+      "position": [
+        0.0,
+        13.35,
+        8.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_20_2",
+      "kind": "coin",
+      "position": [
+        0.65,
+        13.35,
+        8.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_21_0",
+      "kind": "coin",
+      "position": [
+        -3.71147,
+        13.99,
+        7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_21_1",
+      "kind": "coin",
+      "position": [
+        -3.06147,
+        13.99,
+        7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_21_2",
+      "kind": "coin",
+      "position": [
+        -2.41147,
+        13.99,
+        7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_22_0",
+      "kind": "coin",
+      "position": [
+        -6.30685,
+        14.63,
+        5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_22_1",
+      "kind": "coin",
+      "position": [
+        -5.65685,
+        14.63,
+        5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_22_2",
+      "kind": "coin",
+      "position": [
+        -5.00685,
+        14.63,
+        5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_23_0",
+      "kind": "coin",
+      "position": [
+        -8.04104,
+        15.27,
+        3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_23_1",
+      "kind": "coin",
+      "position": [
+        -7.39104,
+        15.27,
+        3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_23_2",
+      "kind": "coin",
+      "position": [
+        -6.74104,
+        15.27,
+        3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_24_0",
+      "kind": "coin",
+      "position": [
+        -8.65,
+        15.91,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_24_1",
+      "kind": "coin",
+      "position": [
+        -8.0,
+        15.91,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_24_2",
+      "kind": "coin",
+      "position": [
+        -7.35,
+        15.91,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_25_0",
+      "kind": "coin",
+      "position": [
+        -8.04104,
+        16.55,
+        -3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_25_1",
+      "kind": "coin",
+      "position": [
+        -7.39104,
+        16.55,
+        -3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_25_2",
+      "kind": "coin",
+      "position": [
+        -6.74104,
+        16.55,
+        -3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_26_0",
+      "kind": "coin",
+      "position": [
+        -6.30685,
+        17.19,
+        -5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_26_1",
+      "kind": "coin",
+      "position": [
+        -5.65685,
+        17.19,
+        -5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_26_2",
+      "kind": "coin",
+      "position": [
+        -5.00685,
+        17.19,
+        -5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_27_0",
+      "kind": "coin",
+      "position": [
+        -3.71147,
+        17.83,
+        -7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_27_1",
+      "kind": "coin",
+      "position": [
+        -3.06147,
+        17.83,
+        -7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_27_2",
+      "kind": "coin",
+      "position": [
+        -2.41147,
+        17.83,
+        -7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_28_0",
+      "kind": "coin",
+      "position": [
+        -0.65,
+        18.47,
+        -8.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_28_1",
+      "kind": "coin",
+      "position": [
+        -0.0,
+        18.47,
+        -8.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_28_2",
+      "kind": "coin",
+      "position": [
+        0.65,
+        18.47,
+        -8.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_29_0",
+      "kind": "coin",
+      "position": [
+        2.41147,
+        19.11,
+        -7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_29_1",
+      "kind": "coin",
+      "position": [
+        3.06147,
+        19.11,
+        -7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_29_2",
+      "kind": "coin",
+      "position": [
+        3.71147,
+        19.11,
+        -7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_30_0",
+      "kind": "coin",
+      "position": [
+        5.00685,
+        19.75,
+        -5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_30_1",
+      "kind": "coin",
+      "position": [
+        5.65685,
+        19.75,
+        -5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_30_2",
+      "kind": "coin",
+      "position": [
+        6.30685,
+        19.75,
+        -5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_31_0",
+      "kind": "coin",
+      "position": [
+        6.74104,
+        20.39,
+        -3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_31_1",
+      "kind": "coin",
+      "position": [
+        7.39104,
+        20.39,
+        -3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_31_2",
+      "kind": "coin",
+      "position": [
+        8.04104,
+        20.39,
+        -3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_32_0",
+      "kind": "coin",
+      "position": [
+        7.35,
+        21.03,
+        -0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_32_1",
+      "kind": "coin",
+      "position": [
+        8.0,
+        21.03,
+        -0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_32_2",
+      "kind": "coin",
+      "position": [
+        8.65,
+        21.03,
+        -0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_33_0",
+      "kind": "coin",
+      "position": [
+        6.74104,
+        21.67,
+        3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_33_1",
+      "kind": "coin",
+      "position": [
+        7.39104,
+        21.67,
+        3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_33_2",
+      "kind": "coin",
+      "position": [
+        8.04104,
+        21.67,
+        3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_34_0",
+      "kind": "coin",
+      "position": [
+        5.00685,
+        22.31,
+        5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_34_1",
+      "kind": "coin",
+      "position": [
+        5.65685,
+        22.31,
+        5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_34_2",
+      "kind": "coin",
+      "position": [
+        6.30685,
+        22.31,
+        5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_35_0",
+      "kind": "coin",
+      "position": [
+        2.41147,
+        22.95,
+        7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_35_1",
+      "kind": "coin",
+      "position": [
+        3.06147,
+        22.95,
+        7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_35_2",
+      "kind": "coin",
+      "position": [
+        3.71147,
+        22.95,
+        7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_36_0",
+      "kind": "coin",
+      "position": [
+        -0.65,
+        23.59,
+        8.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_36_1",
+      "kind": "coin",
+      "position": [
+        0.0,
+        23.59,
+        8.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_36_2",
+      "kind": "coin",
+      "position": [
+        0.65,
+        23.59,
+        8.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_37_0",
+      "kind": "coin",
+      "position": [
+        -3.71147,
+        24.23,
+        7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_37_1",
+      "kind": "coin",
+      "position": [
+        -3.06147,
+        24.23,
+        7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_37_2",
+      "kind": "coin",
+      "position": [
+        -2.41147,
+        24.23,
+        7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_38_0",
+      "kind": "coin",
+      "position": [
+        -6.30685,
+        24.87,
+        5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_38_1",
+      "kind": "coin",
+      "position": [
+        -5.65685,
+        24.87,
+        5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_38_2",
+      "kind": "coin",
+      "position": [
+        -5.00685,
+        24.87,
+        5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_39_0",
+      "kind": "coin",
+      "position": [
+        -8.04104,
+        25.51,
+        3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_39_1",
+      "kind": "coin",
+      "position": [
+        -7.39104,
+        25.51,
+        3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_39_2",
+      "kind": "coin",
+      "position": [
+        -6.74104,
+        25.51,
+        3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_40_0",
+      "kind": "coin",
+      "position": [
+        -8.65,
+        26.15,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_40_1",
+      "kind": "coin",
+      "position": [
+        -8.0,
+        26.15,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_40_2",
+      "kind": "coin",
+      "position": [
+        -7.35,
+        26.15,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_41_0",
+      "kind": "coin",
+      "position": [
+        -8.04104,
+        26.79,
+        -3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_41_1",
+      "kind": "coin",
+      "position": [
+        -7.39104,
+        26.79,
+        -3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_41_2",
+      "kind": "coin",
+      "position": [
+        -6.74104,
+        26.79,
+        -3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_42_0",
+      "kind": "coin",
+      "position": [
+        -6.30685,
+        27.43,
+        -5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_42_1",
+      "kind": "coin",
+      "position": [
+        -5.65685,
+        27.43,
+        -5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_42_2",
+      "kind": "coin",
+      "position": [
+        -5.00685,
+        27.43,
+        -5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_43_0",
+      "kind": "coin",
+      "position": [
+        -3.71147,
+        28.07,
+        -7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_43_1",
+      "kind": "coin",
+      "position": [
+        -3.06147,
+        28.07,
+        -7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_43_2",
+      "kind": "coin",
+      "position": [
+        -2.41147,
+        28.07,
+        -7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_44_0",
+      "kind": "coin",
+      "position": [
+        -0.65,
+        28.71,
+        -8.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_44_1",
+      "kind": "coin",
+      "position": [
+        -0.0,
+        28.71,
+        -8.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_44_2",
+      "kind": "coin",
+      "position": [
+        0.65,
+        28.71,
+        -8.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_45_0",
+      "kind": "coin",
+      "position": [
+        2.41147,
+        29.35,
+        -7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_45_1",
+      "kind": "coin",
+      "position": [
+        3.06147,
+        29.35,
+        -7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_45_2",
+      "kind": "coin",
+      "position": [
+        3.71147,
+        29.35,
+        -7.39104
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_46_0",
+      "kind": "coin",
+      "position": [
+        5.00685,
+        29.99,
+        -5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_46_1",
+      "kind": "coin",
+      "position": [
+        5.65685,
+        29.99,
+        -5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_46_2",
+      "kind": "coin",
+      "position": [
+        6.30685,
+        29.99,
+        -5.65685
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_47_0",
+      "kind": "coin",
+      "position": [
+        6.74104,
+        30.63,
+        -3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_47_1",
+      "kind": "coin",
+      "position": [
+        7.39104,
+        30.63,
+        -3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_47_2",
+      "kind": "coin",
+      "position": [
+        8.04104,
+        30.63,
+        -3.06147
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_48_0",
+      "kind": "coin",
+      "position": [
+        7.35,
+        31.27,
+        -0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_48_1",
+      "kind": "coin",
+      "position": [
+        8.0,
+        31.27,
+        -0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_step_48_2",
+      "kind": "coin",
+      "position": [
+        8.65,
+        31.27,
+        -0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "red_coin_1",
+      "kind": "red_coin",
+      "position": [
+        5.0,
+        0.65,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 2
+    },
+    {
+      "id": "red_coin_2",
+      "kind": "red_coin",
+      "position": [
+        3.53553,
+        0.65,
+        3.53553
+      ],
+      "radius": 0.34,
+      "value": 2
+    },
+    {
+      "id": "red_coin_3",
+      "kind": "red_coin",
+      "position": [
+        0.0,
+        0.65,
+        5.0
+      ],
+      "radius": 0.34,
+      "value": 2
+    },
+    {
+      "id": "red_coin_4",
+      "kind": "red_coin",
+      "position": [
+        -3.53553,
+        0.65,
+        3.53553
+      ],
+      "radius": 0.34,
+      "value": 2
+    },
+    {
+      "id": "red_coin_5",
+      "kind": "red_coin",
+      "position": [
+        -5.0,
+        0.65,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 2
+    },
+    {
+      "id": "red_coin_6",
+      "kind": "red_coin",
+      "position": [
+        -3.53553,
+        0.65,
+        -3.53553
+      ],
+      "radius": 0.34,
+      "value": 2
+    },
+    {
+      "id": "red_coin_7",
+      "kind": "red_coin",
+      "position": [
+        -0.0,
+        0.65,
+        -5.0
+      ],
+      "radius": 0.34,
+      "value": 2
+    },
+    {
+      "id": "red_coin_8",
+      "kind": "red_coin",
+      "position": [
+        3.53553,
+        0.65,
+        -3.53553
+      ],
+      "radius": 0.34,
+      "value": 2
+    },
+    {
+      "id": "luigi_in_the_cage_star",
+      "kind": "star",
+      "position": [
+        -3.06147,
+        7.89,
+        -7.39104
+      ],
+      "radius": 0.55,
+      "value": 1,
+      "variants": [
+        "luigi_in_the_cage"
+      ],
+      "requires": {}
+    },
+    {
+      "id": "pendulum_switch_star_star",
+      "kind": "star",
+      "position": [
+        3.06147,
+        13.01,
+        7.39104
+      ],
+      "radius": 0.55,
+      "value": 1,
+      "variants": [
+        "pendulum_switch_star"
+      ],
+      "requires": {}
+    },
+    {
+      "id": "get_a_hand_star",
+      "kind": "star",
+      "position": [
+        -7.39104,
+        5.33,
+        3.06147
+      ],
+      "radius": 0.55,
+      "value": 1,
+      "variants": [
+        "get_a_hand"
+      ],
+      "requires": {}
+    },
+    {
+      "id": "stomp_on_the_thwomp_star",
+      "kind": "star",
+      "position": [
+        8.0,
+        32.82,
+        -0.0
+      ],
+      "radius": 0.55,
+      "value": 1,
+      "variants": [
+        "stomp_on_the_thwomp"
+      ],
+      "requires": {}
+    },
+    {
+      "id": "timed_jumps_star",
+      "kind": "star",
+      "position": [
+        -3.06147,
+        24.53,
+        7.39104
+      ],
+      "radius": 0.55,
+      "value": 1,
+      "variants": [
+        "timed_jumps"
+      ],
+      "requires": {}
+    },
+    {
+      "id": "red_coins_star",
+      "kind": "star",
+      "position": [
+        0.0,
+        0.9,
+        0.0
+      ],
+      "radius": 0.55,
+      "value": 1,
+      "variants": [
+        "red_coins"
+      ],
+      "requires": {
+        "red_coins": 8
+      }
+    },
+    {
+      "id": "silver_stars_star",
+      "kind": "star",
+      "position": [
+        -0.0,
+        18.77,
+        -8.0
+      ],
+      "radius": 0.55,
+      "value": 1,
+      "variants": [
+        "silver_stars"
+      ],
+      "requires": {
+        "stars": 5
+      }
+    },
+    {
+      "id": "silver_fragment_0",
+      "kind": "star",
+      "position": [
+        -3.06147,
+        4.05,
+        7.39104
+      ],
+      "radius": 0.55,
+      "value": 1,
+      "variants": [
+        "silver_stars"
+      ],
+      "metadata": {
+        "appearance": "silver",
+        "role": "silver_star_fragment"
+      }
+    },
+    {
+      "id": "silver_fragment_1",
+      "kind": "star",
+      "position": [
+        -5.65685,
+        7.25,
+        -5.65685
+      ],
+      "radius": 0.55,
+      "value": 1,
+      "variants": [
+        "silver_stars"
+      ],
+      "metadata": {
+        "appearance": "silver",
+        "role": "silver_star_fragment"
+      }
+    },
+    {
+      "id": "silver_fragment_2",
+      "kind": "star",
+      "position": [
+        8.0,
+        11.09,
+        -0.0
+      ],
+      "radius": 0.55,
+      "value": 1,
+      "variants": [
+        "silver_stars"
+      ],
+      "metadata": {
+        "appearance": "silver",
+        "role": "silver_star_fragment"
+      }
+    },
+    {
+      "id": "silver_fragment_3",
+      "kind": "star",
+      "position": [
+        -5.65685,
+        14.93,
+        5.65685
+      ],
+      "radius": 0.55,
+      "value": 1,
+      "variants": [
+        "silver_stars"
+      ],
+      "metadata": {
+        "appearance": "silver",
+        "role": "silver_star_fragment"
+      }
+    },
+    {
+      "id": "silver_fragment_4",
+      "kind": "star",
+      "position": [
+        -3.06147,
+        18.13,
+        -7.39104
+      ],
+      "radius": 0.55,
+      "value": 1,
+      "variants": [
+        "silver_stars"
+      ],
+      "metadata": {
+        "appearance": "silver",
+        "role": "silver_star_fragment"
+      }
+    },
+    {
+      "id": "hundred_coins_star",
+      "kind": "star",
+      "position": [
+        8.0,
+        0.9,
+        0.0
+      ],
+      "radius": 0.55,
+      "value": 1,
+      "variants": [
+        "hundred_coins"
+      ],
+      "requires": {
+        "coins": 100
+      }
+    }
+  ],
+  "enemies": [
+    {
+      "id": "goomba_0",
+      "kind": "goomba",
+      "position": [
+        -7.39104,
+        6.31,
+        -3.06147
+      ],
+      "patrol": [
+        [
+          -8.39104,
+          6.31,
+          -3.06147
+        ],
+        [
+          -6.39104,
+          6.31,
+          -3.06147
+        ]
+      ],
+      "speed": 0.7,
+      "radius": 0.55,
+      "health": 1,
+      "stompable": true
+    },
+    {
+      "id": "goomba_1",
+      "kind": "goomba",
+      "position": [
+        -3.06147,
+        13.99,
+        7.39104
+      ],
+      "patrol": [
+        [
+          -4.06147,
+          13.99,
+          7.39104
+        ],
+        [
+          -2.06147,
+          13.99,
+          7.39104
+        ]
+      ],
+      "speed": 0.7,
+      "radius": 0.55,
+      "health": 1,
+      "stompable": true
+    },
+    {
+      "id": "goomba_2",
+      "kind": "goomba",
+      "position": [
+        3.06147,
+        22.95,
+        7.39104
+      ],
+      "patrol": [
+        [
+          2.06147,
+          22.95,
+          7.39104
+        ],
+        [
+          4.06147,
+          22.95,
+          7.39104
+        ]
+      ],
+      "speed": 0.7,
+      "radius": 0.55,
+      "health": 1,
+      "stompable": true
+    },
+    {
+      "id": "thwomp",
+      "kind": "thwomp",
+      "position": [
+        9.6,
+        32.52,
+        -0.0
+      ],
+      "patrol": [
+        [
+          9.6,
+          32.52,
+          -0.0
+        ],
+        [
+          9.6,
+          33.92,
+          -0.0
+        ]
+      ],
+      "speed": 0.8,
+      "radius": 0.55,
+      "health": 1,
+      "stompable": true
+    }
+  ],
+  "hazards": [],
+  "goals": [
+    {
+      "id": "luigi_in_the_cage_goal",
+      "star_id": "luigi_in_the_cage_star",
+      "description": "Luigi in the Cage (traversal surrogate)"
+    },
+    {
+      "id": "pendulum_switch_star_goal",
+      "star_id": "pendulum_switch_star_star",
+      "description": "The Pendulum Switch Star (traversal surrogate)"
+    },
+    {
+      "id": "get_a_hand_goal",
+      "star_id": "get_a_hand_star",
+      "description": "Get a Hand"
+    },
+    {
+      "id": "stomp_on_the_thwomp_goal",
+      "star_id": "stomp_on_the_thwomp_star",
+      "description": "Stomp on the Thwomp"
+    },
+    {
+      "id": "timed_jumps_goal",
+      "star_id": "timed_jumps_star",
+      "description": "Timed Jumps on Moving Bars"
+    },
+    {
+      "id": "red_coins_goal",
+      "star_id": "red_coins_star",
+      "description": "Stop Time for Red Coins"
+    },
+    {
+      "id": "silver_stars_goal",
+      "star_id": "silver_stars_star",
+      "description": "Tick Tock Silver Stars (simplified)"
+    },
+    {
+      "id": "hundred_coins_goal",
+      "star_id": "hundred_coins_star",
+      "description": "100-Coin Star"
+    }
+  ],
+  "metadata": {
+    "units": "meters",
+    "angles": "radians",
+    "up_axis": "+Y",
+    "exact_original_geometry": false,
+    "limitations": [
+      "Tower route is procedural, not Nintendo's original collision mesh or object coordinates.",
+      "Clock timing variants are deterministic fixed rates, without the original random-speed state machine.",
+      "Cages and the Thwomp are simplified primitive geometry and stompable enemies.",
+      "No Luigi invisibility, character switching, or DS-specific character movement.",
+      "The pendulum switch objective is a traversal surrogate; no original switch timer.",
+      "Silver stars use collectible stars isolated to their own mission variant."
+    ],
+    "clock_modes": {
+      "stopped": 0,
+      "slow": 0.8,
+      "normal": 1,
+      "fast": 1.5
+    }
+  }
+}

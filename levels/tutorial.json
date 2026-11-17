@@ -1,0 +1,381 @@
+{
+  "schema_version": 1,
+  "id": "tutorial",
+  "name": "Tutorial / deterministic training course",
+  "game": "Original",
+  "description": "Small deterministic runway, jump gap, moving slab, coins and gated star.",
+  "physics_profile": "mario64",
+  "provenance": {
+    "kind": "original_approximation",
+    "fidelity": "mechanics_inspired",
+    "notice": "Original analytic-geometry approximation for RL research. Not an exact map, asset extraction, binary-compatible game implementation, or fidelity-validated port.",
+    "sources": []
+  },
+  "spawn": {
+    "position": [
+      0.0,
+      0.55,
+      0.0
+    ],
+    "yaw": 0.0
+  },
+  "bounds": {
+    "min": [
+      -10.0,
+      -8.0,
+      -10.0
+    ],
+    "max": [
+      45.0,
+      20.0,
+      10.0
+    ]
+  },
+  "max_steps": 2400,
+  "default_variant": "main",
+  "variants": [
+    {
+      "id": "main",
+      "name": "Reach the star",
+      "time_scale": 1,
+      "goal_star": "main_star"
+    },
+    {
+      "id": "coin_route",
+      "name": "Collect ten coins, then reach the star",
+      "time_scale": 1,
+      "goal_star": "coin_route_star"
+    },
+    {
+      "id": "segment_landing",
+      "name": "Start at the landing waypoint",
+      "time_scale": 1,
+      "spawn_waypoint": "route_landing",
+      "goal_star": "main_star"
+    }
+  ],
+  "gravity": {
+    "mode": "uniform",
+    "vector": [
+      0,
+      -25,
+      0
+    ]
+  },
+  "gravity_fields": [],
+  "platforms": [
+    {
+      "id": "start",
+      "shape": "box",
+      "position": [
+        2.0,
+        -0.5,
+        0.0
+      ],
+      "size": [
+        12.0,
+        1.0,
+        8.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "grass"
+    },
+    {
+      "id": "jump_landing",
+      "shape": "box",
+      "position": [
+        13.0,
+        -0.5,
+        0.0
+      ],
+      "size": [
+        6.0,
+        1.0,
+        6.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "stone"
+    },
+    {
+      "id": "shuttle",
+      "shape": "box",
+      "position": [
+        20.5,
+        -0.5,
+        0.0
+      ],
+      "size": [
+        5.0,
+        1.0,
+        5.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "clockwork",
+      "motion": {
+        "kind": "ping_pong",
+        "axis": [
+          0,
+          0,
+          1
+        ],
+        "amplitude": 1.1,
+        "speed": 1,
+        "phase": 0
+      }
+    },
+    {
+      "id": "finish",
+      "shape": "box",
+      "position": [
+        30.0,
+        -0.5,
+        0.0
+      ],
+      "size": [
+        12.0,
+        1.0,
+        8.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "material": "grass"
+    }
+  ],
+  "waypoints": [
+    {
+      "id": "route_start",
+      "position": [0, 0.65, 0],
+      "radius": 1,
+      "reward": 0,
+      "yaw": 0,
+      "spawn": true,
+      "respawn": true,
+      "ordered": true,
+      "variants": []
+    },
+    {
+      "id": "route_gap",
+      "position": [6, 0.65, 0],
+      "radius": 1,
+      "reward": 0.2,
+      "yaw": 0,
+      "spawn": false,
+      "respawn": true,
+      "ordered": true,
+      "variants": []
+    },
+    {
+      "id": "route_landing",
+      "position": [13, 0.65, 0],
+      "radius": 1,
+      "reward": 0.2,
+      "yaw": 0,
+      "spawn": true,
+      "respawn": true,
+      "ordered": true,
+      "variants": []
+    },
+    {
+      "id": "route_shuttle",
+      "position": [20, 0.65, 0],
+      "radius": 1,
+      "reward": 0.2,
+      "yaw": 0,
+      "spawn": false,
+      "respawn": true,
+      "ordered": true,
+      "variants": []
+    },
+    {
+      "id": "route_finish",
+      "position": [30, 0.65, 0],
+      "radius": 1,
+      "reward": 0.2,
+      "yaw": 0,
+      "spawn": false,
+      "respawn": true,
+      "ordered": true,
+      "variants": []
+    }
+  ],
+  "collectibles": [
+    {
+      "id": "coin_000",
+      "kind": "coin",
+      "position": [
+        2.0,
+        0.65,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_001",
+      "kind": "coin",
+      "position": [
+        4.0,
+        0.65,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_002",
+      "kind": "coin",
+      "position": [
+        6.0,
+        0.65,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_003",
+      "kind": "coin",
+      "position": [
+        11.0,
+        0.65,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_004",
+      "kind": "coin",
+      "position": [
+        13.0,
+        0.65,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_005",
+      "kind": "coin",
+      "position": [
+        15.0,
+        0.65,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_006",
+      "kind": "coin",
+      "position": [
+        20.0,
+        0.65,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_007",
+      "kind": "coin",
+      "position": [
+        26.0,
+        0.65,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_008",
+      "kind": "coin",
+      "position": [
+        28.0,
+        0.65,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "coin_009",
+      "kind": "coin",
+      "position": [
+        30.0,
+        0.65,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1
+    },
+    {
+      "id": "main_star",
+      "kind": "star",
+      "position": [
+        32.0,
+        0.9,
+        0.0
+      ],
+      "radius": 0.55,
+      "value": 1,
+      "variants": [
+        "main",
+        "segment_landing"
+      ],
+      "requires": {}
+    },
+    {
+      "id": "coin_route_star",
+      "kind": "star",
+      "position": [
+        32.0,
+        0.9,
+        0.0
+      ],
+      "radius": 0.55,
+      "value": 1,
+      "variants": [
+        "coin_route"
+      ],
+      "requires": {
+        "coins": 10
+      }
+    }
+  ],
+  "enemies": [],
+  "hazards": [],
+  "goals": [
+    {
+      "id": "main_goal",
+      "star_id": "main_star",
+      "description": "Reach the star"
+    },
+    {
+      "id": "coin_route_goal",
+      "star_id": "coin_route_star",
+      "description": "Collect ten coins, then reach the star"
+    }
+  ],
+  "metadata": {
+    "units": "meters",
+    "angles": "radians",
+    "up_axis": "+Y",
+    "exact_original_geometry": false
+  }
+}
