@@ -34,7 +34,7 @@ class Simulation:
         candidates = [Path(configured)] if configured else [EDITOR.parent / "target" / "release" / name, EDITOR.parent / "target" / "debug" / name]
         path = next((p for p in candidates if p.is_file()), None)
         if path is None:
-            raise ValueError("Compile o simulador primeiro: cargo build --release")
+            raise ValueError("Build the simulator first: cargo build --release")
         lib = ctypes.CDLL(str(path))
         float_pointer = ctypes.POINTER(ctypes.c_float)
         lib.mrl_create.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_size_t, ctypes.c_uint64]
@@ -62,7 +62,7 @@ class Simulation:
     def state(self):
         needed = self.library.mrl_state_json(self.handle, 0, None, 0)
         if not 0 < needed <= MAX_BODY:
-            raise ValueError(self.last_error("Não foi possível ler o estado da simulação"))
+            raise ValueError(self.last_error("Could not read the simulation state"))
         buffer = ctypes.create_string_buffer(needed)
         self.library.mrl_state_json(self.handle, 0, buffer, needed)
         return json.loads(buffer.value)
@@ -85,19 +85,19 @@ class Simulation:
             json.dump(document, file, allow_nan=False)
         self.handle = self.library.mrl_create(str(self.path).encode("utf-8"), variant.encode("utf-8"), 1, 0)
         if not self.handle:
-            message = self.last_error("Fase inválida ou variação desconhecida")
+            message = self.last_error("Invalid level or unknown variant")
             self.close()
             raise ValueError(message)
         observation = (ctypes.c_float * 64)()
         if self.library.mrl_reset(self.handle, 0, observation) != 0:
-            message = self.last_error("Falha ao reiniciar ambiente")
+            message = self.last_error("Failed to reset the environment")
             self.close()
             raise ValueError(message)
         return self.state()
 
     def step(self, actions, count):
         if not self.handle:
-            raise ValueError("Nenhuma simulação ativa")
+            raise ValueError("No active simulation")
         if len(actions) != 5 or any(not isinstance(x, (int, float)) or not -1 <= x <= 1 for x in actions):
             raise ValueError("actions must contain five finite numbers in [-1, 1]")
         action = (ctypes.c_float * 5)(*actions)
@@ -107,7 +107,7 @@ class Simulation:
         total_reward = 0.0
         for _ in range(max(1, min(int(count), 8))):
             if self.library.mrl_step(self.handle, action, observation, ctypes.byref(reward), ctypes.byref(terminated), ctypes.byref(truncated)) != 0:
-                raise ValueError(self.last_error("Falha ao avançar simulação"))
+                raise ValueError(self.last_error("Failed to advance the simulation"))
             total_reward += reward.value
             if terminated.value or truncated.value:
                 break

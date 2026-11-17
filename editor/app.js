@@ -4,7 +4,7 @@ import { TransformControls } from './vendor/TransformControls.js';
 
 const $ = (id) => document.getElementById(id);
 const groups = ['platforms', 'meshes', 'collectibles', 'enemies', 'hazards', 'gravity_fields', 'waypoints', 'switches', 'breakables'];
-const labels = { platforms: 'PLATAFORMA', meshes: 'MALHA', collectibles: 'COLETÁVEL', enemies: 'INIMIGO', hazards: 'PERIGO', gravity_fields: 'GRAVIDADE', waypoints: 'WAYPOINT', switches: 'SWITCH', breakables: 'CAIXA' };
+const labels = { platforms: 'PLATFORM', meshes: 'MESH', collectibles: 'COLLECTIBLE', enemies: 'ENEMY', hazards: 'HAZARD', gravity_fields: 'GRAVITY', waypoints: 'WAYPOINT', switches: 'SWITCH', breakables: 'BOX' };
 const icons = { platforms: '▱', meshes: '△', collectibles: '●', enemies: '◉', hazards: '▲', gravity_fields: '◎', waypoints: '◆', switches: '⬣', breakables: '▣' };
 const palette = { stone: 0x7790a3, metal: 0x7e9aab, wood: 0xb17b50, clock: 0x8f7956, clockwork: 0xa18a60, copper: 0xc1885c, gold: 0xdfbb5f, candy: 0xe8a6c9, cake: 0xe9c6b0, chocolate: 0x80584a, cookie: 0xc49a69, moon: 0x9babc4, lava_rock: 0x716582, ice: 0x8edadd, lava: 0xe86e44, grass: 0x6aaf8d, default: 0x5c8c9e };
 let level = null, filename = '', selected = null, dirty = false, variant = '', showGravity = false, loadToken = 0;
@@ -340,7 +340,7 @@ function renderList() {
     row.role = 'option';
     row.setAttribute('aria-selected', String(selected?.group === group && selected?.index === index));
     row.style.opacity = isActive(object) ? isAuxiliary(group, object) && !showAuxiliary ? '.48' : '1' : '.36';
-    if (isAuxiliary(group, object)) row.title = 'Volume auxiliar: use Volumes para exibir. A colisão continua ativa no simulador.';
+    if (isAuxiliary(group, object)) row.title = 'Auxiliary volume: use Volumes to show it. Its collision stays active in the simulator.';
     const icon = document.createElement('span');
     icon.className = 'object-icon';
     icon.textContent = isStar(object) ? '★' : icons[group];
@@ -365,7 +365,7 @@ function select(entry) {
 
 function markDirty() {
   dirty = true;
-  $('save-button').textContent = 'Salvar fase •';
+  $('save-button').textContent = 'Save level •';
 }
 
 function makeField(label, value, onChange, options = {}) {
@@ -410,7 +410,7 @@ function makeField(label, value, onChange, options = {}) {
 function updateInspector() {
   const panel = $('inspector-content'); panel.replaceChildren();
   const object = selectedObject();
-  $('selected-type').textContent = selected ? labels[selected.group] : 'FASE';
+  $('selected-type').textContent = selected ? labels[selected.group] : 'LEVEL';
   $('duplicate-button').disabled = !object || Boolean(sim);
   $('delete-button').disabled = !object || Boolean(sim);
   $('apply-json').disabled = Boolean(sim);
@@ -420,33 +420,33 @@ function updateInspector() {
   if (!level) return;
   const heading = document.createElement('h2'); heading.textContent = object?.id || level.name; panel.append(heading);
   if (level.meshes?.length && (!object || selected.group === 'meshes')) {
-    const button = document.createElement('button'); button.textContent = '◇ Inspecionar interior da malha'; button.classList.toggle('active', meshXray); button.style.marginBottom = '20px';
+    const button = document.createElement('button'); button.textContent = '◇ Inspect mesh interior'; button.classList.toggle('active', meshXray); button.style.marginBottom = '20px';
     button.addEventListener('click', () => { meshXray = !meshXray; rebuildScene(); }); panel.append(button);
   }
   if (!object) {
-    const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = level.physics_profile || 'SIMULAÇÃO 3D'; panel.append(tag);
+    const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = level.physics_profile || '3D SIMULATION'; panel.append(tag);
     const stats = document.createElement('div'); stats.className = 'stats';
-    for (const [label, count] of [['Geometria', (level.platforms?.length || 0) + (level.meshes?.length || 0)], ['Moedas', level.collectibles?.filter(o => !isStar(o)).length || 0], ['Estrelas', level.collectibles?.filter(isStar).length || 0], ['Inimigos', level.enemies?.length || 0]]) {
+    for (const [label, count] of [['Geometry', (level.platforms?.length || 0) + (level.meshes?.length || 0)], ['Coins', level.collectibles?.filter(o => !isStar(o)).length || 0], ['Stars', level.collectibles?.filter(isStar).length || 0], ['Enemies', level.enemies?.length || 0]]) {
       const stat = document.createElement('div'); stat.className = 'stat';
       const number = document.createElement('strong'); number.textContent = count;
       const text = document.createElement('span'); text.textContent = label;
       stat.append(number, text); stats.append(stat);
     }
     panel.append(stats);
-    for (const [key, title] of [['name', 'Nome da fase'], ['id', 'Identificador']]) panel.append(makeField(title, level[key], next => { level[key] = next; markDirty(); updateTitles(); }));
-    panel.append(makeField('Início · posição', level.spawn?.position || [0, 1, 0], next => { level.spawn ||= {}; level.spawn.position = next; markDirty(); rebuildScene(); }));
+    for (const [key, title] of [['name', 'Level name'], ['id', 'Identifier']]) panel.append(makeField(title, level[key], next => { level[key] = next; markDirty(); updateTitles(); }));
+    panel.append(makeField('Start · position', level.spawn?.position || [0, 1, 0], next => { level.spawn ||= {}; level.spawn.position = next; markDirty(); rebuildScene(); }));
     const current = currentVariant();
     if (current) {
       const wrap = document.createElement('label'); wrap.className = 'field';
-      const title = document.createElement('span'); title.textContent = 'Início da variação · waypoint';
+      const title = document.createElement('span'); title.textContent = 'Variant start · waypoint';
       const select = document.createElement('select');
-      const empty = document.createElement('option'); empty.value = ''; empty.textContent = 'Nenhum (usar início da fase)'; select.append(empty);
+      const empty = document.createElement('option'); empty.value = ''; empty.textContent = 'None (use level start)'; select.append(empty);
       const available = (level.waypoints || []).filter(object => object.spawn && isActive(object));
       for (const waypoint of available) {
         const option = document.createElement('option'); option.value = waypoint.id; option.textContent = waypoint.id; select.append(option);
       }
       if (current.spawn_waypoint && !available.some(object => object.id === current.spawn_waypoint)) {
-        const option = document.createElement('option'); option.value = current.spawn_waypoint; option.textContent = `${current.spawn_waypoint} (indisponível)`; option.disabled = true; select.append(option);
+        const option = document.createElement('option'); option.value = current.spawn_waypoint; option.textContent = `${current.spawn_waypoint} (unavailable)`; option.disabled = true; select.append(option);
       }
       select.value = current.spawn_waypoint || '';
       const hasExplicitSpawn = current.spawn !== undefined;
@@ -458,14 +458,14 @@ function updateInspector() {
       });
       wrap.append(title, select); panel.append(wrap);
       if (hasExplicitSpawn) {
-        const warning = document.createElement('p'); warning.className = 'warning'; warning.textContent = 'Esta variação define spawn explícito. O núcleo rejeita combinar spawn e spawn_waypoint; para escolher um waypoint, remova spawn desta variação no JSON da fase. Nenhum dado foi apagado.'; panel.append(warning);
+        const warning = document.createElement('p'); warning.className = 'warning'; warning.textContent = 'This variant defines an explicit spawn. The core rejects combining spawn and spawn_waypoint; to choose a waypoint, remove spawn from this variant in the level JSON. No data was deleted.'; panel.append(warning);
       }
     }
-    const help = document.createElement('p'); help.className = 'empty'; help.textContent = 'Selecione um objeto na cena ou na lista para editar posição, rotação e propriedades. O JSON mantém todos os campos da fase.'; panel.append(help);
+    const help = document.createElement('p'); help.className = 'empty'; help.textContent = 'Select an object in the scene or in the list to edit position, rotation and properties. The JSON keeps every level field.'; panel.append(help);
   } else {
     {
       const tools = document.createElement('div'); tools.className = 'transform-tools';
-      for (const [mode, title] of [['translate', '↔ Mover · G'], ['rotate', '↻ Girar · R']]) {
+      for (const [mode, title] of [['translate', '↔ Move · G'], ['rotate', '↻ Rotate · R']]) {
         if (mode === 'rotate' && !['platforms', 'meshes', 'hazards', 'gravity_fields'].includes(selected.group)) continue;
         const button = document.createElement('button'); button.textContent = title; button.disabled = Boolean(sim);
         button.classList.toggle('active', transformMode === mode);
@@ -474,22 +474,22 @@ function updateInspector() {
       panel.append(tools);
     }
     const change = (key, next) => { object[key] = next; markDirty(); rebuildScene(); };
-    panel.append(makeField('Identificador', object.id, next => change('id', next)));
-    if (object.kind) panel.append(makeField('Tipo', object.kind, next => change('kind', next)));
-    if (object.shape) panel.append(makeField('Geometria', object.shape, next => change('shape', next)));
+    panel.append(makeField('Identifier', object.id, next => change('id', next)));
+    if (object.kind) panel.append(makeField('Type', object.kind, next => change('kind', next)));
+    if (object.shape) panel.append(makeField('Geometry', object.shape, next => change('shape', next)));
     const positionKey = selected.group === 'gravity_fields' ? 'center' : 'position';
-    if (['platforms', 'meshes'].includes(selected.group) && compilePath(object.motion)) panel.append(makeField('Deslocamento do trilho · metros', object.motion.path_offset || [0, 0, 0], next => { object.motion.path_offset = next; markDirty(); rebuildScene(); }));
-    else panel.append(makeField(selected.group === 'gravity_fields' ? 'Centro de atração · metros' : 'Posição · metros', object[positionKey] || [0, 0, 0], next => change(positionKey, next)));
+    if (['platforms', 'meshes'].includes(selected.group) && compilePath(object.motion)) panel.append(makeField('Rail offset · meters', object.motion.path_offset || [0, 0, 0], next => { object.motion.path_offset = next; markDirty(); rebuildScene(); }));
+    else panel.append(makeField(selected.group === 'gravity_fields' ? 'Attraction center · meters' : 'Position · meters', object[positionKey] || [0, 0, 0], next => change(positionKey, next)));
     if (selected.group === 'meshes') {
-      const info = document.createElement('p'); info.className = 'empty'; info.textContent = `${object.vertices?.length || 0} vértices · ${object.triangles?.length || 0} triângulos. Edite coordenadas no JSON abaixo; colisão usa a malha original.`; panel.append(info);
+      const info = document.createElement('p'); info.className = 'empty'; info.textContent = `${object.vertices?.length || 0} vertices · ${object.triangles?.length || 0} triangles. Edit coordinates in the JSON below; collision uses the original mesh.`; panel.append(info);
     }
-    if (object.size) panel.append(makeField('Tamanho · metros', object.size, next => change('size', next)));
-    if (['platforms', 'meshes', 'hazards', 'gravity_fields'].includes(selected.group) || object.rotation) panel.append(makeField('Rotação XYZ · radianos', object.rotation || [0, 0, 0], next => change('rotation', next), { step: '.05' }));
-    if (selected.group === 'waypoints' || object.radius !== undefined) panel.append(makeField('Raio · metros', object.radius ?? 1, next => change('radius', Math.max(.01, next))));
+    if (object.size) panel.append(makeField('Size · meters', object.size, next => change('size', next)));
+    if (['platforms', 'meshes', 'hazards', 'gravity_fields'].includes(selected.group) || object.rotation) panel.append(makeField('XYZ rotation · radians', object.rotation || [0, 0, 0], next => change('rotation', next), { step: '.05' }));
+    if (selected.group === 'waypoints' || object.radius !== undefined) panel.append(makeField('Radius · meters', object.radius ?? 1, next => change('radius', Math.max(.01, next))));
     if (selected.group === 'waypoints') {
-      panel.append(makeField('Recompensa', object.reward ?? 0, next => change('reward', next)));
-      panel.append(makeField('Yaw · radianos', object.yaw ?? 0, next => change('yaw', next)));
-      for (const [key, title] of [['ordered', 'Inserir na sequência de rota'], ['spawn', 'Pode ser usado como início da variação'], ['respawn', 'Atualizar checkpoint ao ser atingido']]) {
+      panel.append(makeField('Reward', object.reward ?? 0, next => change('reward', next)));
+      panel.append(makeField('Yaw · radians', object.yaw ?? 0, next => change('yaw', next)));
+      for (const [key, title] of [['ordered', 'Insert in the route sequence'], ['spawn', 'Can be used as the variant start'], ['respawn', 'Update checkpoint when reached']]) {
         const field = document.createElement('label'); field.className = 'field-check';
         const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = Boolean(object[key]);
         checkbox.addEventListener('change', () => change(key, checkbox.checked));
@@ -499,33 +499,33 @@ function updateInspector() {
     if (selected.group === 'collectibles') {
       const rule = object.spawn;
       const info = document.createElement('p'); info.className = 'empty';
-      info.textContent = rule ? `Dormente até: ${rule.trigger}${rule.source ? ` “${rule.source}”` : ''} · nasce em ${rule.at || 'authored'}${rule.lifetime_steps ? ` · dura ${rule.lifetime_steps} passos` : ''}. Edite \`spawn\` no JSON abaixo.` : 'Sem regra spawn: existe desde o início. Adicione `spawn` no JSON abaixo para torná-lo dormente (switch, caixa ou requisitos).';
+      info.textContent = rule ? `Dormant until: ${rule.trigger}${rule.source ? ` “${rule.source}”` : ''} · appears at ${rule.at || 'authored'}${rule.lifetime_steps ? ` · lasts ${rule.lifetime_steps} steps` : ''}. Edit \`spawn\` in the JSON below.` : 'No spawn rule: it exists from the start. Add `spawn` in the JSON below to make it dormant (switch, box or requirements).';
       panel.append(info);
     }
     if (object.material) panel.append(makeField('Material', object.material, next => change('material', next)));
-    if (object.value !== undefined) panel.append(makeField('Valor', object.value, next => change('value', next)));
-    if (object.strength !== undefined) panel.append(makeField('Intensidade da gravidade', object.strength, next => change('strength', next)));
-    if (object.vector) panel.append(makeField('Vetor de gravidade', object.vector, next => change('vector', next)));
-    if (object.surface_velocity) panel.append(makeField('Velocidade da superfície · m/s', object.surface_velocity, next => change('surface_velocity', next)));
+    if (object.value !== undefined) panel.append(makeField('Value', object.value, next => change('value', next)));
+    if (object.strength !== undefined) panel.append(makeField('Gravity strength', object.strength, next => change('strength', next)));
+    if (object.vector) panel.append(makeField('Gravity vector', object.vector, next => change('vector', next)));
+    if (object.surface_velocity) panel.append(makeField('Surface velocity · m/s', object.surface_velocity, next => change('surface_velocity', next)));
     if (selected.group === 'gravity_fields') {
-      panel.append(makeField('Forma da região', object.region_shape || 'sphere', next => change('region_shape', next)));
-      panel.append(makeField('Centro da região · metros', object.region_center || object.center || [0, 0, 0], next => change('region_center', next)));
-      panel.append(makeField('Semiextensões da região · metros', object.half_extents || [1, 1, 1], next => change('half_extents', next)));
-      panel.append(makeField('Prioridade', object.priority || 0, next => change('priority', next)));
-      if (object.kind === 'segment') panel.append(makeField('Fim do segmento · metros', object.end || object.center || [0, 0, 0], next => change('end', next)));
+      panel.append(makeField('Region shape', object.region_shape || 'sphere', next => change('region_shape', next)));
+      panel.append(makeField('Region center · meters', object.region_center || object.center || [0, 0, 0], next => change('region_center', next)));
+      panel.append(makeField('Region half extents · meters', object.half_extents || [1, 1, 1], next => change('half_extents', next)));
+      panel.append(makeField('Priority', object.priority || 0, next => change('priority', next)));
+      if (object.kind === 'segment') panel.append(makeField('Segment end · meters', object.end || object.center || [0, 0, 0], next => change('end', next)));
       const inverse = document.createElement('label'); inverse.className = 'field-check';
       const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = Boolean(object.inverse); checkbox.addEventListener('change', () => change('inverse', checkbox.checked));
-      inverse.append(checkbox, document.createTextNode('Inverter direção da gravidade')); panel.append(inverse);
+      inverse.append(checkbox, document.createTextNode('Invert gravity direction')); panel.append(inverse);
     }
-    if (object.speed !== undefined) panel.append(makeField('Velocidade', object.speed, next => change('speed', next)));
-    if (object.health !== undefined) panel.append(makeField('Vida', object.health, next => change('health', next)));
+    if (object.speed !== undefined) panel.append(makeField('Speed', object.speed, next => change('speed', next)));
+    if (object.health !== undefined) panel.append(makeField('Health', object.health, next => change('health', next)));
     if (object.motion) {
       const subheading = document.createElement('h2'); subheading.textContent = 'Movimento'; subheading.style.marginTop = '22px'; panel.append(subheading);
-      for (const [key, title] of [['kind', 'Tipo'], ['axis', 'Eixo'], ['speed', 'Velocidade · rad/s'], ['amplitude', 'Amplitude · m'], ['phase', 'Fase · rad']]) {
+      for (const [key, title] of [['kind', 'Type'], ['axis', 'Axis'], ['speed', 'Speed · rad/s'], ['amplitude', 'Amplitude · m'], ['phase', 'Phase · rad']]) {
         if (object.motion[key] !== undefined) panel.append(makeField(title, object.motion[key], next => { object.motion[key] = next; markDirty(); rebuildScene(); }));
       }
     }
-    panel.append(makeField('Variações · IDs separados por vírgula', object.variants?.join(', ') || '', next => { object.variants = next.split(',').map(s => s.trim()).filter(Boolean); markDirty(); rebuildScene(); }));
+    panel.append(makeField('Variants · comma-separated IDs', object.variants?.join(', ') || '', next => { object.variants = next.split(',').map(s => s.trim()).filter(Boolean); markDirty(); rebuildScene(); }));
   }
   refreshJsonEditor();
   panel.querySelectorAll('input').forEach(input => { input.disabled = Boolean(sim); });
@@ -538,10 +538,10 @@ function refreshJsonEditor() {
 }
 
 function updateTitles() {
-  $('level-title').textContent = level.name || level.id || 'Fase sem título';
+  $('level-title').textContent = level.name || level.id || 'Untitled level';
   $('level-description').textContent = level.description || '';
   const provenance = level.provenance;
-  $('provenance-note').textContent = typeof provenance === 'string' ? provenance : provenance?.notice || provenance?.note || provenance?.description || 'Geometria autoral aproximada. Os arquivos incluem entidades e mecânicas editáveis; não representam uma extração dos mapas originais.';
+  $('provenance-note').textContent = typeof provenance === 'string' ? provenance : provenance?.notice || provenance?.note || provenance?.description || 'Approximate authored geometry. The files include editable entities and mechanics; they are not an extraction of the original maps.';
 }
 
 async function loadLevel(file) {
@@ -559,15 +559,15 @@ function useLevel() {
   dirty = false; elapsed = 0; selected = null;
   $('play-button').disabled = false;
   $('coordinates').textContent = 'Y ↑';
-  $('save-button').textContent = 'Salvar fase';
+  $('save-button').textContent = 'Save level';
   variant = level.default_variant || level.variants?.[0]?.id || 'default';
   $('variant-select').replaceChildren();
-  for (const v of level.variants?.length ? level.variants : [{ id: 'default', name: 'Padrão' }]) {
+  for (const v of level.variants?.length ? level.variants : [{ id: 'default', name: 'Default' }]) {
     const option = document.createElement('option'); option.value = v.id; option.textContent = v.name || v.id; $('variant-select').append(option);
   }
   $('variant-select').value = variant;
   updateTitles(); rebuildScene(false); frameAll();
-  notify('Fase carregada. Selecione um objeto para editar.');
+  notify('Level loaded. Select an object to edit.');
 }
 
 function frameAll() {
@@ -660,14 +660,14 @@ function addObject() {
   else object = { id, kind: 'point', center: position, strength: 25, radius: 10, priority: 0 };
   level[group] ||= []; level[group].push(object);
   selected = { group, index: level[group].length - 1 };
-  markDirty(); rebuildScene(); notify(`${id} adicionado.`);
+  markDirty(); rebuildScene(); notify(`${id} added.`);
 }
 
 async function save() {
   if (!level) return;
   const name = filename || `${level.id || 'new_level'}.json`;
   await api(`/api/levels/${encodeURIComponent(name)}`, { method: 'PUT', body: JSON.stringify(level) });
-  filename = name; dirty = false; $('save-button').textContent = 'Salvar fase'; notify(`Salvo em levels/${name}`);
+  filename = name; dirty = false; $('save-button').textContent = 'Save level'; notify(`Saved to levels/${name}`);
   if (![...$('level-select').options].some(option => option.value === name)) {
     const option = document.createElement('option'); option.value = name; option.textContent = level.name || name; $('level-select').append(option);
   }
@@ -686,25 +686,25 @@ async function startSimulation() {
   if (transformMode) setTransformMode(null);
   simBusy = true;
   $('play-button').disabled = true;
-  $('play-button').textContent = 'Carregando…';
-  notify('Preparando colisão e simulação nativa…', false, 10000);
+  $('play-button').textContent = 'Loading…';
+  notify('Preparing collision and native simulation…', false, 10000);
   try {
     const result = await api('/api/sim/start', { method: 'POST', body: JSON.stringify({ level, variant }) });
     sim = result.state; lastStep = 0; player.visible = true;
-    $('play-button').textContent = '■ Parar'; $('play-button').classList.add('active');
+    $('play-button').textContent = '■ Stop'; $('play-button').classList.add('active');
     $('sim-hud').hidden = false;
     $('variant-select').disabled = true;
     updateInspector(); updateSimulationView();
-    notify('WASD: mover · Espaço: pular · Shift: agachar · E: giro · Esc: parar', false, 7000);
+    notify('WASD: move · Space: jump · Shift: crouch · E: spin · Esc: stop', false, 7000);
     renderer.domElement.tabIndex = 0; renderer.domElement.focus();
     controls.target.copy(vec(sim.position)); camera.position.copy(vec(sim.position)).add(new THREE.Vector3(10, 8, 12));
   } catch (error) { notify(error.message, true, 9000); }
-  finally { simBusy = false; $('play-button').disabled = false; if (!sim) $('play-button').textContent = '▶ Jogar'; }
+  finally { simBusy = false; $('play-button').disabled = false; if (!sim) $('play-button').textContent = '▶ Play'; }
 }
 
 async function stopSimulation() {
   sim = null; player.visible = false; keys.clear();
-  $('play-button').textContent = '▶ Jogar'; $('play-button').classList.remove('active');
+  $('play-button').textContent = '▶ Play'; $('play-button').classList.remove('active');
   $('sim-hud').hidden = true; $('variant-select').disabled = false;
   $('coordinates').textContent = 'Y ↑';
   try { await api('/api/sim/stop', { method: 'POST', body: '{}' }); } catch (_) { /* The server may already be shut down. */ }
@@ -729,8 +729,8 @@ function updateSimulationView() {
   const activeWaypoints = (level?.waypoints || []).filter(isActive);
   const visitedWaypoints = new Set(sim.waypoints || []);
   const visitedCount = activeWaypoints.filter(object => visitedWaypoints.has(object.id)).length;
-  const waypointHud = level?.waypoints?.length ? `\n◆ Waypoints ${visitedCount}/${activeWaypoints.length}   Próximo: ${sim.next_waypoint || '—'}   Checkpoint: ${sim.respawn_waypoint || '—'}   Mortes: ${sim.deaths ?? 0}` : '';
-  $('sim-hud').textContent = `♥ ${sim.health ?? 8}   ● ${sim.coins ?? 0}${level?.collectibles?.some(c => c.kind === 'purple_coin') ? `   ◈ ${sim.purple_coins ?? 0}` : ''}${level?.collectibles?.some(c => c.kind === 'blue_coin') ? `   ◇ ${sim.blue_coins ?? 0}` : ''}   ★ ${sim.stars ?? 0}   ${(sim.time || 0).toFixed(1)}s${sim.success ? '   FASE CONCLUÍDA' : sim.terminated ? '   FIM DE JOGO' : sim.truncated ? '   LIMITE DE TEMPO' : ''}${waypointHud}`;
+  const waypointHud = level?.waypoints?.length ? `\n◆ Waypoints ${visitedCount}/${activeWaypoints.length}   Next: ${sim.next_waypoint || '—'}   Checkpoint: ${sim.respawn_waypoint || '—'}   Deaths: ${sim.deaths ?? 0}` : '';
+  $('sim-hud').textContent = `♥ ${sim.health ?? 8}   ● ${sim.coins ?? 0}${level?.collectibles?.some(c => c.kind === 'purple_coin') ? `   ◈ ${sim.purple_coins ?? 0}` : ''}${level?.collectibles?.some(c => c.kind === 'blue_coin') ? `   ◇ ${sim.blue_coins ?? 0}` : ''}   ★ ${sim.stars ?? 0}   ${(sim.time || 0).toFixed(1)}s${sim.success ? '   LEVEL COMPLETE' : sim.terminated ? '   GAME OVER' : sim.truncated ? '   TIME LIMIT' : ''}${waypointHud}`;
   const target = vec(sim.position);
   const delta = target.clone().sub(controls.target);
   controls.target.addScaledVector(delta, .2); camera.position.addScaledVector(delta, .2);
@@ -766,7 +766,7 @@ $('file-input').addEventListener('change', async event => {
     const file = event.target.files[0]; if (!file) return;
     if (sim) await stopSimulation();
     const doc = JSON.parse(await file.text());
-    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw new Error('Arquivo de fase inválido.');
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw new Error('Invalid level file.');
     level = doc; filename = file.name; useLevel(); markDirty();
   } catch (error) { notify(error.message, true); }
   event.target.value = '';
@@ -774,10 +774,10 @@ $('file-input').addEventListener('change', async event => {
 $('apply-json').addEventListener('click', () => {
   try {
     const doc = JSON.parse($('object-json').value);
-    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw new Error('O JSON deve conter um objeto.');
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw new Error('The JSON must contain an object.');
     if (selected) level[selected.group][selected.index] = doc;
     else { level = doc; useLevel(); }
-    markDirty(); rebuildScene(); notify('JSON aplicado.');
+    markDirty(); rebuildScene(); notify('JSON applied.');
   } catch (error) { notify(error.message, true); }
 });
 $('duplicate-button').addEventListener('click', () => {
@@ -795,7 +795,7 @@ $('delete-button').addEventListener('click', () => {
   if (!selected || sim) return;
   const doomed = selectedObject();
   const dependents = ['switches', 'breakables'].includes(selected.group) ? (level.collectibles || []).filter(item => item.spawn?.source === doomed?.id).map(item => item.id) : [];
-  if (dependents.length) { notify(`Não é possível excluir ${doomed.id}: ${dependents.slice(0, 3).join(', ')}${dependents.length > 3 ? '…' : ''} dependem dele via spawn.source.`); return; }
+  if (dependents.length) { notify(`Cannot delete ${doomed.id}: ${dependents.slice(0, 3).join(', ')}${dependents.length > 3 ? '…' : ''} depend on it via spawn.source.`); return; }
   level[selected.group].splice(selected.index, 1); selected = null; markDirty(); rebuildScene(); });
 $('play-button').addEventListener('click', () => sim ? stopSimulation() : startSimulation());
 
@@ -842,5 +842,5 @@ try {
     await loadLevel(data.levels.find(item => item.file === requested)?.file || data.levels[0].file);
     $('level-select').disabled = false;
   }
-  else { $('level-title').textContent = 'Nenhuma fase encontrada'; notify('Use Abrir JSON ou adicione arquivos em levels/.', true, 10000); }
-} catch (error) { notify(`Falha ao carregar: ${error.message}`, true, 10000); }
+  else { $('level-title').textContent = 'No levels found'; notify('Use Open JSON or add files to levels/.', true, 10000); }
+} catch (error) { notify(`Failed to load: ${error.message}`, true, 10000); }
