@@ -90,6 +90,10 @@ def main():
         if (args.force or not rainbow.exists()) and (source / "levels/rr/script.c").is_file():
             level_job(rainbow, command("import_sm64.py", "--source", source, "--level", "rr", "--area", "1", "--version", "us", "--output", rainbow,
                                        *(["--force"] if args.force else [])))
+        courses = args.levels / "sm64_bob_static.json"
+        if (args.force or not courses.exists()) and (source / "levels/bob/areas/1/collision.inc.c").is_file():
+            level_job(courses, command("import_sm64_courses.py", "--source", source, "--output-dir", args.levels,
+                                       *(["--force"] if args.force else [])))
         rainbow_dynamic = args.levels / "sm64_rainbow_ride_original.json"
         if (args.force or not rainbow_dynamic.exists()) and (source / "levels/rr/areas/1/trajectory.inc.c").is_file()                 and (source / "actors/purple_switch/collision.inc.c").is_file():
             level_job(rainbow_dynamic, command("import_sm64_rr.py", "--source", source, "--output", rainbow_dynamic,

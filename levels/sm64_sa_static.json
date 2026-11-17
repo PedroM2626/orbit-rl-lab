@@ -1,0 +1,1177 @@
+{
+  "schema_version": 1,
+  "id": "sm64_sa_static",
+  "name": "Secret Aquarium (area 1) - static collision",
+  "game": "Super Mario 64",
+  "physics_profile": "mario64",
+  "description": "Static collision, star/coin placements and the Mario start of the original course. Water, lava, moving objects, enemies, switches, doors and warps are not simulated; see metadata.import_report.",
+  "spawn": {
+    "position": [
+      0.0,
+      -14.799999999999999,
+      0.0
+    ],
+    "yaw": 1.5707963267948966
+  },
+  "bounds": {
+    "min": [
+      -40.71,
+      -66.07,
+      -40.71
+    ],
+    "max": [
+      40.72,
+      10.0,
+      40.72
+    ]
+  },
+  "max_steps": 7200,
+  "default_variant": "star_01",
+  "variants": [
+    {
+      "id": "static",
+      "name": "Static collision inspection",
+      "time_scale": 1
+    },
+    {
+      "id": "star_01",
+      "name": "Imported star 1 (unvalidated)",
+      "time_scale": 1,
+      "goal_star": "script_collectible_000"
+    }
+  ],
+  "gravity": {
+    "mode": "uniform",
+    "vector": [
+      0,
+      -25,
+      0
+    ]
+  },
+  "gravity_fields": [],
+  "platforms": [],
+  "meshes": [
+    {
+      "id": "static_collision_0",
+      "vertices": [
+        [
+          -26.61,
+          0.0,
+          30.72
+        ],
+        [
+          26.62,
+          0.0,
+          30.72
+        ],
+        [
+          26.62,
+          -46.07,
+          30.72
+        ],
+        [
+          -26.61,
+          -46.07,
+          30.72
+        ],
+        [
+          26.62,
+          0.0,
+          -30.71
+        ],
+        [
+          -26.61,
+          0.0,
+          -30.71
+        ],
+        [
+          -26.61,
+          -46.07,
+          -30.71
+        ],
+        [
+          26.62,
+          -46.07,
+          -30.71
+        ],
+        [
+          -30.71,
+          0.0,
+          -26.61
+        ],
+        [
+          -30.71,
+          0.0,
+          26.62
+        ],
+        [
+          -30.71,
+          -46.07,
+          26.62
+        ],
+        [
+          -30.71,
+          -46.07,
+          -26.61
+        ],
+        [
+          30.72,
+          0.0,
+          26.62
+        ],
+        [
+          30.72,
+          -46.07,
+          -26.61
+        ],
+        [
+          30.72,
+          -46.07,
+          26.62
+        ],
+        [
+          30.72,
+          0.0,
+          -26.61
+        ],
+        [
+          30.72,
+          0.0,
+          30.72
+        ],
+        [
+          -30.71,
+          -46.07,
+          30.72
+        ],
+        [
+          5.12,
+          -46.07,
+          -5.11
+        ],
+        [
+          -5.11,
+          -46.07,
+          -5.11
+        ],
+        [
+          3.0700000000000003,
+          -44.02,
+          -3.06
+        ],
+        [
+          -5.11,
+          -46.07,
+          5.12
+        ],
+        [
+          5.12,
+          -46.07,
+          5.12
+        ],
+        [
+          -28.66,
+          -46.07,
+          26.62
+        ],
+        [
+          -26.61,
+          -46.07,
+          28.67
+        ],
+        [
+          -26.61,
+          -46.07,
+          -28.66
+        ],
+        [
+          -28.66,
+          -46.07,
+          -26.61
+        ],
+        [
+          28.67,
+          -46.07,
+          -26.61
+        ],
+        [
+          26.62,
+          -46.07,
+          -28.66
+        ],
+        [
+          26.62,
+          -46.07,
+          28.67
+        ],
+        [
+          28.67,
+          -46.07,
+          26.62
+        ],
+        [
+          -30.71,
+          0.0,
+          -30.71
+        ],
+        [
+          30.72,
+          0.0,
+          -30.71
+        ],
+        [
+          -30.71,
+          0.0,
+          30.72
+        ],
+        [
+          30.72,
+          -46.07,
+          30.72
+        ],
+        [
+          -30.71,
+          -46.07,
+          -30.71
+        ],
+        [
+          30.72,
+          -46.07,
+          -30.71
+        ],
+        [
+          -3.06,
+          -44.02,
+          3.0700000000000003
+        ],
+        [
+          3.0700000000000003,
+          -44.02,
+          3.0700000000000003
+        ],
+        [
+          -3.06,
+          -44.02,
+          -3.06
+        ],
+        [
+          -28.66,
+          0.0,
+          26.62
+        ],
+        [
+          -26.61,
+          0.0,
+          28.67
+        ],
+        [
+          -26.61,
+          0.0,
+          -28.66
+        ],
+        [
+          -28.66,
+          0.0,
+          -26.61
+        ],
+        [
+          28.67,
+          0.0,
+          -26.61
+        ],
+        [
+          26.62,
+          0.0,
+          -28.66
+        ],
+        [
+          26.62,
+          0.0,
+          28.67
+        ],
+        [
+          28.67,
+          0.0,
+          26.62
+        ]
+      ],
+      "triangles": [
+        [
+          12,
+          13,
+          14
+        ],
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6
+        ],
+        [
+          4,
+          6,
+          7
+        ],
+        [
+          8,
+          9,
+          10
+        ],
+        [
+          8,
+          10,
+          11
+        ],
+        [
+          17,
+          19,
+          35
+        ],
+        [
+          12,
+          15,
+          13
+        ],
+        [
+          16,
+          31,
+          32
+        ],
+        [
+          16,
+          33,
+          31
+        ],
+        [
+          17,
+          34,
+          22
+        ],
+        [
+          17,
+          22,
+          21
+        ],
+        [
+          17,
+          21,
+          19
+        ],
+        [
+          21,
+          39,
+          19
+        ],
+        [
+          18,
+          22,
+          34
+        ],
+        [
+          18,
+          34,
+          36
+        ],
+        [
+          19,
+          18,
+          36
+        ],
+        [
+          19,
+          36,
+          35
+        ],
+        [
+          20,
+          37,
+          38
+        ],
+        [
+          19,
+          39,
+          20
+        ],
+        [
+          19,
+          20,
+          18
+        ],
+        [
+          18,
+          20,
+          38
+        ],
+        [
+          20,
+          39,
+          37
+        ],
+        [
+          21,
+          37,
+          39
+        ],
+        [
+          24,
+          0,
+          3
+        ],
+        [
+          22,
+          38,
+          37
+        ],
+        [
+          22,
+          37,
+          21
+        ],
+        [
+          18,
+          38,
+          22
+        ],
+        [
+          10,
+          9,
+          40
+        ],
+        [
+          10,
+          40,
+          23
+        ],
+        [
+          23,
+          40,
+          41
+        ],
+        [
+          23,
+          41,
+          24
+        ],
+        [
+          24,
+          41,
+          0
+        ],
+        [
+          27,
+          44,
+          45
+        ],
+        [
+          6,
+          5,
+          42
+        ],
+        [
+          6,
+          42,
+          25
+        ],
+        [
+          25,
+          42,
+          43
+        ],
+        [
+          25,
+          43,
+          26
+        ],
+        [
+          26,
+          43,
+          8
+        ],
+        [
+          26,
+          8,
+          11
+        ],
+        [
+          13,
+          15,
+          44
+        ],
+        [
+          13,
+          44,
+          27
+        ],
+        [
+          30,
+          12,
+          14
+        ],
+        [
+          27,
+          45,
+          28
+        ],
+        [
+          28,
+          45,
+          4
+        ],
+        [
+          28,
+          4,
+          7
+        ],
+        [
+          2,
+          1,
+          46
+        ],
+        [
+          2,
+          46,
+          29
+        ],
+        [
+          29,
+          46,
+          47
+        ],
+        [
+          29,
+          47,
+          30
+        ],
+        [
+          30,
+          47,
+          12
+        ]
+      ],
+      "surfaces": [
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT",
+        "SURFACE_DEFAULT"
+      ]
+    }
+  ],
+  "collectibles": [
+    {
+      "id": "script_collectible_000",
+      "kind": "star",
+      "position": [
+        0.0,
+        -42.5,
+        0.0
+      ],
+      "radius": 0.55,
+      "value": 1,
+      "requires": {
+        "red_coins": 8
+      }
+    },
+    {
+      "id": "macro_collectible_001",
+      "kind": "red_coin",
+      "position": [
+        -24.0,
+        -46.07,
+        -24.0
+      ],
+      "radius": 0.34,
+      "value": 2
+    },
+    {
+      "id": "macro_collectible_002",
+      "kind": "red_coin",
+      "position": [
+        -24.0,
+        -46.07,
+        24.0
+      ],
+      "radius": 0.34,
+      "value": 2
+    },
+    {
+      "id": "macro_collectible_003",
+      "kind": "red_coin",
+      "position": [
+        24.0,
+        -46.07,
+        24.0
+      ],
+      "radius": 0.34,
+      "value": 2
+    },
+    {
+      "id": "macro_collectible_004",
+      "kind": "red_coin",
+      "position": [
+        24.0,
+        -46.07,
+        -24.0
+      ],
+      "radius": 0.34,
+      "value": 2
+    },
+    {
+      "id": "macro_collectible_005",
+      "kind": "red_coin",
+      "position": [
+        0.0,
+        -22.0,
+        -15.0
+      ],
+      "radius": 0.34,
+      "value": 2
+    },
+    {
+      "id": "macro_collectible_006",
+      "kind": "red_coin",
+      "position": [
+        -15.0,
+        -22.0,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 2
+    },
+    {
+      "id": "macro_collectible_007",
+      "kind": "red_coin",
+      "position": [
+        0.0,
+        -22.0,
+        15.0
+      ],
+      "radius": 0.34,
+      "value": 2
+    },
+    {
+      "id": "macro_collectible_008",
+      "kind": "red_coin",
+      "position": [
+        15.0,
+        -22.0,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 2
+    }
+  ],
+  "enemies": [],
+  "hazards": [],
+  "goals": [
+    {
+      "id": "star_01_goal",
+      "star_id": "script_collectible_000",
+      "description": "Imported star 1 (unvalidated)"
+    }
+  ],
+  "provenance": {
+    "kind": "imported_static_geometry",
+    "fidelity": "static_collision_only_unvalidated",
+    "files": [
+      {
+        "path": "levels/sa/areas/1/collision.inc.c",
+        "sha256": "586640071d8d41ea4c9bd20aa1f0188605c3e899ccb62519baf9634b24fc5d0c"
+      },
+      {
+        "path": "levels/sa/script.c",
+        "sha256": "e6c17fac3572129c8295705da8ae96c60e9941f6a0ccb66fd252905c67004bbe"
+      },
+      {
+        "path": "levels/sa/areas/1/macro.inc.c",
+        "sha256": "9f61da1827d4a89835050a189300474f6aca43eee7e283c7efe446d8d59d3ff2"
+      }
+    ],
+    "scale": 0.01,
+    "rights_notice": "Imported source data retains its original rights. The framework MIT license covers the importer code, not imported game-derived data.",
+    "notice": "Vertex positions and triangle indices imported from the specified local source. No original runtime behavior is implemented by this import."
+  },
+  "metadata": {
+    "units": "meters",
+    "source_level": "sa",
+    "source_area": 1,
+    "spawn_source": "MARIO_POS_plus_0.55m_center_offset",
+    "original_dynamic_geometry": false,
+    "original_movement_physics": false,
+    "original_enemy_behaviors": false,
+    "surface_labels_preserved": true,
+    "surface_gameplay_semantics_complete": false,
+    "import_report": {
+      "mapped_objects": [
+        {
+          "macro": "OBJECT",
+          "args": [
+            "MODEL_NONE",
+            "0",
+            "-4250",
+            "0",
+            "0",
+            "0",
+            "0",
+            "BPARAM1(STAR_INDEX_ACT_1)",
+            "bhvHiddenRedCoinStar"
+          ],
+          "line": 25,
+          "reason": "Position mapped; original visibility, acts and behavior parameters not executed",
+          "entity_id": "script_collectible_000",
+          "behavior": "bhvHiddenRedCoinStar"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_red_coin",
+            "0",
+            "-2400",
+            "-4607",
+            "-2400"
+          ],
+          "line": 3,
+          "reason": "Position mapped; original visibility, acts and behavior parameters not executed",
+          "entity_id": "macro_collectible_001",
+          "behavior": "macro_red_coin"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_red_coin",
+            "0",
+            "-2400",
+            "-4607",
+            "2400"
+          ],
+          "line": 4,
+          "reason": "Position mapped; original visibility, acts and behavior parameters not executed",
+          "entity_id": "macro_collectible_002",
+          "behavior": "macro_red_coin"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_red_coin",
+            "0",
+            "2400",
+            "-4607",
+            "2400"
+          ],
+          "line": 5,
+          "reason": "Position mapped; original visibility, acts and behavior parameters not executed",
+          "entity_id": "macro_collectible_003",
+          "behavior": "macro_red_coin"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_red_coin",
+            "0",
+            "2400",
+            "-4607",
+            "-2400"
+          ],
+          "line": 6,
+          "reason": "Position mapped; original visibility, acts and behavior parameters not executed",
+          "entity_id": "macro_collectible_004",
+          "behavior": "macro_red_coin"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_red_coin",
+            "0",
+            "0",
+            "-2200",
+            "-1500"
+          ],
+          "line": 7,
+          "reason": "Position mapped; original visibility, acts and behavior parameters not executed",
+          "entity_id": "macro_collectible_005",
+          "behavior": "macro_red_coin"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_red_coin",
+            "0",
+            "-1500",
+            "-2200",
+            "0"
+          ],
+          "line": 8,
+          "reason": "Position mapped; original visibility, acts and behavior parameters not executed",
+          "entity_id": "macro_collectible_006",
+          "behavior": "macro_red_coin"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_red_coin",
+            "0",
+            "0",
+            "-2200",
+            "1500"
+          ],
+          "line": 9,
+          "reason": "Position mapped; original visibility, acts and behavior parameters not executed",
+          "entity_id": "macro_collectible_007",
+          "behavior": "macro_red_coin"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_red_coin",
+            "0",
+            "1500",
+            "-2200",
+            "0"
+          ],
+          "line": 10,
+          "reason": "Position mapped; original visibility, acts and behavior parameters not executed",
+          "entity_id": "macro_collectible_008",
+          "behavior": "macro_red_coin"
+        }
+      ],
+      "unsupported_records": [
+        {
+          "source": "collision",
+          "macro": "COL_SPECIAL_INIT",
+          "args": [
+            "1"
+          ],
+          "line": 107,
+          "reason": "Collision command is not implemented; no behavior inferred"
+        },
+        {
+          "source": "collision",
+          "macro": "SPECIAL_OBJECT_WITH_YAW",
+          "args": [
+            "special_null_start",
+            "0",
+            "-1535",
+            "0",
+            "64"
+          ],
+          "line": 108,
+          "reason": "Collision command is not implemented; no behavior inferred"
+        },
+        {
+          "source": "collision",
+          "macro": "COL_WATER_BOX_INIT",
+          "args": [
+            "1"
+          ],
+          "line": 109,
+          "reason": "Collision command is not implemented; no behavior inferred"
+        },
+        {
+          "source": "collision",
+          "macro": "COL_WATER_BOX",
+          "args": [
+            "0",
+            "-3173",
+            "-3173",
+            "3174",
+            "3174",
+            "102"
+          ],
+          "line": 110,
+          "reason": "Collision command is not implemented; no behavior inferred"
+        },
+        {
+          "macro": "OBJECT",
+          "args": [
+            "MODEL_NONE",
+            "0",
+            "-1535",
+            "0",
+            "0",
+            "90",
+            "0",
+            "BPARAM2(WARP_NODE_0A)",
+            "bhvSwimmingWarp"
+          ],
+          "line": 45,
+          "reason": "Unsupported behavior/preset; dynamic object not imported",
+          "position": [
+            0.0,
+            -15.35,
+            0.0
+          ],
+          "behavior": "bhvSwimmingWarp"
+        },
+        {
+          "macro": "OBJECT",
+          "args": [
+            "MODEL_NONE",
+            "0",
+            "-1000",
+            "0",
+            "0",
+            "0",
+            "0",
+            "BPARAM2(FISH_SPAWNER_BP_MANY_BLUE)",
+            "bhvFishSpawner"
+          ],
+          "line": 19,
+          "reason": "Unsupported behavior/preset; dynamic object not imported",
+          "position": [
+            0.0,
+            -10.0,
+            0.0
+          ],
+          "behavior": "bhvFishSpawner"
+        },
+        {
+          "macro": "OBJECT",
+          "args": [
+            "MODEL_NONE",
+            "0",
+            "-1000",
+            "0",
+            "0",
+            "0",
+            "0",
+            "BPARAM2(FISH_SPAWNER_BP_MANY_CYAN)",
+            "bhvFishSpawner"
+          ],
+          "line": 20,
+          "reason": "Unsupported behavior/preset; dynamic object not imported",
+          "position": [
+            0.0,
+            -10.0,
+            0.0
+          ],
+          "behavior": "bhvFishSpawner"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_fish_spawner_few_blue",
+            "0",
+            "1927",
+            "-2909",
+            "0"
+          ],
+          "line": 11,
+          "reason": "Unsupported behavior/preset; dynamic object not imported",
+          "position": [
+            19.27,
+            -29.09,
+            0.0
+          ],
+          "behavior": "macro_fish_spawner_few_blue"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_coin_ring_vertical_flying",
+            "90",
+            "0",
+            "-2400",
+            "-1500"
+          ],
+          "line": 12,
+          "reason": "Unsupported behavior/preset; dynamic object not imported",
+          "position": [
+            0.0,
+            -24.0,
+            -15.0
+          ],
+          "behavior": "macro_coin_ring_vertical_flying"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_coin_ring_vertical_flying",
+            "0",
+            "-1500",
+            "-2400",
+            "0"
+          ],
+          "line": 13,
+          "reason": "Unsupported behavior/preset; dynamic object not imported",
+          "position": [
+            -15.0,
+            -24.0,
+            0.0
+          ],
+          "behavior": "macro_coin_ring_vertical_flying"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_coin_ring_vertical_flying",
+            "90",
+            "0",
+            "-2400",
+            "1500"
+          ],
+          "line": 14,
+          "reason": "Unsupported behavior/preset; dynamic object not imported",
+          "position": [
+            0.0,
+            -24.0,
+            15.0
+          ],
+          "behavior": "macro_coin_ring_vertical_flying"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_coin_ring_vertical_flying",
+            "0",
+            "1500",
+            "-2400",
+            "0"
+          ],
+          "line": 15,
+          "reason": "Unsupported behavior/preset; dynamic object not imported",
+          "position": [
+            15.0,
+            -24.0,
+            0.0
+          ],
+          "behavior": "macro_coin_ring_vertical_flying"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_hidden_1up_trigger",
+            "0",
+            "0",
+            "-3500",
+            "0"
+          ],
+          "line": 16,
+          "reason": "Unsupported behavior/preset; dynamic object not imported",
+          "position": [
+            0.0,
+            -35.0,
+            0.0
+          ],
+          "behavior": "macro_hidden_1up_trigger"
+        },
+        {
+          "macro": "MACRO_OBJECT_WITH_BHV_PARAM",
+          "args": [
+            "macro_hidden_1up",
+            "0",
+            "0",
+            "-3800",
+            "0",
+            "1"
+          ],
+          "line": 17,
+          "reason": "Unsupported behavior/preset; dynamic object not imported",
+          "position": [
+            0.0,
+            -38.0,
+            0.0
+          ],
+          "behavior": "macro_hidden_1up"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_coin_ring_horizontal_flying",
+            "0",
+            "0",
+            "-3500",
+            "0"
+          ],
+          "line": 18,
+          "reason": "Unsupported behavior/preset; dynamic object not imported",
+          "position": [
+            0.0,
+            -35.0,
+            0.0
+          ],
+          "behavior": "macro_coin_ring_horizontal_flying"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_fish_spawner_few_cyan",
+            "0",
+            "-1000",
+            "-4080",
+            "-1740"
+          ],
+          "line": 19,
+          "reason": "Unsupported behavior/preset; dynamic object not imported",
+          "position": [
+            -10.0,
+            -40.800000000000004,
+            -17.400000000000002
+          ],
+          "behavior": "macro_fish_spawner_few_cyan"
+        }
+      ]
+    },
+    "limitations": [
+      "Static geometry only: moving-object collision meshes, clock mechanisms and behavior scripts are absent.",
+      "C preprocessor includes, conditional game versions and OBJECT_WITH_ACTS activation are not executed.",
+      "Coin formations, switches, water volumes, warps, camera rules and special triangle forces are not simulated.",
+      "Review spawn, triangle surfaces and omitted records before training; exact static data does not imply playable mission fidelity."
+    ]
+  }
+}
