@@ -45,7 +45,7 @@ Original data available on this machine:
 | `levels/luigis_purple_coin_chaos_original.json` | Mario Squared Galaxy, scenario 2: 100 purple coins and a 120 s limit read from the disc; vanishing planes and a lethal mud floor, an approximated chasing clone; `InstantInferno`, `SuperDreamer` and `LuigiOnMarioParts` not ported |
 | `levels/sm64_{ccm_slide,princess_secret_slide,ttm_slide}_original.json`, `levels/sm64ds_{ccm,ttm}_slide_original.json` | Slide courses (original collision and coins, slide terrain, finish star); see [IMPORT_SLIDES](docs/IMPORT_SLIDES.md) |
 | `levels/sm64_rainbow_ride_static.json`, `levels/sm64ds_rainbow_cruise_original.json` | Partial Rainbow Ride (static collision, 5 stars) and Rainbow Cruise (coins only): the moving platforms are not ported |
-| `levels/sms_<scene>_original.json` (20 files) | Super Mario Sunshine secret courses (`*_ex*`): collision, coins, the red-coin switch, Shines, approximated water and (in the 4 courses that have it) approximated FLUDD; no enemies or moving objects. See [IMPORT_SUNSHINE](docs/IMPORT_SUNSHINE.md) |
+| `levels/sms_<scene>_original.json` (20 files) | Super Mario Sunshine secret courses (`*_ex*`): collision, coins, the red-coin switch, Shines, water, and a movement profile calibrated on the game's parameter tables, with FLUDD in the 4 courses that have it; no enemies or moving objects. See [IMPORT_SUNSHINE](docs/IMPORT_SUNSHINE.md) |
 
 These authored courses are also available for curricula and editing:
 

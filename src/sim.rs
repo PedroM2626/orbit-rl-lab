@@ -22,18 +22,44 @@ const SWIM_SPEED: f32 = 6.0;
 const WATER_DRAG: f32 = 2.5;
 const WATER_DIVE: f32 = 12.0;
 const WATER_GRAVITY: f32 = 0.15;
-/// FLUDD (approximate): hover seconds on a full tank, hover fall limit and lift (m/s), rocket charge time and
-/// launch speed, rocket cost (fraction of the tank), turbo speed and seconds on a full tank, refill rate in water.
+/// FLUDD water economy (gameplay-based approximations, not decoded): hover seconds on a full tank, rocket charge
+/// time and launch speed, rocket cost (fraction of the tank), turbo seconds on a full tank, refill rate in water.
 const HOVER_SECONDS: f32 = 5.0;
-const HOVER_FALL: f32 = 1.5;
-const HOVER_LIFT: f32 = 2.0;
-const HOVER_SPEED: f32 = 8.0;
 const ROCKET_CHARGE: f32 = 0.5;
 const ROCKET_SPEED: f32 = 22.0;
 const ROCKET_COST: f32 = 0.4;
-const TURBO_SPEED: f32 = 18.0;
 const TURBO_SECONDS: f32 = 8.0;
 const WATER_REFILL_PER_SECOND: f32 = 40.0;
+/// Sunshine calibration. The game's parameter tables (data/params.szs) are in game units per Mario update, and
+/// Mario's integrator moves 1/4 of a unit-velocity per call; if the update runs 120 times a second (this is an
+/// inference: 4 calls per 30 Hz frame), one unit of velocity is 0.3 m/s. Each constant names its parameter.
+const SUN_UNIT: f32 = 0.3;
+const SUN_RUN_MAX: f32 = 32.0 * SUN_UNIT; // run.prm mMaxSpeed
+const SUN_RUN_ADD: f32 = 1.1 * SUN_UNIT; // run.prm mAddBase
+const SUN_RUN_DIV: f32 = 0.023256; // run.prm mAddVelDiv
+const SUN_RUN_BRAKE: f32 = 5.0 * SUN_UNIT; // run.prm mDecBrake
+const SUN_RUN_CAP: f32 = 80.0 * SUN_UNIT; // newmario.prm mRunningMax
+const SUN_TURBO: f32 = 80.0 * SUN_UNIT; // mario.prm mDashMax: forward speed is pinned while the turbo sprays
+const SUN_FALL_MAX: f32 = 75.0 * SUN_UNIT; // fallProcess: -75
+const SUN_JUMP1: f32 = 42.0 * SUN_UNIT; // setStatusToJumping: first jump force (hard-coded 42)
+const SUN_JUMP2: f32 = 52.0 * SUN_UNIT; // jump.prm mSecJumpForce
+const SUN_JUMP3: f32 = 75.0 * SUN_UNIT; // jump.prm mUltraJumpForce
+const SUN_TRI_ENABLE: f32 = 25.0 * SUN_UNIT; // jump.prm mTriJumpEnableSp
+const SUN_HOVER_RISE: f32 = 2.3; // watergun.prm mHHoverHeight (230 units)
+const SUN_HOVER_RATE: f32 = 0.02 * SUN_UNIT * 100.0; // hhover.prm mAccelRate: vy = rate * (target - y)
+const SUN_HOVER_BRAKE: f32 = 0.985; // hhover.prm mBrake
+const SUN_HOVER_ACCEL: f32 = 32.0 * 0.01 * SUN_UNIT; // diving.prm mAccelControl times the full stick magnitude
+const SUN_HOVER_KICK: f32 = 10.0 * SUN_UNIT; // setStatusToJumping: rocket/hover entry vy = 10
+const SUN_SWIM_FORWARD: f32 = 0.3 * 32.0 * 0.03125 * SUN_UNIT; // swim.prm mMoveSp (full stick, per call)
+const SUN_SWIM_BRAKE: f32 = 0.97; // swim.prm mMoveBrake
+const SUN_SWIM_GRAVITY: f32 = 0.05 * SUN_UNIT; // swim.prm mGravity
+const SUN_JUMP_GRAVITY: f32 = 1.0 * SUN_UNIT; // jump.prm mGravity, also applied while swimming
+const SUN_SWIM_WAIT_BUOYANCY: f32 = 2.0; // swim.prm mWaitBouyancy
+const SUN_SWIM_MOVE_BUOYANCY: f32 = 1.8; // swim.prm mMoveBouyancy
+const SUN_SWIM_VERTICAL_BRAKE: f32 = 0.6; // swim.prm mUpDownBrake
+const SUN_SWIM_FLOAT: f32 = 0.8; // swim.prm mFloatHeight (80 units): buoyancy depth and how deep the feet stay
+const SUN_SWIM_UP: f32 = 8.0 * SUN_UNIT; // swim.prm mFloatUp, per call while the jump button is held
+const SUN_SWIM_SINK: f32 = 8.0 * SUN_UNIT; // swim.prm mWaitSinkSpeed, per call while crouching
 
 /// A static mesh that vanishes once the character has stood on it for `seconds`.
 pub struct CollapseMesh {
@@ -211,15 +237,15 @@ impl WaterTriangle {
             max_z: a.z.max(b.z).max(c.z),
         }
     }
-    /// Whether `p` is below this surface and within `depth` of it.
-    fn contains(&self, p: Vec3) -> bool {
+    /// The surface height above `p` when `p` is below this surface and within `depth` of it.
+    fn surface_at(&self, p: Vec3) -> Option<f32> {
         if p.x < self.min_x || p.x > self.max_x || p.z < self.min_z || p.z > self.max_z {
-            return false;
+            return None;
         }
         let d = (self.b.z - self.c.z) * (self.a.x - self.c.x)
             + (self.c.x - self.b.x) * (self.a.z - self.c.z);
         if d.abs() < 1e-12 {
-            return false;
+            return None;
         }
         let l1 = ((self.b.z - self.c.z) * (p.x - self.c.x)
             + (self.c.x - self.b.x) * (p.z - self.c.z))
@@ -229,10 +255,10 @@ impl WaterTriangle {
             / d;
         let l3 = 1.0 - l1 - l2;
         if l1.min(l2).min(l3) < -1e-6 {
-            return false;
+            return None;
         }
         let surface = l1 * self.a.y + l2 * self.b.y + l3 * self.c.y;
-        p.y < surface && p.y > surface - self.depth
+        (p.y < surface && p.y > surface - self.depth).then_some(surface)
     }
 }
 /// The variant's resolved reward settings (level `reward` overridden by `variant.reward`).
@@ -312,7 +338,14 @@ pub struct CompiledLevel {
 impl CompiledLevel {
     /// Whether a point is under the surface of any active body of water.
     pub fn in_water(&self, p: Vec3) -> bool {
-        self.water.iter().any(|w| w.contains(p))
+        self.water_surface(p).is_some()
+    }
+    /// The highest water surface above a point that is under water.
+    pub fn water_surface(&self, p: Vec3) -> Option<f32> {
+        self.water
+            .iter()
+            .filter_map(|w| w.surface_at(p))
+            .fold(None, |best, s| Some(best.map_or(s, |b: f32| b.max(s))))
     }
     pub fn new(mut level: Level, variant: &str) -> Result<Self, String> {
         level.validate()?;
@@ -813,6 +846,9 @@ pub struct State {
     pub water: f32,
     #[serde(skip)]
     rocket_charge: f32,
+    /// Height the hover nozzle is rising to (NaN when not hovering).
+    #[serde(skip)]
+    hover_target: f32,
     /// Per collapsible mesh: seconds left once triggered (negative: not stood on yet) and whether it is gone.
     #[serde(skip)]
     collapse_timer: Vec<f32>,
@@ -947,6 +983,7 @@ impl State {
             in_water: false,
             water: c.level.fludd.as_ref().map_or(0.0, |f| f.water_max),
             rocket_charge: 0.0,
+            hover_target: f32::NAN,
             collapse_timer: vec![-1.0; c.collapse_meshes.len()],
             collapsed: vec![false; c.collapse_meshes.len()],
             history: if c.clones.is_empty() {
@@ -1493,7 +1530,12 @@ impl State {
             if gravity.length_squared() > 1e-6 {
                 self.up = -gravity.normalize();
             }
-            let in_water = !c.water.is_empty() && c.in_water(self.position);
+            let water_surface = if c.water.is_empty() {
+                None
+            } else {
+                c.water_surface(self.position)
+            };
+            let in_water = water_surface.is_some();
             self.in_water = in_water;
             if in_water {
                 self.ground_pound = false;
@@ -1518,7 +1560,7 @@ impl State {
                 self.position = newp + newq * local;
             }
             if jump && sub == 0 {
-                if in_water && !self.grounded {
+                if in_water && !self.grounded && !c.sunshine {
                     // A swim stroke.
                     vertical = self.up * SWIM_STROKE;
                     self.coyote = 0.0;
@@ -1537,16 +1579,31 @@ impl State {
                         jump_speed = 15.0;
                         planar = desired.normalize() * 5.0;
                     } else {
-                        self.jump_combo = if self.time - self.last_jump < 1.15 && speed > 4.0 {
-                            (self.jump_combo % 3) + 1
+                        self.jump_combo =
+                            if self.time - self.last_jump < 1.15 && (c.sunshine || speed > 4.0) {
+                                (self.jump_combo % 3) + 1
+                            } else {
+                                1
+                            };
+                        if c.sunshine {
+                            // jump = force + speed multiplier * run speed; the triple jump needs mTriJumpEnableSp.
+                            if self.jump_combo == 3 && speed < SUN_TRI_ENABLE {
+                                self.jump_combo = 1;
+                            }
+                            let (force, mult, xz) = match self.jump_combo {
+                                2 => (SUN_JUMP2, 0.25, 0.8),
+                                3 => (SUN_JUMP3, 0.15, 1.0),
+                                _ => (SUN_JUMP1, 0.25, 0.8),
+                            };
+                            jump_speed = force + mult * speed;
+                            planar *= xz;
                         } else {
-                            1
-                        };
-                        jump_speed = match self.jump_combo {
-                            2 => 13.0,
-                            3 => 16.0,
-                            _ => 11.5,
-                        };
+                            jump_speed = match self.jump_combo {
+                                2 => 13.0,
+                                3 => 16.0,
+                                _ => 11.5,
+                            };
+                        }
                     }
                     vertical = self.up * jump_speed;
                     self.last_jump = self.time;
@@ -1567,6 +1624,8 @@ impl State {
             }
             // FLUDD (Sunshine): the spin button works the equipped nozzle.
             let mut fludd_gravity = None;
+            let mut hovering = false;
+            let mut dashing = false;
             if let Some(fludd) = c.level.fludd.as_ref().filter(|_| c.sunshine) {
                 let pressing = action[4] > 0.5 && self.water > 0.0;
                 if in_water {
@@ -1577,11 +1636,23 @@ impl State {
                 }
                 match fludd.nozzle.as_str() {
                     "hover" if pressing && !self.grounded && !in_water => {
+                        // Hover (rocketing() for the hover nozzle): vy = mAccelRate * (target - y), the target being
+                        // mHHoverHeight above where it started; forward speed decays by mBrake and is steered by
+                        // the stick. The water rate is a gameplay approximation.
                         self.water -= fludd.water_max / HOVER_SECONDS * DT;
-                        max_speed = max_speed.max(HOVER_SPEED);
-                        let along = vertical.dot(self.up);
-                        vertical = self.up * along.clamp(-HOVER_FALL, HOVER_LIFT);
-                        fludd_gravity = Some(0.1);
+                        let height = self.position.dot(self.up);
+                        if self.hover_target.is_nan() {
+                            self.hover_target = height + SUN_HOVER_RISE;
+                            if vertical.dot(self.up) < SUN_HOVER_KICK {
+                                vertical = self.up * SUN_HOVER_KICK;
+                            }
+                        } else {
+                            vertical = self.up * (SUN_HOVER_RATE * (self.hover_target - height));
+                        }
+                        planar *= SUN_HOVER_BRAKE;
+                        planar += desired * (desired.length() * SUN_HOVER_ACCEL);
+                        fludd_gravity = Some(0.0);
+                        hovering = true;
                     }
                     "rocket" if pressing && self.grounded => {
                         self.rocket_charge += DT;
@@ -1595,16 +1666,55 @@ impl State {
                     }
                     "turbo" if pressing && self.grounded => {
                         self.water -= fludd.water_max / TURBO_SECONDS * DT;
-                        max_speed = TURBO_SPEED;
-                        acceleration = 40.0;
+                        dashing = true;
                     }
                     _ => {}
                 }
                 self.water = self.water.max(0.0);
             }
+            if !hovering {
+                self.hover_target = f32::NAN;
+            }
             // Slide terrain: no ground friction and only gentle steering while moving.
             let sliding = c.slide && self.grounded && planar.length() > 1.0;
-            if desired.length_squared() > 0.001 {
+            let sunshine_ground = c.sunshine && self.grounded && !in_water && !sliding;
+            let sunshine_swim = c.sunshine && in_water;
+            if sunshine_ground || sunshine_swim {
+                let mag = desired.length();
+                if mag > 0.001 {
+                    let turning = self.facing.lerp(desired.normalize(), (DT * 14.0).min(1.0));
+                    self.facing = (turning - self.up * turning.dot(self.up)).normalize_or_zero();
+                }
+                let direction = if mag > 0.001 {
+                    self.facing
+                } else {
+                    planar.normalize_or_zero()
+                };
+                let mut forward = planar.length();
+                if sunshine_swim {
+                    // doSwimming: forward += stick * mMoveSp / 32; forward *= mMoveBrake.
+                    forward = (forward + SUN_SWIM_FORWARD * mag * mag) * SUN_SWIM_BRAKE;
+                } else if dashing {
+                    forward = SUN_TURBO;
+                } else {
+                    // doRunning: the stick magnitude is quadratic; accelerate toward it, brake above it.
+                    let target = SUN_RUN_MAX * mag * mag;
+                    if forward < target {
+                        forward += SUN_RUN_ADD - SUN_RUN_DIV * forward;
+                    } else if forward > target {
+                        // The game subtracts mDecBrake above the target and so oscillates around it; settling at the
+                        // target instead keeps the cruising speed steady.
+                        forward = (forward - SUN_RUN_BRAKE).max(target);
+                    }
+                    forward = forward.clamp(0.0, SUN_RUN_CAP);
+                }
+                planar = direction * forward;
+            } else if hovering {
+                if desired.length_squared() > 0.001 {
+                    let turning = self.facing.lerp(desired.normalize(), (DT * 14.0).min(1.0));
+                    self.facing = (turning - self.up * turning.dot(self.up)).normalize_or_zero();
+                }
+            } else if desired.length_squared() > 0.001 {
                 if sliding {
                     let direction = planar.normalize_or_zero();
                     let side = desired - direction * desired.dot(direction);
@@ -1621,7 +1731,7 @@ impl State {
             } else if self.grounded && !sliding {
                 planar *= (1.0 - 12.0 * DT).max(0.0);
             }
-            if in_water {
+            if in_water && !c.sunshine {
                 planar *= (1.0 - 1.5 * DT).max(0.0);
             }
             if self.ground_pound && !self.grounded {
@@ -1636,16 +1746,55 @@ impl State {
             if let Some(scale) = fludd_gravity {
                 gscale = scale;
             }
-            if in_water {
+            if in_water && !c.sunshine {
                 gscale = WATER_GRAVITY;
                 vertical *= (1.0 - WATER_DRAG * DT).max(0.0);
                 if crouch {
                     vertical -= self.up * (WATER_DIVE * DT);
                 }
             }
+            if let (true, Some(surface)) = (c.sunshine, water_surface) {
+                // doSwimming: swim gravity, then buoyancy that grows with depth up to mFloatHeight, then the
+                // vertical brake, then the jump gravity that fallProcess adds. Holding jump swims up, crouching sinks.
+                let feet = self.position.dot(self.up) - BODY_RADIUS;
+                let still = desired.length_squared() < 1e-6;
+                let buoyancy = if still {
+                    SUN_SWIM_WAIT_BUOYANCY
+                } else {
+                    SUN_SWIM_MOVE_BUOYANCY
+                };
+                let mut vy = vertical.dot(self.up) - SUN_SWIM_GRAVITY;
+                vy += ((surface - feet) / SUN_SWIM_FLOAT).clamp(0.0, 1.0) * buoyancy * SUN_UNIT;
+                if self.jump_held {
+                    vy += SUN_SWIM_UP;
+                }
+                if crouch {
+                    vy -= SUN_SWIM_SINK;
+                }
+                vy = vy * SUN_SWIM_VERTICAL_BRAKE - SUN_JUMP_GRAVITY;
+                vertical = self.up * vy;
+                gscale = 0.0;
+            }
             self.velocity = planar + vertical + gravity * DT * gscale;
             self.velocity = self.velocity.clamp_length_max(65.0);
+            if c.sunshine {
+                let down = self.velocity.dot(self.up);
+                if down < -SUN_FALL_MAX {
+                    self.velocity -= self.up * (down + SUN_FALL_MAX);
+                }
+            }
             self.position += self.velocity * DT;
+            if let (true, Some(surface)) = (c.sunshine, water_surface) {
+                // swimMain: the feet are held at least mFloatHeight below the surface.
+                let limit = surface - SUN_SWIM_FLOAT + BODY_RADIUS;
+                let height = self.position.dot(self.up);
+                if height > limit {
+                    self.position -= self.up * (height - limit);
+                    if self.velocity.dot(self.up) > 0.0 {
+                        self.velocity -= self.up * self.velocity.dot(self.up);
+                    }
+                }
+            }
             self.grounded = false;
             self.support = None;
             self.ground_velocity = Vec3::ZERO;

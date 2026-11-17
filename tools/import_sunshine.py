@@ -24,6 +24,7 @@ import tempfile
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from galaxy_formats import decompress, rarc_files  # noqa: E402
 from gc_image import FileSystem, Image  # noqa: E402
+import sms_params  # noqa: E402
 
 SCALE = 0.01  # game units -> meters (Mario is ~160 units tall)
 CONTROL_HZ = 30
@@ -35,6 +36,8 @@ WATER_TYPES = {0x100, 0x101, 0x102, 0x103}  # water surfaces: imported as `water
 PHASE_THROUGH = {0x400, 0x201, 0x203}       # only Mario / warps phase through
 DEATH_TYPES = {0x800, 0x801}
 WATER_DEPTH_M = 40.0
+# jump.prm mGravity (1.0 unit per update) at 0.3 m/s per unit and 120 updates per second; see docs/IMPORT_SUNSHINE.md.
+SUNSHINE_GRAVITY = 36.0
 # Objects that only make sense with FLUDD: their presence means Mario carries it in this course.
 FLUDD_OBJECTS = {"WaterRecoverObj", "NozzleBox", "TurboNozzleDoor", "MapObjWaterSpray", "WaterHitPictureHideObj", "WaterHitHideObj"}
 REFILL_RADIUS_M = 1.5
@@ -335,7 +338,7 @@ def build_level(scene_name, szs_bytes, source_info):
         "schema_version": 1, "id": f"sms_{scene_name}_original", "name": f"Super Mario Sunshine secret course {scene_name} ({world}, local disc import)",
         "description": "Original collision and placements; water is approximated as swimmable volumes and FLUDD as an approximation; enemies and moving objects are not simulated.",
         "physics_profile": "sunshine", "spawn": spawn, "bounds": bounds, "max_steps": 18000,
-        "default_variant": variants[0]["id"], "variants": variants, "gravity": {"mode": "uniform", "vector": [0, -28, 0]},
+        "default_variant": variants[0]["id"], "variants": variants, "gravity": {"mode": "uniform", "vector": [0, -SUNSHINE_GRAVITY, 0]},
         "platforms": [], "meshes": meshes, "collectibles": collectibles, "enemies": [], "hazards": [],
         "provenance": {"kind": "local_disc_import", "source_game": "Super Mario Sunshine", "scene": scene_name, "unit_scale": SCALE,
                        "original_collision_data": True, "exact_original_runtime": False, **source_info,
@@ -386,10 +389,18 @@ def main(argv=None):
             scenes = secret_scenes(fs) if args.all_secret else [args.scene] if args.scene else []
             if not scenes:
                 parser.error("pass --scene NAME or --all-secret")
+            try:
+                params = sms_params.load_params(fs)
+                movement = {"units_to_m_s": sms_params.UNITS_TO_M_S, "mismatches": sms_params.calibration_mismatches(params),
+                            "parameters": sms_params.reference_parameters(params),
+                            "note": "The sunshine physics profile hard-codes the calibrated values of these tables (src/sim.rs SUN_*). "
+                                    "units_to_m_s assumes 120 Mario updates per second (an inference). mismatches lists any constant that differs on this disc."}
+            except (OSError, ValueError, KeyError) as exc:  # the parameter archive is optional context
+                movement = {"error": str(exc)}
             for name in scenes:
                 path = f"data/scene/{name}.szs"
                 data = fs.read(path)
-                info = {"source_image": {"game_id": fs.game_id, "region_file": args.image.name},
+                info = {"movement_parameters": movement, "source_image": {"game_id": fs.game_id, "region_file": args.image.name},
                         "source_file": {"path": path, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}}
                 document = build_level(name, data, info)
                 target = args.output if args.output and not args.all_secret else args.output_dir / f"{document['id']}.json"

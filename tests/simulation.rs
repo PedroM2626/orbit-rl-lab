@@ -1163,3 +1163,159 @@ fn invalid_fludd_settings_are_rejected() {
             .is_err());
     }
 }
+
+fn sunshine_fixture() -> Value {
+    let mut value = fixture();
+    value["physics_profile"] = json!("sunshine");
+    value["gravity"] = json!({"mode": "uniform", "vector": [0.0, -36.0, 0.0]});
+    value["bounds"] = json!({"min": [-100.0, -100.0, -100.0], "max": [100.0, 1000.0, 100.0]});
+    value
+}
+
+fn horizontal_speed(state: &State) -> f32 {
+    Vec3::new(state.velocity.x, 0.0, state.velocity.z).length()
+}
+
+#[test]
+fn sunshine_run_follows_the_games_run_parameters() {
+    let compiled = compile(sunshine_fixture());
+    let mut state = State::new(&compiled, 0);
+    for _ in 0..10 {
+        state.step(&compiled, &[0.0; ACTION_DIM]);
+    }
+    for _ in 0..60 {
+        state.step(&compiled, &[1.0, 0.0, 0.0, 0.0, 0.0]);
+    }
+    // mMaxSpeed 32 units per update at 0.3 m/s per unit
+    assert!(
+        (horizontal_speed(&state) - 9.6).abs() < 0.6,
+        "full stick {}",
+        horizontal_speed(&state)
+    );
+    let mut half = State::new(&compiled, 0);
+    for _ in 0..10 {
+        half.step(&compiled, &[0.0; ACTION_DIM]);
+    }
+    for _ in 0..60 {
+        half.step(&compiled, &[0.5, 0.0, 0.0, 0.0, 0.0]);
+    }
+    // the stick magnitude is quadratic: half the stick is a quarter of the speed
+    assert!(
+        (horizontal_speed(&half) - 2.4).abs() < 0.6,
+        "half stick {}",
+        horizontal_speed(&half)
+    );
+    for _ in 0..12 {
+        state.step(&compiled, &[0.0; ACTION_DIM]);
+    }
+    assert!(
+        horizontal_speed(&state) < 0.5,
+        "mDecBrake stops Mario within a few updates"
+    );
+}
+
+#[test]
+fn sunshine_jumps_use_the_games_forces_and_a_terminal_fall_speed() {
+    let compiled = compile(sunshine_fixture());
+    let mut state = State::new(&compiled, 0);
+    for _ in 0..10 {
+        state.step(&compiled, &[0.0; ACTION_DIM]);
+    }
+    let floor = state.position.y;
+    let mut apex = floor;
+    state.step(&compiled, &[0.0, 0.0, 1.0, 0.0, 0.0]);
+    for _ in 0..60 {
+        state.step(&compiled, &[0.0, 0.0, 1.0, 0.0, 0.0]);
+        apex = apex.max(state.position.y);
+    }
+    // a standing first jump: vy = 42 units = 12.6 m/s under 36 m/s^2
+    assert!(
+        (apex - floor - 12.6 * 12.6 / 72.0).abs() < 0.3,
+        "apex {}",
+        apex - floor
+    );
+    let mut falling = State::new(&compiled, 0);
+    falling.position.y = 300.0;
+    let mut fastest = 0.0_f32;
+    for _ in 0..200 {
+        falling.step(&compiled, &[0.0; ACTION_DIM]);
+        fastest = fastest.min(falling.velocity.y);
+    }
+    assert!(
+        (fastest + 22.5).abs() < 0.3,
+        "terminal fall speed {fastest}"
+    );
+}
+
+#[test]
+fn sunshine_swimming_floats_with_the_feet_below_the_surface() {
+    let mut value = sunshine_fixture();
+    value["platforms"] =
+        json!([{"id": "bed", "position": [0.0, -20.5, 0.0], "size": [100.0, 1.0, 100.0]}]);
+    value["spawn"]["position"] = json!([0.0, -0.9, 0.0]);
+    value["water"] = json!([{"id": "sea", "depth": 40.0,
+        "vertices": [[-50.0, 0.0, -50.0], [50.0, 0.0, -50.0], [0.0, 0.0, 50.0]], "triangles": [[0, 1, 2]]}]);
+    let compiled = compile(value);
+    let mut state = State::new(&compiled, 0);
+    // below the float zone the net buoyancy lifts Mario only slowly (about 0.13 m/s), up to the feet-depth limit
+    for _ in 0..240 {
+        state.step(&compiled, &[0.0; ACTION_DIM]);
+    }
+    assert!(state.in_water);
+    // buoyancy holds the feet 0.8 m below the surface: the center sits about 0.35 m under it
+    assert!(
+        state.position.y > -0.5 && state.position.y < -0.2,
+        "floats at {}",
+        state.position.y
+    );
+    let before = state.position.x;
+    for _ in 0..120 {
+        state.step(&compiled, &[1.0, 0.0, 0.0, 0.0, 0.0]);
+    }
+    let speed = (state.position.x - before) / 4.0;
+    assert!(
+        speed > 1.5 && speed < 4.0,
+        "swim speed {speed} m/s (about 2.9)"
+    );
+}
+
+#[test]
+fn sunshine_hover_rises_to_the_hover_height_and_turbo_pins_the_dash_speed() {
+    let mut value = sunshine_fixture();
+    value["fludd"] = json!({"nozzle": "hover", "water_max": 100.0});
+    let compiled = compile(value.clone());
+    let mut state = State::new(&compiled, 0);
+    for _ in 0..10 {
+        state.step(&compiled, &[0.0; ACTION_DIM]);
+    }
+    state.step(&compiled, &[0.0, 0.0, 1.0, 0.0, 0.0]);
+    state.step(&compiled, &[0.0, 0.0, 0.0, 0.0, 1.0]);
+    let entry = state.position.y;
+    let mut apex = entry;
+    for _ in 0..90 {
+        state.step(&compiled, &[0.0, 0.0, 0.0, 0.0, 1.0]);
+        apex = apex.max(state.position.y);
+    }
+    // mHHoverHeight 230 units above where the hover started
+    assert!(
+        apex - entry > 1.6 && apex - entry < 2.6,
+        "hover rise {}",
+        apex - entry
+    );
+    assert!(state.water > 0.0 && state.water < 100.0);
+    value["fludd"] = json!({"nozzle": "turbo", "water_max": 100.0});
+    let turbo = compile(value);
+    let mut state = State::new(&turbo, 0);
+    for _ in 0..10 {
+        state.step(&turbo, &[0.0; ACTION_DIM]);
+    }
+    for _ in 0..30 {
+        state.step(&turbo, &[1.0, 0.0, 0.0, 0.0, 1.0]);
+    }
+    // mDashMax 80 units
+    assert!(
+        (horizontal_speed(&state) - 24.0).abs() < 1.0,
+        "turbo {}",
+        horizontal_speed(&state)
+    );
+}
