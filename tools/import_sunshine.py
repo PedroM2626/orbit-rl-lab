@@ -142,8 +142,19 @@ def classify_shine(name):
     return "main"
 
 
+# The scene stores the red-coin timer as a raw u32. On the European disc the only values are 720, 1080
+# and 1440, which match exactly the 1:00, 1:30 and 2:00 limits that the Super Mario Wiki lists for the
+# secret red-coin courses, i.e. 12 units per second. This is a calibration against the wiki, not a value
+# read from decompiled code.
+TIMER_UNITS_PER_SECOND = 12
+
+
+def timer_steps(raw):
+    return round(raw * CONTROL_HZ / TIMER_UNITS_PER_SECOND)
+
+
 def timer_frames(obj):
-    """First u32 after the RedCoinSwitch model key; 30 FPS frames (unverified)."""
+    """Raw timer: first u32 after the RedCoinSwitch model key (12 units per second, see TIMER_UNITS_PER_SECOND)."""
     data = obj["after_key"]
     if len(data) >= 4:
         (value,) = struct.unpack_from(">I", data, 0)
@@ -180,12 +191,13 @@ def build_level(scene_name, szs_bytes, source_info):
         frames = timer_frames(obj)
         p = scaled(obj["position"])
         switches.append({"id": f"redcoinswitch_{obj['offset']}", "kind": "ground_pound", "position": [p[0], p[1] + 0.3, p[2]],
-                         "radius": 0.9, "source": {"class": "RedCoinSwitch", "timer_frames": frames,
-                                                   "notice": "Trigger region approximating the switch plate; the timer is the first u32 after the model key, read as 30 FPS frames (unverified)."}})
+                         "radius": 0.9, "source": {"class": "RedCoinSwitch", "timer_raw": frames,
+                                                   "timer_seconds": frames / TIMER_UNITS_PER_SECOND,
+                                                   "notice": "Trigger region approximating the switch plate. The timer is the first u32 after the model key; 12 units per second is calibrated against the time limits listed on the Super Mario Wiki (720/1080/1440 = 1:00/1:30/2:00), not read from game code."}})
     switch = switches[0] if switches else None
     if len(switches) > 1:
         report["warnings"].append("several RedCoinSwitch objects: red coins are linked to the first one")
-    lifetime = (switch["source"]["timer_frames"] if switch else 0)
+    lifetime = (timer_steps(switch["source"]["timer_raw"]) if switch else 0)
     for obj in by_type.get("Coin", []):
         p = scaled(obj["position"])
         collectibles.append({"id": obj["id"], "kind": "coin", "position": p, "radius": 0.5, "value": 1,

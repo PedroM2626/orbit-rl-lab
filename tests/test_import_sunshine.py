@@ -109,7 +109,9 @@ class SceneTests(unittest.TestCase):
         self.assertEqual(by_id["red_coin"]["value"], 2)
         red = by_id["red_coin"]
         self.assertEqual(red["spawn"]["trigger"], "switch")
-        self.assertEqual(red["spawn"]["lifetime_steps"], 900)
+        self.assertEqual(red["spawn"]["lifetime_steps"], 2250)  # 900 units at 12/s = 75 s = 2250 steps
+        self.assertEqual(level["switches"][0]["source"]["timer_seconds"], 75)
+        self.assertEqual(sms.timer_steps(720), 1800)  # the 1:00 course limit
         self.assertEqual(level["switches"][0]["kind"], "ground_pound")
         self.assertEqual([v["id"] for v in level["variants"]], ["main"])
         warnings = " ".join(level["import_report"]["warnings"])
