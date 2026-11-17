@@ -23,7 +23,11 @@ tables and a report of unmapped actors. Extracted data and ROMs stay local in
 
 ## Luigi's Purple Coins, Chaos and the Sunshine secret courses
 
-`luigis_purple_coins_original.json` (Toy Time, scenario 5), `luigis_purple_coin_chaos_original.json` (Mario Squared, scenario 2) and 20 `sms_*_ex*_original.json` levels use original collision and placement data, with the explicit rules described in [IMPORT_GALAXY](IMPORT_GALAXY.md#luigis-purple-coins-and-luigis-purple-coin-chaos) and [IMPORT_SUNSHINE](IMPORT_SUNSHINE.md). Vanishing floors, poison, chasers, FLUDD, water and moving objects are not simulated.
+`luigis_purple_coins_original.json` (Toy Time, scenario 5), `luigis_purple_coin_chaos_original.json` (Mario Squared, scenario 2) and 20 `sms_*_ex*_original.json` levels use original collision and placement data, with the explicit rules described in [IMPORT_GALAXY](IMPORT_GALAXY.md#luigis-purple-coins-and-luigis-purple-coin-chaos) and [IMPORT_SUNSHINE](IMPORT_SUNSHINE.md). Vanishing floors, poison, chasers, FLUDD and moving objects are not simulated; Sunshine water is approximated as swimmable volumes (no air meter or drowning).
+
+## Slide courses
+
+`sm64_ccm_slide_original.json`, `sm64_princess_secret_slide_original.json`, `sm64_ttm_slide_original.json` (original collision and coins from the local decompilation checkout) and `sm64ds_ccm_slide_original.json`, `sm64ds_ttm_slide_original.json` (collision, entrance and coins from the local DS ROM) use `terrain: "slide"`, coin rewards and a finish star; see [IMPORT_SLIDES](IMPORT_SLIDES.md). The slide movement is an approximation; the DS finish positions come from the author's emulator project; the DS Princess's Secret Slide is not included.
 
 ## Curriculum maps
 

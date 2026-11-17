@@ -1,0 +1,42 @@
+# Slide courses (SM64 and SM64 DS)
+
+Five slide levels, each with the original collision, the coins and a finish star at the end of the slide. The reward is the coins (+0.1 each), the approach to the finish (the usual goal shaping) and the finish star (+10, +25 on success), on top of the base reward. `reward.idle_steps` ends an episode that stops making progress for 20 s.
+
+| File | Course | Source |
+| --- | --- | --- |
+| `sm64_ccm_slide_original.json` | Cool, Cool Mountain slide | `levels/ccm` area 2 of the local `n64decomp/sm64` checkout |
+| `sm64_princess_secret_slide_original.json` | Princess's Secret Slide | `levels/pss` area 1 |
+| `sm64_ttm_slide_original.json` | Tall Tall Mountain slide | `levels/ttm` areas 2, 3 and 4, stitched |
+| `sm64ds_ccm_slide_original.json` | DS Cool, Cool Mountain slide | stage `snow_slider` of the local DS ROM |
+| `sm64ds_ttm_slide_original.json` | DS Tall Tall Mountain slide | stage `high_slider` of the local DS ROM |
+
+All use `terrain: "slide"` (see [LEVELS](LEVELS.md#terrain)). The N64 scripts mark these areas `TERRAIN_SLIDE`.
+
+## Super Mario 64
+
+```powershell
+python tools/import_sm64_slides.py --source local_assets/sm64_source --output-dir levels --force
+```
+
+The collision, macro objects and script of each course are read from the checkout (the same parser as [IMPORT](IMPORT.md); nothing is executed). The slides' files are not part of the Tick Tock Clock checkout: add `levels/ccm/areas/2`, `levels/pss/areas/1`, `levels/ttm/areas/{2,3,4}` and the three `script.c` files to the sparse checkout (`git sparse-checkout set --no-cone` with those paths; on Git Bash set `MSYS_NO_PATHCONV=1`).
+
+- **Spawn:** the `bhvAirborneWarp` object of the first area (position and yaw), which is where the game drops Mario.
+- **Coins:** `macro_yellow_coin_1/2` and the five coins of `macro_coin_line_horizontal` (160 units apart along the yaw, as in `coin.inc.c`, snapped to the floor below). 1-ups, boxes, signs and blue coins are not imported.
+- **Finish:** Cool, Cool Mountain: the `special_wooden_door_warp` at the end of the slide; Princess's Secret Slide: the centroid of the `SURFACE_TIMER_END` triangles; Tall Tall Mountain: the `bhvExitPodiumWarp`. A star there ends the episode with success. The finish star has a 2 m radius.
+- **Tall Tall Mountain** continues through two instant warps (`INSTANT_WARP` in `levels/ttm/script.c`, displacements (10240, 7168, 10240) and (−11264, 13312, 3072)). The three areas are placed in one frame by subtracting those displacements; the seam is not simulated otherwise.
+
+## Super Mario 64 DS
+
+```powershell
+python tools/import_sm64ds_slides.py --rom "roms/Super Mario 64 DS (USA) (Rev 1).nds" --output-dir levels --force
+```
+
+For each stage the importer reads the KCL collision, locates the level overlay by the stage's four internal file ids (as for Tick Tock Clock), and takes entrance 0 as the spawn (+0.55 m, rotation sign convention unverified) and every yellow coin (`COIN`, object 37; 72 and 47 of them). The ROM's finish logic is not decoded, so the **finish position and the lowest allowed height come from the author's emulator project** ([`mario64ds-rl`](https://github.com/PedroM2626/mario64ds-rl), `TRACK_GOALS` in `src/ram_state.py`), and are recorded as such in the level. Those coordinates fall within 3.4 m (Cool, Cool Mountain) and 1.6 m (Tall Tall Mountain) of the stage geometry, and the stages themselves are named `snow_slider` and `high_slider`. The finish star is a 6 m sphere standing in for the project's horizontal radius with a thin vertical band; the lowest height becomes the level's lower bound.
+
+The DS Princess's Secret Slide is **not** included: no stage of the ROM could be tied to it (the author's project puts it at level id 5, and the stage directories have no obvious name for it).
+
+Some DS KCL files store two bytes of padding after the normals and a few prisms are degenerate; `parse_ds_kcl` accepts the padding and, for the slides, skips the degenerate prisms and counts them in `metadata.skipped_degenerate_prisms`.
+
+## Limits
+
+The slide movement is an approximation, not the games' slide physics. The importers read the original collision and coins only: enemies, 1-ups, boxes, CLPS effects and the course scripts are not imported. Nothing here proves that the finish is reachable with the approximate physics; the tests check that every slide has coins, a finish star and a supported start.
