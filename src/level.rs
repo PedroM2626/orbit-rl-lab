@@ -984,6 +984,22 @@ impl Mesh {
         }
     }
 }
+fn water_depth() -> f32 {
+    40.0
+}
+/// A body of water given by its surface triangles. The character is "in water" while its center
+/// is below the surface at its horizontal position and no deeper than `depth` meters under it.
+/// In water: gentle sinking (buoyancy and drag), slower swimming, and a jump press is a swim stroke.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Water {
+    pub id: String,
+    pub vertices: Vec<Vec3>,
+    pub triangles: Vec<[u32; 3]>,
+    #[serde(default = "water_depth")]
+    pub depth: f32,
+    #[serde(default)]
+    pub variants: Vec<String>,
+}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Level {
     pub schema_version: u32,
@@ -1021,6 +1037,8 @@ pub struct Level {
     pub enemies: Vec<Enemy>,
     #[serde(default)]
     pub hazards: Vec<Hazard>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub water: Vec<Water>,
     #[serde(default = "steps")]
     pub max_steps: u32,
     #[serde(default, skip_serializing_if = "RewardConfig::is_empty")]
@@ -1105,6 +1123,19 @@ impl Level {
             matches!(self.terrain.as_str(), "" | "default" | "slide"),
             "terrain must be default or slide",
         )?;
+        for w in &self.water {
+            check(
+                w.depth.is_finite() && w.depth > 0.0 && !w.triangles.is_empty(),
+                "water needs triangles and a positive depth",
+            )?;
+            check(
+                w.vertices.iter().all(|v| v.is_finite())
+                    && w.triangles
+                        .iter()
+                        .all(|t| t.iter().all(|&i| (i as usize) < w.vertices.len())),
+                "water vertices must be finite and triangle indices in range",
+            )?;
+        }
         self.reward.validate()?;
         for v in &self.variants {
             if let Some(r) = &v.reward {

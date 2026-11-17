@@ -855,3 +855,62 @@ fn slide_terrain_accelerates_down_slopes_while_default_terrain_does_not() {
     }
     assert!(b.velocity.length() > 0.8 * before);
 }
+
+fn water_fixture() -> Value {
+    let mut value = fixture();
+    value["platforms"] =
+        json!([{"id": "bed", "position": [0.0, -20.5, 0.0], "size": [100.0, 1.0, 100.0]}]);
+    value["spawn"]["position"] = json!([0.0, 5.0, 0.0]);
+    value["water"] = json!([{"id": "sea", "depth": 40.0,
+        "vertices": [[-50.0, 0.0, -50.0], [50.0, 0.0, -50.0], [0.0, 0.0, 50.0]], "triangles": [[0, 1, 2]]}]);
+    value
+}
+
+#[test]
+fn water_slows_sinking_and_a_jump_press_is_a_swim_stroke() {
+    let wet = compile(water_fixture());
+    let mut dry_value = water_fixture();
+    dry_value.as_object_mut().unwrap().remove("water");
+    let dry = compile(dry_value);
+    assert!(wet.in_water(Vec3::new(0.0, -1.0, 0.0)));
+    assert!(!wet.in_water(Vec3::new(0.0, 1.0, 0.0)));
+    assert!(
+        !wet.in_water(Vec3::new(0.0, -45.0, 0.0)),
+        "deeper than the water depth"
+    );
+    assert!(
+        !wet.in_water(Vec3::new(80.0, -1.0, 0.0)),
+        "outside the surface triangle"
+    );
+    let (mut a, mut b) = (State::new(&wet, 0), State::new(&dry, 0));
+    for _ in 0..60 {
+        a.step(&wet, &[0.0; ACTION_DIM]);
+    }
+    for _ in 0..25 {
+        b.step(&dry, &[0.0; ACTION_DIM]);
+    }
+    assert!(a.in_water && !b.in_water);
+    assert!(a.velocity.y.abs() < 3.0, "sinks gently: {}", a.velocity.y);
+    assert!(b.velocity.y < -15.0, "falls freely: {}", b.velocity.y);
+    let before = a.position.y;
+    a.step(&wet, &[0.0, 0.0, 1.0, 0.0, 0.0]);
+    assert!(a.velocity.y > 4.0, "stroke: {}", a.velocity.y);
+    for _ in 0..10 {
+        a.step(&wet, &[0.0; ACTION_DIM]);
+    }
+    assert!(a.position.y > before, "the stroke lifts the swimmer");
+    // swimming is slower than running on land
+    let mut c = State::new(&wet, 0);
+    for _ in 0..90 {
+        c.step(&wet, &[1.0, 0.0, 0.0, 0.0, 0.0]);
+    }
+    assert!(c.velocity.x.abs() <= 6.5, "swim speed {}", c.velocity.x);
+}
+
+#[test]
+fn invalid_water_is_rejected() {
+    let mut value = water_fixture();
+    value["water"][0]["triangles"] = json!([[0, 1, 9]]);
+    let level: Level = serde_json::from_value(value).unwrap();
+    assert!(level.validate().is_err());
+}
