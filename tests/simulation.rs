@@ -914,3 +914,141 @@ fn invalid_water_is_rejected() {
     let level: Level = serde_json::from_value(value).unwrap();
     assert!(level.validate().is_err());
 }
+
+fn collapse_fixture(spawn_x: f32) -> Value {
+    let mut value = fixture();
+    value["platforms"] =
+        json!([{"id": "bed", "position": [0.0, -30.5, 0.0], "size": [200.0, 1.0, 200.0]}]);
+    value["spawn"]["position"] = json!([spawn_x, 0.6, 0.0]);
+    value["meshes"] = json!([{
+        "id": "tile", "collapse": {"seconds": 2.0},
+        "vertices": [[-5.0, 0.0, -5.0], [5.0, 0.0, 5.0], [5.0, 0.0, -5.0], [-5.0, 0.0, 5.0]],
+        "triangles": [[0, 1, 2], [0, 3, 1]]
+    }]);
+    value
+}
+
+#[test]
+fn a_collapse_mesh_holds_for_its_time_after_being_stood_on_and_then_vanishes_for_good() {
+    let compiled = compile(collapse_fixture(0.0));
+    let mut state = State::new(&compiled, 0);
+    for _ in 0..40 {
+        state.step(&compiled, &[0.0; ACTION_DIM]);
+    }
+    assert!(
+        state.grounded && state.position.y > 0.3,
+        "standing at {}",
+        state.position.y
+    );
+    assert!(state.json(&compiled)["collapsed_meshes"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    for _ in 0..40 {
+        state.step(&compiled, &[0.0; ACTION_DIM]);
+    }
+    // 80 actions = 2.67 s since landing: the 2 s timer has run out
+    assert!(
+        !state.grounded && state.position.y < -0.5,
+        "falling at {}",
+        state.position.y
+    );
+    assert_eq!(state.json(&compiled)["collapsed_meshes"][0], "tile");
+    for _ in 0..30 {
+        state.step(&compiled, &[0.0, 0.0, 1.0, 0.0, 0.0]);
+    }
+    assert!(
+        state.position.y < -2.0,
+        "it never comes back: {}",
+        state.position.y
+    );
+}
+
+#[test]
+fn a_collapse_mesh_that_nobody_stands_on_stays() {
+    let compiled = compile(collapse_fixture(60.0));
+    let mut state = State::new(&compiled, 0);
+    for _ in 0..200 {
+        state.step(&compiled, &[0.0; ACTION_DIM]);
+    }
+    assert!(state.json(&compiled)["collapsed_meshes"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+}
+
+fn clone_fixture(kind: &str) -> Value {
+    let mut value = fixture();
+    value["clones"] = json!([{"id": "echo", "delay_seconds": 1.0, "kind": kind, "radius": 0.5}]);
+    value
+}
+
+#[test]
+fn a_replay_clone_follows_the_players_path_after_its_delay_and_hurts_on_contact() {
+    let compiled = compile(clone_fixture("damage"));
+    let mut state = State::new(&compiled, 0);
+    for _ in 0..20 {
+        state.step(&compiled, &[1.0, 0.0, 0.0, 0.0, 0.0]);
+    }
+    assert!(
+        state.json(&compiled)["clone_positions"]
+            .as_object()
+            .unwrap()
+            .is_empty(),
+        "no clone yet"
+    );
+    for _ in 0..30 {
+        state.step(&compiled, &[1.0, 0.0, 0.0, 0.0, 0.0]);
+    }
+    let clone_x = state.json(&compiled)["clone_positions"]["echo"][0]
+        .as_f64()
+        .unwrap();
+    assert!(
+        clone_x > 0.0 && clone_x < f64::from(state.position.x) - 1.0,
+        "the clone trails by about a second: {clone_x}"
+    );
+    assert_eq!(state.health, 8);
+    for _ in 0..80 {
+        state.step(&compiled, &[0.0; ACTION_DIM]);
+    }
+    assert!(
+        state.health < 8,
+        "the clone catches up with a standing player"
+    );
+    assert!(!state.terminated);
+}
+
+#[test]
+fn a_killing_replay_clone_ends_the_episode_on_contact() {
+    let compiled = compile(clone_fixture("kill"));
+    let mut state = State::new(&compiled, 0);
+    for _ in 0..20 {
+        state.step(&compiled, &[1.0, 0.0, 0.0, 0.0, 0.0]);
+    }
+    for _ in 0..100 {
+        state.step(&compiled, &[0.0; ACTION_DIM]);
+    }
+    assert!(state.terminated && !state.success);
+}
+
+#[test]
+fn invalid_collapse_and_clone_settings_are_rejected() {
+    let mut value = collapse_fixture(0.0);
+    value["meshes"][0]["collapse"]["seconds"] = json!(0.0);
+    assert!(serde_json::from_value::<Level>(value)
+        .unwrap()
+        .validate()
+        .is_err());
+    for bad in [
+        json!({"id": "c", "delay_seconds": 0.0}),
+        json!({"id": "c", "kind": "eat"}),
+        json!({"id": "c", "radius": -1.0}),
+    ] {
+        let mut value = fixture();
+        value["clones"] = json!([bad]);
+        assert!(serde_json::from_value::<Level>(value)
+            .unwrap()
+            .validate()
+            .is_err());
+    }
+}

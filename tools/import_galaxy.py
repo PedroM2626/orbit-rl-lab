@@ -34,6 +34,8 @@ PURPLE_COIN_STAR_COUNT = 100
 # Mario Wiki (external, not read from the disc). Galaxy 2 provides CometLimitTimer.
 EXTERNAL_COMET_LIMIT_SECONDS = {("FactoryGalaxy", 5): 180}
 CONTROL_HZ = 30
+COLLAPSE_FRAMES = 140  # CollapsePlane::sDefaultCollapseTime (Petari), counted in 60 Hz frames
+CLONE_DELAY_SECONDS = 5.0  # assumption: the original delay of the chasing clones is not known
 FIELD_NAMES = [
     "ScenarioName", "PowerStarType", "AppearPowerStarObj", "Comet", "MarioNo",
     "ShapeModelNo", "RotateSpeed", "RotateAxis", "RotateAngle", "RotateAccelType",
@@ -341,10 +343,16 @@ class GalaxyImporter:
                     surface = "SURFACE_DAMAGE_ELECTRIC"
                 elif floor in (24, "Needle"):
                     surface = "SURFACE_NEEDLE"
+                elif floor in (25, "SinkDeath"):
+                    surface = "SURFACE_SINK_DEATH"
+                elif floor in (31, "SinkDeathMud"):
+                    surface = "SURFACE_SINK_DEATH_MUD"
+                elif floor in (18, "SinkPoison"):
+                    surface = "SURFACE_SINK_DEATH_POISON"
+                    self.warnings.append(f"{obj['id']}: PA SinkPoison is lethal on contact, following the description of Galaxy 2's poison floor; "
+                                         "Galaxy 1's poison swamp may behave differently")
                 else:
                     surface = f"KCL_GROUP_{group}"
-                    if floor in (25, 31, "SinkDeath", "SinkDeathMud"):
-                        self.warnings.append(f"{obj['id']}: PA sinking/death behavior retained as metadata, not implemented")
                 surfaces.append(surface)
             mesh = {"id": f"{obj['id']}_collision_{part_index}", "vertices": vertices,
                     "triangles": triangles, "surfaces": surfaces, "variants": obj["variants"],
@@ -352,6 +360,11 @@ class GalaxyImporter:
             motion = self._motion(obj)
             if motion:
                 mesh["motion"] = motion
+            elif name == "CollapsePlane":
+                # Petari CollapsePlane.cpp: Obj_arg0 frames (default 140) after the player stands on it, at 60 Hz; it never returns.
+                frames = optional_arg(obj["record"], 0, COLLAPSE_FRAMES)
+                mesh["collapse"] = {"seconds": frames / 60.0, "source": {"class": "CollapsePlane", "frames": frames,
+                                                                         "notice": "Collision vanishes for good; the shrinking animation is not simulated."}}
             result.append(mesh)
             self.mesh_sources.append({"mesh_id": mesh["id"], "object_id": obj["id"],
                                       "archive": archive_path.name, "member": filename,
@@ -576,7 +589,7 @@ class GalaxyImporter:
             name = "Spinning and Spinning and Spinning" if self.galaxy == "SecretAthleticGalaxy" and number == 1 else "Turning Turning Double Time" if self.galaxy == "SecretAthleticGalaxy" and number == 2 else str(row.get("ScenarioName", f"Scenario {number}"))
             variants.append({"id": variant_id(self.galaxy, number), "name": name, "time_scale": 1.0})
         meshes, collectibles, enemies, hazards, gravity_fields = [], [], [], [], []
-        switch_areas, fire_bars, logic_nodes = [], [], []
+        switch_areas, fire_bars, logic_nodes, clones = [], [], [], []
         spawns = {}
         source_stars = []
         mapped = Counter()
@@ -627,6 +640,13 @@ class GalaxyImporter:
                 enemies.append({**base, "kind": enemy_type, "position": add(position, mul(up, radius)), "radius": radius, "health": 3 if enemy_type == "boss" else 1})
                 mapped["enemies"] += 1
                 self.warnings.append(f"{obj['id']}: {name} uses simplified native {enemy_type} behavior")
+                continue
+            if name == "GhostAttackGhost":
+                # Cosmic-clone-like chaser: no decompiled source exists, so this is an approximation by name and wiki description.
+                clones.append({"id": obj["id"], "delay_seconds": CLONE_DELAY_SECONDS, "radius": 0.5, "kind": "damage", "variants": obj["variants"],
+                               "source": {"class": name, "notice": "Approximation: replays the player's path with a fixed delay; the original behavior is not decompiled."}})
+                mapped["clones"] += 1
+                self.warnings.append(f"{obj['id']}: {name} approximated as a path-replay clone ({CLONE_DELAY_SECONDS:.0f} s delay, damage on contact); delay and effect are assumptions")
                 continue
             if name == "DeathCube" or name == "DeathArea":
                 half = mul(vector(row, "scale", 1), 500 * self.scale)
@@ -774,7 +794,7 @@ class GalaxyImporter:
                   "moving_meshes": sum("motion" in m for m in meshes), "unmapped_actor_counts": dict(sorted(self.unsupported.items())),
                   "stage_signal_consumers_not_ported": dict(sorted(consumers.items())),
                   "warnings": sorted(set(self.warnings)), "original_runtime_ported": False}
-        return {
+        document = {
             "schema_version": 1, "id": level_id or identifier, "name": title + " (local disc import)",
             "physics_profile": "galaxy", "spawn": variants[0]["spawn"], "bounds": {"min": minimum, "max": maximum},
             "max_steps": 18000, "default_variant": variants[0]["id"], "variants": variants,
@@ -787,6 +807,9 @@ class GalaxyImporter:
             "source_tables": self.zone_tables, "source_objects": source_objects, "source_meshes": self.mesh_sources,
             "source_archives": list(self.archive_manifest.values()),
         }
+        if clones:
+            document["clones"] = clones
+        return document
 
 
 def write_atomic(path, payload, force=False):

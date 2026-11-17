@@ -77,7 +77,17 @@ fn luigi_purple_coin_missions_gate_the_star_on_a_hundred_purple_coins_with_a_tim
         if !path.exists() {
             continue;
         }
-        let level = Level::load(&path).unwrap();
+        let mut level = Level::load(&path).unwrap();
+        // This test teleports the player onto every coin: switch off the hazards it would trip over.
+        for mesh in &mut level.meshes {
+            mesh.collapse = None;
+            for surface in &mut mesh.surfaces {
+                if surface.contains("DEATH") {
+                    surface.clear();
+                }
+            }
+        }
+        level.clones.clear();
         let compiled = CompiledLevel::new(level.clone(), variant).unwrap();
         assert_eq!(compiled.max_steps, limit, "{name}");
         let purple: Vec<usize> = level
@@ -206,5 +216,38 @@ fn slide_courses_have_slide_terrain_coins_a_finish_star_and_a_supported_start() 
             "{name}: {:?}",
             state.position
         );
+    }
+}
+
+#[test]
+fn luigi_levels_have_collapsing_planes_lethal_mud_and_the_chaos_clone() {
+    for (file, clones) in [
+        ("luigis_purple_coins_original.json", 0),
+        ("luigis_purple_coin_chaos_original.json", 1),
+    ] {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("levels")
+            .join(file);
+        if !path.exists() {
+            continue;
+        }
+        let level = Level::load(path).unwrap();
+        let collapsing = level.meshes.iter().filter(|m| m.collapse.is_some()).count();
+        assert!(collapsing >= 100, "{file}: {collapsing} collapsing planes");
+        assert!(
+            level
+                .meshes
+                .iter()
+                .flat_map(|m| &m.surfaces)
+                .any(|s| s == "SURFACE_SINK_DEATH_MUD"),
+            "{file}: the mud floor is lethal"
+        );
+        assert_eq!(level.clones.len(), clones, "{file}");
+        let compiled = CompiledLevel::new(level.clone(), "").unwrap();
+        let mut state = State::new(&compiled, 0);
+        for _ in 0..90 {
+            state.step(&compiled, &[0.0; 5]);
+        }
+        assert!(!state.done(), "{file} start is supported");
     }
 }

@@ -257,7 +257,8 @@ class ImportTests(unittest.TestCase):
         expected = {
             4: "SURFACE_DAMAGE_NORMAL", 10: "SURFACE_BURNING",
             12: "SURFACE_DAMAGE_FIRE_DANCE", 15: "SURFACE_DAMAGE_ELECTRIC",
-            24: "SURFACE_NEEDLE", 25: "KCL_GROUP_0",
+            24: "SURFACE_NEEDLE", 25: "SURFACE_SINK_DEATH", 31: "SURFACE_SINK_DEATH_MUD",
+            18: "SURFACE_SINK_DEATH_POISON", 2: "KCL_GROUP_0",
         }
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -270,8 +271,10 @@ class ImportTests(unittest.TestCase):
                     result = GalaxyImporter(root, "TestGalaxy").build()
                     self.assertTrue(all(mesh["surfaces"] == [surface] for mesh in result["meshes"]))
                     self.assertTrue(all(source["attributes"][0]["Floor_code"] == floor for source in result["source_meshes"]))
-                    if floor == 25:
-                        self.assertTrue(any("sinking/death" in warning for warning in result["import_report"]["warnings"]))
+                    if floor in (25, 31, 18):
+                        self.assertIn("DEATH", surface)  # the runtime treats these surfaces as lethal on contact
+                    if floor == 18:
+                        self.assertTrue(any("SinkPoison" in warning for warning in result["import_report"]["warnings"]))
 
 
 def stage_row(name, **fields):
