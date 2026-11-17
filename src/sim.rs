@@ -854,6 +854,12 @@ pub struct State {
     collapse_timer: Vec<f32>,
     #[serde(skip)]
     collapsed: Vec<bool>,
+    /// Per moving mesh with a `trigger_delay`: simulation time the motion started (negative: not yet)
+    /// and how long the character has stood on it so far.
+    #[serde(skip)]
+    trigger_start: Vec<f32>,
+    #[serde(skip)]
+    trigger_stand: Vec<f32>,
     /// The character's position after every action, for the replay clones.
     #[serde(skip)]
     history: Vec<Vec3>,
@@ -986,6 +992,8 @@ impl State {
             hover_target: f32::NAN,
             collapse_timer: vec![-1.0; c.collapse_meshes.len()],
             collapsed: vec![false; c.collapse_meshes.len()],
+            trigger_start: vec![-1.0; c.moving_meshes.len()],
+            trigger_stand: vec![0.0; c.moving_meshes.len()],
             history: if c.clones.is_empty() {
                 Vec::new()
             } else {
@@ -1554,8 +1562,15 @@ impl State {
                     Support::Mesh(i) => c.level.meshes[c.moving_meshes[i].mesh].pose(time),
                     Support::Collapse(_) => (Vec3::ZERO, Quat::IDENTITY),
                 };
-                let (oldp, oldq) = pose(self.time * c.time_scale);
-                let (newp, newq) = pose((self.time + DT) * c.time_scale);
+                let (old_time, new_time) = match support {
+                    Support::Mesh(i) => (
+                        self.mesh_clock(c, i, self.time),
+                        self.mesh_clock(c, i, self.time + DT),
+                    ),
+                    _ => (self.time * c.time_scale, (self.time + DT) * c.time_scale),
+                };
+                let (oldp, oldq) = pose(old_time);
+                let (newp, newq) = pose(new_time);
                 let local = oldq.conjugate() * (self.position - oldp);
                 self.position = newp + newq * local;
             }
@@ -1850,7 +1865,7 @@ impl State {
                         continue;
                     }
                     let mesh = &c.level.meshes[moving.mesh];
-                    let (position, rotation) = mesh.pose((self.time + DT) * c.time_scale);
+                    let (position, rotation) = mesh.pose(self.mesh_clock(c, j, self.time + DT));
                     let local_position = rotation.conjugate() * (self.position - position);
                     moving.local_bvh.query(
                         Aabb::sphere(local_position, BODY_RADIUS + 0.6),
@@ -1878,6 +1893,27 @@ impl State {
             if let (true, Some(Support::Collapse(j))) = (self.grounded, self.support) {
                 if self.collapse_timer[j] < 0.0 && !self.collapsed[j] {
                     self.collapse_timer[j] = c.collapse_meshes[j].seconds;
+                }
+            }
+            // Triggered meshes start moving after the character has stood on them for `trigger_delay`.
+            for j in 0..self.trigger_start.len() {
+                let Some(delay) = c.level.meshes[c.moving_meshes[j].mesh]
+                    .motion
+                    .as_ref()
+                    .and_then(|m| m.trigger_delay)
+                else {
+                    continue;
+                };
+                if self.trigger_start[j] >= 0.0 {
+                    continue;
+                }
+                if self.grounded && matches!(self.support, Some(Support::Mesh(k)) if k == j) {
+                    self.trigger_stand[j] += DT;
+                    if self.trigger_stand[j] >= delay {
+                        self.trigger_start[j] = self.time + DT;
+                    }
+                } else {
+                    self.trigger_stand[j] = 0.0;
                 }
             }
             for j in 0..self.collapse_timer.len() {
@@ -2198,7 +2234,8 @@ impl State {
             insert_near(
                 &mut near,
                 (
-                    self.position.distance_squared(mesh.pose(phase).0),
+                    self.position
+                        .distance_squared(mesh.pose(self.mesh_clock(c, j, self.time)).0),
                     c.level.platforms.len() + j,
                 ),
             );
@@ -2211,14 +2248,33 @@ impl State {
                 let p = &c.level.platforms[i];
                 (p.pose(phase).0, p.motion.as_ref().unwrap().speed)
             } else {
-                let p = &c.level.meshes[c.moving_meshes[i - c.level.platforms.len()].mesh];
-                (p.pose(phase).0, p.motion.as_ref().unwrap().speed)
+                let j = i - c.level.platforms.len();
+                let p = &c.level.meshes[c.moving_meshes[j].mesh];
+                (
+                    p.pose(self.mesh_clock(c, j, self.time)).0,
+                    p.motion.as_ref().unwrap().speed,
+                )
             };
             put3(out, 54 + j * 4, local(position - self.position) / 50.0);
             out[57 + j * 4] = speed * c.time_scale / 10.0;
         }
         out[62] = self.spin_cooldown / 0.6;
         out[63] = self.invulnerable;
+    }
+    /// Motion clock of moving mesh `j` at simulation time `time`: the level clock, or for a
+    /// triggered mesh the time since it was triggered (zero until then).
+    fn mesh_clock(&self, c: &CompiledLevel, j: usize, time: f32) -> f32 {
+        let triggered = c.level.meshes[c.moving_meshes[j].mesh]
+            .motion
+            .as_ref()
+            .is_some_and(|m| m.trigger_delay.is_some());
+        if !triggered {
+            return time * c.time_scale;
+        }
+        match self.trigger_start.get(j) {
+            Some(&start) if start >= 0.0 => (time - start).max(0.0) * c.time_scale,
+            _ => 0.0,
+        }
     }
     pub fn json(&self, c: &CompiledLevel) -> serde_json::Value {
         let mut json = serde_json::to_value(self).unwrap();
