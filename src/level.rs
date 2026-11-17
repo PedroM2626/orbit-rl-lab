@@ -491,6 +491,9 @@ struct Leg {
     from: f32,
     to: f32,
 }
+fn seesaw_units() -> f32 {
+    100.0
+}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Motion {
     pub kind: String,
@@ -520,6 +523,20 @@ pub struct Motion {
     /// character has stood on the mesh for this many seconds, then runs from zero.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub trigger_delay: Option<f32>,
+    /// After a triggered `path_once` trip ends, travel back to the start once nobody stands on the
+    /// mesh (SM64's elevator), then wait to be triggered again.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub trigger_return: bool,
+    /// After a triggered trip ends, jump back to the start once nobody has stood on the mesh for
+    /// this many seconds (SM64's carpets blink out and reset).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reset_seconds: Option<f32>,
+    /// Gravity (m/s^2) that makes a triggered mesh fall when its path ends (SM64's carpets).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fall_gravity: Option<f32>,
+    /// `kind: "seesaw"`: game units per meter, to convert distances to the original's units.
+    #[serde(default = "seesaw_units")]
+    pub unit_scale: f32,
     #[serde(skip)]
     cumulative: Vec<f32>,
     /// Legs from the start phase to the first end arrival, then one full cycle.
@@ -646,6 +663,15 @@ impl Motion {
         }
         at(&self.cycle, (time - arrival).rem_euclid(period))
     }
+    /// Seconds a `path_once` trip takes (infinite without a usable path).
+    pub fn path_duration(&self) -> f32 {
+        let length: f32 = self.path.windows(2).map(|p| p[0].distance(p[1])).sum();
+        if self.path.len() >= 2 && self.path_speed > 0.0 {
+            length / self.path_speed
+        } else {
+            f32::INFINITY
+        }
+    }
     pub fn path_position(&self, default: Vec3, time: f32) -> Vec3 {
         if self.path.len() < 2 || self.path_speed <= 0.0 {
             return default;
@@ -686,8 +712,10 @@ impl Motion {
         self.path[next - 1].lerp(self.path[next], fraction) + self.path_offset
     }
     fn validate(&self) -> bool {
-        matches!(self.kind.as_str(), "rotate" | "ping_pong" | "swing")
-            && self.axis.is_finite()
+        matches!(
+            self.kind.as_str(),
+            "rotate" | "ping_pong" | "swing" | "seesaw"
+        ) && self.axis.is_finite()
             && self.axis.length() > 0.01
             && self.speed.is_finite()
             && self.amplitude.is_finite()
@@ -706,6 +734,16 @@ impl Motion {
             && (self.path_pauses.is_empty() || !self.path_loop)
             && (!self.path_once || (!self.path_loop && self.path_pauses.is_empty()))
             && self.trigger_delay.map_or(true, |d| d.is_finite() && d >= 0.0)
+            && (!self.trigger_return || (self.path_once && self.trigger_delay.is_some()))
+            && self
+                .reset_seconds
+                .map_or(true, |s| s.is_finite() && s > 0.0 && self.path_once && self.trigger_delay.is_some())
+            && self
+                .fall_gravity
+                .map_or(true, |g| g.is_finite() && g > 0.0 && self.path_once && self.trigger_delay.is_some())
+            && self.unit_scale.is_finite()
+            && self.unit_scale > 0.0
+            && (self.kind != "seesaw" || (self.path.is_empty() && self.trigger_delay.is_none()))
     }
     fn angle(&self, time: f32) -> f32 {
         if self.kind == "swing" {
@@ -949,10 +987,79 @@ pub struct Hazard {
     /// Required for `kind: "fire_bar"`; forbidden otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fire_bar: Option<FireBar>,
+    /// Required for `kind: "flame_jet"`; forbidden otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flame_jet: Option<FlameJet>,
     /// The hazard exists only while this stage signal is on (`SW_SLEEP`); only
     /// `fire_bar` hazards support it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sleep_signal: Option<String>,
+}
+/// A periodic flame (SM64 `bhvFlamethrower`): idle until the character is within
+/// `trigger_distance`, then a jet along the hazard's local +Z of length `range` for `full_seconds`
+/// (it grows to full length in `grow_seconds`), shrinking for `shrink_seconds`, then `rest_seconds`
+/// of nothing. The jet damages like a fire bar tip: it is a capsule of `radius` around the segment.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct FlameJet {
+    pub range: f32,
+    #[serde(default = "jet_radius")]
+    pub radius: f32,
+    #[serde(default = "jet_trigger")]
+    pub trigger_distance: f32,
+    #[serde(default = "jet_grow")]
+    pub grow_seconds: f32,
+    #[serde(default = "jet_full")]
+    pub full_seconds: f32,
+    #[serde(default = "jet_shrink")]
+    pub shrink_seconds: f32,
+    #[serde(default = "jet_rest")]
+    pub rest_seconds: f32,
+}
+fn jet_radius() -> f32 {
+    0.5
+}
+fn jet_trigger() -> f32 {
+    20.0
+}
+fn jet_grow() -> f32 {
+    0.5
+}
+fn jet_full() -> f32 {
+    2.0
+}
+fn jet_shrink() -> f32 {
+    14.0 / 30.0
+}
+fn jet_rest() -> f32 {
+    2.0
+}
+fn pole_radius() -> f32 {
+    0.8
+}
+fn heart_radius() -> f32 {
+    0.5
+}
+/// A climbable pole (SM64 `bhvPoleGrabbing`): `position` is its base, `height` its length. An airborne
+/// character that touches it grabs it; forward/back climbs or slides, jump kicks off, crouch lets go.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Pole {
+    pub id: String,
+    pub position: Vec3,
+    pub height: f32,
+    #[serde(default = "pole_radius")]
+    pub radius: f32,
+    #[serde(default)]
+    pub variants: Vec<String>,
+}
+/// A recovery heart (SM64 `bhvRecoveryHeart`): heals while the character touches it.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Heart {
+    pub id: String,
+    pub position: Vec3,
+    #[serde(default = "heart_radius")]
+    pub radius: f32,
+    #[serde(default)]
+    pub variants: Vec<String>,
 }
 fn fludd_nozzle() -> String {
     "hover".into()
@@ -994,6 +1101,10 @@ fn collapse_seconds() -> f32 {
 pub struct Collapse {
     #[serde(default = "collapse_seconds")]
     pub seconds: f32,
+    /// The mesh comes back while the character is between these two distances (meters) from its
+    /// centre (SM64's donut-platform spawner uses 10 and 20).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub respawn: Option<[f32; 2]>,
 }
 fn clone_delay() -> f32 {
     5.0
@@ -1056,6 +1167,7 @@ impl Mesh {
             self.rotation.z,
         );
         match &self.motion {
+            Some(m) if m.kind == "seesaw" => (self.position, q),
             Some(m) if m.kind == "rotate" || m.kind == "swing" => (
                 m.path_position(self.position, time),
                 Quat::from_axis_angle(m.axis.normalize_or_zero(), m.angle(time)) * q,
@@ -1130,6 +1242,10 @@ pub struct Level {
     pub fludd: Option<Fludd>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub refills: Vec<Refill>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub poles: Vec<Pole>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hearts: Vec<Heart>,
     #[serde(default = "steps")]
     pub max_steps: u32,
     #[serde(default, skip_serializing_if = "RewardConfig::is_empty")]
@@ -1244,7 +1360,29 @@ impl Level {
                     collapse.seconds.is_finite() && collapse.seconds > 0.0,
                     "mesh collapse seconds must be positive",
                 )?;
+                check(
+                    collapse
+                        .respawn
+                        .is_none_or(|r| r[0].is_finite() && r[1].is_finite() && 0.0 <= r[0] && r[0] < r[1]),
+                    "mesh collapse respawn needs 0 <= min < max",
+                )?;
             }
+        }
+        for p in &self.poles {
+            check(
+                p.position.is_finite()
+                    && p.height.is_finite()
+                    && p.height > 0.0
+                    && p.radius.is_finite()
+                    && p.radius > 0.0,
+                "invalid pole",
+            )?;
+        }
+        for h in &self.hearts {
+            check(
+                h.position.is_finite() && h.radius.is_finite() && h.radius > 0.0,
+                "invalid heart",
+            )?;
         }
         for w in &self.water {
             check(
@@ -1471,16 +1609,19 @@ impl Level {
         for l in &self.signal_logic {
             entity(&l.id, Vec3::ZERO, &l.variants)?;
             check(
-                matches!(l.kind.as_str(), "reverse" | "follow" | "timer"),
-                "signal logic kind must be reverse/follow/timer",
+                matches!(l.kind.as_str(), "reverse" | "follow" | "timer" | "toggle"),
+                "signal logic kind must be reverse/follow/timer/toggle",
             )?;
             check(
                 !l.output.is_empty() && !l.input.is_empty() && l.output != l.input,
                 "signal logic needs distinct non-empty input/output",
             )?;
             check(
-                (l.kind == "timer") == (l.duration > 0.0) && l.duration.is_finite(),
-                "timer logic requires a positive duration (and only timers use it)",
+                (l.kind == "timer") == (l.duration > 0.0 && l.kind != "toggle")
+                    && l.duration.is_finite()
+                    && l.duration >= 0.0
+                    && (l.kind == "timer" || l.kind == "toggle" || l.duration == 0.0),
+                "timer logic requires a positive duration (toggle accepts an optional one; others none)",
             )?;
             check(
                 l.sleep_signal.is_none() || l.kind == "timer",
@@ -1514,7 +1655,10 @@ impl Level {
         for h in &self.hazards {
             entity(&h.id, h.position, &h.variants)?;
             check(
-                matches!(h.kind.as_str(), "lava" | "kill" | "spike" | "fire_bar"),
+                matches!(
+                    h.kind.as_str(),
+                    "lava" | "kill" | "spike" | "fire_bar" | "flame_jet"
+                ),
                 "unknown hazard",
             )?;
             check(
@@ -1525,6 +1669,22 @@ impl Level {
                 (h.kind == "fire_bar") == h.fire_bar.is_some(),
                 "fire_bar parameters are required by (and only valid for) kind fire_bar",
             )?;
+            check(
+                (h.kind == "flame_jet") == h.flame_jet.is_some(),
+                "flame_jet parameters are required by (and only valid for) kind flame_jet",
+            )?;
+            if let Some(j) = &h.flame_jet {
+                check(
+                    [j.range, j.radius, j.trigger_distance, j.grow_seconds, j.full_seconds, j.shrink_seconds, j.rest_seconds]
+                        .iter()
+                        .all(|v| v.is_finite() && *v >= 0.0)
+                        && j.range > 0.0
+                        && j.radius > 0.0
+                        && j.grow_seconds > 0.0
+                        && j.full_seconds + j.shrink_seconds + j.rest_seconds > 0.0,
+                    "invalid flame_jet parameters",
+                )?;
+            }
             check(
                 h.sleep_signal.is_none() || h.kind == "fire_bar",
                 "sleep_signal is supported only by fire_bar hazards",
@@ -1631,8 +1791,10 @@ impl Level {
             if let Some(motion) = &m.motion {
                 check(motion.validate(), "invalid mesh motion/path")?;
                 check(
-                    matches!(motion.kind.as_str(), "rotate" | "ping_pong" | "swing")
-                        && motion.axis.is_finite()
+                    matches!(
+                        motion.kind.as_str(),
+                        "rotate" | "ping_pong" | "swing" | "seesaw"
+                    ) && motion.axis.is_finite()
                         && motion.axis.length() > 0.01
                         && motion.speed.is_finite()
                         && motion.amplitude.is_finite()
