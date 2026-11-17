@@ -1,10 +1,11 @@
-# Fases secretas de Super Mario Sunshine
+# Super Mario Sunshine secret courses
 
-O importador lê a **sua** imagem do jogo (ISO/GCM ou RVZ do Dolphin; testado com a
-edição europeia em RVZ), sem modificá-la, e gera uma fase por cena secreta. Não há
-DolphinTool: `tools/gc_image.py` lê RVZ (zstd) e o sistema de arquivos GCM
-diretamente; regiões de "junk" que o Dolphin regenera por PRNG voltam como zeros,
-pois só ocorrem fora dos dados de arquivo. Requer `pip install zstandard` para RVZ.
+The importer reads **your** copy of the game (GCM ISO or Dolphin RVZ; tested with
+the European edition as RVZ), without modifying it, and produces one level per
+secret scene. There is no DolphinTool: `tools/gc_image.py` reads RVZ (zstd) and
+the GCM file system directly; "junk" regions that Dolphin regenerates from a PRNG
+come back as zeros, since they only occur outside file data. RVZ needs
+`pip install zstandard`.
 
 ```powershell
 python tools/gc_image.py "roms/Super Mario Sunshine (...).rvz" --list scene
@@ -12,56 +13,57 @@ python tools/import_sunshine.py --image "roms/Super Mario Sunshine (...).rvz" --
 python tools/import_sunshine.py --image IMAGE --scene dolpic_ex0 --output levels/sms_dolpic_ex0_original.json
 ```
 
-`tools/import_roms.py` também detecta a imagem e gera as 20 fases.
+`tools/import_roms.py` also detects the image and produces the 20 levels.
 
-## Cenas
+## Scenes
 
-As fases secretas são as 20 cenas `*_ex*.szs` (Yaz0 + RARC): `bia_ex1`,
+The secret courses are the 20 `*_ex*.szs` scenes (Yaz0 + RARC): `bia_ex1`,
 `coro_ex0/1/2/4/5/6`, `dolpic_ex0…4`, `mam_ex0/1`, `mare_ex0`, `monte_ex0`,
-`rico_ex0/1`, `sirena_ex0/1`. Cada uma gera `levels/sms_<cena>_original.json`.
-O prefixo sugere o mundo de origem (`bia`, `coro`, `dolpic`, `mam`, `mare`, `monte`,
-`rico`, `sirena`); essa associação vem só do nome da cena e não foi verificada, e os
-nomes em inglês das missões não são atribuídos, pois o disco só guarda os códigos.
+`rico_ex0/1`, `sirena_ex0/1`. Each produces `levels/sms_<scene>_original.json`.
+The prefix suggests the world of origin (`bia`, `coro`, `dolpic`, `mam`, `mare`,
+`monte`, `rico`, `sirena`); that association comes only from the scene name and
+was not verified, and the English mission names are not assigned, since the disc
+only stores the codes.
 
-## Formatos lidos
+## Formats read
 
-- **`map/map.col`**: cabeçalho `vértices, offset, grupos, offset`; cada grupo
-  (24 bytes) tem tipo `u16`, contagem `u16`, e offsets dos índices (3 × `u16` por
-  triângulo). Os tipos seguem `BGTypeBits` do [decomp do Sunshine](https://github.com/doldecomp/sms/blob/main/include/Map/MapData.hpp): água (0x100–0x103) e os tipos que só Mario atravessa (0x400, 0x201, 0x203) **não** viram colisão; 0x800/0x801 viram `SURFACE_DEATH_PLANE`; os demais viram `SMS_BG_0xNNNN`, sem efeito.
-- **`map/scene.bin`** (JDrama): os nós são localizados pelo cabeçalho (tamanho, hash, nome da classe, hash, nome). Objetos têm posição, rotação (graus), escala, rótulo e chave de modelo.
-- **`mapobj/*.col`**: objetos com colisão própria (blocos, plataformas) são instanciados na pose de colocação com a escala aplicada. Escala de 0,01 m por unidade.
+- **`map/map.col`**: the header is `vertices, offset, groups, offset`; each group
+  (24 bytes) has a `u16` type, a `u16` count and the offsets of the indices
+  (3 × `u16` per triangle). The types follow `BGTypeBits` from the [Sunshine decomp](https://github.com/doldecomp/sms/blob/main/include/Map/MapData.hpp): water (0x100–0x103) and the types only Mario passes through (0x400, 0x201, 0x203) do **not** become collision; 0x800/0x801 become `SURFACE_DEATH_PLANE`; the rest become `SMS_BG_0xNNNN`, with no effect.
+- **`map/scene.bin`** (JDrama): nodes are located through the header (size, hash, class name, hash, name). Objects have position, rotation (degrees), scale, label and model key.
+- **`mapobj/*.col`**: objects with their own collision (blocks, platforms) are instantiated at the placement pose with the scale applied. The scale is 0.01 m per unit.
 
-## Regras portadas
+## Ported rules
 
-| Origem | Representação |
+| Source | Representation |
 | --- | --- |
-| `Mario` | `spawn` (posição + 0,55 m, yaw = rotação Y) |
-| `Coin` / `CoinRed` (valor 2) | `coin` / `red_coin` |
-| `CoinBlue` | `blue_coin` com contador próprio; **não** conta para o Shine de 100 moedas ([wiki](https://www.mariowiki.com/Blue_Coin)) |
-| `RedCoinSwitch` | `switches` (ground pound): as moedas vermelhas ficam dormentes e surgem ao acionar, com tempo de vida igual ao primeiro `u32` após a chave do modelo, lido como quadros a 30 FPS (**não verificado**). A [wiki](https://www.mariowiki.com/Red_Coin) confirma o switch, o timer e as 8 moedas |
-| `Shine` | uma variação por nome do objeto: `main` (Shine comum/evento), `red_coins` (`赤コイン用`, exige todas as moedas vermelhas) e `hundred_coins` (`１００枚コイン用`, exige 100 moedas). O Shine de 100 moedas é omitido quando a cena oferece menos de 100 moedas |
+| `Mario` | `spawn` (position + 0.55 m, yaw = Y rotation) |
+| `Coin` / `CoinRed` (value 2) | `coin` / `red_coin` |
+| `CoinBlue` | `blue_coin` with its own counter; does **not** count toward the 100-coin Shine ([wiki](https://www.mariowiki.com/Blue_Coin)) |
+| `RedCoinSwitch` | `switches` (ground pound): the red coins stay dormant and appear when activated, with a lifetime from the first `u32` after the model key. The raw values on the disc are 720, 1080 and 1440; they match exactly the 1:00, 1:30 and 2:00 limits that the [wiki](https://www.mariowiki.com/Red_Coin) lists for the secret red-coin courses, so they are read as **12 units per second** (`lifetime_steps = value × 30 / 12`). This calibration is an inference from the wiki, not read from game code; the switch also records `timer_raw` and `timer_seconds`. The wiki confirms the switch, the timer and the 8 coins |
+| `Shine` | one variant per object name: `main` (ordinary/event Shine), `red_coins` (`赤コイン用`, requires all red coins) and `hundred_coins` (`１００枚コイン用`, requires 100 coins). The 100-coin Shine is omitted when the scene offers fewer than 100 coins |
 
-Variações geradas na imagem europeia testada (um Shine do mesmo tipo repetido na cena recebe o sufixo `_2`):
+Variants generated for the tested European image (a Shine of the same type repeated in a scene gets the suffix `_2`):
 
-| Cena | Variações |
+| Scene | Variants |
 | --- | --- |
 | `bia_ex1`, `dolpic_ex1` | `main` |
 | `coro_ex0/1/2/4/5`, `mam_ex0`, `monte_ex0`, `rico_ex1`, `sirena_ex0/1` | `main`, `red_coins` |
 | `dolpic_ex0` | `red_coins`, `hundred_coins` |
 | `dolpic_ex2/3/4`, `mam_ex1`, `mare_ex0` | `red_coins` |
 | `rico_ex0` | `main`, `main_2` |
-| `coro_ex6` | `collect` (sem Shine) |
+| `coro_ex6` | `collect` (no Shine) |
 
-Cenas sem nenhum `Shine` (por exemplo `coro_ex6`, de moedas azuis) ficam com a
-variação `collect`, sem meta: o Shine desse tipo aparece por código do jogo que
-não é importado.
+Scenes with no `Shine` at all (for example `coro_ex6`, a blue-coin course) get the
+`collect` variant, with no goal: the Shine of that kind appears through game code
+that is not imported.
 
-## Limites
+## Limits
 
-FLUDD, natação, inimigos, blocos móveis (elevadores, trilhos, rotação), vento,
-câmera e a física de Mario do Sunshine **não** são simulados; objetos móveis
-ficam na pose inicial (`movement_not_ported` no relatório). Classes sem colisão
-própria são listadas em `import_report.unmapped_actor_counts`. O perfil de física é
-o do framework (`mario64`). Os testes confirmam que o início de todas as variações
-das 20 cenas pousa sobre a colisão original; isso não prova que o Shine é
-alcançável com a física aproximada.
+FLUDD, swimming, enemies, moving blocks (elevators, rails, rotation), wind, the
+camera and Sunshine's Mario physics are **not** simulated; moving objects stay in
+their initial pose (`movement_not_ported` in the report). Classes without their
+own collision are listed in `import_report.unmapped_actor_counts`. The physics
+profile is the framework's (`mario64`). The tests confirm that the start of every
+variant of the 20 scenes lands on the original collision; this does not prove
+that the Shine is reachable with the approximate physics.

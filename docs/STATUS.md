@@ -1,62 +1,62 @@
-# Conteúdo implementado e limites de fidelidade
+# Implemented content and fidelity limits
 
-O projeto oferece um simulador de RL executável, treinamento/avaliação, arquivos
-de fases e editor. Os dados originais importados e o comportamento do jogo são
-camadas distintas: preservar uma malha ou uma posição não equivale a portar o
-ator que a movimenta, seus eventos ou a lógica da missão.
+The project provides an executable RL simulator, training/evaluation, level
+files and an editor. The imported original data and the game behavior are
+distinct layers: preserving a mesh or a position is not the same as porting the
+actor that moves it, its events or the mission logic.
 
-## Fases com dados originais disponíveis
+## Levels with original data
 
-| Arquivo | Dados originais incorporados | Comportamento disponível e limites |
+| File | Original data included | Available behavior and limits |
 | --- | --- | --- |
-| `tick_tock_clock_original.json` | Colisão estática e 58 instâncias de colisão móvel, posições de estrelas/objetos e presets de moedas | 3 ajustes determinísticos do relógio; rotação, pêndulos, elevadores, barras e esteiras usam adaptadores de referência. Switch de moedas azuis (temporizado, 240 passos), caixas por ground pound (pacotes de moedas) e estrela de 100 moedas gerada no jogador estão portados como regras de referência. Sem relógio aleatório, todos os scripts e inimigos originais. |
-| `ttc_ds_static.json` | 1.102 triângulos da colisão estática extraída da ROM de DS | Só inspeção da malha, sem objetos. O conteúdo das missões está em `ttc_ds_original.json`. |
-| `ttc_ds_original.json` | Colisão estática, entrada original, 45 coletáveis, 150 malhas de mecanismos (50 mecanismos × 3 ajustes de relógio), CLPS e tabelas dos overlays | 21 variantes `star_N_<relógio>` (N = 1–7; lento, rápido, parado) com meta de estrela, interruptores, blocos e inimigos. Engrenagens, plataformas, esteiras e elevadores usam os valores exatos da ROM; ponteiro, cubos, pêndulos e êmbolos são aproximações declaradas. Sem relógio aleatório; inimigos parados; Amps, Flame Chomp, Heave-Ho, blocos de power-up, bonés, placa e postes ficam só como registros; efeitos dos CLPS (atrito, som, água, câmera) não são aplicados. Detalhes em [IMPORT_DS](IMPORT_DS.md). |
-| `twisty_trials_original.json` | 2.290 triângulos, colocações, máscaras de cenário, estrelas e parâmetros de rotação/trilhos das duas missões | As missões usam seus próprios objetos e velocidades; Double Time altera também o layout. Os registros locais não usam pausas, aceleração nem switches nos trilhos (movimento constante é a regra do jogo); Yoshi (um `YoshiEgg` sem dados) não foi portado. |
-| `sweet_sweet_original.json` | 14.716 triângulos, 42 malhas, trilhos/posições e objetivo | Transporte em trilhos e colisões funcionam. Seus 6 `ElectricRail`, temporizadores e vários atores originais permanecem descritos no relatório, sem runtime. Não há FireBars nesta fase; elas estão em Center. |
-| `center_of_the_universe_original.json` | 16.823 triângulos, 188 malhas, 32 campos de gravidade, objetos, inimigos e Grand Star | Regiões, prioridade, mistura de campos, inversão, gravidade radial/segmento/fio, trilhos e dano são simulados. **Áreas de switch (35), lógica de sinais (2 reverses e 1 timer), 10 campos de gravidade seguidores de `GravityLightA` e FireBars (42)** têm runtime: as 24 barras de BZone dormem até o jogador entrar na área do switch 1; as outras 18 giram sempre, com fase absoluta aproximada porque o jogo não atualiza atores recortados. Os 3 campos de gravidade de BossZone ligados à batalha, as 55 plataformas que montam por proximidade (`AssemblyBlockPartsTimerA`), a sequência real da luta contra Bowser (15 estados, demos), transições/cenas e efeitos ainda não foram portados. O chefe nativo usa um substituto de pisões. |
+| `tick_tock_clock_original.json` | Static collision and 58 moving-collision instances, star/object positions and coin presets | 3 deterministic clock settings; rotation, pendulums, elevators, bars and conveyors use reference adapters. The blue-coin switch (timed, 240 steps), ground-pound boxes (coin packs) and the 100-coin star spawned at the player are ported as reference rules. No random clock, and not all original scripts and enemies. |
+| `ttc_ds_static.json` | 1,102 triangles of static collision extracted from the DS ROM | Mesh inspection only, without objects. The mission content is in `ttc_ds_original.json`. |
+| `ttc_ds_original.json` | Static collision, original entrance, 45 collectibles, 150 mechanism meshes (50 mechanisms × 3 clock settings), CLPS and the overlay tables | 21 variants `star_N_<clock>` (N = 1–7; slow, fast, stopped) with a star goal, switches, blocks and enemies. Gears, platforms, conveyors and elevators use the exact ROM values; the hand, cubes, pendulums and plungers are declared approximations. No random clock; enemies stand still; Amps, Flame Chomp, Heave-Ho, power-up blocks, caps, the sign and poles stay as records only; CLPS effects (friction, sound, water, camera) are not applied. Details in [IMPORT_DS](IMPORT_DS.md). |
+| `twisty_trials_original.json` | 2,290 triangles, placements, scenario masks, stars and rotation/rail parameters of both missions | The missions use their own objects and speeds; Double Time also changes the layout. The local records use no pauses, acceleration or rail switches (constant motion is the game's rule); Yoshi (a `YoshiEgg` with no data) was not ported. |
+| `sweet_sweet_original.json` | 14,716 triangles, 42 meshes, rails/positions and the goal | Rail transport and collisions work. Its 6 `ElectricRail`s, timers and several original actors remain described in the report, without runtime. There are no FireBars in this level; they are in Center. |
+| `center_of_the_universe_original.json` | 16,823 triangles, 188 meshes, 32 gravity fields, objects, enemies and the Grand Star | Regions, priority, field blending, inversion, radial/segment/wire gravity, rails and damage are simulated. **Switch areas (35), signal logic (2 reverses and 1 timer), 10 `GravityLightA` follower gravity fields and FireBars (42)** have a runtime: the 24 BZone bars sleep until the player enters the switch 1 area; the other 18 always spin, with an approximate absolute phase because the game does not update culled actors. The 3 BossZone gravity fields tied to the battle, the 55 platforms that assemble by proximity (`AssemblyBlockPartsTimerA`), the real Bowser fight sequence (15 states, demos), transitions/scenes and effects are not ported yet. The native boss uses a stomp-based stand-in. |
 
-Cada JSON conserva procedência, arquivos/hashes, variantes e os registros de
-origem necessários para ampliar a importação. Galaxy preserva também as tabelas
-BCSV de posicionamento, caminhos e cenário e um relatório de atores não mapeados.
-Os dados extraídos e ROMs permanecem locais em `local_assets/` e `roms/`.
+Each JSON keeps provenance, files/hashes, variants and the source records needed
+to extend the import. Galaxy also keeps the BCSV placement, path and scenario
+tables and a report of unmapped actors. Extracted data and ROMs stay local in
+`local_assets/` and `roms/`.
 
-## Luigi's Purple Coins, Chaos e fases secretas de Sunshine
+## Luigi's Purple Coins, Chaos and the Sunshine secret courses
 
-`luigis_purple_coins_original.json` (Toy Time, cenário 5), `luigis_purple_coin_chaos_original.json` (Mario Squared, cenário 2) e 20 fases `sms_*_ex*_original.json` usam dados originais de colisão e colocação, com as regras explícitas descritas em [IMPORT_GALAXY](IMPORT_GALAXY.md#luigis-purple-coins-e-luigis-purple-coin-chaos) e [IMPORT_SUNSHINE](IMPORT_SUNSHINE.md). Pisos que somem, veneno, perseguidores, FLUDD, água e objetos móveis não são simulados.
+`luigis_purple_coins_original.json` (Toy Time, scenario 5), `luigis_purple_coin_chaos_original.json` (Mario Squared, scenario 2) and 20 `sms_*_ex*_original.json` levels use original collision and placement data, with the explicit rules described in [IMPORT_GALAXY](IMPORT_GALAXY.md#luigis-purple-coins-and-luigis-purple-coin-chaos) and [IMPORT_SUNSHINE](IMPORT_SUNSHINE.md). Vanishing floors, poison, chasers, FLUDD, water and moving objects are not simulated.
 
-## Mapas de currículo
+## Curriculum maps
 
-Os arquivos sem sufixo `_original` (`tick_tock_clock.json`,
-`tick_tock_clock_ds.json`, `twisty_trials.json`, `sweet_sweet.json` e
-`center_of_the_universe.json`) são percursos autorais com geometria analítica,
-inspirados nas mecânicas pedidas. Servem como currículo e exemplos editáveis,
-não como reconstruções geométricas dos jogos. `tutorial.json` é uma fase original
-cuja conclusão foi verificada por controlador determinístico.
+The files without the `_original` suffix (`tick_tock_clock.json`,
+`tick_tock_clock_ds.json`, `twisty_trials.json`, `sweet_sweet.json` and
+`center_of_the_universe.json`) are authored courses with analytic geometry,
+inspired by the requested mechanics. They serve as curricula and editable
+examples, not as geometric reconstructions of the games. `tutorial.json` is an
+original level whose completion was verified by a deterministic controller.
 
-## Física
+## Physics
 
-O backend Rust usa uma física própria inspirada em Mario, com passo fixo,
-colisão de esfera, malhas, gravidade local e movimentos de plataforma. Ele é o
-backend rápido em lote. Não existe validação de equivalência de suas trajetórias
-com nenhum dos jogos.
+The Rust backend uses its own Mario-inspired physics with a fixed step, sphere
+collision, meshes, local gravity and platform motion. It is the fast batched
+backend. There is no validation that its trajectories are equivalent to any of
+the games.
 
-O backend opcional `sm64`, baseado em uma compilação local de libsm64, executa
-o controlador portado da decompilação de Mario 64 com a ROM US do usuário.
-Ele usa um mundo por processo, chamadas serializadas e observações próprias.
-As regras de coleta do adaptador Python são simplificadas; isso também não é
-uma execução completa do jogo original. Veja [a referência SM64](SM64_REFERENCE.md).
+The optional `sm64` backend, based on a local libsm64 build, runs the controller
+ported from the Mario 64 decompilation with the user's US ROM. It uses one world
+per process, serialized calls and its own observations. The collection rules of
+the Python adapter are simplified; this is also not a full execution of the
+original game. See [the SM64 reference](SM64_REFERENCE.md).
 
-## O que foi verificado
+## What was verified
 
-Há testes de colisão, malhas móveis, transporte por esteiras, caminhos,
-gravidade regional e mistura, dano, coleta condicionada, reset por máscara,
-determinismo no mesmo build e fim de episódio. Os quatro inícios das missões
-originais de Galaxy permanecem sustentados pelas colisões após 120 ações sem
-movimento. O tutorial foi concluído nas duas missões. O controlador de libsm64
-executou trajetórias reais de repouso, salto e aterrissagem usando a ROM local.
+There are tests for collision, moving meshes, conveyor transport, paths, regional
+gravity and blending, damage, conditional collection, mask reset, determinism on
+the same build and episode end. The four starts of the original Galaxy missions
+remain supported by the collisions after 120 no-op actions. The tutorial was
+completed in both missions. The libsm64 controller ran real rest, jump and
+landing trajectories using the local ROM.
 
-O ciclo PPO gera gradientes finitos, métricas e checkpoints, e a avaliação
-recarrega as políticas. Isso valida a integração. Não há uma política treinada
-e demonstrada resolvendo todas as fases, nem validação da travessia de todas as
-missões originais importadas.
+The PPO loop produces finite gradients, metrics and checkpoints, and evaluation
+reloads the policies. This validates the integration. There is no trained policy
+shown to solve all the levels, nor validation of traversal for all the imported
+original missions.
