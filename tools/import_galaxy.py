@@ -589,7 +589,7 @@ class GalaxyImporter:
             name = "Spinning and Spinning and Spinning" if self.galaxy == "SecretAthleticGalaxy" and number == 1 else "Turning Turning Double Time" if self.galaxy == "SecretAthleticGalaxy" and number == 2 else str(row.get("ScenarioName", f"Scenario {number}"))
             variants.append({"id": variant_id(self.galaxy, number), "name": name, "time_scale": 1.0})
         meshes, collectibles, enemies, hazards, gravity_fields = [], [], [], [], []
-        switch_areas, fire_bars, logic_nodes, clones = [], [], [], []
+        switch_areas, fire_bars, logic_nodes, clones, hearts = [], [], [], [], []
         spawns = {}
         source_stars = []
         mapped = Counter()
@@ -633,6 +633,47 @@ class GalaxyImporter:
                     collectibles.append(collectible)
                     source_stars.append((collectible, int(row.get("Obj_arg0", -1))))
                     mapped["stars"] += 1
+                continue
+            if name in ("BenefitItemOneUp", "BenefitItemLifeUp"):
+                if name == "BenefitItemOneUp":
+                    collectibles.append({**base, "kind": "one_up", "position": add(position, mul(up, 0.7)), "radius": 0.6, "value": 1,
+                                         "source": {"class": name}})
+                    mapped["one_ups"] += 1
+                else:  # the Life Up Mushroom restores health (and raises the meter in the game)
+                    hearts.append({**base, "position": add(position, mul(up, 0.7)), "radius": 0.6, "source": {"class": name}})
+                    mapped["life_ups"] += 1
+                continue
+            if name == "NeedlePlant":
+                # Petari NeedlePlant.cpp: attack sensor radius 70 * scale at 150 * scale above the plant (a spiky solid that hurts on contact).
+                scale_x = float(row.get("scale_x", 1.0) or 1.0)
+                half, top = 0.7 * scale_x, 1.5 * scale_x
+                centre = add(position, mul(up, top / 2))
+                vertices = [[x * half, y * top / 2, z * half] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]
+                triangles = [[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1], [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]]
+                meshes.append({**base, "position": centre, "rotation": euler_xyz(obj["rotation"]), "vertices": vertices, "triangles": triangles,
+                               "surfaces": ["SURFACE_NEEDLE"] * 12, "source": {"class": name, "classification": "reference_approximation",
+                               "notice": "A damaging box with NeedlePlant's sensor size; its shake animation is not simulated."}})
+                mapped["needle_plants"] += 1
+                continue
+            if name == "LavaGeyser":
+                # Petari LavaGeyser.cpp: Obj_arg0 frames of waiting (default 180), a 90-frame sign, the eruption, Obj_arg1 frames
+                # (default 180) of flame, then it sinks again; 60 Hz. The eruption/sinking animation lengths and the height are assumed.
+                wait = optional_arg(row, 0, 180)
+                keep = optional_arg(row, 1, 180)
+                scale_y = float(row.get("scale_y", 1.0) or 1.0)
+                hazards.append({**base, "kind": "flame_jet", "size": [1.0, 1.0, 1.0], "rotation": euler_xyz(obj["rotation"]),
+                                "flame_jet": {"range": 10.0 * scale_y, "radius": 1.0 * scale_y, "trigger_distance": 60.0, "grow_seconds": 0.5,
+                                              "full_seconds": keep / 60.0, "shrink_seconds": 0.5, "rest_seconds": (wait + 90) / 60.0,
+                                              "angular_speed": 0.0, "direction": [0.0, 1.0, 0.0]},
+                                "source": {"class": name, "classification": "reference_approximation",
+                                           "notice": "Timings from Petari (waits, 90-frame sign, hold); the 10 m height and the 0.5 s rise/fall are assumptions."}})
+                mapped["lava_geysers"] += 1
+                continue
+            if name in ("PunchingKinoko", "Karon", "HomingKiller", "MagnumKiller", "Kameck", "Telesa"):
+                enemies.append({**base, "kind": "goomba", "position": add(position, mul(up, 0.65)), "radius": 0.65, "health": 1,
+                                "source": {"class": name, "classification": "simplified_marker",
+                                           "notice": "A stationary stompable marker; the real behavior is not simulated."}})
+                mapped["enemy_markers"] += 1
                 continue
             enemy_type = {"Kuribo": "goomba", "KuriboMini": "goomba", "BomHei": "bobomb", "Dossun": "thwomp", "DossunBig": "thwomp", "KoopaVs3": "boss"}.get(name)
             if enemy_type:
@@ -809,6 +850,8 @@ class GalaxyImporter:
         }
         if clones:
             document["clones"] = clones
+        if hearts:
+            document["hearts"] = hearts
         return document
 
 
