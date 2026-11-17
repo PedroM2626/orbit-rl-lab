@@ -79,6 +79,10 @@ def _bind(path: Path):
         lib.mrl_snapshot_destroy.restype = None
         lib.mrl_restore.argtypes = [ct.c_void_p, ct.c_void_p, ct.c_void_p, f32]
         lib.mrl_restore.restype = ct.c_int
+    if hasattr(lib, "mrl_render"):
+        lib.mrl_render.argtypes = [ct.c_void_p, ct.c_size_t, ct.c_size_t, ct.c_size_t, ct.c_float, ct.c_float,
+                                   ct.c_float, ct.c_float, u8]
+        lib.mrl_render.restype = ct.c_int
     return lib
 
 
@@ -221,6 +225,22 @@ class BatchEnv:
             )
         )
         return self.observations, self.rewards, self.terminated, self.truncated, {}
+
+    def render(self, width: int = 64, height: int = 64, channels: int = 1, *, fov: float = 75.0,
+               distance: float = 5.0, lift: float = 2.2, far: float = 60.0, out=None):
+        """Chase-camera images of every environment, rendered natively in parallel: uint8 `(n, height, width, channels)`.
+
+        No JSON and no Python per frame: the static geometry is prepared once inside the library and each frame is
+        drawn straight from the simulator state. `channels` is 1 (grayscale) or 3 (RGB). Pass `out` to reuse a buffer.
+        """
+        self._ensure_open()
+        if not hasattr(self._lib, "mrl_render"):
+            raise NativeError("Rebuild the native library: mrl_render is missing")
+        shape = (self.num_envs, int(height), int(width), int(channels))
+        if out is None or out.shape != shape or out.dtype != np.uint8 or not out.flags.c_contiguous:
+            out = np.empty(shape, dtype=np.uint8)
+        self._check(self._lib.mrl_render(self._handle, shape[2], shape[1], shape[3], fov, distance, lift, far, out))
+        return out
 
     def state(self, index: int = 0) -> dict:
         """Debug snapshot; not part of the fast training path."""

@@ -35,6 +35,8 @@ The actions are `[move_x, move_z, jump, crouch, spin]`, with components in `[-1,
 
 Wrappers for a discrete action set, extra state features, pixel observations and a reverse curriculum are described in [LEARNING](../docs/LEARNING.md).
 
+`BatchEnv.render(width, height, channels=1, fov=75, distance=5, lift=2.2, far=60)` returns chase-camera images of every environment as uint8 `(n, height, width, channels)`, drawn natively and in parallel from the simulator state (no JSON, no Python per frame). `examples/train_ppo_pixels.py` trains a CNN policy on them; see [LEARNING](../docs/LEARNING.md#native-batch-rendering-and-pixel-training).
+
 For one instance under the Gymnasium contract:
 
 ```python

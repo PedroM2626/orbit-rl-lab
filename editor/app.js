@@ -671,7 +671,7 @@ function animateObjects(time) {
     if (group === 'meshes' && sim) {
       // Simulation state wins: triggered, tilting and falling meshes are posed by the simulator.
       const signals = new Set(sim.active_signals || []);
-      if ((sim.collapsed_meshes || []).includes(object.id) || (object.require_signal && !signals.has(object.require_signal)) || (object.block_signal && signals.has(object.block_signal))) node.visible = false;
+      if ((sim.collapsed_meshes || []).includes(object.id) || (sim.hidden_meshes || []).includes(object.id) || (object.require_signal && !signals.has(object.require_signal)) || (object.block_signal && signals.has(object.block_signal))) node.visible = false;
       if (pose) { node.position.copy(vec(pose.position)); node.quaternion.set(...pose.rotation); }
     }
     if (group === 'platforms' && pose) { node.position.copy(vec(pose.position)); node.quaternion.set(...pose.rotation); }

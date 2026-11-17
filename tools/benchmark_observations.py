@@ -54,9 +54,10 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument(
         "--pixel-backends",
-        choices=("auto", "native", "numpy"),
+        choices=("batch", "auto", "native", "numpy"),
         nargs="+",
-        default=["auto"],
+        default=["batch"],
+        help="batch: frames drawn natively by BatchEnv.render; native/numpy: the per-frame PixelRenderer (JSON + Python)",
     )
     parser.add_argument("--pixels-only", action="store_true")
     parser.add_argument(
@@ -130,6 +131,23 @@ def main():
         single(
             lambda: StateFeatures(base()), "vector + 10 state features (JSON each step)"
         )
+    if "batch" in args.pixel_backends:
+        for envs in (1, 16, 64, 256):
+            with BatchEnv(args.level, variant=args.variant, num_envs=envs) as env:
+                env.reset(seed=0)
+                actions = np.random.default_rng(0).uniform(-1, 1, (envs, 5)).astype(np.float32)
+                buffer = None
+
+                def step_render():
+                    nonlocal buffer
+                    env.step(actions)
+                    done = env.terminated | env.truncated
+                    if done.any():
+                        env.reset_done(done, seed=1)
+                    buffer = env.render(64, 64, 1, out=buffer)
+
+                add(f"pixels 64x64 gray, BatchEnv.render, {envs} env(s)",
+                    rate(step_render, args.seconds, steps=args.steps_per_row) * envs)
     for backend in args.pixel_backends:
         for size, gray, stack in (
             ((64, 64), True, 4),
@@ -137,9 +155,10 @@ def main():
             ((128, 128), False, 1),
         ):
             label = f"pixels {size[0]}x{size[1]} {'gray' if gray else 'RGB'} x{stack} frames ({backend})"
+            options = {"batch_render": True} if backend == "batch" else {"backend": backend, "batch_render": False}
             single(
-                lambda size=size, gray=gray, stack=stack, backend=backend: PixelObservation(
-                    base(), size=size, stack=stack, grayscale=gray, backend=backend
+                lambda size=size, gray=gray, stack=stack, options=options: PixelObservation(
+                    base(), size=size, stack=stack, grayscale=gray, **options
                 ),
                 label,
             )

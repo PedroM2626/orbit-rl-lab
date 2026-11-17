@@ -1,0 +1,88 @@
+{
+  "machine": {
+    "system": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "python": "3.13.1",
+    "logical_cpus": 16,
+    "rayon_num_threads": "default"
+  },
+  "level": "levels\\sweet_sweet_original.json",
+  "seconds_per_row": 4.0,
+  "level_sha256": "493eb9808e3c80da854b6a53d6ec4b105c2e668b46bd86db956843f0cd70079d",
+  "library_sha256": "06e40664f161ab258c63e5ea62d93f24127d86fc6d2a58d7c0567dea77dd239e",
+  "renderer_sha256": "fa8f17297721463ecbaf49982cb426e4e75d698f85b58951ed31afed0b3bcaf3",
+  "steps_per_row": null,
+  "blas_threads": null,
+  "rows": [
+    {
+      "observation": "vector (64 floats), BatchEnv, 1 env(s)",
+      "rate": 28927.41466431885,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "JSON snapshot only (env.state), 1 env",
+      "rate": 1881.345212321245,
+      "unit": "calls/s"
+    },
+    {
+      "observation": "vector (64 floats), BatchEnv, 16 env(s)",
+      "rate": 55226.56272901202,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector (64 floats), BatchEnv, 256 env(s)",
+      "rate": 100206.97264321665,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector (64 floats), BatchEnv, 1024 env(s)",
+      "rate": 125561.07834276736,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector, Gymnasium MarioEnv (1 env)",
+      "rate": 28911.724702048257,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector + 10 state features (JSON each step)",
+      "rate": 1518.4114765997274,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "pixels 64x64 gray, BatchEnv.render, 1 env(s)",
+      "rate": 1637.1336816476805,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "pixels 64x64 gray, BatchEnv.render, 16 env(s)",
+      "rate": 5005.947561460593,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "pixels 64x64 gray, BatchEnv.render, 64 env(s)",
+      "rate": 8913.673943239735,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "pixels 64x64 gray, BatchEnv.render, 256 env(s)",
+      "rate": 10489.774581100073,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "pixels 64x64 gray x4 frames (batch)",
+      "rate": 1619.067085893244,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "pixels 84x84 RGB x4 frames (batch)",
+      "rate": 1149.3853488081852,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "pixels 128x128 RGB x1 frames (batch)",
+      "rate": 646.7251819203885,
+      "unit": "steps/s"
+    }
+  ]
+}

@@ -1,0 +1,571 @@
+//! Batched native camera images, built directly from the compiled level and each state.
+//!
+//! The Python `PixelRenderer` reads a JSON snapshot and prepares triangles in Python for every frame; this module
+//! does the same work in Rust for a whole batch at once (in parallel), with the static geometry prepared once.
+//! The camera, colors, culling and fog follow `python/mario_rl/pixels.py` so that both backends draw the same
+//! scene; the image of a frame is written straight into the caller's buffer.
+use super::{active, CompiledLevel, State};
+use crate::collision::Shape;
+use crate::raster;
+use glam::Vec3;
+use rayon::prelude::*;
+
+const LIGHT: Vec3 = Vec3::new(0.35, 0.8, 0.45);
+const MESH: Vec3 = Vec3::new(0.55, 0.76, 0.5);
+const MOVING: Vec3 = Vec3::new(0.4, 0.58, 0.92);
+const DANGER: Vec3 = Vec3::new(0.9, 0.3, 0.2);
+const PLATFORM: Vec3 = Vec3::new(0.62, 0.64, 0.7);
+const HAZARD: Vec3 = Vec3::new(0.95, 0.35, 0.15);
+const POLE: Vec3 = Vec3::new(0.85, 0.82, 0.7);
+const HEART: Vec3 = Vec3::new(1.0, 0.45, 0.65);
+const ENEMY: Vec3 = Vec3::new(0.75, 0.25, 0.25);
+const PLAYER: Vec3 = Vec3::new(0.9, 0.25, 0.2);
+const CLOUD: Vec3 = Vec3::new(0.95, 0.95, 0.98);
+const CLONE: Vec3 = Vec3::new(0.35, 0.2, 0.45);
+
+/// Camera and image settings shared by every environment of a batch.
+#[derive(Clone, Copy, Debug)]
+pub struct Camera {
+    pub width: usize,
+    pub height: usize,
+    /// Vertical field of view in degrees.
+    pub fov: f32,
+    /// Chase distance behind the character and height above it (meters).
+    pub distance: f32,
+    pub lift: f32,
+    /// Fog end and culling distance (meters).
+    pub far: f32,
+    /// 1 = grayscale, 3 = RGB.
+    pub channels: usize,
+}
+impl Camera {
+    pub fn validate(&self) -> Result<(), String> {
+        let finite = [self.fov, self.distance, self.lift, self.far]
+            .iter()
+            .all(|v| v.is_finite());
+        if !finite
+            || self.width == 0
+            || self.height == 0
+            || self.width > 1024
+            || self.height > 1024
+            || !(1.0..179.0).contains(&self.fov)
+            || self.far <= 1.0
+            || !matches!(self.channels, 1 | 3)
+        {
+            return Err(
+                "invalid camera: sizes 1-1024, fov 1-179 degrees, far > 1 m, 1 or 3 channels"
+                    .into(),
+            );
+        }
+        Ok(())
+    }
+    fn focal(&self) -> f32 {
+        1.0 / (self.fov.to_radians() * 0.5).tan()
+    }
+}
+
+/// Triangles prepared once per compiled level.
+pub struct RenderScene {
+    tris: Vec<[Vec3; 3]>,
+    colors: Vec<Vec3>,
+    centres: Vec<Vec3>,
+    reach: Vec<f32>,
+    /// 0: always drawn; j + 1: belongs to collapsible/gated mesh `j` of `CompiledLevel::collapse_meshes`.
+    group: Vec<u32>,
+    /// Static triangles grouped by an 8 m grid: (bounding centre, radius, triangle indices); culled as a whole first.
+    clusters: Vec<(Vec3, f32, Vec<u32>)>,
+    /// Moving meshes: local triangles and their base colors, posed per frame, and their bounding radius.
+    moving: Vec<(Vec<[Vec3; 3]>, Vec<Vec3>)>,
+    moving_radius: Vec<f32>,
+    /// Moving platforms (index into `level.platforms`) with local triangles.
+    platforms: Vec<(usize, Vec<[Vec3; 3]>)>,
+}
+
+fn shade(tri: &[Vec3; 3], color: Vec3) -> Vec3 {
+    let normal = (tri[1] - tri[0]).cross(tri[2] - tri[0]).normalize_or_zero();
+    color * (0.45 + 0.55 * normal.dot(LIGHT.normalize()).abs())
+}
+
+fn box_tris(half: Vec3) -> Vec<[Vec3; 3]> {
+    let v = |x: f32, y: f32, z: f32| Vec3::new(x * half.x, y * half.y, z * half.z);
+    let c: Vec<Vec3> = [-1.0f32, 1.0]
+        .iter()
+        .flat_map(|&x| {
+            [-1.0f32, 1.0]
+                .iter()
+                .flat_map(move |&y| [-1.0f32, 1.0].map(move |z| (x, y, z)))
+        })
+        .map(|(x, y, z)| v(x, y, z))
+        .collect();
+    [
+        [0, 1, 3],
+        [0, 3, 2],
+        [4, 6, 7],
+        [4, 7, 5],
+        [0, 4, 5],
+        [0, 5, 1],
+        [2, 3, 7],
+        [2, 7, 6],
+        [0, 2, 6],
+        [0, 6, 4],
+        [1, 5, 7],
+        [1, 7, 3],
+    ]
+    .iter()
+    .map(|t| [c[t[0]], c[t[1]], c[t[2]]])
+    .collect()
+}
+
+fn octahedron(centre: Vec3, r: f32) -> [[Vec3; 3]; 8] {
+    let top = centre + Vec3::Y * r;
+    let bottom = centre - Vec3::Y * r;
+    let ring = [
+        centre + Vec3::X * r,
+        centre + Vec3::Z * r,
+        centre - Vec3::X * r,
+        centre - Vec3::Z * r,
+    ];
+    let mut out = [[Vec3::ZERO; 3]; 8];
+    for i in 0..4 {
+        out[2 * i] = [top, ring[i], ring[(i + 1) % 4]];
+        out[2 * i + 1] = [bottom, ring[(i + 1) % 4], ring[i]];
+    }
+    out
+}
+
+/// A thin square tube around a segment (hazard sticks, rails, poles).
+fn tube(start: Vec3, end: Vec3, radius: f32) -> Vec<[Vec3; 3]> {
+    let axis = end - start;
+    let dir = if axis.length() > 1e-5 {
+        axis.normalize()
+    } else {
+        Vec3::Y
+    };
+    let side = if dir.y.abs() < 0.9 { Vec3::Y } else { Vec3::X };
+    let u = dir.cross(side).normalize() * radius;
+    let w = dir.cross(u).normalize() * radius;
+    let ring = [u + w, u - w, -u - w, -u + w];
+    let end = if axis.length() > 1e-5 {
+        end
+    } else {
+        start + Vec3::Y * radius
+    };
+    let mut out = Vec::with_capacity(8);
+    for i in 0..4 {
+        let (a, b) = (ring[i], ring[(i + 1) % 4]);
+        out.push([start + a, start + b, end + b]);
+        out.push([start + a, end + b, end + a]);
+    }
+    out
+}
+
+impl RenderScene {
+    pub fn new(c: &CompiledLevel) -> Self {
+        let level = &c.level;
+        let mut scene = RenderScene {
+            tris: Vec::new(),
+            colors: Vec::new(),
+            centres: Vec::new(),
+            reach: Vec::new(),
+            group: Vec::new(),
+            clusters: Vec::new(),
+            moving: Vec::new(),
+            moving_radius: Vec::new(),
+            platforms: Vec::new(),
+        };
+        let push = |scene: &mut RenderScene, tri: [Vec3; 3], color: Vec3, group: u32| {
+            let centre = (tri[0] + tri[1] + tri[2]) / 3.0;
+            let reach = tri.iter().map(|v| v.distance(centre)).fold(0.0, f32::max);
+            scene.colors.push(shade(&tri, color));
+            scene.tris.push(tri);
+            scene.centres.push(centre);
+            scene.reach.push(reach);
+            scene.group.push(group);
+        };
+        let danger = |label: &str| {
+            [
+                "DEATH",
+                "BURNING",
+                "DAMAGE",
+                "NEEDLE",
+                "DEEP_QUICKSAND",
+                "INSTANT_QUICKSAND",
+            ]
+            .iter()
+            .any(|k| label.contains(k))
+        };
+        for (index, mesh) in level.meshes.iter().enumerate() {
+            if !active(&mesh.variants, &c.variant)
+                || mesh.motion.is_some()
+                || mesh.assembly.is_some()
+            {
+                continue;
+            }
+            let group = c
+                .collapse_meshes
+                .iter()
+                .position(|m| m.mesh == index)
+                .map_or(0, |j| j as u32 + 1);
+            let (position, rotation) = mesh.pose(0.0);
+            for (i, t) in mesh.triangles.iter().enumerate() {
+                let label = mesh.surfaces.get(i).map_or("", |s| s.as_str());
+                let tri =
+                    [t[0], t[1], t[2]].map(|k| position + rotation * mesh.vertices[k as usize]);
+                push(
+                    &mut scene,
+                    tri,
+                    if danger(label) { DANGER } else { MESH },
+                    group,
+                );
+            }
+        }
+        for (j, moving) in c.moving_meshes.iter().enumerate() {
+            let mesh = &level.meshes[moving.mesh];
+            let mut tris = Vec::new();
+            let mut colors = Vec::new();
+            for (i, t) in mesh.triangles.iter().enumerate() {
+                let label = mesh.surfaces.get(i).map_or("", |s| s.as_str());
+                tris.push([t[0], t[1], t[2]].map(|k| mesh.vertices[k as usize]));
+                colors.push(if danger(label) { DANGER } else { MOVING });
+            }
+            debug_assert_eq!(scene.moving.len(), j);
+            scene
+                .moving_radius
+                .push(mesh.vertices.iter().map(|v| v.length()).fold(0.0, f32::max));
+            scene.moving.push((tris, colors));
+        }
+        for (i, p) in level.platforms.iter().enumerate() {
+            if !active(&p.variants, &c.variant) {
+                continue;
+            }
+            let local: Vec<[Vec3; 3]> = if p.shape == "sphere" {
+                octahedron(Vec3::ZERO, p.radius).to_vec()
+            } else {
+                box_tris(p.size * 0.5)
+            };
+            if p.motion.is_some() {
+                scene.platforms.push((i, local));
+            } else {
+                let (position, rotation) = p.pose(0.0);
+                for t in local {
+                    push(&mut scene, t.map(|v| position + rotation * v), PLATFORM, 0);
+                }
+            }
+        }
+        for shape in &c.hazards {
+            if let Shape::Box {
+                center,
+                half,
+                rotation,
+            } = shape
+            {
+                for t in box_tris(*half) {
+                    push(&mut scene, t.map(|v| *center + *rotation * v), HAZARD, 0);
+                }
+            }
+        }
+        for &k in &c.poles {
+            let pole = &level.poles[k];
+            for t in tube(
+                pole.position,
+                pole.position + Vec3::Y * pole.height,
+                pole.radius.min(0.16),
+            ) {
+                push(&mut scene, t, POLE, 0);
+            }
+        }
+        scene.build_clusters();
+        scene
+    }
+    fn build_clusters(&mut self) {
+        const CELL: f32 = 8.0;
+        let mut cells: std::collections::HashMap<(i32, i32, i32), Vec<u32>> = Default::default();
+        for (k, c) in self.centres.iter().enumerate() {
+            let key = (
+                (c.x / CELL).floor() as i32,
+                (c.y / CELL).floor() as i32,
+                (c.z / CELL).floor() as i32,
+            );
+            cells.entry(key).or_default().push(k as u32);
+        }
+        let mut clusters: Vec<(Vec3, f32, Vec<u32>)> = cells
+            .into_values()
+            .map(|members| {
+                let centre = members
+                    .iter()
+                    .map(|&k| self.centres[k as usize])
+                    .sum::<Vec3>()
+                    / members.len() as f32;
+                let radius = members
+                    .iter()
+                    .map(|&k| centre.distance(self.centres[k as usize]) + self.reach[k as usize])
+                    .fold(0.0, f32::max);
+                (centre, radius, members)
+            })
+            .collect();
+        // Deterministic order (and therefore identical images) regardless of hashing.
+        clusters.sort_by_key(|(_, _, members)| members[0]);
+        self.clusters = clusters;
+    }
+}
+
+/// Collects the dynamic triangles of one state, in world space, with their (unshaded) colors.
+/// The chase camera of one frame: culls spheres and triangles before they reach the rasterizer.
+struct View {
+    eye: Vec3,
+    right: Vec3,
+    up: Vec3,
+    forward: Vec3,
+    limit: f32,
+    tan_x: f32,
+    tan_y: f32,
+    flat: Vec<f32>,
+    colors: Vec<f32>,
+}
+impl View {
+    fn camera(&self, v: Vec3) -> Vec3 {
+        let d = v - self.eye;
+        Vec3::new(d.dot(self.right), d.dot(self.up), d.dot(self.forward))
+    }
+    /// Whether a sphere can appear in the image (inside the fog distance and the view frustum).
+    fn sees(&self, centre: Vec3, radius: f32) -> bool {
+        let c = self.camera(centre);
+        if c.z < -radius || c.length() - radius > self.limit {
+            return false;
+        }
+        let slack_x = radius * (1.0 + self.tan_x * self.tan_x).sqrt();
+        let slack_y = radius * (1.0 + self.tan_y * self.tan_y).sqrt();
+        c.x.abs() - c.z * self.tan_x <= slack_x && c.y.abs() - c.z * self.tan_y <= slack_y
+    }
+    /// Adds a triangle (already lit) unless it is entirely outside one side of the frustum.
+    fn push(&mut self, tri: &[Vec3; 3], color: Vec3) {
+        let v = tri.map(|p| self.camera(p));
+        let all = |f: &dyn Fn(Vec3) -> bool| v.iter().all(|p| f(*p));
+        if all(&|p| p.z <= 0.0)
+            || all(&|p| p.x > p.z * self.tan_x)
+            || all(&|p| -p.x > p.z * self.tan_x)
+            || all(&|p| p.y > p.z * self.tan_y)
+            || all(&|p| -p.y > p.z * self.tan_y)
+        {
+            return;
+        }
+        for p in v {
+            self.flat.extend_from_slice(&p.to_array());
+        }
+        self.colors.extend_from_slice(&color.to_array());
+    }
+    fn push_shaded(&mut self, tri: &[Vec3; 3], color: Vec3) {
+        self.push(tri, shade(tri, color));
+    }
+}
+
+/// Adds the dynamic triangles of one state (moving meshes, items, enemies, hazards, the character).
+fn dynamic(c: &CompiledLevel, scene: &RenderScene, s: &State, view: &mut View) {
+    for (j, (tris, colors)) in scene.moving.iter().enumerate() {
+        if !s.mesh_visible(c, j) {
+            continue;
+        }
+        let (p, q) = s.mesh_pose(c, j);
+        if !view.sees(p, scene.moving_radius[j]) {
+            continue;
+        }
+        for (t, &color) in tris.iter().zip(colors) {
+            view.push_shaded(&t.map(|v| p + q * v), color);
+        }
+    }
+    for (index, tris) in &scene.platforms {
+        let (p, q) = c.level.platforms[*index].pose(s.time * c.time_scale);
+        for t in tris {
+            view.push_shaded(&t.map(|v| p + q * v), PLATFORM);
+        }
+    }
+    for &i in &c.coins {
+        if !s.collectible_spawned[i] || s.collected[i] || s.expired_collectibles[i] {
+            continue;
+        }
+        let item = &c.level.collectibles[i];
+        let (color, scale) = match item.kind.as_str() {
+            "red_coin" => (Vec3::new(0.95, 0.2, 0.2), 1.0),
+            "blue_coin" => (Vec3::new(0.25, 0.5, 1.0), 1.0),
+            "purple_coin" => (Vec3::new(0.7, 0.35, 0.95), 1.0),
+            "star" | "grand_star" => (Vec3::new(1.0, 0.95, 0.5), 1.5),
+            "one_up" => (Vec3::new(0.3, 0.85, 0.35), 1.0),
+            "cloud_flower" => (CLOUD, 1.0),
+            _ => (Vec3::new(1.0, 0.85, 0.2), 1.0),
+        };
+        let radius = item.radius.max(0.25) * scale;
+        let centre = s.collectible_positions[i];
+        if view.sees(centre, radius) {
+            for t in octahedron(centre, radius) {
+                view.push_shaded(&t, color);
+            }
+        }
+    }
+    for &i in &c.enemies {
+        if s.enemy_health[i] == 0 {
+            continue;
+        }
+        let enemy = &c.level.enemies[i];
+        let centre = enemy.at(s.time * c.time_scale);
+        if view.sees(centre, enemy.radius) {
+            for t in octahedron(centre, enemy.radius) {
+                view.push_shaded(&t, ENEMY);
+            }
+        }
+    }
+    for &i in &c.hearts {
+        let heart = &c.level.hearts[i];
+        let radius = (heart.radius * 0.6).max(0.2);
+        if view.sees(heart.position, radius) {
+            for t in octahedron(heart.position, radius) {
+                view.push_shaded(&t, HEART);
+            }
+        }
+    }
+    for cloud in &s.cloud_platforms {
+        if view.sees(cloud.position, cloud.size.length() * 0.5) {
+            for t in box_tris(cloud.size * 0.5) {
+                view.push_shaded(&t.map(|v| cloud.position + cloud.rotation * v), CLOUD);
+            }
+        }
+    }
+    for (_, position) in s.clone_positions(c) {
+        if view.sees(position, 0.45) {
+            for t in octahedron(position, 0.45) {
+                view.push_shaded(&t, CLONE);
+            }
+        }
+    }
+    for (_, segments) in s.hazard_segment_list(c) {
+        for (start, end, radius) in segments {
+            let radius = radius.clamp(0.05, 1.0);
+            if view.sees((start + end) * 0.5, start.distance(end) * 0.5 + radius) {
+                for t in tube(start, end, radius) {
+                    view.push_shaded(&t, HAZARD);
+                }
+            }
+        }
+    }
+    for t in octahedron(s.position, 0.45) {
+        view.push_shaded(&t, PLAYER);
+    }
+}
+
+/// Renders the chase-camera image of one state into `out` (`height * width * channels` bytes).
+pub fn render_state(
+    c: &CompiledLevel,
+    scene: &RenderScene,
+    s: &State,
+    camera: &Camera,
+    out: &mut [u8],
+    rgb: &mut Vec<u8>,
+) -> Result<(), String> {
+    let up = if s.up.length_squared() > 1e-6 {
+        s.up.normalize()
+    } else {
+        Vec3::Y
+    };
+    let mut facing = s.facing - up * s.facing.dot(up);
+    facing = if facing.length_squared() > 1e-8 {
+        facing.normalize()
+    } else {
+        super::tangent(up).1
+    };
+    let eye = s.position - facing * camera.distance + up * camera.lift;
+    let forward = (s.position + up * 0.4 - eye).normalize_or_zero();
+    let right = forward.cross(up).normalize_or_zero();
+    let focal = camera.focal();
+    let mut view = View {
+        eye,
+        right,
+        up: right.cross(forward),
+        forward,
+        limit: camera.far + 2.0,
+        // a pixel column x maps to camera x / z = (x - w/2) / (focal * h/2)
+        tan_x: camera.width as f32 / (focal * camera.height as f32),
+        tan_y: 1.0 / focal,
+        flat: Vec::with_capacity(4096 * 9),
+        colors: Vec::with_capacity(4096 * 3),
+    };
+    for (centre, radius, members) in &scene.clusters {
+        if !view.sees(*centre, *radius) {
+            continue;
+        }
+        for &k in members {
+            let k = k as usize;
+            let group = scene.group[k];
+            if group > 0 {
+                let j = (group - 1) as usize;
+                let gate = &c.collapse_meshes[j];
+                if s.collapsed[j]
+                    || !gate.require.is_none_or(|g| s.signals[g])
+                    || !gate.block.is_none_or(|g| !s.signals[g])
+                {
+                    continue;
+                }
+            }
+            if !view.sees(scene.centres[k], scene.reach[k]) {
+                continue;
+            }
+            view.push(&scene.tris[k], scene.colors[k]);
+        }
+    }
+    dynamic(c, scene, s, &mut view);
+    let (flat, colors) = (view.flat, view.colors);
+    let pixels = camera.width * camera.height;
+    if camera.channels == 3 {
+        raster::render(
+            &flat,
+            &colors,
+            camera.width,
+            camera.height,
+            camera.focal(),
+            camera.far,
+            out,
+        )
+    } else {
+        rgb.resize(pixels * 3, 0);
+        raster::render(
+            &flat,
+            &colors,
+            camera.width,
+            camera.height,
+            camera.focal(),
+            camera.far,
+            rgb,
+        )?;
+        for (gray, px) in out.iter_mut().zip(rgb.as_chunks::<3>().0) {
+            *gray = (0.299 * px[0] as f32 + 0.587 * px[1] as f32 + 0.114 * px[2] as f32)
+                .round()
+                .clamp(0.0, 255.0) as u8;
+        }
+        Ok(())
+    }
+}
+
+/// Renders every state of a batch in parallel into `out` (`n * height * width * channels`, row-major, HWC).
+pub fn render_batch(
+    c: &CompiledLevel,
+    scene: &RenderScene,
+    states: &[State],
+    camera: &Camera,
+    out: &mut [u8],
+) -> Result<(), String> {
+    camera.validate()?;
+    let frame = camera.width * camera.height * camera.channels;
+    if out.len() != frame * states.len() {
+        return Err("render buffer must hold n * height * width * channels bytes".into());
+    }
+    let run = |(s, image): (&State, &mut [u8])| {
+        let mut rgb = Vec::new();
+        render_state(c, scene, s, camera, image, &mut rgb)
+    };
+    if states.len() < 4 {
+        states.iter().zip(out.chunks_mut(frame)).try_for_each(run)
+    } else {
+        states
+            .par_iter()
+            .zip(out.par_chunks_mut(frame))
+            .try_for_each(run)
+    }
+}

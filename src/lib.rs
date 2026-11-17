@@ -80,6 +80,44 @@ pub unsafe extern "C" fn mrl_rasterize(
     })
 }
 
+/// Renders the chase-camera image of every environment of the batch (parallel, native).
+/// `out` holds `n * height * width * channels` bytes; channels is 1 (grayscale) or 3 (RGB).
+///
+/// # Safety
+/// Valid handle and an output buffer of the stated size.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn mrl_render(
+    batch: *const Batch,
+    width: usize,
+    height: usize,
+    channels: usize,
+    fov_degrees: f32,
+    distance: f32,
+    lift: f32,
+    far: f32,
+    out: *mut u8,
+) -> i32 {
+    protect(|| {
+        let b = batch.as_ref().ok_or("null batch")?;
+        if out.is_null() {
+            return Err("null render buffer".into());
+        }
+        let camera = sim::Camera {
+            width,
+            height,
+            fov: fov_degrees,
+            distance,
+            lift,
+            far,
+            channels,
+        };
+        camera.validate()?;
+        let len = b.states.len() * width * height * channels;
+        b.render(&camera, std::slice::from_raw_parts_mut(out, len))
+    })
+}
+
 /// # Safety
 /// UTF-8 NUL-terminated strings. The returned unique handle must not be used concurrently.
 #[no_mangle]

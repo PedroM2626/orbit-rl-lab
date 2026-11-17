@@ -174,4 +174,4 @@ During Play, **Record** starts a trajectory at the current state. **End recordin
 
 The level inspector includes JSON panels for `reward`, `water`, `clones`, `fludd` and `cloud`. **Apply** changes the loaded document and marks it unsaved; native validation runs on Play or the CLI validate command; Save preserves the edited JSON, including work in progress. Cloud Flowers and FLUDD refill markers can be added with **+**. The editor preserves unrecognized source/provenance fields.
 
-Runtime visibility, effect cleanup and immutable route recording have Node tests (`node --test tests/editor_runtime.test.mjs`). The HTTP server explicitly serves `.mjs` with a JavaScript MIME type on Windows.
+In Play, meshes the simulator reports in `hidden_meshes` (assembly parts that are asleep or have vanished) are hidden. Runtime visibility, effect cleanup and immutable route recording have Node tests (`node --test tests/editor_runtime.test.mjs`). The HTTP server explicitly serves `.mjs` with a JavaScript MIME type on Windows.
