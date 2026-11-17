@@ -104,3 +104,53 @@ fn damaging_triangle_bounces_and_preserves_invulnerability() {
     }
     assert_eq!(state.health, 6);
 }
+
+fn triggered_level(spawn_x: f32) -> Level {
+    serde_json::from_value(json!({
+        "schema_version":1,"id":"triggered","name":"Triggered carpet",
+        "spawn":{"position":[spawn_x,0.45,0]},"bounds":{"min":[-50,-30,-50],"max":[50,50,50]},
+        "meshes":[{"id":"carpet","vertices":[[-3,0,-3],[3,0,-3],[3,0,3],[-3,0,3]],"triangles":[[0,2,1],[0,3,2]],
+            "motion":{"kind":"rotate","axis":[0,1,0],"speed":0,"path":[[0,0,0],[20,0,0]],"path_speed":4,"path_once":true,"trigger_delay":0.5}}]
+    })).unwrap()
+}
+
+#[test]
+fn a_triggered_mesh_waits_for_the_character_then_travels_once_and_stays_at_the_end() {
+    let c = CompiledLevel::new(triggered_level(0.0), "").unwrap();
+    let mut state = State::new(&c, 0);
+    for _ in 0..10 {
+        state.step(&c, &[0.0; 5]);
+    }
+    assert!(state.grounded && state.position.x.abs() < 0.2, "still waiting at {}", state.position.x);
+    for _ in 0..60 {
+        state.step(&c, &[0.0; 5]);
+    }
+    // 2.33 s elapsed, 0.5 s standing delay: the carpet has covered about 4 m/s * 1.8 s
+    assert!(state.grounded && state.position.x > 5.0 && state.position.x < 9.5, "moving at {}", state.position.x);
+    for _ in 0..200 {
+        state.step(&c, &[0.0; 5]);
+    }
+    assert!(state.grounded && (state.position.x - 20.0).abs() < 0.3, "parked at {}", state.position.x);
+}
+
+#[test]
+fn a_triggered_mesh_nobody_stands_on_never_moves() {
+    let c = CompiledLevel::new(triggered_level(8.0), "").unwrap();
+    let mut state = State::new(&c, 0);
+    for _ in 0..60 {
+        state.step(&c, &[0.0; 5]);
+    }
+    assert!(!state.grounded && state.position.y < 0.0);
+}
+
+#[test]
+fn invalid_triggered_motion_is_rejected() {
+    for motion in [
+        json!({"kind":"rotate","axis":[0,1,0],"speed":0,"trigger_delay":-1}),
+        json!({"kind":"rotate","axis":[0,1,0],"speed":0,"path":[[0,0,0],[1,0,0]],"path_speed":1,"path_once":true,"path_loop":true}),
+    ] {
+        let mut level = triggered_level(0.0);
+        level.meshes[0].motion = Some(serde_json::from_value(motion).unwrap());
+        assert!(level.validate().is_err());
+    }
+}

@@ -513,6 +513,13 @@ pub struct Motion {
     /// Stops on a non-looping path; empty keeps the plain constant-speed ping-pong.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub path_pauses: Vec<PathPause>,
+    /// Travel the path once and stay at its last point instead of ping-ponging or looping.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub path_once: bool,
+    /// Triggered motion (SM64 `PlatformOnTrack`): the motion clock stays at zero until the
+    /// character has stood on the mesh for this many seconds, then runs from zero.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trigger_delay: Option<f32>,
     #[serde(skip)]
     cumulative: Vec<f32>,
     /// Legs from the start phase to the first end arrival, then one full cycle.
@@ -658,14 +665,16 @@ impl Motion {
         if length < 1e-6 {
             return self.path[0] + self.path_offset;
         }
-        let mut d = if !self.cycle.is_empty() {
+        let mut d = if self.path_once {
+            (time * self.path_speed + self.path_phase).clamp(0.0, length)
+        } else if !self.cycle.is_empty() {
             self.timeline_distance(time.max(0.0))
         } else if self.path_loop {
             (time * self.path_speed + self.path_phase).rem_euclid(length)
         } else {
             (time * self.path_speed + self.path_phase).rem_euclid(2.0 * length)
         };
-        if self.cycle.is_empty() && !self.path_loop && d > length {
+        if self.cycle.is_empty() && !self.path_loop && !self.path_once && d > length {
             d = 2.0 * length - d;
         }
         let next = cumulative
@@ -695,6 +704,8 @@ impl Motion {
                     && p.seconds >= 0.0
             })
             && (self.path_pauses.is_empty() || !self.path_loop)
+            && (!self.path_once || (!self.path_loop && self.path_pauses.is_empty()))
+            && self.trigger_delay.map_or(true, |d| d.is_finite() && d >= 0.0)
     }
     fn angle(&self, time: f32) -> f32 {
         if self.kind == "swing" {
