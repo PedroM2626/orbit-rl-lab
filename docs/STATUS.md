@@ -31,6 +31,10 @@ tables and a report of unmapped actors. Extracted data and ROMs stay local in
 
 `sm64_ccm_slide_original.json`, `sm64_princess_secret_slide_original.json`, `sm64_ttm_slide_original.json` (original collision and coins from the local decompilation checkout) and `sm64ds_ccm_slide_original.json`, `sm64ds_ttm_slide_original.json` (collision, entrance and coins from the local DS ROM) use `terrain: "slide"`, coin rewards and a finish star; see [IMPORT_SLIDES](IMPORT_SLIDES.md). The slide movement is an approximation; the DS finish positions come from the author's emulator project; the DS Princess's Secret Slide (`sm64ds_pss_slide_original.json`) comes from the stage in `ARCHIVE/vs3.narc` with an inferred spawn, no coins and the author's finish. `sm64_rainbow_ride_original.json` (Rainbow Ride with moving platforms, see [IMPORT_RAINBOW_RIDE](IMPORT_RAINBOW_RIDE.md)), `sm64_rainbow_ride_static.json` (static, 5 stars) and `sm64ds_rainbow_cruise_original.json` (coins only) are partial levels: their moving platforms are not ported.
 
+## Other N64 courses
+
+`sm64_<course>_static.json` (20 courses) are static imports with star/coin placements and the Mario start; see [IMPORT_COURSES](IMPORT_COURSES.md).
+
 ## Curriculum maps
 
 The files without the `_original` suffix (`tick_tock_clock.json`,

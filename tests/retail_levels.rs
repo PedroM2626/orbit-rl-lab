@@ -253,6 +253,36 @@ fn luigi_levels_have_collapsing_planes_lethal_mud_and_the_chaos_clone() {
     }
 }
 
+#[test]
+fn imported_course_collisions_support_their_mario_start() {
+    let levels = Path::new(env!("CARGO_MANIFEST_DIR")).join("levels");
+    let Ok(entries) = std::fs::read_dir(&levels) else {
+        return;
+    };
+    let mut checked = 0;
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        if !(name.starts_with("sm64_") && name.ends_with("_static.json"))
+            || name.contains("rainbow")
+        {
+            continue;
+        }
+        let level = Level::load(entry.path()).unwrap();
+        let compiled = CompiledLevel::new(level, "").unwrap();
+        let mut state = State::new(&compiled, 0);
+        for _ in 0..90 {
+            state.step(&compiled, &[0.0; 5]);
+        }
+        assert!(
+            state.grounded && !state.done(),
+            "{name}: {:?}",
+            state.position
+        );
+        checked += 1;
+    }
+    println!("checked {checked} static courses");
+}
+
 fn rainbow_ride() -> Option<Level> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("levels/sm64_rainbow_ride_original.json");
     path.exists().then(|| Level::load(path).unwrap())
