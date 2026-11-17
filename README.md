@@ -42,9 +42,10 @@ Original data available on this machine:
 | `levels/sweet_sweet_original.json` | Collision, placement, rails, coins and star; 14,716 triangles |
 | `levels/center_of_the_universe_original.json` | 16,823 triangles, 32 gravity fields, objects, enemies and Grand Star; Bowser scripts incomplete |
 | `levels/luigis_purple_coins_original.json` | Toy Time Galaxy, scenario 5: 150 purple coins (100 open the star) and a 180 s limit (a wiki value, not from the disc) |
-| `levels/luigis_purple_coin_chaos_original.json` | Mario Squared Galaxy, scenario 2: 100 purple coins and a 120 s limit read from the disc; no vanishing floor, poison or chasers |
+| `levels/luigis_purple_coin_chaos_original.json` | Mario Squared Galaxy, scenario 2: 100 purple coins and a 120 s limit read from the disc; vanishing planes and a lethal mud floor, an approximated chasing clone; `InstantInferno`, `SuperDreamer` and `LuigiOnMarioParts` not ported |
 | `levels/sm64_{ccm_slide,princess_secret_slide,ttm_slide}_original.json`, `levels/sm64ds_{ccm,ttm}_slide_original.json` | Slide courses (original collision and coins, slide terrain, finish star); see [IMPORT_SLIDES](docs/IMPORT_SLIDES.md) |
-| `levels/sms_<scene>_original.json` (20 files) | Super Mario Sunshine secret courses (`*_ex*`): collision, coins, the red-coin switch, Shines and approximated water; no FLUDD, enemies or moving objects. See [IMPORT_SUNSHINE](docs/IMPORT_SUNSHINE.md) |
+| `levels/sm64_rainbow_ride_static.json`, `levels/sm64ds_rainbow_cruise_original.json` | Partial Rainbow Ride (static collision, 5 stars) and Rainbow Cruise (coins only): the moving platforms are not ported |
+| `levels/sms_<scene>_original.json` (20 files) | Super Mario Sunshine secret courses (`*_ex*`): collision, coins, the red-coin switch, Shines, approximated water and (in the 4 courses that have it) approximated FLUDD; no enemies or moving objects. See [IMPORT_SUNSHINE](docs/IMPORT_SUNSHINE.md) |
 
 These authored courses are also available for curricula and editing:
 
@@ -66,7 +67,7 @@ To prepare the levels again from the `roms` folder, keeping existing levels:
 python tools/import_roms.py --roms roms --dolphin-tool E:\Dolphin-x64\DolphinTool.exe
 ```
 
-Use `--dry-run` to see the commands and `--force` to explicitly regenerate the files. The Sunshine image (ISO or RVZ) is read directly, without DolphinTool; Galaxy 1/2 still need it. On a fresh install, the N64 import requires a local checkout of `n64decomp/sm64` in `local_assets/sm64_source` or `--sm64-source <folder>`. The importers never modify the ROMs. There are specific instructions for [static SM64](docs/IMPORT.md), [TTC with mechanisms](docs/IMPORT_SM64_DYNAMIC.md), [DS](docs/IMPORT_DS.md), [Galaxy 1/2](docs/IMPORT_GALAXY.md) (including Luigi's Purple Coins and Chaos) the [Sunshine secret courses](docs/IMPORT_SUNSHINE.md) and the [slide courses](docs/IMPORT_SLIDES.md). Recorded human routes can validate the imported levels and become waypoints: see [ROUTES](docs/ROUTES.md).
+Use `--dry-run` to see the commands and `--force` to explicitly regenerate the files. The Sunshine image (ISO or RVZ) is read directly, without DolphinTool; Galaxy 1/2 still need it. On a fresh install, the N64 import requires a local checkout of `n64decomp/sm64` in `local_assets/sm64_source` or `--sm64-source <folder>`. The importers never modify the ROMs. There are specific instructions for [static SM64](docs/IMPORT.md), [TTC with mechanisms](docs/IMPORT_SM64_DYNAMIC.md), [DS](docs/IMPORT_DS.md), [Galaxy 1/2](docs/IMPORT_GALAXY.md) (including Luigi's Purple Coins and Chaos), the [Sunshine secret courses](docs/IMPORT_SUNSHINE.md) and the [slide courses](docs/IMPORT_SLIDES.md). Recorded human routes can validate the imported levels and become waypoints: see [ROUTES](docs/ROUTES.md).
 
 ## Train
 

@@ -108,7 +108,7 @@ mesh's horizontal triangles at y = −47.1. There is no axis swap. The KCLs of t
 mechanisms use the same conversion, multiplied by the load scale that each actor
 reports in `InitResources` (0x1000 = 1.0 or 0x199 = 0.1). The 16-bit angles
 become radians (65536 = 1 turn) with the same right-handed convention as the
-other importers; this yaw-sign equivalence was not proven on the ROM.
+other importers. The sign was checked against a recorded human route: the route's first steps (3, 6 and 10 points) point along `(sin yaw, cos yaw)` of the entrance's −140° with a cosine of 0.99–1.00, while the mirrored sign gives 0.07–0.16 (`tools/check_route.py --entrance-yaw -140`, see [ROUTES](ROUTES.md)). This assumes the player walks forward from the entrance and is one recorded run.
 
 ### Frame rate
 

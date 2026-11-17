@@ -28,7 +28,8 @@ see the matrix in [STATUS.md](STATUS.md) and the import guides.
 ## Structure
 
 Identification fields: `schema_version`, `id`, `name`, `game`, `description`,
-`physics_profile`, `provenance` and `metadata`.
+`physics_profile` (`mario64`, `mario64_ds`, `galaxy` or `sunshine`; see [Physics profiles](#physics-profiles)),
+`provenance` and `metadata`.
 
 - `spawn.position`: the character's center; for a floor at Y=0, use Y=0.55.
   `spawn.yaw` is the initial direction.
@@ -41,7 +42,8 @@ Identification fields: `schema_version`, `id`, `name`, `game`, `description`,
   variant. `max_steps` (optional, positive) replaces the level's value for that variant.
 - `platforms`: oriented boxes and solid spheres.
 - `meshes`: static triangle meshes, with `vertices`, `triangles` and optional
-  per-triangle `surfaces` labels, as in the static TTC import.
+  per-triangle `surfaces` labels, as in the static TTC import. An optional `collapse` makes a
+  mesh vanish after being stood on (see [Collapsing meshes](#collapsing-meshes)).
 - `waypoints`: bonuses, ordered routes, start points and respawn checkpoints.
 - `collectibles`: coins (`coin`), red (`red_coin`), purple (`purple_coin`), blue (`blue_coin`) and stars (`star`, `grand_star`); they may have a `spawn` rule.
 - `switches` and `breakables`: ground-pound triggers that release collectibles (see [Dynamic events](#dynamic-events)).
@@ -50,6 +52,8 @@ Identification fields: `schema_version`, `id`, `name`, `game`, `description`,
 - `hazards`: damage or death volumes (`lava`, `kill`, `spike`) and rotating fire bars (`fire_bar`).
 - `terrain`: `""`/`"default"` or `"slide"` (see [Terrain](#terrain)).
 - `water`: bodies of water given by surface triangles (see [Water](#water)).
+- `clones`: clones that replay the player's path (see [Replay clones](#replay-clones)).
+- `fludd` and `refills`: Sunshine's FLUDD and its refill spots (see [FLUDD](#fludd)).
 - `reward`: optional reward settings (see [Reward configuration](#reward-configuration)).
 - `gravity`: uniform background gravity.
 - `gravity_fields`: local gravity fields.
@@ -411,3 +415,45 @@ The snapshot exposes `route_progress` (fraction of the route covered) and `novel
 ```
 
 A water body is a set of surface triangles. The character is in water while its center is below the surface at its horizontal position and no deeper than `depth` meters under it (default 40). In water: the character sinks gently (gravity scaled to 0.15 and vertical drag), swims at up to 6 m/s horizontally, a jump press is a swim stroke (6.5 m/s upwards, repeatable in the air or water), crouch dives, and a ground pound is cancelled. There is no air meter, no drowning, no currents and no FLUDD. `variants` limits a body to some variants. The snapshot has `in_water`. Water is not solid: it never stops the character, and the reference `sm64` backend ignores it.
+
+## Physics profiles
+
+All profiles share one ground controller; the profile only switches a few behaviors. `galaxy` enables the spin (the fifth action). `sunshine` uses the same movement and makes the fifth action the FLUDD button when the level has a `fludd` (see [FLUDD](#fludd)); without it the button does nothing. `mario64` and `mario64_ds` have no fifth-action behavior. None of them reproduces the original game's movement parameters.
+
+## Lethal and damaging surfaces
+
+A triangle whose surface label contains `DEATH` ends the episode on contact; labels containing `BURNING`, `DAMAGE` or `NEEDLE` deal the generic damage. The Galaxy importer produces `SURFACE_DEATH_PLANE` (floor code Death), `SURFACE_SINK_DEATH` (SinkDeath), `SURFACE_SINK_DEATH_MUD` (SinkDeathMud) and `SURFACE_SINK_DEATH_POISON` (SinkPoison) for the lethal ones, following the description of Galaxy 2's poison floor that kills on touch; Galaxy 1's poison swamp may behave differently. Other imported labels are metadata.
+
+## Collapsing meshes
+
+```json
+{"meshes": [{"id": "tile", "collapse": {"seconds": 2.33}, "vertices": [...], "triangles": [...]}]}
+```
+
+A mesh with `collapse` is solid until the character has stood on it for `seconds`; then its collision disappears for good (it never comes back within the episode). Only a grounded character standing on it starts the countdown, and the countdown is not paused. It matches Galaxy's `CollapsePlane` ([Petari](https://github.com/SMGCommunity/Petari/blob/master/src/Game/MapObj/CollapsePlane.cpp): 140 frames by default, `Obj_arg0` otherwise, counted at 60 Hz). The shrinking before the vanish is not simulated, and `collapse` is ignored on meshes that have `motion`. The snapshot lists `collapsed_meshes`.
+
+## Replay clones
+
+```json
+{"clones": [{"id": "echo", "delay_seconds": 5.0, "radius": 0.5, "kind": "damage"}]}
+```
+
+A clone replays the character's own path `delay_seconds` later and does not exist before that. Touching it (within the body radius plus `radius`) deals the generic damage (`kind: "damage"`) or ends the episode (`kind: "kill"`). It is an approximation of the clones that chase Mario in Galaxy 2: the delay and the effect are not game data. The snapshot lists `clone_positions`; the observation does not include clones.
+
+## FLUDD
+
+```json
+{"physics_profile": "sunshine",
+ "fludd": {"nozzle": "hover", "water_max": 100.0},
+ "refills": [{"id": "puddle", "position": [0, 0.5, 0], "radius": 1.5}]}
+```
+
+With the `sunshine` profile and a `fludd`, the fifth action works the equipped nozzle; a level without `fludd` is a Mario without FLUDD. The tank holds `water_max` units (`water` in the snapshot), refills fully on touching a refill spot and at 40 units/s while swimming.
+
+| `nozzle` | Behavior (approximate) |
+| --- | --- |
+| `hover` | While airborne and the button is held: gravity scaled to 0.1, vertical speed limited to −1.5…+2 m/s, horizontal speed up to 8 m/s; empties a full tank in 5 s |
+| `rocket` | Grounded, button held for 0.5 s: launch at 22 m/s upward (about a 9 m jump), costing 40% of the tank |
+| `turbo` | Grounded, button held: running up to 18 m/s with stronger acceleration; empties a full tank in 8 s |
+
+The rates are chosen to match the described gameplay; they are **not** read from the game's parameter files (the disc does store them in `data/params.szs`, see [IMPORT_SUNSHINE](IMPORT_SUNSHINE.md#movement-and-fludd)). There is no water spray, no nozzle switching and no refill animation.
