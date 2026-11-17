@@ -251,3 +251,90 @@ fn luigi_levels_have_collapsing_planes_lethal_mud_and_the_chaos_clone() {
         assert!(!state.done(), "{file} start is supported");
     }
 }
+
+fn rainbow_ride() -> Option<Level> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("levels/sm64_rainbow_ride_original.json");
+    path.exists().then(|| Level::load(path).unwrap())
+}
+
+fn mesh_start(level: &Level, id: &str) -> glam::Vec3 {
+    let mesh = level.meshes.iter().find(|m| m.id == id).unwrap_or_else(|| panic!("{id} missing"));
+    mesh.motion
+        .as_ref()
+        .filter(|m| m.path.len() >= 2)
+        .map_or(mesh.position, |m| m.path[0])
+}
+
+#[test]
+fn rainbow_ride_spawn_stays_on_the_imported_collision_in_every_variant() {
+    let Some(level) = rainbow_ride() else { return };
+    assert!(level.meshes.len() > 40 && level.switch_areas.len() == 1);
+    for variant in &level.variants {
+        let compiled = CompiledLevel::new(level.clone(), &variant.id).unwrap();
+        let mut state = State::new(&compiled, 0);
+        for _ in 0..120 {
+            state.step(&compiled, &[0.0; 5]);
+        }
+        assert!(state.grounded && !state.done(), "variant {} fell", variant.id);
+    }
+}
+
+#[test]
+fn rainbow_ride_carpet_waits_for_the_character_then_follows_its_trajectory() {
+    let Some(level) = rainbow_ride() else { return };
+    let compiled = CompiledLevel::new(level.clone(), "static").unwrap();
+    let start = mesh_start(&level, "rr_platformontrack_021");
+    let mut idle = State::new(&compiled, 0);
+    idle.position = start + glam::Vec3::new(0.0, 0.7, 0.0);
+    let mut state = idle.clone();
+    for _ in 0..30 {
+        state.step(&compiled, &[0.0; 5]);
+    }
+    assert!(state.grounded, "standing on the carpet at {:?}", state.position);
+    for _ in 0..150 {
+        state.step(&compiled, &[0.0; 5]);
+    }
+    // 0.7 s wait, then 3 m/s: after 6 s of simulation the carpet has covered well over 8 m along its track
+    assert!(!state.done() && state.grounded, "still riding at {:?}", state.position);
+    assert!(state.position.distance(start) > 8.0, "moved only {}", state.position.distance(start));
+}
+
+#[test]
+fn rainbow_ride_donut_platform_falls_after_being_stood_on() {
+    let Some(level) = rainbow_ride() else { return };
+    let compiled = CompiledLevel::new(level.clone(), "static").unwrap();
+    let donut = mesh_start(&level, "rr_donut_00");
+    let mut state = State::new(&compiled, 0);
+    state.position = donut + glam::Vec3::new(0.0, 1.0, 0.0);
+    for _ in 0..30 {
+        state.step(&compiled, &[0.0; 5]);
+    }
+    assert!(state.grounded);
+    for _ in 0..90 {
+        state.step(&compiled, &[0.0; 5]);
+    }
+    let collapsed = state.json(&compiled)["collapsed_meshes"].clone();
+    assert!(collapsed.as_array().unwrap().iter().any(|id| id == "rr_donut_00"), "{collapsed}");
+}
+
+#[test]
+fn rainbow_ride_switch_swaps_the_tricky_triangles_for_a_while() {
+    let Some(level) = rainbow_ride() else { return };
+    let compiled = CompiledLevel::new(level.clone(), "static").unwrap();
+    let pad = mesh_start(&level, "rr_purple_switch");
+    let mut state = State::new(&compiled, 0);
+    state.position = pad + glam::Vec3::new(0.0, 1.2, 0.0);
+    for _ in 0..40 {
+        state.step(&compiled, &[0.0; 5]);
+    }
+    let active = |state: &State| state.json(&compiled)["active_signals"].clone();
+    assert!(active(&state).to_string().contains("rr_switch_pressed"), "{}", active(&state));
+    assert!(!active(&state).to_string().contains("rr_triangles_retract"));
+    // 250 frames at 30 Hz after the press the triangles go back to their idle shape.
+    state.position = pad + glam::Vec3::new(0.0, 1.2, 0.0);
+    for _ in 0..260 {
+        state.step(&compiled, &[0.0; 5]);
+        state.position.y = state.position.y.max(pad.y);
+    }
+    assert!(active(&state).to_string().contains("rr_triangles_retract"));
+}
