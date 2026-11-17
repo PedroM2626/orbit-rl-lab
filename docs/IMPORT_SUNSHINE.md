@@ -50,11 +50,11 @@ Variants generated for the tested European image (a Shine of the same type repea
 | `bia_ex1`, `dolpic_ex1` | `main` |
 | `coro_ex0/1/2/4/5`, `mam_ex0`, `monte_ex0`, `rico_ex1`, `sirena_ex0/1` | `main`, `red_coins` |
 | `dolpic_ex0` | `red_coins`, `hundred_coins` |
-| `dolpic_ex2/3/4`, `mam_ex1`, `mare_ex0` | `red_coins` |
+| `dolpic_ex2/4`, `mare_ex0` | `red_coins` |
 | `rico_ex0` | `main`, `main_2` |
-| `coro_ex6` | `collect` (no Shine) |
+| `coro_ex6`, `dolpic_ex3`, `mam_ex1` | `collect` (no usable Shine: `coro_ex6` places none; in `dolpic_ex3` and `mam_ex1` the placed red-coin and 100-coin Shines are omitted because the scene has too few coins) |
 
-Scenes with no `Shine` at all (for example `coro_ex6`, a blue-coin course) get the
+Scenes with no usable `Shine` (for example `coro_ex6`, a blue-coin course) get the
 `collect` variant, with no goal: the Shine of that kind appears through game code
 that is not imported.
 
