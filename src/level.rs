@@ -1039,6 +1039,13 @@ pub struct Mesh {
     pub surface_velocity: Vec3,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub collapse: Option<Collapse>,
+    /// A static mesh that only exists while this stage signal is on (`bhvAnimatesOnFloorSwitchPress`
+    /// swaps collision models; the importer models each frame as a gated mesh).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub require_signal: Option<String>,
+    /// ...and while this one is off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub block_signal: Option<String>,
 }
 impl Mesh {
     pub fn pose(&self, time: f32) -> (Vec3, Quat) {
@@ -1610,6 +1617,13 @@ impl Level {
         for m in &self.meshes {
             entity(&m.id, m.position, &m.variants)?;
             check(m.rotation.is_finite(), "invalid mesh rotation")?;
+            for signal in [&m.require_signal, &m.block_signal].into_iter().flatten() {
+                check(written(signal), "mesh signal is never written")?;
+            }
+            check(
+                m.motion.is_none() || (m.require_signal.is_none() && m.block_signal.is_none()),
+                "mesh signals are supported only on static meshes",
+            )?;
             check(
                 m.surface_velocity.is_finite(),
                 "invalid mesh surface velocity",

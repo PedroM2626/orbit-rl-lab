@@ -67,6 +67,9 @@ pub struct CollapseMesh {
     bvh: Bvh,
     bounds: Aabb,
     seconds: f32,
+    /// Stage-signal gates: the mesh exists only while `require` is on and `block` is off.
+    require: Option<usize>,
+    block: Option<usize>,
 }
 pub struct MovingMesh {
     pub mesh: usize,
@@ -409,7 +412,8 @@ impl CompiledLevel {
             .filter(|(_, m)| active(&m.variants, &variant))
         {
             let (position, rotation) = m.pose(0.0);
-            let collapses = m.collapse.is_some() && m.motion.is_none();
+            let gated = m.require_signal.is_some() || m.block_signal.is_some();
+            let collapses = (m.collapse.is_some() || gated) && m.motion.is_none();
             let mut collapse_shapes = Vec::new();
             let mut local_shapes = Vec::new();
             for (i, t) in m.triangles.iter().enumerate() {
@@ -439,7 +443,7 @@ impl CompiledLevel {
                     shapes.push(shape);
                 }
             }
-            if let (true, Some(collapse)) = (collapses, &m.collapse) {
+            if collapses {
                 let mut points = m.vertices.iter().map(|&v| position + rotation * v);
                 let first = points.next().unwrap_or(position);
                 let bounds = points.fold(Aabb::sphere(first, 0.0), |b, v| {
@@ -449,7 +453,9 @@ impl CompiledLevel {
                     mesh: mesh_index,
                     bvh: Bvh::new(collapse_shapes),
                     bounds,
-                    seconds: collapse.seconds,
+                    seconds: m.collapse.as_ref().map_or(f32::INFINITY, |c| c.seconds),
+                    require: None,
+                    block: None,
                 });
             }
             if let Some(motion) = &m.motion {
@@ -664,6 +670,11 @@ impl CompiledLevel {
                 front: q * Vec3::Z,
                 reach: (tip * tip + bar.lift * bar.lift).sqrt() + bar.sensor_radius,
             });
+        }
+        for collapsing in collapse_meshes.iter_mut() {
+            let mesh = &level.meshes[collapsing.mesh];
+            collapsing.require = mesh.require_signal.as_deref().map(&mut intern);
+            collapsing.block = mesh.block_signal.as_deref().map(&mut intern);
         }
         let field_gates: Vec<Option<CompiledFieldGate>> = level
             .gravity_fields
@@ -1845,7 +1856,11 @@ impl State {
                     }
                 }
                 for (j, collapsing) in c.collapse_meshes.iter().enumerate() {
-                    if self.collapsed[j] || !broad.overlaps(collapsing.bounds) {
+                    if self.collapsed[j]
+                        || !collapsing.require.is_none_or(|s| self.signals[s])
+                        || !collapsing.block.is_none_or(|s| !self.signals[s])
+                        || !broad.overlaps(collapsing.bounds)
+                    {
                         continue;
                     }
                     collapsing.bvh.query(broad, |shape| {
