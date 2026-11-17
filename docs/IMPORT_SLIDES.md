@@ -33,9 +33,16 @@ python tools/import_sm64ds_slides.py --rom "roms/Super Mario 64 DS (USA) (Rev 1)
 
 For each stage the importer reads the KCL collision, locates the level overlay by the stage's four internal file ids (as for Tick Tock Clock), and takes entrance 0 as the spawn (+0.55 m, rotation sign convention unverified) and every yellow coin (`COIN`, object 37; 72 and 47 of them). The ROM's finish logic is not decoded, so the **finish position and the lowest allowed height come from the author's emulator project** ([`mario64ds-rl`](https://github.com/PedroM2626/mario64ds-rl), `TRACK_GOALS` in `src/ram_state.py`), and are recorded as such in the level. Those coordinates fall within 3.4 m (Cool, Cool Mountain) and 1.6 m (Tall Tall Mountain) of the stage geometry, and the stages themselves are named `snow_slider` and `high_slider`. The finish star is a 6 m sphere standing in for the project's horizontal radius with a thin vertical band; the lowest height becomes the level's lower bound.
 
-The DS Princess's Secret Slide is **not** included: no stage of the ROM could be tied to it (the author's project puts it at level id 5, and the stage directories have no obvious name for it).
+The DS Princess's Secret Slide is **not** included. The author's project puts it at level id 5 with a finish near (−62.4 m, −44.8 m, 45.1 m), but none of the ROM's 49 stages fits: for the other two slides the finish lies exactly on the stage's floor (0.0 m vertical offset on `snow_slider` and `high_slider`; the next-best stages are 27 m and 143 m away), while for this one the best match is 3.3 m off (`koopa1_map`, which is Bowser's first level), and no stage name suggests a slide. A level-id table that would settle it was not found in the ARM9 or overlay data.
 
 Some DS KCL files store two bytes of padding after the normals and a few prisms are degenerate; `parse_ds_kcl` accepts the padding and, for the slides, skips the degenerate prisms and counts them in `metadata.skipped_degenerate_prisms`.
+
+## Rainbow Ride and Rainbow Cruise
+
+Two Rainbow courses are included as partial levels, because both depend on moving platforms that are not ported:
+
+- `sm64_rainbow_ride_static.json`: the static collision of Rainbow Ride (area 1, 1,582 triangles, US version), its 5 star positions (one variant each), 8 red coins and 6 coins, imported with `tools/import_sm64.py --level rr --area 1 --version us`. The collision source has a `#ifdef VERSION_JP` block; `--version` resolves such version blocks explicitly and refuses any other conditional. The carpets, flying platforms, cruiser and other moving objects are in the unsupported-records report, so most stars are unreachable.
+- `sm64ds_rainbow_cruise_original.json`: the DS `rainbow_cruise` stage, with its entrance and its 78 coins and **no goal** (variant `collect`), imported by `tools/import_sm64ds_slides.py`. It is a coin-collection level, not a completable course.
 
 ## Limits
 

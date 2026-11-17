@@ -34,6 +34,8 @@ adds 0.55 m to its Y; the physics leaves that small gap and settles the center o
 upward-facing face serves as the starting point and is flagged in the report for
 review.
 
+Some collision files contain `#ifdef VERSION_JP` / `#else` / `#endif` blocks (Rainbow Ride, for example). By default such files are refused; `--version us` (also `jp`, `eu`, `sh`, `cn`) resolves `#ifdef`/`#ifndef VERSION_*` blocks for that version. Any other conditional (`#if` expressions, other macros, `#elif`) is still refused.
+
 The output file is only published after the whole conversion. An existing file is
 preserved unless `--force` is explicitly given.
 

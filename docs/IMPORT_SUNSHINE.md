@@ -62,13 +62,27 @@ that is not imported.
 
 Five secret courses have water surfaces in their collision (`coro_ex6`, `dolpic_ex0`, `dolpic_ex4`, `mare_ex0` and `rico_ex0`). Their triangles become a `water` body of the level (40 m deep, an assumption: the game gives only the surface), so the character floats, sinks gently and can swim and stroke upwards ([LEVELS](LEVELS.md#water)). Scenes that start above the water (`mare_ex0`) settle by falling into it. There is no air meter, drowning, currents or FLUDD.
 
-## Why there is no Sunshine movement
+## Movement and FLUDD
 
-The simulator has one ground controller with three parameter profiles (`mario64`, `mario64_ds`, `galaxy`), and the Sunshine courses use `mario64` with Sunshine's gravity. Sunshine's own movement is a different controller: the FLUDD nozzles (hover, rocket, turbo), spraying and refilling, wall slides and the swim states. The decompilation ([doldecomp/sms](https://github.com/doldecomp/sms)) is not complete enough, and the disc's movement parameters were not located and verified here, so porting that controller would mean inventing constants. Only the water (above) is approximated; everything else of Sunshine's movement is open.
+The courses use the `sunshine` physics profile: the framework's ground controller with Sunshine's gravity, plus FLUDD on the fifth action ([LEVELS](LEVELS.md#fludd)). Sunshine's own controller (wall slides, the dive and swim states, the exact jump and run curves) is **not** ported.
+
+**Which courses have FLUDD.** A course counts as having FLUDD when its `scene.bin` contains FLUDD-only objects (`WaterRecoverObj`, `NozzleBox`, `TurboNozzleDoor`, `MapObjWaterSpray`, `WaterHitHideObj`, `WaterHitPictureHideObj`). That gives four courses with it and sixteen without (Mario without FLUDD: the button does nothing):
+
+| Course | FLUDD | Nozzle and why |
+| --- | --- | --- |
+| `bia_ex1` | yes | hover (default; only `WaterRecoverObj`: 7 refills) |
+| `coro_ex6` | yes | rocket (`NozzleBox` item `rocket_nozzle_item`; 24 refills) |
+| `dolpic_ex0` | yes | turbo (`TurboNozzleDoor`; the boxes hold the normal and back nozzles) |
+| `rico_ex1` | yes | hover (default; `WaterHitHideObj`) |
+| the other 16 | no | no FLUDD-only object |
+
+`WaterRecoverObj` objects become `refills` (1.5 m radius, an assumption). The nozzle choice is an inference from those objects, not a decoded game setting, and one nozzle per course is modeled: nozzle boxes that give other nozzles are not.
+
+**What the disc offers.** `data/params.szs` holds the game's own parameter tables (`mario/run.prm`, `jump.prm`, `swim.prm`, `hhover.prm`, `watergun.prm` and the `watergun/nozzle*.prm` files, for example run `mMaxSpeed` 32, swim `mGravity` 0.05, rocket `mAmountMax` 2100 and `mDecRate` 35), with the parameter names stored inline. They are **not** used by the simulator: the units and the way the game's controller applies them are not verified here, and the FLUDD rates in [LEVELS](LEVELS.md#fludd) are gameplay-based approximations. They are the obvious source for a calibrated port.
 
 ## Limits
 
-FLUDD, enemies, moving blocks (elevators, rails, rotation), wind, the
+enemies, moving blocks (elevators, rails, rotation), wind, the
 camera and Sunshine's Mario physics are **not** simulated; moving objects stay in
 their initial pose (`movement_not_ported` in the report). Classes without their
 own collision are listed in `import_report.unmapped_actor_counts`. The physics

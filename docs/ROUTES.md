@@ -34,9 +34,7 @@ What this establishes:
 - **The Center route is not a clean test.** It runs over small planets where gravity is radial, so
   "the floor below along −Y" is the wrong question there.
 - Points that miss are mostly on moving parts at other times than the initial pose, or in the air.
-- **The DS yaw sign is still unverified.** Only one point depends on a rotated mechanism at its initial
-  pose, so flipping the sign changes the count by 2 of 371 (246 vs 244); the routes carry positions,
-  not headings.
+- **The DS yaw convention is supported by the route's heading.** Comparing the mechanism meshes with the route cannot decide it (flipping the sign changes the count by 2 of 371), but the route's direction can: after 3, 6 and 10 points the walk heads along `(sin yaw, cos yaw)` of the entrance yaw (−140°) with cosines of 0.99, 1.00 and 1.00, against 0.07, 0.16 and 0.12 for the mirrored sign. `tools/check_route.py --level ... --route ... --entrance-yaw -140` prints this. It assumes the player starts out walking forward and rests on one recorded run.
 
 ## 2. Using a route as waypoints
 

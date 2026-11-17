@@ -23,11 +23,11 @@ tables and a report of unmapped actors. Extracted data and ROMs stay local in
 
 ## Luigi's Purple Coins, Chaos and the Sunshine secret courses
 
-`luigis_purple_coins_original.json` (Toy Time, scenario 5), `luigis_purple_coin_chaos_original.json` (Mario Squared, scenario 2) and 20 `sms_*_ex*_original.json` levels use original collision and placement data, with the explicit rules described in [IMPORT_GALAXY](IMPORT_GALAXY.md#luigis-purple-coins-and-luigis-purple-coin-chaos) and [IMPORT_SUNSHINE](IMPORT_SUNSHINE.md). Vanishing floors, poison, chasers, FLUDD and moving objects are not simulated; Sunshine water is approximated as swimmable volumes (no air meter or drowning).
+`luigis_purple_coins_original.json` (Toy Time, scenario 5), `luigis_purple_coin_chaos_original.json` (Mario Squared, scenario 2) and 20 `sms_*_ex*_original.json` levels use original collision and placement data, with the explicit rules described in [IMPORT_GALAXY](IMPORT_GALAXY.md#luigis-purple-coins-and-luigis-purple-coin-chaos) and [IMPORT_SUNSHINE](IMPORT_SUNSHINE.md). Toy Time and Chaos have vanishing planes (`CollapsePlane`, 109 each) and a lethal mud floor; Chaos has an approximated chasing clone (delay and effect assumed); `InstantInferno`, `SuperDreamer` and `LuigiOnMarioParts` are not ported (Galaxy 2 has no decompiled source). Sunshine courses use the `sunshine` profile with approximated FLUDD (4 courses have it, 16 are Mario without FLUDD) and approximated swimmable water (no air meter or drowning); enemies and moving objects are not simulated.
 
 ## Slide courses
 
-`sm64_ccm_slide_original.json`, `sm64_princess_secret_slide_original.json`, `sm64_ttm_slide_original.json` (original collision and coins from the local decompilation checkout) and `sm64ds_ccm_slide_original.json`, `sm64ds_ttm_slide_original.json` (collision, entrance and coins from the local DS ROM) use `terrain: "slide"`, coin rewards and a finish star; see [IMPORT_SLIDES](IMPORT_SLIDES.md). The slide movement is an approximation; the DS finish positions come from the author's emulator project; the DS Princess's Secret Slide is not included.
+`sm64_ccm_slide_original.json`, `sm64_princess_secret_slide_original.json`, `sm64_ttm_slide_original.json` (original collision and coins from the local decompilation checkout) and `sm64ds_ccm_slide_original.json`, `sm64ds_ttm_slide_original.json` (collision, entrance and coins from the local DS ROM) use `terrain: "slide"`, coin rewards and a finish star; see [IMPORT_SLIDES](IMPORT_SLIDES.md). The slide movement is an approximation; the DS finish positions come from the author's emulator project; the DS Princess's Secret Slide could not be identified in the ROM and is not included. `sm64_rainbow_ride_static.json` (static, 5 stars) and `sm64ds_rainbow_cruise_original.json` (coins only) are partial levels: their moving platforms are not ported.
 
 ## Curriculum maps
 
@@ -59,6 +59,8 @@ the same build and episode end. The four starts of the original Galaxy missions
 remain supported by the collisions after 120 no-op actions. The tutorial was
 completed in both missions. The libsm64 controller ran real rest, jump and
 landing trajectories using the local ROM.
+
+Recorded human routes from the author's emulator projects confirm the scale and axes of the DS and Galaxy 1 imports and, for DS, the yaw convention ([ROUTES](ROUTES.md)). The new mechanics (reward terms, slide terrain, water, collapsing planes, replay clones, FLUDD) have Rust tests; their numbers are approximations unless stated otherwise in [LEVELS](LEVELS.md).
 
 The PPO loop produces finite gradients, metrics and checkpoints, and evaluation
 reloads the policies. This validates the integration. With observation and reward
