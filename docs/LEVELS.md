@@ -465,6 +465,22 @@ See [IMPORT_RAINBOW_RIDE](IMPORT_RAINBOW_RIDE.md) for the level that uses them.
 
 **Hearts** (`hearts: [{"id", "position", "radius"}]`). While the character touches one it heals one health unit per spin; the spin rate is `(200 * speed in units/frame + 1000) / 65536` turns per frame at 30 Hz as in `bhv_recovery_heart_loop` (about 0.46 units per second standing still). The heart is not consumed.
 
+## Surface labels
+
+A mesh's per-triangle `surfaces` labels (SM64 `SURFACE_*` names) have these effects:
+
+| Label contains | Effect |
+| --- | --- |
+| `DEATH`, `DEEP_QUICKSAND`, `INSTANT_QUICKSAND` | ends the episode on contact |
+| `BURNING`, `DAMAGE`, `NEEDLE` | damages (and bounces) the character |
+| `SLIPPERY` (not `NOT_SLIPPERY`) | ground grip 0.4: slower to speed up and to stop |
+| `VERY_SLIPPERY`, `ICE` | ground grip 0.12 |
+| `SHALLOW_QUICKSAND`, `MOVING_QUICKSAND` (non-deep) | top ground speed halved |
+| `MOVING_QUICKSAND@p` | carries the character along the push angle `(p & 255) / 256` turns (0 = +Z) at 12, 8, 4 or 0 units/frame (3.6, 2.4, 1.2, 0 m/s) chosen by `p >> 8` (`sMovingSandSpeeds`) |
+| `HORIZONTAL_WIND@p` | pushes at 10.8 m/s² along the same angle while standing on it (`check_horizontal_wind` adds 1.2 units/frame per frame) |
+
+The `@p` suffix is the triangle's force parameter, written by the N64 importer for wind and moving sand. The grips and the wind push are approximations of the game's friction and slide machinery, not its values; `terrain: "slide"` still replaces the ground model for the whole level. Other labels (cameras, warps, vanish-cap walls, hangable ceilings, flowing water, vertical wind) are metadata. A `one_up` collectible increments `one_ups` (no lives are modelled).
+
 ## Replay clones
 
 ```json

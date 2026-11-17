@@ -42,7 +42,69 @@ pub enum Shape {
         lethal: bool,
         damage: bool,
         surface_velocity: Vec3,
+        props: SurfaceProps,
     },
+}
+/// What a surface does to a character standing on it (read from the triangle's label).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SurfaceProps {
+    /// Multiplies the ground acceleration and the braking (1 = normal, less = slippery).
+    pub grip: f32,
+    /// Multiplies the top ground speed (shallow quicksand).
+    pub slow: f32,
+    /// Constant push in m/s^2 while standing on it (horizontal wind).
+    pub wind: Vec3,
+}
+impl Default for SurfaceProps {
+    fn default() -> Self {
+        Self {
+            grip: 1.0,
+            slow: 1.0,
+            wind: Vec3::ZERO,
+        }
+    }
+}
+impl SurfaceProps {
+    /// Parses an SM64-style surface label such as `SURFACE_ICE` or `SURFACE_HORIZONTAL_WIND@43`
+    /// (`@` carries the triangle's force parameter: low byte = push angle in 1/256 turns, high
+    /// byte = speed table index). Returns the properties, the constant ground flow in m/s and
+    /// whether the surface kills (deep and instant quicksand).
+    pub fn from_label(label: &str) -> (Self, Vec3, bool) {
+        let (name, parameter) = match label.split_once('@') {
+            Some((name, value)) => (name, value.parse::<u32>().unwrap_or(0)),
+            None => (label, 0),
+        };
+        let tokens: Vec<&str> = name.split('_').collect();
+        let has = |t: &str| tokens.contains(&t);
+        let mut props = Self::default();
+        if has("SLIPPERY") && !has("NOT") {
+            props.grip = if has("VERY") { 0.12 } else { 0.4 };
+        } else if has("ICE") {
+            props.grip = 0.12;
+        }
+        let angle = (parameter & 0xFF) as f32 * std::f32::consts::TAU / 256.0;
+        let direction = Vec3::new(angle.sin(), 0.0, angle.cos());
+        let index = ((parameter >> 8) & 0xFF) as usize;
+        let mut flow = Vec3::ZERO;
+        let mut lethal = false;
+        if has("QUICKSAND") {
+            if has("DEEP") || has("INSTANT") {
+                lethal = true;
+            } else {
+                props.slow = 0.5;
+            }
+            if has("MOVING") {
+                // `sMovingSandSpeeds` in units per frame at 30 frames/s and 100 units per meter.
+                let speed = [12.0, 8.0, 4.0, 0.0][index.min(3)] * 0.3;
+                flow = direction * speed;
+            }
+        }
+        if has("HORIZONTAL") && has("WIND") {
+            // `check_horizontal_wind` adds 1.2 units/frame of slide speed per frame.
+            props.wind = direction * 10.8;
+        }
+        (props, flow, lethal)
+    }
 }
 impl Shape {
     pub fn platform(p: &Platform, time: f32) -> Self {
@@ -283,6 +345,7 @@ mod tests {
             lethal: false,
             damage: false,
             surface_velocity: Vec3::ZERO,
+            props: SurfaceProps::default(),
         };
         assert!(tri.contact(Vec3::Y * 0.4, 0.45).is_some());
         let b = Bvh::new(vec![tri]);

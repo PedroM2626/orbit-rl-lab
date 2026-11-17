@@ -7865,10 +7865,1584 @@
       ],
       "radius": 0.34,
       "value": 1
+    },
+    {
+      "id": "rr_coin_formation_010_0",
+      "kind": "coin",
+      "position": [
+        -57.6,
+        1.0,
+        27.2
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_line_horizontal_flying",
+        "macro_line": 13,
+        "position_units": [
+          -5760,
+          100,
+          3040
+        ],
+        "formation_index": 0,
+        "local_offset_units": [
+          0,
+          0,
+          -320
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_010_1",
+      "kind": "coin",
+      "position": [
+        -57.6,
+        1.0,
+        28.8
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_line_horizontal_flying",
+        "macro_line": 13,
+        "position_units": [
+          -5760,
+          100,
+          3040
+        ],
+        "formation_index": 1,
+        "local_offset_units": [
+          0,
+          0,
+          -160
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_010_2",
+      "kind": "coin",
+      "position": [
+        -57.6,
+        1.0,
+        30.400000000000002
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_line_horizontal_flying",
+        "macro_line": 13,
+        "position_units": [
+          -5760,
+          100,
+          3040
+        ],
+        "formation_index": 2,
+        "local_offset_units": [
+          0,
+          0,
+          0
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_010_3",
+      "kind": "coin",
+      "position": [
+        -57.6,
+        1.0,
+        32.0
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_line_horizontal_flying",
+        "macro_line": 13,
+        "position_units": [
+          -5760,
+          100,
+          3040
+        ],
+        "formation_index": 3,
+        "local_offset_units": [
+          0,
+          0,
+          160
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_010_4",
+      "kind": "coin",
+      "position": [
+        -57.6,
+        1.0,
+        33.6
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_line_horizontal_flying",
+        "macro_line": 13,
+        "position_units": [
+          -5760,
+          100,
+          3040
+        ],
+        "formation_index": 4,
+        "local_offset_units": [
+          0,
+          0,
+          320
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "lll_one_up_011",
+      "kind": "one_up",
+      "position": [
+        -51.0,
+        5.7,
+        -40.7
+      ],
+      "radius": 0.4,
+      "value": 1,
+      "source": {
+        "preset": "macro_hidden_1up",
+        "macro_line": 14,
+        "position_units": [
+          -5100,
+          540,
+          -4070
+        ]
+      }
+    },
+    {
+      "id": "rr_coin_formation_016_0",
+      "kind": "coin",
+      "position": [
+        -22.400000000000002,
+        0.5,
+        -41.2
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_line_horizontal_flying",
+        "macro_line": 19,
+        "position_units": [
+          -1920,
+          50,
+          -4120
+        ],
+        "formation_index": 0,
+        "local_offset_units": [
+          0,
+          0,
+          -320
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_016_1",
+      "kind": "coin",
+      "position": [
+        -20.8,
+        0.5,
+        -41.2
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_line_horizontal_flying",
+        "macro_line": 19,
+        "position_units": [
+          -1920,
+          50,
+          -4120
+        ],
+        "formation_index": 1,
+        "local_offset_units": [
+          0,
+          0,
+          -160
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_016_2",
+      "kind": "coin",
+      "position": [
+        -19.2,
+        0.5,
+        -41.2
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_line_horizontal_flying",
+        "macro_line": 19,
+        "position_units": [
+          -1920,
+          50,
+          -4120
+        ],
+        "formation_index": 2,
+        "local_offset_units": [
+          0,
+          0,
+          0
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_016_3",
+      "kind": "coin",
+      "position": [
+        -17.6,
+        0.5,
+        -41.2
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_line_horizontal_flying",
+        "macro_line": 19,
+        "position_units": [
+          -1920,
+          50,
+          -4120
+        ],
+        "formation_index": 3,
+        "local_offset_units": [
+          0,
+          0,
+          160
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_016_4",
+      "kind": "coin",
+      "position": [
+        -16.0,
+        0.5,
+        -41.2
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_line_horizontal_flying",
+        "macro_line": 19,
+        "position_units": [
+          -1920,
+          50,
+          -4120
+        ],
+        "formation_index": 4,
+        "local_offset_units": [
+          0,
+          0,
+          320
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "lll_one_up_024",
+      "kind": "one_up",
+      "position": [
+        0.0,
+        3.37,
+        -20.85
+      ],
+      "radius": 0.4,
+      "value": 1,
+      "source": {
+        "preset": "macro_1up",
+        "macro_line": 27,
+        "position_units": [
+          0,
+          307,
+          -2085
+        ]
+      }
+    },
+    {
+      "id": "rr_coin_formation_025_0",
+      "kind": "coin",
+      "position": [
+        26.8,
+        0.5,
+        5.2
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_line_horizontal_flying",
+        "macro_line": 28,
+        "position_units": [
+          3000,
+          50,
+          520
+        ],
+        "formation_index": 0,
+        "local_offset_units": [
+          0,
+          0,
+          -320
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_025_1",
+      "kind": "coin",
+      "position": [
+        28.400000000000002,
+        0.5,
+        5.2
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_line_horizontal_flying",
+        "macro_line": 28,
+        "position_units": [
+          3000,
+          50,
+          520
+        ],
+        "formation_index": 1,
+        "local_offset_units": [
+          0,
+          0,
+          -160
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_025_2",
+      "kind": "coin",
+      "position": [
+        30.0,
+        0.5,
+        5.2
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_line_horizontal_flying",
+        "macro_line": 28,
+        "position_units": [
+          3000,
+          50,
+          520
+        ],
+        "formation_index": 2,
+        "local_offset_units": [
+          0,
+          0,
+          0
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_025_3",
+      "kind": "coin",
+      "position": [
+        31.6,
+        0.5,
+        5.2
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_line_horizontal_flying",
+        "macro_line": 28,
+        "position_units": [
+          3000,
+          50,
+          520
+        ],
+        "formation_index": 3,
+        "local_offset_units": [
+          0,
+          0,
+          160
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_025_4",
+      "kind": "coin",
+      "position": [
+        33.2,
+        0.5,
+        5.2
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_line_horizontal_flying",
+        "macro_line": 28,
+        "position_units": [
+          3000,
+          50,
+          520
+        ],
+        "formation_index": 4,
+        "local_offset_units": [
+          0,
+          0,
+          320
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_026_0",
+      "kind": "coin",
+      "position": [
+        71.60000000000001,
+        3.0700000000000003,
+        17.0
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal",
+        "macro_line": 29,
+        "position_units": [
+          7160,
+          320,
+          1400
+        ],
+        "formation_index": 0,
+        "local_offset_units": [
+          0,
+          0,
+          300
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_026_1",
+      "kind": "coin",
+      "position": [
+        73.72,
+        3.0700000000000007,
+        16.12
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal",
+        "macro_line": 29,
+        "position_units": [
+          7160,
+          320,
+          1400
+        ],
+        "formation_index": 1,
+        "local_offset_units": [
+          212,
+          0,
+          212
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_026_2",
+      "kind": "coin",
+      "position": [
+        74.60000000000001,
+        3.07,
+        14.0
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal",
+        "macro_line": 29,
+        "position_units": [
+          7160,
+          320,
+          1400
+        ],
+        "formation_index": 2,
+        "local_offset_units": [
+          300,
+          0,
+          0
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_026_3",
+      "kind": "coin",
+      "position": [
+        73.72,
+        3.0700000000000003,
+        11.88
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal",
+        "macro_line": 29,
+        "position_units": [
+          7160,
+          320,
+          1400
+        ],
+        "formation_index": 3,
+        "local_offset_units": [
+          212,
+          0,
+          -212
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_026_4",
+      "kind": "coin",
+      "position": [
+        71.60000000000001,
+        3.0700000000000007,
+        11.0
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal",
+        "macro_line": 29,
+        "position_units": [
+          7160,
+          320,
+          1400
+        ],
+        "formation_index": 4,
+        "local_offset_units": [
+          0,
+          0,
+          -300
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_026_5",
+      "kind": "coin",
+      "position": [
+        69.48,
+        3.0700000000000003,
+        11.88
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal",
+        "macro_line": 29,
+        "position_units": [
+          7160,
+          320,
+          1400
+        ],
+        "formation_index": 5,
+        "local_offset_units": [
+          -212,
+          0,
+          -212
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_026_6",
+      "kind": "coin",
+      "position": [
+        68.60000000000001,
+        3.0700000000000003,
+        14.0
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal",
+        "macro_line": 29,
+        "position_units": [
+          7160,
+          320,
+          1400
+        ],
+        "formation_index": 6,
+        "local_offset_units": [
+          -300,
+          0,
+          0
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_026_7",
+      "kind": "coin",
+      "position": [
+        69.48,
+        3.0700000000000003,
+        16.12
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal",
+        "macro_line": 29,
+        "position_units": [
+          7160,
+          320,
+          1400
+        ],
+        "formation_index": 7,
+        "local_offset_units": [
+          -212,
+          0,
+          212
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_027_0",
+      "kind": "coin",
+      "position": [
+        38.0,
+        3.0700000000000003,
+        -53.0
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal",
+        "macro_line": 30,
+        "position_units": [
+          3800,
+          320,
+          -5600
+        ],
+        "formation_index": 0,
+        "local_offset_units": [
+          0,
+          0,
+          300
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_027_1",
+      "kind": "coin",
+      "position": [
+        40.12,
+        3.0700000000000003,
+        -53.88
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal",
+        "macro_line": 30,
+        "position_units": [
+          3800,
+          320,
+          -5600
+        ],
+        "formation_index": 1,
+        "local_offset_units": [
+          212,
+          0,
+          212
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_027_2",
+      "kind": "coin",
+      "position": [
+        41.0,
+        3.0700000000000003,
+        -56.0
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal",
+        "macro_line": 30,
+        "position_units": [
+          3800,
+          320,
+          -5600
+        ],
+        "formation_index": 2,
+        "local_offset_units": [
+          300,
+          0,
+          0
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_027_3",
+      "kind": "coin",
+      "position": [
+        40.12,
+        3.0700000000000003,
+        -58.120000000000005
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal",
+        "macro_line": 30,
+        "position_units": [
+          3800,
+          320,
+          -5600
+        ],
+        "formation_index": 3,
+        "local_offset_units": [
+          212,
+          0,
+          -212
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_027_4",
+      "kind": "coin",
+      "position": [
+        38.0,
+        3.07,
+        -59.0
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal",
+        "macro_line": 30,
+        "position_units": [
+          3800,
+          320,
+          -5600
+        ],
+        "formation_index": 4,
+        "local_offset_units": [
+          0,
+          0,
+          -300
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_027_5",
+      "kind": "coin",
+      "position": [
+        35.88,
+        3.0700000000000003,
+        -58.120000000000005
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal",
+        "macro_line": 30,
+        "position_units": [
+          3800,
+          320,
+          -5600
+        ],
+        "formation_index": 5,
+        "local_offset_units": [
+          -212,
+          0,
+          -212
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_027_6",
+      "kind": "coin",
+      "position": [
+        35.0,
+        3.0700000000000003,
+        -56.0
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal",
+        "macro_line": 30,
+        "position_units": [
+          3800,
+          320,
+          -5600
+        ],
+        "formation_index": 6,
+        "local_offset_units": [
+          -300,
+          0,
+          0
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_027_7",
+      "kind": "coin",
+      "position": [
+        35.88,
+        3.0700000000000003,
+        -53.88
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal",
+        "macro_line": 30,
+        "position_units": [
+          3800,
+          320,
+          -5600
+        ],
+        "formation_index": 7,
+        "local_offset_units": [
+          -212,
+          0,
+          212
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_029_0",
+      "kind": "coin",
+      "position": [
+        66.73,
+        1.54,
+        -27.6
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal",
+        "macro_line": 32,
+        "position_units": [
+          6673,
+          154,
+          -3060
+        ],
+        "formation_index": 0,
+        "local_offset_units": [
+          0,
+          0,
+          300
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_029_1",
+      "kind": "coin",
+      "position": [
+        68.85000000000001,
+        1.54,
+        -28.48
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal",
+        "macro_line": 32,
+        "position_units": [
+          6673,
+          154,
+          -3060
+        ],
+        "formation_index": 1,
+        "local_offset_units": [
+          212,
+          0,
+          212
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_029_2",
+      "kind": "coin",
+      "position": [
+        69.73,
+        1.54,
+        -30.6
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal",
+        "macro_line": 32,
+        "position_units": [
+          6673,
+          154,
+          -3060
+        ],
+        "formation_index": 2,
+        "local_offset_units": [
+          300,
+          0,
+          0
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_029_3",
+      "kind": "coin",
+      "position": [
+        68.85000000000001,
+        1.54,
+        -32.72
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal",
+        "macro_line": 32,
+        "position_units": [
+          6673,
+          154,
+          -3060
+        ],
+        "formation_index": 3,
+        "local_offset_units": [
+          212,
+          0,
+          -212
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_029_4",
+      "kind": "coin",
+      "position": [
+        66.73,
+        1.5399999999999998,
+        -33.6
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal",
+        "macro_line": 32,
+        "position_units": [
+          6673,
+          154,
+          -3060
+        ],
+        "formation_index": 4,
+        "local_offset_units": [
+          0,
+          0,
+          -300
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_029_5",
+      "kind": "coin",
+      "position": [
+        64.61,
+        1.5400000000000003,
+        -32.72
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal",
+        "macro_line": 32,
+        "position_units": [
+          6673,
+          154,
+          -3060
+        ],
+        "formation_index": 5,
+        "local_offset_units": [
+          -212,
+          0,
+          -212
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_029_6",
+      "kind": "coin",
+      "position": [
+        63.730000000000004,
+        1.54,
+        -30.6
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal",
+        "macro_line": 32,
+        "position_units": [
+          6673,
+          154,
+          -3060
+        ],
+        "formation_index": 6,
+        "local_offset_units": [
+          -300,
+          0,
+          0
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_029_7",
+      "kind": "coin",
+      "position": [
+        64.61,
+        1.54,
+        -28.48
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal",
+        "macro_line": 32,
+        "position_units": [
+          6673,
+          154,
+          -3060
+        ],
+        "formation_index": 7,
+        "local_offset_units": [
+          -212,
+          0,
+          212
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_030_0",
+      "kind": "coin",
+      "position": [
+        60.73725830020305,
+        5.422398432913625,
+        -68.06274169979696
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_line_horizontal",
+        "macro_line": 33,
+        "position_units": [
+          6300,
+          755,
+          -6580
+        ],
+        "formation_index": 0,
+        "local_offset_units": [
+          0,
+          0,
+          -320
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_030_1",
+      "kind": "coin",
+      "position": [
+        61.868629150101526,
+        5.933327906675803,
+        -66.93137084989847
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_line_horizontal",
+        "macro_line": 33,
+        "position_units": [
+          6300,
+          755,
+          -6580
+        ],
+        "formation_index": 1,
+        "local_offset_units": [
+          0,
+          0,
+          -160
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_030_2",
+      "kind": "coin",
+      "position": [
+        63.0,
+        6.363849557522125,
+        -65.8
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_line_horizontal",
+        "macro_line": 33,
+        "position_units": [
+          6300,
+          755,
+          -6580
+        ],
+        "formation_index": 2,
+        "local_offset_units": [
+          0,
+          0,
+          0
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_030_3",
+      "kind": "coin",
+      "position": [
+        64.13137084989847,
+        6.006499368250468,
+        -64.66862915010152
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_line_horizontal",
+        "macro_line": 33,
+        "position_units": [
+          6300,
+          755,
+          -6580
+        ],
+        "formation_index": 3,
+        "local_offset_units": [
+          0,
+          0,
+          160
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_030_4",
+      "kind": "coin",
+      "position": [
+        65.26274169979695,
+        5.576928096324337,
+        -63.53725830020305
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_line_horizontal",
+        "macro_line": 33,
+        "position_units": [
+          6300,
+          755,
+          -6580
+        ],
+        "formation_index": 4,
+        "local_offset_units": [
+          0,
+          0,
+          320
+        ],
+        "ground_projection": "static_collision_reference",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "lll_one_up_031",
+      "kind": "one_up",
+      "position": [
+        63.26,
+        7.16,
+        -65.8
+      ],
+      "radius": 0.4,
+      "value": 1,
+      "source": {
+        "preset": "macro_1up",
+        "macro_line": 34,
+        "position_units": [
+          6326,
+          686,
+          -6580
+        ]
+      }
+    },
+    {
+      "id": "lll_one_up_032",
+      "kind": "one_up",
+      "position": [
+        0.0,
+        0.76,
+        -74.0
+      ],
+      "radius": 0.4,
+      "value": 1,
+      "source": {
+        "preset": "macro_1up",
+        "macro_line": 35,
+        "position_units": [
+          0,
+          46,
+          -7400
+        ]
+      }
+    },
+    {
+      "id": "lll_one_up_033",
+      "kind": "one_up",
+      "position": [
+        -31.330000000000002,
+        2.6,
+        -21.26
+      ],
+      "radius": 0.4,
+      "value": 1,
+      "source": {
+        "preset": "macro_1up",
+        "macro_line": 36,
+        "position_units": [
+          -3133,
+          230,
+          -2126
+        ]
+      }
+    },
+    {
+      "id": "lll_one_up_038",
+      "kind": "one_up",
+      "position": [
+        -23.330000000000002,
+        6.83,
+        8.86
+      ],
+      "radius": 0.4,
+      "value": 1,
+      "source": {
+        "preset": "macro_1up",
+        "macro_line": 41,
+        "position_units": [
+          -2333,
+          653,
+          886
+        ]
+      }
+    },
+    {
+      "id": "rr_coin_formation_039_0",
+      "kind": "coin",
+      "position": [
+        -19.6,
+        0.38,
+        33.730000000000004
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_line_horizontal_flying",
+        "macro_line": 42,
+        "position_units": [
+          -1960,
+          38,
+          3693
+        ],
+        "formation_index": 0,
+        "local_offset_units": [
+          0,
+          0,
+          -320
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_039_1",
+      "kind": "coin",
+      "position": [
+        -19.6,
+        0.38,
+        35.33
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_line_horizontal_flying",
+        "macro_line": 42,
+        "position_units": [
+          -1960,
+          38,
+          3693
+        ],
+        "formation_index": 1,
+        "local_offset_units": [
+          0,
+          0,
+          -160
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_039_2",
+      "kind": "coin",
+      "position": [
+        -19.6,
+        0.38,
+        36.93
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_line_horizontal_flying",
+        "macro_line": 42,
+        "position_units": [
+          -1960,
+          38,
+          3693
+        ],
+        "formation_index": 2,
+        "local_offset_units": [
+          0,
+          0,
+          0
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_039_3",
+      "kind": "coin",
+      "position": [
+        -19.6,
+        0.38,
+        38.53
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_line_horizontal_flying",
+        "macro_line": 42,
+        "position_units": [
+          -1960,
+          38,
+          3693
+        ],
+        "formation_index": 3,
+        "local_offset_units": [
+          0,
+          0,
+          160
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_039_4",
+      "kind": "coin",
+      "position": [
+        -19.6,
+        0.38,
+        40.13
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_line_horizontal_flying",
+        "macro_line": 42,
+        "position_units": [
+          -1960,
+          38,
+          3693
+        ],
+        "formation_index": 4,
+        "local_offset_units": [
+          0,
+          0,
+          320
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "lll_one_up_043",
+      "kind": "one_up",
+      "position": [
+        -67.8,
+        3.05,
+        -67.66
+      ],
+      "radius": 0.4,
+      "value": 1,
+      "source": {
+        "preset": "macro_1up",
+        "macro_line": 46,
+        "position_units": [
+          -6780,
+          275,
+          -6766
+        ]
+      }
     }
   ],
-  "enemies": [],
-  "hazards": [],
+  "enemies": [
+    {
+      "id": "lll_enemy_028",
+      "kind": "goomba",
+      "position": [
+        66.73,
+        2.09,
+        -30.6
+      ],
+      "radius": 0.55,
+      "patrol": [],
+      "speed": 0,
+      "health": 1,
+      "source": {
+        "preset": "macro_mr_i",
+        "macro_line": 31,
+        "classification": "simplified_marker",
+        "notice": "A stationary stompable marker; the original behavior and AI are not simulated."
+      }
+    }
+  ],
+  "hazards": [
+    {
+      "id": "lll_flamethrower_077",
+      "kind": "flame_jet",
+      "position": [
+        0.0,
+        2.0,
+        -20.48
+      ],
+      "size": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "flame_jet": {
+        "range": 14.25,
+        "radius": 0.5,
+        "trigger_distance": 20.0,
+        "grow_seconds": 0.5,
+        "full_seconds": 2.0,
+        "shrink_seconds": 0.4666666666666667,
+        "rest_seconds": 2.033333333333333,
+        "angular_speed": 0.0
+      },
+      "source": {
+        "script_file": "levels/lll/script.c",
+        "script_line": 77,
+        "behavior": "bhvFlamethrower",
+        "position_units": [
+          0,
+          200,
+          -2048
+        ],
+        "behavior_parameter": 0,
+        "classification": "reference_approximation"
+      }
+    }
+  ],
   "goals": [
     {
       "id": "star_01_goal",
@@ -8259,6 +9833,233 @@
           "reason": "Position mapped; original visibility, acts and behavior parameters not executed",
           "entity_id": "macro_collectible_023",
           "behavior": "macro_yellow_coin_2"
+        },
+        {
+          "macro": "OBJECT",
+          "args": [
+            "MODEL_NONE",
+            "0",
+            "200",
+            "-2048",
+            "0",
+            "0",
+            "0",
+            "0",
+            "bhvFlamethrower"
+          ],
+          "line": 77,
+          "reason": "Periodic flame_jet hazard with the flamethrower timings.",
+          "classification": "reference_approximation",
+          "entity_id": "lll_flamethrower_077"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_coin_line_horizontal_flying",
+            "0",
+            "-5760",
+            "100",
+            "3040"
+          ],
+          "line": 13,
+          "reason": "Original macro placement mapped to a simplified entity (see the entity's source notice).",
+          "classification": "reference_approximation"
+        },
+        {
+          "macro": "MACRO_OBJECT_WITH_BHV_PARAM",
+          "args": [
+            "macro_hidden_1up",
+            "0",
+            "-5100",
+            "540",
+            "-4070",
+            "4"
+          ],
+          "line": 14,
+          "reason": "Original macro placement mapped to a simplified entity (see the entity's source notice).",
+          "classification": "reference_approximation"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_coin_line_horizontal_flying",
+            "90",
+            "-1920",
+            "50",
+            "-4120"
+          ],
+          "line": 19,
+          "reason": "Original macro placement mapped to a simplified entity (see the entity's source notice).",
+          "classification": "reference_approximation"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_1up",
+            "0",
+            "0",
+            "307",
+            "-2085"
+          ],
+          "line": 27,
+          "reason": "Original macro placement mapped to a simplified entity (see the entity's source notice).",
+          "classification": "reference_approximation"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_coin_line_horizontal_flying",
+            "90",
+            "3000",
+            "50",
+            "520"
+          ],
+          "line": 28,
+          "reason": "Original macro placement mapped to a simplified entity (see the entity's source notice).",
+          "classification": "reference_approximation"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_coin_ring_horizontal",
+            "0",
+            "7160",
+            "320",
+            "1400"
+          ],
+          "line": 29,
+          "reason": "Original macro placement mapped to a simplified entity (see the entity's source notice).",
+          "classification": "reference_approximation"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_coin_ring_horizontal",
+            "0",
+            "3800",
+            "320",
+            "-5600"
+          ],
+          "line": 30,
+          "reason": "Original macro placement mapped to a simplified entity (see the entity's source notice).",
+          "classification": "reference_approximation"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_mr_i",
+            "0",
+            "6673",
+            "154",
+            "-3060"
+          ],
+          "line": 31,
+          "reason": "Original macro placement mapped to a simplified entity (see the entity's source notice).",
+          "classification": "reference_approximation"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_coin_ring_horizontal",
+            "0",
+            "6673",
+            "154",
+            "-3060"
+          ],
+          "line": 32,
+          "reason": "Original macro placement mapped to a simplified entity (see the entity's source notice).",
+          "classification": "reference_approximation"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_coin_line_horizontal",
+            "45",
+            "6300",
+            "755",
+            "-6580"
+          ],
+          "line": 33,
+          "reason": "Original macro placement mapped to a simplified entity (see the entity's source notice).",
+          "classification": "reference_approximation"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_1up",
+            "0",
+            "6326",
+            "686",
+            "-6580"
+          ],
+          "line": 34,
+          "reason": "Original macro placement mapped to a simplified entity (see the entity's source notice).",
+          "classification": "reference_approximation"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_1up",
+            "0",
+            "0",
+            "46",
+            "-7400"
+          ],
+          "line": 35,
+          "reason": "Original macro placement mapped to a simplified entity (see the entity's source notice).",
+          "classification": "reference_approximation"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_1up",
+            "0",
+            "-3133",
+            "230",
+            "-2126"
+          ],
+          "line": 36,
+          "reason": "Original macro placement mapped to a simplified entity (see the entity's source notice).",
+          "classification": "reference_approximation"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_1up",
+            "0",
+            "-2333",
+            "653",
+            "886"
+          ],
+          "line": 41,
+          "reason": "Original macro placement mapped to a simplified entity (see the entity's source notice).",
+          "classification": "reference_approximation"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_coin_line_horizontal_flying",
+            "0",
+            "-1960",
+            "38",
+            "3693"
+          ],
+          "line": 42,
+          "reason": "Original macro placement mapped to a simplified entity (see the entity's source notice).",
+          "classification": "reference_approximation"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_1up",
+            "0",
+            "-6780",
+            "275",
+            "-6766"
+          ],
+          "line": 46,
+          "reason": "Original macro placement mapped to a simplified entity (see the entity's source notice).",
+          "classification": "reference_approximation"
         }
       ],
       "unsupported_records": [
@@ -8507,160 +10308,6 @@
         {
           "macro": "OBJECT",
           "args": [
-            "MODEL_LEVEL_GEOMETRY_0A",
-            "0",
-            "0",
-            "0",
-            "0",
-            "0",
-            "0",
-            "0",
-            "bhvStaticObject"
-          ],
-          "line": 27,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "behavior": "bhvStaticObject"
-        },
-        {
-          "macro": "OBJECT",
-          "args": [
-            "MODEL_LEVEL_GEOMETRY_0B",
-            "0",
-            "0",
-            "6272",
-            "0",
-            "0",
-            "0",
-            "0",
-            "bhvStaticObject"
-          ],
-          "line": 28,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            0.0,
-            0.0,
-            62.72
-          ],
-          "behavior": "bhvStaticObject"
-        },
-        {
-          "macro": "OBJECT",
-          "args": [
-            "MODEL_LEVEL_GEOMETRY_0C",
-            "5632",
-            "0",
-            "1408",
-            "0",
-            "270",
-            "0",
-            "0",
-            "bhvStaticObject"
-          ],
-          "line": 29,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            56.32,
-            0.0,
-            14.08
-          ],
-          "behavior": "bhvStaticObject"
-        },
-        {
-          "macro": "OBJECT",
-          "args": [
-            "MODEL_LEVEL_GEOMETRY_0C",
-            "2048",
-            "0",
-            "3456",
-            "0",
-            "180",
-            "0",
-            "0",
-            "bhvStaticObject"
-          ],
-          "line": 30,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            20.48,
-            0.0,
-            34.56
-          ],
-          "behavior": "bhvStaticObject"
-        },
-        {
-          "macro": "OBJECT",
-          "args": [
-            "MODEL_LEVEL_GEOMETRY_0C",
-            "-4607",
-            "0",
-            "3456",
-            "0",
-            "270",
-            "0",
-            "0",
-            "bhvStaticObject"
-          ],
-          "line": 31,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            -46.07,
-            0.0,
-            34.56
-          ],
-          "behavior": "bhvStaticObject"
-        },
-        {
-          "macro": "OBJECT",
-          "args": [
-            "MODEL_LEVEL_GEOMETRY_0C",
-            "-5119",
-            "0",
-            "-511",
-            "0",
-            "0",
-            "0",
-            "0",
-            "bhvStaticObject"
-          ],
-          "line": 32,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            -51.19,
-            0.0,
-            -5.11
-          ],
-          "behavior": "bhvStaticObject"
-        },
-        {
-          "macro": "OBJECT",
-          "args": [
-            "MODEL_LEVEL_GEOMETRY_0D",
-            "0",
-            "0",
-            "-2047",
-            "0",
-            "0",
-            "0",
-            "0",
-            "bhvStaticObject"
-          ],
-          "line": 33,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            0.0,
-            0.0,
-            -20.47
-          ],
-          "behavior": "bhvStaticObject"
-        },
-        {
-          "macro": "OBJECT",
-          "args": [
             "MODEL_LEVEL_GEOMETRY_0E",
             "-5115",
             "300",
@@ -8679,28 +10326,6 @@
             -32.0
           ],
           "behavior": "bhvLLLHexagonalMesh"
-        },
-        {
-          "macro": "OBJECT",
-          "args": [
-            "MODEL_LLL_DRAWBRIDGE_PART",
-            "-1919",
-            "307",
-            "3648",
-            "0",
-            "0",
-            "0",
-            "0",
-            "bhvLLLDrawbridgeSpawner"
-          ],
-          "line": 42,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            -19.19,
-            3.0700000000000003,
-            36.480000000000004
-          ],
-          "behavior": "bhvLLLDrawbridgeSpawner"
         },
         {
           "macro": "OBJECT",
@@ -8765,28 +10390,6 @@
             39.68,
             0.0,
             14.08
-          ],
-          "behavior": "bhvLLLSinkingRectangularPlatform"
-        },
-        {
-          "macro": "OBJECT",
-          "args": [
-            "MODEL_LLL_SINKING_RECTANGULAR_PLATFORM",
-            "-5759",
-            "0",
-            "3072",
-            "0",
-            "0",
-            "0",
-            "0",
-            "bhvLLLSinkingRectangularPlatform"
-          ],
-          "line": 46,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            -57.59,
-            0.0,
-            30.72
           ],
           "behavior": "bhvLLLSinkingRectangularPlatform"
         },
@@ -9278,28 +10881,6 @@
           "macro": "OBJECT",
           "args": [
             "MODEL_NONE",
-            "0",
-            "200",
-            "-2048",
-            "0",
-            "0",
-            "0",
-            "0",
-            "bhvFlamethrower"
-          ],
-          "line": 77,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            0.0,
-            2.0,
-            -20.48
-          ],
-          "behavior": "bhvFlamethrower"
-        },
-        {
-          "macro": "OBJECT",
-          "args": [
-            "MODEL_NONE",
             "500",
             "2",
             "5000",
@@ -9514,43 +11095,6 @@
         {
           "macro": "MACRO_OBJECT",
           "args": [
-            "macro_coin_line_horizontal_flying",
-            "0",
-            "-5760",
-            "100",
-            "3040"
-          ],
-          "line": 13,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            -57.6,
-            1.0,
-            30.400000000000002
-          ],
-          "behavior": "macro_coin_line_horizontal_flying"
-        },
-        {
-          "macro": "MACRO_OBJECT_WITH_BHV_PARAM",
-          "args": [
-            "macro_hidden_1up",
-            "0",
-            "-5100",
-            "540",
-            "-4070",
-            "4"
-          ],
-          "line": 14,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            -51.0,
-            5.4,
-            -40.7
-          ],
-          "behavior": "macro_hidden_1up"
-        },
-        {
-          "macro": "MACRO_OBJECT",
-          "args": [
             "macro_hidden_1up_trigger",
             "0",
             "-5400",
@@ -9619,258 +11163,6 @@
             -43.7
           ],
           "behavior": "macro_hidden_1up_trigger"
-        },
-        {
-          "macro": "MACRO_OBJECT",
-          "args": [
-            "macro_coin_line_horizontal_flying",
-            "90",
-            "-1920",
-            "50",
-            "-4120"
-          ],
-          "line": 19,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            -19.2,
-            0.5,
-            -41.2
-          ],
-          "behavior": "macro_coin_line_horizontal_flying"
-        },
-        {
-          "macro": "MACRO_OBJECT",
-          "args": [
-            "macro_1up",
-            "0",
-            "0",
-            "307",
-            "-2085"
-          ],
-          "line": 27,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            0.0,
-            3.0700000000000003,
-            -20.85
-          ],
-          "behavior": "macro_1up"
-        },
-        {
-          "macro": "MACRO_OBJECT",
-          "args": [
-            "macro_coin_line_horizontal_flying",
-            "90",
-            "3000",
-            "50",
-            "520"
-          ],
-          "line": 28,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            30.0,
-            0.5,
-            5.2
-          ],
-          "behavior": "macro_coin_line_horizontal_flying"
-        },
-        {
-          "macro": "MACRO_OBJECT",
-          "args": [
-            "macro_coin_ring_horizontal",
-            "0",
-            "7160",
-            "320",
-            "1400"
-          ],
-          "line": 29,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            71.60000000000001,
-            3.2,
-            14.0
-          ],
-          "behavior": "macro_coin_ring_horizontal"
-        },
-        {
-          "macro": "MACRO_OBJECT",
-          "args": [
-            "macro_coin_ring_horizontal",
-            "0",
-            "3800",
-            "320",
-            "-5600"
-          ],
-          "line": 30,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            38.0,
-            3.2,
-            -56.0
-          ],
-          "behavior": "macro_coin_ring_horizontal"
-        },
-        {
-          "macro": "MACRO_OBJECT",
-          "args": [
-            "macro_mr_i",
-            "0",
-            "6673",
-            "154",
-            "-3060"
-          ],
-          "line": 31,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            66.73,
-            1.54,
-            -30.6
-          ],
-          "behavior": "macro_mr_i"
-        },
-        {
-          "macro": "MACRO_OBJECT",
-          "args": [
-            "macro_coin_ring_horizontal",
-            "0",
-            "6673",
-            "154",
-            "-3060"
-          ],
-          "line": 32,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            66.73,
-            1.54,
-            -30.6
-          ],
-          "behavior": "macro_coin_ring_horizontal"
-        },
-        {
-          "macro": "MACRO_OBJECT",
-          "args": [
-            "macro_coin_line_horizontal",
-            "45",
-            "6300",
-            "755",
-            "-6580"
-          ],
-          "line": 33,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            63.0,
-            7.55,
-            -65.8
-          ],
-          "behavior": "macro_coin_line_horizontal"
-        },
-        {
-          "macro": "MACRO_OBJECT",
-          "args": [
-            "macro_1up",
-            "0",
-            "6326",
-            "686",
-            "-6580"
-          ],
-          "line": 34,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            63.26,
-            6.86,
-            -65.8
-          ],
-          "behavior": "macro_1up"
-        },
-        {
-          "macro": "MACRO_OBJECT",
-          "args": [
-            "macro_1up",
-            "0",
-            "0",
-            "46",
-            "-7400"
-          ],
-          "line": 35,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            0.0,
-            0.46,
-            -74.0
-          ],
-          "behavior": "macro_1up"
-        },
-        {
-          "macro": "MACRO_OBJECT",
-          "args": [
-            "macro_1up",
-            "0",
-            "-3133",
-            "230",
-            "-2126"
-          ],
-          "line": 36,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            -31.330000000000002,
-            2.3000000000000003,
-            -21.26
-          ],
-          "behavior": "macro_1up"
-        },
-        {
-          "macro": "MACRO_OBJECT",
-          "args": [
-            "macro_1up",
-            "0",
-            "-2333",
-            "653",
-            "886"
-          ],
-          "line": 41,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            -23.330000000000002,
-            6.53,
-            8.86
-          ],
-          "behavior": "macro_1up"
-        },
-        {
-          "macro": "MACRO_OBJECT",
-          "args": [
-            "macro_coin_line_horizontal_flying",
-            "0",
-            "-1960",
-            "38",
-            "3693"
-          ],
-          "line": 42,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            -19.6,
-            0.38,
-            36.93
-          ],
-          "behavior": "macro_coin_line_horizontal_flying"
-        },
-        {
-          "macro": "MACRO_OBJECT",
-          "args": [
-            "macro_1up",
-            "0",
-            "-6780",
-            "275",
-            "-6766"
-          ],
-          "line": 46,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            -67.8,
-            2.75,
-            -67.66
-          ],
-          "behavior": "macro_1up"
         },
         {
           "macro": "MACRO_OBJECT_WITH_BHV_PARAM",
@@ -9999,7 +11291,17 @@
           ],
           "behavior": "macro_box_wing_cap"
         }
-      ]
+      ],
+      "generic_objects": {
+        "water": 0,
+        "platforms": 0,
+        "poles": 0,
+        "flames": 1,
+        "hearts": 0,
+        "enemies": 1,
+        "one_ups": 7,
+        "formation_coins": 49
+      }
     },
     "limitations": [
       "Static geometry only: moving-object collision meshes, clock mechanisms and behavior scripts are absent.",

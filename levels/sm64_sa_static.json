@@ -715,6 +715,250 @@
       ],
       "radius": 0.34,
       "value": 2
+    },
+    {
+      "id": "sa_one_up_014",
+      "kind": "one_up",
+      "position": [
+        0.0,
+        -37.7,
+        0.0
+      ],
+      "radius": 0.4,
+      "value": 1,
+      "source": {
+        "preset": "macro_hidden_1up",
+        "macro_line": 17,
+        "position_units": [
+          0,
+          -3800,
+          0
+        ]
+      }
+    },
+    {
+      "id": "rr_coin_formation_015_0",
+      "kind": "coin",
+      "position": [
+        0.0,
+        -35.0,
+        3.0
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal_flying",
+        "macro_line": 18,
+        "position_units": [
+          0,
+          -3500,
+          0
+        ],
+        "formation_index": 0,
+        "local_offset_units": [
+          0,
+          0,
+          300
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_015_1",
+      "kind": "coin",
+      "position": [
+        2.12,
+        -35.0,
+        2.12
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal_flying",
+        "macro_line": 18,
+        "position_units": [
+          0,
+          -3500,
+          0
+        ],
+        "formation_index": 1,
+        "local_offset_units": [
+          212,
+          0,
+          212
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_015_2",
+      "kind": "coin",
+      "position": [
+        3.0,
+        -35.0,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal_flying",
+        "macro_line": 18,
+        "position_units": [
+          0,
+          -3500,
+          0
+        ],
+        "formation_index": 2,
+        "local_offset_units": [
+          300,
+          0,
+          0
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_015_3",
+      "kind": "coin",
+      "position": [
+        2.12,
+        -35.0,
+        -2.12
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal_flying",
+        "macro_line": 18,
+        "position_units": [
+          0,
+          -3500,
+          0
+        ],
+        "formation_index": 3,
+        "local_offset_units": [
+          212,
+          0,
+          -212
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_015_4",
+      "kind": "coin",
+      "position": [
+        0.0,
+        -35.0,
+        -3.0
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal_flying",
+        "macro_line": 18,
+        "position_units": [
+          0,
+          -3500,
+          0
+        ],
+        "formation_index": 4,
+        "local_offset_units": [
+          0,
+          0,
+          -300
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_015_5",
+      "kind": "coin",
+      "position": [
+        -2.12,
+        -35.0,
+        -2.12
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal_flying",
+        "macro_line": 18,
+        "position_units": [
+          0,
+          -3500,
+          0
+        ],
+        "formation_index": 5,
+        "local_offset_units": [
+          -212,
+          0,
+          -212
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_015_6",
+      "kind": "coin",
+      "position": [
+        -3.0,
+        -35.0,
+        0.0
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal_flying",
+        "macro_line": 18,
+        "position_units": [
+          0,
+          -3500,
+          0
+        ],
+        "formation_index": 6,
+        "local_offset_units": [
+          -300,
+          0,
+          0
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
+    },
+    {
+      "id": "rr_coin_formation_015_7",
+      "kind": "coin",
+      "position": [
+        -2.12,
+        -35.0,
+        2.12
+      ],
+      "radius": 0.34,
+      "value": 1,
+      "source": {
+        "preset": "macro_coin_ring_horizontal_flying",
+        "macro_line": 18,
+        "position_units": [
+          0,
+          -3500,
+          0
+        ],
+        "formation_index": 7,
+        "local_offset_units": [
+          -212,
+          0,
+          212
+        ],
+        "ground_projection": "none (flying)",
+        "classification": "reference_approximation"
+      }
     }
   ],
   "enemies": [],
@@ -888,6 +1132,33 @@
           "reason": "Position mapped; original visibility, acts and behavior parameters not executed",
           "entity_id": "macro_collectible_008",
           "behavior": "macro_red_coin"
+        },
+        {
+          "macro": "MACRO_OBJECT_WITH_BHV_PARAM",
+          "args": [
+            "macro_hidden_1up",
+            "0",
+            "0",
+            "-3800",
+            "0",
+            "1"
+          ],
+          "line": 17,
+          "reason": "Original macro placement mapped to a simplified entity (see the entity's source notice).",
+          "classification": "reference_approximation"
+        },
+        {
+          "macro": "MACRO_OBJECT",
+          "args": [
+            "macro_coin_ring_horizontal_flying",
+            "0",
+            "0",
+            "-3500",
+            "0"
+          ],
+          "line": 18,
+          "reason": "Original macro placement mapped to a simplified entity (see the entity's source notice).",
+          "classification": "reference_approximation"
         }
       ],
       "unsupported_records": [
@@ -920,20 +1191,6 @@
             "1"
           ],
           "line": 109,
-          "reason": "Collision command is not implemented; no behavior inferred"
-        },
-        {
-          "source": "collision",
-          "macro": "COL_WATER_BOX",
-          "args": [
-            "0",
-            "-3173",
-            "-3173",
-            "3174",
-            "3174",
-            "102"
-          ],
-          "line": 110,
           "reason": "Collision command is not implemented; no behavior inferred"
         },
         {
@@ -1111,43 +1368,6 @@
           "behavior": "macro_hidden_1up_trigger"
         },
         {
-          "macro": "MACRO_OBJECT_WITH_BHV_PARAM",
-          "args": [
-            "macro_hidden_1up",
-            "0",
-            "0",
-            "-3800",
-            "0",
-            "1"
-          ],
-          "line": 17,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            0.0,
-            -38.0,
-            0.0
-          ],
-          "behavior": "macro_hidden_1up"
-        },
-        {
-          "macro": "MACRO_OBJECT",
-          "args": [
-            "macro_coin_ring_horizontal_flying",
-            "0",
-            "0",
-            "-3500",
-            "0"
-          ],
-          "line": 18,
-          "reason": "Unsupported behavior/preset; dynamic object not imported",
-          "position": [
-            0.0,
-            -35.0,
-            0.0
-          ],
-          "behavior": "macro_coin_ring_horizontal_flying"
-        },
-        {
           "macro": "MACRO_OBJECT",
           "args": [
             "macro_fish_spawner_few_cyan",
@@ -1165,7 +1385,17 @@
           ],
           "behavior": "macro_fish_spawner_few_cyan"
         }
-      ]
+      ],
+      "generic_objects": {
+        "water": 1,
+        "platforms": 0,
+        "poles": 0,
+        "flames": 0,
+        "hearts": 0,
+        "enemies": 0,
+        "one_ups": 1,
+        "formation_coins": 8
+      }
     },
     "limitations": [
       "Static geometry only: moving-object collision meshes, clock mechanisms and behavior scripts are absent.",
@@ -1173,5 +1403,51 @@
       "Coin formations, switches, water volumes, warps, camera rules and special triangle forces are not simulated.",
       "Review spawn, triangle surfaces and omitted records before training; exact static data does not imply playable mission fidelity."
     ]
-  }
+  },
+  "water": [
+    {
+      "id": "water_00_line_110",
+      "vertices": [
+        [
+          -31.73,
+          1.02,
+          -31.73
+        ],
+        [
+          31.740000000000002,
+          1.02,
+          -31.73
+        ],
+        [
+          31.740000000000002,
+          1.02,
+          31.740000000000002
+        ],
+        [
+          -31.73,
+          1.02,
+          31.740000000000002
+        ]
+      ],
+      "triangles": [
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          2,
+          3
+        ]
+      ],
+      "depth": 47.09,
+      "source": {
+        "collision_line": 110,
+        "water_id": 0,
+        "surface_units": 102,
+        "notice": "The box has no bottom in the game; the depth is capped at the lowest collision vertex (at most 250 m)."
+      }
+    }
+  ]
 }
