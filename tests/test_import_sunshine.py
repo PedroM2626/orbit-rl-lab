@@ -1,0 +1,219 @@
+"""Sunshine importer and GameCube image reader tests (synthetic data; real disc optional)."""
+import json
+from pathlib import Path
+import struct
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import gc_image
+import import_sunshine as sms
+
+try:
+    import zstandard
+except ImportError:  # optional dependency for RVZ
+    zstandard = None
+
+DISC = next(iter((ROOT / "roms").glob("Super Mario Sunshine*")), None) if (ROOT / "roms").is_dir() else None
+
+
+def build_col(groups, vertices):
+    """groups: [(type, [(a, b, c), ...])]"""
+    header = struct.pack(">4I", len(vertices), 0, len(groups), 16)
+    vertex_offset = 16 + 24 * len(groups)
+    body = b"".join(struct.pack(">3f", *v) for v in vertices)
+    index_blob = b""
+    records = []
+    cursor = vertex_offset + len(body)
+    for kind, tris in groups:
+        records.append(struct.pack(">HHHHIIII", kind, len(tris), 0, 0xFFFF, cursor, cursor, cursor, 0))
+        blob = b"".join(struct.pack(">3H", *t) for t in tris)
+        index_blob += blob
+        cursor += len(blob)
+    header = struct.pack(">4I", len(vertices), vertex_offset, len(groups), 16)
+    return header + b"".join(records) + body + index_blob
+
+
+def node(kind, name, payload):
+    kind_b, name_b = kind.encode(), name.encode("shift_jis")
+    body = struct.pack(">HH", 0x1234, len(kind_b)) + kind_b + struct.pack(">HH", 0x4321, len(name_b)) + name_b + payload
+    return struct.pack(">I", 4 + len(body)) + body
+
+
+def obj_payload(position, rotation=(0, 0, 0), scale=(1, 1, 1), label="キャラ", key=None, tail=b""):
+    label_b = label.encode("shift_jis")
+    out = struct.pack(">9f", *position, *rotation, *scale) + struct.pack(">H", len(label_b)) + label_b + b"\0\0\0\0"
+    if key:
+        out += struct.pack(">H", len(key)) + key.encode() + tail
+    return out
+
+
+class ColTests(unittest.TestCase):
+    def test_groups_scale_and_pass_through_types(self):
+        vertices = [(0, 0, 0), (100, 0, 0), (0, 0, 100), (0, -100, 0)]
+        data = build_col([(0x0000, [(0, 1, 2)]), (0x0800, [(0, 1, 3)]), (0x0100, [(0, 2, 3)]), (0x8701, [(1, 2, 3)])], vertices)
+        v, t, s, skipped = sms.parse_col(data)
+        self.assertAlmostEqual(v[1][0], 1.0)
+        self.assertEqual(t, [[0, 1, 2], [0, 1, 3], [1, 2, 3]])
+        self.assertEqual(s, ["SMS_BG_0x0000", "SURFACE_DEATH_PLANE", "SMS_BG_0x8701"])
+        self.assertEqual(skipped, {"0x0100": 1})
+
+    def test_corrupt_files_fail_explicitly(self):
+        with self.assertRaises(sms.ImportFailure):
+            sms.parse_col(b"\0" * 8)
+        bad = build_col([(0, [(0, 1, 9)])], [(0, 0, 0), (1, 0, 0), (0, 0, 1)])
+        with self.assertRaises(sms.ImportFailure):
+            sms.parse_col(bad)
+
+
+class SceneTests(unittest.TestCase):
+    def scene(self):
+        parts = [
+            node("Mario", "マリオ", obj_payload((1000, 200, -300), (0, 90, 0))),
+            node("Coin", "コイン", obj_payload((500, 100, 0))),
+            node("CoinRed", "赤コイン", obj_payload((600, 100, 0))),
+            node("CoinBlue", "青コイン", obj_payload((700, 100, 0))),
+            node("RedCoinSwitch", "スイッチ", obj_payload((0, 0, 0), key="RedCoinSwitch", tail=struct.pack(">I", 900))),
+            node("Shine", "シャイン（赤コイン用）", obj_payload((0, 500, 0))),
+            node("Shine", "シャイン（１００枚コイン用）", obj_payload((0, 600, 0))),
+            node("Shine", "シャイン", obj_payload((0, 700, 0))),
+        ]
+        return b"".join(parts)
+
+    def test_objects_decode_with_transform_label_and_model_key(self):
+        nodes = sms.scan_nodes(self.scene())
+        objs = {n["type"]: sms.decode_object(n) for n in nodes}
+        self.assertEqual(objs["Mario"]["position"], [1000.0, 200.0, -300.0])
+        self.assertEqual(objs["Mario"]["rotation"][1], 90.0)
+        self.assertEqual(objs["RedCoinSwitch"]["key"], "RedCoinSwitch")
+        self.assertEqual(sms.timer_frames(objs["RedCoinSwitch"]), 900)
+
+    def test_shine_roles_follow_the_object_names(self):
+        self.assertEqual(sms.classify_shine("シャイン（赤コイン用）"), "red_coins")
+        self.assertEqual(sms.classify_shine("シャイン（１００枚コイン用）"), "hundred_coins")
+        self.assertEqual(sms.classify_shine("イベント用シャイン1"), "main")
+
+    def test_level_rules_for_red_coin_switch_blue_coins_and_unreachable_hundred_coin_shine(self):
+        col = build_col([(0, [(0, 1, 2)])], [(-5000, 0, -5000), (5000, 0, -5000), (0, 0, 5000)])
+        files = {"map/map.col": col, "map/scene.bin": self.scene()}
+        original = sms.rarc_files, sms.decompress
+        sms.rarc_files, sms.decompress = (lambda data: files), (lambda data: data)
+        try:
+            level = sms.build_level("test_ex0", b"x", {})
+        finally:
+            sms.rarc_files, sms.decompress = original
+        by_id = {c["kind"]: c for c in level["collectibles"] if c["kind"] != "star"}
+        self.assertEqual(by_id["blue_coin"]["value"], 1)
+        self.assertEqual(by_id["red_coin"]["value"], 2)
+        red = by_id["red_coin"]
+        self.assertEqual(red["spawn"]["trigger"], "switch")
+        self.assertEqual(red["spawn"]["lifetime_steps"], 900)
+        self.assertEqual(level["switches"][0]["kind"], "ground_pound")
+        self.assertEqual([v["id"] for v in level["variants"]], ["main"])
+        warnings = " ".join(level["import_report"]["warnings"])
+        self.assertIn("100-coin Shine omitted", warnings)
+        self.assertEqual(level["spawn"]["yaw"], 0.5 * 3.141592653589793)
+        self.assertAlmostEqual(level["spawn"]["position"][1], 2.55)
+        self.assertIn("red-coin Shine omitted", warnings)
+
+
+def iso_image(files):
+    """A minimal GCM: header, FST and file data."""
+    names = bytearray()
+    entries = []
+    data_offset = 0x2000
+    blobs = bytearray()
+    for name, content in files.items():
+        entries.append((len(names), data_offset + len(blobs), len(content)))
+        names += name.encode() + b"\0"
+        blobs += content
+    fst = bytearray(struct.pack(">III", 0x01000000, 0, len(entries) + 1))
+    for name_offset, offset, size in entries:
+        fst += struct.pack(">III", name_offset, offset, size)
+    fst += names
+    header = bytearray(0x440)
+    header[:6] = b"GMSP01"
+    header[0x20:0x20 + 4] = b"Test"
+    struct.pack_into(">II", header, 0x424, 0x1000, len(fst))
+    image = bytearray(0x2000 + len(blobs))
+    image[:0x440] = header
+    image[0x1000:0x1000 + len(fst)] = fst
+    image[0x2000:] = blobs
+    return bytes(image)
+
+
+class ImageTests(unittest.TestCase):
+    def test_plain_gcm_file_table(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "t.iso"
+            path.write_bytes(iso_image({"a.bin": b"hello", "b.bin": b"world!"}))
+            with gc_image.Image(path) as image:
+                fs = gc_image.FileSystem(image)
+                self.assertEqual(fs.game_id, "GMSP01")
+                self.assertEqual(fs.read("b.bin"), b"world!")
+                with self.assertRaises(gc_image.ImageError):
+                    fs.read("missing")
+
+    @unittest.skipIf(zstandard is None, "zstandard is not installed")
+    def test_rvz_round_trip_with_compressed_and_packed_groups(self):
+        chunk = 0x8000
+        iso = bytearray(iso_image({"f.bin": bytes(range(200)) * 50}))
+        iso += bytes(4 * chunk - len(iso))
+        iso[chunk + 150:chunk + 200] = bytes(50)  # becomes a junk run in the packed group
+        compressor = zstandard.ZstdCompressor()
+        groups = len(iso) // chunk
+        body = bytearray()
+        entries = []
+        base = 0x48 + 220
+        for g in range(groups):
+            piece = bytes(iso[g * chunk:(g + 1) * chunk])
+            packed_size = 0
+            if g == 1:
+                packed = (struct.pack(">I", 150) + piece[:150] + struct.pack(">I", 0x80000000 | 50) + bytes(68)
+                          + struct.pack(">I", chunk - 200) + piece[200:])
+                packed_size = chunk
+                payload = compressor.compress(packed)
+            else:
+                payload = compressor.compress(piece)
+            entries.append(((base + len(body)) // 4, 0x80000000 | len(payload), packed_size))
+            body += payload + bytes(-len(payload) % 4)
+        raw_entries = compressor.compress(struct.pack(">QQII", 0x80, len(iso) - 0x80, 0, groups))
+        group_blob = compressor.compress(b"".join(struct.pack(">III", *e) for e in entries))
+        raw_pos = base + len(body)
+        group_pos = raw_pos + len(raw_entries)
+        disc = struct.pack(">IIiI", 2, 5, 5, chunk) + bytes(iso[:128]) + struct.pack(">IIQ", 0, 0, 0) + bytes(20)
+        disc += struct.pack(">IQIIQI", 1, raw_pos, len(raw_entries), groups, group_pos, len(group_blob)) + bytes(8)
+        head = b"RVZ" + struct.pack(">III", 0x01000000, 0x00030000, 220) + bytes(20) + struct.pack(">QQ", len(iso), 0) + bytes(20)
+        assert len(head) + len(disc) == base, (len(head), len(disc))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "t.rvz"
+            path.write_bytes(head + disc + bytes(body) + raw_entries + group_blob)
+            with gc_image.Image(path) as image:
+                self.assertTrue(image.rvz)
+                self.assertEqual(image.size, len(iso))
+                self.assertEqual(image.read(0, len(iso)), bytes(iso))
+                self.assertEqual(image.read(chunk + 100, 120), bytes(iso[chunk + 100:chunk + 220]))
+                fs = gc_image.FileSystem(image)
+                self.assertEqual(fs.read("f.bin"), bytes(range(200)) * 50)
+
+
+@unittest.skipIf(DISC is None or zstandard is None, "local Sunshine image or zstandard is not available")
+class LocalDiscTests(unittest.TestCase):
+    def test_every_secret_course_imports_with_a_goal_or_an_explained_absence(self):
+        with gc_image.Image(DISC) as image:
+            fs = gc_image.FileSystem(image)
+            scenes = sms.secret_scenes(fs)
+            self.assertEqual(len(scenes), 20)
+            for name in scenes:
+                level = sms.build_level(name, fs.read(f"data/scene/{name}.szs"), {})
+                self.assertTrue(level["meshes"][0]["triangles"], name)
+                for variant in level["variants"]:
+                    if "goal_star" not in variant:
+                        self.assertTrue(any("no Shine" in w for w in level["import_report"]["warnings"]), name)
+                json.dumps(level)
+
+
+if __name__ == "__main__":
+    unittest.main()
