@@ -43,13 +43,14 @@ Identification fields: `schema_version`, `id`, `name`, `game`, `description`,
 - `platforms`: oriented boxes and solid spheres.
 - `meshes`: static triangle meshes, with `vertices`, `triangles` and optional
   per-triangle `surfaces` labels, as in the static TTC import. An optional `collapse` makes a
-  mesh vanish after being stood on (see [Collapsing meshes](#collapsing-meshes)).
+  mesh vanish after being stood on (see [Collapsing meshes](#collapsing-meshes)); `motion` can be a rail, a rotation, a swing, a seesaw or a triggered trip, and `require_signal`/`block_signal` gate static meshes (see [Triggered motion](#triggered-motion-one-shot-paths-and-signal-gated-meshes)).
 - `waypoints`: bonuses, ordered routes, start points and respawn checkpoints.
 - `collectibles`: coins (`coin`), red (`red_coin`), purple (`purple_coin`), blue (`blue_coin`) and stars (`star`, `grand_star`); they may have a `spawn` rule.
 - `switches` and `breakables`: ground-pound triggers that release collectibles (see [Dynamic events](#dynamic-events)).
 - `switch_areas`: areas that write a phase signal according to the player's position (see [Phase signals and FireBars](#phase-signals-and-firebars)).
 - `enemies`: position, patrol, speed, radius, health and whether it can be stomped.
-- `hazards`: damage or death volumes (`lava`, `kill`, `spike`) and rotating fire bars (`fire_bar`).
+- `hazards`: damage or death volumes (`lava`, `kill`, `spike`), rotating fire bars (`fire_bar`) and periodic flames (`flame_jet`, see [Seesaws, donut respawn, poles, flame jets and hearts](#seesaws-donut-respawn-poles-flame-jets-and-hearts)).
+- `poles` and `hearts`: climbable poles and recovery hearts (same section).
 - `terrain`: `""`/`"default"` or `"slide"` (see [Terrain](#terrain)).
 - `water`: bodies of water given by surface triangles (see [Water](#water)).
 - `clones`: clones that replay the player's path (see [Replay clones](#replay-clones)).
