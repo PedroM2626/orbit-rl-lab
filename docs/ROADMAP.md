@@ -15,6 +15,7 @@ This page lists what is known to be missing, wrong-by-approximation or unverifie
 
 ## Known gaps in learning
 
+- Sweet Sweet Galaxy is completed in the simulator by a searched sequence, but no learned policy completes it: behavior cloning, DAgger and PPO all reached 0% ([SWEET_SWEET_AGENT](SWEET_SWEET_AGENT.md)). Nothing has been run in the real game.
 - PPO solves the tutorial's short `segment_landing` variant (about 99% of training episodes and 50 of 50 deterministic evaluations). It does **not** solve the full tutorial missions (`main`, `coin_route`), even with the new novelty, route and approach rewards (three 300-update runs: 0, 0 and 2 successes in about 8,000 episodes each). No trained policy exists for any imported level.
 - The reward terms (route, goal approach, novelty, idle limit) have unit tests but no measured benefit yet; the reverse curriculum (`AnchorCurriculum`) is implemented and unit-tested but has not been used in a training run.
 - The default observation is a 64-float state vector. Wrappers add a discrete action set, 10 extra state features and pixels ([LEARNING](LEARNING.md)), but no agent has been trained on them.
@@ -38,6 +39,10 @@ This page lists what is known to be missing, wrong-by-approximation or unverifie
 - A smarter reachability search: `tools/search_route.py` proves reachability when it succeeds but is blind to level structure ([REACHABILITY](REACHABILITY.md)); a planner over the imported collision and mechanisms would resolve the stars it cannot reach.
 
 **Learning**
+
+- State snapshot and restore in the native interface, so that a search can act as a closed-loop expert (DAgger with re-planning) and anchors can start from exact states; this is the blocker for turning the Sweet Sweet solution into a learned policy.
+- A bridge to the author's Dolphin harness (smg-rl): the `compact21` to `motor8` mapping and a frame-by-frame comparison of the simulator's first seconds with the recorded human route, to measure the sim-to-game gap before testing any agent.
+- A native rasterizer for pixels (35 steps per second now).
 
 - Use the reverse curriculum with the imported human routes as anchors, and curriculum runs on `main` and `coin_route` with the route/novelty/approach rewards at larger budgets.
 - A value-based agent (IQN/BTR-style) next to PPO and a recurrent policy trained on the discrete actions and the extra features; a faster (native or GPU) rasterizer and domain randomization for pixel agents.
