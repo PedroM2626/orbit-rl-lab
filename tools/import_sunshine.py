@@ -3,7 +3,7 @@
 Reads the user's own image (plain ISO or Dolphin RVZ) without modifying it and
 writes one level JSON per course. This imports original collision, placements
 and the rules the scene data states explicitly; it does not run the game's code
-(FLUDD, water, enemies and moving objects are not simulated).
+(FLUDD, enemies and moving objects are not simulated; water becomes a swimmable approximation).
 
     python tools/import_sunshine.py --image "roms/Super Mario Sunshine (...).rvz" --all-secret --output-dir levels
     python tools/import_sunshine.py --image IMAGE --scene dolpic_ex0 --output levels/sms_dolpic_ex0_original.json
@@ -31,9 +31,10 @@ BODY_OFFSET = 0.55  # the simulator body is centered above Mario's feet position
 WORLDS = {"bia": "Bianco Hills", "rico": "Ricco Harbor", "mam": "Gelato Beach", "sirena": "Sirena Beach",
           "mare": "Noki Bay", "monte": "Pianta Village", "dolpic": "Delfino Plaza", "coro": "Corona"}
 # BGType (low 12 bits) behaviour, from doldecomp/sms include/Map/MapData.hpp.
-WATER_TYPES = {0x100, 0x101, 0x102, 0x103}  # Mario passes through water surfaces (swimming is not simulated)
+WATER_TYPES = {0x100, 0x101, 0x102, 0x103}  # water surfaces: imported as `water` (swimming approximated), not as collision
 PHASE_THROUGH = {0x400, 0x201, 0x203}       # only Mario / warps phase through
 DEATH_TYPES = {0x800, 0x801}
+WATER_DEPTH_M = 40.0
 RED_COIN_VALUE = 2
 RED_COINS_FOR_SHINE = 8  # a red-coin Shine needs all eight (Super Mario Wiki)
 HUNDRED_COINS = 100
@@ -48,8 +49,12 @@ def secret_scenes(fs):
     return sorted(p.rsplit("/", 1)[-1][:-4] for p in fs.list("data/scene/") if re.search(r"_ex\d+\.szs$", p))
 
 
-def parse_col(data, scale=SCALE):
-    """Return (vertices, triangles, surfaces, skipped) from a Sunshine `.col` file."""
+def parse_col(data, scale=SCALE, water=None):
+    """Return (vertices, triangles, surfaces, skipped) from a Sunshine `.col` file.
+
+    Water surfaces never become collision; when a list is passed as `water`, their triangles are
+    appended to it as three [x, y, z] vertices each.
+    """
     if len(data) < 16:
         raise ImportFailure("collision file is too short")
     vertex_count, vertex_offset, group_count, group_offset = struct.unpack_from(">4I", data, 0)
@@ -64,6 +69,12 @@ def parse_col(data, scale=SCALE):
             raise ImportFailure("collision group indices point outside the file")
         if base in WATER_TYPES or base in PHASE_THROUGH:
             skipped[f"0x{kind:04X}"] = skipped.get(f"0x{kind:04X}", 0) + count
+            if water is not None and base in WATER_TYPES:
+                for t in range(count):
+                    a, b, c = struct.unpack_from(">3H", data, index_offset + 6 * t)
+                    if max(a, b, c) >= vertex_count:
+                        raise ImportFailure("water triangle references a missing vertex")
+                    water.append([vertices[a], vertices[b], vertices[c]])
             continue
         surface = "SURFACE_DEATH_PLANE" if base in DEATH_TYPES else f"SMS_BG_0x{kind:04X}"
         for t in range(count):
@@ -169,7 +180,8 @@ def build_level(scene_name, szs_bytes, source_info):
         raise ImportFailure(f"{scene_name}: archive has no map/map.col or map/scene.bin")
     report = {"scene": scene_name, "skipped_collision_types": {}, "unmapped_actor_counts": {}, "warnings": [],
               "original_runtime_ported": False}
-    vertices, triangles, surfaces, skipped = parse_col(files["map/map.col"])
+    water_triangles = []
+    vertices, triangles, surfaces, skipped = parse_col(files["map/map.col"], water=water_triangles)
     for key, count in skipped.items():
         report["skipped_collision_types"][key] = report["skipped_collision_types"].get(key, 0) + count
     meshes = [{"id": f"{scene_name}_map", "vertices": vertices, "triangles": triangles, "surfaces": surfaces,
@@ -288,7 +300,7 @@ def build_level(scene_name, szs_bytes, source_info):
     world = WORLDS.get(prefix, prefix)
     document = {
         "schema_version": 1, "id": f"sms_{scene_name}_original", "name": f"Super Mario Sunshine secret course {scene_name} ({world}, local disc import)",
-        "description": "Original collision and placements; FLUDD, water, enemies and moving objects are not simulated.",
+        "description": "Original collision and placements; water is approximated as swimmable volumes; FLUDD, enemies and moving objects are not simulated.",
         "physics_profile": "mario64", "spawn": spawn, "bounds": bounds, "max_steps": 18000,
         "default_variant": variants[0]["id"], "variants": variants, "gravity": {"mode": "uniform", "vector": [0, -28, 0]},
         "platforms": [], "meshes": meshes, "collectibles": collectibles, "enemies": [], "hazards": [],
@@ -299,6 +311,13 @@ def build_level(scene_name, szs_bytes, source_info):
     }
     if switches:
         document["switches"] = switches
+    if water_triangles:
+        flat = [vertex for triangle in water_triangles for vertex in triangle]
+        document["water"] = [{"id": f"{scene_name}_water", "vertices": flat, "depth": WATER_DEPTH_M,
+                              "triangles": [[3 * i, 3 * i + 1, 3 * i + 2] for i in range(len(water_triangles))]}]
+        report["water_triangles"] = len(water_triangles)
+        report["warnings"].append(f"water: {len(water_triangles)} surface triangles imported as swimmable water "
+                                  f"({WATER_DEPTH_M:.0f} m deep); there is no air meter, drowning or FLUDD")
     return document
 
 

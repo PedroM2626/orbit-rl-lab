@@ -306,6 +306,14 @@ function rebuildScene(keepSelection = true) {
     routeLine.userData.route = true;
     world.add(routeLine);
   }
+  for (const body of level.water || []) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(body.vertices.flat(), 3));
+    geometry.setIndex(body.triangles.flat());
+    const surface = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: 0x3aa0ff, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
+    surface.userData.water = true;
+    world.add(surface);
+  }
   if (!keepSelection) selected = null;
   refreshSelection();
   renderList();

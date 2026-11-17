@@ -130,12 +130,14 @@ fn sunshine_secret_courses_start_on_original_collision() {
             for _ in 0..90 {
                 state.step(&compiled, &[0.0; 5]);
             }
+            // Scenes that start above water settle by floating or sinking instead of standing.
             assert!(
-                state.grounded && !state.done(),
-                "{name}/{}: {:?} grounded={} done={}",
+                (state.grounded || state.in_water) && !state.done(),
+                "{name}/{}: {:?} grounded={} in_water={} done={}",
                 variant.id,
                 state.position,
                 state.grounded,
+                state.in_water,
                 state.done()
             );
         }

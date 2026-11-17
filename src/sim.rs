@@ -16,6 +16,12 @@ const DT: f32 = CONTROL_DT / SUBSTEPS as f32;
 pub const BODY_RADIUS: f32 = 0.45;
 /// Lateral steering acceleration (m/s²) on slide terrain.
 const SLIDE_STEER: f32 = 14.0;
+/// Swimming: stroke speed of a jump press, horizontal speed limit, vertical drag, dive speed and gravity scale.
+const SWIM_STROKE: f32 = 6.5;
+const SWIM_SPEED: f32 = 6.0;
+const WATER_DRAG: f32 = 2.5;
+const WATER_DIVE: f32 = 12.0;
+const WATER_GRAVITY: f32 = 0.15;
 
 pub struct MovingMesh {
     pub mesh: usize,
@@ -160,6 +166,54 @@ impl CompiledRoute {
         self.points[i].lerp(self.points[i + 1], t)
     }
 }
+/// One surface triangle of a body of water, with its horizontal bounds.
+struct WaterTriangle {
+    a: Vec3,
+    b: Vec3,
+    c: Vec3,
+    depth: f32,
+    min_x: f32,
+    max_x: f32,
+    min_z: f32,
+    max_z: f32,
+}
+impl WaterTriangle {
+    fn new(a: Vec3, b: Vec3, c: Vec3, depth: f32) -> Self {
+        Self {
+            a,
+            b,
+            c,
+            depth,
+            min_x: a.x.min(b.x).min(c.x),
+            max_x: a.x.max(b.x).max(c.x),
+            min_z: a.z.min(b.z).min(c.z),
+            max_z: a.z.max(b.z).max(c.z),
+        }
+    }
+    /// Whether `p` is below this surface and within `depth` of it.
+    fn contains(&self, p: Vec3) -> bool {
+        if p.x < self.min_x || p.x > self.max_x || p.z < self.min_z || p.z > self.max_z {
+            return false;
+        }
+        let d = (self.b.z - self.c.z) * (self.a.x - self.c.x)
+            + (self.c.x - self.b.x) * (self.a.z - self.c.z);
+        if d.abs() < 1e-12 {
+            return false;
+        }
+        let l1 = ((self.b.z - self.c.z) * (p.x - self.c.x)
+            + (self.c.x - self.b.x) * (p.z - self.c.z))
+            / d;
+        let l2 = ((self.c.z - self.a.z) * (p.x - self.c.x)
+            + (self.a.x - self.c.x) * (p.z - self.c.z))
+            / d;
+        let l3 = 1.0 - l1 - l2;
+        if l1.min(l2).min(l3) < -1e-6 {
+            return false;
+        }
+        let surface = l1 * self.a.y + l2 * self.b.y + l3 * self.c.y;
+        p.y < surface && p.y > surface - self.depth
+    }
+}
 /// The variant's resolved reward settings (level `reward` overridden by `variant.reward`).
 pub struct CompiledReward {
     goal_weight: f32,
@@ -192,6 +246,7 @@ pub struct CompiledLevel {
     pub reward: CompiledReward,
     /// `terrain: "slide"`: every floor is slippery.
     pub slide: bool,
+    water: Vec<WaterTriangle>,
     pub variant: String,
     pub spawn: Spawn,
     pub spawn_waypoint: Option<usize>,
@@ -227,6 +282,10 @@ pub struct CompiledLevel {
     pub moving_meshes: Vec<MovingMesh>,
 }
 impl CompiledLevel {
+    /// Whether a point is under the surface of any active body of water.
+    pub fn in_water(&self, p: Vec3) -> bool {
+        self.water.iter().any(|w| w.contains(p))
+    }
     pub fn new(mut level: Level, variant: &str) -> Result<Self, String> {
         level.validate()?;
         level.prepare_paths();
@@ -556,10 +615,26 @@ impl CompiledLevel {
             .collect();
         let field_offset0 = vec![Vec3::ZERO; field_gates.len()];
         let slide = level.terrain == "slide";
+        let water = level
+            .water
+            .iter()
+            .filter(|w| active(&w.variants, &variant))
+            .flat_map(|w| {
+                w.triangles.iter().map(move |t| {
+                    WaterTriangle::new(
+                        w.vertices[t[0] as usize],
+                        w.vertices[t[1] as usize],
+                        w.vertices[t[2] as usize],
+                        w.depth,
+                    )
+                })
+            })
+            .collect();
         Ok(Self {
             level,
             reward,
             slide,
+            water,
             variant,
             spawn,
             spawn_waypoint,
@@ -667,6 +742,8 @@ pub struct State {
     pub route_progress: f32,
     /// Distinct novelty cells visited this episode (0 without a novelty reward).
     pub novelty_cells: u32,
+    /// Whether the character was in water at the last substep.
+    pub in_water: bool,
     #[serde(skip)]
     route_best: f32,
     #[serde(skip)]
@@ -790,6 +867,7 @@ impl State {
         Self {
             route_progress,
             novelty_cells: 0,
+            in_water: false,
             route_best,
             goal_best: f32::INFINITY,
             novelty: HashMap::new(),
@@ -1305,6 +1383,11 @@ impl State {
             if gravity.length_squared() > 1e-6 {
                 self.up = -gravity.normalize();
             }
+            let in_water = !c.water.is_empty() && c.in_water(self.position);
+            self.in_water = in_water;
+            if in_water {
+                self.ground_pound = false;
+            }
             let (right, forward) = tangent(self.up);
             let desired = (right * action[0] + forward * action[1]).clamp_length_max(1.0);
             let mut vertical = self.up * self.velocity.dot(self.up);
@@ -1324,7 +1407,11 @@ impl State {
                 self.position = newp + newq * local;
             }
             if jump && sub == 0 {
-                if self.grounded || self.coyote > 0.0 {
+                if in_water && !self.grounded {
+                    // A swim stroke.
+                    vertical = self.up * SWIM_STROKE;
+                    self.coyote = 0.0;
+                } else if self.grounded || self.coyote > 0.0 {
                     let jump_speed;
                     if crouch && speed > 3.0 {
                         jump_speed = 8.0;
@@ -1361,8 +1448,12 @@ impl State {
                     self.wall_timer = 0.0;
                 }
             }
-            let max_speed = if self.grounded && crouch { 4.0 } else { 10.0 };
-            let acceleration = if self.grounded { 50.0 } else { 17.0 };
+            let mut max_speed = if self.grounded && crouch { 4.0 } else { 10.0 };
+            let mut acceleration = if self.grounded { 50.0 } else { 17.0 };
+            if in_water {
+                max_speed = SWIM_SPEED;
+                acceleration = 20.0;
+            }
             // Slide terrain: no ground friction and only gentle steering while moving.
             let sliding = c.slide && self.grounded && planar.length() > 1.0;
             if desired.length_squared() > 0.001 {
@@ -1382,15 +1473,25 @@ impl State {
             } else if self.grounded && !sliding {
                 planar *= (1.0 - 12.0 * DT).max(0.0);
             }
+            if in_water {
+                planar *= (1.0 - 1.5 * DT).max(0.0);
+            }
             if self.ground_pound && !self.grounded {
                 vertical = -self.up * 24.0;
             }
             // Releasing jump shortens ascent.
-            let gscale = if !self.jump_held && vertical.dot(self.up) > 0.0 {
+            let mut gscale = if !self.jump_held && vertical.dot(self.up) > 0.0 {
                 1.65
             } else {
                 1.0
             };
+            if in_water {
+                gscale = WATER_GRAVITY;
+                vertical *= (1.0 - WATER_DRAG * DT).max(0.0);
+                if crouch {
+                    vertical -= self.up * (WATER_DIVE * DT);
+                }
+            }
             self.velocity = planar + vertical + gravity * DT * gscale;
             self.velocity = self.velocity.clamp_length_max(65.0);
             self.position += self.velocity * DT;

@@ -59,6 +59,11 @@ class ColTests(unittest.TestCase):
         self.assertEqual(t, [[0, 1, 2], [0, 1, 3], [1, 2, 3]])
         self.assertEqual(s, ["SMS_BG_0x0000", "SURFACE_DEATH_PLANE", "SMS_BG_0x8701"])
         self.assertEqual(skipped, {"0x0100": 1})
+        water = []
+        sms.parse_col(data, water=water)
+        self.assertEqual(len(water), 1)
+        self.assertAlmostEqual(water[0][1][2], 1.0)  # three [x, y, z] vertices per water triangle
+        self.assertEqual(len(water[0]), 3)
 
     def test_corrupt_files_fail_explicitly(self):
         with self.assertRaises(sms.ImportFailure):
