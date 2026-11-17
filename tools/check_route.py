@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -70,18 +71,43 @@ def check(level, points, scale, low=-0.6, high=1.2, moving=None):
             "median_abs_dy_m": float(np.median(offsets)) if offsets else None}
 
 
+def heading_agreement(points, yaw_degrees, steps=(3, 6, 10, 20)):
+    """Cosine between the character's initial heading and the route's direction after N points.
+
+    The heading convention is forward = (sin yaw, cos yaw) in (x, z). Returns, per step count,
+    the cosine for that convention and for the mirrored one (sign of yaw flipped); a recorded run
+    starts out walking forward, so the convention with cosines near 1 is the right one.
+    """
+    yaw = math.radians(yaw_degrees)
+    rows = []
+    for n in steps:
+        if n >= len(points):
+            break
+        dx, dz = points[n][0] - points[0][0], points[n][2] - points[0][2]
+        length = math.hypot(dx, dz)
+        if length < 1e-9:
+            continue
+        rows.append({"points": n, "forward": (math.sin(yaw) * dx + math.cos(yaw) * dz) / length,
+                     "mirrored": (-math.sin(yaw) * dx + math.cos(yaw) * dz) / length})
+    return rows
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--level", type=Path, required=True)
     parser.add_argument("--route", type=Path, required=True)
     parser.add_argument("--key", default="waypoints")
     parser.add_argument("--scale", type=float, default=0.01)
+    parser.add_argument("--entrance-yaw", type=float, help="degrees; also compare the route's first steps with this heading convention")
     args = parser.parse_args(argv)
     level = json.loads(args.level.read_text(encoding="utf8"))
     data = json.loads(args.route.read_text(encoding="utf8"))
     points = data[args.key] if isinstance(data, dict) else data
     for label, moving in (("static meshes only", False), ("all meshes at their initial pose", None)):
         print(f"{label}: {check(level, points, args.scale, moving=moving)}")
+    if args.entrance_yaw is not None:
+        for row in heading_agreement(points, args.entrance_yaw):
+            print(f"after {row['points']} points: cos(forward=(sin yaw, cos yaw))={row['forward']:.2f}  cos(mirrored)={row['mirrored']:.2f}")
 
 
 if __name__ == "__main__":

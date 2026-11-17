@@ -23,6 +23,13 @@ const WATER_DRAG: f32 = 2.5;
 const WATER_DIVE: f32 = 12.0;
 const WATER_GRAVITY: f32 = 0.15;
 
+/// A static mesh that vanishes once the character has stood on it for `seconds`.
+pub struct CollapseMesh {
+    mesh: usize,
+    bvh: Bvh,
+    bounds: Aabb,
+    seconds: f32,
+}
 pub struct MovingMesh {
     pub mesh: usize,
     pub local_bvh: Bvh,
@@ -32,6 +39,8 @@ pub struct MovingMesh {
 enum Support {
     Platform(usize),
     Mesh(usize),
+    /// A static mesh that collapses after being stood on.
+    Collapse(usize),
 }
 #[derive(Clone, Copy)]
 enum SpawnTrigger {
@@ -280,6 +289,9 @@ pub struct CompiledLevel {
     fire_bars: Vec<CompiledFireBar>,
     pub moving_bounds: Vec<Aabb>,
     pub moving_meshes: Vec<MovingMesh>,
+    collapse_meshes: Vec<CollapseMesh>,
+    /// Indices of the active replay clones in `level.clones`.
+    clones: Vec<usize>,
 }
 impl CompiledLevel {
     /// Whether a point is under the surface of any active body of water.
@@ -340,6 +352,7 @@ impl CompiledLevel {
             }
         }
         let mut moving_meshes = Vec::new();
+        let mut collapse_meshes = Vec::new();
         for (mesh_index, m) in level
             .meshes
             .iter()
@@ -347,6 +360,8 @@ impl CompiledLevel {
             .filter(|(_, m)| active(&m.variants, &variant))
         {
             let (position, rotation) = m.pose(0.0);
+            let collapses = m.collapse.is_some() && m.motion.is_none();
+            let mut collapse_shapes = Vec::new();
             let mut local_shapes = Vec::new();
             for (i, t) in m.triangles.iter().enumerate() {
                 let surface = m.surfaces.get(i).map_or("", |s| s.as_str());
@@ -369,9 +384,24 @@ impl CompiledLevel {
                 };
                 if m.motion.is_some() {
                     local_shapes.push(shape);
+                } else if collapses {
+                    collapse_shapes.push(shape);
                 } else {
                     shapes.push(shape);
                 }
+            }
+            if let (true, Some(collapse)) = (collapses, &m.collapse) {
+                let mut points = m.vertices.iter().map(|&v| position + rotation * v);
+                let first = points.next().unwrap_or(position);
+                let bounds = points.fold(Aabb::sphere(first, 0.0), |b, v| {
+                    b.union(Aabb::sphere(v, 0.0))
+                });
+                collapse_meshes.push(CollapseMesh {
+                    mesh: mesh_index,
+                    bvh: Bvh::new(collapse_shapes),
+                    bounds,
+                    seconds: collapse.seconds,
+                });
             }
             if let Some(motion) = &m.motion {
                 let radius = m.vertices.iter().map(|v| v.length()).fold(0.0, f32::max)
@@ -615,6 +645,13 @@ impl CompiledLevel {
             .collect();
         let field_offset0 = vec![Vec3::ZERO; field_gates.len()];
         let slide = level.terrain == "slide";
+        let level_clones: Vec<usize> = level
+            .clones
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| active(&c.variants, &variant))
+            .map(|(i, _)| i)
+            .collect();
         let water = level
             .water
             .iter()
@@ -645,6 +682,8 @@ impl CompiledLevel {
             moving,
             moving_bounds,
             moving_meshes,
+            collapse_meshes,
+            clones: level_clones,
             waypoints,
             ordered_waypoints,
             coins,
@@ -744,6 +783,14 @@ pub struct State {
     pub novelty_cells: u32,
     /// Whether the character was in water at the last substep.
     pub in_water: bool,
+    /// Per collapsible mesh: seconds left once triggered (negative: not stood on yet) and whether it is gone.
+    #[serde(skip)]
+    collapse_timer: Vec<f32>,
+    #[serde(skip)]
+    collapsed: Vec<bool>,
+    /// The character's position after every action, for the replay clones.
+    #[serde(skip)]
+    history: Vec<Vec3>,
     #[serde(skip)]
     route_best: f32,
     #[serde(skip)]
@@ -868,6 +915,13 @@ impl State {
             route_progress,
             novelty_cells: 0,
             in_water: false,
+            collapse_timer: vec![-1.0; c.collapse_meshes.len()],
+            collapsed: vec![false; c.collapse_meshes.len()],
+            history: if c.clones.is_empty() {
+                Vec::new()
+            } else {
+                Vec::with_capacity(c.max_steps as usize + 1)
+            },
             route_best,
             goal_best: f32::INFINITY,
             novelty: HashMap::new(),
@@ -1005,6 +1059,30 @@ impl State {
     fn goal_distance(&self, c: &CompiledLevel) -> f32 {
         self.goal_point(c)
             .map_or(0.0, |p| self.position.distance(p))
+    }
+    /// Where each active replay clone is now: the character's own path, `delay_seconds` ago.
+    pub fn clone_positions(&self, c: &CompiledLevel) -> Vec<(usize, Vec3)> {
+        c.clones
+            .iter()
+            .filter_map(|&i| {
+                let delay = (c.level.clones[i].delay_seconds / CONTROL_DT).ceil() as usize;
+                let at = (self.steps as usize).checked_sub(delay + 1)?;
+                self.history.get(at).map(|&p| (i, p))
+            })
+            .collect()
+    }
+    fn touch_clones(&mut self, c: &CompiledLevel) {
+        for (i, position) in self.clone_positions(c) {
+            let clone = &c.level.clones[i];
+            if self.position.distance(position) > BODY_RADIUS + clone.radius {
+                continue;
+            }
+            if clone.kind == "kill" {
+                self.terminated = true;
+            } else {
+                self.damage(self.position - position);
+            }
+        }
     }
     /// Pays `weight` per meter of new route progress; returns whether progress was made.
     fn route_step(&mut self, c: &CompiledLevel, reward: &mut f32) -> bool {
@@ -1400,6 +1478,7 @@ impl State {
                 let pose = |time| match support {
                     Support::Platform(i) => c.level.platforms[i].pose(time),
                     Support::Mesh(i) => c.level.meshes[c.moving_meshes[i].mesh].pose(time),
+                    Support::Collapse(_) => (Vec3::ZERO, Quat::IDENTITY),
                 };
                 let (oldp, oldq) = pose(self.time * c.time_scale);
                 let (newp, newq) = pose((self.time + DT) * c.time_scale);
@@ -1529,6 +1608,22 @@ impl State {
                         self.resolve(normal, depth, Some(Support::Platform(i)), Vec3::ZERO);
                     }
                 }
+                for (j, collapsing) in c.collapse_meshes.iter().enumerate() {
+                    if self.collapsed[j] || !broad.overlaps(collapsing.bounds) {
+                        continue;
+                    }
+                    collapsing.bvh.query(broad, |shape| {
+                        if let Some((normal, depth)) = shape.contact(self.position, BODY_RADIUS) {
+                            if matches!(shape, Shape::Triangle { lethal: true, .. }) {
+                                self.terminated = true;
+                            }
+                            if matches!(shape, Shape::Triangle { damage: true, .. }) {
+                                self.damage(normal);
+                            }
+                            self.resolve(normal, depth, Some(Support::Collapse(j)), Vec3::ZERO);
+                        }
+                    });
+                }
                 for (j, moving) in c.moving_meshes.iter().enumerate() {
                     if !broad.overlaps(moving.bounds) {
                         continue;
@@ -1556,6 +1651,20 @@ impl State {
                             }
                         },
                     );
+                }
+            }
+            // Collapsing meshes: standing on one starts its countdown; at zero it is gone for good.
+            if let (true, Some(Support::Collapse(j))) = (self.grounded, self.support) {
+                if self.collapse_timer[j] < 0.0 && !self.collapsed[j] {
+                    self.collapse_timer[j] = c.collapse_meshes[j].seconds;
+                }
+            }
+            for j in 0..self.collapse_timer.len() {
+                if self.collapse_timer[j] >= 0.0 && !self.collapsed[j] {
+                    self.collapse_timer[j] -= DT;
+                    if self.collapse_timer[j] <= 0.0 {
+                        self.collapsed[j] = true;
+                    }
                 }
             }
             let ground_pound_attack = self.ground_pound;
@@ -1678,6 +1787,13 @@ impl State {
             }
         }
         self.steps += 1;
+        if !c.clones.is_empty() {
+            self.history.push(self.position);
+            self.touch_clones(c);
+            if self.terminated && self.try_respawn(c) {
+                reward -= 5.0;
+            }
+        }
         self.advance_collectible_timers(c);
         if self.steps >= c.max_steps && !self.terminated {
             self.truncated = true;
@@ -1877,6 +1993,18 @@ impl State {
     }
     pub fn json(&self, c: &CompiledLevel) -> serde_json::Value {
         let mut json = serde_json::to_value(self).unwrap();
+        json["clone_positions"] = serde_json::json!(self
+            .clone_positions(c)
+            .iter()
+            .map(|(i, p)| (c.level.clones[*i].id.clone(), serde_json::json!(p)))
+            .collect::<std::collections::BTreeMap<_, _>>());
+        json["collapsed_meshes"] = serde_json::json!(self
+            .collapsed
+            .iter()
+            .enumerate()
+            .filter(|(_, &gone)| gone)
+            .map(|(j, _)| &c.level.meshes[c.collapse_meshes[j].mesh].id)
+            .collect::<Vec<_>>());
         json["collected"] = serde_json::json!(self
             .collected
             .iter()

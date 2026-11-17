@@ -943,6 +943,40 @@ pub struct Hazard {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sleep_signal: Option<String>,
 }
+fn collapse_seconds() -> f32 {
+    140.0 / 60.0
+}
+/// A mesh that vanishes for good `seconds` after the character first stands on it (Galaxy's
+/// `CollapsePlane`: 140 frames at 60 Hz unless `Obj_arg0` says otherwise). Ignored on meshes with `motion`.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Collapse {
+    #[serde(default = "collapse_seconds")]
+    pub seconds: f32,
+}
+fn clone_delay() -> f32 {
+    5.0
+}
+fn clone_radius() -> f32 {
+    0.5
+}
+fn damage_kind() -> String {
+    "damage".into()
+}
+/// A clone that replays the character's own path `delay_seconds` later (like the Cosmic Clones that
+/// follow Mario). It does not exist before the delay has elapsed. Touching it damages the character
+/// (`kind: "damage"`) or ends the episode (`kind: "kill"`).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ReplayClone {
+    pub id: String,
+    #[serde(default = "clone_delay")]
+    pub delay_seconds: f32,
+    #[serde(default = "clone_radius")]
+    pub radius: f32,
+    #[serde(default = "damage_kind")]
+    pub kind: String,
+    #[serde(default)]
+    pub variants: Vec<String>,
+}
 /// Optional triangle collision geometry, e.g. imported COL_VERTEX / COL_TRI data.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Mesh {
@@ -961,6 +995,8 @@ pub struct Mesh {
     pub motion: Option<Motion>,
     #[serde(default)]
     pub surface_velocity: Vec3,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub collapse: Option<Collapse>,
 }
 impl Mesh {
     pub fn pose(&self, time: f32) -> (Vec3, Quat) {
@@ -1039,6 +1075,8 @@ pub struct Level {
     pub hazards: Vec<Hazard>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub water: Vec<Water>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub clones: Vec<ReplayClone>,
     #[serde(default = "steps")]
     pub max_steps: u32,
     #[serde(default, skip_serializing_if = "RewardConfig::is_empty")]
@@ -1123,6 +1161,24 @@ impl Level {
             matches!(self.terrain.as_str(), "" | "default" | "slide"),
             "terrain must be default or slide",
         )?;
+        for c in &self.clones {
+            check(
+                c.delay_seconds.is_finite()
+                    && c.delay_seconds > 0.0
+                    && c.radius.is_finite()
+                    && c.radius > 0.0
+                    && matches!(c.kind.as_str(), "damage" | "kill"),
+                "clone delay/radius must be positive and kind damage or kill",
+            )?;
+        }
+        for m in &self.meshes {
+            if let Some(collapse) = &m.collapse {
+                check(
+                    collapse.seconds.is_finite() && collapse.seconds > 0.0,
+                    "mesh collapse seconds must be positive",
+                )?;
+            }
+        }
         for w in &self.water {
             check(
                 w.depth.is_finite() && w.depth > 0.0 && !w.triangles.is_empty(),

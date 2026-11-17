@@ -56,6 +56,18 @@ class RouteTests(unittest.TestCase):
         with self.assertRaises(routes.RouteError):
             routes.add_reward_route(level(), points, "h", "r.json", 0.01, 0.05, 3.0, 12.0, False, "missing")
 
+    def test_heading_agreement_picks_the_yaw_convention(self):
+        import math
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+        try:
+            import check_route
+        except ImportError:  # NumPy is optional
+            self.skipTest("numpy is not installed")
+        yaw = -140.0
+        points = [[0, 0, 0]] + [[math.sin(math.radians(yaw)) * 100 * i, 0, math.cos(math.radians(yaw)) * 100 * i] for i in range(1, 25)]
+        rows = check_route.heading_agreement(points, yaw)
+        self.assertTrue(all(r["forward"] > 0.99 and r["mirrored"] < 0.5 for r in rows))
+
     def test_publish_refuses_to_overwrite_without_force(self):
         with tempfile.TemporaryDirectory() as folder:
             target = Path(folder) / "out.json"
