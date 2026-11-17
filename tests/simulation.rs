@@ -1052,3 +1052,114 @@ fn invalid_collapse_and_clone_settings_are_rejected() {
             .is_err());
     }
 }
+
+fn fludd_fixture(nozzle: Option<&str>) -> Value {
+    let mut value = fixture();
+    value["physics_profile"] = json!("sunshine");
+    value["spawn"]["position"] = json!([0.0, 0.45, 0.0]);
+    if let Some(nozzle) = nozzle {
+        value["fludd"] = json!({"nozzle": nozzle, "water_max": 100.0});
+    }
+    value
+}
+
+const JUMP: [f32; ACTION_DIM] = [0.0, 0.0, 1.0, 0.0, 0.0];
+const HOLD: [f32; ACTION_DIM] = [0.0, 0.0, 1.0, 0.0, 1.0];
+
+#[test]
+fn hover_slows_the_fall_spends_water_and_is_absent_without_fludd() {
+    let with = compile(fludd_fixture(Some("hover")));
+    let without = compile(fludd_fixture(None));
+    let (mut a, mut b) = (State::new(&with, 0), State::new(&without, 0));
+    assert_eq!(a.water, 100.0);
+    assert_eq!(b.water, 0.0);
+    for _ in 0..5 {
+        a.step(&with, &[0.0; ACTION_DIM]);
+        b.step(&without, &[0.0; ACTION_DIM]);
+    }
+    for _ in 0..3 {
+        a.step(&with, &JUMP);
+        b.step(&without, &JUMP);
+    }
+    for _ in 0..30 {
+        a.step(&with, &HOLD);
+        b.step(&without, &HOLD);
+    }
+    assert!(a.water < 100.0 && a.water > 0.0, "water {}", a.water);
+    assert!(
+        a.position.y > b.position.y + 1.0,
+        "hovering {} vs {}",
+        a.position.y,
+        b.position.y
+    );
+    assert_eq!(b.water, 0.0, "no FLUDD: the button does nothing");
+    // with an empty tank the hover stops working: the fall is no longer limited
+    a.water = 0.0;
+    let mut fastest = 0.0_f32;
+    for _ in 0..12 {
+        a.step(&with, &HOLD);
+        fastest = fastest.min(a.velocity.y);
+    }
+    assert!(
+        fastest < -4.0 || a.grounded,
+        "falls freely again: {fastest}"
+    );
+}
+
+#[test]
+fn rocket_charges_on_the_ground_then_launches_and_costs_water() {
+    let compiled = compile(fludd_fixture(Some("rocket")));
+    let mut state = State::new(&compiled, 0);
+    for _ in 0..5 {
+        state.step(&compiled, &[0.0; ACTION_DIM]);
+    }
+    assert!(state.grounded);
+    let mut peak = 0.0_f32;
+    for _ in 0..60 {
+        state.step(&compiled, &[0.0, 0.0, 0.0, 0.0, 1.0]);
+        peak = peak.max(state.position.y);
+    }
+    assert!(peak > 5.0, "rocket peak {peak}");
+    assert!(
+        state.water < 70.0,
+        "the launch spends water: {}",
+        state.water
+    );
+}
+
+#[test]
+fn turbo_runs_faster_and_refills_restore_the_tank() {
+    let compiled = compile(fludd_fixture(Some("turbo")));
+    let plain = compile(fludd_fixture(None));
+    let (mut a, mut b) = (State::new(&compiled, 0), State::new(&plain, 0));
+    for _ in 0..40 {
+        a.step(&compiled, &[1.0, 0.0, 0.0, 0.0, 1.0]);
+        b.step(&plain, &[1.0, 0.0, 0.0, 0.0, 1.0]);
+    }
+    assert!(
+        a.velocity.x > b.velocity.x + 4.0,
+        "{} vs {}",
+        a.velocity.x,
+        b.velocity.x
+    );
+    assert!(a.water < 100.0);
+    let mut value = fludd_fixture(Some("turbo"));
+    value["refills"] = json!([{"id": "puddle", "position": [0.0, 0.45, 0.0], "radius": 1.5}]);
+    let refill = compile(value);
+    let mut state = State::new(&refill, 0);
+    state.water = 10.0;
+    state.step(&refill, &[0.0; ACTION_DIM]);
+    assert_eq!(state.water, 100.0);
+}
+
+#[test]
+fn invalid_fludd_settings_are_rejected() {
+    for bad in [json!({"nozzle": "squirt"}), json!({"water_max": 0.0})] {
+        let mut value = fludd_fixture(None);
+        value["fludd"] = bad;
+        assert!(serde_json::from_value::<Level>(value)
+            .unwrap()
+            .validate()
+            .is_err());
+    }
+}

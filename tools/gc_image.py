@@ -38,10 +38,14 @@ def _decompress(method, payload, limit):
 
 
 def _unpack_rvz_group(data, packed_size):
-    """Expand an RVZ-packed group: (size|junk flag, [seed]) records; junk becomes zeros."""
+    """Expand an RVZ-packed group: (size|junk flag, [seed]) records; junk becomes zeros.
+
+    `packed_size` is the length of the packed stream (the group's data after zstd), not of its output.
+    """
     out = bytearray()
     cursor = 0
-    while len(out) < packed_size and cursor + 4 <= len(data):
+    data = data[:packed_size]
+    while cursor + 4 <= len(data):
         (size,) = struct.unpack_from(">I", data, cursor)
         cursor += 4
         junk = bool(size & COMPRESSED_FLAG)

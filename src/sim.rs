@@ -22,6 +22,18 @@ const SWIM_SPEED: f32 = 6.0;
 const WATER_DRAG: f32 = 2.5;
 const WATER_DIVE: f32 = 12.0;
 const WATER_GRAVITY: f32 = 0.15;
+/// FLUDD (approximate): hover seconds on a full tank, hover fall limit and lift (m/s), rocket charge time and
+/// launch speed, rocket cost (fraction of the tank), turbo speed and seconds on a full tank, refill rate in water.
+const HOVER_SECONDS: f32 = 5.0;
+const HOVER_FALL: f32 = 1.5;
+const HOVER_LIFT: f32 = 2.0;
+const HOVER_SPEED: f32 = 8.0;
+const ROCKET_CHARGE: f32 = 0.5;
+const ROCKET_SPEED: f32 = 22.0;
+const ROCKET_COST: f32 = 0.4;
+const TURBO_SPEED: f32 = 18.0;
+const TURBO_SECONDS: f32 = 8.0;
+const WATER_REFILL_PER_SECOND: f32 = 40.0;
 
 /// A static mesh that vanishes once the character has stood on it for `seconds`.
 pub struct CollapseMesh {
@@ -255,6 +267,10 @@ pub struct CompiledLevel {
     pub reward: CompiledReward,
     /// `terrain: "slide"`: every floor is slippery.
     pub slide: bool,
+    /// The level uses the `sunshine` physics profile (FLUDD works when `level.fludd` is set).
+    sunshine: bool,
+    /// Indices of the active FLUDD refills in `level.refills`.
+    refills: Vec<usize>,
     water: Vec<WaterTriangle>,
     pub variant: String,
     pub spawn: Spawn,
@@ -645,6 +661,14 @@ impl CompiledLevel {
             .collect();
         let field_offset0 = vec![Vec3::ZERO; field_gates.len()];
         let slide = level.terrain == "slide";
+        let level_sunshine = level.physics_profile == "sunshine";
+        let level_refills: Vec<usize> = level
+            .refills
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| active(&r.variants, &variant))
+            .map(|(i, _)| i)
+            .collect();
         let level_clones: Vec<usize> = level
             .clones
             .iter()
@@ -671,6 +695,8 @@ impl CompiledLevel {
             level,
             reward,
             slide,
+            sunshine: level_sunshine,
+            refills: level_refills,
             water,
             variant,
             spawn,
@@ -783,6 +809,10 @@ pub struct State {
     pub novelty_cells: u32,
     /// Whether the character was in water at the last substep.
     pub in_water: bool,
+    /// FLUDD tank (0 when the level has no FLUDD).
+    pub water: f32,
+    #[serde(skip)]
+    rocket_charge: f32,
     /// Per collapsible mesh: seconds left once triggered (negative: not stood on yet) and whether it is gone.
     #[serde(skip)]
     collapse_timer: Vec<f32>,
@@ -915,6 +945,8 @@ impl State {
             route_progress,
             novelty_cells: 0,
             in_water: false,
+            water: c.level.fludd.as_ref().map_or(0.0, |f| f.water_max),
+            rocket_charge: 0.0,
             collapse_timer: vec![-1.0; c.collapse_meshes.len()],
             collapsed: vec![false; c.collapse_meshes.len()],
             history: if c.clones.is_empty() {
@@ -1533,6 +1565,43 @@ impl State {
                 max_speed = SWIM_SPEED;
                 acceleration = 20.0;
             }
+            // FLUDD (Sunshine): the spin button works the equipped nozzle.
+            let mut fludd_gravity = None;
+            if let Some(fludd) = c.level.fludd.as_ref().filter(|_| c.sunshine) {
+                let pressing = action[4] > 0.5 && self.water > 0.0;
+                if in_water {
+                    self.water = (self.water + WATER_REFILL_PER_SECOND * DT).min(fludd.water_max);
+                }
+                if !pressing {
+                    self.rocket_charge = 0.0;
+                }
+                match fludd.nozzle.as_str() {
+                    "hover" if pressing && !self.grounded && !in_water => {
+                        self.water -= fludd.water_max / HOVER_SECONDS * DT;
+                        max_speed = max_speed.max(HOVER_SPEED);
+                        let along = vertical.dot(self.up);
+                        vertical = self.up * along.clamp(-HOVER_FALL, HOVER_LIFT);
+                        fludd_gravity = Some(0.1);
+                    }
+                    "rocket" if pressing && self.grounded => {
+                        self.rocket_charge += DT;
+                        if self.rocket_charge >= ROCKET_CHARGE {
+                            self.rocket_charge = 0.0;
+                            self.water -= fludd.water_max * ROCKET_COST;
+                            vertical = self.up * ROCKET_SPEED;
+                            self.grounded = false;
+                            self.support = None;
+                        }
+                    }
+                    "turbo" if pressing && self.grounded => {
+                        self.water -= fludd.water_max / TURBO_SECONDS * DT;
+                        max_speed = TURBO_SPEED;
+                        acceleration = 40.0;
+                    }
+                    _ => {}
+                }
+                self.water = self.water.max(0.0);
+            }
             // Slide terrain: no ground friction and only gentle steering while moving.
             let sliding = c.slide && self.grounded && planar.length() > 1.0;
             if desired.length_squared() > 0.001 {
@@ -1564,6 +1633,9 @@ impl State {
             } else {
                 1.0
             };
+            if let Some(scale) = fludd_gravity {
+                gscale = scale;
+            }
             if in_water {
                 gscale = WATER_GRAVITY;
                 vertical *= (1.0 - WATER_DRAG * DT).max(0.0);
@@ -1787,6 +1859,14 @@ impl State {
             }
         }
         self.steps += 1;
+        if let Some(fludd) = &c.level.fludd {
+            for &i in &c.refills {
+                let refill = &c.level.refills[i];
+                if self.position.distance(refill.position) <= BODY_RADIUS + refill.radius {
+                    self.water = fludd.water_max;
+                }
+            }
+        }
         if !c.clones.is_empty() {
             self.history.push(self.position);
             self.touch_clones(c);

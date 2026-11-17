@@ -3,7 +3,7 @@
 Reads the user's own image (plain ISO or Dolphin RVZ) without modifying it and
 writes one level JSON per course. This imports original collision, placements
 and the rules the scene data states explicitly; it does not run the game's code
-(FLUDD, enemies and moving objects are not simulated; water becomes a swimmable approximation).
+(enemies and moving objects are not simulated; water and FLUDD are approximations).
 
     python tools/import_sunshine.py --image "roms/Super Mario Sunshine (...).rvz" --all-secret --output-dir levels
     python tools/import_sunshine.py --image IMAGE --scene dolpic_ex0 --output levels/sms_dolpic_ex0_original.json
@@ -35,6 +35,9 @@ WATER_TYPES = {0x100, 0x101, 0x102, 0x103}  # water surfaces: imported as `water
 PHASE_THROUGH = {0x400, 0x201, 0x203}       # only Mario / warps phase through
 DEATH_TYPES = {0x800, 0x801}
 WATER_DEPTH_M = 40.0
+# Objects that only make sense with FLUDD: their presence means Mario carries it in this course.
+FLUDD_OBJECTS = {"WaterRecoverObj", "NozzleBox", "TurboNozzleDoor", "MapObjWaterSpray", "WaterHitPictureHideObj", "WaterHitHideObj"}
+REFILL_RADIUS_M = 1.5
 RED_COIN_VALUE = 2
 RED_COINS_FOR_SHINE = 8  # a red-coin Shine needs all eight (Super Mario Wiki)
 HUNDRED_COINS = 100
@@ -135,6 +138,31 @@ def decode_object(node):
     return {"id": f"{node['type'].lower()}_{node['offset']}", "type": node["type"], "name": node["name"],
             "position": list(transform[0:3]), "rotation": list(transform[3:6]), "scale": list(transform[6:9]),
             "key": key, "after_key": rest[end:], "rest": rest, "offset": node["offset"]}
+
+
+def nozzle_item(obj):
+    """The item key of a NozzleBox (for example `rocket_nozzle_item`): a length-prefixed string after the model key."""
+    rest = obj["after_key"]
+    if len(rest) >= 2:
+        (length,) = struct.unpack_from(">H", rest, 0)
+        if 0 < length <= 40 and 2 + length <= len(rest):
+            return rest[2:2 + length].decode("ascii", "replace")
+    return None
+
+
+def fludd_for(by_type):
+    """(fludd dict or None, note). A course without any FLUDD-only object is a Mario without FLUDD."""
+    present = sorted(t for t in by_type if t in FLUDD_OBJECTS)
+    if not present:
+        return None, "no FLUDD-only object in the scene: Mario has no FLUDD here"
+    items = sorted(filter(None, (nozzle_item(o) for o in by_type.get("NozzleBox", []))))
+    if any("rocket" in i for i in items):
+        nozzle, why = "rocket", f"NozzleBox item {items}"
+    elif "TurboNozzleDoor" in by_type:
+        nozzle, why = "turbo", "TurboNozzleDoor present"
+    else:
+        nozzle, why = "hover", f"default (FLUDD-only objects {present}; box items {items})"
+    return {"nozzle": nozzle}, f"FLUDD from {present}; nozzle {nozzle}: {why}"
 
 
 def euler_radians(degrees):
@@ -290,6 +318,11 @@ def build_level(scene_name, szs_bytes, source_info):
         placed += 1
     report["objects_with_collision"] = placed
     report["unmapped_actor_counts"] = dict(sorted(report["unmapped_actor_counts"].items()))
+    fludd, fludd_note = fludd_for(by_type)
+    refills = [{"id": f"refill_{i:02d}", "position": scaled(o["position"]), "radius": REFILL_RADIUS_M,
+                "source": {"class": "WaterRecoverObj", "offset": o["offset"]}}
+               for i, o in enumerate(by_type.get("WaterRecoverObj", []))]
+    report["fludd"] = fludd_note
     report["movement_not_ported"] = sorted(t for t in by_type if re.search(r"Lift|Roll|Rail|Rotat|Cloud|Wave|Float|Move|Swing|Spin", t))
 
     points = [spawn["position"]] + [c["position"] for c in collectibles] + [m_["position"] for m_ in meshes[1:]]
@@ -300,8 +333,8 @@ def build_level(scene_name, szs_bytes, source_info):
     world = WORLDS.get(prefix, prefix)
     document = {
         "schema_version": 1, "id": f"sms_{scene_name}_original", "name": f"Super Mario Sunshine secret course {scene_name} ({world}, local disc import)",
-        "description": "Original collision and placements; water is approximated as swimmable volumes; FLUDD, enemies and moving objects are not simulated.",
-        "physics_profile": "mario64", "spawn": spawn, "bounds": bounds, "max_steps": 18000,
+        "description": "Original collision and placements; water is approximated as swimmable volumes and FLUDD as an approximation; enemies and moving objects are not simulated.",
+        "physics_profile": "sunshine", "spawn": spawn, "bounds": bounds, "max_steps": 18000,
         "default_variant": variants[0]["id"], "variants": variants, "gravity": {"mode": "uniform", "vector": [0, -28, 0]},
         "platforms": [], "meshes": meshes, "collectibles": collectibles, "enemies": [], "hazards": [],
         "provenance": {"kind": "local_disc_import", "source_game": "Super Mario Sunshine", "scene": scene_name, "unit_scale": SCALE,
@@ -309,6 +342,10 @@ def build_level(scene_name, szs_bytes, source_info):
                        "notice": "Original locally read collision/placement data with simplified physics. See import_report."},
         "import_report": report,
     }
+    if fludd:
+        document["fludd"] = {**fludd, "water_max": 100.0}
+    if refills:
+        document["refills"] = refills
     if switches:
         document["switches"] = switches
     if water_triangles:
