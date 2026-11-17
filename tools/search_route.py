@@ -51,7 +51,7 @@ def random_genomes(rng, count, length, actions):
     return genomes
 
 
-def run_generation(env, table, genomes, hold, goal, cap):
+def run_generation(env, table, genomes, hold, goal, cap, returns=None, peaks=None):
     count, length = genomes.shape
     env.reset(seed=0)
     done = np.zeros(count, dtype=bool)
@@ -62,8 +62,12 @@ def run_generation(env, table, genomes, hold, goal, cap):
     for macro in range(length):
         action = table[genomes[:, macro]]
         for _ in range(hold):
-            observations, _, terminated, truncated, _ = env.step(action)
+            observations, rewards, terminated, truncated, _ = env.step(action)
             steps += 1
+            if returns is not None:
+                returns += np.where(done, 0.0, rewards)
+                if peaks is not None:
+                    np.maximum(peaks, returns, out=peaks)
             distance = np.linalg.norm(observations[:, 0:3] * 50.0 - goal, axis=1)
             improved = (distance < best) & ~done
             best[improved] = distance[improved]
@@ -78,7 +82,7 @@ def run_generation(env, table, genomes, hold, goal, cap):
     return best, first_best, success
 
 
-def search(level, variant="", generations=40, population=256, macros=150, hold=6, elite=0.1, mutation=0.06, seed=0, log=print):
+def search(level, variant="", generations=40, population=256, macros=150, hold=6, elite=0.1, mutation=0.06, seed=0, log=print, fitness="distance"):
     goal, star = goal_position(level, variant)
     table = action_table("compact21")
     rng = np.random.default_rng(seed)
@@ -86,14 +90,20 @@ def search(level, variant="", generations=40, population=256, macros=150, hold=6
     result = {"level": str(level), "variant": variant, "goal": star, "found": False, "best_distance": None, "generation": None, "actions": None}
     with BatchEnv(level, variant=variant, num_envs=population, seed=seed) as env:
         for generation in range(generations):
-            best, first, success = run_generation(env, table, genomes, hold, goal, cap=macros * hold)
-            fitness = -best - 1000.0 * success - 0.001 * first
-            order = np.argsort(-fitness)
+            returns = np.zeros(population, dtype=np.float64)
+            peaks = np.full(population, -np.inf)
+            best, first, success = run_generation(env, table, genomes, hold, goal, cap=macros * hold, returns=returns, peaks=peaks)
+            if fitness == "return":  # the highest shaped return reached (route progress, waypoints, coins, star): progress counts even if the run then dies
+                score = peaks + 1000.0 * success - 0.001 * first
+            else:
+                score = -best - 1000.0 * success - 0.001 * first
+            fitness_values = score
+            order = np.argsort(-fitness_values)
             if best.min() < (result["best_distance"] or np.inf):
                 result["best_distance"] = float(best.min())
-            log(f"generation {generation:3d}: closest {best.min():7.2f} m, found {int(success.sum())}")
+            log(f"generation {generation:3d}: closest {best.min():7.2f} m, best return {peaks.max():7.2f}, found {int(success.sum())}")
             if success.any():
-                winner = int(np.flatnonzero(success)[np.argmax(fitness[success])])
+                winner = int(np.flatnonzero(success)[np.argmax(fitness_values[success])])
                 end = int(first[winner])
                 result.update(found=True, generation=generation, hold=hold,
                               actions=[int(a) for a in genomes[winner]], steps=end, preset="compact21")
@@ -125,14 +135,75 @@ def main(argv=None):
     parser.add_argument("--macros", type=int, default=150, help="macro actions per candidate")
     parser.add_argument("--hold", type=int, default=6, help="simulator actions per macro action")
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--fitness", choices=["distance", "return"], default="distance",
+                        help="distance to the goal star, or the level's shaped return (use it with a route reward)")
+    parser.add_argument("--segment", type=int, default=0, help="staged search: macro actions searched per stage (0 = the plain search)")
     parser.add_argument("--save", type=Path, help="write the result (and the winning sequence) as JSON")
     args = parser.parse_args(argv)
-    result = search(args.level, args.variant, args.generations, args.population, args.macros, args.hold, seed=args.seed)
+    if args.segment:
+        result = search_staged(args.level, args.variant, args.segment, args.generations, args.population, args.hold, seed=args.seed)
+    else:
+        result = search(args.level, args.variant, args.generations, args.population, args.macros, args.hold, seed=args.seed, fitness=args.fitness)
     print("FOUND" if result["found"] else "not found", f"(closest {result['best_distance']:.2f} m)")
     if args.save:
         args.save.parent.mkdir(parents=True, exist_ok=True)
         args.save.write_text(json.dumps(result) + "\n", encoding="utf-8")
     return 0 if result["found"] else 1
+
+
+
+def search_staged(level, variant="", segment=30, generations=8, population=512, hold=6, max_stages=60, elite=0.1,
+                  mutation=0.1, seed=0, log=print, patience=3, settle=8):
+    """Search the route piece by piece: the best prefix found so far is fixed and only the next `segment` macro
+    actions are searched, so progress made earlier is never lost (the simulator is deterministic, so the prefix
+    is replayed from the start for every candidate). Fitness is the return at the end of the segment (alive and
+    progressing beats dead), so use a level with a route reward."""
+    goal, star = goal_position(level, variant)
+    table = action_table("compact21")
+    rng = np.random.default_rng(seed)
+    prefix = np.zeros(0, dtype=np.int16)  # `settle` is documented in the loop below
+    result = {"level": str(level), "variant": variant, "goal": star, "found": False, "best_distance": None, "stages": 0, "actions": None}
+    best_return, stalled = -np.inf, 0
+    with BatchEnv(level, variant=variant, num_envs=population, seed=seed) as env:
+        for stage in range(max_stages):
+            genomes = random_genomes(rng, population, segment, len(table))
+            stage_best, stage_best_genome = -np.inf, None
+            for generation in range(generations):
+                # `settle` idle macro actions after the segment: a candidate that is doomed (mid-air over a gap) dies in them
+                full = np.concatenate([np.tile(prefix, (population, 1)), genomes, np.zeros((population, settle), dtype=np.int16)], axis=1)
+                returns = np.zeros(population, dtype=np.float64)
+                peaks = np.full(population, -np.inf)
+                best, first, success = run_generation(env, table, full, hold, goal, cap=full.shape[1] * hold, returns=returns, peaks=peaks)
+                score = returns + 1000.0 * success - 0.0001 * first
+                order = np.argsort(-score)
+                if score[order[0]] > stage_best:
+                    stage_best, stage_best_genome = float(score[order[0]]), genomes[order[0]].copy()
+                result["best_distance"] = float(min(result["best_distance"] or np.inf, best.min()))
+                if success.any():
+                    winner = int(np.flatnonzero(success)[np.argmax(score[success])])
+                    result.update(found=True, stages=stage + 1, hold=hold, actions=[int(a) for a in full[winner]], steps=int(first[winner]), preset="compact21")
+                    return result
+                keep = max(2, int(population * elite))
+                parents = genomes[order[:keep]]
+                children = np.empty_like(genomes)
+                children[:keep] = parents
+                for i in range(keep, population):
+                    a, b = parents[rng.integers(keep)], parents[rng.integers(keep)]
+                    cut = int(rng.integers(1, segment))
+                    child = np.concatenate([a[:cut], b[cut:]])
+                    flips = rng.random(segment) < mutation
+                    child[flips] = rng.integers(0, len(table), flips.sum())
+                    children[i] = child
+                genomes = children
+            prefix = np.concatenate([prefix, stage_best_genome])
+            log(f"stage {stage:3d}: prefix {len(prefix)} macros ({len(prefix) * hold / 30:.0f} s), return {stage_best:7.3f}, closest {result['best_distance']:.1f} m")
+            stalled = 0 if stage_best > best_return + 1e-3 else stalled + 1
+            best_return = max(best_return, stage_best)
+            if stalled >= patience:
+                break
+    result["stages"] = stage + 1
+    result["prefix"] = [int(a) for a in prefix]
+    return result
 
 
 if __name__ == "__main__":
