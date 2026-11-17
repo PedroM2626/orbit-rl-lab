@@ -1014,6 +1014,10 @@ pub struct FlameJet {
     pub shrink_seconds: f32,
     #[serde(default = "jet_rest")]
     pub rest_seconds: f32,
+    /// The jet turns about the hazard's Y axis at this rate (rad/s), like the flamethrower on Rainbow
+    /// Ride's rotating bridge.
+    #[serde(default)]
+    pub angular_speed: f32,
 }
 fn jet_radius() -> f32 {
     0.5
@@ -1680,6 +1684,7 @@ impl Level {
                         .all(|v| v.is_finite() && *v >= 0.0)
                         && j.range > 0.0
                         && j.radius > 0.0
+                        && j.angular_speed.is_finite()
                         && j.grow_seconds > 0.0
                         && j.full_seconds + j.shrink_seconds + j.rest_seconds > 0.0,
                     "invalid flame_jet parameters",

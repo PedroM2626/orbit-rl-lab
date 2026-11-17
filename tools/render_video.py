@@ -1,8 +1,10 @@
 """Render a short video of the simulated character moving through a level (matplotlib + ffmpeg, no GPU).
 
 The level is run in the real Rust simulator through the Python interface; every action's state is drawn
-with a chase camera. Meshes with `rotate` motion are drawn at their pose for the current time. The default
-demo patrols the corridor in front of the spawn (-Z), jumping and (with the galaxy profile) spinning.
+with a chase camera. Moving meshes are drawn at the pose the simulator reports (`mesh_poses`: paths, rotations,
+seesaw tilt, triggered and falling platforms); collapsed meshes and signal-gated meshes are hidden when they
+are gone. The default demo patrols the corridor in front of the spawn (-Z), jumping and (with the galaxy
+profile) spinning; `--idle` sends no input, and `--spawn x y z` starts somewhere else (for example on a carpet).
 
     python tools/render_video.py --level levels/twisty_trials_original.json --variant spinning_spinning \
         --seconds 12 --output docs/media/twisty_trials.mp4
@@ -29,6 +31,13 @@ def rodrigues(points, axis, angle):
     k = axis / norm
     cos, sin = math.cos(angle), math.sin(angle)
     return points * cos + np.cross(k, points) * sin + np.outer(points @ k, k) * (1 - cos)
+
+
+def quaternion_matrix(q):
+    x, y, z, w = (float(v) for v in q)
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
 
 
 def octahedron(center, radius, color):
@@ -60,20 +69,32 @@ class Scene:
                 motion = None  # other motions are drawn at their base pose
             position = np.array(mesh.get("position", [0, 0, 0]), dtype=float)
             radius = float(np.linalg.norm(vertices, axis=1).max()) if len(vertices) else 0.0
-            self.parts.append({"v": vertices, "t": triangles, "p": position, "m": motion, "r": radius})
+            self.parts.append({"id": mesh.get("id"), "v": vertices, "t": triangles, "p": position, "m": motion, "r": radius,
+                               "require": mesh.get("require_signal"), "block": mesh.get("block_signal"),
+                               "moving": bool((mesh.get("motion") or {}).get("kind"))})
 
-    def faces(self, center, reach, time):
+    def faces(self, center, reach, time, state=None):
+        state = state or {}
+        poses = state.get("mesh_poses") or {}
+        gone = set(state.get("collapsed_meshes") or [])
+        signals = set(state.get("active_signals") or [])
         polys, colors = [], []
         light = np.array([0.35, 0.8, 0.45])
         light /= np.linalg.norm(light)
         for part in self.parts:
-            if np.linalg.norm(part["p"] - center) - part["r"] > reach:
+            if part["id"] in gone or (part["require"] and part["require"] not in signals) or (part["block"] and part["block"] in signals):
+                continue
+            pose = poses.get(part["id"])
+            origin = np.array(pose["position"], dtype=float) if pose else part["p"]
+            if np.linalg.norm(origin - center) - part["r"] > reach:
                 continue
             vertices = part["v"]
-            if part["m"]:
+            if pose:
+                vertices = vertices @ quaternion_matrix(pose["rotation"]).T
+            elif part["m"]:
                 angle = part["m"].get("speed", 0.0) * time * self.time_scale + part["m"].get("phase", 0.0)
                 vertices = rodrigues(vertices, part["m"].get("axis", [0, 1, 0]), angle)
-            world = vertices + part["p"]
+            world = vertices + origin
             tri = world[part["t"]]
             normals = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
             lengths = np.linalg.norm(normals, axis=1)
@@ -84,7 +105,7 @@ class Scene:
             keep = (lengths > 1e-9) & (edge < 45.0) & near
             tri, normals, lengths = tri[keep], normals[keep], lengths[keep]
             shade = 0.45 + 0.55 * np.clip((normals / lengths[:, None]) @ light, 0, 1)
-            base = np.array([0.42, 0.62, 0.9]) if part["m"] else np.array([0.62, 0.78, 0.55])
+            base = np.array([0.42, 0.62, 0.9]) if (part["m"] or pose) else np.array([0.62, 0.78, 0.55])
             polys.extend(tri)
             colors.extend(np.clip(base * shade[:, None], 0, 1))
         return polys, colors
@@ -119,7 +140,7 @@ class Demo:
         return action
 
 
-def render(level_path, variant, seconds, output, fps=30, size=(640, 360), azimuth=-90.0, elevation=24.0):
+def render(level_path, variant, seconds, output, fps=30, size=(640, 360), azimuth=-90.0, elevation=24.0, idle=False, spawn=None):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -128,6 +149,13 @@ def render(level_path, variant, seconds, output, fps=30, size=(640, 360), azimut
     from mario_rl import BatchEnv
 
     level = json.loads(Path(level_path).read_text(encoding="utf8"))
+    if spawn is not None:
+        import tempfile
+        level["spawn"]["position"] = list(spawn)
+        handle = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf8")
+        json.dump(level, handle)
+        handle.close()
+        level_path = handle.name
     scene = Scene(level, variant)
     steps = int(seconds * fps)
     demo = Demo(level.get("physics_profile", ""))
@@ -140,7 +168,7 @@ def render(level_path, variant, seconds, output, fps=30, size=(640, 360), azimut
     with BatchEnv(str(level_path), variant=variant, num_envs=1) as env:
         env.reset(seed=0)
         for step in range(steps):
-            action = demo.action(step, state)
+            action = np.zeros(5, dtype=np.float32) if idle else demo.action(step, state)
             env.step(action[None, :])
             state = env.state(0)
             state = json.loads(state) if isinstance(state, str) else state
@@ -150,7 +178,7 @@ def render(level_path, variant, seconds, output, fps=30, size=(640, 360), azimut
                     break
             position = np.array(state["position"], dtype=float)
             axes.clear()
-            polys, colors = scene.faces(position, 70.0, state["time"])
+            polys, colors = scene.faces(position, 70.0, state["time"], state)
             facing = np.array(state["facing"], dtype=float)
             for extra_polys, extra_colors in (octahedron(position, 0.55, (0.91, 0.28, 0.24)),
                                               octahedron(position + facing * 0.75, 0.22, (1.0, 0.85, 0.2))):
@@ -181,9 +209,12 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--azimuth", type=float, default=-90.0)
     parser.add_argument("--elevation", type=float, default=24.0)
+    parser.add_argument("--idle", action="store_true", help="send no input")
+    parser.add_argument("--spawn", type=float, nargs=3, metavar=("X", "Y", "Z"), help="start here instead of the level's spawn")
     args = parser.parse_args(argv)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    steps = render(args.level, args.variant, args.seconds, args.output, azimuth=args.azimuth, elevation=args.elevation)
+    steps = render(args.level, args.variant, args.seconds, args.output, azimuth=args.azimuth, elevation=args.elevation,
+                   idle=args.idle, spawn=args.spawn)
     print(f"{args.output}: {steps} frames")
 
 

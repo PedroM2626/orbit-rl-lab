@@ -3,7 +3,7 @@ import { OrbitControls } from './vendor/OrbitControls.js';
 import { TransformControls } from './vendor/TransformControls.js';
 
 const $ = (id) => document.getElementById(id);
-const groups = ['platforms', 'meshes', 'collectibles', 'enemies', 'hazards', 'gravity_fields', 'waypoints', 'switches', 'breakables'];
+const groups = ['platforms', 'meshes', 'collectibles', 'enemies', 'hazards', 'gravity_fields', 'waypoints', 'switches', 'breakables', 'poles', 'hearts'];
 const labels = { platforms: 'PLATFORM', meshes: 'MESH', collectibles: 'COLLECTIBLE', enemies: 'ENEMY', hazards: 'HAZARD', gravity_fields: 'GRAVITY', waypoints: 'WAYPOINT', switches: 'SWITCH', breakables: 'BOX' };
 const icons = { platforms: '▱', meshes: '△', collectibles: '●', enemies: '◉', hazards: '▲', gravity_fields: '◎', waypoints: '◆', switches: '⬣', breakables: '▣' };
 const palette = { stone: 0x7790a3, metal: 0x7e9aab, wood: 0xb17b50, clock: 0x8f7956, clockwork: 0xa18a60, copper: 0xc1885c, gold: 0xdfbb5f, candy: 0xe8a6c9, cake: 0xe9c6b0, chocolate: 0x80584a, cookie: 0xc49a69, moon: 0x9babc4, lava_rock: 0x716582, ice: 0x8edadd, lava: 0xe86e44, grass: 0x6aaf8d, default: 0x5c8c9e };
@@ -194,6 +194,13 @@ function meshFor({ group, object }) {
       material = new THREE.MeshStandardMaterial({ color: coinStyle[0], emissive: coinStyle[1], emissiveIntensity: .3, metalness: .6, roughness: .3 });
     }
     root.add(new THREE.Mesh(geometry, material));
+  } else if (group === 'poles') {
+    geometry = new THREE.CylinderGeometry(Math.min(.16, object.radius || .16), Math.min(.16, object.radius || .16), object.height || 4, 10);
+    geometry.translate(0, (object.height || 4) / 2, 0);
+    root.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ ...materialOptions, color: 0xd9d4c4 })));
+  } else if (group === 'hearts') {
+    geometry = new THREE.SphereGeometry(Math.max(.2, (object.radius || .5) * .6), 14, 10);
+    root.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0xff6f9c, emissive: 0x8a1f45, emissiveIntensity: .4, roughness: .4 })));
   } else if (group === 'enemies') {
     const r = object.radius || .45;
     geometry = object.kind === 'thwomp' ? new THREE.BoxGeometry(r * 1.6, r * 2, r * 1.6) : new THREE.SphereGeometry(r, 12, 8);
@@ -630,7 +637,14 @@ function animateObjects(time) {
     if (group === 'collectibles' && sim?.collectible_positions?.[object.id]) node.position.copy(vec(sim.collectible_positions[object.id]));
     node.scale.setScalar(group === 'waypoints' && sim?.next_waypoint === object.id ? 1.12 + Math.sin(time * 6) * .06 : 1);
     const editing = transformMode && !sim && selected?.group === group && selected?.index === item.index;
-    if (object.motion && !editing && ['platforms', 'meshes'].includes(group)) {
+    const pose = group === 'meshes' ? sim?.mesh_poses?.[object.id] : null;
+    if (group === 'meshes' && sim) {
+      // Simulation state wins: triggered, tilting and falling meshes are posed by the simulator.
+      const signals = new Set(sim.active_signals || []);
+      if ((sim.collapsed_meshes || []).includes(object.id) || (object.require_signal && !signals.has(object.require_signal)) || (object.block_signal && signals.has(object.block_signal))) node.visible = false;
+      if (pose) { node.position.copy(vec(pose.position)); node.quaternion.set(...pose.rotation); }
+    }
+    if (object.motion && !editing && !pose && ['platforms', 'meshes'].includes(group)) {
       const motion = object.motion;
       if (item.pathData) node.position.copy(samplePath(item.pathData, scaled));
       const axis = vec(motion.axis || [0, 1, 0]).normalize();

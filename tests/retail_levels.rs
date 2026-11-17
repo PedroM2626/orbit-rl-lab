@@ -310,11 +310,17 @@ fn rainbow_ride_donut_platform_falls_after_being_stood_on() {
         state.step(&compiled, &[0.0; 5]);
     }
     assert!(state.grounded);
+    // It disappears 1.5 s after the first contact; it may come back once the character has fallen 10-20 m away.
+    let mut vanished = false;
     for _ in 0..90 {
         state.step(&compiled, &[0.0; 5]);
+        vanished |= state.json(&compiled)["collapsed_meshes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|id| id == "rr_donut_00");
     }
-    let collapsed = state.json(&compiled)["collapsed_meshes"].clone();
-    assert!(collapsed.as_array().unwrap().iter().any(|id| id == "rr_donut_00"), "{collapsed}");
+    assert!(vanished, "the donut never vanished");
 }
 
 #[test]
@@ -328,13 +334,10 @@ fn rainbow_ride_switch_swaps_the_tricky_triangles_for_a_while() {
         state.step(&compiled, &[0.0; 5]);
     }
     let active = |state: &State| state.json(&compiled)["active_signals"].clone();
-    assert!(active(&state).to_string().contains("rr_switch_pressed"), "{}", active(&state));
-    assert!(!active(&state).to_string().contains("rr_triangles_retract"));
+    assert!(active(&state).to_string().contains("rr_triangles_extended"), "{}", active(&state));
     // 250 frames at 30 Hz after the press the triangles go back to their idle shape.
-    state.position = pad + glam::Vec3::new(0.0, 1.2, 0.0);
     for _ in 0..260 {
         state.step(&compiled, &[0.0; 5]);
-        state.position.y = state.position.y.max(pad.y);
     }
-    assert!(active(&state).to_string().contains("rr_triangles_retract"));
+    assert!(!active(&state).to_string().contains("rr_triangles_extended"), "{}", active(&state));
 }

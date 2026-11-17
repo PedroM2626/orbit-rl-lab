@@ -14,32 +14,36 @@ All collision models, positions, yaw angles, trajectories and constants are read
 
 | Object (behavior) | Count | Model in the level | Source and approximation |
 | --- | --- | --- | --- |
-| Flying carpet (`bhvPlatformOnTrack`, path 0, 1, 7, 8) | 4 | `trigger_delay` 0.7 s + `path_once`, 3 m/s along the original trajectory | Waits until Mario has stood on it for 21 frames, moves at 10 units/frame (`platform_on_track.inc.c`). It stops at the last waypoint; the original falls, blinks and resets. Its turning to follow the track and the 8-unit dip when stepped on are not modelled |
+| Flying carpet (`bhvPlatformOnTrack`, path 0, 1, 7, 8) | 4 | `trigger_delay` 0.7 s, `path_once`, `fall_gravity` 9 m/s², `reset_seconds` 7.7 s; 3 m/s along the original trajectory | Waits until Mario has stood on it for 21 frames, moves at 10 units/frame, falls at the last waypoint (gravity -100/100 units/frame²) and, with nobody on it, resets after 150 frames plus 40 two-frame blinks (`platform_on_track.inc.c`). Its turning to follow the track and the 8-unit dip when stepped on are not modelled |
 | Octagonal platform (`bhvOctagonalPlatformRotating`) | 4 | `rotate` about Y | Yaw rate 300 or 600 ticks per frame (0.86 or 1.73 rad/s) with the sign given by the placement (`rotating_octagonal_plat.inc.c`); two of the four turn the other way |
-| Rotating bridge (`bhvRRRotatingBridgePlatform`) | 1 | `rotate` about Y | -128 ticks per frame (`flamethrower.inc.c`); the flames it shoots are **not** simulated |
+| Rotating bridge (`bhvRRRotatingBridgePlatform`) | 1 | `rotate` about Y, plus a rotating `flame_jet` | -128 ticks per frame (`flamethrower.inc.c`); the bridge also runs `bhv_flamethrower_loop` |
 | Sliding platform (`bhvSlidingPlatform2`) | 2 | `ping_pong` path with `path_pauses` | Both are vertical lifts: travel `50 * (parameter & 0x3F)` units (11 m and 12.5 m), 10 units/frame, 11-frame stops at both ends; the initial wait is not modelled |
 | Swinging platform (`bhvSwingPlatform`) | 2 | `swing` about the Z axis | Amplitude 0x2000 ticks; the original accelerates by 4 ticks/frame² against the sign of the roll, approximated by a harmonic swing with the same period (8.5 s) |
-| Elevator (`bhvRRElevatorPlatform`) | 1 | `trigger_delay` 0 + `path_once` | Starts at the top and descends to 214 units when stood on, at the 10 units/frame top speed (no acceleration ramp). The original rises again when Mario leaves it; the return trip is not modelled |
-| Donut platforms (`bhvDonutPlatformSpawner`) | 31 | one `collapse` mesh each (1.5 s) | The 31 positions come from `sDonutPlatformPositions`. Each shakes for 15 frames after Mario stands on it and then falls slowly under him; the model removes it 1.5 s after the first contact. The distance-based respawn is not modelled |
-| Seesaw (`bhvSeesawPlatform`) | 2 | static mesh at rest | The original tilts towards Mario (up to 50 ticks/frame of pitch speed); the importer does **not** tilt it |
-| Purple switch and tricky triangles (`bhvFloorSwitchAnimatesObject`, `bhvAnimatesOnFloorSwitchPress`) | 1 + 1 | `switch_areas` (latch), a `timer` logic node and three signal-gated meshes | Pressed by standing within 127.5 units of its centre (the collision is scaled 1.5 like the object). For 250 frames the triangles use the base-model collision instead of the FRAME4 collision; the three intermediate animation frames are skipped and the switch works only once per episode |
-| Coin formations (`macro_coin_line_*`, `macro_coin_ring_horizontal*`) | 12 | coins | Offsets from `coin.inc.c` (line: 160 units apart, vertical line: 128 units, ring: 8 coins at radius 300), rotated by the placement's yaw; ground-snapped formations use the static collision only |
+| Elevator (`bhvRRElevatorPlatform`) | 1 | `trigger_delay` 0, `path_once`, `trigger_return` | Starts at the top, descends to 214 units when stood on and rises again when vacated, at the 10 units/frame top speed (the acceleration ramp is not modelled) |
+| Donut platforms (`bhvDonutPlatformSpawner`) | 31 | one `collapse` mesh each (1.5 s, respawn at 10-20 m) | The 31 positions come from `sDonutPlatformPositions`. Each shakes for 15 frames after Mario stands on it and then falls slowly under him; the model removes it 1.5 s after the first contact and brings it back when Mario is 10-20 m from it (the spawner ring of 1000-2000 units). The explosion and the fall are not modelled |
+| Seesaw (`bhvSeesawPlatform`) | 2 | `seesaw` motion | The tilt runs `bhv_seesaw_platform_update` at 30 Hz: it rotates towards Mario (pitch speed up to 50 ticks/frame) and oscillates back to level when nobody stands on it |
+| Purple switch and tricky triangles (`bhvFloorSwitchAnimatesObject`, `bhvAnimatesOnFloorSwitchPress`) | 1 + 1 | a `switch_areas` pad, a `toggle` logic node (250 frames) and two signal-gated meshes | Pressed by standing within 127.5 units of its centre (the collision is scaled 1.5 like the object). Each press flips the triangles between the FRAME4 collision (idle) and the base-model collision (extended), and they fall back after 250 frames; the three intermediate animation frames are skipped |
+| Poles (`bhvPoleGrabbing`) | 6 | `poles` | Position and hitbox (radius 80, height `10 * parameter` units) from the placements; grabbing, climbing, sliding and kicking off follow `act_holding_pole` (see [LEVELS](LEVELS.md)) |
+| Flamethrowers (`bhvFlamethrower`) | 5 | `flame_jet` hazards | 14.25 m range (95 units/frame for 15 frames), 60 frames of full flame, 14 of dying out, 61 of rest, triggered within 20 m (`flamethrower.inc.c`); a straight capsule of radius 0.5 m replaces the individual flames |
+| Recovery hearts (`macro_recovery_heart`) | 2 | `hearts` | Heal one unit per spin at the original spin rate |
+| Coin formations (`macro_coin_line_*`, `macro_coin_ring_horizontal*`) | 12 | coins | Offsets from `coin.inc.c` (line: 160 units apart, vertical line: 128 units, ring: 8 coins at radius 300), rotated by the placement yaw; ground-snapped formations use the static collision only |
 | Blue-coin switch and 6 hidden blue coins | 1 + 6 | `switches` + coins that spawn on the switch | Same rule as the TTC import: dormant until the ground pound, 240 steps of life |
 
 ## Not simulated
 
 Listed in `metadata.import_report.unmapped_by_design` and `unsupported_records`:
 
-- Poles (6 `bhvPoleGrabbing`, 2 hidden 1-ups in poles): there is no pole mechanic.
-- The 5 `bhvFlamethrower` objects and the fire of the rotating bridge, the 2 fire spitters.
-- Enemies (Bobombs, a Goomba, 2 Lakitus, a Fly Guy, a Chuckya, circling amps), 1-up mushrooms, exclamation boxes (including the star box of act 6), recovery hearts, the cannon and Bob-omb buddy.
-- The cruiser wings (`bhvRRCruiserWing`, visual), the fading and airborne warps and the camera.
-- Seesaw tilt, the elevator's return trip, carpets falling and resetting, donut respawn, repeated switch presses.
+- Enemies: Chuckya, the two Lakitus, the Fly Guy, the two fire spitters, the two circling amps and the Bob-omb buddy / cannon (the Bob-ombs and the Goomba are the framework's simplified stationary enemies).
+- 1-up mushrooms and lives, exclamation boxes (including the star box of act 6) and the hidden 1-ups in poles.
+- The cruiser wings (`bhvRRCruiserWing`, visual), the fading and airborne warps, and the camera.
+- Details inside the approximations above: the carpets' turning and dip, the elevator's acceleration, individual flame objects, donut fall and explosion, the intermediate frames of the triangle animation.
 
 ## Verification
 
 - `tests/test_import_sm64_rr.py`: byte packing of `BPARAM`, trajectory and collision-symbol parsing, the coin formations, and (when the checkout is present) the placements, the motion constants and the switch signal chain.
-- `tests/retail_levels.rs`: the spawn stays on the imported collision in every variant; a character standing on carpet 0 is carried along its track; a donut platform vanishes after the character stands on it; standing on the switch raises the signal and, 250 frames later, the retract signal.
-- The core features it needs (`trigger_delay`, `path_once`, `require_signal`/`block_signal` on meshes) are tested with synthetic levels in `tests/moving_mesh.rs`.
+- `tests/retail_levels.rs`: the spawn stays on the imported collision in every variant; a character standing on carpet 0 is carried along its track; a donut platform vanishes after the character stands on it; standing on the switch raises the toggle signal and 250 frames later it drops.
+- The core features it needs are tested with synthetic levels: `trigger_delay`, `path_once` and mesh signals in `tests/moving_mesh.rs`; seesaw, `trigger_return`, `fall_gravity`/`reset_seconds`, donut respawn, `toggle`, poles, flame jets and hearts in `tests/dynamic_objects.rs`.
 
-**Not verified:** whether each star is reachable with the framework's `mario64` profile (it is a simplified movement model), and whether the poles, enemies and flames that are missing are needed for any star. Treat the level as a platforming course with the moving platforms of the original, not as a faithful port of the missions.
+A video of the first carpet ride is in `docs/media/rainbow_ride_carpet.mp4` (see the README's Video section).
+
+**Not verified:** whether each star is reachable with the framework's `mario64` profile (it is a simplified movement model), and whether the enemies and boxes that are missing are needed for any star. The constants of the pole, the seesaw, the flames and the hearts come from the decompiled code but were not compared with a recording of the game. Treat the level as a platforming course with the moving objects of the original, not as a faithful port of the missions.

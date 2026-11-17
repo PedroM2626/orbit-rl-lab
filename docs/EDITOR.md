@@ -78,7 +78,7 @@ waypoints, the next point, the respawn checkpoint and the death counter.
 
 In **Play**, dormant collectibles stay hidden until they appear, and those already collected, expired, activated or broken disappear according to the Rust state. The HUD shows `◈` (purple) and `◇` (blue) when the level contains them, and `TIME LIMIT` when the variant's `max_steps` runs out.
 
-Water bodies are drawn as translucent blue surfaces and a `reward.route` as a yellow polyline; neither is selectable. Collapsing planes, signal-gated meshes (`require_signal`/`block_signal`, all states are drawn), the trigger of `trigger_delay` meshes (they move from time 0), replay clones, FLUDD refills and the FLUDD tank are not drawn or shown in **Play** (the simulation applies them; the state is in the snapshot).
+Water bodies are drawn as translucent blue surfaces and a `reward.route` as a yellow polyline; neither is selectable. In **Play**, moving, triggered, tilting and falling meshes are posed from the simulator's `mesh_poses`, collapsed and signal-gated meshes disappear, and poles (cylinders) and hearts (pink spheres) are drawn; outside Play (editing) triggered meshes move from time 0 and all gated states are visible. Flame jets are drawn as their (unit) hazard box and are not animated. Replay clones, FLUDD refills and the FLUDD tank are not drawn or shown in **Play** (the simulation applies them; the state is in the snapshot).
 
 Imported static meshes appear as triangle geometry. Their vertices can be changed
 in the JSON, but the editor is not a mesh modeler. Objects inactive in the variant

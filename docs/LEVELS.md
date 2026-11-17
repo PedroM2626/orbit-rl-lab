@@ -230,6 +230,7 @@ combined by OR into the `output` signal.
 | `reverse` | `output` is on while `input` is off | `SwitchSynchronizerReverse` (A = not B) |
 | `follow` | `output` mirrors `input` | (no record in the three levels; used in tests) |
 | `timer` | `duration` seconds after `input` first turns on, `output` turns on and stays on; `sleep_signal` freezes the count | `TimerSwitch` (`Obj_arg0` frames at 60 Hz) |
+| `toggle` | each rising edge of `input` flips `output`; with a `duration` > 0 it turns itself off that many seconds after turning on | SM64's purple floor switch (`bhvFloorSwitchAnimatesObject`) |
 
 ```json
 {"signal_logic": [
@@ -444,10 +445,24 @@ A mesh with `collapse` is solid until the character has stood on it for `seconds
 ```
 
 - `path_once` (non-looping path without `path_pauses`): the mesh travels the path once at `path_speed` and stays at its last point instead of ping-ponging.
-- `trigger_delay` (seconds, any motion kind): the mesh's motion clock stays at zero until the character has stood on it, uninterrupted and grounded, for that long; from then on the clock runs from zero. A mesh nobody stands on never moves. This is SM64's `PlatformOnTrack` (waits 21 frames) and, with a delay of 0, the elevator. The trigger is not drawn by the editor, which shows these meshes moving from time 0.
+- `trigger_delay` (seconds, any motion kind): the mesh's motion clock stays at zero until the character has stood on it, uninterrupted and grounded, for that long; from then on the clock runs from zero. A mesh nobody stands on never moves. This is SM64's `PlatformOnTrack` (waits 21 frames) and, with a delay of 0, the elevator.
+- After the trip ends (`path_once` + `trigger_delay` required): `trigger_return: true` sends the mesh back to the start once nobody stands on it and re-arms it when the character has stepped off (the elevator); `fall_gravity` (m/s²) makes it fall from the end of its path (the carpets, 9 m/s²); `reset_seconds` puts it back at the start, ready again, after that long without anyone on it (the carpets blink out after 231 frames). `reset_seconds` works for a falling mesh and for a parked one that has no `trigger_return`.
+- The simulator's snapshot gives the current pose of every moving mesh in `mesh_poses` (`{"id": {"position": [x, y, z], "rotation": [x, y, z, w]}}`), so viewers draw triggered, tilting and falling meshes exactly where the simulation has them; the editor's **Play** and `tools/render_video.py` use it.
 - `require_signal` / `block_signal` on a **static** mesh: it is solid only while the stage signal is on / off (the signals of `switch_areas` and `signal_logic`). They are rejected on meshes with `motion` and when no node writes the signal. SM64's `bhvAnimatesOnFloorSwitchPress` swaps collision models; the Rainbow Ride importer models each model as a gated mesh. Gates use the signals of the previous substep, like the gravity fields.
 
 See [IMPORT_RAINBOW_RIDE](IMPORT_RAINBOW_RIDE.md) for the level that uses them.
+
+## Seesaws, donut respawn, poles, flame jets and hearts
+
+**Seesaw** (`motion.kind: "seesaw"`, on a mesh without a path or trigger). The mesh tilts about its local X axis (its long axis is local Z) following SM64's `bhv_seesaw_platform_update`, run at 30 Hz: while the character stands on it the pitch speed grows by `distance * cos(angle to the character - yaw)` times 0.02 (0.04 when braking), capped at 50 units per frame (65,536 per turn); with nobody on it the pitch returns to level with `oscillate_toward`. `unit_scale` (default 100) converts meters to the game's units. The tilt is state, not a function of time; it shows in `mesh_poses`.
+
+**Donut respawn.** `collapse.respawn: [min, max]` (meters) brings a collapsed mesh back while the character is between those distances of its centre (SM64's spawner uses 1000 and 2000 units).
+
+**Poles** (`poles: [{"id", "position", "height", "radius"}]`; `position` is the base). An airborne character whose horizontal distance to the axis is less than `radius + 0.37` m and who is between the base and the top grabs the pole (`interact_pole`: only in the air) and is placed on its axis. Forward climbs at 2.4 m/s, back slides down (speed growing to 4.8 m/s); jump kicks away (the wall kick: 10 m/s sideways, 12 m/s up); crouch lets go; the bottom and the top (`height - 1` m) are limits. A short lockout stops an immediate regrab. Constants come from `act_holding_pole`/`act_climbing_pole`; the climb speed assumes a full stick. The snapshot's `pole` names the pole being held.
+
+**Flame jets** (`hazards` with `kind: "flame_jet"` and `flame_jet: {range, radius, trigger_distance, grow_seconds, full_seconds, shrink_seconds, rest_seconds, angular_speed}`). Idle until the character is within `trigger_distance`, then a jet along the hazard's local +Z: it reaches full length in `grow_seconds`, stays for `full_seconds`, dies out over `shrink_seconds` and rests for `rest_seconds`. It damages like a fire-bar tip (a capsule of `radius` around the segment); `angular_speed` (rad/s) turns it about Y. The defaults are `bhvFlamethrower`'s: 14.25 m, 60 frames of full flame, 14 of dying out, 61 of rest, trigger at 20 m; the real flames are individual objects (hit box 50) and the capsule is an approximation.
+
+**Hearts** (`hearts: [{"id", "position", "radius"}]`). While the character touches one it heals one health unit per spin; the spin rate is `(200 * speed in units/frame + 1000) / 65536` turns per frame at 30 Hz as in `bhv_recovery_heart_loop` (about 0.46 units per second standing still). The heart is not consumed.
 
 ## Replay clones
 
