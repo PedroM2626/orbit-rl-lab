@@ -1,0 +1,668 @@
+{
+"airplane": [
+"airplane"
+],
+"bamboorailfence": [
+"fence_normal_v_tool",
+"fence_normal_v_tool"
+],
+"bananatree": [
+"bananatree"
+],
+"barrel_float": [
+"barrel_float"
+],
+"barrel_oil": [
+"barrel",
+"barrel"
+],
+"basketreverse": [
+"basket"
+],
+"biabridge": [
+"biabridge"
+],
+"biadoor": [
+"biadoor"
+],
+"biaturnbridge": [
+"biaturnbridge"
+],
+"biawatermill01": [
+"biawatermill01"
+],
+"biawatermillvertical": [
+"biawatermillvertical"
+],
+"bigwindmill": [
+"bigwindmill"
+],
+"bigwindmillblock": [
+"bigwindmillblock"
+],
+"breakable_block": [
+"breakable_block"
+],
+"brickblock": [
+"brickblock"
+],
+"buoy": [
+"buoy"
+],
+"casinorulet": [
+"casinorulet"
+],
+"castella": [
+"castella"
+],
+"chestrevolve": [
+"chestrevolve",
+"chestrevolve"
+],
+"cloud": [
+"cloud"
+],
+"cogwheel": [
+"cogwheel_wheel"
+],
+"cogwheel_plate": [
+"cogwheel_plate"
+],
+"cogwheel_pot": [
+"cogwheel_pot"
+],
+"container": [
+"container"
+],
+"crane": [
+"crane"
+],
+"crane180scene1": [
+"crane180scene1"
+],
+"crane90scene2": [
+"crane90scene2"
+],
+"cranecargoupdown": [
+"cranecargoupdown"
+],
+"craneupdown": [
+"craneupdown"
+],
+"dptcoronafence": [
+"dptcoronafence"
+],
+"dptking": [
+"dptking",
+"dptking"
+],
+"dptlight": [
+"dptlight",
+"dptlight_sink"
+],
+"dptmontefence": [
+"dptmontefence"
+],
+"drum_can": [
+"drum_can",
+"drum_can_sink"
+],
+"ex1_turn_lift": [
+"turnlift"
+],
+"exkickboard": [
+"exkickboard"
+],
+"expand_block": [
+"lower_block"
+],
+"exrollcube": [
+"exrollcube"
+],
+"fall_slow_block": [
+"lower_block"
+],
+"fencewaterh": [
+"fencewaterh",
+"fencewaterh_ground"
+],
+"fencewaterv": [
+"fencewaterv"
+],
+"ferrisgondola": [
+"ferrisgondola"
+],
+"fileloadblocka": [
+"fileloadblock"
+],
+"fileloadblockb": [
+"fileloadblock"
+],
+"fileloadblockc": [
+"fileloadblock"
+],
+"football_goal": [
+"soccer_goal",
+"soccer_goal_stand"
+],
+"fruitbasket": [
+"basket"
+],
+"fruittree": [
+"fruittree"
+],
+"gateshell": [
+"gateshell"
+],
+"getag": [
+"geta"
+],
+"getao": [
+"geta"
+],
+"glassbreak": [
+"glassbreak"
+],
+"hangingbridgeboard": [
+"mon_bri"
+],
+"hikidashi": [
+"hikidashi"
+],
+"ice_car": [
+"yatai"
+],
+"iceblock": [
+"iceblock"
+],
+"juiceblock": [
+"normalblock"
+],
+"jumpbase": [
+"jumpbase"
+],
+"jumpmushroom": [
+"jumpkinoko"
+],
+"kamaboko": [
+"kamaboko"
+],
+"koopajrsubmarine": [
+"koopajrsubmarine"
+],
+"lampbianco": [
+"lampbianco",
+"lampbianco"
+],
+"lampseesaw": [
+"lampbianco"
+],
+"lamptrapiron": [
+"lamptrap"
+],
+"lamptrapspike": [
+"lamptrap"
+],
+"leafboat": [
+"leafboat"
+],
+"leafboatrotten": [
+"leafboat"
+],
+"lean_block": [
+"center_block"
+],
+"lean_direct_block": [
+"center_block"
+],
+"lean_indirect_block": [
+"center_block"
+],
+"mammablockrotate": [
+"mammablockrotate",
+"mammablockrotate"
+],
+"mammasurfboardstand": [
+"mammasurfboardstand"
+],
+"mammayacht00": [
+"mammayacht00"
+],
+"mammayacht01": [
+"mammayacht01"
+],
+"mammayacht02": [
+"mammayacht02"
+],
+"manhole": [
+"manhole",
+"manhole"
+],
+"mapobjnail": [
+"kugi"
+],
+"mapobjpachinkonail": [
+"pachinkokugi"
+],
+"marecork": [
+"marecork"
+],
+"marewaterjump": [
+"marewaterjump_tool"
+],
+"merry": [
+"merry"
+],
+"merry_egg": [
+"merry_egg"
+],
+"miniwindmilll": [
+"miniwindmilll"
+],
+"miniwindmills": [
+"miniwindmills"
+],
+"mirrorl": [
+"mirrorl",
+"mirrorl"
+],
+"mirrorm": [
+"mirrorm",
+"mirrorm"
+],
+"mirrors": [
+"mirrors",
+"mirrors"
+],
+"move_block": [
+"lower_block"
+],
+"move_ice_car": [
+"yatai"
+],
+"moyasi": [
+"moyasi"
+],
+"muddyboat": [
+"muddyboat"
+],
+"normalblock": [
+"normalblock"
+],
+"normallift": [
+"normalblock"
+],
+"normalvariant0": [
+"normalvariant0"
+],
+"normalvariant1": [
+"normalvariant1"
+],
+"normalvariant2": [
+"normalvariant2"
+],
+"normalvariant3": [
+"normalvariant3"
+],
+"normalvariant4": [
+"normalvariant4"
+],
+"nozzledoor": [
+"nozzledoor"
+],
+"objswitch": [
+"objswitch"
+],
+"palmleaf": [
+"palmleaf"
+],
+"palmnatume": [
+"palmnatume"
+],
+"palmnormal": [
+"palmnormal"
+],
+"palmougi": [
+"palmougi"
+],
+"palmsago": [
+"palmsago"
+],
+"panelbreak": [
+"panelbreak"
+],
+"panelrevolve": [
+"panelrevolve"
+],
+"pazul": [
+"pazul"
+],
+"pictureteresa": [
+"pictureteresa"
+],
+"pile": [
+"pile"
+],
+"pinnadoor": [
+"pinnadoor"
+],
+"pinnadooropen": [
+"pinnadoor"
+],
+"pinnahangingbridgeboard": [
+"pinnaboard"
+],
+"posterteresa": [
+"posterteresa"
+],
+"railblockb": [
+"allpurposeboard"
+],
+"railblockr": [
+"allpurposeboard"
+],
+"railblocky": [
+"allpurposeboard"
+],
+"railfence": [
+"fence_normal_v_tool",
+"fence_normal_v_tool"
+],
+"railvariant0": [
+"railvariant0"
+],
+"railvariant1": [
+"railvariant1"
+],
+"railvariant2": [
+"railvariant2"
+],
+"railvariant3": [
+"railvariant3"
+],
+"railvariant4": [
+"railvariant4"
+],
+"redcoinswitch": [
+"redcoinswitch"
+],
+"riccoarrow": [
+"riccoarrow"
+],
+"riccobasket": [
+"riccobasket"
+],
+"riccoboatl": [
+"riccoboatl"
+],
+"riccoboats": [
+"riccoboats"
+],
+"riccofencemaze": [
+"riccofencemaze"
+],
+"riccogangway": [
+"riccogangway"
+],
+"riccogrille": [
+"riccogrille"
+],
+"riccohericopter": [
+"riccohericopter"
+],
+"riccolog": [
+"riccolog"
+],
+"riccoship": [
+"riccoship"
+],
+"riccoshipdol": [
+"riccoshipdol"
+],
+"riccoshipfish": [
+"riccoshipfish"
+],
+"riccoshipgeso": [
+"riccoshipgeso"
+],
+"riccoshiplog": [
+"riccoshiplog"
+],
+"riccostand": [
+"riccostand"
+],
+"riccostreetstall": [
+"riccostreetstall"
+],
+"riccoswitch": [
+"riccoswitch"
+],
+"riccoyachtl": [
+"riccoyachtl"
+],
+"riccoyachts": [
+"riccoyachts"
+],
+"rollblockb": [
+"allpurposeboard"
+],
+"rollblockr": [
+"allpurposeboard"
+],
+"rollblocky": [
+"allpurposeboard"
+],
+"rollvariant0": [
+"rollvariant0"
+],
+"rollvariant1": [
+"rollvariant1"
+],
+"rollvariant2": [
+"rollvariant2"
+],
+"rollvariant3": [
+"rollvariant3"
+],
+"rollvariant4": [
+"rollvariant4"
+],
+"rootpaku": [
+"rootpaku"
+],
+"rulet00": [
+"rulet00"
+],
+"rulet01": [
+"rulet01"
+],
+"rulet02": [
+"rulet02"
+],
+"sand_block": [
+"sandblock",
+"sandblock"
+],
+"sandbirdblock": [
+"sandbirdblock"
+],
+"sandbombbase00": [
+"sandbombbase00",
+"sandbombbase00"
+],
+"sandbombbasefoot": [
+"sandbombbasefoot",
+"sandbombbasefoot"
+],
+"sandbombbasehand": [
+"sandbombbasehand",
+"sandbombbasehand"
+],
+"sandbombbasemushroom": [
+"sandbombbasemushroom",
+"sandbombbasemushroom"
+],
+"sandbombbasepyramid": [
+"sandbombbasepyramid",
+"sandbombbasepyramid"
+],
+"sandbombbaseshit": [
+"sandbombbaseshit",
+"sandbombbaseshit"
+],
+"sandbombbasestairs": [
+"sandbombbasestairs",
+"sandbombbasestairs"
+],
+"sandbombbasestar": [
+"sandbombbasestar",
+"sandbombbasestar"
+],
+"sandbombbaseturtle": [
+"sandbombbaseturtle",
+"sandbombbaseturtle"
+],
+"sandcastle": [
+"sandcastle",
+"sandcastle"
+],
+"sandeggbroken": [
+"sandeggbroken"
+],
+"sandeggnormal": [
+"sandeggnormal"
+],
+"sandeggrepair": [
+"sandeggrepair"
+],
+"sandleafbase00": [
+"sandleafbase00",
+"sandleafbase00"
+],
+"sandleafbase01": [
+"sandleafbase01",
+"sandleafbase01"
+],
+"sandleafbase02": [
+"sandleafbase02",
+"sandleafbase02"
+],
+"sandleafbase03": [
+"sandleafbase03",
+"sandleafbase03"
+],
+"shellcup": [
+"shellcup_under"
+],
+"sirenagate": [
+"sirenagate"
+],
+"sirenashop": [
+"sirenashop"
+],
+"skate_block": [
+"center_block"
+],
+"skyisland": [
+"skyisland"
+],
+"spread_block": [
+"lower_block"
+],
+"stoprock": [
+"stoprock"
+],
+"submarine": [
+"submarine",
+"submarine"
+],
+"superhipdropblock": [
+"super_rock"
+],
+"supermario_block": [
+"lower_block"
+],
+"swingboard": [
+"swingboard"
+],
+"tank": [
+"tank"
+],
+"telesablock": [
+"telesablock"
+],
+"uirou": [
+"uirou"
+],
+"ukisima": [
+"ukisima"
+],
+"umaibou": [
+"umaibou"
+],
+"viking": [
+"viking"
+],
+"water_power_inertial_lift": [
+"center_block"
+],
+"water_power_lift": [
+"center_block"
+],
+"water_power_ship": [
+"center_block"
+],
+"water_roll_block": [
+"water_roll_block"
+],
+"watermelonblock": [
+"watermelonblock"
+],
+"windmillroof": [
+"windmillroof"
+],
+"wood_barrel": [
+"barrel",
+"barrel"
+],
+"wood_barrel_once": [
+"barrel",
+"barrel"
+],
+"woodblockbridge": [
+"woodblockbridge"
+],
+"woodblockcone": [
+"woodblockcone"
+],
+"woodblockcube": [
+"woodblockcube"
+],
+"woodblockl": [
+"woodblockl"
+],
+"woodblocklarge": [
+"woodblocklarge"
+],
+"woodblocklong": [
+"woodblocklong"
+],
+"woodblockpyramid": [
+"woodblockpyramid"
+],
+"woodblocktriangle": [
+"woodblocktriangle"
+],
+"woodbox": [
+"kibako"
+],
+"yoshiblock": [
+"yoshiblock"
+],
+"yturnlift": [
+"yturnlift"
+],
+"zturndisk": [
+"zturndisk"
+]
+}

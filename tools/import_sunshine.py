@@ -3,7 +3,7 @@
 Reads the user's own image (plain ISO or Dolphin RVZ) without modifying it and
 writes one level JSON per course. This imports original collision, placements
 and the rules the scene data states explicitly; it does not run the game's code
-(enemies and moving objects are not simulated; water and FLUDD are approximations).
+(Strollin' Stu markers, 1-ups and rail-following lifts are imported; other enemies and moving objects are not; water and FLUDD are approximations).
 
     python tools/import_sunshine.py --image "roms/Super Mario Sunshine (...).rvz" --all-secret --output-dir levels
     python tools/import_sunshine.py --image IMAGE --scene dolpic_ex0 --output levels/sms_dolpic_ex0_original.json
@@ -90,6 +90,72 @@ def parse_col(data, scale=SCALE, water=None):
             triangles.append([a, b, c])
             surfaces.append(surface)
     return vertices, triangles, surfaces, skipped
+
+
+RAIL_NODE_BYTES = 0x44
+# Collision file stems per map-object key (`TMapObjData` tables in the Sunshine decompilation's MapObjInit.cpp).
+MAPOBJ_COLLISIONS = json.loads((Path(__file__).resolve().parent / "data" / "sms_mapobj_collisions.json").read_text(encoding="utf-8"))
+RAIL_OBJECTS = {"NormalLift": 1.0, "RailBlockB": 2.0, "RailBlockR": 2.0}  # initial speed in units per frame
+LIFT_SPEED_UNITS = 1.0  # `TNormalLift` starts with 1.0 units per frame; a node's `mSpeed` (hundredths) replaces it
+ENEMY_TYPES = {"HamuKuri", "HaneHamuKuri", "HaneHamuKuri2"}  # Strollin' Stu and its winged variants
+ONE_UP_TYPES = {"Mushroom1upX", "Mushroom1up"}
+
+
+def parse_rails(data):
+    """`scene.ral`: `{name: [{"position": [x, y, z], "flags": int, "speed": int}]}` (positions in game units).
+
+    The table starts with 12-byte entries (node count, name offset, node-data offset) ended by an all-zero
+    entry; a node is 0x44 bytes: three s16 coordinates, a u32 flags word at 0x8 and the u16 speed `mSpeed` at 0x12
+    (0xFFFF keeps the previous speed), following `TRailNode` in the Sunshine decompilation.
+    """
+    rails, cursor = {}, 0
+    while cursor + 12 <= len(data):
+        count, name_offset, data_offset = struct.unpack_from(">3I", data, cursor)
+        if count == 0 and name_offset == 0:
+            break
+        cursor += 12
+        end = data.index(b"\0", name_offset)
+        name = data[name_offset:end].decode("ascii", "replace")
+        nodes = []
+        for i in range(count):
+            base = data_offset + i * RAIL_NODE_BYTES
+            if base + RAIL_NODE_BYTES > len(data):
+                raise ImportFailure("rail node points outside scene.ral")
+            x, y, z = struct.unpack_from(">3h", data, base)
+            nodes.append({"position": [x, y, z], "flags": struct.unpack_from(">I", data, base + 8)[0],
+                          "speed": struct.unpack_from(">H", data, base + 0x12)[0]})
+        rails[name] = nodes
+    return rails
+
+
+def rail_name(obj):
+    """The rail a `TMapObjBase`-style object follows: a length-prefixed string right after its key."""
+    rest, key = obj["rest"], obj["key"]
+    if not key:
+        return None
+    index = rest.find(key.encode("ascii"))
+    tail = rest[index + len(key):] if index >= 0 else b""
+    if len(tail) >= 3 and tail[0] == 0 and 1 <= tail[1] <= 40:
+        name = tail[2:2 + tail[1]]
+        if re.fullmatch(rb"[A-Za-z0-9_]+", name):
+            return name.decode("ascii")
+    return None
+
+
+def lift_motion(nodes, default_speed=1.0):
+    """Back-and-forth motion along the rail nodes at the rail's speed (units per frame -> m/s with 0.3 m/s per unit)."""
+    if len(nodes) < 2:
+        return None
+    speed = default_speed
+    for node in nodes:
+        if node["speed"] != 0xFFFF:
+            speed = node["speed"] * 0.01
+            break
+    if speed <= 0:
+        return None
+    path = [scaled(n["position"]) for n in nodes]
+    return {"kind": "ping_pong", "axis": [0, 1, 0], "speed": 0.0, "amplitude": 0.0, "path": path,
+            "path_speed": speed * sms_params.UNITS_TO_M_S, "path_loop": False}
 
 
 def scan_nodes(scene, wanted=None):
@@ -297,14 +363,27 @@ def build_level(scene_name, szs_bytes, source_info):
     # Static objects that carry their own collision file.
     handled = {"Mario", "Coin", "CoinRed", "CoinBlue", "Shine", "RedCoinSwitch"}
     placed = 0
+    enemies = []
+    rails = parse_rails(files["map/scene.ral"]) if "map/scene.ral" in files else {}
     for obj in objects:
         if obj["type"] in handled or not (obj["key"] or obj["type"]):
             continue
         candidates = []
         for stem in (obj["key"], obj["type"]):
             if stem:
-                candidates += [f"mapobj/{stem.lower()}.col", f"{stem.lower()}.col"]
+                for name in MAPOBJ_COLLISIONS.get(stem.lower(), []) + [stem.lower()]:
+                    candidates += [f"mapobj/{name}.col", f"{name}.col"]
         path = next((c for c in candidates if c in files), None)
+        if path is None and obj["type"] in ENEMY_TYPES:
+            enemies.append({"id": obj["id"], "kind": "goomba", "position": [v + (0.55 if i == 1 else 0.0) for i, v in enumerate(scaled(obj["position"]))],
+                            "radius": 0.55, "patrol": [], "speed": 0, "health": 1,
+                            "source": {"class": obj["type"], "offset": obj["offset"], "classification": "simplified_marker",
+                                       "notice": "A stationary stompable marker; the Strollin' Stu's walk, chase and FLUDD reactions are not simulated."}})
+            continue
+        if path is None and obj["type"] in ONE_UP_TYPES:
+            collectibles.append({"id": obj["id"], "kind": "one_up", "position": scaled(obj["position"]), "radius": 0.5, "value": 1,
+                                 "source": {"class": obj["type"], "offset": obj["offset"]}})
+            continue
         if path is None:
             report["unmapped_actor_counts"][obj["type"]] = report["unmapped_actor_counts"].get(obj["type"], 0) + 1
             continue
@@ -315,9 +394,18 @@ def build_level(scene_name, szs_bytes, source_info):
         v = [[a * sx, b * sy, c * sz] for a, b, c in v]
         if sx * sy * sz < 0:
             t = [[a, c, b] for a, b, c in t]
-        meshes.append({"id": f"{obj['id']}_collision", "vertices": v, "triangles": t, "surfaces": s,
-                       "position": scaled(obj["position"]), "rotation": euler_radians(obj["rotation"]),
-                       "source": {"class": obj["type"], "name": obj["name"], "collision_file": path, "offset": obj["offset"]}})
+        mesh = {"id": f"{obj['id']}_collision", "vertices": v, "triangles": t, "surfaces": s,
+                "position": scaled(obj["position"]), "rotation": euler_radians(obj["rotation"]),
+                "source": {"class": obj["type"], "name": obj["name"], "collision_file": path, "offset": obj["offset"]}}
+        name = rail_name(obj) if obj["type"] in RAIL_OBJECTS else None
+        if name and name in rails:
+            motion = lift_motion(rails[name], RAIL_OBJECTS[obj["type"]])
+            if motion:
+                mesh["motion"] = motion
+                mesh["source"]["rail"] = {"name": name, "nodes": len(rails[name]),
+                                          "notice": "Back and forth along the rail at its node speed (default 1 unit/frame for lifts, 2 for rail blocks); stops, flags and the object's state machine are not modelled."}
+                report["moving_lifts"] = report.get("moving_lifts", 0) + 1
+        meshes.append(mesh)
         placed += 1
     report["objects_with_collision"] = placed
     report["unmapped_actor_counts"] = dict(sorted(report["unmapped_actor_counts"].items()))
@@ -336,10 +424,10 @@ def build_level(scene_name, szs_bytes, source_info):
     world = WORLDS.get(prefix, prefix)
     document = {
         "schema_version": 1, "id": f"sms_{scene_name}_original", "name": f"Super Mario Sunshine secret course {scene_name} ({world}, local disc import)",
-        "description": "Original collision and placements; water is approximated as swimmable volumes and FLUDD as an approximation; enemies and moving objects are not simulated.",
+        "description": "Original collision and placements; water is approximated as swimmable volumes and FLUDD as an approximation; Strollin' Stu markers, 1-ups and rail lifts are imported, other enemies and moving objects are not simulated.",
         "physics_profile": "sunshine", "spawn": spawn, "bounds": bounds, "max_steps": 18000,
         "default_variant": variants[0]["id"], "variants": variants, "gravity": {"mode": "uniform", "vector": [0, -SUNSHINE_GRAVITY, 0]},
-        "platforms": [], "meshes": meshes, "collectibles": collectibles, "enemies": [], "hazards": [],
+        "platforms": [], "meshes": meshes, "collectibles": collectibles, "enemies": enemies, "hazards": [],
         "provenance": {"kind": "local_disc_import", "source_game": "Super Mario Sunshine", "scene": scene_name, "unit_scale": SCALE,
                        "original_collision_data": True, "exact_original_runtime": False, **source_info,
                        "notice": "Original locally read collision/placement data with simplified physics. See import_report."},

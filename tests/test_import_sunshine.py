@@ -50,6 +50,50 @@ def obj_payload(position, rotation=(0, 0, 0), scale=(1, 1, 1), label="キャラ"
     return out
 
 
+class RailTests(unittest.TestCase):
+    @staticmethod
+    def ral(nodes_by_name):
+        """Build a scene.ral: 12-byte table entries, a zero entry, the names, then 0x44-byte nodes."""
+        table_size = 12 * (len(nodes_by_name) + 1)
+        names = b"".join(name.encode() + b"\0" for name in nodes_by_name)
+        data_start = table_size + len(names)
+        table, name_cursor, data_cursor, blobs = b"", table_size, data_start, b""
+        for name, nodes in nodes_by_name.items():
+            table += struct.pack(">3I", len(nodes), name_cursor, data_cursor)
+            name_cursor += len(name) + 1
+            for position, flags, speed in nodes:
+                node = struct.pack(">3h", *position) + b"\0\0" + struct.pack(">I", flags) + b"\0" * 6 + struct.pack(">H", speed) + b"\0" * (0x44 - 0x14)
+                blobs += node
+                data_cursor += 0x44
+        return table + b"\0" * 12 + names + blobs
+
+    def test_rails_are_parsed_with_positions_flags_and_speed(self):
+        rails = sms.parse_rails(self.ral({"lift00": [((100, -200, 300), 0x800, 0xFFFF), ((100, 400, 300), 0x100, 150)], "other": [((0, 0, 0), 0, 0xFFFF)]}))
+        self.assertEqual(set(rails), {"lift00", "other"})
+        self.assertEqual(rails["lift00"][0], {"position": [100, -200, 300], "flags": 0x800, "speed": 0xFFFF})
+        self.assertEqual(rails["lift00"][1]["speed"], 150)
+
+    def test_lift_motion_uses_the_first_node_speed_or_the_default(self):
+        nodes = [{"position": [0, 0, 0], "flags": 0, "speed": 0xFFFF}, {"position": [0, 1000, 0], "flags": 0, "speed": 0xFFFF}]
+        motion = sms.lift_motion(nodes)
+        self.assertEqual(motion["path"], [[0, 0, 0], [0, 10.0, 0]])
+        self.assertAlmostEqual(motion["path_speed"], 1.0 * sms.sms_params.UNITS_TO_M_S)
+        nodes[0]["speed"] = 200  # 2 units per frame
+        self.assertAlmostEqual(sms.lift_motion(nodes)["path_speed"], 2.0 * sms.sms_params.UNITS_TO_M_S)
+        self.assertAlmostEqual(sms.lift_motion(nodes[1:] + [dict(nodes[1])], default_speed=2.0)["path_speed"], 0.6)
+        self.assertIsNone(sms.lift_motion(nodes[:1]))
+
+    def test_rail_name_follows_the_object_key(self):
+        obj = {"key": "normallift", "rest": b"\0\0\0\0\0\nnormallift\0\x0cnormallift00\xbf\x80\0\0"}
+        self.assertEqual(sms.rail_name(obj), "normallift00")
+        self.assertIsNone(sms.rail_name({"key": "normallift", "rest": b"\0\nnormallift\0\x06(null)\xbf"}))
+        self.assertIsNone(sms.rail_name({"key": None, "rest": b""}))
+
+    def test_collision_stems_come_from_the_map_object_tables(self):
+        self.assertEqual(sms.MAPOBJ_COLLISIONS["normallift"], ["normalblock"])
+        self.assertEqual(sms.MAPOBJ_COLLISIONS["railblockb"], ["allpurposeboard"])
+
+
 class ColTests(unittest.TestCase):
     def test_groups_scale_and_pass_through_types(self):
         vertices = [(0, 0, 0), (100, 0, 0), (0, 0, 100), (0, -100, 0)]
