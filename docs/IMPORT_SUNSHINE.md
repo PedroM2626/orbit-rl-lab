@@ -29,7 +29,7 @@ only stores the codes.
 
 - **`map/map.col`**: the header is `vertices, offset, groups, offset`; each group
   (24 bytes) has a `u16` type, a `u16` count and the offsets of the indices
-  (3 × `u16` per triangle). The types follow `BGTypeBits` from the [Sunshine decomp](https://github.com/doldecomp/sms/blob/main/include/Map/MapData.hpp): water (0x100–0x103) and the types only Mario passes through (0x400, 0x201, 0x203) do **not** become collision; 0x800/0x801 become `SURFACE_DEATH_PLANE`; the rest become `SMS_BG_0xNNNN`, with no effect.
+  (3 × `u16` per triangle). The types follow `BGTypeBits` from the [Sunshine decomp](https://github.com/doldecomp/sms/blob/main/include/Map/MapData.hpp): water (0x100–0x103) becomes a `water` volume instead of collision (see below), and the types only Mario passes through (0x400, 0x201, 0x203) do **not** become collision; 0x800/0x801 become `SURFACE_DEATH_PLANE`; the rest become `SMS_BG_0xNNNN`, with no effect.
 - **`map/scene.bin`** (JDrama): nodes are located through the header (size, hash, class name, hash, name). Objects have position, rotation (degrees), scale, label and model key.
 - **`mapobj/*.col`**: objects with their own collision (blocks, platforms) are instantiated at the placement pose with the scale applied. The scale is 0.01 m per unit.
 
@@ -58,9 +58,17 @@ Scenes with no usable `Shine` (for example `coro_ex6`, a blue-coin course) get t
 `collect` variant, with no goal: the Shine of that kind appears through game code
 that is not imported.
 
+## Water
+
+Five secret courses have water surfaces in their collision (`coro_ex6`, `dolpic_ex0`, `dolpic_ex4`, `mare_ex0` and `rico_ex0`). Their triangles become a `water` body of the level (40 m deep, an assumption: the game gives only the surface), so the character floats, sinks gently and can swim and stroke upwards ([LEVELS](LEVELS.md#water)). Scenes that start above the water (`mare_ex0`) settle by falling into it. There is no air meter, drowning, currents or FLUDD.
+
+## Why there is no Sunshine movement
+
+The simulator has one ground controller with three parameter profiles (`mario64`, `mario64_ds`, `galaxy`), and the Sunshine courses use `mario64` with Sunshine's gravity. Sunshine's own movement is a different controller: the FLUDD nozzles (hover, rocket, turbo), spraying and refilling, wall slides and the swim states. The decompilation ([doldecomp/sms](https://github.com/doldecomp/sms)) is not complete enough, and the disc's movement parameters were not located and verified here, so porting that controller would mean inventing constants. Only the water (above) is approximated; everything else of Sunshine's movement is open.
+
 ## Limits
 
-FLUDD, swimming, enemies, moving blocks (elevators, rails, rotation), wind, the
+FLUDD, enemies, moving blocks (elevators, rails, rotation), wind, the
 camera and Sunshine's Mario physics are **not** simulated; moving objects stay in
 their initial pose (`movement_not_ported` in the report). Classes without their
 own collision are listed in `import_report.unmapped_actor_counts`. The physics

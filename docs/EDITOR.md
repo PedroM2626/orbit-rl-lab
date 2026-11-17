@@ -78,6 +78,8 @@ waypoints, the next point, the respawn checkpoint and the death counter.
 
 In **Play**, dormant collectibles stay hidden until they appear, and those already collected, expired, activated or broken disappear according to the Rust state. The HUD shows `◈` (purple) and `◇` (blue) when the level contains them, and `TIME LIMIT` when the variant's `max_steps` runs out.
 
+Water bodies are drawn as translucent blue surfaces and a `reward.route` as a yellow polyline; neither is selectable.
+
 Imported static meshes appear as triangle geometry. Their vertices can be changed
 in the JSON, but the editor is not a mesh modeler. Objects inactive in the variant
 stay in the list with reduced opacity. Meshes also accept `position`, XYZ

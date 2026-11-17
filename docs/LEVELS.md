@@ -48,6 +48,9 @@ Identification fields: `schema_version`, `id`, `name`, `game`, `description`,
 - `switch_areas`: areas that write a phase signal according to the player's position (see [Phase signals and FireBars](#phase-signals-and-firebars)).
 - `enemies`: position, patrol, speed, radius, health and whether it can be stomped.
 - `hazards`: damage or death volumes (`lava`, `kill`, `spike`) and rotating fire bars (`fire_bar`).
+- `terrain`: `""`/`"default"` or `"slide"` (see [Terrain](#terrain)).
+- `water`: bodies of water given by surface triangles (see [Water](#water)).
+- `reward`: optional reward settings (see [Reward configuration](#reward-configuration)).
 - `gravity`: uniform background gravity.
 - `gravity_fields`: local gravity fields.
 - `goals`: goal descriptions by `star_id`.
@@ -395,3 +398,16 @@ A level can have an optional top-level `reward` object, and a variant can overri
 ```
 
 The snapshot exposes `route_progress` (fraction of the route covered) and `novelty_cells`. `tools/import_routes.py --as reward-route` (or `both`) builds a `reward.route` from a recorded route; see [ROUTES](ROUTES.md). Keep the totals in proportion: the route and waypoint rewards, and a novelty `budget`, should stay well below the star's +10, or the agent learns to farm them.
+
+## Terrain
+
+`"terrain": "slide"` makes every floor slippery, like the slide courses (the game's `TERRAIN_SLIDE`): while moving on the ground there is no ground friction, steering only turns the velocity (14 m/s² of lateral acceleration, the speed is kept), and gravity accelerates the character along slopes. A character that is almost still moves normally, so it can start the descent. This is an approximation of the slide movement, not the games' physics. See [IMPORT_SLIDES](IMPORT_SLIDES.md).
+
+## Water
+
+```json
+{"water": [{"id": "sea", "depth": 40.0,
+            "vertices": [[-50, 0, -50], [50, 0, -50], [0, 0, 50]], "triangles": [[0, 1, 2]]}]}
+```
+
+A water body is a set of surface triangles. The character is in water while its center is below the surface at its horizontal position and no deeper than `depth` meters under it (default 40). In water: the character sinks gently (gravity scaled to 0.15 and vertical drag), swims at up to 6 m/s horizontally, a jump press is a swim stroke (6.5 m/s upwards, repeatable in the air or water), crouch dives, and a ground pound is cancelled. There is no air meter, no drowning, no currents and no FLUDD. `variants` limits a body to some variants. The snapshot has `in_water`. Water is not solid: it never stops the character, and the reference `sm64` backend ignores it.
