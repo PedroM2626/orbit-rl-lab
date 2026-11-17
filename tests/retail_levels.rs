@@ -170,3 +170,39 @@ fn ds_ttc_original_places_mechanism_collision_and_lands_the_spawn() {
         );
     }
 }
+
+#[test]
+fn slide_courses_have_slide_terrain_coins_a_finish_star_and_a_supported_start() {
+    let levels = Path::new(env!("CARGO_MANIFEST_DIR")).join("levels");
+    let Ok(entries) = std::fs::read_dir(&levels) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        if !(name.contains("slide") && name.ends_with("_original.json")) {
+            continue;
+        }
+        let level = Level::load(entry.path()).unwrap();
+        assert_eq!(level.terrain, "slide", "{name}");
+        assert!(
+            level
+                .collectibles
+                .iter()
+                .filter(|c| c.kind == "coin")
+                .count()
+                > 10,
+            "{name} should have coins"
+        );
+        let compiled = CompiledLevel::new(level.clone(), "").unwrap();
+        assert!(compiled.goal.is_some(), "{name} needs a finish star goal");
+        let mut state = State::new(&compiled, 0);
+        for _ in 0..90 {
+            state.step(&compiled, &[0.0; 5]);
+        }
+        assert!(
+            !state.done() && state.position.is_finite(),
+            "{name}: {:?}",
+            state.position
+        );
+    }
+}

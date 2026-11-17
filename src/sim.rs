@@ -14,6 +14,8 @@ pub const CONTROL_DT: f32 = 1.0 / 30.0;
 const SUBSTEPS: usize = 4;
 const DT: f32 = CONTROL_DT / SUBSTEPS as f32;
 pub const BODY_RADIUS: f32 = 0.45;
+/// Lateral steering acceleration (m/s²) on slide terrain.
+const SLIDE_STEER: f32 = 14.0;
 
 pub struct MovingMesh {
     pub mesh: usize,
@@ -188,6 +190,8 @@ impl CompiledReward {
 pub struct CompiledLevel {
     pub level: Level,
     pub reward: CompiledReward,
+    /// `terrain: "slide"`: every floor is slippery.
+    pub slide: bool,
     pub variant: String,
     pub spawn: Spawn,
     pub spawn_waypoint: Option<usize>,
@@ -551,9 +555,11 @@ impl CompiledLevel {
             .map(|g| g.is_none_or(|g| g.require.is_none() && g.sleep.is_none()))
             .collect();
         let field_offset0 = vec![Vec3::ZERO; field_gates.len()];
+        let slide = level.terrain == "slide";
         Ok(Self {
             level,
             reward,
+            slide,
             variant,
             spawn,
             spawn_waypoint,
@@ -1357,14 +1363,23 @@ impl State {
             }
             let max_speed = if self.grounded && crouch { 4.0 } else { 10.0 };
             let acceleration = if self.grounded { 50.0 } else { 17.0 };
+            // Slide terrain: no ground friction and only gentle steering while moving.
+            let sliding = c.slide && self.grounded && planar.length() > 1.0;
             if desired.length_squared() > 0.001 {
-                // Preserve momentum above running speed (long jump), with gradual drag.
-                let target = desired * max_speed;
-                let delta = (target - planar).clamp_length_max(acceleration * DT);
-                planar += delta;
+                if sliding {
+                    let direction = planar.normalize_or_zero();
+                    let side = desired - direction * desired.dot(direction);
+                    let kept = planar.length();
+                    planar = (planar + side * (SLIDE_STEER * DT)).normalize_or_zero() * kept;
+                } else {
+                    // Preserve momentum above running speed (long jump), with gradual drag.
+                    let target = desired * max_speed;
+                    let delta = (target - planar).clamp_length_max(acceleration * DT);
+                    planar += delta;
+                }
                 let turning = self.facing.lerp(desired.normalize(), (DT * 14.0).min(1.0));
                 self.facing = (turning - self.up * turning.dot(self.up)).normalize_or_zero();
-            } else if self.grounded {
+            } else if self.grounded && !sliding {
                 planar *= (1.0 - 12.0 * DT).max(0.0);
             }
             if self.ground_pound && !self.grounded {
