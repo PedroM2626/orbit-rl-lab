@@ -67,6 +67,9 @@ pub struct CollapseMesh {
     bvh: Bvh,
     bounds: Aabb,
     seconds: f32,
+    /// Distance range (m) from `centre` in which a collapsed mesh comes back.
+    respawn: Option<(f32, f32)>,
+    centre: Vec3,
     /// Stage-signal gates: the mesh exists only while `require` is on and `block` is off.
     require: Option<usize>,
     block: Option<usize>,
@@ -75,6 +78,22 @@ pub struct MovingMesh {
     pub mesh: usize,
     pub local_bvh: Bvh,
     pub bounds: Aabb,
+}
+/// Dynamic state of one moving mesh (see `State::update_mesh_dynamics`).
+#[derive(Clone, Copy, Default)]
+struct MeshDyn {
+    /// Seconds of motion played (the level clock for free-running meshes).
+    clock: f32,
+    /// Triggered meshes: 0 waiting, 1 travelling, 2 parked, 3 returning, 4 falling, 5 re-arming, 6 finished.
+    mode: u8,
+    stand: f32,
+    idle: f32,
+    fall: f32,
+    fall_vel: f32,
+    /// Seesaw pitch in the original's angle units (65536 per turn), pitch speed per frame, frame accumulator.
+    ticks: f32,
+    vel: f32,
+    acc: f32,
 }
 #[derive(Clone, Copy)]
 enum Support {
@@ -122,6 +141,7 @@ struct CompiledArea {
 }
 #[derive(Clone, Copy, PartialEq)]
 enum LogicKind {
+    Toggle,
     Reverse,
     Follow,
     Timer,
@@ -144,6 +164,10 @@ struct CompiledFieldGate {
     base: Vec3,
 }
 #[derive(Clone, Copy)]
+struct CompiledJet {
+    hazard: usize,
+    front: Vec3,
+}
 struct CompiledFireBar {
     hazard: usize,
     sleep: Option<usize>,
@@ -332,6 +356,10 @@ pub struct CompiledLevel {
     field_active0: Vec<bool>,
     field_offset0: Vec<Vec3>,
     fire_bars: Vec<CompiledFireBar>,
+    jets: Vec<CompiledJet>,
+    /// Indices of the active poles and hearts in the level.
+    poles: Vec<usize>,
+    hearts: Vec<usize>,
     pub moving_bounds: Vec<Aabb>,
     pub moving_meshes: Vec<MovingMesh>,
     collapse_meshes: Vec<CollapseMesh>,
@@ -454,6 +482,15 @@ impl CompiledLevel {
                     bvh: Bvh::new(collapse_shapes),
                     bounds,
                     seconds: m.collapse.as_ref().map_or(f32::INFINITY, |c| c.seconds),
+                    respawn: m
+                        .collapse
+                        .as_ref()
+                        .and_then(|c| c.respawn)
+                        .map(|r| (r[0], r[1])),
+                    centre: position
+                        + rotation
+                            * (m.vertices.iter().copied().sum::<Vec3>()
+                                / m.vertices.len().max(1) as f32),
                     require: None,
                     block: None,
                 });
@@ -582,7 +619,9 @@ impl CompiledLevel {
         let hazards = level
             .hazards
             .iter()
-            .filter(|h| active(&h.variants, &variant) && h.fire_bar.is_none())
+            .filter(|h| {
+                active(&h.variants, &variant) && h.fire_bar.is_none() && h.flame_jet.is_none()
+            })
             .map(|h| Shape::Box {
                 center: h.position,
                 half: h.size * 0.5,
@@ -646,6 +685,7 @@ impl CompiledLevel {
                 kind: match l.kind.as_str() {
                     "reverse" => LogicKind::Reverse,
                     "timer" => LogicKind::Timer,
+                    "toggle" => LogicKind::Toggle,
                     _ => LogicKind::Follow,
                 },
                 output: intern(&l.output),
@@ -653,6 +693,36 @@ impl CompiledLevel {
                 sleep: l.sleep_signal.as_deref().map(&mut intern),
             });
         }
+        let mut jets = Vec::new();
+        for (index, h) in level
+            .hazards
+            .iter()
+            .enumerate()
+            .filter(|(_, h)| active(&h.variants, &variant))
+        {
+            if h.flame_jet.is_none() {
+                continue;
+            }
+            let q = Quat::from_euler(EulerRot::XYZ, h.rotation.x, h.rotation.y, h.rotation.z);
+            jets.push(CompiledJet {
+                hazard: index,
+                front: q * Vec3::Z,
+            });
+        }
+        let level_poles: Vec<usize> = level
+            .poles
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| active(&p.variants, &variant))
+            .map(|(i, _)| i)
+            .collect();
+        let level_hearts: Vec<usize> = level
+            .hearts
+            .iter()
+            .enumerate()
+            .filter(|(_, h)| active(&h.variants, &variant))
+            .map(|(i, _)| i)
+            .collect();
         let mut fire_bars = Vec::new();
         for (index, h) in level
             .hazards
@@ -774,6 +844,9 @@ impl CompiledLevel {
             field_active0,
             field_offset0,
             fire_bars,
+            jets,
+            poles: level_poles,
+            hearts: level_hearts,
         })
     }
     /// Gravity before any signal is on or any follower has moved (episode start).
@@ -819,10 +892,46 @@ impl CompiledLevel {
     }
 }
 
+/// One frame (1/30 s) of `bhv_seesaw_platform_update`; the pitch is in 1/65536 of a turn.
+fn seesaw_frame(d: &mut MeshDyn, standing: bool, mesh: &crate::level::Mesh, motion: &crate::level::Motion, player: Vec3) {
+    d.ticks += d.vel.trunc();
+    if standing {
+        let delta = player - mesh.position;
+        let horizontal = (delta.x * delta.x + delta.z * delta.z).sqrt();
+        let yaw = mesh.rotation.y;
+        let along = if horizontal > 1e-6 {
+            (delta.x * yaw.sin() + delta.z * yaw.cos()) / horizontal
+        } else {
+            0.0
+        };
+        let mut rotation = delta.length() * motion.unit_scale * along;
+        rotation *= if d.vel * rotation < 0.0 { 0.04 } else { 0.02 };
+        d.vel = (d.vel + rotation).clamp(-50.0, 50.0);
+    } else {
+        // `oscillate_toward(&pitch, &vel, 0, 6, 3, 3)`; it adds the velocity once more.
+        let start = d.ticks;
+        d.ticks += d.vel.trunc();
+        if d.ticks == 0.0 || (d.ticks * start < 0.0 && d.vel > -6.0 && d.vel < 6.0) {
+            d.ticks = 0.0;
+            d.vel = 0.0;
+        } else {
+            let mut accel = if d.ticks >= 0.0 { -3.0 } else { 3.0 };
+            if d.vel * accel < 0.0 {
+                accel *= 3.0;
+            }
+            d.vel += accel;
+        }
+    }
+}
 fn motion_bounds(position: Vec3, radius: f32, motion: &crate::level::Motion) -> Aabb {
     let mut bounds = Aabb::sphere(position, radius);
     for &point in &motion.path {
         bounds = bounds.union(Aabb::sphere(point + motion.path_offset, radius));
+    }
+    if motion.fall_gravity.is_some() {
+        // A falling carpet stops at -12,000 game units (about 120 m).
+        let low = bounds.min - Vec3::new(0.0, 125.0, 0.0);
+        bounds = bounds.union(Aabb::sphere(low, radius));
     }
     bounds
 }
@@ -865,12 +974,27 @@ pub struct State {
     collapse_timer: Vec<f32>,
     #[serde(skip)]
     collapsed: Vec<bool>,
-    /// Per moving mesh with a `trigger_delay`: simulation time the motion started (negative: not yet)
-    /// and how long the character has stood on it so far.
+    /// Per moving mesh: motion clock, trigger state machine, seesaw tilt and carpet fall.
     #[serde(skip)]
-    trigger_start: Vec<f32>,
+    mesh_dyn: Vec<MeshDyn>,
+    /// The pole being climbed (index into `level.poles`), the height of the character's centre above
+    /// its base, the downward slide speed, and a short lockout after letting go.
     #[serde(skip)]
-    trigger_stand: Vec<f32>,
+    pole: Option<usize>,
+    #[serde(skip)]
+    pole_pos: f32,
+    #[serde(skip)]
+    pole_slide: f32,
+    #[serde(skip)]
+    pole_block: f32,
+    /// Fractional health from recovery hearts.
+    #[serde(skip)]
+    heal_acc: f32,
+    /// Per flame jet: seconds into its cycle (negative: idle).
+    #[serde(skip)]
+    jet_time: Vec<f32>,
+    #[serde(skip)]
+    toggle_prev: Vec<bool>,
     /// The character's position after every action, for the replay clones.
     #[serde(skip)]
     history: Vec<Vec3>,
@@ -1003,8 +1127,14 @@ impl State {
             hover_target: f32::NAN,
             collapse_timer: vec![-1.0; c.collapse_meshes.len()],
             collapsed: vec![false; c.collapse_meshes.len()],
-            trigger_start: vec![-1.0; c.moving_meshes.len()],
-            trigger_stand: vec![0.0; c.moving_meshes.len()],
+            mesh_dyn: vec![MeshDyn::default(); c.moving_meshes.len()],
+            pole: None,
+            pole_pos: 0.0,
+            pole_slide: 0.0,
+            pole_block: 0.0,
+            heal_acc: 0.0,
+            jet_time: vec![-1.0; c.jets.len()],
+            toggle_prev: vec![false; c.logic.len()],
             history: if c.clones.is_empty() {
                 Vec::new()
             } else {
@@ -1121,6 +1251,7 @@ impl State {
         let (_, forward) = tangent(self.up);
         self.facing = Quat::from_axis_angle(self.up, spawn.yaw) * forward;
         self.health = 8;
+        self.pole = None;
         self.terminated = false;
         self.grounded = false;
         self.support = None;
@@ -1448,6 +1579,25 @@ impl State {
             match node.kind {
                 LogicKind::Reverse => self.logic_on[k] = !input,
                 LogicKind::Follow => self.logic_on[k] = input,
+                LogicKind::Toggle => {
+                    let rising = input && !self.toggle_prev[k];
+                    self.toggle_prev[k] = input;
+                    let duration = c.level.signal_logic[node.index].duration;
+                    if rising {
+                        self.logic_on[k] = !self.logic_on[k];
+                        self.timer_left[k] = if self.logic_on[k] && duration > 0.0 {
+                            duration
+                        } else {
+                            -1.0
+                        };
+                    }
+                    if self.logic_on[k] && self.timer_left[k] > 0.0 {
+                        self.timer_left[k] -= DT * c.time_scale;
+                        if self.timer_left[k] <= 0.0 {
+                            self.logic_on[k] = false;
+                        }
+                    }
+                }
                 LogicKind::Timer => {
                     if self.logic_on[k] || node.sleep.is_some_and(|s| !self.signals[s]) {
                         // Fired timers stay on; a sleeping timer is frozen.
@@ -1538,7 +1688,7 @@ impl State {
             }
         }
         let crouch = action[3] > 0.5;
-        if crouch && !self.crouch_held && !self.grounded && !jump {
+        if crouch && !self.crouch_held && !self.grounded && !jump && self.pole.is_none() {
             self.ground_pound = true;
         }
         self.crouch_held = crouch;
@@ -1567,23 +1717,30 @@ impl State {
             if self.grounded {
                 self.position += self.ground_velocity * DT;
             }
-            if let Some(support) = self.support {
-                let pose = |time| match support {
-                    Support::Platform(i) => c.level.platforms[i].pose(time),
-                    Support::Mesh(i) => c.level.meshes[c.moving_meshes[i].mesh].pose(time),
+            let old_pose = match self.support {
+                Some(Support::Platform(i)) => {
+                    Some(c.level.platforms[i].pose(self.time * c.time_scale))
+                }
+                Some(Support::Mesh(i)) => Some(self.mesh_pose(c, i)),
+                _ => None,
+            };
+            self.update_mesh_dynamics(c);
+            if let (Some(support), Some((oldp, oldq))) = (self.support, old_pose) {
+                let (newp, newq) = match support {
+                    Support::Platform(i) => {
+                        c.level.platforms[i].pose((self.time + DT) * c.time_scale)
+                    }
+                    Support::Mesh(i) => self.mesh_pose(c, i),
                     Support::Collapse(_) => (Vec3::ZERO, Quat::IDENTITY),
                 };
-                let (old_time, new_time) = match support {
-                    Support::Mesh(i) => (
-                        self.mesh_clock(c, i, self.time),
-                        self.mesh_clock(c, i, self.time + DT),
-                    ),
-                    _ => (self.time * c.time_scale, (self.time + DT) * c.time_scale),
-                };
-                let (oldp, oldq) = pose(old_time);
-                let (newp, newq) = pose(new_time);
                 let local = oldq.conjugate() * (self.position - oldp);
                 self.position = newp + newq * local;
+            }
+            let (pole_velocity, pole_blocks_jump) = self.update_pole(c, &action, jump && sub == 0, crouch);
+            let jump = jump && !pole_blocks_jump;
+            if pole_blocks_jump && self.pole.is_none() {
+                vertical = self.up * self.velocity.dot(self.up);
+                planar = self.velocity - vertical;
             }
             if jump && sub == 0 {
                 if in_water && !self.grounded && !c.sunshine {
@@ -1803,6 +1960,9 @@ impl State {
             }
             self.velocity = planar + vertical + gravity * DT * gscale;
             self.velocity = self.velocity.clamp_length_max(65.0);
+            if let Some(v) = pole_velocity {
+                self.velocity = v;
+            }
             if c.sunshine {
                 let down = self.velocity.dot(self.up);
                 if down < -SUN_FALL_MAX {
@@ -1880,7 +2040,7 @@ impl State {
                         continue;
                     }
                     let mesh = &c.level.meshes[moving.mesh];
-                    let (position, rotation) = mesh.pose(self.mesh_clock(c, j, self.time + DT));
+                    let (position, rotation) = self.mesh_pose(c, j);
                     let local_position = rotation.conjugate() * (self.position - position);
                     moving.local_bvh.query(
                         Aabb::sphere(local_position, BODY_RADIUS + 0.6),
@@ -1910,25 +2070,14 @@ impl State {
                     self.collapse_timer[j] = c.collapse_meshes[j].seconds;
                 }
             }
-            // Triggered meshes start moving after the character has stood on them for `trigger_delay`.
-            for j in 0..self.trigger_start.len() {
-                let Some(delay) = c.level.meshes[c.moving_meshes[j].mesh]
-                    .motion
-                    .as_ref()
-                    .and_then(|m| m.trigger_delay)
-                else {
-                    continue;
-                };
-                if self.trigger_start[j] >= 0.0 {
-                    continue;
-                }
-                if self.grounded && matches!(self.support, Some(Support::Mesh(k)) if k == j) {
-                    self.trigger_stand[j] += DT;
-                    if self.trigger_stand[j] >= delay {
-                        self.trigger_start[j] = self.time + DT;
+            for j in 0..self.collapsed.len() {
+                if let (true, Some((low, high))) = (self.collapsed[j], c.collapse_meshes[j].respawn)
+                {
+                    let distance = self.position.distance(c.collapse_meshes[j].centre);
+                    if distance > low && distance < high {
+                        self.collapsed[j] = false;
+                        self.collapse_timer[j] = -1.0;
                     }
-                } else {
-                    self.trigger_stand[j] = 0.0;
                 }
             }
             for j in 0..self.collapse_timer.len() {
@@ -1953,6 +2102,9 @@ impl State {
             self.update_switch_areas(c);
             self.update_signal_logic(c);
             self.update_fire_bars(c);
+            self.update_flame_jets(c);
+            self.try_grab_pole(c);
+            self.update_hearts(c);
             for shape in &c.hazards {
                 if shape.contact(self.position, BODY_RADIUS).is_some() {
                     self.terminated = true;
@@ -2244,13 +2396,11 @@ impl State {
                 ),
             );
         }
-        for (j, moving) in c.moving_meshes.iter().enumerate() {
-            let mesh = &c.level.meshes[moving.mesh];
+        for j in 0..c.moving_meshes.len() {
             insert_near(
                 &mut near,
                 (
-                    self.position
-                        .distance_squared(mesh.pose(self.mesh_clock(c, j, self.time)).0),
+                    self.position.distance_squared(self.mesh_pose(c, j).0),
                     c.level.platforms.len() + j,
                 ),
             );
@@ -2265,10 +2415,7 @@ impl State {
             } else {
                 let j = i - c.level.platforms.len();
                 let p = &c.level.meshes[c.moving_meshes[j].mesh];
-                (
-                    p.pose(self.mesh_clock(c, j, self.time)).0,
-                    p.motion.as_ref().unwrap().speed,
-                )
+                (self.mesh_pose(c, j).0, p.motion.as_ref().unwrap().speed)
             };
             put3(out, 54 + j * 4, local(position - self.position) / 50.0);
             out[57 + j * 4] = speed * c.time_scale / 10.0;
@@ -2276,19 +2423,247 @@ impl State {
         out[62] = self.spin_cooldown / 0.6;
         out[63] = self.invulnerable;
     }
-    /// Motion clock of moving mesh `j` at simulation time `time`: the level clock, or for a
-    /// triggered mesh the time since it was triggered (zero until then).
-    fn mesh_clock(&self, c: &CompiledLevel, j: usize, time: f32) -> f32 {
-        let triggered = c.level.meshes[c.moving_meshes[j].mesh]
-            .motion
-            .as_ref()
-            .is_some_and(|m| m.trigger_delay.is_some());
-        if !triggered {
-            return time * c.time_scale;
+    /// Current pose of moving mesh `j`: its motion at the mesh clock, plus the seesaw tilt and the fall.
+    fn mesh_pose(&self, c: &CompiledLevel, j: usize) -> (Vec3, Quat) {
+        let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
+        let d = &self.mesh_dyn[j];
+        let (mut position, mut rotation) = mesh.pose(d.clock * c.time_scale);
+        if mesh.motion.as_ref().is_some_and(|m| m.kind == "seesaw") {
+            rotation *= Quat::from_rotation_x(d.ticks * std::f32::consts::TAU / 65536.0);
         }
-        match self.trigger_start.get(j) {
-            Some(&start) if start >= 0.0 => (time - start).max(0.0) * c.time_scale,
-            _ => 0.0,
+        position.y -= d.fall;
+        (position, rotation)
+    }
+    /// Advances the dynamic state of every moving mesh by one substep.
+    ///
+    /// * Free-running meshes just advance their clock.
+    /// * A `trigger_delay` mesh waits (clock 0) until the character has stood on it for that long,
+    ///   then travels; at the end of a `path_once` trip it parks, falls (`fall_gravity`), goes back
+    ///   once vacated (`trigger_return`), or resets after `reset_seconds` without anyone on it.
+    /// * A seesaw runs SM64's `bhv_seesaw_platform_update` at 30 Hz: it tilts towards the character
+    ///   standing on it and otherwise oscillates back to level.
+    fn update_mesh_dynamics(&mut self, c: &CompiledLevel) {
+        for j in 0..c.moving_meshes.len() {
+            let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
+            let Some(motion) = &mesh.motion else { continue };
+            let standing = self.grounded && matches!(self.support, Some(Support::Mesh(k)) if k == j);
+            let player = self.position;
+            let d = &mut self.mesh_dyn[j];
+            if motion.kind == "seesaw" {
+                d.acc += DT;
+                while d.acc >= CONTROL_DT - 1e-6 {
+                    d.acc -= CONTROL_DT;
+                    seesaw_frame(d, standing, mesh, motion, player);
+                }
+                continue;
+            }
+            let Some(delay) = motion.trigger_delay else {
+                d.clock += DT;
+                continue;
+            };
+            let duration = if motion.path_once {
+                motion.path_duration()
+            } else {
+                f32::INFINITY
+            };
+            let reset = |d: &mut MeshDyn| *d = MeshDyn::default();
+            match d.mode {
+                0 => {
+                    if standing {
+                        d.stand += DT;
+                        if d.stand >= delay {
+                            d.mode = 1;
+                        }
+                    } else {
+                        d.stand = 0.0;
+                    }
+                }
+                1 => {
+                    d.clock += DT;
+                    if d.clock >= duration {
+                        d.clock = duration;
+                        d.idle = 0.0;
+                        d.mode = if motion.fall_gravity.is_some() {
+                            4
+                        } else if motion.trigger_return || motion.reset_seconds.is_some() {
+                            2
+                        } else {
+                            6
+                        };
+                    }
+                }
+                2 => {
+                    if standing {
+                        d.idle = 0.0;
+                    } else {
+                        d.idle += DT;
+                        if motion.trigger_return {
+                            d.mode = 3;
+                        } else if motion.reset_seconds.is_some_and(|s| d.idle >= s) {
+                            reset(d);
+                        }
+                    }
+                }
+                3 => {
+                    d.clock -= DT;
+                    if d.clock <= 0.0 {
+                        d.clock = 0.0;
+                        d.mode = 5;
+                    }
+                }
+                4 => {
+                    d.fall_vel += motion.fall_gravity.unwrap_or(0.0) * DT;
+                    d.fall += d.fall_vel * DT;
+                    if standing {
+                        d.idle = 0.0;
+                    } else {
+                        d.idle += DT;
+                        if motion.reset_seconds.is_some_and(|s| d.idle >= s) {
+                            reset(d);
+                        }
+                    }
+                }
+                5 => {
+                    if !standing {
+                        d.mode = 0;
+                        d.stand = 0.0;
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    /// Climbing a pole: returns the velocity that holds the character on it (or None) and whether
+    /// the pole consumed the jump button.
+    fn update_pole(
+        &mut self,
+        c: &CompiledLevel,
+        action: &[f32; 5],
+        jump: bool,
+        crouch: bool,
+    ) -> (Option<Vec3>, bool) {
+        self.pole_block = (self.pole_block - DT).max(0.0);
+        let Some(k) = self.pole else {
+            return (None, false);
+        };
+        let pole = &c.level.poles[k];
+        if jump {
+            // A wall kick away from the pole (`act_holding_pole`: A press).
+            self.pole = None;
+            self.pole_block = 0.4;
+            self.facing = -self.facing;
+            self.velocity = self.facing * 10.0 + self.up * 12.0;
+            self.coyote = 0.0;
+            return (None, true);
+        }
+        if crouch || self.health == 0 {
+            // Z lets go (`ACT_SOFT_BONK`, forward speed -2 units/frame).
+            self.pole = None;
+            self.pole_block = 0.4;
+            self.velocity = -self.facing * 0.6;
+            return (None, true);
+        }
+        let stick = action[1];
+        if stick > 0.25 {
+            // `oMarioPolePos += stickY / 8` units per frame at a full stick of 64.
+            self.pole_slide = 0.0;
+            self.pole_pos += 2.4 * stick * DT;
+        } else if stick < -0.25 {
+            // The slide speed grows by `2 * stickY / 256` units/frame per frame up to 16 units/frame.
+            self.pole_slide = (self.pole_slide + 4.5 * -stick * DT).min(4.8);
+            self.pole_pos -= self.pole_slide * DT;
+        } else {
+            self.pole_slide = 0.0;
+        }
+        self.pole_pos = self.pole_pos.min(pole.height - 1.0);
+        if self.pole_pos <= BODY_RADIUS {
+            self.pole = None;
+            self.pole_block = 0.4;
+            self.velocity = Vec3::ZERO;
+            return (None, false);
+        }
+        let target = pole.position + Vec3::Y * self.pole_pos;
+        (Some((target - self.position) / DT), true)
+    }
+    /// An airborne character touching a pole grabs it (`interact_pole`).
+    fn try_grab_pole(&mut self, c: &CompiledLevel) {
+        if self.pole.is_some()
+            || self.grounded
+            || self.coyote > 0.0
+            || self.terminated
+            || self.pole_block > 0.0
+        {
+            return;
+        }
+        for &k in &c.poles {
+            let pole = &c.level.poles[k];
+            let dx = self.position.x - pole.position.x;
+            let dz = self.position.z - pole.position.z;
+            let reach = pole.radius + 0.37;
+            let height = self.position.y - pole.position.y;
+            if dx * dx + dz * dz < reach * reach && height > BODY_RADIUS && height < pole.height {
+                self.pole = Some(k);
+                self.pole_pos = height.min(pole.height - 1.0);
+                self.pole_slide = 0.0;
+                self.velocity = Vec3::ZERO;
+                self.position.x = pole.position.x;
+                self.position.z = pole.position.z;
+                self.coyote = 0.0;
+                self.ground_pound = false;
+                break;
+            }
+        }
+    }
+    /// Flame jets (`bhvFlamethrower`): idle until the character is close, then a jet for a while.
+    fn update_flame_jets(&mut self, c: &CompiledLevel) {
+        for k in 0..c.jets.len() {
+            let hazard = &c.level.hazards[c.jets[k].hazard];
+            let Some(spec) = &hazard.flame_jet else { continue };
+            if self.jet_time[k] < 0.0 {
+                if self.position.distance(hazard.position) >= spec.trigger_distance {
+                    continue;
+                }
+                self.jet_time[k] = 0.0;
+            }
+            self.jet_time[k] += DT * c.time_scale;
+            let t = self.jet_time[k];
+            if t >= spec.full_seconds + spec.shrink_seconds + spec.rest_seconds {
+                self.jet_time[k] = -1.0;
+                continue;
+            }
+            if t >= spec.full_seconds + spec.shrink_seconds {
+                continue;
+            }
+            let mut length = spec.range * (t / spec.grow_seconds).min(1.0);
+            if t > spec.full_seconds {
+                // The flames' lifetime falls from 15 to 2 frames while the jet dies out.
+                let f = (t - spec.full_seconds) / spec.shrink_seconds.max(1e-6);
+                length *= 1.0 - f * (13.0 / 15.0);
+            }
+            let segment = c.jets[k].front * length;
+            let along = ((self.position - hazard.position).dot(segment)
+                / segment.length_squared().max(1e-12))
+            .clamp(0.0, 1.0);
+            let offset = self.position - (hazard.position + segment * along);
+            if offset.length_squared() < (BODY_RADIUS + spec.radius).powi(2) {
+                self.damage(offset);
+            }
+        }
+    }
+    /// Recovery hearts heal while touched: one health unit per spin, and the spin rate grows with speed
+    /// (`bhv_recovery_heart_loop`: `healCounter += 4` per turn, 4 counter units per health unit).
+    fn update_hearts(&mut self, c: &CompiledLevel) {
+        for &i in &c.hearts {
+            let heart = &c.level.hearts[i];
+            if self.position.distance(heart.position) < heart.radius + BODY_RADIUS {
+                let units_per_frame = (self.velocity - self.up * self.velocity.dot(self.up)).length() * 100.0 / 30.0;
+                let spins_per_second = 30.0 * (200.0 * units_per_frame + 1000.0) / 65536.0;
+                self.heal_acc += spins_per_second * DT;
+            }
+        }
+        while self.heal_acc >= 1.0 {
+            self.heal_acc -= 1.0;
+            self.health = (self.health + 1).min(8);
         }
     }
     pub fn json(&self, c: &CompiledLevel) -> serde_json::Value {
@@ -2297,6 +2672,16 @@ impl State {
             .clone_positions(c)
             .iter()
             .map(|(i, p)| (c.level.clones[*i].id.clone(), serde_json::json!(p)))
+            .collect::<std::collections::BTreeMap<_, _>>());
+        json["pole"] = serde_json::json!(self.pole.map(|k| &c.level.poles[k].id));
+        json["mesh_poses"] = serde_json::json!((0..c.moving_meshes.len())
+            .map(|j| {
+                let (p, q) = self.mesh_pose(c, j);
+                (
+                    c.level.meshes[c.moving_meshes[j].mesh].id.clone(),
+                    serde_json::json!({"position": p, "rotation": q}),
+                )
+            })
             .collect::<std::collections::BTreeMap<_, _>>());
         json["collapsed_meshes"] = serde_json::json!(self
             .collapsed
