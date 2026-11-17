@@ -501,7 +501,7 @@ class OptionalLocalDiscTests(unittest.TestCase):
         expected = [
             ("smg1", "BeltConveyerExGalaxy", 14716, 1, 10),
             ("smg2", "SecretAthleticGalaxy", 2290, 2, 0),
-            ("smg1", "KoopaBattleVs3Galaxy", 16823, 1, 21),
+            ("smg1", "KoopaBattleVs3Galaxy", 17003, 1, 21),  # 16,823 collision triangles + 15 NeedlePlant boxes of 12
         ]
         for game, galaxy, triangles, variants, coins in expected:
             with self.subTest(galaxy=galaxy):

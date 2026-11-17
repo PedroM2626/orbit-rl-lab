@@ -299,3 +299,23 @@ fn invalid_new_settings_are_rejected() {
         assert!(level.validate().is_err(), "{extra}");
     }
 }
+
+#[test]
+fn a_flame_jet_can_point_up_like_a_lava_geyser() {
+    let geyser = |spawn: [f32; 3]| {
+        level(
+            json!({"meshes": [floor(0.0, 40.0)], "hazards": [{"id": "geyser", "kind": "flame_jet", "position": [0, 0.0, 0], "size": [1, 1, 1],
+                "flame_jet": {"range": 12.0, "trigger_distance": 30.0, "radius": 0.8, "direction": [0, 1, 0]}}]}),
+            spawn,
+        )
+    };
+    // standing on the vent is inside the jet; standing 4 m to the side is not
+    let c = geyser([0.0, 0.5, 0.0]);
+    let mut state = State::new(&c, 0);
+    run(&mut state, &c, 30, [0.0; 5]);
+    assert!(state.health < 8, "burnt on the vent: {}", state.health);
+    let c = geyser([4.0, 0.5, 0.0]);
+    let mut state = State::new(&c, 0);
+    run(&mut state, &c, 60, [0.0; 5]);
+    assert_eq!(state.health, 8);
+}

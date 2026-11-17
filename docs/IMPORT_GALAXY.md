@@ -64,7 +64,8 @@ The importer maps planar gravity, box/cylinder planar, point, segment and rail g
   - **`AssemblyBlockPartsTimerA` (55 BZone parts, `SW_SLEEP=1`)**: the actor (`AssemblyBlock.cpp`) floats at a "home" point (default +1000 in Y and Z), assembles in 10 frames when the player gets within `Obj_arg0` units (900/600/800), becomes solid and vanishes forever `Obj_arg1` frames later (`Obj_arg7 = 0`). It needs a player-dependent collision pose; today the parts stay always solid at the final position.
   - **`ElectricRail` (Sweet Sweet, 6)**: Petari has the actor, but the rail and sensor radius constants are commented out (`cRailRadius`, `cPointSensorRadius`...), so the damage geometry cannot be verified.
   - **Yoshi (Twisty)**: the record only has a `YoshiEgg` (`SW_APPEAR=55`) with no arguments; the Yoshi actor, tongue and flight have no portable data.
-  - `LavaGeyser`, `LavaProminence`, `HomingKiller`, `MagnumKiller`, `Karon`, `NeedlePlant` and the other actors listed in `unmapped_actor_counts`.
+  - `LavaProminence`, `SpinCloudItem` (the Cloud Flower of Twisty Trials; Petari has no source for it), star bits and the other actors listed in `unmapped_actor_counts`.
+- **Added later (generic actors):** `BenefitItemOneUp` becomes a `one_up` collectible and `BenefitItemLifeUp` a heart; `NeedlePlant` a damaging box with the actor's sensor size (70 x scale radius, 150 x scale above the plant; `NeedlePlant.cpp`); `LavaGeyser` an upward `flame_jet` with Petari's timings (`Obj_arg0` frames of waiting, a 90-frame sign, `Obj_arg1` frames of flame, at 60 Hz) whose height (10 m x scale) and 0.5 s rise and fall are **assumptions**; `PunchingKinoko`, `Karon`, `HomingKiller`, `MagnumKiller`, `Kameck` and `Telesa` as stationary stompable markers (the real behavior is not simulated). Counts per level are in `import_report.mapped`.
 
 ## Preserved information and limits
 

@@ -15,6 +15,12 @@ python tools/import_sunshine.py --image IMAGE --scene dolpic_ex0 --output levels
 
 `tools/import_roms.py` also detects the image and produces the 20 levels.
 
+## Rails, lifts, enemies and 1-ups
+
+`scene.ral` (the rail file of each scene) is parsed by `parse_rails`: 12-byte table entries (node count, name offset, data offset) and 0x44-byte nodes with three s16 coordinates, a flags word at 0x8 and the node speed `mSpeed` at 0x12 (`TRailNode` in the [Sunshine decompilation](https://github.com/doldecomp/sms)). `NormalLift`, `RailBlockB` and `RailBlockR` objects name their rail right after their key; their collision comes from the map-object tables (`tools/data/sms_mapobj_collisions.json`, extracted from the decompilation's `MapObjInit.cpp`, because e.g. `NormalLift` uses `NormalBlock.col` and the rail blocks `AllPurposeBoard.col`). They move back and forth along the rail (`ping_pong` path) at the speed of the first node that sets one (`mSpeed`, hundredths of a unit per frame) or at the class default (1 unit per frame for lifts, 2 for rail blocks), converted with 0.3 m/s per unit like the Mario parameters. The rail flags (stops, falling), the lifts' state machines and the rotating blocks are **not** ported. 45 lifts and blocks move across the 20 courses.
+
+`HamuKuri`, `HaneHamuKuri` and `HaneHamuKuri2` (Strollin' Stu) become stationary stompable markers and `Mushroom1up` objects become `one_up` collectibles. Other enemies (fish, the Piantas' pets, Pokeys...), the lamp traps, rolling blocks and other moving objects are listed in `import_report.unmapped_actor_counts`.
+
 ## Scenes
 
 The secret courses are the 20 `*_ex*.szs` scenes (Yaz0 + RARC): `bia_ex1`,

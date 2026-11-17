@@ -1018,6 +1018,12 @@ pub struct FlameJet {
     /// Ride's rotating bridge.
     #[serde(default)]
     pub angular_speed: f32,
+    /// The jet's direction in the hazard's local frame (default +Z; Galaxy's lava geysers shoot along +Y).
+    #[serde(default = "jet_direction")]
+    pub direction: Vec3,
+}
+fn jet_direction() -> Vec3 {
+    Vec3::Z
 }
 fn jet_radius() -> f32 {
     0.5
@@ -1699,6 +1705,8 @@ impl Level {
                         && j.range > 0.0
                         && j.radius > 0.0
                         && j.angular_speed.is_finite()
+                        && j.direction.is_finite()
+                        && j.direction.length() > 0.01
                         && j.grow_seconds > 0.0
                         && j.full_seconds + j.shrink_seconds + j.rest_seconds > 0.0,
                     "invalid flame_jet parameters",

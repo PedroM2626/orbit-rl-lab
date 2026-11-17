@@ -709,7 +709,10 @@ impl CompiledLevel {
             let q = Quat::from_euler(EulerRot::XYZ, h.rotation.x, h.rotation.y, h.rotation.z);
             jets.push(CompiledJet {
                 hazard: index,
-                front: q * Vec3::Z,
+                front: q * h
+                    .flame_jet
+                    .as_ref()
+                    .map_or(Vec3::Z, |j| j.direction.normalize()),
             });
         }
         let level_poles: Vec<usize> = level
