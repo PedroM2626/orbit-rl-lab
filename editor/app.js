@@ -300,6 +300,12 @@ function rebuildScene(keepSelection = true) {
   spawn.userData.spawn = true;
   spawn.position.copy(vec(spawnPosition));
   world.add(spawn);
+  const routePoints = (current?.reward?.route || level.reward?.route)?.points;
+  if (Array.isArray(routePoints) && routePoints.length > 1) {
+    const routeLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(routePoints.map(point => vec(point))), new THREE.LineBasicMaterial({ color: 0xf5c84c }));
+    routeLine.userData.route = true;
+    world.add(routeLine);
+  }
   if (!keepSelection) selected = null;
   refreshSelection();
   renderList();

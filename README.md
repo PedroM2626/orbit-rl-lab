@@ -91,6 +91,8 @@ See [the SM64 backend contract](docs/SM64_REFERENCE.md). It requires the support
 
 Waypoints can grant one-time rewards, form ordered routes, unlock stars through `requires.waypoints`, define respawn checkpoints and serve as the start of a variant through `spawn_waypoint`. The tutorial includes `segment_landing` to train from the middle of the course; rewards before the spawn are not granted. The editor creates and configures these points visually. See [the format and rules](docs/LEVELS.md).
 
+Rewards beyond the base ones are configurable per level or variant and combine freely: a continuous route reward, a 3D approach-to-target reward, a count-based novelty bonus, waypoint scaling and an idle limit. See [Reward configuration](docs/LEVELS.md#reward-configuration).
+
 Collectibles can also stay dormant until an event: `switches` (ground pound) and `breakables` (boxes) release coins — including with a lifetime, like the blue coins of Tick Tock Clock — and a star can appear at the player's position once its `requires` are met (the 100-coin star). The TTC importer already emits these rules; see [Dynamic events](docs/LEVELS.md#dynamic-events).
 
 ```python

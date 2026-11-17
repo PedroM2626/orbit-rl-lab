@@ -86,6 +86,29 @@ def add_route(level, points, sha256, source_name, scale, radius, reward, anchor_
     return out
 
 
+def add_reward_route(level, points, sha256, source_name, scale, weight, corridor, lookahead, observe, variant):
+    """Attach the route as the continuous `reward.route` (to one variant, or to the whole level when variant is None)."""
+    route = {
+        "points": [[x * scale, y * scale + BODY_RADIUS, z * scale] for x, y, z in points],
+        "weight": weight, "corridor": corridor, "lookahead": lookahead, "observe": observe,
+    }
+    out = dict(level)
+    if variant:
+        variants = [dict(v) for v in level.get("variants", [])]
+        target = next((v for v in variants if v["id"] == variant), None)
+        if target is None:
+            raise RouteError(f"variant {variant!r} does not exist")
+        target["reward"] = {**target.get("reward", {}), "route": route}
+        out["variants"] = variants
+    else:
+        out["reward"] = {**level.get("reward", {}), "route": route}
+    metadata = dict(out.get("metadata", {}))
+    metadata["human_route_reward"] = {"source_file": source_name, "source_sha256": sha256, "points": len(points), "scale": scale,
+                                      "variant": variant, "weight_per_meter": weight}
+    out["metadata"] = metadata
+    return out
+
+
 def publish(path, document, force):
     path = Path(path)
     if path.exists() and not force:
@@ -111,6 +134,12 @@ def main(argv=None):
     parser.add_argument("--reward", type=float, help="per waypoint; default keeps the total under the star value")
     parser.add_argument("--anchor-every", type=int, default=0, help="mark every Nth waypoint as a start anchor (spawn: true)")
     parser.add_argument("--variant", help="variant that receives the route (default: the level's default)")
+    parser.add_argument("--as", dest="kind", choices=["waypoints", "reward-route", "both"], default="waypoints",
+                        help="ordered waypoints (a discrete reward per point), a continuous reward.route, or both")
+    parser.add_argument("--route-weight", type=float, default=0.05, help="reward per meter for reward-route")
+    parser.add_argument("--corridor", type=float, default=3.0)
+    parser.add_argument("--lookahead", type=float, default=12.0)
+    parser.add_argument("--observe", action="store_true", help="reward-route: show the next route point in the observation")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args(argv)
@@ -119,12 +148,17 @@ def main(argv=None):
             raise RouteError("--output must differ from --level")
         level = json.loads(args.level.read_text(encoding="utf8"))
         points, digest = load_points(args.route, args.key)
-        document = add_route(level, points, digest, args.route.name, args.scale, args.radius, args.reward, args.anchor_every, args.variant)
+        document = level
+        if args.kind in ("waypoints", "both"):
+            document = add_route(document, points, digest, args.route.name, args.scale, args.radius, args.reward, args.anchor_every, args.variant)
+        if args.kind in ("reward-route", "both"):
+            document = add_reward_route(document, points, digest, args.route.name, args.scale, args.route_weight, args.corridor,
+                                        args.lookahead, args.observe, args.variant or (level.get("default_variant") if args.kind == "both" else None))
         publish(args.output, document, args.force)
     except (RouteError, OSError, json.JSONDecodeError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
-    print(f"{args.output}: {len(points)} route waypoints added to variant {document['metadata']['human_route']['variant']}")
+    print(f"{args.output}: route of {len(points)} points added as {args.kind}")
     return 0
 
 
