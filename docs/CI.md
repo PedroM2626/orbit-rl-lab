@@ -18,7 +18,8 @@ Cross-target bitwise determinism is not promised. `mrl_build_target()` reports
 the native target triple for reproducibility reports.
 
 After all three jobs pass on `main`, the reusable packaging workflow builds and
-verifies native SDK archives on Linux, Windows MSVC, and macOS and uploads them
+verifies native SDK archives on Linux and Windows MSVC and uploads them
 as private workflow artifacts. No ROMs or extracted game assets are packaged.
-Packaging can also be launched manually. A failed verification prevents delivery;
+Packaging can also be launched manually; `include_macos` adds the macOS SDK.
+Automatic delivery does not wait for the hosted macOS runner queue. A failed verification prevents delivery;
 missing archives fail the upload instead of producing an empty successful job.
