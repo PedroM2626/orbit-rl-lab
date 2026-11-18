@@ -14,10 +14,21 @@ that makes no native progress (approach to the star, a pickup) truncates instead
 does not add anything to the reward used for training.
 
 The agent is BTR-style (Clark et al., 2024, "Beyond The Rainbow"): IQN quantile values with Munchausen targets,
-n-step returns, prioritized replay (stored as uint8 frames to keep the buffer in memory), noisy dueling heads
-(no epsilon-greedy), and the gradient step captured in a CUDA graph. It shares `NoisyLinear`, `Learner`,
-`PrioritizedReplay`, `quantile_huber` and `act` with the vector agent in `train_btr.py`; the only difference is
-`PixelIQN`'s CNN torso (a Nature-style CNN, not BTR's Impala encoder) in place of an MLP on the state vector.
+n-step returns, prioritized replay, noisy dueling heads (no epsilon-greedy), and the gradient step captured in a
+CUDA graph. It shares `NoisyLinear`, `Learner`, `quantile_huber` and `act` with the vector agent in `train_btr.py`;
+the two differences are `PixelIQN`'s CNN torso (a Nature-style CNN, not BTR's Impala encoder) in place of an MLP
+on the state vector, and `FrameReplay` in place of `PrioritizedReplay`.
+
+Why a different replay buffer: a stacked-frame transition is `stack` times bigger than a 64-float vector, and
+storing both `obs` and `next_obs` doubles that again. A buffer sized like the vector agent's (1,000,000
+transitions) would need tens of gigabytes of host RAM; one sized to fit comfortably (tens of thousands of
+transitions) shared as one global FIFO across hundreds of parallel environments retains only a few hundred real
+steps in total — far too little to keep a rare coin or star transition alive long enough to be sampled more than
+once. `FrameReplay` stores each real frame exactly once, in a small ring buffer *per environment* (so a busy
+environment cannot evict a quiet one's rare success), and reconstructs a `stack`-frame window on sampling by
+looking back within that environment's own episode (padded with repeats of the episode's first frame, exactly
+like the live rollout's own stacking). This is the standard frame-deduplication trick for frame-stacked replay,
+adapted to vectorized parallel environments by partitioning the ring by environment instead of sharing one.
 """
 from __future__ import annotations
 
@@ -39,7 +50,7 @@ sys.path.insert(0, str(ROOT / "examples"))
 
 from mario_rl import BatchEnv  # noqa: E402
 from mario_rl.wrappers import action_table  # noqa: E402
-from train_btr import NoisyLinear, Learner, PrioritizedReplay, quantile_huber, act  # noqa: E402
+from train_btr import NoisyLinear, Learner, quantile_huber, act  # noqa: E402
 from train_ppo_explore import derived_level  # noqa: E402
 
 SUCCESS_REWARD = 20.0  # the native success bonus (+25) always exceeds this; a star adds +10 on top
@@ -83,6 +94,112 @@ class PixelIQN(nn.Module):
         v = self.value[1](F.relu(self.value[0](z)))
         a = self.advantage[1](F.relu(self.advantage[0](z)))
         return v + a - a.mean(-1, keepdim=True)
+
+
+class FrameReplay:
+    """Prioritized replay for stacked frames, with one small ring buffer per environment.
+
+    Each real environment step writes exactly one new frame per environment, via `write`. A transition's
+    "current" and "next" sides are given as `(environment, column, episode_step)` triples (`sample` reconstructs
+    the actual `stack`-frame window from them); `episode_step` is how many real frames that environment had
+    written in its current episode when that frame was recorded, used to clamp the lookback at an episode's
+    start instead of reading into the previous episode. A terminal transition's "next" side may point at the
+    next episode's first frame (discount 0 makes its content unused, so this is harmless, not incorrect).
+    """
+
+    def __init__(self, num_envs, per_env_capacity, stack, channels, height, width, alpha, dtype=np.uint8):
+        self.num_envs, self.cap, self.stack, self.channels, self.alpha = num_envs, per_env_capacity, stack, channels, alpha
+        self.frames = np.zeros((num_envs, per_env_capacity, channels, height, width), dtype=dtype)
+        self.write_cursor = np.zeros(num_envs, dtype=np.int64)
+        self.episode_step = np.zeros(num_envs, dtype=np.int64)  # frames written so far in the current episode
+        self.capacity = num_envs * per_env_capacity
+        size = 1
+        while size < self.capacity:
+            size *= 2
+        self.leaves = size
+        self.tree = np.zeros(2 * size)
+        for name in ("env", "cur_col", "cur_step", "next_col", "next_step", "action"):
+            setattr(self, name, np.zeros(self.capacity, dtype=np.int64))
+        self.reward = np.zeros(self.capacity, dtype=np.float32)
+        self.discount = np.zeros(self.capacity, dtype=np.float32)
+        self.cursor, self.size, self.max_priority = 0, 0, 1.0
+
+    def seed(self, frames):
+        """The very first frame of every environment, before any action (no transition is recorded)."""
+        self.frames[np.arange(self.num_envs), self.write_cursor] = frames
+        self.write_cursor = (self.write_cursor + 1) % self.cap
+        self.episode_step[:] = 0
+
+    def write(self, frames):
+        """Writes this step's new frame for every environment; returns each one's (cur_col, cur_step, next_col,
+        next_step), anchoring a transition from the previous frame to this one (the caller supplies action,
+        reward, discount, and must call `end_episode` for any environment whose episode ends at this step)."""
+        cols = self.write_cursor
+        cur_col, cur_step = (cols - 1) % self.cap, self.episode_step.copy()
+        next_step = cur_step + 1
+        self.frames[np.arange(self.num_envs), cols] = frames
+        self.write_cursor = (cols + 1) % self.cap
+        self.episode_step = next_step
+        return cur_col, cur_step, cols.copy(), next_step
+
+    def end_episode(self, env_indices):
+        """Call once per environment right after `write`, for environments whose episode ended this step."""
+        self.episode_step[env_indices] = 0
+
+    def _set(self, index, priority):
+        node = index + self.leaves
+        self.tree[node] = priority
+        node = np.unique(node // 2)
+        while node[0] >= 1:
+            self.tree[node] = self.tree[2 * node] + self.tree[2 * node + 1]
+            if node[0] == 1:
+                break
+            node = np.unique(node // 2)
+
+    def add(self, env, cur_col, cur_step, action, reward, next_col, next_step, discount):
+        k = len(env)
+        index = (self.cursor + np.arange(k)) % self.capacity
+        self.env[index], self.cur_col[index], self.cur_step[index] = env, cur_col, cur_step
+        self.next_col[index], self.next_step[index] = next_col, next_step
+        self.action[index], self.reward[index], self.discount[index] = action, reward, discount
+        self._set(index, np.full(k, self.max_priority ** self.alpha))
+        self.cursor = (self.cursor + k) % self.capacity
+        self.size = min(self.size + k, self.capacity)
+
+    def sample(self, batch, beta, rng):
+        total = self.tree[1]
+        targets = (np.arange(batch) + rng.random(batch)) * total / batch
+        node = np.ones(batch, dtype=np.int64)
+        while node[0] < self.leaves:
+            left = 2 * node
+            go_right = targets > self.tree[left]
+            targets = np.where(go_right, targets - self.tree[left], targets)
+            node = np.where(go_right, left + 1, left)
+        index = np.minimum(node - self.leaves, self.size - 1)
+        probability = np.maximum(self.tree[index + self.leaves], 1e-12) / total
+        weight = (self.size * probability) ** (-beta)
+        return index, (weight / weight.max()).astype(np.float32)
+
+    def update(self, index, priority):
+        self.max_priority = max(self.max_priority, float(priority.max()))
+        self._set(index, priority ** self.alpha)
+
+    def _stack(self, env, col, step):
+        age_back = np.arange(self.stack - 1, -1, -1)  # [stack-1, ..., 1, 0]: oldest-to-newest offsets
+        clamped = np.minimum(age_back[None, :], step[:, None])  # clamp at the episode's own start
+        cols = (col[:, None] - clamped) % self.cap
+        frames = self.frames[env[:, None], cols]  # (batch, stack, channels, height, width)
+        # Merge (stack, channels) into one axis, oldest frame's channels first, matching how the live rollout
+        # concatenates planes (`torch.cat([stack[:, channels:], fresh], dim=1)`, shifting left by `channels`).
+        b, s, c, h, w = frames.shape
+        return frames.reshape(b, s * c, h, w)
+
+    def batch(self, index):
+        """(obs, next_obs, action, reward, discount) for the sampled `index`, obs/next_obs as uint8 frame stacks."""
+        env = self.env[index]
+        return (self._stack(env, self.cur_col[index], self.cur_step[index]),
+                self._stack(env, self.next_col[index], self.next_step[index]),
+                self.action[index], self.reward[index], self.discount[index])
 
 
 def evaluate(checkpoint, episodes, seed, device, cap):
@@ -132,7 +249,8 @@ def main():
     parser.add_argument("--num-envs", type=int, default=256)
     parser.add_argument("--minutes", type=float, default=60.0)
     parser.add_argument("--max-steps", type=int, default=0, help="stop after this many environment steps (0: no limit)")
-    parser.add_argument("--buffer", type=int, default=50_000, help="much smaller than the vector agent: frames are big")
+    parser.add_argument("--per-env-buffer", type=int, default=1536,
+                        help="frames of history kept per environment (see the module docstring on FrameReplay)")
     parser.add_argument("--batch", type=int, default=256)
     parser.add_argument("--lr", type=float, default=1e-4)
     parser.add_argument("--gamma", type=float, default=0.997)
@@ -180,8 +298,8 @@ def main():
     target = PixelIQN(channels * args.stack, args.size, len(table), args.hidden).to(device)
     target.load_state_dict(online.state_dict())
     learner = Learner(online, target, args, device, obs_shape=obs_shape, obs_dtype=torch.uint8)
-    replay = PrioritizedReplay(args.buffer, obs_shape, args.per_alpha, dtype=np.uint8)
-    pending = [[] for _ in range(n)]  # per-environment (frame stack, action, reward) awaiting their n-step return
+    replay = FrameReplay(n, args.per_env_buffer, args.stack, channels, args.size, args.size, args.per_alpha)
+    pending = [[] for _ in range(n)]  # per-environment (cur_col, cur_step, action, reward) awaiting their n-step return
 
     frame_buffer = None
 
@@ -190,7 +308,9 @@ def main():
         frame_buffer = env.render(args.size, args.size, channels, out=frame_buffer)
         return torch.as_tensor(frame_buffer, device=device).permute(0, 3, 1, 2)
 
-    stack = render().repeat(1, args.stack, 1, 1)
+    first_frames = render()
+    replay.seed(first_frames.to(torch.uint8).cpu().numpy())
+    stack = first_frames.repeat(1, args.stack, 1, 1)
     prev_coins = np.rint(env.observations[:, 14] * 100).astype(np.int64)
     prev_health = np.rint(env.observations[:, 13] * 8).astype(np.int64)
     episode_return = np.zeros(n)
@@ -225,21 +345,26 @@ def main():
             mask = torch.as_tensor(done, device=device)
             new_stack[mask] = fresh[mask].repeat(1, args.stack, 1, 1)
 
-        stack_cpu, new_stack_cpu = stack.to(torch.uint8).cpu().numpy(), new_stack.to(torch.uint8).cpu().numpy()
+        cur_col, cur_step, next_col, next_step = replay.write(fresh.to(torch.uint8).cpu().numpy())
+        if done.any():
+            replay.end_episode(np.flatnonzero(done))
+        env_ids = np.arange(n)
         rows = []
         for i in range(n):
-            pending[i].append((stack_cpu[i], action[i], reward[i]))
+            pending[i].append((int(cur_col[i]), int(cur_step[i]), int(action[i]), float(reward[i])))
             if done[i] or len(pending[i]) == args.n_step:
                 flush = range(len(pending[i])) if done[i] else range(1)
                 for k in flush:
                     window = pending[i][k:]
-                    ret = sum(r * args.gamma ** j for j, (_, _, r) in enumerate(window))
+                    ret = sum(r * args.gamma ** j for j, (_, _, _, r) in enumerate(window))
                     bootstrap = 0.0 if done[i] else args.gamma ** len(window)
-                    rows.append((window[0][0], window[0][1], ret, new_stack_cpu[i], bootstrap))
+                    w_cur_col, w_cur_step, w_action, _ = window[0]
+                    rows.append((i, w_cur_col, w_cur_step, w_action, ret, int(next_col[i]), int(next_step[i]), bootstrap))
                 pending[i] = [] if done[i] else pending[i][1:]
         if rows:
-            o, a, r, o2, d = zip(*rows)
-            replay.add(np.stack(o), np.array(a), np.array(r, dtype=np.float32), np.stack(o2), np.array(d, dtype=np.float32))
+            e, cc, cs, a, r, nc, ns, d = zip(*rows)
+            replay.add(np.array(e), np.array(cc), np.array(cs), np.array(a), np.array(r, dtype=np.float32),
+                       np.array(nc), np.array(ns), np.array(d, dtype=np.float32))
 
         episode_return += reward
         if done.any():
@@ -258,9 +383,9 @@ def main():
             while owed >= 1:
                 owed -= 1
                 index, weight = replay.sample(args.batch, beta, rng)
-                batch = [replay.obs[index], replay.next_obs[index], replay.action[index], replay.reward[index],
-                         replay.discount[index], weight]
-                per_sample, loss = learner.step(batch, graph=total >= args.learning_starts + 10 * n)
+                obs, next_obs, a, r, d = replay.batch(index)
+                per_sample, loss = learner.step([obs, next_obs, a, r, d, weight],
+                                                 graph=total >= args.learning_starts + 10 * n)
                 replay.update(index, per_sample + 1e-6)
                 losses.append(loss)
                 grad_steps += 1
