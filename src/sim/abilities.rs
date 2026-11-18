@@ -32,7 +32,11 @@ impl State {
         }
         if kind == "feather_flower" && self.avatar.character == Character::Mario {
             power = PowerUp::Wing;
-        } else if matches!(kind, "power_flower" | "feather_flower") {
+        } else if matches!(kind, "power_flower" | "feather_flower")
+            || (kind == "wing_cap"
+                && c.level.physics_profile == "mario64_ds"
+                && self.avatar.character != Character::Mario)
+        {
             power = match self.avatar.character {
                 Character::Mario => PowerUp::Balloon,
                 Character::Luigi => PowerUp::Vanish,
@@ -42,6 +46,9 @@ impl State {
         }
         let duration = c.level.powerups.duration(power, &c.level.physics_profile);
         if c.level.physics_profile == "mario64" || power == PowerUp::Wing {
+            if c.level.physics_profile == "mario64_ds" {
+                self.avatar.clear_power();
+            }
             let clock = if duration == 0.0 { -1.0 } else { duration };
             match power {
                 PowerUp::Wing => self.avatar.wing_seconds = clock,

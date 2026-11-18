@@ -238,3 +238,30 @@ fn rainbow_protects_against_spikes_but_not_kill_volumes() {
         assert_eq!(s.terminated, dies, "{kind}");
     }
 }
+
+#[test]
+fn mega_collects_ground_coins_with_its_expanded_body_and_feathers_replace_ds_forms() {
+    let c = world(
+        "mario64_ds",
+        "mario",
+        json!({"collectibles":[
+        {"id":"mega","kind":"mega_mushroom","position":[0,0.45,0]},
+        {"id":"coin","kind":"coin","position":[0,0.2,0.8],"radius":0.3}]}),
+    );
+    let mut s = State::new(&c, 0);
+    for _ in 0..3 {
+        s.step(&c, &[0.; 5]);
+    }
+    assert_eq!(s.coins, 1);
+    let c = world(
+        "mario64_ds",
+        "mario",
+        json!({"collectibles":[
+        {"id":"flower","kind":"power_flower","position":[0,0.45,0]},
+        {"id":"feather","kind":"feather_flower","position":[0,0.45,0]}]}),
+    );
+    let mut s = State::new(&c, 0);
+    s.step(&c, &[0.; 5]);
+    assert!(s.avatar.wing_seconds > 0.0);
+    assert_eq!(s.avatar.power, PowerUp::None);
+}
