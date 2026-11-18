@@ -24,7 +24,7 @@ except ImportError:
 TAU = math.tau
 FPS = 30.0
 TICKS_TO_RAD = TAU / 65536.0
-CLOCKS = ("slow", "fast", "stopped")
+CLOCKS = ("slow", "fast", "stopped", "random")
 STAR_NAMES = ("Roll into the Cage", "The Pit and the Pendulums", "Get a Hand",
               "Stomp on the Thwomp", "Timed Jumps on Moving Bars", "Stop Time for Red Coins")
 
@@ -143,92 +143,21 @@ def switch_entity(call, number, scale, constants):
 
 
 def motion_reference(preset, clock, position, yaw, parameter, scale):
-    """Return pose / motion in the public native schema plus auditable parameters."""
+    """Source-frame TTC kinematics; the simulator supplies collision/player physics."""
     folder, _, actor = SPECS[preset]
-    stopped, fast = clock == "stopped", clock == "fast"
-    rotation = [0.0, yaw, 0.0]
-    result = {"position": list(position), "rotation": rotation}
-    reference = {"classification": "reference_approximation", "clock": clock,
-                 "source_actor": actor, "macro_parameter": parameter, "source_fps": FPS}
-    roll_axis = [math.sin(yaw), 0.0, math.cos(yaw)]
-    pitch_axis = [math.cos(yaw), 0.0, -math.sin(yaw)]
-
-    def rotate(axis, speed):
-        if not stopped:
-            result["motion"] = {"kind": "rotate", "axis": axis, "speed": speed, "phase": 0.0}
-
-    def rail(end, speed, phase=0.0):
-        if not stopped:
-            result["motion"] = {"kind": "ping_pong", "axis": [0, 1, 0], "speed": 0.0, "amplitude": 0.0,
-                                "path": [list(position), end], "path_speed": speed, "path_loop": False,
-                                "path_phase": phase, "path_offset": [0, 0, 0]}
-
-    if actor == "rotating_solid":
-        # Source waits, dips, sounds, then approaches a 90/120 degree turn.
-        # A constant average rotation is deliberately only a reference adapter.
-        rotate(roll_axis, (0.75 if fast else 0.32) if folder == "rotating_cube" else (0.95 if fast else 0.40))
-        reference.update(source_turn_sides=4 if folder == "rotating_cube" else 3,
-                         source_approach_ticks_per_frame=1200, source_initial_delay_frames=40 if fast else 120,
-                         limitation="Continuous average rotation replaces waits, dip and stepped turns.")
-    elif actor == "pendulum":
-        if stopped:
-            rotation[2] = 6371.5557 * TICKS_TO_RAD
-        else:
-            acceleration = 22.0 if fast else 13.0
-            # Match the source's constant-acceleration quarter-travel duration.
-            frequency = TAU / (4.0 * math.sqrt(2.0 * 6500.0 / acceleration) / FPS)
-            result["motion"] = {"kind": "swing", "axis": roll_axis, "speed": frequency,
-                                "amplitude": 6500.0 * TICKS_TO_RAD, "phase": math.pi / 2}
-        reference.update(source_initial_angle_ticks=6371.5557 if stopped else 6500.0,
-                         source_angle_accel_ticks_per_frame_squared=0 if stopped else 22 if fast else 13,
-                         limitation="Harmonic swing approximates the original accelerated pendulum.")
-    elif actor == "treadmill":
-        speed = 0.0 if stopped else 0.084 * (100 if fast else 50) * FPS * scale
-        result["surface_velocity"] = mul(roll_axis, speed)
-        reference.update(source_forward_speed_units_per_frame=0.0 if stopped else 8.4 if fast else 4.2,
-                         limitation="Constant world-space surface carry; no original master-treadmill/RNG logic.")
-    elif actor == "moving_bar":
-        reach = mul(roll_axis, 250 * scale)
-        if stopped:
-            result["position"] = add(position, reach)
-        else:
-            rail(add(position, reach), 1.3 if fast else 1.0)
-        reference.update(source_extended_offset_units=250, source_initial_delay_frames=30 if fast else 55,
-                         source_desync_frames=10 * parameter,
-                         limitation="Uniform out/back rail replaces pullback, overshoot, acceleration and waits.")
-    elif actor == "cog":
-        rotate([0, 1, 0], (400 if fast else 200) * TICKS_TO_RAD * FPS)
-        reference.update(source_yaw_ticks_per_frame=0 if stopped else 400 if fast else 200,
-                         limitation="Normal slow/fast angular rate; original random reversals absent.")
-    elif actor == "pit_block":
-        rise = 330 * scale
-        if stopped:
-            result["position"][1] += rise
-        else:
-            up, down, wait = (18, 11, 30) if fast else (11, 9, 50)
-            # Preserve the average round-trip period, including the two waits.
-            speed = (2 * rise) / ((330 / up + 330 / down + wait) / FPS)
-            rail(add(position, [0, rise, 0]), speed)
-        reference.update(source_peak_offset_units=330,
-                         limitation="Symmetric rail matches average period; asymmetric velocities/waits are approximated.")
-    elif actor == "elevator":
-        rise = (100 * parameter if parameter else 500) * scale
-        rail(add(position, [0, rise, 0]), (10 if fast else 6) * FPS * scale)
-        reference.update(source_peak_offset_units=100 * parameter if parameter else 500,
-                         source_vertical_units_per_frame=0 if stopped else 10 if fast else 6,
-                         limitation="Deterministic normal-speed endpoints; original random mode absent.")
-    elif actor == "clock_hand":
-        interval = 11 if fast else 41
-        rotate([0, 1, 0], -0x444 * TICKS_TO_RAD * FPS / interval)
-        reference.update(source_increment_ticks=-0x444, source_min_turn_interval_frames=10 if fast else 40,
-                         limitation="Average clockwise rate replaces target-yaw steps and approach timing.")
-    elif actor == "spinner":
-        rotate(pitch_axis, (600 if fast else 200) * TICKS_TO_RAD * FPS)
-        reference.update(source_pitch_ticks_per_frame=0 if stopped else 600 if fast else 200,
-                         limitation="Normal slow/fast angular rate; original random reversals absent.")
-    else:
-        raise static.ImportFailure(f"No collision motion adapter for {preset}")
-    return result, reference
+    axis = ([0, 1, 0] if actor in ("cog", "clock_hand") else
+            [math.cos(yaw), 0, -math.sin(yaw)] if actor == "spinner" else
+            [math.sin(yaw), 0, math.cos(yaw)])
+    extent = ((100 * parameter if parameter else 500) if actor == "elevator" else
+              500 if actor in ("moving_bar", "pit_block") else 100) * scale
+    pose = {"position": position, "rotation": [0, yaw, 0],
+            "motion": {"kind": "rotate", "axis": axis, "speed": 0, "amplitude": extent,
+                       "ttc": {"actor": actor, "clock": clock, "scale": scale, "parameter": parameter,
+                               "sides": 3 if folder == "rotating_prism" else 4}}}
+    reference = {"classification": "ported_mechanism", "clock": clock, "source_actor": actor,
+                 "macro_parameter": parameter, "source_fps": FPS,
+                 "limitation": "Source actor timing/kinematics at 30 Hz; simulator collision/player physics. Random RNG covers ported mechanisms only, not the complete game's actor order."}
+    return pose, reference
 
 
 def source_commit(source):
@@ -244,7 +173,7 @@ def import_ttc(source, *, scale=.01, clocks=CLOCKS, base_level=None, origin_url=
     if not source.is_dir():
         raise static.ImportFailure(f"Source checkout not found: {source}")
     if not clocks or any(clock not in CLOCKS for clock in clocks):
-        raise static.ImportFailure("Clock settings must be slow, fast or stopped")
+        raise static.ImportFailure("Clock settings must be slow, fast, stopped or random")
     if not math.isfinite(scale) or scale <= 0:
         raise static.ImportFailure("Scale must be finite and positive")
     if origin_url:
@@ -378,8 +307,8 @@ def import_ttc(source, *, scale=.01, clocks=CLOCKS, base_level=None, origin_url=
                                      "yaw_degrees": constants.value(call.args[1]), "behavior_parameter": parameter},
                           "motion_reference": reference}
                 document.setdefault("meshes", []).append(entity)
-        mapped.append(static.record(call, "Original collision mesh and placement with reference motion adapter.",
-                                    source=source_label, clocks=list(clocks), classification="reference_approximation"))
+        mapped.append(static.record(call, "Original collision mesh and placement with source-frame mechanism states.",
+                                    source=source_label, clocks=list(clocks), classification="ported_mechanism"))
         instances += 1
         completed.add(preset)
     # The static importer reports TTC macros as unsupported; resolved entries
@@ -407,12 +336,12 @@ def import_ttc(source, *, scale=.01, clocks=CLOCKS, base_level=None, origin_url=
     report["hundred_coin_goal"] = "Gated star spawned at the player's position when 100 coins are reached (original rule, minus the hop animation)."
     report["dynamic_event_entities"] = {"switches": len(switches), "breakables": len(breakables),
                                         "switch_linked_coins": len(blue_coins)}
-    report["unsupported_records"].append({"source": "clock", "reason": "Original TTC_SPEED_RANDOM state machines and synchronized RNG are not executed; no random-clock variant is claimed."})
-    document.update(id="tick_tock_clock_original", name="Tick Tock Clock — original collision + reference clock motion",
-                    description="Original static and moving-object collision arrays and macro placements, with explicit deterministic reference motion and clock settings.")
-    document.setdefault("provenance", {}).update(kind="local_decomp_dynamic_geometry", fidelity="original_collision_reference_motion",
+    report["unsupported_records"].append({"source": "clock", "reason": "The original full-game RNG actor order is not reproduced; random variants share a seeded 16-bit stream among ported TTC mechanisms."})
+    document.update(id="tick_tock_clock_original", name="Tick Tock Clock — original collision + frame-based mechanisms",
+                    description="Original collision and placements with source TTC mechanism states, including slow, fast, stopped and seeded-random clocks.")
+    document.setdefault("provenance", {}).update(kind="local_decomp_dynamic_geometry", fidelity="original_collision_ported_mechanisms",
         original_collision_data=True, original_movement_physics=False, exact_original_runtime=False, source_commit=source_commit(source), files=files,
-        notice="Original locally read static/dynamic collision geometry and placements; deterministic reference actor motion. Original game state machines and Mario physics are not executed.")
+        notice="Original local collision/placements and ported TTC mechanism states; player/collision physics and complete-game actor/RNG fidelity remain approximate.")
     if rom is not None:
         rom = Path(rom)
         digest = hashlib.sha256()
@@ -423,11 +352,11 @@ def import_ttc(source, *, scale=.01, clocks=CLOCKS, base_level=None, origin_url=
             "sha256": digest.hexdigest(), "source_match_validated": False,
             "notice": "User-supplied provenance reference only. Geometry is read from the source checkout; this importer does not execute, extract or validate the ROM."}
     metadata.update(original_dynamic_geometry=True, original_dynamic_actor_behavior=False,
-                    reference_motion_classification="reference_approximation", source_clock_settings=list(clocks))
+                    reference_motion_classification="ported_mechanism", source_clock_settings=list(clocks))
     metadata["limitations"] = [
-        "Original C collision arrays and macro placements are preserved in meters; original actor state machines are not executed.",
-        "Rotating solids, hands, moving bars, pendulums and pit blocks use the documented deterministic reference adapters.",
-        "Treadmill carry is constant per clock setting; random/master synchronization is absent.",
+        "Original C collision arrays and macro placements are preserved in meters; TTC mechanism kinematics are ported at 30 Hz. Player/collision physics remain approximate.",
+        "Rotating solids, hands, moving bars, pendulums, pit blocks, elevators, cogs and spinners use frame-based states, waits, accelerations and turns.",
+        "Treadmills share the first treadmill's speed. Random mechanisms use the SM64 16-bit generator; the complete game's other RNG consumers and actor order are not reproduced.",
         "Visual-only 2D gears have blank collision files and are intentionally not fabricated as colliders.",
         "Horizontal coin offsets are original; floor projection uses static geometry only. Box coins are single value bundles released when the box is ground-pounded.",
         "Blue coins stay dormant until the switch is ground-pounded and expire after 240 steps; the 100-coin star spawns at the player when the requirement is met. Switch and box volumes are reference approximations (non-solid).",
@@ -454,7 +383,7 @@ def main(argv=None):
         static.write_atomic(args.output, document, force=args.force)
         report = document["metadata"]["import_report"]
         print(f"Wrote {args.output}: {len(document['meshes'])} collision meshes, {report['dynamic_collision_instances']} source placements, {len(document['variants'])} variants.")
-        print("Motion classification: reference_approximation. Review provenance and metadata.import_report before training.")
+        print("Motion classification: ported_mechanism (30 Hz). Player/collision and full-game RNG fidelity remain limited.")
     except (static.ImportFailure, OSError, ValueError) as exc:
         print(f"Import failed: {exc}", file=sys.stderr)
         return 1

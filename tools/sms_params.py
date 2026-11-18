@@ -6,6 +6,7 @@ so no symbol table is needed. Values of 4 bytes are floats unless they look like
 
     python tools/sms_params.py "roms/Super Mario Sunshine (...).rvz" mario/run.prm mario/jump.prm
 """
+
 from __future__ import annotations
 
 import argparse
@@ -20,19 +21,46 @@ from galaxy_formats import decompress, rarc_files  # noqa: E402
 # The simulator's `sunshine` profile hard-codes these values (src/sim.rs, SUN_* constants), each with the
 # file and parameter it comes from. The importer checks them against the disc being imported.
 CALIBRATION = [
-    ("mario/run.prm", "mMaxSpeed", 32.0), ("mario/run.prm", "mAddBase", 1.1), ("mario/run.prm", "mAddVelDiv", 0.023256),
-    ("mario/run.prm", "mDecBrake", 5.0), ("mario/newmario.prm", "mRunningMax", 80.0), ("mario/mario.prm", "mDashMax", 80.0),
-    ("mario/jump.prm", "mGravity", 1.0), ("mario/jump.prm", "mSecJumpForce", 52.0), ("mario/jump.prm", "mUltraJumpForce", 75.0),
-    ("mario/jump.prm", "mTriJumpEnableSp", 25.0), ("mario/hhover.prm", "mAccelRate", 0.02), ("mario/hhover.prm", "mBrake", 0.985),
-    ("mario/watergun.prm", "mHHoverHeight", 230.0), ("mario/diving.prm", "mAccelControl", 0.01),
-    ("mario/swim.prm", "mMoveSp", 0.3), ("mario/swim.prm", "mMoveBrake", 0.97), ("mario/swim.prm", "mGravity", 0.05),
-    ("mario/swim.prm", "mWaitBouyancy", 2.0), ("mario/swim.prm", "mMoveBouyancy", 1.8), ("mario/swim.prm", "mUpDownBrake", 0.6),
-    ("mario/swim.prm", "mFloatHeight", 80.0), ("mario/swim.prm", "mFloatUp", 8.0), ("mario/swim.prm", "mWaitSinkSpeed", 8.0),
+    ("mario/run.prm", "mMaxSpeed", 32.0),
+    ("mario/run.prm", "mAddBase", 1.1),
+    ("mario/run.prm", "mAddVelDiv", 0.023256),
+    ("mario/run.prm", "mDecBrake", 5.0),
+    ("mario/newmario.prm", "mRunningMax", 80.0),
+    ("mario/mario.prm", "mDashMax", 80.0),
+    ("mario/jump.prm", "mGravity", 1.0),
+    ("mario/jump.prm", "mSecJumpForce", 52.0),
+    ("mario/jump.prm", "mUltraJumpForce", 75.0),
+    ("mario/jump.prm", "mTriJumpEnableSp", 25.0),
+    ("mario/hhover.prm", "mAccelRate", 0.02),
+    ("mario/hhover.prm", "mBrake", 0.985),
+    ("mario/watergun.prm", "mHHoverHeight", 230.0),
+    ("mario/diving.prm", "mAccelControl", 0.01),
+    ("mario/swim.prm", "mMoveSp", 0.3),
+    ("mario/swim.prm", "mMoveBrake", 0.97),
+    ("mario/swim.prm", "mGravity", 0.05),
+    ("mario/swim.prm", "mWaitBouyancy", 2.0),
+    ("mario/swim.prm", "mMoveBouyancy", 1.8),
+    ("mario/swim.prm", "mUpDownBrake", 0.6),
+    ("mario/swim.prm", "mFloatHeight", 80.0),
+    ("mario/swim.prm", "mFloatUp", 8.0),
+    ("mario/swim.prm", "mWaitSinkSpeed", 8.0),
 ]
 # Files copied into each level's provenance, for reference.
-REFERENCE_FILES = ["mario/run.prm", "mario/jump.prm", "mario/swim.prm", "mario/hhover.prm", "mario/diving.prm", "mario/mario.prm",
-                   "mario/newmario.prm", "mario/watergun.prm", "mario/watergun/nozzletrghover.prm", "mario/watergun/nozzletrgrocket.prm",
-                   "mario/watergun/nozzleturbo.prm"]
+REFERENCE_FILES = [
+    "mario/run.prm",
+    "mario/jump.prm",
+    "mario/swim.prm",
+    "mario/hhover.prm",
+    "mario/diving.prm",
+    "mario/mario.prm",
+    "mario/newmario.prm",
+    "mario/watergun.prm",
+    "mario/watergun/nozzletrghover.prm",
+    "mario/watergun/nozzletrgrocket.prm",
+    "mario/watergun/nozzleturbo.prm",
+    "mario/watergun/nozzlenormal.prm",
+    "mario/watergun/nozzletrgturbo.prm",
+]
 UNITS_TO_M_S = 0.3  # inferred: 1 game unit per update = 0.3 m/s if the update runs 120 times a second
 
 
@@ -64,13 +92,13 @@ def parse_prm(data):
         for _ in range(count):
             _key, length = struct.unpack_from(">HH", data, offset)
             offset += 4
-            name = data[offset:offset + length].decode("ascii")
+            name = data[offset : offset + length].decode("ascii")
             offset += length
             _pad, size = struct.unpack_from(">HH", data, offset)
             offset += 4
             if offset + size > len(data):
                 raise ParamError("parameter value points outside the file")
-            out[name] = _value(size, data[offset:offset + size])
+            out[name] = _value(size, data[offset : offset + size])
             offset += size
     except (struct.error, UnicodeDecodeError) as error:
         raise ParamError(f"malformed parameter file: {error}") from error
@@ -82,7 +110,11 @@ def parse_prm(data):
 def load_params(fs):
     """`{path: {name: value}}` for every `.prm` in `data/params.szs`."""
     files = rarc_files(decompress(fs.read("data/params.szs")))
-    return {path: parse_prm(data) for path, data in files.items() if path.endswith(".prm") and not path.startswith("camera/")}
+    return {
+        path: parse_prm(data)
+        for path, data in files.items()
+        if path.endswith(".prm") and not path.startswith("camera/")
+    }
 
 
 def calibration_mismatches(params):
@@ -90,8 +122,12 @@ def calibration_mismatches(params):
     out = []
     for path, name, expected in CALIBRATION:
         found = params.get(path, {}).get(name)
-        if found is None or abs(float(found) - expected) > 1e-6 * max(1.0, abs(expected)):
-            out.append({"file": path, "name": name, "simulator": expected, "disc": found})
+        if found is None or abs(float(found) - expected) > 1e-6 * max(
+            1.0, abs(expected)
+        ):
+            out.append(
+                {"file": path, "name": name, "simulator": expected, "disc": found}
+            )
     return out
 
 
@@ -99,10 +135,67 @@ def reference_parameters(params):
     return {path: params[path] for path in REFERENCE_FILES if path in params}
 
 
+def nozzle_settings(params, update_hz=120.0):
+    """Nominal full-pressure rates from TNozzleBase/Trigger.
+
+    Assumes successful emission of mNum particles and the existing inferred Mario
+    update rate. Clipping/emitter count and rocket thrust are not a full port of
+    the water manager. Original tables remain in provenance.
+    """
+    output = {}
+    for kind, suffix in [
+        ("spray", "nozzlenormal"),
+        ("hover", "nozzletrghover"),
+        ("rocket", "nozzletrgrocket"),
+        ("turbo", "nozzletrgturbo"),
+    ]:
+        p = params.get("mario/watergun/" + suffix + ".prm")
+        if not p or p.get("mAmountMax", 0) <= 0:
+            continue
+        settings = {
+            "drain_fraction_per_second": update_hz
+            * p.get("mNum", 1)
+            * p.get("mDecRate", 0)
+            / p["mAmountMax"],
+            "recoil": p.get("mReactionPow", 0)
+            * p.get("mEmitPow", 0)
+            * UNITS_TO_M_S
+            * update_hz,
+            "vertical_recoil": p.get("mReactionY", 0)
+            * p.get("mEmitPow", 0)
+            * UNITS_TO_M_S
+            * update_hz,
+        }
+        if kind in ("hover", "turbo") and p.get("mTriggerTime", 0) > 0:
+            settings["max_active_seconds"] = p["mTriggerTime"] / update_hz
+        if kind in ("rocket", "turbo"):
+            net = 150 - p.get("mInsidePressureDec", 0)
+            if net > 0:
+                settings["charge_seconds"] = (
+                    p.get("mInsidePressureMax", 0) / net / update_hz
+                )
+        if kind == "rocket":
+            settings["rocket_cost_fraction"] = min(
+                1.0,
+                p.get("mTriggerTime", 0)
+                * p.get("mNum", 1)
+                * p.get("mDecRate", 0)
+                / p["mAmountMax"],
+            )
+        output[kind] = settings
+    return output
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("image", type=Path)
-    parser.add_argument("files", nargs="*", help="`.prm` paths to print (default: the calibration check only)")
+    parser.add_argument(
+        "files",
+        nargs="*",
+        help="`.prm` paths to print (default: the calibration check only)",
+    )
     args = parser.parse_args(argv)
     with gc_image.Image(args.image) as image:
         params = load_params(gc_image.FileSystem(image))
@@ -111,7 +204,9 @@ def main(argv=None):
         for name, value in params[path].items():
             print(f"   {name} {value}")
     mismatches = calibration_mismatches(params)
-    print(f"calibration: {len(CALIBRATION) - len(mismatches)} of {len(CALIBRATION)} simulator constants match this disc")
+    print(
+        f"calibration: {len(CALIBRATION) - len(mismatches)} of {len(CALIBRATION)} simulator constants match this disc"
+    )
     for m in mismatches:
         print("   mismatch:", m)
 

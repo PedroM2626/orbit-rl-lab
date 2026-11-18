@@ -34,9 +34,17 @@ def _find_library(explicit: str | Path | None) -> Path:
     )
     roots = [Path.cwd(), *Path(__file__).resolve().parents]
     for root in roots:
-        candidate = root / "target" / "release" / filename
-        if candidate.is_file():
-            return candidate
+        directory = root / "target" / "release"
+        candidates = [
+            directory / filename,
+            *directory.glob(f"{Path(filename).stem}-native-*{Path(filename).suffix}"),
+        ]
+        candidates = [p for p in candidates if p.is_file()]
+        if candidates:
+            # A content-addressed publication permits new processes to use a
+            # build while an older DLL remains loaded by a running trainer.
+            # A subsequent ordinary cargo build becomes the newest candidate.
+            return max(candidates, key=lambda p: p.stat().st_mtime_ns)
     raise FileNotFoundError(
         f"Cannot find {filename}. Run `cargo build --release` in the repository, "
         "or set MARIO_RL_LIBRARY to its absolute path."
@@ -62,6 +70,14 @@ def _bind(path: Path):
     lib.mrl_reset_done.restype = ct.c_int
     lib.mrl_step.argtypes = [ct.c_void_p, f32, f32, f32, u8, u8]
     lib.mrl_step.restype = ct.c_int
+    if hasattr(lib, "mrl_step_extended"):
+        lib.mrl_step_extended.argtypes = lib.mrl_step.argtypes
+        lib.mrl_step_extended.restype = ct.c_int
+    if hasattr(lib, "mrl_state_features"):
+        lib.mrl_features_dim.argtypes = []
+        lib.mrl_features_dim.restype = ct.c_size_t
+        lib.mrl_state_features.argtypes = [ct.c_void_p, f32]
+        lib.mrl_state_features.restype = ct.c_int
     lib.mrl_destroy.argtypes = [ct.c_void_p]
     lib.mrl_destroy.restype = None
     lib.mrl_last_error.argtypes = []
@@ -80,8 +96,17 @@ def _bind(path: Path):
         lib.mrl_restore.argtypes = [ct.c_void_p, ct.c_void_p, ct.c_void_p, f32]
         lib.mrl_restore.restype = ct.c_int
     if hasattr(lib, "mrl_render"):
-        lib.mrl_render.argtypes = [ct.c_void_p, ct.c_size_t, ct.c_size_t, ct.c_size_t, ct.c_float, ct.c_float,
-                                   ct.c_float, ct.c_float, u8]
+        lib.mrl_render.argtypes = [
+            ct.c_void_p,
+            ct.c_size_t,
+            ct.c_size_t,
+            ct.c_size_t,
+            ct.c_float,
+            ct.c_float,
+            ct.c_float,
+            ct.c_float,
+            u8,
+        ]
         lib.mrl_render.restype = ct.c_int
     return lib
 
@@ -204,9 +229,14 @@ class BatchEnv:
     def step(self, actions):
         self._ensure_open()
         actions = np.ascontiguousarray(actions, dtype=np.float32)
-        if actions.shape != (self.num_envs, self.action_dim):
+        extended = actions.shape == (self.num_envs, 8)
+        if actions.shape != (self.num_envs, self.action_dim) and not extended:
             raise ValueError(
-                f"actions must have shape ({self.num_envs}, {self.action_dim})"
+                f"actions must have shape ({self.num_envs}, {self.action_dim}) or ({self.num_envs}, 8)"
+            )
+        if extended and not hasattr(self._lib, "mrl_step_extended"):
+            raise NativeError(
+                "This native library does not support extended controls; build the updated library"
             )
         if not np.isfinite(actions).all():
             raise ValueError("actions must contain only finite numbers")
@@ -215,7 +245,7 @@ class BatchEnv:
         if np.shares_memory(actions, self.observations):
             actions = actions.copy()
         self._check(
-            self._lib.mrl_step(
+            (self._lib.mrl_step_extended if extended else self._lib.mrl_step)(
                 self._handle,
                 actions,
                 self.observations,
@@ -226,8 +256,39 @@ class BatchEnv:
         )
         return self.observations, self.rewards, self.terminated, self.truncated, {}
 
-    def render(self, width: int = 64, height: int = 64, channels: int = 1, *, fov: float = 75.0,
-               distance: float = 5.0, lift: float = 2.2, far: float = 60.0, out=None):
+    def state_features(self, out=None):
+        """Batch mechanics features without JSON: water, nozzle, hover, dive, wall slide,
+        Yoshi/flutter, Cloud Mario/charges/platforms and bound launch-star flight.
+        """
+        self._ensure_open()
+        if not hasattr(self._lib, "mrl_state_features"):
+            raise NativeError(
+                "This native library does not support mechanics features; rebuild it"
+            )
+        shape = (self.num_envs, int(self._lib.mrl_features_dim()))
+        if out is None:
+            out = np.empty(shape, dtype=np.float32)
+        if out.shape != shape or out.dtype != np.float32 or not out.flags.c_contiguous:
+            raise ValueError(
+                f"feature output must be contiguous float32 with shape {shape}"
+            )
+        if np.shares_memory(out, self.observations):
+            raise ValueError("feature output must not alias the observation buffer")
+        self._check(self._lib.mrl_state_features(self._handle, out))
+        return out
+
+    def render(
+        self,
+        width: int = 64,
+        height: int = 64,
+        channels: int = 1,
+        *,
+        fov: float = 75.0,
+        distance: float = 5.0,
+        lift: float = 2.2,
+        far: float = 60.0,
+        out=None,
+    ):
         """Chase-camera images of every environment, rendered natively in parallel: uint8 `(n, height, width, channels)`.
 
         No JSON and no Python per frame: the static geometry is prepared once inside the library and each frame is
@@ -237,9 +298,26 @@ class BatchEnv:
         if not hasattr(self._lib, "mrl_render"):
             raise NativeError("Rebuild the native library: mrl_render is missing")
         shape = (self.num_envs, int(height), int(width), int(channels))
-        if out is None or out.shape != shape or out.dtype != np.uint8 or not out.flags.c_contiguous:
+        if (
+            out is None
+            or out.shape != shape
+            or out.dtype != np.uint8
+            or not out.flags.c_contiguous
+        ):
             out = np.empty(shape, dtype=np.uint8)
-        self._check(self._lib.mrl_render(self._handle, shape[2], shape[1], shape[3], fov, distance, lift, far, out))
+        self._check(
+            self._lib.mrl_render(
+                self._handle,
+                shape[2],
+                shape[1],
+                shape[3],
+                fov,
+                distance,
+                lift,
+                far,
+                out,
+            )
+        )
         return out
 
     def state(self, index: int = 0) -> dict:

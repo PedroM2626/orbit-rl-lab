@@ -1,0 +1,235 @@
+{
+  "kind": "searched_sequence_reachability_not_learned_policy",
+  "created_utc": "2026-11-18T06:01:56.493978+00:00",
+  "full_start": true,
+  "results": [
+    {
+      "sequence": "examples/sequences/twisty_spinning_spinning.json",
+      "sequence_sha256": "0e4bbffdfd68968132fb94de5dea000d2312b439320866ee2b5d34102de761ee",
+      "sequence_semantic_sha256": "772db4e9dc219c288fe0f006c25c391d259ba31eb64354396935811862da163d",
+      "level": "levels/twisty_trials_original.json",
+      "level_sha256": "36f788c38b979c64f5f1f86cc3cdbbb85f6b00839f80ec315f2ab51c52eb952d",
+      "level_semantic_sha256": "f4fd9ba55fd96b4c34c50522bd1177b263bd8c11b8680ea42a9aa523240cdc2d",
+      "variant": "spinning_spinning",
+      "preset": "compact21",
+      "hold": 4,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl.dll",
+      "native_sha256": "b69ed77ee1ce74f4a0620342cf82d40bdc97f7fdb128554a3cd81a7e2bd999df",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 1810,
+          "stars": 1,
+          "position": [
+            -27.791685104370117,
+            -1.8110121488571167,
+            -371.18157958984375
+          ],
+          "return": 38.921609589713626
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 1810,
+          "stars": 1,
+          "position": [
+            -27.791685104370117,
+            -1.8110121488571167,
+            -371.18157958984375
+          ],
+          "return": 38.921609589713626
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 1810,
+          "stars": 1,
+          "position": [
+            -27.791685104370117,
+            -1.8110121488571167,
+            -371.18157958984375
+          ],
+          "return": 38.921609589713626
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 1810,
+          "stars": 1,
+          "position": [
+            -27.791685104370117,
+            -1.8110121488571167,
+            -371.18157958984375
+          ],
+          "return": 38.921609589713626
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 1810,
+          "stars": 1,
+          "position": [
+            -27.791685104370117,
+            -1.8110121488571167,
+            -371.18157958984375
+          ],
+          "return": 38.921609589713626
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 1810,
+          "stars": 1,
+          "position": [
+            -27.791685104370117,
+            -1.8110121488571167,
+            -371.18157958984375
+          ],
+          "return": 38.921609589713626
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 1810,
+          "stars": 1,
+          "position": [
+            -27.791685104370117,
+            -1.8110121488571167,
+            -371.18157958984375
+          ],
+          "return": 38.921609589713626
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 1810,
+          "stars": 1,
+          "position": [
+            -27.791685104370117,
+            -1.8110121488571167,
+            -371.18157958984375
+          ],
+          "return": 38.921609589713626
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/twisty_double_time.json",
+      "sequence_sha256": "082b64946733aa84d9335c5f3e5d7b30c9688ac12b5314f4ec60d209cc33917c",
+      "sequence_semantic_sha256": "c16582ef35da4d182ac98beb43c2ca07c8c467c6b6205e2b60be25ef968432d2",
+      "level": "levels/twisty_trials_original.json",
+      "level_sha256": "36f788c38b979c64f5f1f86cc3cdbbb85f6b00839f80ec315f2ab51c52eb952d",
+      "level_semantic_sha256": "f4fd9ba55fd96b4c34c50522bd1177b263bd8c11b8680ea42a9aa523240cdc2d",
+      "variant": "double_time",
+      "preset": "platformer54",
+      "hold": 3,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl.dll",
+      "native_sha256": "b69ed77ee1ce74f4a0620342cf82d40bdc97f7fdb128554a3cd81a7e2bd999df",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 2594,
+          "stars": 1,
+          "position": [
+            -26.963207244873047,
+            -3.13696551322937,
+            -526.2608642578125
+          ],
+          "return": 40.72941823035944
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 2594,
+          "stars": 1,
+          "position": [
+            -26.963207244873047,
+            -3.13696551322937,
+            -526.2608642578125
+          ],
+          "return": 40.72941823035944
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 2594,
+          "stars": 1,
+          "position": [
+            -26.963207244873047,
+            -3.13696551322937,
+            -526.2608642578125
+          ],
+          "return": 40.72941823035944
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 2594,
+          "stars": 1,
+          "position": [
+            -26.963207244873047,
+            -3.13696551322937,
+            -526.2608642578125
+          ],
+          "return": 40.72941823035944
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 2594,
+          "stars": 1,
+          "position": [
+            -26.963207244873047,
+            -3.13696551322937,
+            -526.2608642578125
+          ],
+          "return": 40.72941823035944
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 2594,
+          "stars": 1,
+          "position": [
+            -26.963207244873047,
+            -3.13696551322937,
+            -526.2608642578125
+          ],
+          "return": 40.72941823035944
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 2594,
+          "stars": 1,
+          "position": [
+            -26.963207244873047,
+            -3.13696551322937,
+            -526.2608642578125
+          ],
+          "return": 40.72941823035944
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 2594,
+          "stars": 1,
+          "position": [
+            -26.963207244873047,
+            -3.13696551322937,
+            -526.2608642578125
+          ],
+          "return": 40.72941823035944
+        }
+      ]
+    }
+  ]
+}

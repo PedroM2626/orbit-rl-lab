@@ -5,7 +5,10 @@ use crate::{
 use glam::{EulerRot, Quat, Vec3};
 use rayon::prelude::*;
 
+mod launch;
 mod render;
+mod sunshine;
+mod ttc;
 pub use render::{Camera, RenderScene};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -14,6 +17,8 @@ use std::sync::Arc;
 
 pub const OBS_DIM: usize = 64;
 pub const ACTION_DIM: usize = 5;
+pub const EXTENDED_ACTION_DIM: usize = 8;
+pub const FEATURE_DIM: usize = 12;
 pub const CONTROL_DT: f32 = 1.0 / 30.0;
 const SUBSTEPS: usize = 4;
 const DT: f32 = CONTROL_DT / SUBSTEPS as f32;
@@ -88,6 +93,7 @@ pub struct MovingMesh {
 /// Dynamic state of one moving mesh (see `State::update_mesh_dynamics`).
 #[derive(Clone, Copy, Default)]
 struct MeshDyn {
+    ttc: ttc::Mechanism,
     /// Seconds of motion played (the level clock for free-running meshes).
     clock: f32,
     /// Triggered meshes: 0 waiting, 1 travelling, 2 parked, 3 returning, 4 falling, 5 re-arming, 6 finished.
@@ -103,6 +109,9 @@ struct MeshDyn {
     /// Assembly parts: 0 waiting at home, 1 assembling, 2 assembled, 3 returning, 4 vanished; seconds in the mode.
     phase: u8,
     phase_time: f32,
+    float_frame: u32,
+    float_offset: f32,
+    float_rotation: Quat,
 }
 #[derive(Clone, Copy)]
 enum Support {
@@ -335,6 +344,7 @@ impl CompiledReward {
 }
 
 pub struct CompiledLevel {
+    launchers: Vec<launch::CompiledLauncher>,
     /// Identifies the complete level and selected variant, for exact-state transfers.
     pub snapshot_key: [u8; 32],
     pub level: Level,
@@ -365,6 +375,7 @@ pub struct CompiledLevel {
     pub switches: Vec<usize>,
     pub breakables: Vec<usize>,
     breakable_shapes: Vec<Shape>,
+    breakable_signals: Vec<Option<usize>>,
     pub enemies: Vec<usize>,
     pub hazards: Vec<Shape>,
     /// Stage-signal names (Galaxy switch bits), interned per variant.
@@ -536,7 +547,8 @@ impl CompiledLevel {
                     sleep_name: None,
                 });
             } else if let Some(assembly) = &m.assembly {
-                let radius = m.vertices.iter().map(|v| v.length()).fold(0.0, f32::max);
+                let radius = m.vertices.iter().map(|v| v.length()).fold(0.0, f32::max)
+                    + 2.0 * assembly.float_unit / (0.5_f32.to_radians()).sin();
                 moving_meshes.push(MovingMesh {
                     mesh: mesh_index,
                     local_bvh: Bvh::new(local_shapes),
@@ -683,6 +695,11 @@ impl CompiledLevel {
                 })
         };
         let mut areas = Vec::new();
+        let breakable_signals = level
+            .breakables
+            .iter()
+            .map(|b| b.break_signal.as_deref().map(&mut intern))
+            .collect();
         for (index, a) in level
             .switch_areas
             .iter()
@@ -878,7 +895,9 @@ impl CompiledLevel {
                 })
             })
             .collect();
+        let launchers = launch::compile(&level, &variant);
         Ok(Self {
+            launchers,
             snapshot_key,
             level,
             reward,
@@ -910,6 +929,7 @@ impl CompiledLevel {
             switches,
             breakables,
             breakable_shapes,
+            breakable_signals,
             enemies,
             hazards,
             signal_names,
@@ -1030,6 +1050,35 @@ pub struct CloudPlatform {
 pub struct State {
     pub cloud_form: bool,
     pub cloud_charges: u32,
+    pub riding_yoshi: bool,
+    pub launch_elapsed: f32,
+    #[serde(skip)]
+    launcher: Option<usize>,
+    pub yoshi_flutter_left: f32,
+    pub nozzle: String,
+    pub secondary_nozzle: String,
+    pub fludd_active_time: f32,
+    pub diving: bool,
+    pub wall_sliding: bool,
+    pub spraying: bool,
+    pub spray_origin: Vec3,
+    pub spray_end: Vec3,
+    #[serde(skip)]
+    nozzle_switch_held: bool,
+    #[serde(skip)]
+    dive_held: bool,
+    #[serde(skip)]
+    wall_slide_time: f32,
+    #[serde(skip)]
+    aim_pitch: f32,
+    #[serde(skip)]
+    enemy_wet: Vec<f32>,
+    #[serde(skip)]
+    yoshi_egg: Option<usize>,
+    #[serde(skip)]
+    yoshi_flutter_used: bool,
+    #[serde(skip)]
+    yoshi_remount_delay: f32,
     pub cloud_platforms: Vec<CloudPlatform>,
     pub position: Vec3,
     pub velocity: Vec3,
@@ -1186,8 +1235,46 @@ pub struct State {
     spin_cooldown: f32,
     #[serde(skip)]
     pub seed: u64,
+    #[serde(skip)]
+    ttc_rng: ttc::Random,
 }
 impl State {
+    /// Optional normalized mechanics features, independent of the stable 64-value ABI.
+    pub fn mechanics_features(&self, c: &CompiledLevel) -> [f32; FEATURE_DIM] {
+        let tank = c.level.fludd.as_ref().map_or(0.0, |f| f.water_max);
+        let hover = c
+            .level
+            .fludd
+            .as_ref()
+            .and_then(|f| f.nozzles.get("hover"))
+            .and_then(|p| p.max_active_seconds)
+            .unwrap_or(HOVER_SECONDS);
+        let cloud = c.level.cloud.unwrap_or_default().charges as f32;
+        let flutter = c.level.yoshi.unwrap_or_default().flutter_seconds;
+        [
+            self.in_water as u8 as f32,
+            if tank > 0.0 { self.water / tank } else { 0.0 },
+            match self.nozzle.as_str() {
+                "hover" => 1.0 / 3.0,
+                "rocket" => 2.0 / 3.0,
+                "turbo" => 1.0,
+                _ => 0.0,
+            },
+            if tank > 0.0 && self.nozzle == "hover" && hover > 0.0 {
+                (1.0 - self.fludd_active_time / hover).clamp(0.0, 1.0)
+            } else {
+                0.0
+            },
+            self.diving as u8 as f32,
+            self.wall_sliding as u8 as f32,
+            self.riding_yoshi as u8 as f32,
+            self.yoshi_flutter_left / flutter,
+            self.cloud_form as u8 as f32,
+            self.cloud_charges as f32 / cloud,
+            self.cloud_platforms.len() as f32 / cloud,
+            self.launcher.is_some() as u8 as f32,
+        ]
+    }
     pub fn new(c: &CompiledLevel, seed: u64) -> Self {
         let up = (-c.gravity_at(c.spawn.position)).normalize_or_zero();
         let (_, z) = tangent(up);
@@ -1223,6 +1310,36 @@ impl State {
         Self {
             cloud_form: false,
             cloud_charges: 0,
+            riding_yoshi: false,
+            launch_elapsed: 0.0,
+            launcher: None,
+            yoshi_flutter_left: 0.0,
+            nozzle: c.level.fludd.as_ref().map_or_else(String::new, |f| {
+                if f.start_with_spray {
+                    "spray".into()
+                } else {
+                    f.nozzle.clone()
+                }
+            }),
+            secondary_nozzle: c
+                .level
+                .fludd
+                .as_ref()
+                .map_or_else(String::new, |f| f.nozzle.clone()),
+            fludd_active_time: 0.0,
+            diving: false,
+            wall_sliding: false,
+            spraying: false,
+            spray_origin: Vec3::ZERO,
+            spray_end: Vec3::ZERO,
+            nozzle_switch_held: false,
+            dive_held: false,
+            wall_slide_time: 0.0,
+            aim_pitch: 0.0,
+            enemy_wet: vec![0.0; c.level.enemies.len()],
+            yoshi_egg: None,
+            yoshi_flutter_used: false,
+            yoshi_remount_delay: 0.0,
             cloud_platforms: Vec::new(),
             route_progress,
             novelty_cells: 0,
@@ -1232,7 +1349,28 @@ impl State {
             hover_target: f32::NAN,
             collapse_timer: vec![-1.0; c.collapse_meshes.len()],
             collapsed: vec![false; c.collapse_meshes.len()],
-            mesh_dyn: vec![MeshDyn::default(); c.moving_meshes.len()],
+            mesh_dyn: c
+                .moving_meshes
+                .iter()
+                .map(|mesh| {
+                    let mut d = MeshDyn::default();
+                    if let Some(spec) = c.level.meshes[mesh.mesh]
+                        .motion
+                        .as_ref()
+                        .and_then(|m| m.ttc.as_ref())
+                    {
+                        d.ttc.init(spec);
+                    }
+                    if c.level.meshes[mesh.mesh].assembly.is_some() {
+                        d.vel = if (seed ^ mesh.mesh as u64) & 1 == 0 {
+                            1.0
+                        } else {
+                            -1.0
+                        };
+                    }
+                    d
+                })
+                .collect(),
             pole: None,
             pole_pos: 0.0,
             pole_slide: 0.0,
@@ -1326,6 +1464,7 @@ impl State {
             invulnerable: 0.0,
             spin_cooldown: 0.0,
             seed,
+            ttc_rng: ttc::Random(seed as u16),
         }
     }
     /// Gravity at `p` under this episode's gated and moving fields.
@@ -1360,9 +1499,13 @@ impl State {
         let (_, forward) = tangent(self.up);
         self.facing = Quat::from_axis_angle(self.up, spawn.yaw) * forward;
         self.health = 8;
+        if self.riding_yoshi {
+            self.leave_yoshi();
+        }
         self.cloud_form = false;
         self.cloud_charges = 0;
         self.cloud_platforms.clear();
+        self.launcher = None;
         self.pole = None;
         self.terminated = false;
         self.grounded = false;
@@ -1463,11 +1606,24 @@ impl State {
         self.novelty_paid += pay;
         pay
     }
+    fn leave_yoshi(&mut self) {
+        self.riding_yoshi = false;
+        self.yoshi_flutter_left = 0.0;
+        self.yoshi_remount_delay = 0.5;
+        if let Some(i) = self.yoshi_egg {
+            self.collected[i] = false;
+            self.collectible_positions[i] = self.position;
+        }
+    }
     fn damage(&mut self, direction: Vec3) {
         if self.invulnerable > 0.0 {
             return;
         }
-        self.health = self.health.saturating_sub(2);
+        if self.riding_yoshi {
+            self.leave_yoshi();
+        } else {
+            self.health = self.health.saturating_sub(2);
+        }
         self.cloud_form = false;
         self.cloud_charges = 0;
         self.invulnerable = 1.0;
@@ -1538,19 +1694,40 @@ impl State {
             self.spawn_source_collectibles(c, SpawnTrigger::Switch(i), switch.position);
         }
         for (j, &i) in c.breakables.iter().enumerate() {
-            if self.broken_breakables[i]
+            if !matches!(
+                c.level.breakables[i].attack.as_str(),
+                "ground_pound" | "any"
+            ) || self.broken_breakables[i]
                 || c.breakable_shapes[j]
                     .contact(self.position, BODY_RADIUS)
                     .is_none()
             {
                 continue;
             }
-            self.broken_breakables[i] = true;
-            self.spawn_source_collectibles(
-                c,
-                SpawnTrigger::Breakable(i),
-                c.level.breakables[i].position,
-            );
+            self.break_object(c, i);
+        }
+    }
+    fn break_object(&mut self, c: &CompiledLevel, i: usize) {
+        self.broken_breakables[i] = true;
+        if let Some(signal) = c.breakable_signals[i] {
+            self.signals[signal] = true;
+        }
+        self.spawn_source_collectibles(
+            c,
+            SpawnTrigger::Breakable(i),
+            c.level.breakables[i].position,
+        );
+    }
+    fn interact_spin(&mut self, c: &CompiledLevel) {
+        for (j, &i) in c.breakables.iter().enumerate() {
+            if !self.broken_breakables[i]
+                && matches!(c.level.breakables[i].attack.as_str(), "spin" | "any")
+                && c.breakable_shapes[j]
+                    .contact(self.position, BODY_RADIUS + 0.8)
+                    .is_some()
+            {
+                self.break_object(c, i);
+            }
         }
     }
     fn collect_collectible(&mut self, c: &CompiledLevel, i: usize, reward: &mut f32) {
@@ -1561,6 +1738,11 @@ impl State {
             return;
         }
         let item = &c.level.collectibles[i];
+        if item.kind == "yoshi_egg"
+            && (self.riding_yoshi || !self.spin_held || self.yoshi_remount_delay > 0.0)
+        {
+            return;
+        }
         if self
             .position
             .distance_squared(self.collectible_positions[i])
@@ -1571,6 +1753,28 @@ impl State {
         self.collected[i] = true;
         self.collectible_ttl[i] = 0;
         match item.kind.as_str() {
+            "nozzle_hover" | "nozzle_rocket" | "nozzle_turbo" => {
+                self.secondary_nozzle = item.kind.strip_prefix("nozzle_").unwrap().into();
+                self.nozzle = self.secondary_nozzle.clone();
+                self.fludd_active_time = 0.0;
+                self.rocket_charge = 0.0;
+                self.hover_target = f32::NAN;
+            }
+            "finish" => {
+                if c.goal == Some(i) {
+                    self.success = true;
+                    self.terminated = true;
+                    *reward += 25.0;
+                }
+            }
+            "yoshi_egg" => {
+                self.riding_yoshi = true;
+                self.yoshi_egg = Some(i);
+                self.yoshi_flutter_used = false;
+                self.yoshi_flutter_left = 0.0;
+                self.cloud_form = false;
+                self.cloud_charges = 0;
+            }
             "cloud_flower" => {
                 self.cloud_form = !self.in_water;
                 self.cloud_charges = if self.in_water {
@@ -1666,6 +1870,13 @@ impl State {
             self.area_on[k] = inside;
         }
         self.signals.fill(false);
+        for &i in &c.breakables {
+            if self.broken_breakables[i] {
+                if let Some(signal) = c.breakable_signals[i] {
+                    self.signals[signal] = true;
+                }
+            }
+        }
         for (k, area) in c.areas.iter().enumerate() {
             if self.area_on[k] {
                 self.signals[area.signal] = true;
@@ -1790,6 +2001,8 @@ impl State {
         if self.done() {
             return 0.0;
         }
+        self.sunshine_controls(c, action);
+        self.yoshi_remount_delay = (self.yoshi_remount_delay - CONTROL_DT).max(0.0);
         let before = self.goal_distance(c);
         let items_before =
             self.coins + self.red_coins + self.purple_coins + self.blue_coins + self.stars;
@@ -1808,7 +2021,11 @@ impl State {
             && c.level.physics_profile == "galaxy";
         self.jump_held = action[2] > 0.5;
         self.spin_held = action[4] > 0.5;
+        if let Some(reward) = self.step_launchers(c, spin) {
+            return reward;
+        }
         if spin {
+            self.interact_spin(c);
             self.spin_cooldown = 0.6;
             if self.cloud_form && self.cloud_charges > 0 && !self.grounded {
                 let cfg = c.level.cloud.unwrap_or_default();
@@ -1831,6 +2048,9 @@ impl State {
             }
         }
         let crouch = action[3] > 0.5;
+        if self.riding_yoshi && crouch && jump {
+            self.leave_yoshi();
+        }
         if crouch && !self.crouch_held && !self.grounded && !jump && self.pole.is_none() {
             self.ground_pound = true;
         }
@@ -1941,7 +2161,7 @@ impl State {
                     self.support = None;
                 } else if self.wall_timer > 0.0 {
                     planar = self.wall_normal * 10.0;
-                    vertical = self.up * 12.0;
+                    vertical = self.up * if c.sunshine { SUN_JUMP2 } else { 12.0 };
                     self.wall_timer = 0.0;
                 }
             }
@@ -1961,24 +2181,41 @@ impl State {
                 max_speed = SWIM_SPEED;
                 acceleration = 20.0;
             }
+            if self.diving {
+                acceleration = 0.0;
+            }
             // FLUDD (Sunshine): the spin button works the equipped nozzle.
             let mut fludd_gravity = None;
             let mut hovering = false;
             let mut dashing = false;
             if let Some(fludd) = c.level.fludd.as_ref().filter(|_| c.sunshine) {
-                let pressing = action[4] > 0.5 && self.water > 0.0;
+                let pressing = action[4] > 0.5 && self.water > 0.0 && !self.diving;
+                let settings = fludd.nozzles.get(self.nozzle.as_str());
                 if in_water {
                     self.water = (self.water + WATER_REFILL_PER_SECOND * DT).min(fludd.water_max);
                 }
                 if !pressing {
                     self.rocket_charge = 0.0;
+                    self.fludd_active_time = 0.0;
                 }
-                match fludd.nozzle.as_str() {
-                    "hover" if pressing && !self.grounded && !in_water => {
+                match self.nozzle.as_str() {
+                    "hover"
+                        if pressing
+                            && !self.grounded
+                            && !in_water
+                            && settings
+                                .and_then(|p| p.max_active_seconds)
+                                .is_none_or(|t| self.fludd_active_time < t) =>
+                    {
                         // Hover (rocketing() for the hover nozzle): vy = mAccelRate * (target - y), the target being
                         // mHHoverHeight above where it started; forward speed decays by mBrake and is steered by
                         // the stick. The water rate is a gameplay approximation.
-                        self.water -= fludd.water_max / HOVER_SECONDS * DT;
+                        self.water -= fludd.water_max
+                            * settings
+                                .and_then(|p| p.drain_fraction_per_second)
+                                .unwrap_or(1.0 / HOVER_SECONDS)
+                            * DT;
+                        self.fludd_active_time += DT;
                         let height = self.position.dot(self.up);
                         if self.hover_target.is_nan() {
                             self.hover_target = height + SUN_HOVER_RISE;
@@ -1995,17 +2232,53 @@ impl State {
                     }
                     "rocket" if pressing && self.grounded => {
                         self.rocket_charge += DT;
-                        if self.rocket_charge >= ROCKET_CHARGE {
+                        if self.rocket_charge
+                            >= settings
+                                .and_then(|p| p.charge_seconds)
+                                .unwrap_or(ROCKET_CHARGE)
+                        {
                             self.rocket_charge = 0.0;
-                            self.water -= fludd.water_max * ROCKET_COST;
+                            self.water -= fludd.water_max
+                                * settings
+                                    .and_then(|p| p.rocket_cost_fraction)
+                                    .unwrap_or(ROCKET_COST);
                             vertical = self.up * ROCKET_SPEED;
                             self.grounded = false;
                             self.support = None;
                         }
                     }
                     "turbo" if pressing && self.grounded => {
-                        self.water -= fludd.water_max / TURBO_SECONDS * DT;
-                        dashing = true;
+                        self.rocket_charge += DT;
+                        if self.rocket_charge
+                            >= settings.and_then(|p| p.charge_seconds).unwrap_or(0.0)
+                            && settings
+                                .and_then(|p| p.max_active_seconds)
+                                .is_none_or(|t| self.fludd_active_time < t)
+                        {
+                            self.water -= fludd.water_max
+                                * settings
+                                    .and_then(|p| p.drain_fraction_per_second)
+                                    .unwrap_or(1.0 / TURBO_SECONDS)
+                                * DT;
+                            self.fludd_active_time += DT;
+                            dashing = true;
+                        }
+                    }
+                    "spray" if pressing && !in_water => {
+                        self.spraying = true;
+                        self.water -= fludd.water_max
+                            * settings
+                                .and_then(|p| p.drain_fraction_per_second)
+                                .unwrap_or(0.02)
+                            * DT;
+                        let direction =
+                            self.facing * self.aim_pitch.cos() + self.up * self.aim_pitch.sin();
+                        let recoil = settings.map_or(0.0, |p| p.recoil);
+                        planar -= self.facing * (direction.dot(self.facing) * recoil * DT);
+                        vertical -= self.up
+                            * (direction.dot(self.up)
+                                * settings.map_or(0.0, |p| p.vertical_recoil)
+                                * DT);
                     }
                     _ => {}
                 }
@@ -2117,6 +2390,49 @@ impl State {
             if self.cloud_form {
                 gscale *= c.level.cloud.unwrap_or_default().gravity_scale;
             }
+            if c.sunshine
+                && !self.grounded
+                && self.wall_timer > 0.0
+                && vertical.dot(self.up) <= 0.0
+                && !in_water
+                && !hovering
+                && !self.diving
+            {
+                self.wall_sliding = true;
+                self.wall_slide_time += DT;
+                let ticks = self.wall_slide_time / DT;
+                vertical = self.up
+                    * if ticks < 10.0 {
+                        0.0
+                    } else {
+                        -(ticks + 10.0).min(60.0) * 0.5 * SUN_UNIT
+                    };
+                gscale = 0.0;
+            } else {
+                self.wall_sliding = false;
+                self.wall_slide_time = 0.0;
+            }
+            if self.riding_yoshi {
+                if self.grounded {
+                    self.yoshi_flutter_used = false;
+                    self.yoshi_flutter_left = 0.0;
+                } else if self.jump_held
+                    && self.velocity.dot(self.up) <= 0.0
+                    && !self.yoshi_flutter_used
+                {
+                    self.yoshi_flutter_used = true;
+                    self.yoshi_flutter_left = c.level.yoshi.unwrap_or_default().flutter_seconds;
+                }
+                if self.yoshi_flutter_left > 0.0 {
+                    if self.jump_held {
+                        vertical = self.up * c.level.yoshi.unwrap_or_default().flutter_speed;
+                        gscale = 0.0;
+                    } else {
+                        self.yoshi_flutter_left = 0.0;
+                    }
+                    self.yoshi_flutter_left = (self.yoshi_flutter_left - DT).max(0.0);
+                }
+            }
             self.velocity = planar + vertical + gravity * DT * gscale;
             self.velocity = self.velocity.clamp_length_max(65.0);
             if let Some(v) = pole_velocity {
@@ -2145,6 +2461,15 @@ impl State {
             self.ground_velocity = Vec3::ZERO;
             self.ground_props = SurfaceProps::default();
             let broad = Aabb::sphere(self.position, BODY_RADIUS + 0.6);
+            if dashing {
+                self.interact_motion_breakables(c, "turbo");
+            }
+            if self.diving {
+                self.interact_motion_breakables(c, "dive");
+            }
+            if c.sunshine && !self.diving && self.velocity.dot(self.up) < 0.0 {
+                self.interact_stomp_breakables(c);
+            }
             for _ in 0..2 {
                 if self.cloud_form {
                     for i in 0..self.cloud_platforms.len() {
@@ -2242,7 +2567,16 @@ impl State {
                                     rotation * normal,
                                     depth,
                                     Some(Support::Mesh(j)),
-                                    mesh.surface_velocity,
+                                    mesh.motion
+                                        .as_ref()
+                                        .and_then(|m| m.ttc.as_ref())
+                                        .filter(|s| s.actor == "treadmill")
+                                        .map_or(mesh.surface_velocity, |s| {
+                                            mesh.motion.as_ref().unwrap().axis
+                                                * self.mesh_dyn[j].ttc.velocity
+                                                * s.scale
+                                                * 30.0
+                                        }),
                                 );
                             }
                         },
@@ -2332,7 +2666,7 @@ impl State {
                             self.enemy_kills += 1;
                             reward += 0.5;
                         }
-                    } else {
+                    } else if self.enemy_wet[i] <= 0.0 {
                         self.damage(offset);
                     }
                 }
@@ -2397,6 +2731,7 @@ impl State {
             }
         }
         self.steps += 1;
+        self.spray_water(c);
         for cloud in &mut self.cloud_platforms {
             cloud.seconds_left -= CONTROL_DT;
         }
@@ -2621,7 +2956,11 @@ impl State {
                 let p = &c.level.meshes[c.moving_meshes[j].mesh];
                 (
                     self.mesh_pose(c, j).0,
-                    p.motion.as_ref().map_or(0.0, |m| m.speed),
+                    p.motion.as_ref().map_or(0.0, |m| {
+                        m.ttc
+                            .as_ref()
+                            .map_or(m.speed, |spec| self.mesh_dyn[j].ttc.observation_rate(spec))
+                    }),
                 )
             };
             put3(out, 54 + j * 4, local(position - self.position) / 50.0);
@@ -2634,6 +2973,30 @@ impl State {
     fn mesh_pose(&self, c: &CompiledLevel, j: usize) -> (Vec3, Quat) {
         let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
         let d = &self.mesh_dyn[j];
+        if let Some(motion) = &mesh.motion {
+            if let Some(spec) = &motion.ttc {
+                let base = Quat::from_euler(
+                    EulerRot::XYZ,
+                    mesh.rotation.x,
+                    mesh.rotation.y,
+                    mesh.rotation.z,
+                );
+                let offset = match spec.actor.as_str() {
+                    "rotating_solid" | "pit_block" | "elevator" => {
+                        Vec3::Y * d.ttc.offset * spec.scale
+                    }
+                    "moving_bar" => motion.axis * d.ttc.offset * spec.scale,
+                    _ => Vec3::ZERO,
+                };
+                return (
+                    mesh.position + offset,
+                    Quat::from_axis_angle(
+                        motion.axis.normalize(),
+                        d.ttc.angle * std::f32::consts::TAU / 65536.0,
+                    ) * base,
+                );
+            }
+        }
         if let Some(a) = &mesh.assembly {
             let rotation = Quat::from_euler(
                 EulerRot::XYZ,
@@ -2642,12 +3005,24 @@ impl State {
                 mesh.rotation.z,
             );
             let home = mesh.position + a.home_offset;
+            let home_rotation = a
+                .home_rotation
+                .map_or(rotation, |r| Quat::from_euler(EulerRot::XYZ, r.x, r.y, r.z));
             let rate = (d.phase_time / a.step_seconds).clamp(0.0, 1.0);
-            let position = match d.phase {
-                1 => home.lerp(mesh.position, rate),
-                2 | 4 => mesh.position,
-                3 => mesh.position.lerp(home, rate),
-                _ => home,
+            let (position, rotation) = match d.phase {
+                1 => (
+                    home.lerp(mesh.position, rate),
+                    home_rotation.slerp(rotation, rate),
+                ),
+                2 | 4 => (mesh.position, rotation),
+                3 => (
+                    mesh.position.lerp(home, rate),
+                    rotation.slerp(home_rotation, rate),
+                ),
+                _ => (
+                    home + a.float_axis.normalize() * d.float_offset,
+                    home_rotation * d.float_rotation,
+                ),
             };
             return (position, rotation);
         }
@@ -2686,6 +3061,7 @@ impl State {
     ///   standing on it and otherwise oscillates back to level.
     /// * Assembly parts (Galaxy's `AssemblyBlock`) run their wait/assemble/vanish or return cycle.
     fn update_mesh_dynamics(&mut self, c: &CompiledLevel) {
+        let mut master_treadmill = None;
         for j in 0..c.moving_meshes.len() {
             let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
             if let Some(a) = &mesh.assembly {
@@ -2724,9 +3100,49 @@ impl State {
                     }
                     _ => {}
                 }
+                // Cache the 60 Hz idle pose once per frame. Collision queries,
+                // rendering and observation all reuse it without repeated trig.
+                if d.phase == 0 {
+                    let frame = (d.phase_time * 60.0 + 1e-4).floor() as u32;
+                    if frame != d.float_frame {
+                        d.float_frame = frame;
+                        let frames = frame as f32;
+                        let theta = 1.0_f32.to_radians();
+                        d.float_offset = a.float_unit
+                            * ((frames - 1.0) * theta * 0.5).sin()
+                            * (frames * theta * 0.5).sin()
+                            / (theta * 0.5).sin();
+                        let angle = a.float_speed * d.vel / 60.0;
+                        if angle == 0.0 {
+                            d.float_rotation = Quat::IDENTITY;
+                        } else {
+                            let step = Quat::from_euler(EulerRot::XYZ, angle, angle, angle);
+                            let (axis, turn) = step.to_axis_angle();
+                            d.float_rotation = Quat::from_axis_angle(axis, turn * frames);
+                        }
+                    }
+                }
                 continue;
             }
             let Some(motion) = &mesh.motion else { continue };
+            if let Some(spec) = &motion.ttc {
+                let d = &mut self.mesh_dyn[j];
+                if spec.actor == "treadmill" {
+                    if let Some(master) = master_treadmill {
+                        d.ttc = master;
+                        continue;
+                    }
+                }
+                d.acc += DT * c.time_scale;
+                while d.acc >= CONTROL_DT - 1e-6 {
+                    d.acc -= CONTROL_DT;
+                    d.ttc.tick(spec, &mut self.ttc_rng);
+                }
+                if spec.actor == "treadmill" {
+                    master_treadmill = Some(d.ttc);
+                }
+                continue;
+            }
             let standing =
                 self.grounded && matches!(self.support, Some(Support::Mesh(k)) if k == j);
             let player = self.position;
@@ -3079,6 +3495,15 @@ impl State {
     }
     pub fn json(&self, c: &CompiledLevel) -> serde_json::Value {
         let mut json = serde_json::to_value(self).unwrap();
+        json["launcher"] = serde_json::json!(self
+            .launcher
+            .map(|i| &c.level.launchers[c.launchers[i].index].id));
+        json["wet_enemies"] = serde_json::json!(c
+            .enemies
+            .iter()
+            .filter(|&&i| self.enemy_wet[i] > 0.0 && self.enemy_health[i] > 0)
+            .map(|&i| &c.level.enemies[i].id)
+            .collect::<Vec<_>>());
         // Render the actual runtime collision segments, including trigger timers
         // and sleep signals, rather than reimplementing them in each viewer.
         let segments: std::collections::BTreeMap<String, Vec<serde_json::Value>> = self
@@ -3316,9 +3741,14 @@ impl Batch {
         trunc: &mut [u8],
     ) {
         let c = &self.compiled;
+        let width = actions.len() / self.states.len();
+        assert!(
+            (width == ACTION_DIM || width == EXTENDED_ACTION_DIM)
+                && actions.len() == self.states.len() * width
+        );
         let run =
             |(i, s): (usize, &mut State), out: &mut [f32], r: &mut f32, t: &mut u8, tr: &mut u8| {
-                *r = s.step(c, &actions[i * ACTION_DIM..(i + 1) * ACTION_DIM]);
+                *r = s.step(c, &actions[i * width..(i + 1) * width]);
                 s.observe(c, out);
                 *t = s.terminated as u8;
                 *tr = s.truncated as u8;

@@ -32,3 +32,18 @@ test('recorded controls and positions are immutable and exported in order', () =
   assert.equal(frames[1].state.position[0], 1);
   assert.equal(frames[1].action[0], 1);
 });
+
+test('spray and mounted Yoshi use runtime endpoints and local gravity', () => {
+  const state = { spraying: true, spray_origin: [1, 2, 3], spray_end: [1, 2, 6], riding_yoshi: true, position: [3, 4, 5], up: [1, 0, 0] };
+  const effects = runtimeEffects({}, state);
+  assert.deepEqual(effects.find(e => e.kind === 'water').end, [1, 2, 6]);
+  assert.deepEqual(effects.find(e => e.kind === 'yoshi').position, [2.65, 4, 5]);
+  assert.deepEqual(runtimeEffects({}, { ...state, spraying: false, riding_yoshi: false }), []);
+});
+
+test('Sunshine recordings retain all eight controls', () => {
+  const recording = new RouteRecording({ id: 'sms' }, 'main', { position: [0, 0, 0] });
+  const action = [0, 1, 0, 0, 1, 0, 1, -.5];
+  recording.append(action, { position: [0, 0, 1] });
+  assert.deepEqual(JSON.parse(recording.jsonl().trim().split('\n')[1]).action, action);
+});

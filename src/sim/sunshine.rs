@@ -1,0 +1,223 @@
+//! Sunshine controls and water interactions. Player physics remains a reference
+//! adapter; emission rates and trigger times can be supplied from disc parameters.
+use super::{CompiledLevel, State, BODY_RADIUS, CONTROL_DT};
+use crate::collision::{Aabb, Shape};
+use glam::Vec3;
+
+fn ray_hit(shape: &Shape, origin: Vec3, delta: Vec3) -> Option<f32> {
+    match shape {
+        Shape::Triangle { vertices, .. } => {
+            let edge = vertices[1] - vertices[0];
+            let other = vertices[2] - vertices[0];
+            let cross = delta.cross(other);
+            let determinant = edge.dot(cross);
+            if determinant.abs() < 1e-8 {
+                return None;
+            }
+            let start = origin - vertices[0];
+            let u = start.dot(cross) / determinant;
+            if !(0.0..=1.0).contains(&u) {
+                return None;
+            }
+            let q = start.cross(edge);
+            let v = delta.dot(q) / determinant;
+            if v < 0.0 || u + v > 1.0 {
+                return None;
+            }
+            let t = other.dot(q) / determinant;
+            (t > 1e-5 && t <= 1.0).then_some(t)
+        }
+        Shape::Box {
+            center,
+            half,
+            rotation,
+        } => {
+            let o = rotation.conjugate() * (origin - *center);
+            let d = rotation.conjugate() * delta;
+            let (mut lo, mut hi) = (0.0_f32, 1.0_f32);
+            for i in 0..3 {
+                if d[i].abs() < 1e-8 {
+                    if o[i].abs() > half[i] {
+                        return None;
+                    }
+                } else {
+                    let a = (-half[i] - o[i]) / d[i];
+                    let b = (half[i] - o[i]) / d[i];
+                    lo = lo.max(a.min(b));
+                    hi = hi.min(a.max(b));
+                }
+            }
+            (lo <= hi && lo > 1e-5).then_some(lo)
+        }
+        Shape::Sphere { center, radius } => {
+            let o = origin - *center;
+            let a = delta.length_squared();
+            let b = o.dot(delta);
+            let disc = b * b - a * (o.length_squared() - radius * radius);
+            if disc < 0.0 || a < 1e-8 {
+                return None;
+            }
+            let t = (-b - disc.sqrt()) / a;
+            (t > 1e-5 && t <= 1.0).then_some(t)
+        }
+    }
+}
+impl State {
+    pub(super) fn sunshine_controls(&mut self, c: &CompiledLevel, a: &[f32]) {
+        self.spraying = false;
+        if !c.sunshine {
+            return;
+        }
+        for wet in &mut self.enemy_wet {
+            *wet = (*wet - CONTROL_DT).max(0.0);
+        }
+        let switching = a.get(6).is_some_and(|x| *x > 0.5);
+        if switching
+            && !self.nozzle_switch_held
+            && c.level.fludd.as_ref().is_some_and(|f| f.switchable)
+        {
+            self.nozzle = if self.nozzle == "spray" {
+                self.secondary_nozzle.clone()
+            } else {
+                "spray".into()
+            };
+            self.rocket_charge = 0.0;
+            self.fludd_active_time = 0.0;
+            self.hover_target = f32::NAN;
+        }
+        self.nozzle_switch_held = switching;
+        self.aim_pitch =
+            a.get(7).copied().unwrap_or(0.0).clamp(-1.0, 1.0) * std::f32::consts::FRAC_PI_2;
+        let dive = a.get(5).is_some_and(|x| *x > 0.5);
+        if dive && !self.dive_held && !self.in_water {
+            let planar = self.velocity - self.up * self.velocity.dot(self.up);
+            self.velocity = self.facing * planar.length().max(15.0)
+                + self.up
+                    * if self.grounded {
+                        3.0
+                    } else {
+                        self.velocity.dot(self.up).max(1.0)
+                    };
+            self.grounded = false;
+            self.support = None;
+            self.ground_pound = false;
+            self.diving = true;
+        } else if self.grounded || self.in_water {
+            self.diving = false;
+        }
+        self.dive_held = dive;
+        if self.diving {
+            self.velocity *= 0.99;
+        }
+    }
+    pub(super) fn interact_motion_breakables(&mut self, c: &CompiledLevel, attack: &str) {
+        for (j, &i) in c.breakables.iter().enumerate() {
+            if !self.broken_breakables[i]
+                && (c.level.breakables[i].attack == attack || c.level.breakables[i].attack == "any")
+                && c.breakable_shapes[j]
+                    .contact(self.position, BODY_RADIUS + 0.05)
+                    .is_some()
+            {
+                self.break_object(c, i);
+            }
+        }
+    }
+    pub(super) fn interact_stomp_breakables(&mut self, c: &CompiledLevel) {
+        for (j, &i) in c.breakables.iter().enumerate() {
+            let b = &c.level.breakables[i];
+            // A downward trample from the upper half of the receive sensor.
+            // Nozzle boxes exclude the head-slide attack in the original code.
+            if b.attack == "stomp"
+                && !self.broken_breakables[i]
+                && (self.position - b.position).dot(self.up) >= 0.0
+                && c.breakable_shapes[j]
+                    .contact(self.position, BODY_RADIUS)
+                    .is_some()
+            {
+                self.break_object(c, i);
+            }
+        }
+    }
+    pub(super) fn spray_water(&mut self, c: &CompiledLevel) {
+        if !self.spraying {
+            return;
+        }
+        let length = c.level.fludd.as_ref().map_or(0.0, |f| f.spray_range);
+        let origin = self.position + self.up * 0.2;
+        let delta = (self.facing * self.aim_pitch.cos() + self.up * self.aim_pitch.sin()) * length;
+        let bounds = Aabb {
+            min: origin.min(origin + delta),
+            max: origin.max(origin + delta),
+        };
+        let mut fraction = 1.0_f32;
+        c.bvh.query(bounds, |shape| {
+            if let Some(t) = ray_hit(shape, origin, delta) {
+                fraction = fraction.min(t);
+            }
+        });
+        for (j, m) in c.collapse_meshes.iter().enumerate() {
+            if !self.collapsed[j]
+                && m.require.is_none_or(|s| self.signals[s])
+                && m.block.is_none_or(|s| !self.signals[s])
+            {
+                m.bvh.query(bounds, |shape| {
+                    if let Some(t) = ray_hit(shape, origin, delta) {
+                        fraction = fraction.min(t);
+                    }
+                });
+            }
+        }
+        for (j, m) in c.moving_meshes.iter().enumerate() {
+            if !self.mesh_solid(c, j) || !bounds.overlaps(m.bounds) {
+                continue;
+            }
+            let (p, q) = self.mesh_pose(c, j);
+            let local = q.conjugate() * (origin - p);
+            let ray = q.conjugate() * delta;
+            let box_ = Aabb {
+                min: local.min(local + ray),
+                max: local.max(local + ray),
+            };
+            m.local_bvh.query(box_, |shape| {
+                if let Some(t) = ray_hit(shape, local, ray) {
+                    fraction = fraction.min(t);
+                }
+            });
+        }
+        for &i in &c.moving {
+            if let Some(t) = ray_hit(
+                &Shape::platform(&c.level.platforms[i], self.time * c.time_scale),
+                origin,
+                delta,
+            ) {
+                fraction = fraction.min(t);
+            }
+        }
+        self.spray_origin = origin;
+        self.spray_end = origin + delta * fraction;
+        for &i in &c.enemies {
+            if self.enemy_health[i] == 0 {
+                continue;
+            }
+            let enemy = &c.level.enemies[i];
+            if matches!(enemy.kind.as_str(), "thwomp" | "boss") {
+                continue;
+            }
+            let p = enemy.at(self.time * c.time_scale);
+            let t =
+                ((p - origin).dot(delta) / delta.length_squared().max(1e-8)).clamp(0.0, fraction);
+            if p.distance_squared(origin + delta * t) < (enemy.radius + 0.25).powi(2) {
+                self.enemy_wet[i] = 2.0;
+            }
+        }
+        for (j, &i) in c.breakables.iter().enumerate() {
+            if !self.broken_breakables[i]
+                && c.level.breakables[i].attack == "water"
+                && ray_hit(&c.breakable_shapes[j], origin, delta)
+                    .is_some_and(|t| t <= fraction + 1e-4)
+            {
+                self.break_object(c, i);
+            }
+        }
+    }
+}

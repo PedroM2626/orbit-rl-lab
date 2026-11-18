@@ -27,12 +27,16 @@ def package(root, library, output):
     )
     if output.exists():
         raise FileExistsError("Choose a new SDK archive path")
-    if (
-        library.name not in ("mario_rl.dll", "libmario_rl.so", "libmario_rl.dylib")
-        or not library.is_file()
-    ):
+    native_name = {
+        ".dll": "mario_rl.dll",
+        ".so": "libmario_rl.so",
+        ".dylib": "libmario_rl.dylib",
+    }.get(library.suffix)
+    if native_name is None or not library.is_file():
         raise ValueError("Select a built mario_rl native library")
-    files = {"target/release/" + library.name: library}
+    # A loaded/versioned build can have another source filename. The portable
+    # SDK keeps a canonical bundled name, independent of the publication path.
+    files = {"target/release/" + native_name: library}
     for base in ("python", "editor"):
         for source in (root / base).rglob("*"):
             if (
@@ -84,7 +88,7 @@ def package(root, library, output):
         "kind": "native-sdk",
         "system": platform.system(),
         "machine": platform.machine(),
-        "native_library": "target/release/" + library.name,
+        "native_library": "target/release/" + native_name,
         "game_assets_included": False,
         "files": {
             name: {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}

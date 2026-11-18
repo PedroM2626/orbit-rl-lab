@@ -537,6 +537,9 @@ pub struct Motion {
     /// `kind: "seesaw"`: game units per meter, to convert distances to the original's units.
     #[serde(default = "seesaw_units")]
     pub unit_scale: f32,
+    /// SM64 Tick Tock Clock actor, advanced at the source's 30 Hz.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ttc: Option<TtcMotion>,
     #[serde(skip)]
     cumulative: Vec<f32>,
     /// Legs from the start phase to the first end arrival, then one full cycle.
@@ -743,6 +746,12 @@ impl Motion {
             })
             && self.unit_scale.is_finite()
             && self.unit_scale > 0.0
+            && self.ttc.as_ref().is_none_or(|t| {
+                t.validate()
+                    && self.path.is_empty()
+                    && self.trigger_delay.is_none()
+                    && self.kind == "rotate"
+            })
             && (self.kind != "seesaw" || (self.path.is_empty() && self.trigger_delay.is_none()))
     }
     fn angle(&self, time: f32) -> f32 {
@@ -751,6 +760,38 @@ impl Motion {
         } else {
             self.speed * time + self.phase
         }
+    }
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct TtcMotion {
+    pub actor: String,
+    pub clock: String,
+    pub scale: f32,
+    #[serde(default)]
+    pub parameter: u32,
+    #[serde(default = "four_sides")]
+    pub sides: u32,
+}
+fn four_sides() -> u32 {
+    4
+}
+impl TtcMotion {
+    fn validate(&self) -> bool {
+        matches!(
+            self.actor.as_str(),
+            "rotating_solid"
+                | "pendulum"
+                | "treadmill"
+                | "moving_bar"
+                | "cog"
+                | "pit_block"
+                | "elevator"
+                | "clock_hand"
+                | "spinner"
+        ) && matches!(self.clock.as_str(), "slow" | "fast" | "random" | "stopped")
+            && self.scale.is_finite()
+            && self.scale > 0.0
+            && matches!(self.sides, 3 | 4)
     }
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -860,6 +901,21 @@ impl Default for CloudConfig {
         }
     }
 }
+/// Reference flutter controls; timings are editable assumptions, not a port of Yoshi's actor.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct YoshiConfig {
+    pub flutter_seconds: f32,
+    pub flutter_speed: f32,
+}
+impl Default for YoshiConfig {
+    fn default() -> Self {
+        Self {
+            flutter_seconds: 0.8,
+            flutter_speed: 1.5,
+        }
+    }
+}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Switch {
     pub id: String,
@@ -951,6 +1007,15 @@ pub struct Breakable {
     pub size: Vec3,
     #[serde(default)]
     pub variants: Vec<String>,
+    /// Accepted attack: ground_pound (default), stomp, spin, water, turbo, dive, or any.
+    #[serde(default = "pound_attack")]
+    pub attack: String,
+    /// Latched stage signal written when this object breaks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub break_signal: Option<String>,
+}
+fn pound_attack() -> String {
+    "ground_pound".into()
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Enemy {
@@ -1127,17 +1192,60 @@ fn fludd_water() -> f32 {
 fn refill_radius() -> f32 {
     1.5
 }
+/// A Galaxy launch star. `path` is sampled by normalized flight time when
+/// `uniform_parameter` is true, otherwise by arc length. Controls are bound in flight.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct LaunchStar {
+    pub id: String,
+    pub position: Vec3,
+    pub radius: f32,
+    pub path: Vec<Vec3>,
+    pub flight_seconds: f32,
+    #[serde(default)]
+    pub charge_seconds: f32,
+    #[serde(default)]
+    pub uniform_parameter: bool,
+    #[serde(default)]
+    pub variants: Vec<String>,
+}
 /// Sunshine's FLUDD, driven by the `spin` action while the profile is `sunshine`.
 /// `nozzle`: `hover` (airborne: slow fall and a little lift while water lasts), `rocket` (grounded: hold to charge,
 /// then a high jump) or `turbo` (grounded: fast running). The tank holds `water_max` units and refills in water and
 /// at `refills`. A level without `fludd` is a Mario without FLUDD: the button does nothing.
-/// The rates are approximations of the gameplay, not values from the game's parameter files.
+/// Reference FLUDD adapter. Optional nominal rates/trigger times can be imported
+/// from parameter files; this does not execute the original water manager.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Fludd {
     #[serde(default = "fludd_nozzle")]
     pub nozzle: String,
     #[serde(default = "fludd_water")]
     pub water_max: f32,
+    #[serde(default)]
+    pub switchable: bool,
+    #[serde(default)]
+    pub start_with_spray: bool,
+    #[serde(default = "spray_range")]
+    pub spray_range: f32,
+    #[serde(default)]
+    pub nozzles: std::collections::BTreeMap<String, NozzleSettings>,
+}
+fn spray_range() -> f32 {
+    10.0
+}
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct NozzleSettings {
+    #[serde(default)]
+    pub drain_fraction_per_second: Option<f32>,
+    #[serde(default)]
+    pub max_active_seconds: Option<f32>,
+    #[serde(default)]
+    pub charge_seconds: Option<f32>,
+    #[serde(default)]
+    pub rocket_cost_fraction: Option<f32>,
+    #[serde(default)]
+    pub recoil: f32,
+    #[serde(default)]
+    pub vertical_recoil: f32,
 }
 /// A spot that fills the FLUDD tank when the character touches it (Sunshine's `WaterRecoverObj`).
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -1233,6 +1341,16 @@ fn assembly_step() -> f32 {
 pub struct Assembly {
     #[serde(default = "assembly_home")]
     pub home_offset: Vec3,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub home_rotation: Option<Vec3>,
+    /// Magnitude of local XYZ idle rotation (rad/s); seeded sign per part.
+    #[serde(default)]
+    pub float_speed: f32,
+    #[serde(default = "float_axis")]
+    pub float_axis: Vec3,
+    /// Metres per source unit, for the accumulated sin-degree bob.
+    #[serde(default)]
+    pub float_unit: f32,
     pub search_distance: f32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timer_seconds: Option<f32>,
@@ -1240,6 +1358,9 @@ pub struct Assembly {
     pub step_seconds: f32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sleep_signal: Option<String>,
+}
+fn float_axis() -> Vec3 {
+    Vec3::NEG_Y
 }
 impl Mesh {
     pub fn pose(&self, time: f32) -> (Vec3, Quat) {
@@ -1313,6 +1434,8 @@ pub struct Level {
     pub switch_areas: Vec<SwitchArea>,
     #[serde(default)]
     pub signal_logic: Vec<SignalLogic>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub launchers: Vec<LaunchStar>,
     #[serde(default)]
     pub breakables: Vec<Breakable>,
     #[serde(default)]
@@ -1325,6 +1448,8 @@ pub struct Level {
     pub clones: Vec<ReplayClone>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fludd: Option<Fludd>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub yoshi: Option<YoshiConfig>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub refills: Vec<Refill>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -1411,6 +1536,15 @@ impl Level {
             "spawn outside bounds",
         )?;
         check(self.max_steps > 0, "max_steps must be positive")?;
+        if let Some(y) = self.yoshi {
+            check(
+                y.flutter_seconds.is_finite()
+                    && y.flutter_seconds > 0.0
+                    && y.flutter_speed.is_finite()
+                    && y.flutter_speed >= 0.0,
+                "invalid yoshi flutter",
+            )?;
+        }
         if let Some(cloud) = self.cloud {
             check(
                 (1..=16).contains(&cloud.charges)
@@ -1435,6 +1569,28 @@ impl Level {
                     && f.water_max > 0.0,
                 "fludd nozzle must be hover, rocket or turbo and water_max positive",
             )?;
+            check(
+                f.spray_range.is_finite() && f.spray_range > 0.0,
+                "invalid spray range",
+            )?;
+            for (name, p) in &f.nozzles {
+                check(
+                    matches!(name.as_str(), "spray" | "hover" | "rocket" | "turbo")
+                        && [
+                            p.drain_fraction_per_second,
+                            p.max_active_seconds,
+                            p.charge_seconds,
+                            p.rocket_cost_fraction,
+                        ]
+                        .iter()
+                        .all(|p| p.is_none_or(|v| v.is_finite() && v >= 0.0))
+                        && p.recoil.is_finite()
+                        && p.recoil >= 0.0
+                        && p.vertical_recoil.is_finite()
+                        && p.vertical_recoil >= 0.0,
+                    "invalid nozzle settings",
+                )?;
+            }
         }
         for r in &self.refills {
             check(
@@ -1591,10 +1747,41 @@ impl Level {
         }
         for b in &self.breakables {
             entity(&b.id, b.position, &b.variants)?;
-            check(b.kind == "box", "unknown breakable kind")?;
+            check(
+                matches!(b.kind.as_str(), "box" | "crystal"),
+                "unknown breakable kind",
+            )?;
+            check(
+                matches!(
+                    b.attack.as_str(),
+                    "ground_pound" | "stomp" | "spin" | "water" | "turbo" | "dive" | "any"
+                ),
+                "unknown breakable attack",
+            )?;
+            check(
+                b.break_signal.as_ref().is_none_or(|s| !s.trim().is_empty()),
+                "empty break signal",
+            )?;
             check(
                 b.size.is_finite() && b.size.min_element() > 0.0,
                 "invalid breakable dimensions",
+            )?;
+        }
+        for l in &self.launchers {
+            entity(&l.id, l.position, &l.variants)?;
+            check(
+                l.radius.is_finite()
+                    && l.radius > 0.0
+                    && l.path.len() >= 2
+                    && l.path.iter().all(|p| p.is_finite())
+                    && l.flight_seconds.is_finite()
+                    && l.flight_seconds > 0.0
+                    && l.charge_seconds.is_finite()
+                    && l.charge_seconds >= 0.0
+                    && l.path
+                        .windows(2)
+                        .any(|p| p[0].distance_squared(p[1]) > 1e-8),
+                "invalid launch star",
             )?;
         }
         for c in &self.collectibles {
@@ -1608,14 +1795,28 @@ impl Level {
                         | "blue_coin"
                         | "one_up"
                         | "cloud_flower"
+                        | "yoshi_egg"
                         | "star"
                         | "grand_star"
+                        | "finish"
+                        | "nozzle_hover"
+                        | "nozzle_rocket"
+                        | "nozzle_turbo"
                 ),
                 "unknown collectible kind",
             )?;
             check(
                 c.kind != "cloud_flower" || self.physics_profile == "galaxy",
                 "cloud flowers require the galaxy profile",
+            )?;
+            check(
+                c.kind != "yoshi_egg" || (self.physics_profile == "galaxy" && self.yoshi.is_some()),
+                "yoshi eggs require galaxy and a yoshi configuration",
+            )?;
+            check(
+                !c.kind.starts_with("nozzle_")
+                    || (self.physics_profile == "sunshine" && self.fludd.is_some()),
+                "nozzle items require sunshine and a fludd configuration",
             )?;
             check(
                 c.respawn_steps == 0 || (c.kind == "cloud_flower" && c.spawn.is_none()),
@@ -1744,6 +1945,10 @@ impl Level {
         let written = |name: &str| {
             self.switch_areas.iter().any(|a| a.signal == name)
                 || self.signal_logic.iter().any(|l| l.output == name)
+                || self
+                    .breakables
+                    .iter()
+                    .any(|b| b.break_signal.as_deref() == Some(name))
         };
         for a in &self.switch_areas {
             check(
@@ -1757,6 +1962,11 @@ impl Level {
             .switch_areas
             .iter()
             .map(|a| a.signal.as_str())
+            .chain(
+                self.breakables
+                    .iter()
+                    .filter_map(|b| b.break_signal.as_deref()),
+            )
             .collect();
         for l in &self.signal_logic {
             check(
@@ -1939,6 +2149,13 @@ impl Level {
                 )?;
                 check(
                     a.home_offset.is_finite()
+                        && a.home_rotation.is_none_or(|r| r.is_finite())
+                        && a.float_speed.is_finite()
+                        && a.float_speed >= 0.0
+                        && a.float_unit.is_finite()
+                        && a.float_unit >= 0.0
+                        && a.float_axis.is_finite()
+                        && a.float_axis.length_squared() > 1e-6
                         && a.search_distance.is_finite()
                         && a.search_distance > 0.0
                         && a.step_seconds.is_finite()
@@ -2011,7 +2228,7 @@ impl Level {
                 check(
                     self.collectibles.iter().any(|c| {
                         &c.id == goal
-                            && matches!(c.kind.as_str(), "star" | "grand_star")
+                            && matches!(c.kind.as_str(), "star" | "grand_star" | "finish")
                             && active(&c.variants, &v.id)
                     }),
                     "goal_star must reference active star",

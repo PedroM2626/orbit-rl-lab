@@ -472,7 +472,7 @@ See [IMPORT_RAINBOW_RIDE](IMPORT_RAINBOW_RIDE.md) for the level that uses them.
   "assembly": {"home_offset": [0, 10, 10], "search_distance": 9.0, "timer_seconds": 6.0, "sleep_signal": "BZone:1"}}]}
 ```
 
-Galaxy's `AssemblyBlock` ([Petari](https://github.com/SMGCommunity/Petari/blob/master/src/Game/MapObj/AssemblyBlock.cpp)): the mesh waits, solid, at `position + home_offset` (world axes). When the character comes within `search_distance` of its assembled position it flies there in `step_seconds` (default 10 frames at 60 Hz) without collision and becomes solid. With `timer_seconds` it then vanishes for good after that long (`Obj_arg7 = 0`); without it, it flies back home once the character is more than `search_distance + 0.5` m away. With `sleep_signal` the part exists only while that stage signal is on. An assembly mesh cannot also have `motion`, `collapse` or mesh signals. The floating rotation and bobbing at the home point are not simulated. The snapshot lists absent parts in `hidden_meshes`, and `mesh_poses` gives the current pose of the others.
+Galaxy's `AssemblyBlock` ([Petari](https://github.com/SMGCommunity/Petari/blob/master/src/Game/MapObj/AssemblyBlock.cpp)): the mesh waits, solid, at `position + home_offset` (world axes). When the character comes within `search_distance` of its assembled position it flies there in `step_seconds` (default 10 frames at 60 Hz) without collision and becomes solid. With `timer_seconds` it then vanishes for good after that long (`Obj_arg7 = 0`); without it, it flies back home once the character is more than `search_distance + 0.5` m away. With `sleep_signal` the part exists only while that stage signal is on. An assembly mesh cannot also have `motion`, `collapse` or mesh signals. Optional `home_rotation`, `float_speed`, `float_axis` and `float_unit` provide home orientation and cached idle rotation/bobbing; imported Center parts resolve their linked NamePos homes. Original matrix blending and actor RNG/gravity initialization remain approximations. The snapshot lists absent parts in `hidden_meshes`, and `mesh_poses` gives the current pose of the others.
 
 ## Surface labels
 
@@ -501,20 +501,32 @@ A clone replays the character's own path `delay_seconds` later and does not exis
 ## FLUDD
 
 ```json
-{"physics_profile": "sunshine",
- "fludd": {"nozzle": "hover", "water_max": 100.0},
- "refills": [{"id": "puddle", "position": [0, 0.5, 0], "radius": 1.5}]}
+{"physics_profile":"sunshine",
+ "fludd":{"nozzle":"hover","water_max":100,"switchable":true,"start_with_spray":true,
+          "spray_range":10,"nozzles":{"hover":{"max_active_seconds":3,"drain_fraction_per_second":0.012}}},
+ "refills":[{"id":"puddle","position":[0,0.5,0],"radius":1.5}]}
 ```
 
-With the `sunshine` profile and a `fludd`, the fifth action works the equipped nozzle; a level without `fludd` is a Mario without FLUDD. The tank holds `water_max` units (`water` in the snapshot), refills fully on touching a refill spot and at 40 units/s while swimming.
+The fifth action operates the current nozzle. Without FLUDD it has no effect.
+`switchable` permits an extended-action press to toggle spray/secondary without
+refilling the tank; `start_with_spray` chooses the initial current nozzle. Both
+default to false for legacy files. Nozzle items (`nozzle_hover`, `nozzle_rocket`,
+`nozzle_turbo`) equip that secondary nozzle while preserving tank fraction.
 
-| `nozzle` | Behavior |
-| --- | --- |
-| `hover` | While airborne and the button is held: rises toward a height 2.3 m above where the hover started (`vy = 0.02·(target − y)` in game units), forward speed decays by 0.985 per update and is steered by the stick; gravity is off. Empties a full tank in 5 s (approximation) |
-| `rocket` | Grounded, button held for 0.5 s: launch at 22 m/s upward (about a 7 m jump), costing 40% of the tank (approximations) |
-| `turbo` | Grounded, button held: forward speed pinned to 24 m/s (`mDashMax` 80); empties a full tank in 8 s (approximation) |
+Each `nozzles` entry may override `drain_fraction_per_second`,
+`max_active_seconds`, `charge_seconds`, `rocket_cost_fraction`, `recoil` and
+`vertical_recoil`. Omitted values preserve the legacy reference defaults:
+hover drains in five seconds, rocket charges for 0.5 s and costs 40%, turbo drains
+in eight seconds. Imported Sunshine files supply parameter-derived nominal
+settings, subject to the update-rate/emission assumptions described in
+[IMPORT_SUNSHINE](IMPORT_SUNSHINE.md#movement-and-fludd). Rocket thrust remains
+22 m/s; refill sensors fill the tank, and swimming refills at 40 units/s.
 
-Hover's rise and braking and the turbo speed come from the game's tables; the water consumption, the rocket's launch and the refill rates do not (the decompilation does not resolve them): see [IMPORT_SUNSHINE](IMPORT_SUNSHINE.md#movement-and-fludd). There is no water spray, no nozzle switching and no refill animation.
+Spray uses an occluded ray and normalized pitch. It can stun reference enemy
+markers and activate water breakables. Dive, wall slide and turbo interactions
+remain reference player states. Snapshot JSON exposes `nozzle`,
+`secondary_nozzle`, `diving`, `wall_sliding`, `spraying`, `spray_origin`,
+`spray_end` and `wet_enemies`.
 
 ## Cloud Flower and electric rails
 
@@ -532,3 +544,28 @@ Three charges, airborne spins, temporary clouds and damage/water cancellation fo
 `hazards` accepts `kind: "electric_rail"` with `electric_rail: {"path": [[x,y,z],...], "posts": [[x,y,z],...], "layers": 1, "radius": 0.3}`. Paths and posts use world coordinates. Each layer is one metre above the preceding one, following local gravity; an optional `up` freezes its upward direction. Wires damage unless the player is grounded and crouching; posts have a separate 0.35 m sensor and still damage while crouching. A `sleep_signal` gates the actor; `electric_rail.disable_signal` permanently disables it after that stage bit turns on.
 
 The Galaxy importer samples original cubic path handles, preserves the post-suppression point flag and height layers, and imports all six Sweet Sweet rails. Actors with frozen initial gravity or switches without ported writers remain explicitly unsupported. Geometry is sampled and electric attacks use generic damage/knockback; the game's effects, 20-frame visual fade and inactive-post pushing are not simulated. Active wires, fire bars and flame jets are exposed in `state.hazard_segments` for consistent rendering.
+
+## Additional course entities and controls
+
+- `breakables.attack`: `ground_pound` (legacy default), `stomp`, `spin`, `water`,
+  `turbo`, `dive` or `any`. `break_signal` latches a stage signal and can gate the
+  original mesh via `block_signal`. Contents use the existing breakable spawn rule.
+- `yoshi`: Galaxy reference `flutter_seconds` and `flutter_speed` for a
+  `yoshi_egg` collectible. Spin mounts, held jump flutters once per jump,
+  crouch+jump dismounts and damage removes the mount. Tongue/panic AI is absent.
+- `launchers`: `id`, `position`, `radius`, sampled `path`, `flight_seconds`,
+  `charge_seconds`, `uniform_parameter` and variant masks. Spin binds the player
+  to the sampled flight. Uniform parameter sampling preserves imported parabola
+  timing; otherwise the path uses arc length. Steering/cameras are not ported.
+- `finish`: an explicit authored evaluation boundary. It can be `goal_star`,
+  terminates successfully on contact and does not increment the star count.
+- `assembly.home_rotation`, `float_speed`, `float_axis` and `float_unit` extend
+  assembly homes with orientation and cached idle rotation/bob. Defaults preserve
+  old authored levels. Imported home links are retained in source metadata.
+- `motion.ttc`: `actor`, `clock`, `scale`, `parameter`, `sides` select source-frame
+  TTC mechanisms. See [IMPORT_SM64_DYNAMIC](IMPORT_SM64_DYNAMIC.md).
+
+The legacy action ABI remains five columns. Optional eight-column actions are
+`[move_x, move_z, jump, crouch, spin_or_spray, dive, nozzle_switch, spray_pitch]`.
+Only Sunshine uses the last three controls. Both layouts keep 64 base observation
+values; `BatchEnv.state_features()` adds twelve mechanics values without JSON.

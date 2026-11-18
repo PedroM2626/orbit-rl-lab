@@ -40,6 +40,7 @@ WATER_DEPTH_M = 40.0
 SUNSHINE_GRAVITY = 36.0
 # Objects that only make sense with FLUDD: their presence means Mario carries it in this course.
 FLUDD_OBJECTS = {"WaterRecoverObj", "NozzleBox", "TurboNozzleDoor", "MapObjWaterSpray", "WaterHitPictureHideObj", "WaterHitHideObj"}
+NOZZLE_ITEMS = {"normal_nozzle_item": "hover", "rocket_nozzle_item": "rocket", "back_nozzle_item": "turbo"}
 REFILL_RADIUS_M = 1.5
 RED_COIN_VALUE = 2
 RED_COINS_FOR_SHINE = 8  # a red-coin Shine needs all eight (Super Mario Wiki)
@@ -224,14 +225,10 @@ def fludd_for(by_type):
     present = sorted(t for t in by_type if t in FLUDD_OBJECTS)
     if not present:
         return None, "no FLUDD-only object in the scene: Mario has no FLUDD here"
-    items = sorted(filter(None, (nozzle_item(o) for o in by_type.get("NozzleBox", []))))
-    if any("rocket" in i for i in items):
-        nozzle, why = "rocket", f"NozzleBox item {items}"
-    elif "TurboNozzleDoor" in by_type:
-        nozzle, why = "turbo", "TurboNozzleDoor present"
-    else:
-        nozzle, why = "hover", f"default (FLUDD-only objects {present}; box items {items})"
-    return {"nozzle": nozzle}, f"FLUDD from {present}; nozzle {nozzle}: {why}"
+    return {"nozzle": "hover", "switchable": True, "start_with_spray": True}, (
+        f"FLUDD inferred from {present}; authored fresh-start equipment is spray/hover. "
+        "Placed nozzle boxes unlock rocket/turbo through a descending stomp; save-file unlocks are not simulated."
+    )
 
 
 def euler_radians(degrees):
@@ -295,7 +292,38 @@ def build_level(scene_name, szs_bytes, source_info):
     position = scaled(mario["position"])
     spawn = {"position": [position[0], position[1] + BODY_OFFSET, position[2]], "yaw": math.radians(mario["rotation"][1])}
 
-    collectibles, switches = [], []
+    collectibles, switches, breakables = [], [], []
+    for obj in by_type.get("NozzleBox", []):
+        item = nozzle_item(obj)
+        if item not in NOZZLE_ITEMS:
+            report["warnings"].append(f"{obj['id']}: unsupported nozzle item {item!r}")
+            continue
+        p = scaled(obj["position"])
+        size = [2.0 * abs(v) for v in obj["scale"]]
+        breakables.append({"id": obj["id"], "kind": "box", "attack": "stomp",
+                           "position": [p[0], p[1] + size[1] / 2, p[2]], "size": size,
+                           "source": {"class": "NozzleBox", "item": item, "offset": obj["offset"],
+                                      "notice": "Box approximation of the original radius-100/height-200 receive sensor; no solid collision. Item throw, box regeneration and save-file unlocks are not ported."}})
+        collectibles.append({"id": obj["id"] + "_item", "kind": "nozzle_" + NOZZLE_ITEMS[item],
+                             "position": [p[0], p[1] + 0.5, p[2]], "radius": 0.6,
+                             "spawn": {"trigger": "breakable", "source": obj["id"], "at": "authored"}})
+    for obj in by_type.get("WaterHitHideObj", []):
+        if len(obj["after_key"]) < 4:
+            continue
+        event, = struct.unpack_from(">I", obj["after_key"])
+        # MapObjBaseManager's event factory explicitly maps these to 1-ups.
+        # Other events need their own source contract; never invent a Shine.
+        if event not in (2000, 2001):
+            report["warnings"].append(f"{obj['id']}: hidden event {event} is not mapped")
+            continue
+        p = scaled(obj["position"])
+        breakables.append({"id": obj["id"], "kind": "box", "attack": "water",
+                           "position": [p[0], p[1] + 0.1, p[2]], "size": [1.2, 0.2, 1.2],
+                           "source": {"class": "WaterHitHideObj", "event_id": event,
+                                      "notice": "Box approximation of the radius-60/height-20 water receive sensor; revealed-item throw is not simulated."}})
+        collectibles.append({"id": obj["id"] + "_item", "kind": "one_up",
+                             "position": [p[0], p[1] + 0.5, p[2]], "radius": 0.5,
+                             "spawn": {"trigger": "breakable", "source": obj["id"], "at": "authored"}})
     for obj in by_type.get("RedCoinSwitch", []):
         frames = timer_frames(obj)
         p = scaled(obj["position"])
@@ -358,15 +386,16 @@ def build_level(scene_name, szs_bytes, source_info):
         collectibles.append(shine)
     if not variants:
         variants.append({"id": "collect", "name": "Coin collection (no Shine placed in this scene)", "spawn": spawn})
-        report["warnings"].append("no Shine object in scene.bin; the Shine for this course appears through game code that is not imported")
+        report["warnings"].append("no Shine object in scene.bin; this imported collection variant has no completion objective")
 
     # Static objects that carry their own collision file.
-    handled = {"Mario", "Coin", "CoinRed", "CoinBlue", "Shine", "RedCoinSwitch"}
+    handled = {"Mario", "Coin", "CoinRed", "CoinBlue", "Shine", "RedCoinSwitch", "NozzleBox"}
+    handled_ids = {b["id"] for b in breakables}
     placed = 0
     enemies = []
     rails = parse_rails(files["map/scene.ral"]) if "map/scene.ral" in files else {}
     for obj in objects:
-        if obj["type"] in handled or not (obj["key"] or obj["type"]):
+        if obj["type"] in handled or obj["id"] in handled_ids or not (obj["key"] or obj["type"]):
             continue
         candidates = []
         for stem in (obj["key"], obj["type"]):
@@ -378,7 +407,7 @@ def build_level(scene_name, szs_bytes, source_info):
             enemies.append({"id": obj["id"], "kind": "goomba", "position": [v + (0.55 if i == 1 else 0.0) for i, v in enumerate(scaled(obj["position"]))],
                             "radius": 0.55, "patrol": [], "speed": 0, "health": 1,
                             "source": {"class": obj["type"], "offset": obj["offset"], "classification": "simplified_marker",
-                                       "notice": "A stationary stompable marker; the Strollin' Stu's walk, chase and FLUDD reactions are not simulated."}})
+                                       "notice": "A stationary stompable marker with a reference water stun; the Strollin' Stu's walk, chase and original FLUDD reactions are not ported."}})
             continue
         if path is None and obj["type"] in ONE_UP_TYPES:
             collectibles.append({"id": obj["id"], "kind": "one_up", "position": scaled(obj["position"]), "radius": 0.5, "value": 1,
@@ -397,6 +426,17 @@ def build_level(scene_name, szs_bytes, source_info):
         mesh = {"id": f"{obj['id']}_collision", "vertices": v, "triangles": t, "surfaces": s,
                 "position": scaled(obj["position"]), "rotation": euler_radians(obj["rotation"]),
                 "source": {"class": obj["type"], "name": obj["name"], "collision_file": path, "offset": obj["offset"]}}
+        if obj["type"] == "TurboNozzleDoor":
+            # MapObjDolpic.cpp removes collision only on SMS_IsMarioDashing().
+            pair = re.fullmatch(r"空港ドア([ＡＢ])[０１]",obj["name"])
+            signal = "sms:door:" + (pair.group(1) if pair else obj["id"])
+            p = scaled(obj["position"])
+            size = [2 * abs(sx),3 * abs(sy),2 * abs(sz)]
+            breakables.append({"id":obj["id"],"kind":"box","attack":"turbo","break_signal":signal,
+                               "position":[p[0],p[1]+size[1]/2,p[2]],"size":size,
+                               "source":{"class":"TurboNozzleDoor","notice":"Reference box for the original radius-100/height-300 attack sensor. Turbo removes the mesh and collision; door animation/effects are not ported."}})
+            mesh["block_signal"] = signal
+            report["turbo_doors"] = report.get("turbo_doors",0)+1
         name = rail_name(obj) if obj["type"] in RAIL_OBJECTS else None
         if name and name in rails:
             motion = lift_motion(rails[name], RAIL_OBJECTS[obj["type"]])
@@ -427,14 +467,15 @@ def build_level(scene_name, szs_bytes, source_info):
         "description": "Original collision and placements; water is approximated as swimmable volumes and FLUDD as an approximation; Strollin' Stu markers, 1-ups and rail lifts are imported, other enemies and moving objects are not simulated.",
         "physics_profile": "sunshine", "spawn": spawn, "bounds": bounds, "max_steps": 18000,
         "default_variant": variants[0]["id"], "variants": variants, "gravity": {"mode": "uniform", "vector": [0, -SUNSHINE_GRAVITY, 0]},
-        "platforms": [], "meshes": meshes, "collectibles": collectibles, "enemies": enemies, "hazards": [],
+        "platforms": [], "meshes": meshes, "collectibles": collectibles, "enemies": enemies, "hazards": [], "breakables": breakables,
         "provenance": {"kind": "local_disc_import", "source_game": "Super Mario Sunshine", "scene": scene_name, "unit_scale": SCALE,
                        "original_collision_data": True, "exact_original_runtime": False, **source_info,
                        "notice": "Original locally read collision/placement data with simplified physics. See import_report."},
         "import_report": report,
     }
     if fludd:
-        document["fludd"] = {**fludd, "water_max": 100.0}
+        document["fludd"] = {**fludd, "water_max": 100.0,
+                             "nozzles": source_info.get("movement_parameters", {}).get("nozzle_settings", {})}
     if refills:
         document["refills"] = refills
     if switches:
@@ -445,7 +486,7 @@ def build_level(scene_name, szs_bytes, source_info):
                               "triangles": [[3 * i, 3 * i + 1, 3 * i + 2] for i in range(len(water_triangles))]}]
         report["water_triangles"] = len(water_triangles)
         report["warnings"].append(f"water: {len(water_triangles)} surface triangles imported as swimmable water "
-                                  f"({WATER_DEPTH_M:.0f} m deep); there is no air meter, drowning or FLUDD")
+                                  f"({WATER_DEPTH_M:.0f} m deep); the original air meter and drowning are not ported")
     return document
 
 
@@ -481,8 +522,9 @@ def main(argv=None):
                 params = sms_params.load_params(fs)
                 movement = {"units_to_m_s": sms_params.UNITS_TO_M_S, "mismatches": sms_params.calibration_mismatches(params),
                             "parameters": sms_params.reference_parameters(params),
+                            "nozzle_settings": sms_params.nozzle_settings(params),
                             "note": "The sunshine physics profile hard-codes the calibrated values of these tables (src/sim.rs SUN_*). "
-                                    "units_to_m_s assumes 120 Mario updates per second (an inference). mismatches lists any constant that differs on this disc."}
+                                    "units_to_m_s assumes 120 Mario updates per second (an inference). Nozzle rates assume full pressure and successful nominal particle emission; emitter clipping and the original water manager are not ported. mismatches lists any constant that differs on this disc."}
             except (OSError, ValueError, KeyError) as exc:  # the parameter archive is optional context
                 movement = {"error": str(exc)}
             for name in scenes:

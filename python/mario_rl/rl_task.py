@@ -34,6 +34,7 @@ class TaskConfig:
     variant: str = ""
     num_envs: int = 16
     observation: str = "vector"
+    action_preset: str = "compact21"
     size: int = 64
     stack: int = 4
     seed: int = 0
@@ -98,7 +99,7 @@ class RLTask:
             raise ValueError("Task rewards and limits must be finite and nonnegative")
         if (
             c.num_envs < 1
-            or c.observation not in ("vector", "pixels")
+            or c.observation not in ("vector", "pixels", "features")
             or min(c.size, c.stack, c.archive_interval, c.archive_limit, c.segment) < 1
             or c.archive_cell <= 0
             or not 0 <= c.start_fraction <= 1
@@ -115,7 +116,7 @@ class RLTask:
             v["reward"] for v in document["variants"] if v["id"] == self.variant
         )
         self.rng = np.random.default_rng(c.seed)
-        self.table = action_table("compact21")
+        self.table = action_table(c.action_preset)
         self.archive = {}
         self.env = BatchEnv(
             self.level, variant=self.variant, num_envs=c.num_envs, seed=c.seed
@@ -141,9 +142,7 @@ class RLTask:
         if c.observation == "pixels":
             self.stack = np.repeat(self._render(), c.stack, axis=1)
         self.observation = (
-            self.stack.copy()
-            if self.stack is not None
-            else self.env.observations.copy()
+            self.stack.copy() if self.stack is not None else self._vector_observation()
         )
 
     @property
@@ -153,7 +152,7 @@ class RLTask:
         return {
             "task": task,
             "level_sha256": self.level_hash,
-            "action_preset": "compact21",
+            "action_preset": self.config.action_preset,
             "observation_shape": list(self.observation.shape[1:]),
             "observation_dtype": str(self.observation.dtype),
             "source_reward": self.frozen_reward,
@@ -164,6 +163,13 @@ class RLTask:
             self.config.size, self.config.size, 1, out=self.frames
         )
         return self.frames.transpose(0, 3, 1, 2)
+
+    def _vector_observation(self):
+        return (
+            np.concatenate([self.env.observations, self.env.state_features()], axis=1)
+            if self.config.observation == "features"
+            else self.env.observations.copy()
+        )
 
     def _offer(self, index, position, distance):
         c = self.config
@@ -233,6 +239,8 @@ class RLTask:
         if self.stack is not None:
             self.stack = np.concatenate([self.stack[:, 1:], self._render()], axis=1)
         successor = self.stack.copy() if self.stack is not None else successor_vector
+        if c.observation == "features":
+            successor = self._vector_observation()
         ended = []
         for i in np.flatnonzero(term | trunc):
             kind = "archive" if self.from_archive[i] else "full_start"
@@ -268,9 +276,7 @@ class RLTask:
             images = self._render()
             self.stack[term | trunc] = np.repeat(images[term | trunc], c.stack, axis=1)
         self.observation = (
-            self.stack.copy()
-            if self.stack is not None
-            else self.env.observations.copy()
+            self.stack.copy() if self.stack is not None else self._vector_observation()
         )
         return state, reward, successor, term, trunc, ended
 

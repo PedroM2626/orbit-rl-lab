@@ -26,6 +26,14 @@ int mrl_reset(void *handle, uint64_t seed, float *observations);
 int mrl_reset_done(void *handle, const uint8_t *mask, uint64_t seed, float *observations);
 int mrl_step(void *handle, const float *actions, float *observations,
              float *rewards, uint8_t *terminated, uint8_t *truncated);
+/* Optional extended ABI: num_envs * 8 floats, ordered as
+ * move_x, move_z, jump, crouch, spin/spray, dive, nozzle_switch, spray_pitch.
+ * The original five-action ABI and mrl_action_dim remain unchanged. */
+int mrl_step_extended(void *handle, const float *actions, float *observations,
+                      float *rewards, uint8_t *terminated, uint8_t *truncated);
+/* Optional normalized mechanics features (12 per environment), without JSON. */
+size_t mrl_features_dim(void);
+int mrl_state_features(const void *handle, float *features);
 /* Query with out=NULL, capacity=0; result includes trailing NUL. Writes only
  * if capacity is sufficient; returns 0 on error. Not a training-path API. */
 size_t mrl_state_json(void *handle, size_t index, char *out, size_t capacity);

@@ -162,3 +162,34 @@ On this Windows machine (16 logical CPUs, Python 3.13.1), 100 measured actions p
 The source values and hashes are in `benchmarks/pixels_electric.json`; a separate native-only run is in `benchmarks/observations_electric.json`. The latter measured about 13,007 vector transitions/s for one environment and 83,724 transitions/s at batch 256 (77,169 at batch 1024), with Rayon at its default thread count. The faster pixel path reuses unchanged hazard geometry and invalidates it when the runtime pose or radius changes.
 
 The isolated Dolphin probe measured about 4.61 decisions/s at 12 Wii frames per decision, with rendering/RAM reads. A simulator action is 1/30 second, while that Wii decision is 0.2 second; these rates have different units and observation workloads. Neither is a policy-training throughput benchmark.
+
+## Extended course experiments
+
+The five-column legacy ABI and `compact21` action labels remain stable.
+`platformer54` adds crouch+jump and directional spin combinations (used by the
+verified Double Time planner sequence). `sunshine33` is a compact eight-control
+layout; `sunshine66` adds all `platformer54` combinations, including directional
+spray/hover/turbo, plus dive, nozzle switch and three spray pitches. For Gym,
+construct `MarioEnv(..., extended_actions=True)` before `DiscreteActions` with a
+Sunshine preset. The editor exposes Q dive, X nozzle switch and R/F spray pitch.
+
+`BatchEnv.state_features(out=...)` writes `(batch,12)` float32 mechanics features
+without JSON: in-water, tank fraction, current secondary-nozzle code (spray=0,
+hover=1/3, rocket=2/3, turbo=1), remaining hover burst, dive, wall slide, riding
+Yoshi, flutter remaining, Cloud form, cloud charges, live cloud platforms and
+bound launch-star state. These complement the base vector; they are not a claim
+that every hidden original game state is observed.
+
+Matched PPO and BTR-style IQN runs accept `--obs features` (76 floats) and
+`--actions`. For example:
+
+```powershell
+python tools/compare_learners.py --help
+python examples/train_learner_comparison.py --algorithm ppo --obs features --actions sunshine66 --level levels/sms_dolpic_ex0_original.json --variant red_coins --run-dir runs/sunshine/ppo
+```
+
+Use the same frozen task/rewards, preset, observation and transition budget for
+both algorithms. Source hashes and these settings are recorded in the manifest.
+The collector returns actual successor mechanics before autoreset. The Twisty
+sequences are reachability regressions and are not supplied to these RL runs.
+No full-course learned-policy success is claimed by adding these controls.

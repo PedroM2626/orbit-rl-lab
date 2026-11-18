@@ -55,7 +55,9 @@ def load_agent(path, device):
     saved = torch.load(path, map_location=device, weights_only=True)
     if saved.get("version") != 1 or saved.get("algorithm") not in ("ppo", "btr"):
         raise ValueError("Expected a controlled learner checkpoint")
-    if saved["actions"] != len(action_table("compact21")):
+    if saved["actions"] != len(
+        action_table(saved["task_signature"].get("action_preset", "compact21"))
+    ):
         raise ValueError("Checkpoint action layout is incompatible")
     data = saved["agent"]
     if saved["algorithm"] == "btr":
@@ -85,7 +87,7 @@ def evaluate(path, episodes=16, cap=3000, device="cpu", seed=0, sample=False):
     ):
         raise ValueError("The frozen evaluation level has changed")
     config = saved["task_signature"]["task"]
-    table = action_table("compact21")
+    table = action_table(saved["task_signature"].get("action_preset", "compact21"))
     with BatchEnv(
         level, variant=config["variant"], num_envs=episodes, seed=seed
     ) as env:
@@ -98,6 +100,10 @@ def evaluate(path, episodes=16, cap=3000, device="cpu", seed=0, sample=False):
         wins = np.zeros(episodes, dtype=bool)
         for _ in range(cap):
             observation = stack if stack is not None else env.observations
+            if config["observation"] == "features":
+                observation = np.concatenate(
+                    [env.observations, env.state_features()], axis=1
+                )
             action = agent.act(observation, deterministic=not sample)
             _, _, terminated, truncated, _ = env.step(table[action])
             length += ~done
@@ -134,6 +140,7 @@ def train(args):
         variant=args.variant,
         num_envs=args.num_envs,
         observation=args.obs,
+        action_preset=args.actions,
         size=args.size,
         stack=args.stack,
         seed=args.seed,
@@ -317,7 +324,14 @@ def train(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--algorithm", choices=("ppo", "btr"), default="btr")
-    parser.add_argument("--obs", choices=("vector", "pixels"), default="vector")
+    parser.add_argument(
+        "--obs", choices=("vector", "pixels", "features"), default="vector"
+    )
+    parser.add_argument(
+        "--actions",
+        choices=["compact21", "platformer54", "sunshine33", "sunshine66"],
+        default="compact21",
+    )
     parser.add_argument("--level", type=Path)
     parser.add_argument("--variant", default="")
     parser.add_argument("--run-dir", type=Path)

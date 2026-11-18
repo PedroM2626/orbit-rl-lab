@@ -43,6 +43,7 @@ FIELD_NAMES = [
     "closed", "type", "Floor_code", "Wall_code", "Sound_code", "Camera_id",
     *[f"path_arg{i}" for i in range(8)], *[f"point_arg{i}" for i in range(8)],
     *[f"pnt{i}_{axis}" for i in range(3) for axis in "xyz"],
+    "PosName", "MapParts_ID", "Obj_ID", "ChildObjId",
 ]
 
 
@@ -102,6 +103,28 @@ def active_layer(layer, mask):
 
 def slug(name):
     return re.sub(r"[^a-zA-Z0-9_]+", "_", str(name)).strip("_").lower()
+
+
+def parabolic_flight(start, end, maximum, samples=128):
+    """Petari ParabolicPath::initFromMaxHeight / MathUtil's quadratic parameters."""
+    delta=add(end,mul(start,-1));up=add(maximum,mul(end,-1))
+    length=math.sqrt(sum(x*x for x in up))
+    if length<1e-8:
+        raise ImportFailure("Launch-star parabola has no up direction")
+    up=mul(up,1/length)
+    height=sum(a*b for a,b in zip(up,add(maximum,mul(start,-1))))
+    final=sum(a*b for a,b in zip(up,delta))
+    horizontal=add(delta,mul(up,-final))
+    discriminant=height*(height-final)
+    if discriminant<=0:
+        acceleration,velocity=-height,final+height
+    elif abs(final)<.0001:
+        acceleration,velocity=-4*height,4*height
+    else:
+        root=math.sqrt(discriminant)
+        t=next((r for r in ((height+root)/final,(height-root)/final) if 0<=r<=1),1)
+        acceleration=-height/(t*t);velocity=-2*t*acceleration
+    return [add(start,add(mul(horizontal,t/samples),mul(up,(t/samples)*(velocity+acceleration*t/samples)))) for t in range(samples+1)]
 
 
 def variant_id(galaxy, number):
@@ -296,6 +319,22 @@ class GalaxyImporter:
                     }
                 self.instances[context]["variants"].append(variant)
 
+    def _assembly_home(self, obj):
+        """NamePosHolder/JMapLinkInfo: match zone instance, link table and l_id."""
+        for candidate in self.instances.values():
+            row = candidate["record"]
+            if candidate["table_type"] != "generalposinfo" or row.get("PosName") != "\u5408\u4f53\u30d6\u30ed\u30c3\u30af\u6545\u90f7\u70b9":
+                continue
+            links = [(key,kind) for key,kind in (("MapParts_ID","mappartsinfo"),("Obj_ID","objinfo"),("ChildObjId","childobjinfo")) if int(row.get(key,-1)) >= 0]
+            if links:
+                key,kind=links[0]
+                if (obj["table_type"] != kind or int(obj["record"].get("l_id",-1)) != int(row[key])
+                    or obj["zone"] != candidate["zone"] or obj["zone_translation"] != candidate["zone_translation"]
+                    or obj["zone_rotation"] != candidate["zone_rotation"]):
+                    continue
+            return candidate
+        return None
+
     def _collision(self, obj):
         name = obj["name"]
         shape = int(obj["record"].get("ShapeModelNo", -1))
@@ -367,11 +406,18 @@ class GalaxyImporter:
                 row = obj["record"]
                 radius = max((math.sqrt(sum(c * c for c in v)) for v in vertices), default=1.0)
                 search = optional_arg(row, 0, -1)
-                assembly = {"home_offset": mul((0.0, 1000.0, 1000.0), self.scale),
+                named = self._assembly_home(obj)
+                home = named["position"] if named else add(obj["position"],(0.0,1000.0,1000.0))
+                home_rotation = named["rotation"] if named else IDENTITY
+                relative = compose(home_rotation, tuple(zip(*obj["rotation"])))
+                assembly = {"home_offset": mul(add(home,mul(obj["position"],-1)),self.scale),
+                            "home_rotation": euler_xyz(relative), "float_speed": math.radians(0.1*60),
+                            "float_axis": [0,-1,0], "float_unit": self.scale,
                             "search_distance": search * self.scale if search > 0 else 2.0 * radius,
                             "source": {"class": name, "obj_arg0": search, "obj_arg1": optional_arg(row, 1, 300),
                                        "obj_arg7": optional_arg(row, 7, -1),
-                                       "notice": "Home point: the default offset; a linked NamePos home is not read. The floating rotation and bobbing are not simulated."}}
+                                       "home_source": named["id"] if named else "default_world_offset",
+                                       "notice": "Linked GeneralPos/JMapLinkInfo home and orientation; local XYZ float rotation and accumulated sin-degree bob. Rotation sign is seeded per simulator part, not the complete game's RNG."}}
                 if optional_arg(row, 7, -1) == 0:
                     assembly["timer_seconds"] = optional_arg(row, 1, 300) / 60.0
                 if int(row.get("SW_SLEEP", -1)) >= 0:
@@ -607,6 +653,9 @@ class GalaxyImporter:
             variants.append({"id": variant_id(self.galaxy, number), "name": name, "time_scale": 1.0})
         meshes, collectibles, enemies, hazards, gravity_fields = [], [], [], [], []
         switch_areas, fire_bars, logic_nodes, clones, hearts = [], [], [], [], []
+        breakables = []
+        yoshi_eggs = []
+        launchers = []
         electric_rails = []
         spawns = {}
         source_stars = []
@@ -643,6 +692,26 @@ class GalaxyImporter:
                 collectibles.append({**base,"kind":"cloud_flower","radius":0.75,"value":1,"respawn_steps":600})
                 mapped["cloud_flowers"]+=1
                 self.warnings.append(f"{obj['id']}: Cloud Flower uses official three-charge/spin/damage-water rules; dimensions, 10s lifetime, 20s item regeneration and gravity scale are reference parameters, not a matching actor port")
+                continue
+            if name == "YoshiEgg":
+                yoshi_eggs.append((obj, base))
+                continue
+            if name == "SuperSpinDriver":
+                rail=self._rail(obj)
+                if rail is None or any(int(row.get(k,-1))>=0 for k in ("SW_APPEAR","SW_A","SW_B")):
+                    self.unsupported["SuperSpinDriver:missing_path_or_unported_gate"]+=1
+                    continue
+                _,points,curve=rail
+                parabolic=len(points)<=2
+                path=parabolic_flight(position,curve[-1],curve[0]) if parabolic else curve
+                flight=optional_arg(row,0,300)/60.0
+                if flight<=0:
+                    self.unsupported["SuperSpinDriver:invalid_flight_time"]+=1;continue
+                launchers.append({**base,"radius":300*self.scale,"path":path,"uniform_parameter":parabolic,
+                                  "flight_seconds":flight,"charge_seconds":15/60,
+                                  "source":{"class":name,"rail_points":len(points),"flight_frames":round(flight*60),
+                                            "notice":"Imported sampled flight path, source flight/charge duration; no operate-ring steering, binding animation or cinematic camera."}})
+                mapped["launch_stars"]+=1
                 continue
             if name == "ElectricRail":
                 rail = self._rail(obj)
@@ -750,13 +819,41 @@ class GalaxyImporter:
                 continue
             collision = self._collision(obj)
             if collision:
+                if name in ("CrystalCageOpa", "CrystalCageS", "CrystalCageM"):
+                    # Petari CrystalCage receives player attacks and invalidates collision.
+                    # Galaxy 2 Opa shares the break/switch contract; its visual sequence is not ported.
+                    dead = int(row.get("SW_DEAD", -1))
+                    signal = signal_key(obj["zone"], dead) if dead >= 0 else "broken:" + obj["id"]
+                    points = [add(m["position"], p) for m in collision for p in m["vertices"]]
+                    lo = [min(p[i] for p in points) for i in range(3)]
+                    hi = [max(p[i] for p in points) for i in range(3)]
+                    breakables.append({**base, "kind": "crystal", "attack": "any", "break_signal": signal,
+                                       "position": [(a+b)/2 for a,b in zip(lo,hi)],
+                                       "size": [max(.01,b-a) for a,b in zip(lo,hi)],
+                                       "source": {"class": name, "notice": "Reference player-attack sensor; original collision disappears on break. Opa animation and release delay are not simulated."}})
+                    for mesh in collision:
+                        mesh["block_signal"] = signal
+                    mapped["breakable_crystals"] += 1
                 meshes.extend(collision); mapped["collision_objects"] += 1
             else:
                 self.unsupported[name] += 1
+        for obj, base in yoshi_eggs:
+            appear = int(obj["record"].get("SW_APPEAR", -1))
+            egg = {**base, "kind": "yoshi_egg", "radius": 1.0, "value": 1}
+            if appear >= 0:
+                signal = signal_key(obj["zone"], appear)
+                source = next((b for b in breakables if b["break_signal"] == signal and set(obj["variants"]) <= set(b["variants"])), None)
+                if source is None:
+                    self.unsupported["YoshiEgg:appearance_without_ported_writer"] += 1
+                    continue
+                egg["spawn"] = {"trigger": "breakable", "source": source["id"], "at": "authored"}
+            collectibles.append(egg)
+            mapped["yoshi_eggs"] += 1
+            self.warnings.append(f"{obj['id']}: reference Yoshi mount/head-shake/flutter/dismount; configurable flutter timings, stationary dismounted egg, no tongue or panic AI; not the original actor")
         # Resolve the signal graph: keep only what can be simulated faithfully. Nodes are ordered so each input
         # is written by an area or an earlier node; anything fed by a signal nobody ported to write is reported.
         while True:
-            defined = {area["signal"] for area in switch_areas}
+            defined = {area["signal"] for area in switch_areas} | {b["break_signal"] for b in breakables}
             ordered, pending, progressed = [], list(logic_nodes), True
             while progressed:
                 progressed = False
@@ -831,6 +928,7 @@ class GalaxyImporter:
             self.warnings.append("SwitchArea: the player position is the simulator body centre minus its collision radius")
         consumers = Counter()
         mapped_ids = {item["id"] for item in switch_areas} | {n["id"] for n in logic_nodes} | {bar["id"] for bar, _, _ in fire_bars}
+        mapped_ids |= {b["id"] for b in breakables} | {c["id"] for c in collectibles if c["kind"] == "yoshi_egg"}
         mapped_ids |= {m["id"].rsplit("_collision_", 1)[0] for m in meshes if m.get("assembly", {}).get("sleep_signal")}
         for obj in self.instances.values():
             if obj["id"] in mapped_ids:
@@ -895,6 +993,7 @@ class GalaxyImporter:
             "max_steps": 18000, "default_variant": variants[0]["id"], "variants": variants,
             "gravity": {"mode": "uniform", "vector": [0, -28, 0]}, "gravity_fields": gravity_fields,
             "platforms": [], "switch_areas": switch_areas, "signal_logic": logic_nodes, "meshes": meshes, "collectibles": collectibles, "enemies": enemies, "hazards": hazards,
+            "launchers": launchers,
             "provenance": {"kind": "local_disc_import", "source_galaxy": self.galaxy, "source_game": self.game,
                            "unit_scale": self.scale, "original_collision_data": True, "exact_original_runtime": False,
                            "notice": "Original locally extracted collision/placement data; simplified physics and actor behavior. See import_report for unsupported semantics."},
@@ -904,8 +1003,36 @@ class GalaxyImporter:
         }
         if clones:
             document["clones"] = clones
+        if breakables:
+            document["breakables"] = breakables
+        if mapped.get("yoshi_eggs"):
+            document["yoshi"] = {"flutter_seconds": 0.8, "flutter_speed": 1.5,
+                                 "source": "Reference parameters; controls follow the Nintendo manual, not a matching actor port."}
         if hearts:
             document["hearts"] = hearts
+        if self.galaxy=="KoopaBattleVs3Galaxy" and launchers:
+            course="course_before_bowser"
+            for group in (meshes,collectibles,enemies,hazards,gravity_fields,switch_areas,logic_nodes,launchers,breakables,hearts,clones):
+                for entity in group:
+                    if entity.get("kind") in ("boss","grand_star"):
+                        continue
+                    extra = self.field_extras.get(entity.get("id"), {})
+                    if group is gravity_fields and any(s not in written for s in extra.get("gates", {}).values()):
+                        # Fight-only gravity cannot start before an unported boss switch.
+                        continue
+                    if "scenario_1" in entity.get("variants",[]): entity["variants"] = [*entity["variants"],course]
+            entrances = [o for o in source_objects if o["name"] == "SwitchCube" and o["zone"] == "KoopaBattleVs3BossZone"
+                         and o["record"].get("SW_A") == 2]
+            if not entrances:
+                raise ImportFailure("Center course boundary requires the original boss-entrance switch placement")
+            entrance = min(entrances,key=lambda o:o["position"][0])
+            finish={"id":"course_finish_before_bowser","kind":"finish","position":add(mul(entrance["position"],self.scale),(0,0.55,0)),
+                    "radius":2.0,"variants":[course],"source":{"kind":"derived_course_boundary","source_object":entrance["id"],
+                    "notice":"Authored evaluation boundary at the original boss-entrance switch placement, after the final launch and stairs. Not an original star and not completion of the Bowser fight."}}
+            collectibles.append(finish)
+            variants.append({"id":course,"name":"Course to the Bowser entrance (no fight)","time_scale":1.0,
+                             "spawn":variants[0]["spawn"],"goal_star":finish["id"]})
+            report["derived_variants"]={course:"Reach the boss-entrance switch placement after the final launch and stairs; finish marker is an authored evaluation boundary."}
         return document
 
 

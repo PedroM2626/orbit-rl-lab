@@ -105,9 +105,17 @@ def search(
     seed=0,
     log=print,
     fitness="distance",
+    preset="compact21",
 ):
+    if (
+        min(generations, hold) < 1
+        or min(population, macros) < 2
+        or not 0 < elite <= 1
+        or not 0 <= mutation <= 1
+    ):
+        raise ValueError("Invalid search dimensions/rates")
     goal, star = goal_position(level, variant)
-    table = action_table("compact21")
+    table = action_table(preset)
     rng = np.random.default_rng(seed)
     genomes = random_genomes(rng, population, macros, len(table))
     result = {
@@ -138,7 +146,7 @@ def search(
             ):  # the highest shaped return reached (route progress, waypoints, coins, star): progress counts even if the run then dies
                 score = peaks + 1000.0 * success - 0.001 * first
             else:
-                score = -best - 1000.0 * success - 0.001 * first
+                score = -best + 1000.0 * success - 0.001 * first
             fitness_values = score
             order = np.argsort(-fitness_values)
             if best.min() < (result["best_distance"] or np.inf):
@@ -150,14 +158,15 @@ def search(
                 winner = int(
                     np.flatnonzero(success)[np.argmax(fitness_values[success])]
                 )
-                end = int(first[winner])
+                end = int(env.state(winner)["steps"])
                 result.update(
                     found=True,
                     generation=generation,
                     hold=hold,
                     actions=[int(a) for a in genomes[winner]],
                     steps=end,
-                    preset="compact21",
+                    preset=preset,
+                    simulation_seed=winner,
                 )
                 return result
             keep = max(2, int(population * elite))
@@ -194,6 +203,11 @@ def main(argv=None):
     )
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument(
+        "--actions",
+        choices=["compact21", "platformer54", "sunshine33", "sunshine66"],
+        default="compact21",
+    )
+    parser.add_argument(
         "--fitness",
         choices=["distance", "return"],
         default="distance",
@@ -214,16 +228,35 @@ def main(argv=None):
         help="Staged search: reuse a verified, nonterminal prefix",
     )
     parser.add_argument("--prefix-macros", type=int, default=0)
+    parser.add_argument(
+        "--require-grounded",
+        action="store_true",
+        help="Staged search: accept only alive, grounded segment endpoints and keep their settling actions",
+    )
+    parser.add_argument("--max-stages", type=int, default=60)
+    parser.add_argument(
+        "--settle",
+        type=int,
+        default=8,
+        help="Idle macro actions used to test a staged landing",
+    )
+    parser.add_argument(
+        "--patience",
+        type=int,
+        default=3,
+        help="Staged extensions without improved return before stopping",
+    )
     args = parser.parse_args(argv)
     if args.segment:
         prefix = None
         if args.prefix_sequence:
             saved = json.loads(args.prefix_sequence.read_text())
-            if saved["hold"] != args.hold or saved["preset"] != "compact21":
+            if saved["hold"] != args.hold or saved["preset"] != args.actions:
                 parser.error("Prefix control layout differs")
-            if not 0 < args.prefix_macros <= len(saved["actions"]):
-                parser.error("Invalid prefix length")
-            prefix = saved["actions"][: args.prefix_macros]
+            candidates = saved.get("actions") or saved.get("prefix") or []
+            if not 0 < args.prefix_macros <= len(candidates):
+                parser.error("Prefix exceeds the saved sequence")
+            prefix = candidates[: args.prefix_macros]
         result = search_staged(
             args.level,
             args.variant,
@@ -233,6 +266,11 @@ def main(argv=None):
             args.hold,
             seed=args.seed,
             initial_prefix=prefix,
+            require_grounded=args.require_grounded,
+            max_stages=args.max_stages,
+            preset=args.actions,
+            settle=args.settle,
+            patience=args.patience,
         )
     else:
         result = search(
@@ -244,6 +282,7 @@ def main(argv=None):
             args.hold,
             seed=args.seed,
             fitness=args.fitness,
+            preset=args.actions,
         )
     print(
         "FOUND" if result["found"] else "not found",
@@ -270,13 +309,15 @@ def search_staged(
     patience=3,
     settle=8,
     initial_prefix=None,
+    require_grounded=False,
+    preset="compact21",
 ):
     """Search the route piece by piece: the best prefix found so far is fixed and only the next `segment` macro
     actions are searched, so progress made earlier is never lost (the simulator is deterministic, so the prefix
     is restored from an exact native checkpoint for every candidate). Fitness is the return at the end of the segment (alive and
     progressing beats dead), so use a level with a route reward."""
     goal, star = goal_position(level, variant)
-    table = action_table("compact21")
+    table = action_table(preset)
     rng = np.random.default_rng(seed)
     prefix = np.asarray(
         [] if initial_prefix is None else initial_prefix, dtype=np.int16
@@ -286,6 +327,11 @@ def search_staged(
         or generations < 1
         or population < 2
         or hold < 1
+        or max_stages < 1
+        or settle < 0
+        or patience < 1
+        or not 0 < elite <= 1
+        or not 0 <= mutation <= 1
         or (len(prefix) and (prefix.min() < 0 or prefix.max() >= len(table)))
     ):
         raise ValueError("Invalid search dimensions/prefix")
@@ -297,6 +343,9 @@ def search_staged(
         "best_distance": None,
         "stages": 0,
         "actions": None,
+        "hold": hold,
+        "preset": preset,
+        "simulation_seed": 0,
     }
     best_return, stalled = -np.inf, 0
     with BatchEnv(
@@ -337,11 +386,17 @@ def search_staged(
                     snapshot=saved,
                 )
                 score = returns + 1000.0 * success - 0.0001 * first
+                if require_grounded:
+                    eligible = (
+                        ~(env.terminated | env.truncated)
+                        & (env.observations[:, 12] > 0.5)
+                    ) | success
+                    score = np.where(eligible, score, -np.inf)
                 order = np.argsort(-score)
                 if score[order[0]] > stage_best:
                     stage_best, stage_best_genome = (
                         float(score[order[0]]),
-                        genomes[order[0]].copy(),
+                        (full if require_grounded else genomes)[order[0]].copy(),
                     )
                 result["best_distance"] = float(
                     min(result["best_distance"] or np.inf, best.min())
@@ -356,7 +411,7 @@ def search_staged(
                             int(a) for a in np.concatenate([prefix, full[winner]])
                         ],
                         steps=int(env.state(winner)["steps"]),
-                        preset="compact21",
+                        preset=preset,
                     )
                     saved.close()
                     return result
@@ -373,6 +428,13 @@ def search_staged(
                     children[i] = child
                 genomes = children
             saved.close()
+            if stage_best_genome is None:
+                result["stop_reason"] = (
+                    "no_surviving_grounded_extension"
+                    if require_grounded
+                    else "no_extension"
+                )
+                break
             prefix = np.concatenate([prefix, stage_best_genome])
             log(
                 f"stage {stage:3d}: prefix {len(prefix)} macros ({len(prefix) * hold / 30:.0f} s), return {stage_best:7.3f}, closest {result['best_distance']:.1f} m"
