@@ -1,6 +1,9 @@
 name: Package native SDK
 on:
   workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
 jobs:
   package:
     strategy:
@@ -8,6 +11,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -30,3 +34,4 @@ jobs:
         with:
           name: mario-rl-sdk-${{ matrix.os }}
           path: runs/packages/*.zip
+          if-no-files-found: error

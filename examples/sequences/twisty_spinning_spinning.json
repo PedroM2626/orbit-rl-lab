@@ -1,4 +1,5 @@
 {
+  "recording_target": "x86_64-pc-windows-gnu",
   "level": "levels/twisty_trials_original.json",
   "variant": "spinning_spinning",
   "goal": "powerstar_acc9c64ef42d",

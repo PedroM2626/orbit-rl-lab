@@ -12,16 +12,17 @@ sys.path.insert(0, str(ROOT / "python"))
 try:
     from mario_rl import BatchEnv
     from mario_rl.env import _find_library
+    from mario_rl.build import recorded_replays_available
 
     sys.path.insert(0, str(ROOT / "tools"))
     from verify_sequences import saved_controls
 
-    READY = _find_library(None).is_file()
+    READY = _find_library(None).is_file() and recorded_replays_available()
 except (ImportError, FileNotFoundError):
     READY = False
 
 
-@unittest.skipUnless(READY, "needs Gymnasium and a built native library")
+@unittest.skipUnless(READY, "open-loop recordings require the GNU Windows replay target")
 class CourseSequences(unittest.TestCase):
     def test_saved_courses_finish_from_spawn_in_eight_seeded_replays(self):
         for name in (

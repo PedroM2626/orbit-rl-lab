@@ -2,6 +2,7 @@
 #define MARIO_RL_H
 #include <stddef.h>
 #include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -19,6 +20,8 @@ int mrl_restore(void *handle, const void *snapshot, const uint8_t *mask, float *
 /* Camera-space triangles [N,3,3], lit RGB [N,3], uint8 RGB output [H,W,3]. */
 int mrl_rasterize(const float *triangles, const float *colors, size_t count,
                   size_t width, size_t height, float focal, float far_plane, uint8_t *rgb);
+/* Static UTF-8 target triple. Open-loop recordings are qualified by this target. */
+const char *mrl_build_target(void);
 size_t mrl_obs_dim(void);
 size_t mrl_action_dim(void);
 const char *mrl_last_error(void);

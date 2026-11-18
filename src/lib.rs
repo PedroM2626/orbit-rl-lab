@@ -3,6 +3,12 @@ pub mod level;
 pub mod raster;
 pub mod sim;
 
+/// Target triple used to qualify compiler-dependent open-loop recordings.
+#[no_mangle]
+pub extern "C" fn mrl_build_target() -> *const std::ffi::c_char {
+    concat!(env!("MRL_BUILD_TARGET"), "\0").as_ptr().cast()
+}
+
 use sim::{Batch, Snapshot, ACTION_DIM, EXTENDED_ACTION_DIM, OBS_DIM};
 use std::{
     cell::RefCell,
