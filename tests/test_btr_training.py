@@ -54,6 +54,21 @@ class BtrTests(unittest.TestCase):
         self.assertEqual(curriculum.lo, 0.0)  # stops once the band includes the spawn
         self.assertIn(curriculum.choose(archive, rng)["elapsed"], (0.0, 100.0))
 
+    def test_path_mode_keeps_the_earliest_starting_success(self):
+        curriculum = train_btr.BackwardCurriculum(band=150, step=60, promote=0.3, window=10)
+        self.assertTrue(curriculum.offer_path([(900.0, "a"), (1000.0, "b")]))
+        self.assertFalse(curriculum.offer_path([(950.0, "c"), (1000.0, "d")]))  # starts later
+        self.assertTrue(curriculum.offer_path([(900.0, "e"), (990.0, "f")]))  # same start, ends sooner
+        self.assertTrue(curriculum.offer_path([(100.0, "g"), (500.0, "h"), (1100.0, "i")]))
+        self.assertFalse(curriculum.offer_path([]))
+        curriculum.end = curriculum.hi = 1100.0
+        rng = np.random.default_rng(0)
+        self.assertEqual(curriculum.choose_path(rng), 2)  # band [950, 1100]
+        curriculum.hi = 520.0  # band [370, 520]
+        self.assertEqual(curriculum.choose_path(rng), 1)
+        curriculum.hi = 60.0  # the band lies before the path: fall back to archive cells
+        self.assertIsNone(curriculum.choose_path(rng))
+
     def test_quantile_loss_is_zero_at_the_target(self):
         taus = torch.rand(3, 5)
         values = torch.randn(3, 1).expand(3, 5)
