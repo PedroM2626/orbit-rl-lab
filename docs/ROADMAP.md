@@ -18,7 +18,8 @@ This page lists what is known to be missing, wrong-by-approximation or unverifie
 - Sweet Sweet has a searched sequence and a neural imitation policy that complete deterministic starts with all six electric rails (2,128 actions, 8/8 evaluations). The policy fails all 8 trials with 1% random action replacement; robust learned control remains unresolved ([SWEET_SWEET_AGENT](SWEET_SWEET_AGENT.md)). An isolated, matched-control Dolphin probe ran; policy transfer requires a validated observation/camera adapter and movement calibration.
 - PPO solves the tutorial's short `segment_landing` variant (about 99% of training episodes and 50 of 50 deterministic evaluations). It does **not** solve the full tutorial missions (`main`, `coin_route`), even with the new novelty, route and approach rewards (three 300-update runs: 0, 0 and 2 successes in about 8,000 episodes each). The Sweet Sweet imitation result is separate from these PPO results.
 - The reward terms (route, goal approach, novelty, idle limit) have unit tests but no measured benefit yet; the reverse curriculum (`AnchorCurriculum`) is implemented and unit-tested but has not been used in a training run.
-- The default observation is a 64-float state vector. Wrappers add discrete actions, 10 extra state features (13 with cloud features) and pixels ([LEARNING](LEARNING.md)); the Sweet Sweet imitation policy uses compact21 actions and the base vector, with an encoding of its observed clock. No pixel or augmented-feature policy has been trained.
+- Pure reinforcement learning on Sweet Sweet (PPO with a self-discovered start-state archive, and a BTR-style IQN agent): the archive reaches the star, but no policy completes the course from the spawn (0/64 in every evaluation). The best policy from the spawn follows 21% of the course with a waypoint reward from the human route. Next: a backward curriculum over the archive's own trajectory, longer BTR runs, pixel observations ([SWEET_SWEET_AGENT](SWEET_SWEET_AGENT.md#pure-reinforcement-learning)).
+- The default observation is a 64-float state vector. Wrappers add discrete actions, 10 extra state features (13 with cloud features) and pixels ([LEARNING](LEARNING.md)). Native batch rendering makes pixels about 10,500 steps/s at batch 256. A pixel PPO policy solves the tutorial's `segment_landing` (32/32 sampled, 0/32 greedy); no pixel policy has been trained on a full course.
 - The human routes validate the DS and Galaxy 1 imports but have only been used to validate, not for imitation or shaping experiments.
 
 ## Known gaps in engineering
@@ -42,10 +43,10 @@ This page lists what is known to be missing, wrong-by-approximation or unverifie
 
 - Use the implemented exact snapshot/restore, re-planning expert and exact-state anchor bank to obtain a robust learned Sweet Sweet policy. These components are tested; their presence alone does not solve robust imitation.
 - Extend the working isolated Dolphin probe to a validated 64-feature observation adapter, calibrated camera-relative controls and comparisons over the human route. Compound input masks are supported by the native bridge, so they need not be forced into exclusive motor8 actions.
-- Further pixel throughput work: scene preparation and state JSON remain in Python. Rasterization now has a Rust backend with a NumPy reference; GPU rendering and native scene batching remain future work.
+- Pixel throughput: native batched rendering (`BatchEnv.render`) is done; GPU rasterization, textures and the games' cameras remain future work.
 
 - Use the reverse curriculum with the imported human routes as anchors, and curriculum runs on `main` and `coin_route` with the route/novelty/approach rewards at larger budgets.
-- A value-based agent (IQN/BTR-style) next to PPO and a recurrent policy trained on the discrete actions and the extra features; a faster (native or GPU) rasterizer and domain randomization for pixel agents.
+- A recurrent policy trained on the discrete actions and the extra features; BTR with its Impala CNN on the native pixels (the current BTR agent uses the vector); domain randomization for pixel agents.
 - Broader frozen-policy evaluations and videos across levels (`evaluate_levels.py --video-dir` now records PPO or distilled policies).
 - Imitation from the human routes (behavior cloning or DQfD-style demonstrations) to bootstrap the policy.
 

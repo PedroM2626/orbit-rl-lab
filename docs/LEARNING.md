@@ -1,6 +1,6 @@
 # Learning tools
 
-Everything here sits on top of the native simulator (`BatchEnv`, `MarioEnv`, see [python/README](../python/README.md)). Sweet Sweet now has a reproducible neural imitation policy that completes deterministic starts; robustness and transfer remain unresolved. See [the measured results](SWEET_SWEET_AGENT.md).
+Everything here sits on top of the native simulator (`BatchEnv`, `MarioEnv`, see [python/README](../python/README.md)). Sweet Sweet has a reproducible neural imitation policy that completes deterministic starts; robustness and transfer remain unresolved. Pure-RL agents (PPO and BTR) explore to the star from self-discovered snapshots but do not yet complete it from the spawn. See [the measured results](SWEET_SWEET_AGENT.md).
 
 ## What the agent observes
 
@@ -54,6 +54,20 @@ python examples/train_ppo_pixels.py --level levels/tutorial.json --variant segme
 ```
 
 The policy is a Nature-style CNN over 4 stacked 64x64 grayscale frames (`--rgb`, `--stack`, `--size` of at least 36) with `compact21` discrete actions; `--with-vector` also feeds the 64-float vector. On an RTX 3060 Laptop GPU the run above (4.9 million transitions) took about 14 minutes end to end (5,700 steps/s including the updates) and reached 99.5% success over all training episodes. Evaluated afterwards from 32 fresh starts, the sampled policy succeeded 32/32 (mean 64 steps), and the greedy (argmax) policy 0/32: the learned behavior depends on the stochastic action choice, so report sampled and greedy results separately. This is a short variant of the tutorial, not a full mission.
+
+## Pure-RL trainers: PPO with an archive and BTR
+
+`examples/train_ppo_explore.py` (PPO, `compact21` actions, 64-float vector or `--obs hybrid` with stacked native frames) and `examples/train_btr.py` (BTR-style value-based agent) learn without demonstrations. Both:
+
+- write a derived copy of the level next to the checkpoint whose variant reward is `--reward` (default: novelty on the ground, an idle limit of 300 actions, and a negligible native approach weight that only keeps the idle limit informed);
+- pay `--grounded-progress` (0.1 per metre) for new closest approaches to the star made **on the ground**, so jumping off an edge towards the star earns nothing;
+- replace the native -5 for a failure with `--death-penalty` (1) and charge `--idle-penalty` (1) for an idle truncation, so that standing still is not safer than trying; `--damage-penalty` and `--success-bonus` are available;
+- keep an archive of exact snapshots, one per 4 m cell (healthiest arrival, then earliest; grounded, not just hit), and restart `1 - --start-fraction` of the episodes there, cut after `--segment` actions with a bootstrapped value; the cells are chosen towards the frontier until an archive episode reaches the star, then evenly;
+- report spawn and archive episodes separately, `--metric-route` coverage of a reference route (reporting only), and `--archive-dump` the cells; `--evaluate` runs the policy from the spawn.
+
+A level with waypoints is refused unless `--allow-waypoints` is given, because waypoints are someone's route: their rewards and observation slots 18-21 then carry it.
+
+`train_btr.py` follows BTR (Clark et al., 2024): IQN quantile values with a cosine tau embedding, Munchausen targets (alpha 0.9, tau 0.03), 3-step returns, proportional prioritized replay (alpha 0.2, beta annealed to 1), dueling heads with factorized noisy layers instead of epsilon-greedy, discount 0.997, a hard target copy every 500 gradient steps and a replay ratio of 1/64. It uses an MLP on the vector, not BTR's Impala CNN on pixels. Results on Sweet Sweet are in [SWEET_SWEET_AGENT](SWEET_SWEET_AGENT.md#pure-reinforcement-learning).
 
 ## Reverse (anchor) curriculum (`python/mario_rl/curriculum.py`)
 

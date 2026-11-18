@@ -6,6 +6,8 @@
 No demonstrations are used: no imitation, no behaviour cloning, no recorded or searched route. The reward is the
 environment's own, made denser by a derived variant (`--reward`, written next to the checkpoint): approach to the
 goal star in `best` mode, a count-based novelty bonus and an idle limit (see docs/LEVELS.md#reward-configuration).
+The approach to the star is paid only for new closest *grounded* positions (`--grounded-progress`): paid in the
+air, walking off an edge towards the star was worth more than the death penalty, and the policy learned to do it.
 A failed episode costs `--death-penalty` instead of the native 5 and an idle truncation costs `--idle-penalty`;
 with the native values a policy learns that standing still at the spawn is safer than any jump.
 
@@ -13,7 +15,8 @@ Long courses are too deep for undirected exploration from the start alone, so ep
 of states that the *agent itself* reached during training. The archive keeps, for each visited cell of a coarse
 position grid, an exact native snapshot of the earliest arrival there. When an episode ends, the slot either
 restarts from the level's spawn (`--start-fraction`) or from an archive cell chosen with a preference for
-rarely-chosen cells near the explored frontier. This needs the simulator's exact snapshot/restore, which the real
+rarely-chosen cells near the explored frontier; once an archive episode has reached the goal, cells are chosen by
+how rarely they were chosen alone, so training covers the whole course. This needs the simulator's exact snapshot/restore, which the real
 game does not offer; the policy itself only sees the 64-float observation (or `--obs hybrid`: also stacked pixels
 from `BatchEnv.render`). Success is reported separately for episodes that started at the spawn, and `--evaluate`
 measures the policy from the spawn only.
@@ -42,8 +45,9 @@ from mario_rl import BatchEnv  # noqa: E402
 from mario_rl.wrappers import action_table  # noqa: E402
 
 DEFAULT_REWARD = {
-    "goal_progress": {"mode": "best", "weight": 0.1, "clamp": 2.0},
-    "novelty": {"cell": 2.0, "vertical_cell": 2.0, "bonus": 0.02, "budget": 3.0},
+    # the approach is paid by --grounded-progress instead; the tiny native weight only keeps the idle limit informed
+    "goal_progress": {"mode": "best", "weight": 0.0001, "clamp": 2.0},
+    "novelty": {"cell": 2.0, "vertical_cell": 2.0, "bonus": 0.02, "budget": 3.0, "grounded_only": True},
     "idle_steps": 300,
 }
 SUCCESS_REWARD = 20.0  # star (+10) and success (+25) arrive together; nothing else pays this much in one action
@@ -130,6 +134,7 @@ class Archive:
 
     def __init__(self, rng):
         self.rng = rng
+        self.solved = False  # set once an episode started from the archive reaches the goal
         self.cells = {}  # key -> dict(snapshot, elapsed, distance, chosen, seen)
 
     def offer(self, env, index, k, elapsed, distance, health):
@@ -157,7 +162,10 @@ class Archive:
         chosen = np.array([e["chosen"] for e in entries], dtype=np.float64)
         seen = np.array([e["seen"] for e in entries], dtype=np.float64)
         rank = distance.argsort().argsort() / max(len(entries) - 1, 1)  # 0 = closest to the goal
-        weight = (1.0 / np.sqrt(1 + chosen) + 0.5 / np.sqrt(seen)) * (1.0 + 3.0 * (1.0 - rank) ** 4)
+        if self.solved:  # robustify: spread the starts over the whole course instead of the frontier
+            weight = 1.0 / np.sqrt(1 + chosen)
+        else:
+            weight = (1.0 / np.sqrt(1 + chosen) + 0.5 / np.sqrt(seen)) * (1.0 + 3.0 * (1.0 - rank) ** 4)
         pick = entries[self.rng.choice(len(entries), p=weight / weight.sum())]
         pick["chosen"] += 1
         return pick
@@ -257,6 +265,8 @@ def main():
                         help="accept a level with waypoints (their rewards and observation slots 18-21 then carry route information)")
     parser.add_argument("--success-bonus", type=float, default=0.0, help="extra reward when the goal star ends the episode")
     parser.add_argument("--damage-penalty", type=float, default=0.0, help="cost of each hit that lowers health")
+    parser.add_argument("--grounded-progress", type=float, default=0.1,
+                        help="reward per metre of new closest approach to the star, paid only on the ground (0: off)")
     parser.add_argument("--death-penalty", type=float, default=1.0, help="effective cost of a failed episode (native: 5)")
     parser.add_argument("--idle-penalty", type=float, default=1.0, help="cost of a native truncation (idle limit, max_steps)")
     parser.add_argument("--metric-route", type=Path, help="level with a reward route, used only for reporting progress")
@@ -317,6 +327,7 @@ def main():
     episode_route = np.zeros(n)
     spawn_closest, spawn_route = [], []
     previous_health = np.rint(env.observations[:, 13] * 8).astype(int)
+    grounded_best = episode_closest.copy()
     stats = {"spawn_episodes": 0, "spawn_successes": 0, "archive_episodes": 0, "archive_successes": 0}
     best_distance = float(episode_closest.min())
     best_route = 0.0
@@ -361,6 +372,12 @@ def main():
             reward[terminated & ~success] += 5.0 - args.death_penalty
             reward[truncated & ~terminated & ~success] -= args.idle_penalty
             reward[success] += args.success_bonus
+            if args.grounded_progress:
+                # Paid on landing, so jumping off an edge towards the star earns nothing before the fall kills.
+                grounded = alive & (env.observations[:, 12] > 0.5)
+                gain = np.where(grounded, np.maximum(grounded_best - distances, 0.0), 0.0)
+                reward += args.grounded_progress * np.minimum(gain, 4.0)
+                grounded_best = np.where(grounded, np.minimum(grounded_best, distances), grounded_best)
             health_now = np.rint(env.observations[:, 13] * 8).astype(int)
             reward[alive & (health_now < previous_health)] -= args.damage_penalty
             previous_health = health_now
@@ -382,6 +399,7 @@ def main():
                     stats[f"{kind}_episodes"] += 1
                     stats[f"{kind}_successes"] += int(success[i])
                     update_success[kind] += int(success[i])
+                    archive.solved |= bool(success[i]) and kind == "archive"
                     if from_spawn[i]:
                         spawn_closest.append(float(episode_closest[i]))
                         spawn_route.append(float(episode_route[i]))
@@ -397,6 +415,7 @@ def main():
                 from_spawn[done] = to_spawn[done]
                 segment_steps[done] = 0
                 episode_closest[done] = np.linalg.norm(env.observations[done, :3] * 50.0 - goal, axis=1)
+                grounded_best[done] = np.linalg.norm(env.observations[done, :3] * 50.0 - goal, axis=1)
                 previous_health[done] = np.rint(env.observations[done, 13] * 8).astype(int)
                 episode_route[done] = 0.0
             if hybrid:

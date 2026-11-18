@@ -1,0 +1,237 @@
+{
+  "scope": "pure reinforcement learning on Sweet Sweet Galaxy (scenario_1, six electric rails); no imitation, no searched sequence",
+  "machine": {
+    "system": "Windows-11-10.0.26300-SP0",
+    "logical_cpus": 16,
+    "gpu": "RTX 3060 Laptop"
+  },
+  "level_sha256": "493eb9808e3c80da854b6a53d6ec4b105c2e668b46bd86db956843f0cd70079d",
+  "notes": [
+    "minutes are wall time; runs 3/4, 4/5/6 and 6/btr1 overlapped on the CPU, so throughput is not comparable",
+    "route fractions use the recorded human route only as a measuring stick (corridor 4 m)",
+    "archive successes start from snapshots of states the agent reached itself; spawn rows and evaluation_from_spawn are the real test"
+  ],
+  "runs": [
+    {
+      "run": "1",
+      "algorithm": "ppo",
+      "setup": "earliest-arrival archive, native death -5, approach 0.05/m paid in the air, novelty, idle 300; start fraction 0.25 (evaluated separately: 0/64, about 1-2.5% of the route from the spawn)",
+      "final": {
+        "minutes": 43.6,
+        "transitions": 39616512,
+        "archive_cells": 460,
+        "closest_goal_distance_m": 200.9,
+        "max_route_fraction_metric": 0.3922,
+        "spawn_recent_closest_m": null,
+        "spawn_best_closest_m": null,
+        "spawn_recent_route_metric": null,
+        "spawn_best_route_metric": null,
+        "spawn_episodes": 37415,
+        "spawn_successes": 0,
+        "archive_episodes": 110882,
+        "archive_successes": 0
+      },
+      "evaluation_from_spawn": null
+    },
+    {
+      "run": "2",
+      "algorithm": "ppo",
+      "setup": "healthiest-arrival archive and bootstrapped time limits; start fraction 0.5; stopped early: the policy learned to stand still at the spawn (death -5 outweighs the reward for trying)",
+      "final": {
+        "minutes": 11.24,
+        "transitions": 16973824,
+        "archive_cells": 285,
+        "closest_goal_distance_m": 211.34,
+        "max_route_fraction_metric": 0.3526,
+        "spawn_recent_closest_m": 284.28,
+        "spawn_best_closest_m": 274.47,
+        "spawn_recent_route_metric": 0.0097,
+        "spawn_best_route_metric": 0.0568,
+        "spawn_episodes": 25712,
+        "spawn_successes": 0,
+        "archive_episodes": 24752,
+        "archive_successes": 0
+      },
+      "evaluation_from_spawn": null
+    },
+    {
+      "run": "3",
+      "algorithm": "ppo",
+      "setup": "death -1, idle truncation -1, approach 0.1/m paid in the air",
+      "final": {
+        "minutes": 25.57,
+        "transitions": 29982720,
+        "archive_cells": 1770,
+        "closest_goal_distance_m": 1.2,
+        "max_route_fraction_metric": 1.0,
+        "spawn_recent_closest_m": 267.89,
+        "spawn_best_closest_m": 264.53,
+        "spawn_recent_route_metric": 0.0067,
+        "spawn_best_route_metric": 0.0939,
+        "spawn_episodes": 111987,
+        "spawn_successes": 0,
+        "archive_episodes": 111860,
+        "archive_successes": 9353
+      },
+      "evaluation_from_spawn": [
+        {
+          "greedy": true,
+          "episodes": 64,
+          "success_rate": 0.0,
+          "mean_success_steps": null,
+          "closest_goal_distance_m": 266.35,
+          "mean_closest_goal_distance_m": 266.35,
+          "max_route_fraction": 0.0086,
+          "mean_route_fraction": 0.0086
+        },
+        {
+          "greedy": false,
+          "episodes": 64,
+          "success_rate": 0.0,
+          "mean_success_steps": null,
+          "closest_goal_distance_m": 266.27,
+          "mean_closest_goal_distance_m": 267.94,
+          "max_route_fraction": 0.0115,
+          "mean_route_fraction": 0.0066
+        }
+      ]
+    },
+    {
+      "run": "4",
+      "algorithm": "ppo",
+      "setup": "user-proposed reward on the human-route level: 2 per ordered waypoint (47, radius 1 m), -1 per hit, no death penalty, star 50; DEMONSTRATION-DERIVED waypoints (also in observation slots 18-21)",
+      "final": {
+        "minutes": 43.02,
+        "transitions": 53084160,
+        "archive_cells": 533,
+        "closest_goal_distance_m": 196.89,
+        "max_route_fraction_metric": 0.4033,
+        "spawn_recent_closest_m": 268.64,
+        "spawn_best_closest_m": 240.93,
+        "spawn_recent_route_metric": 0.2058,
+        "spawn_best_route_metric": 0.2781,
+        "spawn_episodes": 153372,
+        "spawn_successes": 0,
+        "archive_episodes": 153107,
+        "archive_successes": 0
+      },
+      "evaluation_from_spawn": [
+        {
+          "greedy": true,
+          "episodes": 64,
+          "success_rate": 0.0,
+          "mean_success_steps": null,
+          "closest_goal_distance_m": 269.25,
+          "mean_closest_goal_distance_m": 269.25,
+          "max_route_fraction": 0.2054,
+          "mean_route_fraction": 0.2054
+        },
+        {
+          "greedy": false,
+          "episodes": 64,
+          "success_rate": 0.0,
+          "mean_success_steps": null,
+          "closest_goal_distance_m": 265.83,
+          "mean_closest_goal_distance_m": 268.83,
+          "max_route_fraction": 0.2116,
+          "mean_route_fraction": 0.2056
+        }
+      ]
+    },
+    {
+      "run": "5",
+      "algorithm": "ppo",
+      "setup": "run 3 plus count-only archive selection once solved; stopped early when the reward hack (walking off an edge towards the star) was found",
+      "final": {
+        "minutes": 11.02,
+        "transitions": 15138816,
+        "archive_cells": 1713,
+        "closest_goal_distance_m": 1.2,
+        "max_route_fraction_metric": 1.0,
+        "spawn_recent_closest_m": 268.46,
+        "spawn_best_closest_m": 264.53,
+        "spawn_recent_route_metric": 0.007,
+        "spawn_best_route_metric": 0.0939,
+        "spawn_episodes": 55682,
+        "spawn_successes": 0,
+        "archive_episodes": 55011,
+        "archive_successes": 608
+      },
+      "evaluation_from_spawn": null
+    },
+    {
+      "run": "6",
+      "algorithm": "ppo",
+      "setup": "run 5 plus approach paid only on the ground (0.1/m), novelty grounded only",
+      "final": {
+        "minutes": 53.75,
+        "transitions": 39256064,
+        "archive_cells": 1902,
+        "closest_goal_distance_m": 1.21,
+        "max_route_fraction_metric": 1.0,
+        "spawn_recent_closest_m": 277.67,
+        "spawn_best_closest_m": 196.82,
+        "spawn_recent_route_metric": 0.0385,
+        "spawn_best_route_metric": 0.2199,
+        "spawn_episodes": 66384,
+        "spawn_successes": 0,
+        "archive_episodes": 65803,
+        "archive_successes": 21
+      },
+      "evaluation_from_spawn": [
+        {
+          "greedy": true,
+          "episodes": 64,
+          "success_rate": 0.0,
+          "mean_success_steps": null,
+          "closest_goal_distance_m": 277.71,
+          "mean_closest_goal_distance_m": 277.71,
+          "max_route_fraction": 0.0397,
+          "mean_route_fraction": 0.0397
+        },
+        {
+          "greedy": false,
+          "episodes": 64,
+          "success_rate": 0.0,
+          "mean_success_steps": null,
+          "closest_goal_distance_m": 276.97,
+          "mean_closest_goal_distance_m": 277.62,
+          "max_route_fraction": 0.0451,
+          "mean_route_fraction": 0.0344
+        }
+      ]
+    },
+    {
+      "run": "btr1",
+      "algorithm": "btr",
+      "setup": "BTR-style IQN agent with the run 6 reward and archive, 64 environments, replay ratio 1/64",
+      "final": {
+        "minutes": 40.33,
+        "transitions": 3120000,
+        "archive_cells": 441,
+        "closest_goal_distance_m": 187.82,
+        "max_route_fraction_metric": 0.3922,
+        "spawn_recent_closest_m": 279.91,
+        "spawn_best_closest_m": 261.18,
+        "spawn_recent_route_metric": 0.0219,
+        "spawn_best_route_metric": 0.2197,
+        "spawn_episodes": 6863,
+        "spawn_successes": 0,
+        "archive_episodes": 6767,
+        "archive_successes": 0
+      },
+      "evaluation_from_spawn": [
+        {
+          "greedy": true,
+          "episodes": 64,
+          "success_rate": 0.0,
+          "mean_success_steps": null,
+          "closest_goal_distance_m": 278.29,
+          "mean_closest_goal_distance_m": 282.54,
+          "max_route_fraction": 0.0256,
+          "mean_route_fraction": 0.0256
+        }
+      ]
+    }
+  ]
+}
