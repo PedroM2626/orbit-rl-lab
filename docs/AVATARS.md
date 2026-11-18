@@ -60,7 +60,7 @@ Durations can be overridden in the level file:
 
 Zero means permanent until replacement/damage, not disabled. N64 cap clocks are
 separate so wings/metal/vanish can coexist (`-1` is permanent in the state JSON).
-The DS flower timer defaults to the source 600 / 30 seconds. Surface labels
+DS metal/vanish clocks default to the source 600 / 30 seconds; other new form durations are reference defaults. Surface labels
 containing `_VANISH_` or `_PHASE_` permit phasing, `_DRILLABLE_` permits drilling,
 and `_BULB_` requires Bulb Yoshi. Ordinary walls stay solid. DS CLPS type 17 is
 mapped to a vanish wall. These mechanics obey the runtime local gravity frame;

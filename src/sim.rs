@@ -1816,7 +1816,7 @@ impl State {
         if self
             .position
             .distance_squared(self.collectible_positions[i])
-            > (BODY_RADIUS + item.radius).powi(2)
+            > (self.body_radius() + item.radius).powi(2)
         {
             return;
         }
