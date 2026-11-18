@@ -344,6 +344,7 @@ impl CompiledReward {
 }
 
 pub struct CompiledLevel {
+    pub player_physics: crate::level::PlayerPhysics,
     launchers: Vec<launch::CompiledLauncher>,
     /// Identifies the complete level and selected variant, for exact-state transfers.
     pub snapshot_key: [u8; 32],
@@ -415,6 +416,7 @@ impl CompiledLevel {
     }
     pub fn new(mut level: Level, variant: &str) -> Result<Self, String> {
         level.validate()?;
+        let player_physics = level.player_physics.unwrap_or_default();
         level.prepare_paths();
         let variant = if variant.is_empty() {
             level.default_variant.clone()
@@ -424,6 +426,13 @@ impl CompiledLevel {
         let snapshot_key =
             Sha256::digest(serde_json::to_vec(&(&level, &variant)).map_err(|e| e.to_string())?)
                 .into();
+        if level
+            .fludd
+            .as_ref()
+            .is_some_and(|f| !active(&f.variants, &variant))
+        {
+            level.fludd = None;
+        }
         let v = level.variants.iter().find(|v| v.id == variant);
         if v.is_none() && !(variant.is_empty() && level.variants.is_empty()) {
             return Err(format!("unknown variant: {variant}"));
@@ -911,6 +920,7 @@ impl CompiledLevel {
             time_scale,
             max_steps,
             goal,
+            player_physics,
             bvh: Bvh::new(shapes),
             moving,
             moving_bounds,
@@ -1134,6 +1144,14 @@ pub struct State {
     /// Fractional health from recovery hearts.
     #[serde(skip)]
     heal_acc: f32,
+    #[serde(skip)]
+    long_jump: bool,
+    #[serde(skip)]
+    last_landing: f32,
+    #[serde(skip)]
+    heart_cooldown: Vec<f32>,
+    #[serde(skip)]
+    heart_touched: Vec<bool>,
     /// Per flame jet: seconds into its cycle (negative: idle).
     #[serde(skip)]
     jet_time: Vec<f32>,
@@ -1376,6 +1394,10 @@ impl State {
             pole_slide: 0.0,
             pole_block: 0.0,
             heal_acc: 0.0,
+            long_jump: false,
+            last_landing: -10.0,
+            heart_cooldown: vec![0.0; c.level.hearts.len()],
+            heart_touched: vec![false; c.level.hearts.len()],
             jet_time: vec![-1.0; c.jets.len()],
             electric_disabled: vec![false; c.electric_rails.len()],
             toggle_prev: vec![false; c.logic.len()],
@@ -1518,6 +1540,7 @@ impl State {
         self.spin_held = false;
         self.crouch_held = false;
         self.ground_pound = false;
+        self.long_jump = false;
         self.invulnerable = 1.0;
         self.spin_cooldown = 0.0;
         true
@@ -1619,6 +1642,7 @@ impl State {
         if self.invulnerable > 0.0 {
             return;
         }
+        self.long_jump = false;
         if self.riding_yoshi {
             self.leave_yoshi();
         } else {
@@ -1680,18 +1704,8 @@ impl State {
     /// `landed` is true on the substep where the pound hits the ground; switches
     /// need that impact, while breakables are smashed on contact during the dive.
     fn interact_ground_pound(&mut self, c: &CompiledLevel, landed: bool) {
-        for &i in &c.switches {
-            if !landed || self.activated_switches[i] {
-                continue;
-            }
-            let switch = &c.level.switches[i];
-            if self.position.distance_squared(switch.position)
-                > (BODY_RADIUS + switch.radius).powi(2)
-            {
-                continue;
-            }
-            self.activated_switches[i] = true;
-            self.spawn_source_collectibles(c, SpawnTrigger::Switch(i), switch.position);
+        if landed {
+            self.interact_switches(c, true);
         }
         for (j, &i) in c.breakables.iter().enumerate() {
             if !matches!(
@@ -1705,6 +1719,21 @@ impl State {
                 continue;
             }
             self.break_object(c, i);
+        }
+    }
+    fn interact_switches(&mut self, c: &CompiledLevel, pounding: bool) {
+        for &i in &c.switches {
+            if self.activated_switches[i] || (!pounding && c.level.switches[i].kind != "step") {
+                continue;
+            }
+            let switch = &c.level.switches[i];
+            if self.position.distance_squared(switch.position)
+                > (BODY_RADIUS + switch.radius).powi(2)
+            {
+                continue;
+            }
+            self.activated_switches[i] = true;
+            self.spawn_source_collectibles(c, SpawnTrigger::Switch(i), switch.position);
         }
     }
     fn break_object(&mut self, c: &CompiledLevel, i: usize) {
@@ -2053,10 +2082,12 @@ impl State {
         }
         if crouch && !self.crouch_held && !self.grounded && !jump && self.pole.is_none() {
             self.ground_pound = true;
+            self.long_jump = false;
         }
         self.crouch_held = crouch;
         let mut reward = -0.002;
         for sub in 0..SUBSTEPS {
+            let previously_grounded = self.grounded;
             self.update_gravity_fields(c);
             let gravity = c.gravity_with(self.position, &self.field_active, &self.field_offset);
             if gravity.length_squared() > 1e-6 {
@@ -2115,25 +2146,50 @@ impl State {
                     self.coyote = 0.0;
                 } else if self.grounded || self.coyote > 0.0 {
                     let jump_speed;
+                    self.long_jump = false;
                     if crouch && speed > 3.0 {
-                        jump_speed = 8.0;
-                        planar = planar.normalize_or_zero() * 17.0;
+                        jump_speed = c.player_physics.long_jump_speed;
+                        let forward = if c.player_physics.long_jump_multiplier > 0.0 {
+                            (speed * c.player_physics.long_jump_multiplier)
+                                .min(c.player_physics.long_jump_forward)
+                        } else {
+                            c.player_physics.long_jump_forward
+                        };
+                        planar = planar.normalize_or_zero() * forward;
+                        self.long_jump = true;
+                        if c.player_physics.combo_from_landing {
+                            self.jump_combo = 0;
+                        }
                     } else if crouch {
-                        jump_speed = 16.0;
-                        planar = -self.facing * 3.5;
+                        jump_speed = c.player_physics.backflip_speed;
+                        planar = -self.facing * c.player_physics.backflip_horizontal;
+                        if c.player_physics.combo_from_landing {
+                            self.jump_combo = 0;
+                        }
                     } else if desired.length_squared() > 0.5
                         && self.facing.dot(desired.normalize()) < -0.6
                         && speed > 5.0
                     {
-                        jump_speed = 15.0;
-                        planar = desired.normalize() * 5.0;
+                        jump_speed = c.player_physics.sideflip_speed;
+                        planar = desired.normalize() * c.player_physics.sideflip_horizontal;
+                        if c.player_physics.combo_from_landing {
+                            self.jump_combo = 0;
+                        }
                     } else {
-                        self.jump_combo =
-                            if self.time - self.last_jump < 1.15 && (c.sunshine || speed > 4.0) {
-                                (self.jump_combo % 3) + 1
-                            } else {
-                                1
-                            };
+                        let since = if c.player_physics.combo_from_landing {
+                            self.last_landing
+                        } else {
+                            self.last_jump
+                        };
+                        self.jump_combo = if self.time - since < c.player_physics.combo_seconds
+                            && (c.sunshine
+                                || c.player_physics.combo_min_speed == 0.0
+                                || speed > c.player_physics.combo_min_speed)
+                        {
+                            (self.jump_combo % 3) + 1
+                        } else {
+                            1
+                        };
                         if c.sunshine {
                             // jump = force + speed multiplier * run speed; the triple jump needs mTriJumpEnableSp.
                             if self.jump_combo == 3 && speed < SUN_TRI_ENABLE {
@@ -2147,11 +2203,18 @@ impl State {
                             jump_speed = force + mult * speed;
                             planar *= xz;
                         } else {
-                            jump_speed = match self.jump_combo {
-                                2 => 13.0,
-                                3 => 16.0,
-                                _ => 11.5,
-                            };
+                            if self.jump_combo == 3 && speed < c.player_physics.triple_min_speed {
+                                self.jump_combo = 1;
+                            }
+                            jump_speed = c.player_physics.jump_speeds
+                                [(self.jump_combo - 1) as usize]
+                                + c.player_physics
+                                    .jump_run_factors
+                                    .map_or(c.player_physics.jump_run_factor, |values| {
+                                        values[(self.jump_combo - 1) as usize]
+                                    })
+                                    * speed;
+                            planar *= c.player_physics.jump_horizontal_factor;
                         }
                     }
                     vertical = self.up * jump_speed;
@@ -2160,12 +2223,25 @@ impl State {
                     self.coyote = 0.0;
                     self.support = None;
                 } else if self.wall_timer > 0.0 {
-                    planar = self.wall_normal * 10.0;
-                    vertical = self.up * if c.sunshine { SUN_JUMP2 } else { 12.0 };
+                    self.long_jump = false;
+                    if c.player_physics.combo_from_landing {
+                        self.jump_combo = 0;
+                    }
+                    planar = self.wall_normal * c.player_physics.wall_jump_horizontal;
+                    vertical = self.up
+                        * if c.sunshine {
+                            SUN_JUMP2
+                        } else {
+                            c.player_physics.wall_jump_speed
+                        };
                     self.wall_timer = 0.0;
                 }
             }
-            let mut max_speed = if self.grounded && crouch { 4.0 } else { 10.0 };
+            let mut max_speed = if self.grounded && crouch {
+                4.0
+            } else {
+                c.player_physics.run_speed
+            };
             let mut acceleration = if self.grounded { 50.0 } else { 17.0 };
             let ground_grip = if self.grounded {
                 self.ground_props.grip
@@ -2327,7 +2403,7 @@ impl State {
                     self.facing = (turning - self.up * turning.dot(self.up)).normalize_or_zero();
                 }
             } else if desired.length_squared() > 0.001 {
-                if sliding {
+                if sliding || (self.long_jump && c.player_physics.long_jump_preserve_speed) {
                     let direction = planar.normalize_or_zero();
                     let side = desired - direction * desired.dot(direction);
                     let kept = planar.length();
@@ -2355,6 +2431,9 @@ impl State {
             } else {
                 1.0
             };
+            if self.long_jump && c.player_physics.long_jump_gravity_scale != 1.0 {
+                gscale = c.player_physics.long_jump_gravity_scale;
+            }
             if let Some(scale) = fludd_gravity {
                 gscale = scale;
             }
@@ -2435,6 +2514,10 @@ impl State {
             }
             self.velocity = planar + vertical + gravity * DT * gscale;
             self.velocity = self.velocity.clamp_length_max(65.0);
+            let falling = self.velocity.dot(self.up);
+            if falling < -c.player_physics.terminal_speed {
+                self.velocity -= self.up * (falling + c.player_physics.terminal_speed);
+            }
             if let Some(v) = pole_velocity {
                 self.velocity = v;
             }
@@ -2609,6 +2692,10 @@ impl State {
             }
             let ground_pound_attack = self.ground_pound;
             if self.grounded {
+                if !previously_grounded {
+                    self.last_landing = self.time;
+                }
+                self.long_jump = false;
                 self.coyote = 0.10;
                 self.ground_pound = false;
             } else {
@@ -2706,6 +2793,9 @@ impl State {
                     });
                     self.respawn_waypoint = Some(i);
                 }
+            }
+            if self.grounded {
+                self.interact_switches(c, false);
             }
             if ground_pound_attack {
                 self.interact_ground_pound(c, self.grounded);
@@ -3306,6 +3396,7 @@ impl State {
                 self.position.z = pole.position.z;
                 self.coyote = 0.0;
                 self.ground_pound = false;
+                self.long_jump = false;
                 break;
             }
         }
@@ -3407,7 +3498,24 @@ impl State {
     fn update_hearts(&mut self, c: &CompiledLevel) {
         for &i in &c.hearts {
             let heart = &c.level.hearts[i];
-            if self.position.distance(heart.position) < heart.radius + BODY_RADIUS {
+            let touched = self.position.distance(heart.position) < heart.radius + BODY_RADIUS;
+            if heart.kind == "ds" {
+                self.heart_cooldown[i] = (self.heart_cooldown[i] - DT).max(0.0);
+                if touched {
+                    if !self.heart_touched[i] {
+                        self.heart_cooldown[i] = 0.0;
+                    }
+                    if self.heart_cooldown[i] <= 1e-5 {
+                        let units =
+                            ((self.velocity - self.up * self.velocity.dot(self.up)).length() / 0.3)
+                                .floor() as u32;
+                        let amount = if units >= 8 { (units - 8) / 4 + 1 } else { 1 };
+                        self.health = (self.health + amount).min(8);
+                        self.heart_cooldown[i] = 3.0;
+                    }
+                }
+                self.heart_touched[i] = touched;
+            } else if touched {
                 let units_per_frame =
                     (self.velocity - self.up * self.velocity.dot(self.up)).length() * 100.0 / 30.0;
                 let spins_per_second = 30.0 * (200.0 * units_per_frame + 1000.0) / 65536.0;

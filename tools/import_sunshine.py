@@ -25,6 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from galaxy_formats import decompress, rarc_files  # noqa: E402
 from gc_image import FileSystem, Image  # noqa: E402
 import sms_params  # noqa: E402
+import sms_equipment  # noqa: E402
 
 SCALE = 0.01  # game units -> meters (Mario is ~160 units tall)
 CONTROL_HZ = 30
@@ -221,7 +222,17 @@ def nozzle_item(obj):
 
 
 def fludd_for(by_type):
-    """(fludd dict or None, note). A course without any FLUDD-only object is a Mario without FLUDD."""
+    """Read Mario's initial flag; old synthetic fragments use an explicit fallback."""
+    mario = by_type.get("Mario", [None])[0]
+    equipment = sms_equipment.mario_flags(mario) if mario else None
+    if equipment is not None:
+        if not equipment["has_fludd"]:
+            return None, "TMario::load disables FLUDD: serialized equipment flag bit 0 is set."
+        return {"nozzle": "hover", "switchable": True, "start_with_spray": True}, (
+            "TMario::load enables FLUDD: serialized equipment flag bit 0 is clear. "
+            "The primary-Shine save flag removes it on first visits to theft stages; return visits retain it. "
+            "Fresh equipment uses spray/hover; saved secondary-nozzle unlocks are not simulated."
+        )
     present = sorted(t for t in by_type if t in FLUDD_OBJECTS)
     if not present:
         return None, "no FLUDD-only object in the scene: Mario has no FLUDD here"
@@ -480,6 +491,14 @@ def build_level(scene_name, szs_bytes, source_info):
         document["refills"] = refills
     if switches:
         document["switches"] = switches
+    equipment = sms_equipment.mario_flags(mario)
+    contexts = source_info.get("stage_contexts", [])
+    if equipment is not None and not contexts:
+        report["warnings"].append("stageArc context absent: first-visit FLUDD theft cannot be resolved; serialized initial equipment is used")
+    document["provenance"]["equipment"] = {"mario": equipment, "stage_contexts": contexts,
+        "rules": [sms_equipment.SOURCE + "System/MarDirectorDirect.cpp", sms_equipment.SOURCE + "MoveBG/MapObjTown.cpp"],
+        "notice": "Explicit first/return-visit mission states, not an emulation of the complete save manager."}
+    sms_equipment.apply_visits(document, equipment, contexts)
     if water_triangles:
         flat = [vertex for triangle in water_triangles for vertex in triangle]
         document["water"] = [{"id": f"{scene_name}_water", "vertices": flat, "depth": WATER_DEPTH_M,
@@ -527,10 +546,13 @@ def main(argv=None):
                                     "units_to_m_s assumes 120 Mario updates per second (an inference). Nozzle rates assume full pressure and successful nominal particle emission; emitter clipping and the original water manager are not ported. mismatches lists any constant that differs on this disc."}
             except (OSError, ValueError, KeyError) as exc:  # the parameter archive is optional context
                 movement = {"error": str(exc)}
+            archive_data = fs.read("data/stageArc.bin")
+            contexts = sms_equipment.stage_archives(archive_data, scan_nodes)
             for name in scenes:
                 path = f"data/scene/{name}.szs"
                 data = fs.read(path)
                 info = {"movement_parameters": movement, "source_image": {"game_id": fs.game_id, "region_file": args.image.name},
+                        "stage_contexts": contexts.get(name, []), "stage_archive_sha256": hashlib.sha256(archive_data).hexdigest(),
                         "source_file": {"path": path, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}}
                 document = build_level(name, data, info)
                 target = args.output if args.output and not args.all_secret else args.output_dir / f"{document['id']}.json"

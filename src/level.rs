@@ -1177,11 +1177,16 @@ pub struct Pole {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Heart {
     pub id: String,
+    #[serde(default = "heart_kind")]
+    pub kind: String,
     pub position: Vec3,
     #[serde(default = "heart_radius")]
     pub radius: f32,
     #[serde(default)]
     pub variants: Vec<String>,
+}
+fn heart_kind() -> String {
+    "n64".into()
 }
 fn fludd_nozzle() -> String {
     "hover".into()
@@ -1216,6 +1221,9 @@ pub struct LaunchStar {
 /// from parameter files; this does not execute the original water manager.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Fludd {
+    /// Empty means every variant, as for other optional level entities.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub variants: Vec<String>,
     #[serde(default = "fludd_nozzle")]
     pub nozzle: String,
     #[serde(default = "fludd_water")]
@@ -1294,6 +1302,91 @@ pub struct ReplayClone {
     pub kind: String,
     #[serde(default)]
     pub variants: Vec<String>,
+}
+/// Optional parameter adapter for Mario-style jump equations. Defaults preserve
+/// the reference controller; imported tables do not constitute a full player port.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PlayerPhysics {
+    pub run_speed: f32,
+    pub jump_speeds: [f32; 3],
+    pub jump_run_factor: f32,
+    pub jump_run_factors: Option<[f32; 3]>,
+    pub jump_horizontal_factor: f32,
+    pub triple_min_speed: f32,
+    pub combo_min_speed: f32,
+    pub combo_seconds: f32,
+    pub combo_from_landing: bool,
+    pub backflip_speed: f32,
+    pub backflip_horizontal: f32,
+    pub sideflip_speed: f32,
+    pub sideflip_horizontal: f32,
+    pub wall_jump_speed: f32,
+    pub wall_jump_horizontal: f32,
+    pub long_jump_speed: f32,
+    pub long_jump_forward: f32,
+    pub long_jump_multiplier: f32,
+    pub long_jump_gravity_scale: f32,
+    pub long_jump_preserve_speed: bool,
+    pub terminal_speed: f32,
+}
+impl Default for PlayerPhysics {
+    fn default() -> Self {
+        Self {
+            run_speed: 10.0,
+            jump_speeds: [11.5, 13.0, 16.0],
+            jump_run_factor: 0.0,
+            jump_run_factors: None,
+            jump_horizontal_factor: 1.0,
+            triple_min_speed: 0.0,
+            combo_min_speed: 4.0,
+            combo_seconds: 1.15,
+            combo_from_landing: false,
+            backflip_speed: 16.0,
+            backflip_horizontal: 3.5,
+            sideflip_speed: 15.0,
+            sideflip_horizontal: 5.0,
+            wall_jump_speed: 12.0,
+            wall_jump_horizontal: 10.0,
+            long_jump_speed: 8.0,
+            long_jump_forward: 17.0,
+            long_jump_multiplier: 0.0,
+            long_jump_gravity_scale: 1.0,
+            long_jump_preserve_speed: false,
+            terminal_speed: 65.0,
+        }
+    }
+}
+impl PlayerPhysics {
+    fn validate(&self) -> bool {
+        [
+            self.run_speed,
+            self.jump_horizontal_factor,
+            self.combo_seconds,
+            self.backflip_speed,
+            self.sideflip_speed,
+            self.wall_jump_speed,
+            self.long_jump_speed,
+            self.long_jump_forward,
+            self.long_jump_gravity_scale,
+            self.terminal_speed,
+        ]
+        .into_iter()
+        .chain(self.jump_speeds)
+        .all(|x| x.is_finite() && x > 0.0)
+            && [
+                self.jump_run_factor,
+                self.triple_min_speed,
+                self.combo_min_speed,
+                self.backflip_horizontal,
+                self.wall_jump_horizontal,
+                self.sideflip_horizontal,
+                self.long_jump_multiplier,
+            ]
+            .into_iter()
+            .chain(self.jump_run_factors.into_iter().flatten())
+            .all(|x| x.is_finite() && x >= 0.0)
+    }
 }
 /// Optional triangle collision geometry, e.g. imported COL_VERTEX / COL_TRI data.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -1449,6 +1542,8 @@ pub struct Level {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fludd: Option<Fludd>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player_physics: Option<PlayerPhysics>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub yoshi: Option<YoshiConfig>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub refills: Vec<Refill>,
@@ -1510,6 +1605,12 @@ impl Level {
         let check = |ok: bool, msg: &str| if ok { Ok(()) } else { Err(msg.to_owned()) };
         check(self.schema_version == 1, "schema_version must be 1")?;
         check(
+            self.player_physics
+                .as_ref()
+                .is_none_or(PlayerPhysics::validate),
+            "invalid player physics parameters",
+        )?;
+        check(
             !self.id.is_empty() && !self.name.is_empty(),
             "id/name required",
         )?;
@@ -1563,6 +1664,12 @@ impl Level {
             "terrain must be default or slide",
         )?;
         if let Some(f) = &self.fludd {
+            check(
+                f.variants
+                    .iter()
+                    .all(|id| self.variants.iter().any(|v| &v.id == id)),
+                "fludd references an unknown variant",
+            )?;
             check(
                 matches!(f.nozzle.as_str(), "hover" | "rocket" | "turbo")
                     && f.water_max.is_finite()
@@ -1633,6 +1740,10 @@ impl Level {
             )?;
         }
         for h in &self.hearts {
+            check(
+                matches!(h.kind.as_str(), "n64" | "ds"),
+                "unknown heart kind",
+            )?;
             check(
                 h.position.is_finite() && h.radius.is_finite() && h.radius > 0.0,
                 "invalid heart",
@@ -1739,7 +1850,10 @@ impl Level {
         }
         for s in &self.switches {
             entity(&s.id, s.position, &s.variants)?;
-            check(s.kind == "ground_pound", "unknown switch kind")?;
+            check(
+                matches!(s.kind.as_str(), "ground_pound" | "step"),
+                "unknown switch kind",
+            )?;
             check(
                 s.radius > 0.0 && s.radius.is_finite(),
                 "invalid switch radius",

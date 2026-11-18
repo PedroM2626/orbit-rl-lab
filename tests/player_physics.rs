@@ -1,0 +1,86 @@
+use mario_rl::{
+    level::Level,
+    sim::{CompiledLevel, State},
+};
+use serde_json::{json, Value};
+
+fn fixture() -> Value {
+    json!({"schema_version":1,"id":"ds_jump","name":"ROM jump parameters","physics_profile":"mario64_ds",
+        "spawn":{"position":[0,0.45,0]},"gravity":{"mode":"uniform","vector":[0,-36,0]},
+        "bounds":{"min":[-1000,-100,-1000],"max":[1000,200,1000]},
+        "platforms":[{"id":"ground","position":[0,-0.5,0],"size":[1800,1,1800]}],
+        "player_physics":{"run_speed":9.6,"jump_speeds":[12.6,15.6,20.7],"jump_run_factor":0.25,
+            "jump_horizontal_factor":0.7998047,"triple_min_speed":6,"combo_min_speed":0,
+            "combo_seconds":0.26666667,"combo_from_landing":true,"backflip_speed":18.6,
+            "backflip_horizontal":4.8,"wall_jump_speed":18.6,"wall_jump_horizontal":7.2,
+            "long_jump_speed":9,"long_jump_forward":18,"long_jump_multiplier":1.5,
+            "long_jump_gravity_scale":0.5,"long_jump_preserve_speed":true,"terminal_speed":22.5}})
+}
+fn compile(v: Value) -> CompiledLevel {
+    CompiledLevel::new(serde_json::from_value::<Level>(v).unwrap(), "").unwrap()
+}
+
+#[test]
+fn running_triple_jump_uses_rom_forces_run_bonus_and_a_landing_based_combo_window() {
+    let c = compile(fixture());
+    let mut s = State::new(&c, 0);
+    for _ in 0..30 {
+        s.step(&c, &[1., 0., 0., 0., 0.]);
+    }
+    let mut peaks = vec![];
+    for _ in 0..3 {
+        let floor = s.position.y;
+        let mut peak = floor;
+        s.step(&c, &[1., 0., 1., 0., 0.]);
+        for _ in 0..100 {
+            peak = peak.max(s.position.y);
+            if s.grounded {
+                break;
+            }
+            s.step(&c, &[1., 0., 1., 0., 0.]);
+        }
+        assert!(s.grounded);
+        peaks.push(peak - floor);
+        s.step(&c, &[1., 0., 0., 0., 0.]);
+    }
+    assert!(peaks[0] > 2.9 && peaks[0] < 3.3, "{peaks:?}");
+    assert!(peaks[1] > 4.1 && peaks[1] < 4.7, "{peaks:?}");
+    assert!(peaks[2] > 7.0 && peaks[2] < 7.7, "{peaks:?}");
+}
+
+#[test]
+fn long_jump_preserves_forward_momentum_and_uses_its_lower_gravity() {
+    let c = compile(fixture());
+    let mut s = State::new(&c, 0);
+    for _ in 0..30 {
+        s.step(&c, &[1., 0., 0., 0., 0.]);
+    }
+    let start = s.position.x;
+    s.step(&c, &[1., 0., 1., 1., 0.]);
+    let mut clone = s.clone();
+    for _ in 0..40 {
+        s.step(&c, &[1., 0., 0., 0., 0.]);
+        clone.step(&c, &[1., 0., 0., 0., 0.]);
+        if s.grounded {
+            break;
+        }
+    }
+    assert!(s.grounded && s.position.x - start > 13., "{:?}", s.position);
+    assert_eq!(s.json(&c), clone.json(&c));
+}
+
+#[test]
+fn invalid_player_parameters_are_rejected_before_compilation() {
+    for (key, value) in [
+        ("run_speed", json!(-1)),
+        ("jump_speeds", json!([12, 0, 20])),
+        ("long_jump_gravity_scale", json!(0)),
+    ] {
+        let mut v = fixture();
+        v["player_physics"][key] = value;
+        assert!(serde_json::from_value::<Level>(v)
+            .unwrap()
+            .validate()
+            .is_err());
+    }
+}

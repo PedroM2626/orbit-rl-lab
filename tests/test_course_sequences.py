@@ -12,7 +12,9 @@ sys.path.insert(0, str(ROOT / "python"))
 try:
     from mario_rl import BatchEnv
     from mario_rl.env import _find_library
-    from mario_rl.wrappers import action_table
+
+    sys.path.insert(0, str(ROOT / "tools"))
+    from verify_sequences import saved_controls
 
     READY = _find_library(None).is_file()
 except (ImportError, FileNotFoundError):
@@ -20,22 +22,27 @@ except (ImportError, FileNotFoundError):
 
 
 @unittest.skipUnless(READY, "needs Gymnasium and a built native library")
-class TwistySequences(unittest.TestCase):
-    def test_both_original_missions_finish_from_spawn_in_eight_seeded_replays(self):
-        for name in ("twisty_spinning_spinning", "twisty_double_time"):
+class CourseSequences(unittest.TestCase):
+    def test_saved_courses_finish_from_spawn_in_eight_seeded_replays(self):
+        for name in (
+            "twisty_spinning_spinning",
+            "twisty_double_time",
+            "ttc_ds_get_a_hand_stopped",
+            "ttc_n64_roll_into_the_cage_stopped",
+        ):
             with self.subTest(sequence=name):
                 sequence = json.loads(
                     (ROOT / "examples/sequences" / f"{name}.json").read_text()
                 )
-                table = action_table(sequence["preset"])
+                controls = saved_controls(sequence)
                 with BatchEnv(
                     ROOT / sequence["level"],
                     variant=sequence["variant"],
                     num_envs=8,
                     seed=0,
                 ) as env:
-                    for macro in sequence["actions"]:
-                        actions = np.repeat(table[macro][None, :], 8, axis=0)
+                    for control in controls:
+                        actions = np.repeat(control[None, :], 8, axis=0)
                         for _ in range(sequence["hold"]):
                             env.step(actions)
                         if (env.terminated | env.truncated).all():

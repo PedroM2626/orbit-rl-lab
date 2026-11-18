@@ -24,19 +24,46 @@ def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def saved_controls(sequence):
+    """Decode discrete or continuous recordings without changing their timing."""
+    hold = sequence.get("hold")
+    if type(hold) is not int or hold < 1:
+        raise ValueError("Hold must be a positive integer")
+    if "controls" in sequence:
+        if "actions" in sequence:
+            raise ValueError("Save either controls or action labels, not both")
+        controls = np.asarray(sequence["controls"], dtype=np.float32)
+        if (
+            controls.ndim != 2
+            or controls.shape[0] < 1
+            or controls.shape[1] not in (5, 8)
+        ):
+            raise ValueError(
+                "Continuous controls must have nonempty shape (steps, 5 or 8)"
+            )
+        if not np.isfinite(controls).all() or (np.abs(controls) > 1).any():
+            raise ValueError("Controls must be finite values in [-1, 1]")
+        return controls
+    table = action_table(sequence["preset"])
+    raw = sequence.get("actions", [])
+    if not isinstance(raw, list) or not raw or any(type(v) is not int for v in raw):
+        raise ValueError("Action labels must be a nonempty list of integers")
+    labels = np.asarray(raw, dtype=np.int64)
+    if labels.min() < 0 or labels.max() >= len(table):
+        raise ValueError("Action label outside the saved preset")
+    return table[labels]
+
+
 def verify(sequence_path, episodes=8, seed=0, library=None):
     sequence_path = Path(sequence_path).resolve()
     sequence = json.loads(sequence_path.read_text(encoding="utf-8-sig"))
-    if episodes < 1 or int(sequence["hold"]) < 1 or not sequence.get("actions"):
-        raise ValueError("Episodes, hold and sequence must be nonempty/positive")
+    if episodes < 1:
+        raise ValueError("Episodes must be positive")
+    controls = saved_controls(sequence)
     level = Path(sequence["level"])
     if not level.is_absolute():
         level = ROOT / level
     library = _find_library(library)
-    table = action_table(sequence["preset"])
-    labels = np.asarray(sequence["actions"], dtype=np.int64)
-    if labels.min() < 0 or labels.max() >= len(table):
-        raise ValueError("Action label outside the saved preset")
     with BatchEnv(
         level,
         variant=sequence["variant"],
@@ -46,8 +73,8 @@ def verify(sequence_path, episodes=8, seed=0, library=None):
     ) as env:
         returns = np.zeros(episodes)
         done = np.zeros(episodes, dtype=bool)
-        for label in labels:
-            action = np.repeat(table[label][None, :], episodes, axis=0)
+        for control in controls:
+            action = np.repeat(control[None, :], episodes, axis=0)
             for _ in range(sequence["hold"]):
                 _, reward, term, trunc, _ = env.step(action)
                 returns += np.where(done, 0, reward)
@@ -79,7 +106,8 @@ def verify(sequence_path, episodes=8, seed=0, library=None):
             ).encode()
         ).hexdigest(),
         "variant": sequence["variant"],
-        "preset": sequence["preset"],
+        "preset": sequence.get("preset", "continuous"),
+        "action_dim": int(controls.shape[1]),
         "hold": sequence["hold"],
         "episodes": episodes,
         "successes": sum(bool(s["success"]) for s in states),

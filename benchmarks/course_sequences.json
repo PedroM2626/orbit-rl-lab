@@ -1,6 +1,6 @@
 {
   "kind": "searched_sequence_reachability_not_learned_policy",
-  "created_utc": "2026-11-18T06:01:56.493978+00:00",
+  "created_utc": "2026-11-18T13:32:07.569475+00:00",
   "full_start": true,
   "results": [
     {
@@ -12,12 +12,13 @@
       "level_semantic_sha256": "f4fd9ba55fd96b4c34c50522bd1177b263bd8c11b8680ea42a9aa523240cdc2d",
       "variant": "spinning_spinning",
       "preset": "compact21",
+      "action_dim": 5,
       "hold": 4,
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl.dll",
-      "native_sha256": "b69ed77ee1ce74f4a0620342cf82d40bdc97f7fdb128554a3cd81a7e2bd999df",
+      "native_library": "courses-20261118-v2.dll",
+      "native_sha256": "479395a5b81da34161a2d2570d305c981efc406048a0b46c436e51ff382c1162",
       "results": [
         {
           "seed": 0,
@@ -126,12 +127,13 @@
       "level_semantic_sha256": "f4fd9ba55fd96b4c34c50522bd1177b263bd8c11b8680ea42a9aa523240cdc2d",
       "variant": "double_time",
       "preset": "platformer54",
+      "action_dim": 5,
       "hold": 3,
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl.dll",
-      "native_sha256": "b69ed77ee1ce74f4a0620342cf82d40bdc97f7fdb128554a3cd81a7e2bd999df",
+      "native_library": "courses-20261118-v2.dll",
+      "native_sha256": "479395a5b81da34161a2d2570d305c981efc406048a0b46c436e51ff382c1162",
       "results": [
         {
           "seed": 0,
@@ -228,6 +230,236 @@
             -526.2608642578125
           ],
           "return": 40.72941823035944
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_get_a_hand_stopped.json",
+      "sequence_sha256": "fe588022b139d81399a17ee53478aea1593ad48e2706a9dfb16d94c46ee9328a",
+      "sequence_semantic_sha256": "defbee23e0aaec309ec2185b18568fe1b1edf9cae88a4bacf4eebef6caa83aa1",
+      "level": "levels/ttc_ds_original.json",
+      "level_sha256": "2e309fb686882884c8ea7f5a7c0a91c58a571e0c2201ba3068e62b74521c7de8",
+      "level_semantic_sha256": "9fae36568b0ad58dd0dd46a88a10137529fbeeb3c23c987f2bc2b30afe61f78f",
+      "variant": "star_3_stopped",
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "courses-20261118-v2.dll",
+      "native_sha256": "479395a5b81da34161a2d2570d305c981efc406048a0b46c436e51ff382c1162",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 5628,
+          "stars": 1,
+          "position": [
+            -12.324987411499023,
+            -22.419898986816406,
+            -12.158751487731934
+          ],
+          "return": 24.36104954138864
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 5628,
+          "stars": 1,
+          "position": [
+            -12.324987411499023,
+            -22.419898986816406,
+            -12.158751487731934
+          ],
+          "return": 24.36104954138864
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 5628,
+          "stars": 1,
+          "position": [
+            -12.324987411499023,
+            -22.419898986816406,
+            -12.158751487731934
+          ],
+          "return": 24.36104954138864
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 5628,
+          "stars": 1,
+          "position": [
+            -12.324987411499023,
+            -22.419898986816406,
+            -12.158751487731934
+          ],
+          "return": 24.36104954138864
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 5628,
+          "stars": 1,
+          "position": [
+            -12.324987411499023,
+            -22.419898986816406,
+            -12.158751487731934
+          ],
+          "return": 24.36104954138864
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 5628,
+          "stars": 1,
+          "position": [
+            -12.324987411499023,
+            -22.419898986816406,
+            -12.158751487731934
+          ],
+          "return": 24.36104954138864
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 5628,
+          "stars": 1,
+          "position": [
+            -12.324987411499023,
+            -22.419898986816406,
+            -12.158751487731934
+          ],
+          "return": 24.36104954138864
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 5628,
+          "stars": 1,
+          "position": [
+            -12.324987411499023,
+            -22.419898986816406,
+            -12.158751487731934
+          ],
+          "return": 24.36104954138864
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_roll_into_the_cage_stopped.json",
+      "sequence_sha256": "1397405784cc248dcb0c46c54f8a952daa1fa2cd0dcd8d5e000303361f40a853",
+      "sequence_semantic_sha256": "aeef123c7e5bf05cff9c61872bbd2a65fb3b7058b440bb4e898b2d19914bbc33",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "star_01_stopped",
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "courses-20261118-v2.dll",
+      "native_sha256": "479395a5b81da34161a2d2570d305c981efc406048a0b46c436e51ff382c1162",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 3321,
+          "stars": 1,
+          "position": [
+            -13.805487632751465,
+            -11.964900016784668,
+            -10.625338554382324
+          ],
+          "return": 29.27026259235572
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 3321,
+          "stars": 1,
+          "position": [
+            -13.805487632751465,
+            -11.964900016784668,
+            -10.625338554382324
+          ],
+          "return": 29.27026259235572
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 3321,
+          "stars": 1,
+          "position": [
+            -13.805487632751465,
+            -11.964900016784668,
+            -10.625338554382324
+          ],
+          "return": 29.27026259235572
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 3321,
+          "stars": 1,
+          "position": [
+            -13.805487632751465,
+            -11.964900016784668,
+            -10.625338554382324
+          ],
+          "return": 29.27026259235572
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 3321,
+          "stars": 1,
+          "position": [
+            -13.805487632751465,
+            -11.964900016784668,
+            -10.625338554382324
+          ],
+          "return": 29.27026259235572
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 3321,
+          "stars": 1,
+          "position": [
+            -13.805487632751465,
+            -11.964900016784668,
+            -10.625338554382324
+          ],
+          "return": 29.27026259235572
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 3321,
+          "stars": 1,
+          "position": [
+            -13.805487632751465,
+            -11.964900016784668,
+            -10.625338554382324
+          ],
+          "return": 29.27026259235572
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 3321,
+          "stars": 1,
+          "position": [
+            -13.805487632751465,
+            -11.964900016784668,
+            -10.625338554382324
+          ],
+          "return": 29.27026259235572
         }
       ]
     }

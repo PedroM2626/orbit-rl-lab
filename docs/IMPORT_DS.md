@@ -166,7 +166,7 @@ variant has the star of its ID as `goal_star`.
 | 7 yellow coins | type 1 | exact position |
 | 8 red coins (value 2) | type 1, filter 6 | only in the `star_6_*` variants |
 | 9 blue coins (value 5) | type 1, event 1 | appear through the blue switch for 250 frames (parameter 0xFF) |
-| Blue / star switch | `BC_SWITCH`, `STAR_SWITCH` | radius 1.52 (the ROM's contact distance); the framework activates by ground pound, the ROM also accepts stepping on it |
+| Blue / star switch | `BC_SWITCH`, `STAR_SWITCH` | radius 1.52 (the ROM's contact distance); step or ground-pound activation |
 | Stars 1, 3, 4, 5 | direct stars (type 0) | goal of the matching variants |
 | Star 2 | type 6 marker | appears through the star switch |
 | Star 6 | type 0 marker | requires the 8 red coins |
@@ -188,9 +188,10 @@ equivalent**, with reason, area, category, filter, offset and hash.
 | --- | --- |
 | Amps (2), Flame Chomp, Heave-Ho, Enemy Switch/Spawner | the framework only has Goomba, Bob-omb, Thwomp and boss, all without the original AI |
 | `? Block` (2), 1-up `! Block`, black block (Wario) | power-up/1-up content or character-specific logic |
-| Bob-omb Buddy, sign, caps (4), heart, invisible poles (2) | no equivalent entity |
+| Bob-omb Buddy, sign, caps (4) | no equivalent entity |
+| Heart and invisible poles (2) | source healing cadence and pole dimensions with reference sphere/climbing contacts; headstands remain unported |
 | Entries 1–3, view records, fog, minimap, star camera | camera/minimap metadata and the other players' positions |
-| CLPS effects (friction, sound, water, camera, `surface_type`) | the fields are decoded and preserved, but the simulator only interprets death/damage labels; `clps_semantics_resolved=false` and no death, friction or damage is inferred |
+| CLPS effects | types 4/5 map to lethal contact and type 1 to reference burning; other friction, sound, water and camera behavior remains unported; full `clps_semantics_resolved` stays false |
 | Path/node tables, doors, exits, teleports | TTC does not use these categories; the door, exit and teleport readers have synthetic tests, but the layout of paths/teleport destinations was not validated |
 | DS movement machine and character abilities | the framework's `mario64_ds` profile is simplified |
 
@@ -236,3 +237,29 @@ confirm overlay 35, offset 0xF1C, IDs 1574/1572/1575/1576, the counts above, the
 actor ids against the reference, the mechanism tables, the 150 meshes, the 21
 variants and their goals, that the written file matches a fresh import and that
 the ROM keeps its hash. No test requires redistributing the ROM.
+
+## Player parameters and native traversal (18 November 2026)
+
+The three Mario launch forces (42, 52 and 69 source units/frame) are uniquely
+located in the owned overlay 2; the tested ROM's table offset is 377948.
+The parameter adapter applies the source run bonus, landing-based eight-frame
+combo window, backflip/sideflip/wall-jump forces, terminal speed and long-jump
+multiplier/cap with half ordinary gravity. At default scale, gravity is 36 m/s².
+The pinned DS source revision and extraction evidence are stored under
+`metadata.player_parameter_adapter`. This remains a reference controller with
+source parameters; collision, steering and jump release are not a matching port.
+
+`BAR` height is `max(1, 10 * ((param & 255) - 10))` source units, and its radius
+is `0x35555 / 4096`. Bit 8 permits a headstand in the player state machine; the
+actor-header comment calling it a hurt flag is misleading. Native pole climbing
+remains simplified. DS hearts heal immediately on entry, then every 90 frames,
+with a speed-dependent amount; their reference sphere is not the game's cylinder.
+
+CLPS types 4/5 no longer turn the bottom death plane into walkable terrain.
+Native lethal contact is implemented; the source proximity death rule and exact
+burn reactions are not. Original CLPS indices and raw blocks remain available.
+
+Get a Hand with a stopped clock now has a 5,628-control full-start sequence,
+verified in eight of eight seeded native replays:
+`examples/sequences/ttc_ds_get_a_hand_stopped.json`. It is planner reachability
+evidence, not a trained RL policy or proof of original-game equivalence.

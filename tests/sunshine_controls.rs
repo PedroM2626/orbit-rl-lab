@@ -21,6 +21,34 @@ fn compile(v: Value) -> CompiledLevel {
 }
 
 #[test]
+fn equipment_is_scoped_to_the_visit_and_restored_on_reset() {
+    let mut v = document();
+    v["variants"] =
+        json!([{"id":"first","name":"First visit"},{"id":"return","name":"Return visit"}]);
+    v["default_variant"] = json!("first");
+    v["fludd"]["variants"] = json!(["return"]);
+    let level: Level = serde_json::from_value(v.clone()).unwrap();
+    let first = CompiledLevel::new(level.clone(), "first").unwrap();
+    let revisit = CompiledLevel::new(level, "return").unwrap();
+    assert!(first.level.fludd.is_none());
+    assert!(revisit.level.fludd.is_some());
+    let mut no_gun = State::new(&first, 0);
+    let mut gun = State::new(&revisit, 0);
+    for _ in 0..10 {
+        no_gun.step(&first, &[0., 0., 0., 0., 1.]);
+        gun.step(&revisit, &[0., 0., 0., 0., 1.]);
+    }
+    assert_eq!(no_gun.water, 0.);
+    assert!(gun.water > 0. && gun.water < 100.);
+    assert_eq!(State::new(&revisit, 0).water, 100.);
+    v["fludd"]["variants"] = json!(["missing"]);
+    assert!(serde_json::from_value::<Level>(v)
+        .unwrap()
+        .validate()
+        .is_err());
+}
+
+#[test]
 fn five_controls_and_zero_extended_controls_replay_identically() {
     for profile in ["mario64", "galaxy", "sunshine"] {
         let mut v = document();

@@ -105,18 +105,31 @@ supported water-hidden items. Wall slides limit descent and permit a push-off
 wall jump. This is a headless interaction adapter, not the original player state
 graph, water-particle physics or enemy AI.
 
-**Which courses have FLUDD.** A course counts as having FLUDD when its `scene.bin` contains FLUDD-only objects (`WaterRecoverObj`, `NozzleBox`, `TurboNozzleDoor`, `MapObjWaterSpray`, `WaterHitHideObj`, `WaterHitPictureHideObj`). That gives four courses with it and sixteen without (Mario without FLUDD: the button does nothing):
+**Which visits have FLUDD.** The importer reads Mario's serialized equipment
+flag after the actor's light map. Bit 0 disables FLUDD in `TMario::load`.
+`data/stageArc.bin` supplies each archive's actual stage/scenario association.
+`TMarDirector::setMario` removes FLUDD on a theft stage until its primary Shine
+has been obtained; `TRedCoinSwitch::load` also hides its red-coin button.
 
-| Course | FLUDD | Imported equipment |
-| --- | --- | --- |
-| `bia_ex1` | yes | Authored spray/hover fresh start; seven refills |
-| `coro_ex6` | yes | Spray/hover, a stomp-opened rocket nozzle box, 24 refills |
-| `dolpic_ex0` | yes | Spray/hover, hover and turbo nozzle boxes, four turbo doors |
-| `rico_ex1` | yes | Spray/hover; water-hidden event 2001 reveals a 1-up |
-| Other 16 | no | No FLUDD-only scene object |
+| Visit | Equipment |
+| --- | --- |
+| `main` in the ten theft scenes | Mario without FLUDD; red-coin button absent |
+| `main_revisit` and red-coin missions in those scenes | FLUDD spray/hover; red-coin button available |
+| Available visits in the other ten scenes | Serialized initial FLUDD equipment |
 
-FLUDD presence and initial spray/hover equipment remain explicit assumptions,
-not decoded equipment/save state. Source `Item.cpp` maps `normal_nozzle_item` to
+The affected scenes are `coro_ex0/1/2/4/5`, `mam_ex0`, `monte_ex0`,
+`rico_ex1`, and `sirena_ex0/1`. Return variants share the original geometry and
+Shine placement. `fludd.variants` lists equipped visits; empty means all variants.
+Native simulation and the editor respect this list. There are now 42 mission
+variants across the 20 scene files. Equipment provenance includes the Mario
+flags, stage context, archive hash and pinned source references.
+
+First/return visits are explicit mission states. The complete save manager and
+saved secondary-nozzle unlocks are not emulated; spray/hover is the fresh
+reference loadout. Direct `build_level` calls without a stage context retain
+serialized initial equipment and emit a warning about unresolved theft rules.
+
+Source `Item.cpp` maps `normal_nozzle_item` to
 hover, `rocket_nozzle_item` to rocket and `back_nozzle_item` to turbo. A descending
 stomp opens the reference receive sensor; a head-slide/dive does not. The item is
 then collected at a fixed position (its original throw and box regeneration are

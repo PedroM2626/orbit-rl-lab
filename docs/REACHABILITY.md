@@ -53,3 +53,32 @@ How to read the results above:
 ## Sweet Sweet revalidated with electric rails (2026-11-17)
 
 The earlier 2,216-action sequence was invalidated by adding the six original electric rails. Exact-prefix staged search found a replacement at 2,128 actions (about 70.9 seconds). `examples/sequences/sweet_sweet_scenario_1.json` stores it, and `tests/test_sweet_sweet_sequence.py` verifies collection from the full original-data start. This establishes reachability in the current approximate simulator only.
+
+## Collision-guided TTC validation (18 November 2026)
+
+| Original-data course | Variant | Full-start native result | Controls |
+| --- | --- | --- | ---: |
+| TTC N64 | `star_01_stopped` (Roll into the Cage) | 8/8 seeded successes | 3,321 |
+| TTC DS | `star_3_stopped` (Get a Hand) | 8/8 seeded successes | 5,628 |
+
+The controls are stored under `examples/sequences/ttc_*.json`; the native,
+level and recording hashes are in `benchmarks/course_sequences.json`. These
+are searched trajectories with the current reference collision/controller,
+not RL policies or original-game replays. No demonstration data is fed to RL.
+
+`tools/plan_course.py` samples body-clear floor positions, connects walkable
+surfaces, tries normal/combo/backflip/long-jump arcs, and evaluates feedback
+controls in an isolated native snapshot batch. Rejected portals do not advance
+the controlled state. The sampler currently requires uniform downward Y gravity
+and cannot navigate Center's changing local gravity. Moving-platform timing,
+wall-jump chains, collection/switch prerequisites and alternate routes need more
+planning support. Failure to find a route does not establish impossibility.
+
+```powershell
+python tools/plan_course.py --level levels/ttc_ds_original.json --variant star_3_stopped --output runs/ttc-search.json
+python tools/verify_sequences.py examples/sequences/ttc_ds_get_a_hand_stopped.json examples/sequences/ttc_n64_roll_into_the_cage_stopped.json --episodes 8 --report runs/ttc-validation.json
+```
+
+The verifier accepts discrete preset labels or normalized continuous five/eight
+column controls, validates their shape/range/timing, and checks native success
+and the recorded terminal step. Failed planner prefixes are not completion evidence.
