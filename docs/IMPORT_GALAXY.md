@@ -51,19 +51,19 @@ The importer maps planar gravity, box/cylinder planar, point, segment and rail g
 - `SwitchSynchronizerReverse` (A = not B) and `TimerSwitch` (`Obj_arg0` frames; B on → A on and the actor dies) become `signal_logic`, ordered by dependency. A node whose `SW_B` has no ported writer (e.g. fed by `DemoGroup`) is not imported (`SignalLogic:input_without_ported_writer`); a `TimerSwitch` with a non-positive limit never fires in the game and goes to `TimerSwitch:never_fires`. In Center: 2 reverses + 1 timer.
 - Gravity fields (`GlobalGravityObj`): `SW_A` → `require_signal`, `SW_B` → `block_signal`, `SW_SLEEP` → `sleep_signal`, when the signal has a ported writer. `MapParts_ID` points to the `l_id` of a `mappartsinfo` part in the same zone (StartZone's 10 cylinders → `GravityLightA`); its route becomes `follow.motion`, the part's `SW_B` becomes `run_signal` (the part only moves with the switch on). The 3 BossZone point fields with `SW_A` 3/10/11 depend on `KoopaVs3`/`KoopaSwitchKeeper`, with no ported writer: they stay **starting active** (an approximation; the game turns them off until the battle).
 - Rails of moving parts (`MapPartsRailMover`): `point_arg5` (stop in frames) becomes `path_pauses` on back-and-forth rails. The warnings now list only what the record actually uses and is not ported (per-point speeds, acceleration time `point_arg1`, `MoveStopType` 0/3, `RailInitPosType` 1/2, start `SW_*`, stops on circular rails). In the local data: Sweet Sweet (41 parts) and Twisty Trials (6 `RotateCrossStep`) **do not use** pauses, acceleration or switches, so their constant-speed motion is already the game's rule (the old warning "approximates pauses/acceleration" was inaccurate); Twisty's `point_arg2` (±60/±120) is the rotation at a rail point (`getMapPartsArgRailRotateSpeed`), which only acts if the host answers the rotation message, and was not verified.
-- `import_report.stage_signal_consumers_not_ported` counts the other actors that read signals now simulated (for example `AssemblyBlockPartsTimerA`: 55) but whose own appear/sleep behavior was **not** ported.
+- `import_report.stage_signal_consumers_not_ported` counts the other actors that read signals now simulated whose own appear/sleep behavior was **not** ported; successfully mapped cages, eggs and assembly parts are excluded.
 
 **Approximations and limits** (not game rules):
 
 - Damage, knockback and Mario's burn reaction use the simulator's generic damage; the sensor is compared with the simulator's body radius (0.45 m), not with Mario's real sensor. The player's position in an area is the body center minus the collision radius.
 - The game **does not update actors outside the clipping volume** (`ClippingGroupId`): each bar's phase in the original depends on how long it has been visible. The simulator integrates the angle continuously while the bar is awake, so the absolute phase does not reproduce the game; only the speed, reach and gate are faithful.
 - Several areas on the same signal use OR; in the game the last writer in the frame wins.
-- `AssemblyBlock*` parts (93 in Center of the Universe) are imported as `assembly` meshes: home point at the default +1000 units in Y and Z (a linked `NamePos` home is not read), `Obj_arg0` search distance (default twice the model radius), `Obj_arg1` timer (default 300 frames) when `Obj_arg7 = 0`, otherwise the return rule, and `SW_SLEEP` as `sleep_signal` when a ported actor writes it (otherwise the part stays awake and the report counts it). The floating rotation and bobbing are not simulated. The policy does not observe the bars (the layout of the 64 observations did not change).
+- `AssemblyBlock*`: 93 parts in Center. JMapLinkInfo resolves 90 linked GeneralPos homes and orientations; three use the original +1000 Y/Z default. Source search distance, timer/return and sleep signals are retained. Idle local rotation and accumulated sine bobbing are cached at 60 Hz. Rotation signs use the simulator seed; original actor RNG ordering, gravity initialization and matrix blending are not fully reproduced.
 - Not ported, with the evidence gathered so far:
   - **Bowser (`KoopaVs3`)**: `KoopaSequencerVs3` is a 15-state machine (stairs, demos, `KoopaBattleVs3Lv1/Lv2`, `KoopaBattleMain`, planet falls, final power) spread over dozens of files and scenes; `KoopaSwitchKeeper` only relays switches (A=10, B=11, appear=12, die=13). Without those states there are no writers for switches 3/10/11/12/13, and the Grand Star stays tied to the approximation of a defeat.
   - **`AssemblyBlockPartsTimerA`**: now ported (see above and [LEVELS](LEVELS.md#assembly-parts)).
   - ElectricRail actors with frozen initial gravity or signal writers that are not ported remain unsupported. Sweet Sweet's six ordinary rails now have runtime collision: `ElectricRailHolder.cpp` supplies the 30-unit wire sensor, and `ElectricRailPoint` supplies 35-unit posts. The earlier conclusion that all collision constants were unavailable was incorrect.
-  - **Yoshi (Twisty)**: the record only has a `YoshiEgg` (`SW_APPEAR=55`) with no arguments; the Yoshi actor, tongue and flight have no portable data.
+  - **Yoshi (Twisty)**: the crystal writing switch 55 reveals the original egg. Spin mounts, held jump gives a bounded reference flutter, crouch+jump dismounts and damage removes the mount. Tongue, panic AI, hatch animation and original actor movement are not ported. The inspected Garigari Galaxy 2 checkout has symbol/split records but no matching implementation of these actors.
   - `LavaProminence`, star bits and the other actors listed in `unmapped_actor_counts`.
 - **Added later (generic actors):** `BenefitItemOneUp` becomes a `one_up` collectible and `BenefitItemLifeUp` a heart; `NeedlePlant` a damaging box with the actor's sensor size (70 x scale radius, 150 x scale above the plant; `NeedlePlant.cpp`); `LavaGeyser` an upward `flame_jet` with Petari's timings (`Obj_arg0` frames of waiting, a 90-frame sign, `Obj_arg1` frames of flame, at 60 Hz) whose height (10 m x scale) and 0.5 s rise and fall are **assumptions**; `PunchingKinoko`, `Karon`, `HomingKiller`, `MagnumKiller`, `Kameck` and `Telesa` as stationary stompable markers (the real behavior is not simulated). Counts per level are in `import_report.mapped`.
 
@@ -120,7 +120,7 @@ python tools/import_galaxy.py --root local_assets/smg2 --galaxy MarioOnMarioGala
 
 **Poison floor (implemented).** The 143 triangles with floor code 31 (SinkDeathMud) of `AsteroidBlockPlanet` are lethal on contact (the 143 with code 10 are fire damage).
 
-**Clones (approximation).** `GhostAttackGhost` becomes a replay clone that follows the player's path 5 s later and damages on contact (see [LEVELS](LEVELS.md#replay-clones)). This is inferred from the actor's name and from walkthroughs that say the clones follow you; there is no decompiled source, so the delay and the effect are assumptions. The level reports it as a warning.
+**Clones (approximation).** `GhostAttackGhost` becomes a replay clone that follows the player's path 5 s later and damages on contact (see [LEVELS](LEVELS.md#replay-clones)). This is inferred from the actor's name and from walkthroughs that say the clones follow you; the corresponding actor has not been ported from the incomplete Galaxy 2 sources, so the delay and effect remain assumptions. The level reports it as a warning.
 
 **Not ported.** `LuigiOnMarioParts` (73 pieces; their behavior is unknown, so they stay static collision), `InstantInferno`, `SuperDreamer` and `PurpleCoinCompleteWatcher` stay in `unmapped_actor_counts`; Galaxy 2's actors are not in Petari. The star's position is that of the placed `PowerStar`, which the wiki describes as the starting platform. Luigi's physics is not simulated.
 
@@ -129,3 +129,22 @@ python tools/import_galaxy.py --root local_assets/smg2 --galaxy MarioOnMarioGala
 `SpinCloudItem` is imported at its original position and scenario mask as `cloud_flower`; the first Twisty Trials mission has one, Double Time has none. Its three-charge airborne-spin mechanic, expiring platforms and damage/water cancellation follow the official manual. Gravity scaling, cloud dimensions/lifetime and item regeneration are declared reference assumptions; Petari does not provide a matching Galaxy 2 actor.
 
 Electric rails use the original cubic paths, post-suppression flags and height layers, grounded squat protection, sleep signals and switch A disabling. Every Sweet Sweet rail is imported. Cubic sampling, generic electric damage and omitted visual fade/push behavior remain fidelity limits. See [LEVELS](LEVELS.md#cloud-flower-and-electric-rails).
+
+## Center course without the fight
+
+`SuperSpinDriver` imports the source flight duration and a sampled parabola from
+`ParabolicPath`; a spin in the launch region binds the player until arrival.
+World mechanisms and stage signals continue advancing. Original camera,
+animation, operate-ring steering and generic progress reward during bound flight
+are not reproduced.
+
+The derived `course_before_bowser` variant copies the original course actors,
+excludes the boss/Grand Star and fight-only gravity without a ported writer, and
+adds a `finish` evaluation boundary at the original boss-entrance switch placement
+after the final stairs. `source_scenario_data` and source object variant masks
+remain original. The marker neither awards a star nor claims Bowser completion.
+Full-start course traversal still needs validation.
+
+Crystal cages use their original collision mesh gated by the break switch plus a
+reference attack sensor. Breaking a cage latches that switch and releases linked
+contents. The original cage animation/release delay is not simulated.

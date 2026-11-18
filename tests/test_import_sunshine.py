@@ -1,5 +1,6 @@
 """Sunshine importer and GameCube image reader tests (synthetic data; real disc optional)."""
 import json
+import os
 from pathlib import Path
 import struct
 import sys
@@ -16,7 +17,8 @@ try:
 except ImportError:  # optional dependency for RVZ
     zstandard = None
 
-DISC = next(iter((ROOT / "roms").glob("Super Mario Sunshine*")), None) if (ROOT / "roms").is_dir() else None
+ROM_DIR=Path(os.environ.get("MARIO_RL_ROM_DIR",ROOT / "roms"))
+DISC = next(iter(ROM_DIR.glob("Super Mario Sunshine*")), None) if ROM_DIR.is_dir() else None
 
 
 def build_col(groups, vertices):
@@ -118,6 +120,29 @@ class ColTests(unittest.TestCase):
 
 
 class SceneTests(unittest.TestCase):
+    def test_nozzle_boxes_and_water_hidden_lives_use_source_event_contracts(self):
+        def nozzle_tail(item):
+            return struct.pack(">H", len(item)) + item.encode() + b"\x00\x05valid" + struct.pack(">2f",100,-1)
+        parts = [node("Mario", "Mario", obj_payload((0,0,0)))]
+        for item in ("normal_nozzle_item", "rocket_nozzle_item", "back_nozzle_item"):
+            parts.append(node("NozzleBox", item, obj_payload((100,200,300),key="NozzleBox",tail=nozzle_tail(item))))
+        parts.append(node("WaterHitHideObj", "hidden", obj_payload((0,100,400),key="WaterHitHideObj",tail=struct.pack(">I",2001))))
+        files = {"map/map.col":build_col([(0,[(0,1,2)])],[(-1000,0,-1000),(1000,0,-1000),(0,0,1000)]),"map/scene.bin":b"".join(parts)}
+        from unittest.mock import patch
+        settings={"hover":{"max_active_seconds":3}}
+        with patch.object(sms,"rarc_files",return_value=files),patch.object(sms,"decompress",side_effect=lambda x:x):
+            level=sms.build_level("test_ex0",b"x",{"movement_parameters":{"nozzle_settings":settings}})
+        self.assertEqual([c["kind"] for c in level["collectibles"]],["nozzle_hover","nozzle_rocket","nozzle_turbo","one_up"])
+        self.assertEqual([b["attack"] for b in level["breakables"]],["stomp","stomp","stomp","water"])
+        self.assertEqual(level["breakables"][0]["position"],[1,3,3])
+        self.assertEqual(level["breakables"][-1]["source"]["event_id"],2001)
+        self.assertTrue(all(c["spawn"]["trigger"]=="breakable" for c in level["collectibles"]))
+        self.assertTrue(level["fludd"]["start_with_spray"])
+        self.assertEqual(level["fludd"]["nozzles"],settings)
+        self.assertNotIn("NozzleBox",level["import_report"]["unmapped_actor_counts"])
+        self.assertNotIn("WaterHitHideObj",level["import_report"]["unmapped_actor_counts"])
+        self.assertNotIn("goal_star",level["variants"][0])
+
     def scene(self):
         parts = [
             node("Mario", "マリオ", obj_payload((1000, 200, -300), (0, 90, 0))),

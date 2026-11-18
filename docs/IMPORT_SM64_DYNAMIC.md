@@ -1,4 +1,4 @@
-# Tick Tock Clock: original collision and reference motion
+# Tick Tock Clock: original collision and source-frame mechanisms
 
 ```powershell
 python tools/import_sm64_dynamic.py `
@@ -44,8 +44,8 @@ read. The list of models / behaviors can be checked in
 
 In the reference checkout, the result contains 58 object positions with collision,
 12 dynamic collision models, the static terrain and six stars selected from the
-script, plus a reference star for 100 coins. There are three conditional copies per
-clock for each position: 175 meshes and 24 variants in the complete file. Only the
+script, plus a reference star for 100 coins. There are four conditional copies per
+clock for each position: 233 meshes and 32 variants in the complete file. Only the
 meshes of the chosen variant take part in the compiled environment. The copies
 allow different rates per mechanism on the fast clock, without depending on a
 single global time factor.
@@ -54,40 +54,36 @@ The small / large 2D gears are purely visual: their collision files are empty an
 the behavior only loads collision for the hand. The importer records these
 omissions, without fabricating surfaces for them.
 
-## What is approximated
+## Mechanism runtime and limits
 
-All the motion adapters are marked `reference_approximation` in
-`motion_reference`. This distinguishes the collision data from the state machines
-that are not executed.
+`motion.ttc` selects Rust state machines (`src/sim/ttc.rs`), updated at 30 Hz.
+`motion_reference.classification` is `ported_mechanism`:
 
-| Mechanism | Reference used |
+| Family | Runtime |
 | --- | --- |
-| Rotating cube / prism | Average continuous spin on the local roll axis; the intervals, the dive and the stepwise rotations are approximated |
-| Pendulum | Sinusoidal angular oscillation, original initial amplitude and a period approximated from the original acceleration |
-| Conveyor | Still mesh and constant `surface_velocity`: 1.26 m/s slow, 2.52 m/s fast, zero stopped, oriented by the yaw |
-| Bar that comes out of the wall | Uniform rail between the origin and the 250-unit advance; retraction, acceleration, overshoot and delays are approximated |
-| Hexagon / triangle | Yaw rotation with 200 / 400 angular units per frame slow / fast |
-| Pit block | A 330-unit rail, with an average period including the wait times; the stopped clock starts at the top |
-| Elevator | Rail between the origin and the peak defined by the macro parameter, at 6 / 10 units per frame |
-| Hand | Average clockwise rotation; the increments and the yaw approach are preserved as reference parameters |
-| Spinner | Pitch rotation with 200 / 600 angular units per frame slow / fast |
+| Rotating cube/prism | Initial wait, dip, stepped 90/120-degree turns and pauses |
+| Pendulum | Constant angular acceleration, reversals and random pauses |
+| Conveyor | Shared master-treadmill speed and source random changes |
+| Moving bar | Extension/retraction, acceleration, overshoot and waits |
+| Cog/spinner | Angular-unit updates, parameter direction and random reversals |
+| Pit block/elevator | Original endpoints, asymmetric speeds and pauses |
+| Clock hand | Target-angle increments and bounded angle approach |
 
-The angular conversions use 65,536 units per turn and the game's reference of 30
-frames per second. The agent's physics remains the framework's physics. Contact,
-transport by platforms and conveyors use the Rust simulator, without running the
-SM64 behaviors.
+The stopped state retains the source initial offset/angle. Nearby-mechanism
+observations report the current rate rather than the old averaged `motion.speed`.
+Snapshot cloning preserves every mechanism timer and the shared 16-bit RNG.
+The RNG was checked against eight outputs of the original compiled C function.
+Only ported mechanisms consume this stream; full-game actor ordering, culling
+and other RNG consumers are not reproduced. Random mode is not a ROM replay.
+Platform contact/carry and player movement use the simulator's own physics.
 
 ## Clocks and missions
 
-By default, each mission of the static importer gets `*_slow`, `*_fast` and
-`*_stopped` variants. `--clock slow`, `--clock fast` or `--clock stopped`
-generates only the requested setting. The meshes use `variants` masks and the
-stars keep their existing IDs / requirements. The default variant is the static
-document's default mission on the first requested clock.
-
-There is no variant that claims to run `TTC_SPEED_RANDOM`: the synchronized RNG,
-random delays and reversals of the original state machines were not ported. These
-absences appear in `metadata.import_report`.
+Each mission has `*_slow`, `*_fast`, `*_stopped` and `*_random` variants.
+`--clock` accepts any one of these settings, or `all` (default). The meshes use
+variant masks; star IDs and requirements remain stable. The default mission
+uses the first requested clock setting. These settings add runtime support,
+not a proof that every mission is traversable with the reference controller.
 
 ## Coins and the 100-coin goal
 

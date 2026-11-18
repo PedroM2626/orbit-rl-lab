@@ -4,9 +4,9 @@ import { TransformControls } from './vendor/TransformControls.js';
 import { collectibleVisible, runtimeEffects, RouteRecording } from './runtime.mjs';
 
 const $ = (id) => document.getElementById(id);
-const groups = ['platforms', 'meshes', 'collectibles', 'enemies', 'hazards', 'gravity_fields', 'waypoints', 'switches', 'breakables', 'poles', 'hearts', 'refills'];
-const labels = { platforms: 'PLATFORM', meshes: 'MESH', collectibles: 'COLLECTIBLE', enemies: 'ENEMY', hazards: 'HAZARD', gravity_fields: 'GRAVITY', waypoints: 'WAYPOINT', switches: 'SWITCH', breakables: 'BOX' };
-const icons = { platforms: '▱', meshes: '△', collectibles: '●', enemies: '◉', hazards: '▲', gravity_fields: '◎', waypoints: '◆', switches: '⬣', breakables: '▣' };
+const groups = ['platforms', 'meshes', 'collectibles', 'enemies', 'hazards', 'gravity_fields', 'waypoints', 'switches', 'breakables', 'poles', 'hearts', 'refills', 'launchers'];
+const labels = { platforms: 'PLATFORM', meshes: 'MESH', collectibles: 'COLLECTIBLE', enemies: 'ENEMY', hazards: 'HAZARD', gravity_fields: 'GRAVITY', waypoints: 'WAYPOINT', switches: 'SWITCH', breakables: 'BREAKABLE', launchers: 'LAUNCH STAR' };
+const icons = { platforms: '▱', meshes: '△', collectibles: '●', enemies: '◉', hazards: '▲', gravity_fields: '◎', waypoints: '◆', switches: '⬣', breakables: '▣', launchers: '✦' };
 labels.refills = 'REFILL'; icons.refills = '◈';
 const palette = { stone: 0x7790a3, metal: 0x7e9aab, wood: 0xb17b50, clock: 0x8f7956, clockwork: 0xa18a60, copper: 0xc1885c, gold: 0xdfbb5f, candy: 0xe8a6c9, cake: 0xe9c6b0, chocolate: 0x80584a, cookie: 0xc49a69, moon: 0x9babc4, lava_rock: 0x716582, ice: 0x8edadd, lava: 0xe86e44, grass: 0x6aaf8d, default: 0x5c8c9e };
 let level = null, filename = '', selected = null, dirty = false, variant = '', showGravity = false, loadToken = 0;
@@ -78,10 +78,13 @@ scene.add(world);
 const effects = new THREE.Group();
 scene.add(effects);
 const effectPool = new Map();
-const effectGeometry = { clone: new THREE.SphereGeometry(1, 10, 8), cloud: new THREE.BoxGeometry(1, 1, 1), jet: new THREE.CylinderGeometry(1, 1, 1, 8) };
+const tubeGeometry = new THREE.CylinderGeometry(1, 1, 1, 8);
+const effectGeometry = { clone: new THREE.SphereGeometry(1, 10, 8), cloud: new THREE.BoxGeometry(1, 1, 1), jet: tubeGeometry, water: tubeGeometry, yoshi: new THREE.OctahedronGeometry(1) };
 const effectMaterials = {
   clone: new THREE.MeshStandardMaterial({ color: 0x8f4bcf, transparent: true, opacity: .8 }),
   cloud: new THREE.MeshStandardMaterial({ color: 0xedf6ff, transparent: true, opacity: .85 }),
+  water: new THREE.MeshStandardMaterial({ color: 0x58c6ff, emissive: 0x174963, transparent: true, opacity: .8 }),
+  yoshi: new THREE.MeshStandardMaterial({ color: 0x63d77a, roughness: .6 }),
   jet: new THREE.MeshStandardMaterial({ color: 0xff883b, emissive: 0xbb3311, emissiveIntensity: .8 })
 };
 const grid = new THREE.GridHelper(400, 80, 0x305467, 0x1e3448);
@@ -202,7 +205,7 @@ function meshFor({ group, object }) {
       const radius = Math.max(.14, object.radius || .25);
       geometry = new THREE.CylinderGeometry(radius, radius, radius * .3, 12);
       geometry.rotateX(Math.PI / 2);
-      const coinStyle = { cloud_flower: [0xf1f7ff, 0x748ca8], red_coin: [0xf77270, 0x7c1911], purple_coin: [0xb06cf5, 0x3f1d7a], blue_coin: [0x4da3ff, 0x123f7a] }[object.kind] || [0xffd265, 0x7c5d11];
+      const coinStyle = { cloud_flower: [0xf1f7ff, 0x748ca8], yoshi_egg: [0x7fed8b, 0x17652a], finish: [0x74ecc2, 0x155944], nozzle_hover: [0x62baff, 0x194775], nozzle_rocket: [0xf87a75, 0x7a2020], nozzle_turbo: [0xb1b3b9, 0x414752], red_coin: [0xf77270, 0x7c1911], purple_coin: [0xb06cf5, 0x3f1d7a], blue_coin: [0x4da3ff, 0x123f7a] }[object.kind] || [0xffd265, 0x7c5d11];
       material = new THREE.MeshStandardMaterial({ color: coinStyle[0], emissive: coinStyle[1], emissiveIntensity: .3, metalness: .6, roughness: .3 });
     }
     root.add(new THREE.Mesh(geometry, material));
@@ -210,6 +213,10 @@ function meshFor({ group, object }) {
     geometry = new THREE.CylinderGeometry(Math.min(.16, object.radius || .16), Math.min(.16, object.radius || .16), object.height || 4, 10);
     geometry.translate(0, (object.height || 4) / 2, 0);
     root.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ ...materialOptions, color: 0xd9d4c4 })));
+  } else if (group === 'launchers') {
+    root.add(new THREE.Mesh(makeStar(.7), new THREE.MeshStandardMaterial({ color: 0x70e8ff, emissive: 0x126580, emissiveIntensity: .7 })));
+    const points = (object.path || []).map(p => vec(p).sub(vec(object.position)));
+    if (points.length > 1) root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color: 0x70e8ff, transparent: true, opacity: .6 })));
   } else if (group === 'refills') {
     root.add(new THREE.Mesh(new THREE.OctahedronGeometry(Math.max(.25, (object.radius || .5) * .5)), new THREE.MeshStandardMaterial({ color: 0x42ccff, emissive: 0x146184, emissiveIntensity: .5 })));
   } else if (group === 'hearts') {
@@ -238,7 +245,7 @@ function meshFor({ group, object }) {
     root.add(region);
   } else if (group === 'breakables') {
     geometry = new THREE.BoxGeometry(...(object.size || [.8, .6, .8]));
-    material = new THREE.MeshStandardMaterial({ color: 0xe0a26b, emissive: 0x4a2a10, emissiveIntensity: .5, transparent: true, opacity: .82, roughness: .6 });
+    material = new THREE.MeshStandardMaterial({ color: object.kind === 'crystal' ? 0x98ddff : 0xe0a26b, emissive: 0x253748, emissiveIntensity: .5, transparent: true, opacity: .82, roughness: .6 });
     root.add(new THREE.Mesh(geometry, material));
     root.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry), new THREE.LineBasicMaterial({ color: 0xffd9a8 })));
   } else if (group === 'waypoints') {
@@ -498,7 +505,7 @@ function updateInspector() {
       }
     }
     const help = document.createElement('p'); help.className = 'empty'; help.textContent = 'Select an object in the scene or in the list to edit position, rotation and properties. The JSON keeps every level field.'; panel.append(help);
-    for (const key of ['reward', 'water', 'clones', 'fludd', 'cloud']) {
+    for (const key of ['reward', 'water', 'clones', 'fludd', 'cloud', 'yoshi']) {
       const details = document.createElement('details'); details.className = 'json-panel';
       const title = document.createElement('summary'); title.textContent = `${key} JSON`;
       const input = document.createElement('textarea'); input.spellcheck = false; input.value = JSON.stringify(level[key] ?? null, null, 2); input.disabled = Boolean(sim);
@@ -706,12 +713,13 @@ function animateObjects(time) {
 function addObject() {
   if (!level || sim) return;
   const kind = $('add-kind').value;
-  const group = ['coin', 'red_coin', 'purple_coin', 'blue_coin', 'star', 'cloud_flower'].includes(kind) ? 'collectibles' : kind;
+  const group = ['coin', 'red_coin', 'purple_coin', 'blue_coin', 'star', 'cloud_flower', 'yoshi_egg', 'finish', 'nozzle_hover', 'nozzle_rocket', 'nozzle_turbo'].includes(kind) ? 'collectibles' : kind;
   const id = `${kind}_${Date.now().toString(36)}`;
   const position = controls.target.toArray().map(n => Math.round(n * 10) / 10);
   let object;
   if (group === 'platforms') object = { id, shape: 'box', position, size: [4, .5, 4], rotation: [0, 0, 0], material: 'stone' };
   else if (group === 'collectibles') object = { id, kind, position, radius: kind === 'star' ? .5 : .25, value: kind === 'red_coin' ? 2 : 1 };
+  else if (group === 'launchers') object = { id, position, radius: 1.5, path: [position, [position[0], position[1] + 8, position[2] + 10]], flight_seconds: 2, charge_seconds: .25, variants: [] };
   else if (group === 'refills') object = { id, position, radius: .75 };
   else if (group === 'enemies') object = { id, kind: 'goomba', position, radius: .45, health: 1, patrol: [position, [position[0] + 3, position[1], position[2]]], speed: 1 };
   else if (group === 'hazards') object = { id, kind: 'lava', position, size: [4, .2, 4], rotation: [0, 0, 0] };
@@ -758,7 +766,7 @@ async function startSimulation() {
     $('sim-hud').hidden = false;
     $('variant-select').disabled = true;
     updateInspector(); updateSimulationView();
-    notify('WASD: move · Space: jump · Shift: crouch · E: spin · Esc: stop', false, 7000);
+    notify(level.physics_profile === 'sunshine' ? 'WASD: move · Space: jump · Shift: crouch · E: spray · Q: dive · X: nozzle · R/F: aim · Esc: stop' : 'WASD: move · Space: jump · Shift: crouch · E: spin / mount Yoshi · Esc: stop', false, 10000);
     renderer.domElement.tabIndex = 0; renderer.domElement.focus();
     controls.target.copy(vec(sim.position)); camera.position.copy(vec(sim.position)).add(new THREE.Vector3(10, 8, 12));
   } catch (error) { notify(error.message, true, 9000); }
@@ -785,7 +793,7 @@ function updateSimulationView() {
     let node = effectPool.get(effect.id);
     if (!node) { node = new THREE.Mesh(effectGeometry[effect.kind], effectMaterials[effect.kind]); effectPool.set(effect.id, node); effects.add(node); }
     node.visible = true;
-    if (effect.kind === 'jet') {
+    if (effect.kind === 'jet' || effect.kind === 'water') {
       const start = vec(effect.start), end = vec(effect.end), direction = end.clone().sub(start);
       node.position.copy(start).add(end).multiplyScalar(.5);
       node.scale.set(effect.radius, Math.max(.001, direction.length()), effect.radius);
@@ -813,7 +821,7 @@ function updateSimulationView() {
   const visitedWaypoints = new Set(sim.waypoints || []);
   const visitedCount = activeWaypoints.filter(object => visitedWaypoints.has(object.id)).length;
   const waypointHud = level?.waypoints?.length ? `\n◆ Waypoints ${visitedCount}/${activeWaypoints.length}   Next: ${sim.next_waypoint || '—'}   Checkpoint: ${sim.respawn_waypoint || '—'}   Deaths: ${sim.deaths ?? 0}` : '';
-  $('sim-hud').textContent = `♥ ${sim.health ?? 8}   ● ${sim.coins ?? 0}${level?.collectibles?.some(c => c.kind === 'purple_coin') ? `   ◈ ${sim.purple_coins ?? 0}` : ''}${level?.collectibles?.some(c => c.kind === 'blue_coin') ? `   ◇ ${sim.blue_coins ?? 0}` : ''}   ★ ${sim.stars ?? 0}   ${(sim.time || 0).toFixed(1)}s${sim.success ? '   LEVEL COMPLETE' : sim.terminated ? '   GAME OVER' : sim.truncated ? '   TIME LIMIT' : ''}${waypointHud}${sim.cloud_form ? `\n☁ Cloud Mario · ${sim.cloud_charges} clouds left` : ''}${level.fludd ? `\nFLUDD ${level.fludd.nozzle} · ${Math.round(100 * sim.water / (level.fludd.water_max ?? 100))}% water${sim.in_water ? ' · Swimming' : ''}` : ''}`;
+  $('sim-hud').textContent = `♥ ${sim.health ?? 8}   ● ${sim.coins ?? 0}${level?.collectibles?.some(c => c.kind === 'purple_coin') ? `   ◈ ${sim.purple_coins ?? 0}` : ''}${level?.collectibles?.some(c => c.kind === 'blue_coin') ? `   ◇ ${sim.blue_coins ?? 0}` : ''}   ★ ${sim.stars ?? 0}   ${(sim.time || 0).toFixed(1)}s${sim.success ? '   LEVEL COMPLETE' : sim.terminated ? '   GAME OVER' : sim.truncated ? '   TIME LIMIT' : ''}${waypointHud}${sim.riding_yoshi ? '\nYoshi · hold jump to flutter · crouch + jump to dismount' : ''}${sim.launcher ? '\nLaunch star flight' : ''}${sim.diving ? ' · Dive' : sim.wall_sliding ? ' · Wall slide' : ''}${sim.cloud_form ? `\n☁ Cloud Mario · ${sim.cloud_charges} clouds left` : ''}${level.fludd ? `\nFLUDD ${sim.nozzle || level.fludd.nozzle} · ${Math.round(100 * sim.water / (level.fludd.water_max ?? 100))}% water${sim.in_water ? ' · Swimming' : ''}` : ''}`;
   const target = vec(sim.position);
   const delta = target.clone().sub(controls.target);
   controls.target.addScaledVector(delta, .2); camera.position.addScaledVector(delta, .2);
@@ -824,6 +832,7 @@ async function stepSimulation(now) {
   if (!sim || simBusy || sim.terminated || sim.truncated || now - lastStep < 1000 / 30) return;
   lastStep = now; simBusy = true;
   const actions = [Number(keys.has('KeyD')) - Number(keys.has('KeyA')), Number(keys.has('KeyS')) - Number(keys.has('KeyW')), Number(keys.has('Space')), Number(keys.has('ShiftLeft') || keys.has('ShiftRight')), Number(keys.has('KeyE'))];
+  if (level.physics_profile === 'sunshine') actions.push(Number(keys.has('KeyQ')), Number(keys.has('KeyX')), Number(keys.has('KeyR')) - Number(keys.has('KeyF')));
   try {
     const result = await api('/api/sim/step', { method: 'POST', body: JSON.stringify({ actions, steps: 1 }) });
     // Ignore a delayed response if the user stopped during this request.
@@ -909,7 +918,7 @@ renderer.domElement.addEventListener('pointerup', event => {
 window.addEventListener('keydown', event => {
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
   if (event.code === 'Escape' && sim) { stopSimulation(); return; }
-  if (sim && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyE'].includes(event.code)) { event.preventDefault(); keys.add(event.code); }
+  if (sim && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyE', 'KeyQ', 'KeyX', 'KeyR', 'KeyF'].includes(event.code)) { event.preventDefault(); keys.add(event.code); }
   if ((event.ctrlKey || event.metaKey) && event.code === 'KeyS') { event.preventDefault(); save().catch(error => notify(error.message, true)); }
   if (event.code === 'KeyF' && !sim) focusSelection();
   if (event.code === 'KeyG' && selected && !sim) setTransformMode(transformMode === 'translate' ? null : 'translate');

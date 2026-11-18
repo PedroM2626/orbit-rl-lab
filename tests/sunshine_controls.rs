@@ -1,0 +1,231 @@
+use glam::Vec3;
+use mario_rl::{
+    level::Level,
+    sim::{CompiledLevel, State},
+};
+use serde_json::{json, Value};
+
+fn document() -> Value {
+    json!({"schema_version":1,"id":"sunshine_controls","name":"Sunshine controls",
+        "physics_profile":"sunshine","spawn":{"position":[0,0.45,0]},
+        "bounds":{"min":[-50,-100,-50],"max":[50,100,50]},
+        "platforms":[{"id":"floor","position":[0,-0.5,0],"size":[80,1,80]}],
+        "fludd":{"nozzle":"hover","water_max":100,"switchable":true,"start_with_spray":true,
+            "nozzles":{"spray":{"drain_fraction_per_second":0.1},
+                "hover":{"drain_fraction_per_second":0.1,"max_active_seconds":0.5},
+                "rocket":{"charge_seconds":0.3,"rocket_cost_fraction":0.2},
+                "turbo":{"charge_seconds":0.3,"drain_fraction_per_second":0.1}}}})
+}
+fn compile(v: Value) -> CompiledLevel {
+    CompiledLevel::new(serde_json::from_value::<Level>(v).unwrap(), "").unwrap()
+}
+
+#[test]
+fn five_controls_and_zero_extended_controls_replay_identically() {
+    for profile in ["mario64", "galaxy", "sunshine"] {
+        let mut v = document();
+        v["physics_profile"] = json!(profile);
+        if profile != "sunshine" {
+            v.as_object_mut().unwrap().remove("fludd");
+        }
+        let c = compile(v);
+        let mut original = State::new(&c, 17);
+        let mut extended = original.clone();
+        for k in 0..120 {
+            let a = [
+                0.6,
+                0.2,
+                (k % 17 == 0) as u8 as f32,
+                0.,
+                (k % 9 < 3) as u8 as f32,
+            ];
+            let b = [a[0], a[1], a[2], a[3], a[4], 0., 0., 0.];
+            assert_eq!(original.step(&c, &a), extended.step(&c, &b));
+            assert_eq!(original.json(&c), extended.json(&c));
+        }
+    }
+}
+
+#[test]
+fn nozzle_switch_is_edge_triggered_and_preserves_tank_fraction() {
+    let c = compile(document());
+    let mut s = State::new(&c, 0);
+    s.water = 41.;
+    let switch = [0., 0., 0., 0., 0., 0., 1., 0.];
+    s.step(&c, &switch);
+    assert_eq!(s.nozzle, "hover");
+    for _ in 0..8 {
+        s.step(&c, &switch);
+    }
+    assert_eq!(s.nozzle, "hover");
+    assert_eq!(s.water, 41.);
+    s.step(&c, &[0.; 8]);
+    s.step(&c, &switch);
+    assert_eq!(s.nozzle, "spray");
+    assert_eq!(s.water, 41.);
+    let mut copy = s.clone();
+    for _ in 0..12 {
+        assert_eq!(s.step(&c, &switch), copy.step(&c, &switch));
+    }
+    assert_eq!(s.json(&c), copy.json(&c));
+}
+
+#[test]
+fn hover_exhausts_its_burst_before_the_tank_and_turbo_has_a_charge() {
+    let c = compile(document());
+    let mut s = State::new(&c, 0);
+    s.nozzle = "hover".into();
+    s.position.y = 20.;
+    s.grounded = false;
+    for _ in 0..25 {
+        s.step(&c, &[0., 0., 0., 0., 1.]);
+    }
+    assert!(s.fludd_active_time >= 0.5);
+    assert!(s.water > 94. && s.water < 96.);
+    assert_eq!(s.mechanics_features(&c)[3], 0.);
+    s.step(&c, &[0.; 5]);
+    assert_eq!(s.fludd_active_time, 0.);
+    let mut s = State::new(&c, 0);
+    s.nozzle = "turbo".into();
+    for _ in 0..6 {
+        s.step(&c, &[0., 1., 0., 0., 1.]);
+    }
+    assert_eq!(s.water, 100.);
+    for _ in 0..8 {
+        s.step(&c, &[0., 1., 0., 0., 1.]);
+    }
+    assert!(s.water < 100. && s.velocity.z.abs() > 15.);
+}
+
+#[test]
+fn water_stuns_and_reveals_only_before_occluding_collision() {
+    for wall in [false, true] {
+        let mut v = document();
+        v["enemies"] = json!([{"id":"stu","kind":"goomba","position":[0,0.7,4],"radius":0.5}]);
+        v["breakables"] = json!([{"id":"hidden","kind":"box","attack":"water","position":[0,0.7,5],"size":[1,1,1]}]);
+        if wall {
+            v["platforms"]
+                .as_array_mut()
+                .unwrap()
+                .push(json!({"id":"wall","position":[0,2,2],"size":[5,4,0.2]}));
+        }
+        let c = compile(v);
+        let mut s = State::new(&c, 0);
+        s.facing = Vec3::Z;
+        s.step(&c, &[0., 0., 0., 0., 1., 0., 0., 0.]);
+        assert!(s.spraying && s.water < 100.);
+        assert_eq!(s.broken_breakables[0], !wall);
+        assert_eq!(
+            s.json(&c)["wet_enemies"].as_array().unwrap().len(),
+            (!wall) as usize
+        );
+        if wall {
+            assert!(s.spray_end.z < 2.);
+        }
+        let mut clone = s.clone();
+        for _ in 0..65 {
+            s.step(&c, &[0.; 8]);
+            clone.step(&c, &[0.; 8]);
+        }
+        assert_eq!(s.json(&c), clone.json(&c));
+        assert_eq!(s.json(&c)["wet_enemies"], json!([]));
+    }
+}
+
+#[test]
+fn nozzle_box_requires_a_descending_stomp_and_excludes_dive() {
+    let mut v = document();
+    v["breakables"] =
+        json!([{"id":"box","kind":"box","attack":"stomp","position":[0,1,0],"size":[2,2,2]}]);
+    v["collectibles"] = json!([{"id":"rocket","kind":"nozzle_rocket","position":[0,0.5,0],
+        "spawn":{"trigger":"breakable","source":"box","at":"authored"}}]);
+    let c = compile(v);
+    let mut s = State::new(&c, 0);
+    s.step(&c, &[0.; 8]);
+    assert!(!s.broken_breakables[0]);
+    s.position = Vec3::new(0., 2.1, 0.);
+    s.velocity = Vec3::new(0., -2., 0.);
+    s.grounded = false;
+    s.step(&c, &[0., 0., 0., 0., 0., 1., 0., 0.]);
+    assert!(s.diving && !s.broken_breakables[0]);
+    s = State::new(&c, 0);
+    s.water = 23.;
+    s.position.y = 2.1;
+    s.velocity.y = -2.;
+    s.grounded = false;
+    s.step(&c, &[0.; 8]);
+    assert!(s.broken_breakables[0] && s.collectible_spawned[0]);
+    for _ in 0..30 {
+        s.step(&c, &[0.; 8]);
+    }
+    assert_eq!(s.nozzle, "rocket");
+    assert_eq!(s.water, 23.);
+}
+
+#[test]
+fn optional_mechanics_features_are_finite_and_absent_equipment_is_zero() {
+    let mut v = document();
+    v.as_object_mut().unwrap().remove("fludd");
+    let c = compile(v);
+    let s = State::new(&c, 0);
+    let f = s.mechanics_features(&c);
+    assert!(f.iter().all(|x| x.is_finite()));
+    assert_eq!(&f[0..4], &[0.; 4]);
+}
+
+#[test]
+fn descending_wall_slide_is_bounded_and_a_wall_jump_pushes_away() {
+    let mut v = document();
+    v["platforms"] = json!([{"id":"wall","position":[2,0,0],"size":[0.4,80,20]}]);
+    let c = compile(v);
+    let mut s = State::new(&c, 0);
+    s.position = Vec3::new(1.3, 20., 0.);
+    s.velocity = Vec3::new(5., -2., 0.);
+    s.grounded = false;
+    for _ in 0..20 {
+        s.step(&c, &[1., 0., 0., 0., 0.]);
+    }
+    assert!(s.wall_sliding && !s.grounded, "{:?}", s.velocity);
+    assert!(s.velocity.y >= -9.1);
+    let mut clone = s.clone();
+    s.step(&c, &[1., 0., 1., 0., 0.]);
+    clone.step(&c, &[1., 0., 1., 0., 0.]);
+    assert!(s.velocity.y > 10. && s.velocity.x < 0., "{:?}", s.velocity);
+    assert_eq!(s.json(&c), clone.json(&c));
+}
+
+#[test]
+fn configured_rocket_charge_and_turbo_break_signal_are_applied() {
+    let c = compile(document());
+    let mut s = State::new(&c, 0);
+    s.nozzle = "rocket".into();
+    for _ in 0..7 {
+        s.step(&c, &[0., 0., 0., 0., 1.]);
+    }
+    assert!(s.grounded && s.water == 100.);
+    for _ in 0..5 {
+        s.step(&c, &[0., 0., 0., 0., 1.]);
+    }
+    assert!(!s.grounded && s.velocity.y > 10.);
+    assert!((s.water - 80.).abs() < 1e-4);
+    let mut v = document();
+    v["fludd"]["nozzle"] = json!("turbo");
+    v["fludd"]["start_with_spray"] = json!(false);
+    v["breakables"] = json!([{"id":"door","kind":"box","attack":"turbo","position":[0,1.5,3],"size":[2,3,2],"break_signal":"door_open"}]);
+    v["meshes"] = json!([{"id":"door_collision","position":[0,0,3],"vertices":[[-2,0,0],[-2,4,0],[2,4,0],[2,0,0]],
+        "triangles":[[0,1,2],[0,2,3]],"block_signal":"door_open"}]);
+    let c = compile(v);
+    let mut s = State::new(&c, 0);
+    for _ in 0..22 {
+        s.step(&c, &[0., 1., 0., 0., 1.]);
+    }
+    assert!(s.broken_breakables[0]);
+    assert!(
+        s.signals[c
+            .signal_names
+            .iter()
+            .position(|n| n == "door_open")
+            .unwrap()]
+    );
+    assert!(s.position.z > 4., "{:?}", s.position);
+}

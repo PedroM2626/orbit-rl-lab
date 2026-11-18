@@ -1,0 +1,136 @@
+"""Replay searched sequences from the level spawn and record native evidence.
+
+These are planner reachability checks, not learned-policy evaluations. No data
+is fed into an RL learner. The level, action sequence and native DLL are hashed.
+"""
+
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "python"))
+from mario_rl import BatchEnv
+from mario_rl.env import _find_library
+from mario_rl.wrappers import action_table
+
+
+def digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def verify(sequence_path, episodes=8, seed=0, library=None):
+    sequence_path = Path(sequence_path).resolve()
+    sequence = json.loads(sequence_path.read_text(encoding="utf-8-sig"))
+    if episodes < 1 or int(sequence["hold"]) < 1 or not sequence.get("actions"):
+        raise ValueError("Episodes, hold and sequence must be nonempty/positive")
+    level = Path(sequence["level"])
+    if not level.is_absolute():
+        level = ROOT / level
+    library = _find_library(library)
+    table = action_table(sequence["preset"])
+    labels = np.asarray(sequence["actions"], dtype=np.int64)
+    if labels.min() < 0 or labels.max() >= len(table):
+        raise ValueError("Action label outside the saved preset")
+    with BatchEnv(
+        level,
+        variant=sequence["variant"],
+        num_envs=episodes,
+        seed=seed,
+        library=library,
+    ) as env:
+        returns = np.zeros(episodes)
+        done = np.zeros(episodes, dtype=bool)
+        for label in labels:
+            action = np.repeat(table[label][None, :], episodes, axis=0)
+            for _ in range(sequence["hold"]):
+                _, reward, term, trunc, _ = env.step(action)
+                returns += np.where(done, 0, reward)
+                done |= term | trunc
+            if done.all():
+                break
+        states = [env.state(i) for i in range(episodes)]
+    return {
+        "sequence": (
+            sequence_path.relative_to(ROOT).as_posix()
+            if sequence_path.is_relative_to(ROOT)
+            else str(sequence_path)
+        ),
+        "sequence_sha256": digest(sequence_path),
+        "sequence_semantic_sha256": hashlib.sha256(
+            json.dumps(sequence, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest(),
+        "level": (
+            level.relative_to(ROOT).as_posix()
+            if level.is_relative_to(ROOT)
+            else str(level)
+        ),
+        "level_sha256": digest(level),
+        "level_semantic_sha256": hashlib.sha256(
+            json.dumps(
+                json.loads(level.read_text(encoding="utf-8-sig")),
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode()
+        ).hexdigest(),
+        "variant": sequence["variant"],
+        "preset": sequence["preset"],
+        "hold": sequence["hold"],
+        "episodes": episodes,
+        "successes": sum(bool(s["success"]) for s in states),
+        "expected_steps_match": all(s["steps"] == sequence["steps"] for s in states),
+        "native_library": library.name,
+        "native_sha256": digest(library),
+        "results": [
+            {
+                "seed": seed + i,
+                "success": s["success"],
+                "steps": s["steps"],
+                "stars": s["stars"],
+                "position": s["position"],
+                "return": float(returns[i]),
+            }
+            for i, s in enumerate(states)
+        ],
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("sequences", nargs="+", type=Path)
+    parser.add_argument("--episodes", type=int, default=8)
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--library", type=Path)
+    parser.add_argument("--report", type=Path, required=True)
+    args = parser.parse_args()
+    rows = [verify(p, args.episodes, args.seed, args.library) for p in args.sequences]
+    report = {
+        "kind": "searched_sequence_reachability_not_learned_policy",
+        "created_utc": datetime.now(timezone.utc).isoformat(),
+        "full_start": True,
+        "results": rows,
+    }
+    args.report.parent.mkdir(parents=True, exist_ok=True)
+    args.report.write_text(
+        json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf8"
+    )
+    for r in rows:
+        print(
+            f"{r['variant']}: {r['successes']}/{r['episodes']} full-start successes; steps match: {r['expected_steps_match']}"
+        )
+    return (
+        0
+        if all(
+            r["successes"] == r["episodes"] and r["expected_steps_match"] for r in rows
+        )
+        else 1
+    )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

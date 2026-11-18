@@ -31,7 +31,10 @@ class Simulation:
             return
         name = {"Windows": "mario_rl.dll", "Darwin": "libmario_rl.dylib"}.get(platform.system(), "libmario_rl.so")
         configured = os.environ.get("MARIO_RL_LIBRARY")
-        candidates = [Path(configured)] if configured else [EDITOR.parent / "target" / "release" / name, EDITOR.parent / "target" / "debug" / name]
+        release = EDITOR.parent / "target" / "release"
+        published = [release / name,*release.glob(f"{Path(name).stem}-native-*{Path(name).suffix}")]
+        published = sorted((p for p in published if p.is_file()),key=lambda p:p.stat().st_mtime_ns,reverse=True)
+        candidates = [Path(configured)] if configured else [*published,EDITOR.parent / "target" / "debug" / name]
         path = next((p for p in candidates if p.is_file()), None)
         if path is None:
             raise ValueError("Build the simulator first: cargo build --release")
@@ -43,6 +46,9 @@ class Simulation:
         lib.mrl_destroy.restype = None
         lib.mrl_step.argtypes = [ctypes.c_void_p, float_pointer, float_pointer, float_pointer, ctypes.POINTER(ctypes.c_uint8), ctypes.POINTER(ctypes.c_uint8)]
         lib.mrl_step.restype = ctypes.c_int
+        if hasattr(lib, "mrl_step_extended"):
+            lib.mrl_step_extended.argtypes = lib.mrl_step.argtypes
+            lib.mrl_step_extended.restype = ctypes.c_int
         lib.mrl_reset.argtypes = [ctypes.c_void_p, ctypes.c_uint64, float_pointer]
         lib.mrl_reset.restype = ctypes.c_int
         lib.mrl_state_json.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.POINTER(ctypes.c_char), ctypes.c_size_t]
@@ -98,15 +104,20 @@ class Simulation:
     def step(self, actions, count):
         if not self.handle:
             raise ValueError("No active simulation")
-        if len(actions) != 5 or any(not isinstance(x, (int, float)) or not -1 <= x <= 1 for x in actions):
-            raise ValueError("actions must contain five finite numbers in [-1, 1]")
-        action = (ctypes.c_float * 5)(*actions)
+        if len(actions) not in (5, 8) or any(not isinstance(x, (int, float)) or not -1 <= x <= 1 for x in actions):
+            raise ValueError("actions must contain five or eight finite numbers in [-1, 1]")
+        step = self.library.mrl_step
+        if len(actions) == 8:
+            if not hasattr(self.library,"mrl_step_extended"):
+                raise ValueError("Rebuild the simulator for extended Sunshine controls")
+            step = self.library.mrl_step_extended
+        action = (ctypes.c_float * len(actions))(*actions)
         observation = (ctypes.c_float * 64)()
         reward = ctypes.c_float()
         terminated, truncated = ctypes.c_uint8(), ctypes.c_uint8()
         total_reward = 0.0
         for _ in range(max(1, min(int(count), 8))):
-            if self.library.mrl_step(self.handle, action, observation, ctypes.byref(reward), ctypes.byref(terminated), ctypes.byref(truncated)) != 0:
+            if step(self.handle, action, observation, ctypes.byref(reward), ctypes.byref(terminated), ctypes.byref(truncated)) != 0:
                 raise ValueError(self.last_error("Failed to advance the simulation"))
             total_reward += reward.value
             if terminated.value or truncated.value:

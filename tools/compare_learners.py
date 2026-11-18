@@ -33,7 +33,14 @@ def main():
     )
     parser.add_argument("--variant", default="")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--obs", choices=("vector", "pixels"), default="vector")
+    parser.add_argument(
+        "--obs", choices=("vector", "pixels", "features"), default="vector"
+    )
+    parser.add_argument(
+        "--actions",
+        choices=["compact21", "platformer54", "sunshine33", "sunshine66"],
+        default="compact21",
+    )
     parser.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     parser.add_argument("--transitions", type=int, default=1_000_000)
     parser.add_argument("--num-envs", type=int, default=16)
@@ -72,6 +79,8 @@ def main():
                 str(directory.resolve()),
                 "--obs",
                 args.obs,
+                "--actions",
+                args.actions,
                 "--seed",
                 str(seed),
                 "--num-envs",

@@ -1,5 +1,6 @@
 """Sunshine parameter-table reader tests (synthetic data; the real disc is optional)."""
 from pathlib import Path
+import os
 import struct
 import sys
 import unittest
@@ -18,6 +19,18 @@ def prm(entries):
 
 
 class ParserTests(unittest.TestCase):
+    def test_nominal_nozzle_rates_preserve_capacity_and_source_trigger_units(self):
+        params={"mario/watergun/nozzletrgrocket.prm":{"mAmountMax":2100,"mNum":1,"mDecRate":35,
+                "mInsidePressureDec":105,"mInsidePressureMax":8000,"mTriggerTime":5},
+                "mario/watergun/nozzletrghover.prm":{"mAmountMax":10000,"mNum":1,"mDecRate":1,"mTriggerTime":360}}
+        result=sms_params.nozzle_settings(params)
+        self.assertAlmostEqual(result["rocket"]["charge_seconds"],8000/45/120)
+        self.assertAlmostEqual(result["rocket"]["rocket_cost_fraction"],1/12)
+        self.assertAlmostEqual(result["hover"]["max_active_seconds"],3)
+        self.assertAlmostEqual(result["hover"]["drain_fraction_per_second"],0.012)
+        self.assertAlmostEqual(sms_params.nozzle_settings(params,60)["hover"]["max_active_seconds"],6)
+        self.assertEqual(sms_params.nozzle_settings({}),{})
+
     def test_floats_ints_and_small_values_decode(self):
         data = prm([("mSpeed", 4, struct.pack(">f", 32.0)), ("mCount", 4, struct.pack(">i", 2100)), ("mAngle", 2, struct.pack(">h", -8192)),
                     ("mFlag", 1, b"\x01")])
@@ -40,7 +53,8 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(found, {("mario/run.prm", "mMaxSpeed"): 30.0, ("mario/jump.prm", "mGravity"): None})
 
 
-DISC = next(iter((ROOT / "roms").glob("Super Mario Sunshine*")), None) if (ROOT / "roms").is_dir() else None
+ROM_DIR=Path(os.environ.get("MARIO_RL_ROM_DIR",ROOT / "roms"))
+DISC = next(iter(ROM_DIR.glob("Super Mario Sunshine*")), None) if ROM_DIR.is_dir() else None
 
 
 @unittest.skipIf(DISC is None, "local Sunshine image is not available")

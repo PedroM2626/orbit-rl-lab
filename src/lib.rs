@@ -3,7 +3,7 @@ pub mod level;
 pub mod raster;
 pub mod sim;
 
-use sim::{Batch, Snapshot, ACTION_DIM, OBS_DIM};
+use sim::{Batch, Snapshot, ACTION_DIM, EXTENDED_ACTION_DIM, OBS_DIM};
 use std::{
     cell::RefCell,
     ffi::{c_char, CStr, CString},
@@ -286,6 +286,67 @@ pub unsafe extern "C" fn mrl_step(
             std::slice::from_raw_parts_mut(terminated, n),
             std::slice::from_raw_parts_mut(truncated, n),
         );
+        Ok(())
+    })
+}
+/// Extended controls: move X/Z, jump, crouch, spin/spray, dive, nozzle switch, spray pitch.
+/// # Safety
+/// As mrl_step, but actions contains num_envs * 8 floats. All buffers are disjoint.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_step_extended(
+    batch: *mut Batch,
+    actions: *const f32,
+    obs: *mut f32,
+    rewards: *mut f32,
+    terminated: *mut u8,
+    truncated: *mut u8,
+) -> i32 {
+    protect(|| {
+        let b = batch.as_mut().ok_or("null batch")?;
+        let n = b.states.len();
+        if actions.is_null()
+            || obs.is_null()
+            || rewards.is_null()
+            || terminated.is_null()
+            || truncated.is_null()
+        {
+            return Err("null step buffer".into());
+        }
+        let a = std::slice::from_raw_parts(actions, n * EXTENDED_ACTION_DIM);
+        if !a.iter().all(|v| v.is_finite()) {
+            return Err("actions must be finite".into());
+        }
+        b.step(
+            a,
+            std::slice::from_raw_parts_mut(obs, n * OBS_DIM),
+            std::slice::from_raw_parts_mut(rewards, n),
+            std::slice::from_raw_parts_mut(terminated, n),
+            std::slice::from_raw_parts_mut(truncated, n),
+        );
+        Ok(())
+    })
+}
+#[no_mangle]
+pub extern "C" fn mrl_features_dim() -> usize {
+    sim::FEATURE_DIM
+}
+/// # Safety
+/// `out` has num_envs * mrl_features_dim() floats and does not alias batch memory.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_state_features(batch: *const Batch, out: *mut f32) -> i32 {
+    protect(|| {
+        let b = batch.as_ref().ok_or("null batch")?;
+        if out.is_null() {
+            return Err("null feature buffer".into());
+        }
+        let out = std::slice::from_raw_parts_mut(out, b.states.len() * sim::FEATURE_DIM);
+        for (state, target) in b
+            .states
+            .iter()
+            .zip(out.as_chunks_mut::<{ sim::FEATURE_DIM }>().0)
+        {
+            target.copy_from_slice(&state.mechanics_features(&b.compiled));
+        }
         Ok(())
     })
 }

@@ -391,6 +391,9 @@ fn dynamic(c: &CompiledLevel, scene: &RenderScene, s: &State, view: &mut View) {
             "star" | "grand_star" => (Vec3::new(1.0, 0.95, 0.5), 1.5),
             "one_up" => (Vec3::new(0.3, 0.85, 0.35), 1.0),
             "cloud_flower" => (CLOUD, 1.0),
+            "yoshi_egg" => (Vec3::new(0.25, 0.85, 0.3), 1.5),
+            "finish" => (Vec3::new(0.3, 1.0, 0.6), 1.5),
+            "nozzle_hover" | "nozzle_rocket" | "nozzle_turbo" => (Vec3::new(0.4, 0.7, 1.0), 1.3),
             _ => (Vec3::new(1.0, 0.85, 0.2), 1.0),
         };
         let radius = item.radius.max(0.25) * scale;
@@ -448,6 +451,35 @@ fn dynamic(c: &CompiledLevel, scene: &RenderScene, s: &State, view: &mut View) {
     }
     for t in octahedron(s.position, 0.45) {
         view.push_shaded(&t, PLAYER);
+    }
+    for launcher in &c.launchers {
+        let p = c.level.launchers[launcher.index].position;
+        if view.sees(p, 1.5) {
+            for t in octahedron(p, 1.5) {
+                view.push_shaded(&t, Vec3::new(0.4, 0.9, 1.0));
+            }
+        }
+    }
+    if s.spraying {
+        for t in tube(s.spray_origin, s.spray_end, 0.08) {
+            view.push_shaded(&t, Vec3::new(0.3, 0.75, 1.0));
+        }
+    }
+    if !s.nozzle.is_empty() {
+        let color = match s.nozzle.as_str() {
+            "spray" => Vec3::new(0.4, 0.8, 1.0),
+            "rocket" => Vec3::new(1.0, 0.3, 0.3),
+            "turbo" => Vec3::new(0.7, 0.7, 0.7),
+            _ => Vec3::new(0.3, 0.4, 1.0),
+        };
+        for t in octahedron(s.position + s.facing * 0.35 + s.up * 0.1, 0.2) {
+            view.push_shaded(&t, color);
+        }
+    }
+    if s.riding_yoshi {
+        for t in octahedron(s.position - s.up * 0.35, 0.5) {
+            view.push_shaded(&t, Vec3::new(0.25, 0.85, 0.3));
+        }
     }
 }
 

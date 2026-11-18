@@ -32,12 +32,15 @@ BUTTONS = {"jump": (2,), "crouch": (3,), "spin": (4,)}
 
 
 def action_table(preset):
-    """Rows of `[move_x, move_z, jump, crouch, spin]`.
+    """Five control columns, or eight for Sunshine (dive, nozzle switch, pitch).
 
     * `basic9`: no-op and the eight directions.
     * `compact21`: basic9, the eight directions with jump, then jump, crouch and spin in place (17+3) plus
       forward + spin.
     * `full33`: no-op and the eight directions combined with {nothing, jump, crouch, spin} (33).
+    * `platformer54`: compact21 plus crouch+jump, moving spin, jump+spin and crouch.
+    * `sunshine33`: compact21 plus directional dive, nozzle switch and three spray pitches.
+    * `sunshine66`: platformer54 plus those extended Sunshine actions, including directional spray/hover/turbo.
     """
 
     def row(direction=None, *buttons):
@@ -69,7 +72,28 @@ def action_table(preset):
         for buttons in ((), ("jump",), ("crouch",), ("spin",)):
             rows += [row(d, *buttons) for d in DIRECTIONS]
         return np.array(rows, dtype=np.float32)
-    raise ValueError(f"unknown preset {preset!r}; use basic9, compact21 or full33")
+    if preset in ("sunshine33", "sunshine66"):
+        rows = np.pad(
+            action_table("compact21" if preset == "sunshine33" else "platformer54"),
+            ((0, 0), (0, 3)),
+        ).tolist()
+        for d in DIRECTIONS:
+            rows.append([*d, 0, 0, 0, 1, 0, 0])
+        rows.append([0, 0, 0, 0, 0, 0, 1, 0])
+        for pitch in (-1, 0, 1):
+            rows.append([0, 0, 0, 0, 1, 0, 0, pitch])
+        return np.array(rows, dtype=np.float32)
+    if preset == "platformer54":
+        rows = action_table("compact21").tolist()
+        rows += [row(d, "jump", "crouch") for d in DIRECTIONS]
+        rows += [row(None, "jump", "crouch")]
+        rows += [row(d, "spin") for d in DIRECTIONS]
+        rows += [row(d, "jump", "spin") for d in DIRECTIONS]
+        rows += [row(d, "crouch") for d in DIRECTIONS]
+        return np.array(rows, dtype=np.float32)
+    raise ValueError(
+        f"unknown preset {preset!r}; use basic9, compact21, full33, platformer54, sunshine33 or sunshine66"
+    )
 
 
 class DiscreteActions(gym.ActionWrapper):
@@ -110,7 +134,7 @@ class StateFeatures(gym.Wrapper):
     * `route_progress`: the best fraction of the level's `reward.route` reached so far (0 without a route).
     """
 
-    def __init__(self, env, *, include_cloud=False):
+    def __init__(self, env, *, include_cloud=False, include_yoshi=False):
         super().__init__(env)
         native = env.unwrapped.native
         level = json.loads(native.level.read_text(encoding="utf-8-sig"))
@@ -121,9 +145,13 @@ class StateFeatures(gym.Wrapper):
         )
         self.poles = {p["id"]: p for p in level.get("poles", [])}
         self.include_cloud = include_cloud
+        self.include_yoshi = include_yoshi
+        self.flutter_seconds = (level.get("yoshi") or {}).get("flutter_seconds", 0.8)
         self.cloud_capacity = (level.get("cloud") or {}).get("charges", 3)
-        self.feature_names = FEATURE_NAMES + (
-            CLOUD_FEATURE_NAMES if include_cloud else ()
+        self.feature_names = (
+            FEATURE_NAMES
+            + (CLOUD_FEATURE_NAMES if include_cloud else ())
+            + (("riding_yoshi", "yoshi_flutter_left") if include_yoshi else ())
         )
         base = env.observation_space
         self.observation_space = gym.spaces.Box(
@@ -161,6 +189,13 @@ class StateFeatures(gym.Wrapper):
                     float(state.get("cloud_form", False)),
                     state.get("cloud_charges", 0) / self.cloud_capacity,
                     len(state.get("cloud_platforms", [])) / self.cloud_capacity,
+                ]
+            )
+        if self.include_yoshi:
+            features.extend(
+                [
+                    float(state.get("riding_yoshi", False)),
+                    state.get("yoshi_flutter_left", 0.0) / self.flutter_seconds,
                 ]
             )
         return np.asarray(features, dtype=np.float32)

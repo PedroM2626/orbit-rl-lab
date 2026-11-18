@@ -85,26 +85,59 @@ The courses use the `sunshine` physics profile, calibrated against the game's ow
 
 **The unit conversion is an inference.** The tables are in game units per Mario update. The integrator moves a quarter of the velocity per call, and the decompilation does not say how often it is called. Assuming 120 calls per second (4 per 30 Hz frame) gives 0.3 m/s per unit; the results then fit the game's feel (running at 9.6 m/s, a standing jump of 2.2 m under 36 m/s², with the 36 coming from the same conversion), and the earlier hand-tuned constants were close to them. If the real rate is different, all speeds and accelerations scale; `provenance.movement_parameters.units_to_m_s` records the assumption.
 
-**Not taken from the game.** The FLUDD water economy (how long hover, rocket and turbo last on a tank, the rocket's launch speed and cost, the refill rates): the decompilation shows the tank and rates are set by nozzle tables whose semantics (`mAmountMax`, `mDecRate`, the spray pressure) were not resolved, so those rates are gameplay-based approximations. Also approximated: the water-entry depth (`mSwimDepth`), the jump-chain window, and the dive, wall slide and swim strokes' timing. Not ported: the nozzle spray, the water-gun aiming, drowning (the air meter has no code in the decompilation read here) and Sunshine's other states.
+**Nominal FLUDD parameters.** The importer now reads the spray, hover, rocket
+and trigger-turbo tables. `mAmountMax`, `mNum` and `mDecRate` determine nominal
+full-pressure tank drain; trigger times and net pressure accumulation determine
+burst limits, charge time and nominal rocket cost. The tested disc yields a
+3 s hover burst, a nominal rocket charge of about 1.48 s and 1/12-tank rocket
+cost under the inferred 120 Hz conversion. Original tables are preserved in
+provenance. These are parameter-derived reference settings: successful particle
+emission, emitter count/clipping and the full water manager are not simulated.
+Rocket launch speed (22 m/s), refill rate, dive impulse and steering, wall-slide
+timing, water-entry depth and jump-chain window remain unvalidated assumptions.
+`mario/diving.prm` describes underwater diving, not the reference belly dive.
+
+Eight-control actions add dive, nozzle switch and normalized spray pitch to the
+legacy five controls. X toggles spray/secondary on a press edge, preserving the
+normalized tank fraction. Aimed water rays stop at static and moving collision;
+they provide a reference two-second stun to non-boss enemy markers and reveal
+supported water-hidden items. Wall slides limit descent and permit a push-off
+wall jump. This is a headless interaction adapter, not the original player state
+graph, water-particle physics or enemy AI.
 
 **Which courses have FLUDD.** A course counts as having FLUDD when its `scene.bin` contains FLUDD-only objects (`WaterRecoverObj`, `NozzleBox`, `TurboNozzleDoor`, `MapObjWaterSpray`, `WaterHitHideObj`, `WaterHitPictureHideObj`). That gives four courses with it and sixteen without (Mario without FLUDD: the button does nothing):
 
-| Course | FLUDD | Nozzle and why |
+| Course | FLUDD | Imported equipment |
 | --- | --- | --- |
-| `bia_ex1` | yes | hover (default; only `WaterRecoverObj`: 7 refills) |
-| `coro_ex6` | yes | rocket (`NozzleBox` item `rocket_nozzle_item`; 24 refills) |
-| `dolpic_ex0` | yes | turbo (`TurboNozzleDoor`; the boxes hold the normal and back nozzles) |
-| `rico_ex1` | yes | hover (default; `WaterHitHideObj`) |
-| the other 16 | no | no FLUDD-only object |
+| `bia_ex1` | yes | Authored spray/hover fresh start; seven refills |
+| `coro_ex6` | yes | Spray/hover, a stomp-opened rocket nozzle box, 24 refills |
+| `dolpic_ex0` | yes | Spray/hover, hover and turbo nozzle boxes, four turbo doors |
+| `rico_ex1` | yes | Spray/hover; water-hidden event 2001 reveals a 1-up |
+| Other 16 | no | No FLUDD-only scene object |
 
-`WaterRecoverObj` objects become `refills` (1.5 m radius, an assumption). The nozzle choice is an inference from those objects, not a decoded game setting, and one nozzle per course is modeled: nozzle boxes that give other nozzles are not.
+FLUDD presence and initial spray/hover equipment remain explicit assumptions,
+not decoded equipment/save state. Source `Item.cpp` maps `normal_nozzle_item` to
+hover, `rocket_nozzle_item` to rocket and `back_nozzle_item` to turbo. A descending
+stomp opens the reference receive sensor; a head-slide/dive does not. The item is
+then collected at a fixed position (its original throw and box regeneration are
+not ported). `MapObjDolpic.cpp` allows only a turbo dash to remove a nozzle door's
+collision. The reference adapter removes both collision and mesh; original door
+animation and effects are omitted. `WaterHitHideObj` event 2001 maps to a 1-up in
+the source event factory, not an invented Shine.
+
+`WaterRecoverObj` becomes a refill sensor (1.5 m radius, an assumption). The
+normal/hover/rocket/turbo nominal settings are editable under `fludd.nozzles`.
 
 ## Limits
 
-enemies, moving blocks (elevators, rails, rotation), wind, the
-camera and Sunshine's Mario physics are **not** simulated; moving objects stay in
-their initial pose (`movement_not_ported` in the report). Classes without their
-own collision are listed in `import_report.unmapped_actor_counts`. The physics
-profile is the framework's (`mario64`). The tests confirm that the start of every
-variant of the 20 scenes lands on the original collision; this does not prove
-that the Shine is reachable with the approximate physics.
+The `sunshine` profile is a reference controller with imported formulas and
+parameters; original player trajectories have not been matched. Original enemy
+AI, rolling blocks, lamp traps, many moving objects, rail connections/stops/flags,
+water-particle state, cameras, animations, save unlocks and drowning remain
+incomplete. Rail lifts/blocks move back and forth at an imported reference speed.
+`movement_not_ported` and `unmapped_actor_counts` preserve other missing actors.
+
+All 20 course files can be regenerated and their starts are checked against the
+original collision. Those checks do not prove full-course Shine reachability.
+Three scenes have only an explicit collection variant because no Shine is placed
+in their scene data; no completion target is fabricated for them.

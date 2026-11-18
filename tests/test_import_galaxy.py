@@ -4,6 +4,7 @@ import json
 import contextlib
 import io
 import math
+import os
 from pathlib import Path
 import struct
 import sys
@@ -455,7 +456,7 @@ class RailAndFollowerTests(unittest.TestCase):
         self.assertTrue(all("path_pauses" not in mesh["motion"] for mesh in level["meshes"]))
 
 
-LOCAL = ROOT / "local_assets"
+LOCAL = Path(os.environ.get("MARIO_RL_ASSET_ROOT",ROOT / "local_assets"))
 
 
 class PurpleCometTests(unittest.TestCase):
@@ -522,7 +523,7 @@ class OptionalLocalDiscTests(unittest.TestCase):
         expected = [
             ("smg1", "BeltConveyerExGalaxy", 14716, 1, 10),
             ("smg2", "SecretAthleticGalaxy", 2290, 2, 0),
-            ("smg1", "KoopaBattleVs3Galaxy", 17003, 1, 21),  # 16,823 collision triangles + 15 NeedlePlant boxes of 12
+            ("smg1", "KoopaBattleVs3Galaxy", 17003, 2, 21),  # Includes an explicit derived course boundary.
         ]
         for game, galaxy, triangles, variants, coins in expected:
             with self.subTest(galaxy=galaxy):
@@ -541,6 +542,13 @@ class OptionalLocalDiscTests(unittest.TestCase):
                     self.assertTrue(any(m["motion"].get("path") for m in fast))
                     self.assertEqual(level["spawn"]["position"], (0.0, -11.45, 5.0))
                 if galaxy == "KoopaBattleVs3Galaxy":
+                    self.assertEqual(len(level["source_scenario_data"]),1)
+                    course=next(v for v in level['variants'] if v['id']=='course_before_bowser')
+                    finish=next(c for c in level['collectibles'] if c['id']==course['goal_star'])
+                    self.assertEqual(finish['kind'],'finish')
+                    self.assertGreater(finish['position'][0],600)
+                    self.assertGreater(finish['position'][0]-level['launchers'][0]['path'][-1][0],90)
+                    self.assertTrue(all('course_before_bowser' not in o['variants'] for o in level['source_objects']))
                     self.assertEqual(sum(g["kind"] == "wire" for g in level["gravity_fields"]), 1)
                     self.assertTrue(any(g["region_shape"] == "cylinder" and g["radius"] > 1 for g in level["gravity_fields"]))
                 # The complete output remains JSON serializable, including source records.
