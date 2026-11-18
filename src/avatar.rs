@@ -165,6 +165,31 @@ pub struct AvatarState {
     pub cooldown: f32,
 }
 impl AvatarState {
+    #[inline]
+    pub fn needs_tick(&self) -> bool {
+        !matches!(self.power, PowerUp::None | PowerUp::Cloud)
+            || self.character == Character::Yoshi
+            || self.wing_seconds != 0.0
+            || self.metal_seconds != 0.0
+            || self.vanish_seconds != 0.0
+            || self.cooldown > 0.0
+            || !self.projectiles.is_empty()
+    }
+    #[inline]
+    pub fn needs_motion(&self) -> bool {
+        self.character == Character::Yoshi
+            || self.wing_seconds != 0.0
+            || self.metal()
+            || !matches!(
+                self.power,
+                PowerUp::None
+                    | PowerUp::Cloud
+                    | PowerUp::Fire
+                    | PowerUp::Vanish
+                    | PowerUp::Ice
+                    | PowerUp::Bulb
+            )
+    }
     pub fn new(character: Character) -> Self {
         Self {
             character,
@@ -201,6 +226,7 @@ impl AvatarState {
         self.vanish_seconds = 0.0;
         self.ability_seconds = 0.0;
         self.flutter_left = 0.0;
+        self.energy = 1.0;
         self.projectiles.clear();
         self.mouthful = false;
     }
