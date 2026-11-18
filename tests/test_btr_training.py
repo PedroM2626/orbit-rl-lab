@@ -1,0 +1,62 @@
+"""Unit and smoke tests of the BTR-style agent (sum-tree replay, quantile loss, a tiny CPU run)."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "python"))
+sys.path.insert(0, str(ROOT / "examples"))
+
+try:
+    import torch
+    from mario_rl import BatchEnv
+    with BatchEnv(ROOT / "levels" / "tutorial.json") as probe:
+        READY = hasattr(probe._lib, "mrl_snapshot")
+    import train_btr
+except Exception:  # PyTorch or the native library are optional
+    READY = False
+
+
+@unittest.skipUnless(READY, "needs PyTorch and a native library with snapshots")
+class BtrTests(unittest.TestCase):
+    def test_prioritized_replay_samples_in_proportion(self):
+        replay = train_btr.PrioritizedReplay(8, 2, alpha=1.0)
+        replay.add(np.zeros((4, 2)), np.arange(4), np.zeros(4), np.zeros((4, 2)), np.ones(4))
+        replay.update(np.arange(4), np.array([1.0, 1.0, 1.0, 7.0]))
+        rng = np.random.default_rng(0)
+        counts = np.bincount(np.concatenate([replay.sample(64, 0.5, rng)[0] for _ in range(50)]), minlength=4)
+        self.assertAlmostEqual(counts[3] / counts.sum(), 0.7, delta=0.05)
+        self.assertEqual(replay.size, 4)
+        self.assertAlmostEqual(replay.tree[1], 10.0)
+
+    def test_quantile_loss_is_zero_at_the_target(self):
+        taus = torch.rand(3, 5)
+        values = torch.randn(3, 1).expand(3, 5)
+        self.assertAlmostEqual(float(train_btr.quantile_huber(values, values, taus).sum()), 0.0, places=6)
+
+    def test_training_run_writes_a_checkpoint_that_evaluates(self):
+        script = ROOT / "examples" / "train_btr.py"
+        with tempfile.TemporaryDirectory() as folder:
+            checkpoint = Path(folder) / "btr.pt"
+            run = subprocess.run([sys.executable, str(script), "--level", str(ROOT / "levels" / "sweet_sweet.json"),
+                                  "--variant", "rocky_road", "--device", "cpu", "--num-envs", "4", "--max-steps", "600",
+                                  "--minutes", "0", "--learning-starts", "200", "--batch", "16", "--buffer", "1000",
+                                  "--log-every", "300", "--replay-ratio", "0.25", "--checkpoint", str(checkpoint)],
+                                 capture_output=True, text=True, timeout=300)
+            self.assertEqual(run.returncode, 0, run.stderr[-2000:])
+            rows = [json.loads(line) for line in run.stdout.strip().splitlines()]
+            self.assertEqual(rows[-1]["transitions"], 600)
+            self.assertGreater(rows[-1]["grad_steps"], 0)
+            evaluation = subprocess.run([sys.executable, str(script), "--evaluate", str(checkpoint), "--episodes", "2",
+                                         "--eval-cap", "30", "--device", "cpu"], capture_output=True, text=True, timeout=300)
+            self.assertEqual(evaluation.returncode, 0, evaluation.stderr[-2000:])
+            self.assertIn("success_rate", json.loads(evaluation.stdout))
+
+
+if __name__ == "__main__":
+    unittest.main()

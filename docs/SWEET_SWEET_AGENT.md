@@ -1,6 +1,6 @@
 # Sweet Sweet Galaxy: measured results and limits
 
-The current simulator contains all six original `ElectricRail` paths. A searched sequence and a neural imitation policy complete this version from the full start in **2,128 actions (about 70.9 s)**. The neural policy succeeds in 8/8 deterministic evaluations, but 0/8 with 1% random action replacement. These are deterministic simulator results, not a robust policy or a completion of the Wii game.
+The current simulator contains all six original `ElectricRail` paths. A searched sequence and a neural imitation policy complete this version from the full start in **2,128 actions (about 70.9 s)**. The neural policy succeeds in 8/8 deterministic evaluations, but 0/8 with 1% random action replacement. These are deterministic simulator results, not a robust policy or a completion of the Wii game. With pure reinforcement learning (PPO and a BTR-style agent, no demonstrations), exploration from self-discovered snapshots reaches the star, but no policy has completed the course from the spawn yet ([details](#pure-reinforcement-learning)).
 
 ## What changed on November 17
 
@@ -20,6 +20,33 @@ This is supervised imitation, not learning the level from scratch. Repeated dete
 
 The earlier PPO and nearest-neighbour DAgger attempts remain negative results: no PPO agent has been shown to complete the full level.
 
+## Pure reinforcement learning
+
+Later on November 17 the agent was trained with reinforcement learning only: no imitation, no behavior cloning, no DAgger and no searched sequence. A DAgger attempt with the snapshot planner as the expert (0% at every noise level) was abandoned and removed. Two trainers share the environment, reward and start-state archive: PPO (`examples/train_ppo_explore.py`) and a BTR-style IQN agent (`examples/train_btr.py`), described in [LEARNING](LEARNING.md#pure-rl-trainers-ppo-with-an-archive-and-btr).
+
+The archive keeps an exact snapshot of the healthiest, then earliest, grounded state reached in each 4 m cell. Half of the episodes restart there, chosen towards the frontier until the course is solved, then evenly. This is Go-Explore-style exploration over states the agent itself reached. It needs exact simulator snapshots, which the real game does not offer. The real test is the policy from the spawn, measured separately. Progress is reported with the recorded human route only as a measuring stick (fraction covered within 4 m); it never enters the reward or the policy unless stated.
+
+| Run | Algorithm, reward | Steps | Archive: course covered / goal reached | From the spawn: best episode in training | Evaluation from the spawn (64 episodes) |
+| --- | --- | ---: | --- | --- | --- |
+| 1 | PPO; earliest-arrival archive; native death -5; approach paid in the air | 39.6 M | 39% / no | — | 0 successes, 1-2.5% of the course |
+| 2 | PPO; healthiest-arrival archive; death -5 | 17.0 M | 35% / no | 6% | stopped: the policy learned to stand still on the spawn platform |
+| 3 | PPO; death -1, idle -1, approach 0.1/m in the air | 30.0 M | 100% / 9,353 times | 9% | 0 successes, 1% |
+| 4 | PPO; **your proposed reward**: 2 per human-route waypoint, -1 per hit, no death penalty, star 50 | 53.1 M | 40% / no | 28% | 0 successes, 21% |
+| 5 | PPO; run 3 + even archive selection once solved | 15.1 M | 100% / 608 times | 9% | stopped when the reward hack below was found |
+| 6 | PPO; approach paid only on the ground | 39.3 M | 100% / 21 times | 22% | 0 successes, 4% |
+| BTR | IQN, Munchausen, n-step 3, prioritized replay, noisy dueling heads; run 6 reward | 3.1 M | 39% / no | 22% | 0 successes, 3% (greedy) |
+
+The source values are in `benchmarks/sweet_pure_rl.json`. Several runs overlapped on the CPU, so their wall times and throughputs are not comparable.
+
+What was learned:
+
+- **Exploration is solved, control is not.** With a demonstration-free reward the archive reaches the star within minutes. Its fastest stored arrival near the star took about 1,670 actions, against 2,128 for the searched sequence. No policy completes the course from the spawn: every evaluation from the spawn above is 0/64.
+- **Penalties shape what is learned more than the algorithm.** With the native -5 for a death, the best PPO policy stood still on the spawn platform. With approach paid in the air, it walked off the first edge towards the star because the approach earned while falling outweighed the death penalty (64/64 evaluation episodes died after about 90 actions). Paying the approach only for new closest *grounded* positions removed that hack.
+- **Your waypoint reward** (run 4) is the best from the spawn: the policy reliably follows the first 21% of the course, to the turn at about (2, 1, -78), and stops there. Its archive got further, to 40%, and stalled at the jumps over the first low electric rails. Its waypoints come from the recorded human route, and observation slots 18-21 then point to the next waypoint. So it is reinforcement learning with a demonstration-derived reward, not imitation. The 1 m ordered waypoints are fragile: missing one blocks every later waypoint reward.
+- **BTR vs PPO.** BTR's best episode from the spawn reached the same 22% with 3.1 M environment steps that PPO needed 39 M for. It is more sample-efficient, as expected from replay, but much slower per wall-clock second here (about 1,300 steps/s, partly from sharing the CPU). The run was too short to judge it.
+
+The open problem is robustifying the explored trajectories into one policy from the spawn: a backward curriculum over the archive's own trajectory (Go-Explore's second phase), longer BTR runs, and the pixel observation (`--obs hybrid` in the PPO trainer) to see the electric rails, which the 64-float vector does not contain.
+
 ## The Wii game
 
 The author's [smg-rl](https://github.com/PedroM2626/smg-rl) harness and its checksum-verified native Dolphin release were retrieved into ignored local directories. The original emulator installation and user profile are retained. Canonical mission fixtures were verified with the harness's state-bundle manifest. A disposable profile successfully opened `RMGE01`, `BeltConveyerExGalaxy`, scenario 1 and executed PID-verified, synchronous 12-frame decisions.
@@ -37,6 +64,12 @@ python tools/search_route.py --level levels/sweet_sweet_human_route.json --varia
 python examples/distill_sequence.py --level levels/sweet_sweet_original.json --variant scenario_1 --sequence examples/sequences/sweet_sweet_scenario_1.json --output runs/sweet/electric_policy.pt --epochs 700 --hidden 256 --noise 0 --episodes 8 --temporal-features --torch-threads 1
 python tools/evaluate_distilled.py --checkpoint runs/sweet/electric_policy.pt --episodes 8 --output runs/sweet/evaluation.json --video runs/sweet/electric_policy.mp4
 python tools/evaluate_replanner.py --episodes 4 --epsilon 0.01 --population 32 --horizon 12 --output runs/sweet/replanner.json
+# Pure RL (run 6 and BTR); add --metric-route levels/sweet_sweet_human_route.json to report course coverage.
+python examples/train_ppo_explore.py --num-envs 256 --minutes 60 --checkpoint runs/sweet/rl/run6.pt --log runs/sweet/rl/run6.jsonl
+python examples/train_btr.py --num-envs 64 --minutes 60 --checkpoint runs/sweet/rl/btr.pt --log runs/sweet/rl/btr.jsonl
+python examples/train_ppo_explore.py --evaluate runs/sweet/rl/run6.pt --episodes 64
+# Run 4 (waypoint reward from the human route):
+python examples/train_ppo_explore.py --level levels/sweet_sweet_human_route.json --allow-waypoints --reward '{"waypoint_scale": 20, "goal_progress": {"weight": 0}, "idle_steps": 300}' --grounded-progress 0 --success-bonus 15 --damage-penalty 1 --death-penalty 0 --idle-penalty 0 --checkpoint runs/sweet/rl/run4.pt
 ```
 
 Checkpoints, recordings and videos stay local under `runs/`. The level JSON and the stored action sequence are versioned. Evaluation reports include checkpoint and level hashes so that results from different versions cannot be silently compared.

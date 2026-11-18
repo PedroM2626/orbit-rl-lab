@@ -25,6 +25,15 @@ The final equal-work pixel comparison measures 76.79 native versus 2.53 NumPy st
 
 ## Still unresolved
 
-This is not a complete port of the games and not all roadmap items are finished. The learned policy is not robust to action perturbations, and it has not been evaluated in the real game. The paired-control probe exposes movement/camera/phase differences; the 64-feature observation adapter required for policy transfer is still absent. Original Bowser sequencing, proximity-assembled platforms, Yoshi, several DS/N64/Sunshine actors and exact movement calibration remain fidelity work listed in [ROADMAP](ROADMAP.md). IQN/recurrent/pixel-agent experiments, larger training budgets and GPU/native-scene rendering are future experiments, not completed results.
+This is not a complete port of the games and not all roadmap items are finished. The learned policy is not robust to action perturbations, and it has not been evaluated in the real game. The paired-control probe exposes movement/camera/phase differences; the 64-feature observation adapter required for policy transfer is still absent. Original Bowser sequencing, Yoshi, several DS/N64/Sunshine actors and exact movement calibration remain fidelity work listed in [ROADMAP](ROADMAP.md). IQN/recurrent/pixel-agent experiments, larger training budgets and GPU/native-scene rendering are future experiments, not completed results.
 
 Do not report the old 2,216-action rail-free result, a privileged planner, an anchored evaluation or a paired-control Dolphin probe as a robust learned full-game completion.
+
+## Claude continuation (later on 2026-11-17)
+
+- Native batched rendering: `BatchEnv.render` / `mrl_render` draws all environments in parallel inside the library with cluster and frustum culling, matching `PixelRenderer`. Pixels went from about 77 to about 10,500 steps/s at batch 256 on Sweet Sweet. `examples/train_ppo_pixels.py` trains a CNN with PPO on the GPU. See [LEARNING](LEARNING.md#native-batch-rendering-and-pixel-training).
+- Galaxy `AssemblyBlock` parts are ported: 93 in Center of the Universe, with assembly, timer vanish, return and sleep signals. See [LEVELS](LEVELS.md#assembly-parts).
+- Pure reinforcement learning on Sweet Sweet, at the user's request (no imitation): `examples/train_ppo_explore.py` and `examples/train_btr.py`. Exploration reaches the star from self-discovered snapshots; no policy completes the course from the spawn. Results, including the reward the user proposed, are in [SWEET_SWEET_AGENT](SWEET_SWEET_AGENT.md#pure-reinforcement-learning).
+- The repository history was rewritten to remove Claude co-author trailers and force-pushed.
+
+Still open after this continuation: a policy that completes Sweet Sweet from the spawn; the Bowser fight (excluded by the user); Yoshi (no Galaxy 2 decompilation); the observation adapter and calibration needed to run a policy in Dolphin; the remaining DS/N64/Sunshine actors and movement calibration listed in [ROADMAP](ROADMAP.md).
