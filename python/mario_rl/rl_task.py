@@ -1,0 +1,296 @@
+"""Frozen, demonstration-free task shared by controlled PPO/value comparisons.
+
+The collector returns the actual successor before any reset. Both algorithms see
+the same actions, reward transforms and optional self-discovered snapshot starts.
+The source level is copied into a new run directory, never modified in place.
+"""
+
+from dataclasses import asdict, dataclass
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
+
+from .env import BatchEnv
+from .wrappers import action_table
+
+
+DEFAULT_REWARD = {
+    "goal_progress": {"mode": "best", "weight": 0.0001, "clamp": 2},
+    "novelty": {
+        "cell": 2,
+        "vertical_cell": 2,
+        "bonus": 0.02,
+        "budget": 3,
+        "grounded_only": True,
+    },
+    "idle_steps": 300,
+}
+
+
+@dataclass
+class TaskConfig:
+    variant: str = ""
+    num_envs: int = 16
+    observation: str = "vector"
+    size: int = 64
+    stack: int = 4
+    seed: int = 0
+    start_fraction: float = 0.5
+    archive_cell: float = 4.0
+    archive_interval: int = 16
+    archive_limit: int = 2048
+    segment: int = 600
+    grounded_progress: float = 0.1
+    death_penalty: float = 1.0
+    damage_penalty: float = 1.0
+    idle_penalty: float = 1.0
+    success_bonus: float = 0.0
+
+
+def freeze_level(source, output, config, reward=None):
+    data = json.loads(Path(source).read_text(encoding="utf-8-sig"))
+    chosen = config.variant or data.get("default_variant", "")
+    variants = data.get("variants", [])
+    selected = next((v for v in variants if v["id"] == chosen), None)
+    if selected is None:
+        raise ValueError("Choose an existing level variant")
+    if (
+        data.get("waypoints")
+        or (data.get("reward") or {}).get("route")
+        or any((v.get("reward") or {}).get("route") for v in variants)
+    ):
+        raise ValueError(
+            "Controlled pure-RL tasks reject waypoints and demonstration routes"
+        )
+    data.pop("reward", None)
+    selected["reward"] = DEFAULT_REWARD if reward is None else reward
+    payload = (
+        json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n"
+    ).encode()
+    Path(output).write_bytes(payload)
+    goal = selected.get("goal_star")
+    star = next((c for c in data.get("collectibles", []) if c["id"] == goal), None)
+    if star is None:
+        raise ValueError("The task needs an explicit goal star")
+    return (
+        chosen,
+        np.asarray(star["position"], dtype=np.float64),
+        hashlib.sha256(payload).hexdigest(),
+    )
+
+
+class RLTask:
+    def __init__(self, source, directory, config=None, reward=None):
+        self.config = config or TaskConfig()
+        c = self.config
+        numbers = (
+            c.start_fraction,
+            c.archive_cell,
+            c.grounded_progress,
+            c.death_penalty,
+            c.damage_penalty,
+            c.idle_penalty,
+            c.success_bonus,
+        )
+        if not np.isfinite(numbers).all() or min(numbers[2:]) < 0:
+            raise ValueError("Task rewards and limits must be finite and nonnegative")
+        if (
+            c.num_envs < 1
+            or c.observation not in ("vector", "pixels")
+            or min(c.size, c.stack, c.archive_interval, c.archive_limit, c.segment) < 1
+            or c.archive_cell <= 0
+            or not 0 <= c.start_fraction <= 1
+        ):
+            raise ValueError("Invalid task configuration")
+        self.directory = Path(directory)
+        self.directory.mkdir(parents=True, exist_ok=False)
+        self.level = self.directory / "level.json"
+        self.variant, self.goal, self.level_hash = freeze_level(
+            source, self.level, c, reward
+        )
+        document = json.loads(self.level.read_text())
+        self.frozen_reward = next(
+            v["reward"] for v in document["variants"] if v["id"] == self.variant
+        )
+        self.rng = np.random.default_rng(c.seed)
+        self.table = action_table("compact21")
+        self.archive = {}
+        self.env = BatchEnv(
+            self.level, variant=self.variant, num_envs=c.num_envs, seed=c.seed
+        )
+        self.frames = None
+        self.from_archive = np.zeros(c.num_envs, dtype=bool)
+        self.lengths = np.zeros(c.num_envs, dtype=np.int64)
+        self.returns = np.zeros(c.num_envs, dtype=np.float64)
+        self.best = np.linalg.norm(
+            self.env.observations[:, :3] * 50 - self.goal, axis=1
+        )
+        self.health = self.env.observations[:, 13].copy()
+        self.total = self.transitions = 0
+        self.stats = {
+            "full_start_episodes": 0,
+            "full_start_successes": 0,
+            "archive_episodes": 0,
+            "archive_successes": 0,
+        }
+        self.full_start_best_distance = float(self.best.min())
+        self.archive_best_distance = float(self.best.min())
+        self.stack = None
+        if c.observation == "pixels":
+            self.stack = np.repeat(self._render(), c.stack, axis=1)
+        self.observation = (
+            self.stack.copy()
+            if self.stack is not None
+            else self.env.observations.copy()
+        )
+
+    @property
+    def signature(self):
+        task = asdict(self.config)
+        task["variant"] = self.variant
+        return {
+            "task": task,
+            "level_sha256": self.level_hash,
+            "action_preset": "compact21",
+            "observation_shape": list(self.observation.shape[1:]),
+            "observation_dtype": str(self.observation.dtype),
+            "source_reward": self.frozen_reward,
+        }
+
+    def _render(self):
+        self.frames = self.env.render(
+            self.config.size, self.config.size, 1, out=self.frames
+        )
+        return self.frames.transpose(0, 3, 1, 2)
+
+    def _offer(self, index, position, distance):
+        c = self.config
+        key = (
+            *np.floor(position / c.archive_cell).astype(int),
+            bool(self.env.observations[index, 12]),
+        )
+        old = self.archive.get(key)
+        health = float(self.env.observations[index, 13])
+        elapsed = float(self.env.observations[index, 17])
+        if old is not None and (
+            health < old["health"]
+            or (health == old["health"] and elapsed <= old["elapsed"])
+        ):
+            return
+        if old is None and len(self.archive) >= c.archive_limit:
+            return
+        snapshot = self.env.snapshot(index)
+        chosen = old["chosen"] if old else 0
+        if old:
+            old["snapshot"].close()
+        self.archive[key] = {
+            "snapshot": snapshot,
+            "distance": distance,
+            "health": health,
+            "elapsed": elapsed,
+            "chosen": chosen,
+        }
+
+    def step(self, labels):
+        c = self.config
+        state = self.observation.copy()
+        _, native_reward, term, trunc, _ = self.env.step(self.table[labels])
+        reward, term, trunc = native_reward.copy(), term.copy(), trunc.copy()
+        successor_vector = self.env.observations.copy()
+        position = successor_vector[:, :3] * 50
+        distance = np.linalg.norm(position - self.goal, axis=1)
+        grounded = successor_vector[:, 12] > 0.5
+        gain = np.where(grounded, np.maximum(self.best - distance, 0), 0)
+        reward += c.grounded_progress * np.minimum(gain, 4)
+        self.best = np.where(grounded, np.minimum(self.best, distance), self.best)
+        reward -= c.damage_penalty * (successor_vector[:, 13] < self.health - 1e-6)
+        self.health = successor_vector[:, 13].copy()
+        self.lengths += 1
+        truncated_segment = self.from_archive & (self.lengths >= c.segment) & ~term
+        trunc |= truncated_segment
+        success = np.zeros(c.num_envs, dtype=bool)
+        for i in np.flatnonzero(term | trunc):
+            success[i] = bool(self.env.state(int(i))["success"])
+        reward[term & ~success] += 5 - c.death_penalty
+        reward[trunc & ~term & ~truncated_segment] -= c.idle_penalty
+        reward[success] += c.success_bonus
+        self.returns += reward
+        self.total += 1
+        self.transitions += c.num_envs
+        alive = ~(term | trunc)
+        if c.start_fraction < 1 and self.total % c.archive_interval == 0:
+            for i in np.flatnonzero(alive):
+                self._offer(int(i), position[i], distance[i])
+        if (~self.from_archive).any():
+            self.full_start_best_distance = min(
+                self.full_start_best_distance, float(distance[~self.from_archive].min())
+            )
+        self.archive_best_distance = min(
+            self.archive_best_distance, float(distance.min())
+        )
+        if self.stack is not None:
+            self.stack = np.concatenate([self.stack[:, 1:], self._render()], axis=1)
+        successor = self.stack.copy() if self.stack is not None else successor_vector
+        ended = []
+        for i in np.flatnonzero(term | trunc):
+            kind = "archive" if self.from_archive[i] else "full_start"
+            self.stats[f"{kind}_episodes"] += 1
+            self.stats[f"{kind}_successes"] += int(success[i])
+            ended.append(
+                {
+                    "kind": kind,
+                    "success": bool(success[i]),
+                    "steps": int(self.lengths[i]),
+                    "return": float(self.returns[i]),
+                }
+            )
+            mask = np.arange(c.num_envs) == i
+            use_archive = bool(self.archive) and self.rng.random() >= c.start_fraction
+            if use_archive:
+                entries = list(self.archive.values())
+                distances = np.array([e["distance"] for e in entries])
+                rank = distances.argsort().argsort() / max(1, len(entries) - 1)
+                weight = (1 + 3 * (1 - rank) ** 4) / np.sqrt(
+                    1 + np.array([e["chosen"] for e in entries])
+                )
+                entry = entries[self.rng.choice(len(entries), p=weight / weight.sum())]
+                self.env.restore(entry["snapshot"], mask)
+                entry["chosen"] += 1
+            else:
+                self.env.reset_done(mask, seed=int(self.rng.integers(2**63)))
+            self.from_archive[i] = use_archive
+            self.lengths[i], self.returns[i] = 0, 0
+            self.best[i] = np.linalg.norm(self.env.observations[i, :3] * 50 - self.goal)
+            self.health[i] = self.env.observations[i, 13]
+        if self.stack is not None and (term | trunc).any():
+            images = self._render()
+            self.stack[term | trunc] = np.repeat(images[term | trunc], c.stack, axis=1)
+        self.observation = (
+            self.stack.copy()
+            if self.stack is not None
+            else self.env.observations.copy()
+        )
+        return state, reward, successor, term, trunc, ended
+
+    def metrics(self):
+        return {
+            **self.stats,
+            "transitions": self.transitions,
+            "archive_cells": len(self.archive),
+            "full_start_best_goal_distance_m": self.full_start_best_distance,
+            "archive_best_goal_distance_m": self.archive_best_distance,
+        }
+
+    def close(self):
+        for entry in self.archive.values():
+            entry["snapshot"].close()
+        self.archive.clear()
+        self.env.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.close()

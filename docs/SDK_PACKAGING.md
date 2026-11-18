@@ -1,0 +1,40 @@
+# Portable native SDK
+
+`tools/package_sdk.py` packages a built native library, the Python SDK, offline
+editor, C header, project license and authored tutorial. An explicit file allowlist
+excludes ROMs, extracted/imported game levels, emulator profiles, recordings and
+training checkpoints. It does not package the complete research repository.
+
+```powershell
+cargo build --release
+python tools/package_sdk.py --library target/release/mario_rl.dll --output runs/packages/mario-rl-sdk-win64.zip
+python tools/package_sdk.py --verify runs/packages/mario-rl-sdk-win64.zip
+```
+
+On Linux/macOS select `libmario_rl.so`/`libmario_rl.dylib`. Use a fresh archive path:
+existing files are never overwritten. `MANIFEST.json` inventories every packaged
+file with SHA-256 and byte size; these hashes detect corruption, not publisher
+authenticity. Verification rejects inconsistent inventories, duplicate archive
+members, symlinks and path traversal before extracting into a temporary directory.
+
+Default verification loads the **extracted library**, without `MARIO_RL_LIBRARY`,
+`PYTHONPATH` or a MinGW PATH, and exercises snapshot/step/restore and native batch
+rendering. NumPy must already be installed. `--checksums-only` checks archive
+integrity without trying to load a library for a different platform.
+
+After extracting on a matching host:
+
+```powershell
+python -m pip install -e python
+python examples/smoke.py --level levels/tutorial.json --num-envs 4 --steps 64
+python editor/server.py
+```
+
+Open `http://127.0.0.1:8765` for the editor. Import your own level files separately.
+Install `-e "python[gym]"` or `-e "python[train]"` for the optional interfaces.
+
+The Windows x86-64 artifact was loaded and verified after extraction on the local
+host. It is not a universal binary and has not been tested on every Windows
+version. `.github/workflows/package-sdk.yml` adds **manual** Linux/Windows/macOS
+build/test/package/verify jobs and artifact upload. That workflow has not yet run
+on hosted CI; no cross-platform release is claimed.
