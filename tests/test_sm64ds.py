@@ -1,6 +1,7 @@
 """Synthetic NitroFS/LZ10/KCL fixtures; optional genuine local-ROM integration."""
 import collections
 import hashlib
+import os
 import json
 import math
 from pathlib import Path
@@ -259,7 +260,8 @@ def actor_table_overlay():
     table = [0] * 512
     for object_id, values in OBJECT_REFERENCE.items():
         table[object_id] = values[0]
-    return bytes(64) + struct.pack("<512H", *table) + bytes(16)
+    return (bytes(64) + struct.pack("<512H", *table) + bytes(16)
+            + struct.pack("<3i", 42 << 12, 52 << 12, 69 << 12))
 
 
 def mechanism_overlay_35(*, stopped_entry=0, anchors=True):
@@ -665,7 +667,7 @@ class OriginalImportTests(unittest.TestCase):
             self.assertEqual(rom_path.read_bytes(), raw)
 
 
-LOCAL_ROM = ROOT / "roms/Super Mario 64 DS (USA) (Rev 1).nds"
+LOCAL_ROM = Path(os.environ.get("MARIO_RL_ROM_DIR", ROOT / "roms")) / "Super Mario 64 DS (USA) (Rev 1).nds"
 
 
 class OptionalLocalOriginalDataIntegration(unittest.TestCase):

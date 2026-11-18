@@ -253,7 +253,7 @@
     "mode": "uniform",
     "vector": [
       0,
-      -25,
+      -36.0,
       0
     ]
   },
@@ -82160,6 +82160,33 @@
       "Poles, camera, enemy state machines, box punches/dives and spawned-coin physics remain partial or unsupported.",
       "Mission completion and all traversability routes require validation; original collision data does not imply complete game fidelity."
     ],
+    "player_parameter_adapter": {
+      "kind": "source_parameter_adapter_not_original_controller",
+      "unit_metres": 0.01,
+      "frames_per_second": 30,
+      "files": [
+        {
+          "path": "src/game/mario.c",
+          "sha256": "fcbe6e92e5d2a343efeaf580ebbd048c2c483beb62a253ef728d3be584cc56ab"
+        },
+        {
+          "path": "src/game/mario_step.c",
+          "sha256": "6bbec9d8b20fd7b7fbce0f864b9f311be008a95d2881f024140140f1a9430222"
+        },
+        {
+          "path": "src/game/mario_actions_moving.c",
+          "sha256": "63364abba7cd12cb89e47614f901c933334a26654183896448f309fa2d847cfb"
+        }
+      ],
+      "functions": [
+        "set_mario_action_airborne",
+        "set_jump_from_landing",
+        "apply_gravity",
+        "common_landing_cancels",
+        "update_walking_speed"
+      ],
+      "notice": "Launch constants, combo window and ordinary/long-jump gravity from source. Native collision, steering, button-release behavior and the remaining state graph are reference behavior."
+    },
     "original_dynamic_actor_behavior": false,
     "reference_motion_classification": "ported_mechanism",
     "source_clock_settings": [
@@ -82168,6 +82195,36 @@
       "stopped",
       "random"
     ]
+  },
+  "player_physics": {
+    "run_speed": 9.6,
+    "jump_speeds": [
+      12.6,
+      15.6,
+      20.7
+    ],
+    "jump_run_factors": [
+      0.25,
+      0.25,
+      0.0
+    ],
+    "jump_horizontal_factor": 0.8,
+    "triple_min_speed": 6.0,
+    "combo_min_speed": 0,
+    "combo_seconds": 0.16666666666666666,
+    "combo_from_landing": true,
+    "backflip_speed": 18.599999999999998,
+    "backflip_horizontal": 4.8,
+    "sideflip_speed": 18.599999999999998,
+    "sideflip_horizontal": 2.4,
+    "wall_jump_speed": 18.599999999999998,
+    "wall_jump_horizontal": 7.199999999999999,
+    "long_jump_speed": 9.0,
+    "long_jump_forward": 14.399999999999999,
+    "long_jump_multiplier": 1.5,
+    "long_jump_gravity_scale": 0.5,
+    "long_jump_preserve_speed": true,
+    "terminal_speed": 22.5
   },
   "switches": [
     {

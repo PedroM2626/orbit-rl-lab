@@ -46,7 +46,7 @@ Identification fields: `schema_version`, `id`, `name`, `game`, `description`,
   mesh vanish after being stood on (see [Collapsing meshes](#collapsing-meshes)); `motion` can be a rail, a rotation, a swing, a seesaw or a triggered trip, and `require_signal`/`block_signal` gate static meshes (see [Triggered motion](#triggered-motion-one-shot-paths-and-signal-gated-meshes)).
 - `waypoints`: bonuses, ordered routes, start points and respawn checkpoints.
 - `collectibles`: coins (`coin`), red (`red_coin`), purple (`purple_coin`), blue (`blue_coin`) and stars (`star`, `grand_star`); they may have a `spawn` rule.
-- `switches` and `breakables`: ground-pound triggers that release collectibles (see [Dynamic events](#dynamic-events)).
+- `switches` and `breakables`: contact/attack triggers that release collectibles (see [Dynamic events](#dynamic-events)). Switch `kind: "step"` also accepts standing contact; the default `ground_pound` requires the impact.
 - `switch_areas`: areas that write a phase signal according to the player's position (see [Phase signals and FireBars](#phase-signals-and-firebars)).
 - `enemies`: position, patrol, speed, radius, health and whether it can be stomped.
 - `hazards`: damage or death volumes (`lava`, `kill`, `spike`), rotating fire bars (`fire_bar`) and periodic flames (`flame_jet`, see [Seesaws, donut respawn, poles, flame jets and hearts](#seesaws-donut-respawn-poles-flame-jets-and-hearts)).
@@ -420,7 +420,25 @@ A water body is a set of surface triangles. The character is in water while its 
 
 ## Physics profiles
 
-`mario64`, `mario64_ds` and `galaxy` share one hand-tuned ground controller; `galaxy` enables the spin (the fifth action). `sunshine` replaces the running, jumping, falling and swimming rules with ones calibrated on Sunshine's own parameter tables (see [IMPORT_SUNSHINE](IMPORT_SUNSHINE.md#movement-and-fludd)) and makes the fifth action the FLUDD button when the level has a `fludd` (see [FLUDD](#fludd)); without it the button does nothing. The calibration assumes 120 Mario updates per second, which is an inference, and none of the profiles is validated against trajectories from the games.
+`mario64`, `mario64_ds` and `galaxy` share a reference ground controller; `galaxy` enables the spin (the fifth action). `sunshine` replaces the running, jumping, falling and swimming rules with ones calibrated on Sunshine's own parameter tables (see [IMPORT_SUNSHINE](IMPORT_SUNSHINE.md#movement-and-fludd)) and makes the fifth action the FLUDD button when the level has an active `fludd` (see [FLUDD](#fludd)). `fludd.variants` restricts equipment to listed visits; empty means every variant. The calibration assumes 120 Mario updates per second, which is an inference, and none of the profiles is validated against trajectories from the games.
+
+An optional `player_physics` object overrides launch parameters. Original TTC
+imports use source N64 constants or the owned DS ROM's jump table, with gravity
+36 m/s² at the default import scale. Fields include `run_speed`, three
+`jump_speeds`, `jump_run_factor` (or three `jump_run_factors`),
+`jump_horizontal_factor`, `triple_min_speed`, `combo_min_speed`, `combo_seconds`
+and `combo_from_landing`. Backflip, sideflip and wall-jump vertical/horizontal
+speeds are independently configurable. `long_jump_speed`, `long_jump_forward`
+(cap), `long_jump_multiplier`, `long_jump_gravity_scale`,
+`long_jump_preserve_speed` and `terminal_speed` control the corresponding flight.
+Missing fields retain the previous defaults. Existing Galaxy/Sweet Sweet/Twisty
+controls retain their behavior. The editor exposes the object in JSON settings.
+
+These are parameter adapters. Native collision, ground acceleration, turning,
+jump release and the remaining state graphs still differ from the games. DS
+uses an eight-frame landing combo window and a speed bonus on all three launches;
+N64 uses five frames and no speed bonus on the triple. Both long jumps use half
+ordinary gravity. Provenance records source files/hashes and the DS table offset.
 
 ## Lethal and damaging surfaces
 
@@ -464,6 +482,11 @@ See [IMPORT_RAINBOW_RIDE](IMPORT_RAINBOW_RIDE.md) for the level that uses them.
 **Flame jets** (`hazards` with `kind: "flame_jet"` and `flame_jet: {range, radius, trigger_distance, grow_seconds, full_seconds, shrink_seconds, rest_seconds, angular_speed, direction}`). Idle until the character is within `trigger_distance`, then a jet along the hazard's local `direction` (default +Z; Galaxy's lava geysers use +Y): it reaches full length in `grow_seconds`, stays for `full_seconds`, dies out over `shrink_seconds` and rests for `rest_seconds`. It damages like a fire-bar tip (a capsule of `radius` around the segment); `angular_speed` (rad/s) turns it about Y. The defaults are `bhvFlamethrower`'s: 14.25 m, 60 frames of full flame, 14 of dying out, 61 of rest, trigger at 20 m; the real flames are individual objects (hit box 50) and the capsule is an approximation.
 
 **Hearts** (`hearts: [{"id", "position", "radius"}]`). While the character touches one it heals one health unit per spin; the spin rate is `(200 * speed in units/frame + 1000) / 65536` turns per frame at 30 Hz as in `bhv_recovery_heart_loop` (about 0.46 units per second standing still). The heart is not consumed.
+
+Heart `kind: "ds"` instead heals on entry and every 90 source frames while in
+contact, with the source speed-dependent amount at the default import scale.
+Its collision volume remains a reference sphere. Default `kind: "n64"` retains
+the spin-based rule. Both timers survive exact snapshots.
 
 ## Assembly parts
 

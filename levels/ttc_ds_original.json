@@ -159,7 +159,7 @@
     "mode": "uniform",
     "vector": [
       0,
-      -25,
+      -36.0,
       0
     ]
   },
@@ -22213,8 +22213,8 @@
         ]
       ],
       "surfaces": [
-        "SM64DS_CLPS_0",
-        "SM64DS_CLPS_0",
+        "SM64DS_CLPS_0_DEATH_PLANE",
+        "SM64DS_CLPS_0_DEATH_PLANE",
         "SM64DS_CLPS_1",
         "SM64DS_CLPS_1",
         "SM64DS_CLPS_2",
@@ -24433,7 +24433,69 @@
         "original_octree_imported": false,
         "clps_count": 12,
         "clps_fields_decoded": true,
-        "clps_source_overlay_offset": 4556
+        "clps_source_overlay_offset": 4556,
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 4,
+            "label": "SM64DS_CLPS_0_DEATH_PLANE"
+          },
+          {
+            "index": 1,
+            "surface_type": 17,
+            "label": "SM64DS_CLPS_1"
+          },
+          {
+            "index": 2,
+            "surface_type": 17,
+            "label": "SM64DS_CLPS_2"
+          },
+          {
+            "index": 3,
+            "surface_type": 17,
+            "label": "SM64DS_CLPS_3"
+          },
+          {
+            "index": 4,
+            "surface_type": 0,
+            "label": "SM64DS_CLPS_4"
+          },
+          {
+            "index": 5,
+            "surface_type": 0,
+            "label": "SM64DS_CLPS_5"
+          },
+          {
+            "index": 6,
+            "surface_type": 0,
+            "label": "SM64DS_CLPS_6"
+          },
+          {
+            "index": 7,
+            "surface_type": 0,
+            "label": "SM64DS_CLPS_7"
+          },
+          {
+            "index": 8,
+            "surface_type": 0,
+            "label": "SM64DS_CLPS_8"
+          },
+          {
+            "index": 9,
+            "surface_type": 0,
+            "label": "SM64DS_CLPS_9"
+          },
+          {
+            "index": 10,
+            "surface_type": 0,
+            "label": "SM64DS_CLPS_10"
+          },
+          {
+            "index": 11,
+            "surface_type": 0,
+            "label": "SM64DS_CLPS_11"
+          }
+        ]
       }
     },
     {
@@ -33980,6 +34042,20 @@
         "period_frames": 128,
         "amplitude_units": 6812,
         "adapter": "constant-acceleration oscillator replaced by a sine of equal amplitude/period"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA03_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA03_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -35174,6 +35250,20 @@
         "period_frames": 96,
         "amplitude_units": 6500,
         "adapter": "constant-acceleration oscillator replaced by a sine of equal amplitude/period"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA03_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA03_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -36354,6 +36444,20 @@
           "accel_units": 0,
           "start_angle_units": 6500
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA03_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA03_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -37548,6 +37652,20 @@
         "period_frames": 128,
         "amplitude_units": 6812,
         "adapter": "constant-acceleration oscillator replaced by a sine of equal amplitude/period"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA03_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA03_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -38742,6 +38860,20 @@
         "period_frames": 96,
         "amplitude_units": 6500,
         "adapter": "constant-acceleration oscillator replaced by a sine of equal amplitude/period"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA03_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA03_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -39922,6 +40054,20 @@
           "accel_units": 0,
           "start_angle_units": 6500
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA03_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA03_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -41116,6 +41262,20 @@
         "period_frames": 128,
         "amplitude_units": 6812,
         "adapter": "constant-acceleration oscillator replaced by a sine of equal amplitude/period"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA03_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA03_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -42310,6 +42470,20 @@
         "period_frames": 96,
         "amplitude_units": 6500,
         "adapter": "constant-acceleration oscillator replaced by a sine of equal amplitude/period"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA03_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA03_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -43490,6 +43664,20 @@
           "accel_units": 0,
           "start_angle_units": 6500
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA03_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA03_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -44684,6 +44872,20 @@
         "period_frames": 128,
         "amplitude_units": 6812,
         "adapter": "constant-acceleration oscillator replaced by a sine of equal amplitude/period"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA03_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA03_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -45878,6 +46080,20 @@
         "period_frames": 96,
         "amplitude_units": 6500,
         "adapter": "constant-acceleration oscillator replaced by a sine of equal amplitude/period"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA03_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA03_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -47058,6 +47274,20 @@
           "accel_units": 0,
           "start_angle_units": 6500
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA03_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA03_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -53056,6 +53286,15 @@
         "travel_min_fixed": -195998,
         "travel_max_fixed": 1674256,
         "adapter": "wind-up/strike/hold/retract replaced by a sine fitted to the simulated cycle"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -53327,6 +53566,15 @@
         "travel_min_fixed": -195998,
         "travel_max_fixed": 1674256,
         "adapter": "wind-up/strike/hold/retract replaced by a sine fitted to the simulated cycle"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -53583,6 +53831,15 @@
           "wait_frames": 0,
           "travel_fixed": 1024000
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -53854,6 +54111,15 @@
         "travel_min_fixed": -195998,
         "travel_max_fixed": 1674256,
         "adapter": "wind-up/strike/hold/retract replaced by a sine fitted to the simulated cycle"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -54125,6 +54391,15 @@
         "travel_min_fixed": -195998,
         "travel_max_fixed": 1674256,
         "adapter": "wind-up/strike/hold/retract replaced by a sine fitted to the simulated cycle"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -54381,6 +54656,15 @@
           "wait_frames": 0,
           "travel_fixed": 1024000
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -54652,6 +54936,15 @@
         "travel_min_fixed": -195998,
         "travel_max_fixed": 1674256,
         "adapter": "wind-up/strike/hold/retract replaced by a sine fitted to the simulated cycle"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -54923,6 +55216,15 @@
         "travel_min_fixed": -195998,
         "travel_max_fixed": 1674256,
         "adapter": "wind-up/strike/hold/retract replaced by a sine fitted to the simulated cycle"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -55179,6 +55481,15 @@
           "wait_frames": 0,
           "travel_fixed": 1024000
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -55450,6 +55761,15 @@
         "travel_min_fixed": -195998,
         "travel_max_fixed": 1674256,
         "adapter": "wind-up/strike/hold/retract replaced by a sine fitted to the simulated cycle"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -55721,6 +56041,15 @@
         "travel_min_fixed": -195998,
         "travel_max_fixed": 1674256,
         "adapter": "wind-up/strike/hold/retract replaced by a sine fitted to the simulated cycle"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -55977,6 +56306,15 @@
           "wait_frames": 0,
           "travel_fixed": 1024000
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -56248,6 +56586,15 @@
         "travel_min_fixed": -195998,
         "travel_max_fixed": 1674256,
         "adapter": "wind-up/strike/hold/retract replaced by a sine fitted to the simulated cycle"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -56519,6 +56866,15 @@
         "travel_min_fixed": -195998,
         "travel_max_fixed": 1674256,
         "adapter": "wind-up/strike/hold/retract replaced by a sine fitted to the simulated cycle"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -56775,6 +57131,15 @@
           "wait_frames": 0,
           "travel_fixed": 1024000
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -57046,6 +57411,15 @@
         "travel_min_fixed": -195998,
         "travel_max_fixed": 1674256,
         "adapter": "wind-up/strike/hold/retract replaced by a sine fitted to the simulated cycle"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -57317,6 +57691,15 @@
         "travel_min_fixed": -195998,
         "travel_max_fixed": 1674256,
         "adapter": "wind-up/strike/hold/retract replaced by a sine fitted to the simulated cycle"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -57573,6 +57956,15 @@
           "wait_frames": 0,
           "travel_fixed": 1024000
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -57844,6 +58236,15 @@
         "travel_min_fixed": -195998,
         "travel_max_fixed": 1674256,
         "adapter": "wind-up/strike/hold/retract replaced by a sine fitted to the simulated cycle"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -58115,6 +58516,15 @@
         "travel_min_fixed": -195998,
         "travel_max_fixed": 1674256,
         "adapter": "wind-up/strike/hold/retract replaced by a sine fitted to the simulated cycle"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -58371,6 +58781,15 @@
           "wait_frames": 0,
           "travel_fixed": 1024000
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -58642,6 +59061,15 @@
         "travel_min_fixed": -195998,
         "travel_max_fixed": 1674256,
         "adapter": "wind-up/strike/hold/retract replaced by a sine fitted to the simulated cycle"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -58913,6 +59341,15 @@
         "travel_min_fixed": -195998,
         "travel_max_fixed": 1674256,
         "adapter": "wind-up/strike/hold/retract replaced by a sine fitted to the simulated cycle"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -59169,6 +59606,15 @@
           "wait_frames": 0,
           "travel_fixed": 1024000
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -59440,6 +59886,15 @@
         "travel_min_fixed": -195998,
         "travel_max_fixed": 1674256,
         "adapter": "wind-up/strike/hold/retract replaced by a sine fitted to the simulated cycle"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -59711,6 +60166,15 @@
         "travel_min_fixed": -195998,
         "travel_max_fixed": 1674256,
         "adapter": "wind-up/strike/hold/retract replaced by a sine fitted to the simulated cycle"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -59967,6 +60431,15 @@
           "wait_frames": 0,
           "travel_fixed": 1024000
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -60238,6 +60711,15 @@
         "travel_min_fixed": -195998,
         "travel_max_fixed": 1674256,
         "adapter": "wind-up/strike/hold/retract replaced by a sine fitted to the simulated cycle"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -60509,6 +60991,15 @@
         "travel_min_fixed": -195998,
         "travel_max_fixed": 1674256,
         "adapter": "wind-up/strike/hold/retract replaced by a sine fitted to the simulated cycle"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -60765,6 +61256,15 @@
           "wait_frames": 0,
           "travel_fixed": 1024000
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -61036,6 +61536,15 @@
         "travel_min_fixed": -195998,
         "travel_max_fixed": 1674256,
         "adapter": "wind-up/strike/hold/retract replaced by a sine fitted to the simulated cycle"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -61307,6 +61816,15 @@
         "travel_min_fixed": -195998,
         "travel_max_fixed": 1674256,
         "adapter": "wind-up/strike/hold/retract replaced by a sine fitted to the simulated cycle"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -61563,6 +62081,15 @@
           "wait_frames": 0,
           "travel_fixed": 1024000
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA05_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -61892,6 +62419,15 @@
           "travel_fixed": 2457600,
           "param_low_byte": 60
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA09_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -62221,6 +62757,15 @@
           "travel_fixed": 2457600,
           "param_low_byte": 60
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA09_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -62520,6 +63065,15 @@
           "travel_fixed": 2457600,
           "param_low_byte": 60
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA09_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -69924,6 +70478,15 @@
           "travel_fixed": 1228800,
           "param_low_byte": 30
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA09_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -70253,6 +70816,15 @@
           "travel_fixed": 1228800,
           "param_low_byte": 30
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA09_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -70552,6 +71124,15 @@
           "travel_fixed": 1228800,
           "param_low_byte": 30
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA09_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -70881,6 +71462,15 @@
           "travel_fixed": 2048000,
           "param_low_byte": 50
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA09_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -71210,6 +71800,15 @@
           "travel_fixed": 2048000,
           "param_low_byte": 50
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA09_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -71509,6 +72108,15 @@
           "travel_fixed": 2048000,
           "param_low_byte": 50
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA09_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -72071,6 +72679,15 @@
         },
         "cycle_frames": 25,
         "adapter": "stepped rotation replaced by its mean rate; error is at most one step"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA10_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -72633,6 +73250,15 @@
         },
         "cycle_frames": 10,
         "adapter": "stepped rotation replaced by its mean rate; error is at most one step"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA10_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -73183,6 +73809,15 @@
           "step_units": -1092,
           "dwell_frames": 0
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA10_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -73745,6 +74380,15 @@
         },
         "cycle_frames": 25,
         "adapter": "stepped rotation replaced by its mean rate; error is at most one step"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA10_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -74307,6 +74951,15 @@
         },
         "cycle_frames": 10,
         "adapter": "stepped rotation replaced by its mean rate; error is at most one step"
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA10_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -74857,6 +75510,15 @@
           "step_units": -1092,
           "dwell_frames": 0
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA10_CLPS_0"
+          }
+        ]
       }
     },
     {
@@ -75626,6 +76288,20 @@
         "rom_values": {
           "x_units_per_frame": 200
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -76395,6 +77071,20 @@
         "rom_values": {
           "x_units_per_frame": 600
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -77154,6 +77844,20 @@
         "rom_values": {
           "x_units_per_frame": 0
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -77923,6 +78627,20 @@
         "rom_values": {
           "x_units_per_frame": 200
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -78692,6 +79410,20 @@
         "rom_values": {
           "x_units_per_frame": 600
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -79451,6 +80183,20 @@
         "rom_values": {
           "x_units_per_frame": 0
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -80220,6 +80966,20 @@
         "rom_values": {
           "x_units_per_frame": 200
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -80989,6 +81749,20 @@
         "rom_values": {
           "x_units_per_frame": 600
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -81748,6 +82522,20 @@
         "rom_values": {
           "x_units_per_frame": 0
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -82517,6 +83305,20 @@
         "rom_values": {
           "x_units_per_frame": 200
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -83286,6 +84088,20 @@
         "rom_values": {
           "x_units_per_frame": 600
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -84045,6 +84861,20 @@
         "rom_values": {
           "x_units_per_frame": 0
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -84814,6 +85644,20 @@
         "rom_values": {
           "x_units_per_frame": 200
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -85583,6 +86427,20 @@
         "rom_values": {
           "x_units_per_frame": 600
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -86342,6 +87200,20 @@
         "rom_values": {
           "x_units_per_frame": 0
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -87111,6 +87983,20 @@
         "rom_values": {
           "x_units_per_frame": 200
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -87880,6 +88766,20 @@
         "rom_values": {
           "x_units_per_frame": 600
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -88639,6 +89539,20 @@
         "rom_values": {
           "x_units_per_frame": 0
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -89408,6 +90322,20 @@
         "rom_values": {
           "x_units_per_frame": 200
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -90177,6 +91105,20 @@
         "rom_values": {
           "x_units_per_frame": 600
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -90936,6 +91878,20 @@
         "rom_values": {
           "x_units_per_frame": 0
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -91705,6 +92661,20 @@
         "rom_values": {
           "x_units_per_frame": 200
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -92474,6 +93444,20 @@
         "rom_values": {
           "x_units_per_frame": 600
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -93233,6 +94217,20 @@
         "rom_values": {
           "x_units_per_frame": 0
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -94002,6 +95000,20 @@
         "rom_values": {
           "x_units_per_frame": 200
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -94771,6 +95783,20 @@
         "rom_values": {
           "x_units_per_frame": 600
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -95530,6 +96556,20 @@
         "rom_values": {
           "x_units_per_frame": 0
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -96299,6 +97339,20 @@
         "rom_values": {
           "x_units_per_frame": 200
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -97068,6 +98122,20 @@
         "rom_values": {
           "x_units_per_frame": 600
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -97827,6 +98895,20 @@
         "rom_values": {
           "x_units_per_frame": 0
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -98596,6 +99678,20 @@
         "rom_values": {
           "x_units_per_frame": 200
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -99365,6 +100461,20 @@
         "rom_values": {
           "x_units_per_frame": 600
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -100124,6 +101234,20 @@
         "rom_values": {
           "x_units_per_frame": 0
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -100893,6 +102017,20 @@
         "rom_values": {
           "x_units_per_frame": 200
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -101662,6 +102800,20 @@
         "rom_values": {
           "x_units_per_frame": 600
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -102421,6 +103573,20 @@
         "rom_values": {
           "x_units_per_frame": 0
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -103190,6 +104356,20 @@
         "rom_values": {
           "x_units_per_frame": 200
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -103959,6 +105139,20 @@
         "rom_values": {
           "x_units_per_frame": 600
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -104718,6 +105912,20 @@
         "rom_values": {
           "x_units_per_frame": 0
         }
+      },
+      "metadata": {
+        "clps_runtime_mapping": [
+          {
+            "index": 0,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_0"
+          },
+          {
+            "index": 1,
+            "surface_type": 0,
+            "label": "SM64DS_CT_MECHA11_CLPS_1"
+          }
+        ]
       }
     },
     {
@@ -107685,7 +108893,7 @@
   "switches": [
     {
       "id": "ds_ttc_blue_coin_switch_a0_t0_073",
-      "kind": "ground_pound",
+      "kind": "step",
       "position": [
         17.0,
         -0.2,
@@ -107699,12 +108907,12 @@
         "param": 65281,
         "star_filter": 0,
         "fidelity": "reference_approximation",
-        "notice": "The ROM switch fires when the player stands on it; the framework switch fires on a ground pound."
+        "notice": "Standing on or ground-pounding the reference sensor activates the switch. Original switch collision and animation are not ported."
       }
     },
     {
       "id": "ds_ttc_star_switch_a0_t0_083",
-      "kind": "ground_pound",
+      "kind": "step",
       "position": [
         5.0,
         0.0,
@@ -107722,7 +108930,7 @@
         "param": 7682,
         "star_filter": 0,
         "fidelity": "reference_approximation",
-        "notice": "The ROM switch fires when stood on or ground-pounded; the framework switch fires on a ground pound."
+        "notice": "Standing on or ground-pounding the reference sensor activates the switch. Original switch collision and animation are not ported."
       }
     }
   ],
@@ -108083,6 +109291,68 @@
     }
   ],
   "hazards": [],
+  "poles": [
+    {
+      "id": "ds_ttc_pole_a0_t0_064",
+      "position": [
+        -10.55,
+        -8.2,
+        15.36
+      ],
+      "height": 7.5,
+      "radius": 0.53333251953125,
+      "variants": [],
+      "source": {
+        "overlay_offset": 5956,
+        "sha256": "2eca16f8d55025408cf6c12a78c45e68b8202ae988c2537e534adb48d95a8320",
+        "param": 341,
+        "star_filter": 0,
+        "height_units": 750,
+        "handstand": true,
+        "notice": "Source daBar_c cylinder dimensions; reference climbing/kick controls. The headstand state is not ported."
+      }
+    },
+    {
+      "id": "ds_ttc_pole_a0_t0_066",
+      "position": [
+        0.0,
+        59.5,
+        0.0
+      ],
+      "height": 16.9,
+      "radius": 0.53333251953125,
+      "variants": [],
+      "source": {
+        "overlay_offset": 5988,
+        "sha256": "6e15a5c1a364867b835ea2e15d1091f49a4926a9bb15bbfd48045810cb30e35c",
+        "param": 435,
+        "star_filter": 0,
+        "height_units": 1690,
+        "handstand": true,
+        "notice": "Source daBar_c cylinder dimensions; reference climbing/kick controls. The headstand state is not ported."
+      }
+    }
+  ],
+  "hearts": [
+    {
+      "id": "ds_ttc_heart_a0_t0_071",
+      "position": [
+        9.0,
+        -48.4,
+        12.0
+      ],
+      "radius": 0.6,
+      "kind": "ds",
+      "variants": [],
+      "source": {
+        "overlay_offset": 6068,
+        "sha256": "c759868bb61b1a87fd3d1e67819f818de1c719634a66eb33ffad045864eda916",
+        "param": 65535,
+        "star_filter": 0,
+        "notice": "Sphere approximation of the radius-60/height-120 source cylinder; heal on entry, then every 90 frames with speed-scaled amount."
+      }
+    }
+  ],
   "provenance": {
     "kind": "imported_original_ds_level_overlay",
     "fidelity": "genuine_collision_and_overlay_records_reference_motion",
@@ -108173,6 +109443,28 @@
     "original_dynamic_geometry": true,
     "original_entities": "complete_records_partial_behavior",
     "original_movement_physics": false,
+    "player_parameter_adapter": {
+      "overlay_id": 2,
+      "jump_table_offset": 377948,
+      "jump_table_fixed": [
+        172032,
+        212992,
+        282624
+      ],
+      "jump_table_sha256": "fbd1177c6f4a6d27f46360d6b604921419f151017c36fbce89c2aace1615595c",
+      "source": "https://github.com/tangosdev/sm64ds-decomp/blob/e29f4f2b4dcee20c50d8515196a2bba345ca965e/src/game/player/d_a_ply_methods.cpp",
+      "functions": [
+        "St_Jump_Init",
+        "St_LongJump_Init",
+        "St_BackFlip_Init",
+        "St_WallJump_Init",
+        "func_ov002_020e0a64",
+        "func_ov002_020e1e70"
+      ],
+      "unit_metres": 0.01,
+      "frames_per_second": 30,
+      "notice": "ROM launch table plus decompiled Mario-state constants. Native collision, steering, jump-button response and remaining states are reference behavior; this is not the original DS controller."
+    },
     "original_spawn": "entrance_table_index_0",
     "scale": 10,
     "frame_rate": {
@@ -111786,7 +113078,8 @@
                       5,
                       5
                     ],
-                    "height_hundredths": 85,
+                    "height_parameter": 85,
+                    "height_units": 750,
                     "handstand": true
                   },
                   "star_filter": 0,
@@ -111874,7 +113167,8 @@
                       11,
                       3
                     ],
-                    "height_hundredths": 179,
+                    "height_parameter": 179,
+                    "height_units": 1690,
                     "handstand": true
                   },
                   "star_filter": 0,
@@ -115420,6 +116714,22 @@
           "category": "standard",
           "star_filter": 0,
           "table_index": 0,
+          "index": 64,
+          "overlay_offset": 5956,
+          "ram_address": 34642436,
+          "sha256": "2eca16f8d55025408cf6c12a78c45e68b8202ae988c2537e534adb48d95a8320",
+          "object_id": 243,
+          "actor_id": 287,
+          "internal_name": "BAR",
+          "entity": "ds_ttc_pole_a0_t0_064",
+          "fidelity": "exact_geometry_reference_player",
+          "reason": "Invisible pole: height=max(1,10*(low byte-10)), radius=0x35555/4096 world units."
+        },
+        {
+          "area": 0,
+          "category": "standard",
+          "star_filter": 0,
+          "table_index": 0,
           "index": 65,
           "overlay_offset": 5972,
           "ram_address": 34642452,
@@ -115436,6 +116746,22 @@
           "category": "standard",
           "star_filter": 0,
           "table_index": 0,
+          "index": 66,
+          "overlay_offset": 5988,
+          "ram_address": 34642468,
+          "sha256": "6e15a5c1a364867b835ea2e15d1091f49a4926a9bb15bbfd48045810cb30e35c",
+          "object_id": 243,
+          "actor_id": 287,
+          "internal_name": "BAR",
+          "entity": "ds_ttc_pole_a0_t0_066",
+          "fidelity": "exact_geometry_reference_player",
+          "reason": "Invisible pole: height=max(1,10*(low byte-10)), radius=0x35555/4096 world units."
+        },
+        {
+          "area": 0,
+          "category": "standard",
+          "star_filter": 0,
+          "table_index": 0,
           "index": 67,
           "overlay_offset": 6004,
           "ram_address": 34642484,
@@ -115446,6 +116772,22 @@
           "entity": "ds_ttc_thwomp_a0_t0_067",
           "fidelity": "reference_approximation",
           "reason": "Position and kind only: the framework enemy is stationary, so the original AI is not reproduced (same convention as the N64 importer)."
+        },
+        {
+          "area": 0,
+          "category": "standard",
+          "star_filter": 0,
+          "table_index": 0,
+          "index": 71,
+          "overlay_offset": 6068,
+          "ram_address": 34642548,
+          "sha256": "c759868bb61b1a87fd3d1e67819f818de1c719634a66eb33ffad045864eda916",
+          "object_id": 79,
+          "actor_id": 297,
+          "internal_name": "HEART",
+          "entity": "ds_ttc_heart_a0_t0_071",
+          "fidelity": "reference_approximation",
+          "reason": "DS heart cadence/amount with reference contact geometry."
         },
         {
           "area": 0,
@@ -117146,34 +118488,6 @@
           "category": "standard",
           "star_filter": 0,
           "table_index": 0,
-          "index": 64,
-          "overlay_offset": 5956,
-          "ram_address": 34642436,
-          "sha256": "2eca16f8d55025408cf6c12a78c45e68b8202ae988c2537e534adb48d95a8320",
-          "object_id": 243,
-          "actor_id": 287,
-          "internal_name": "BAR",
-          "reason": "No equivalent framework entity; record preserved."
-        },
-        {
-          "area": 0,
-          "category": "standard",
-          "star_filter": 0,
-          "table_index": 0,
-          "index": 66,
-          "overlay_offset": 5988,
-          "ram_address": 34642468,
-          "sha256": "6e15a5c1a364867b835ea2e15d1091f49a4926a9bb15bbfd48045810cb30e35c",
-          "object_id": 243,
-          "actor_id": 287,
-          "internal_name": "BAR",
-          "reason": "No equivalent framework entity; record preserved."
-        },
-        {
-          "area": 0,
-          "category": "standard",
-          "star_filter": 0,
-          "table_index": 0,
           "index": 68,
           "overlay_offset": 6020,
           "ram_address": 34642500,
@@ -117210,20 +118524,6 @@
           "actor_id": 266,
           "internal_name": "BIRIKYU",
           "reason": "No framework enemy kind reproduces this actor (Amp, Flame Chomp, Heave-Ho or spawner logic); kept raw."
-        },
-        {
-          "area": 0,
-          "category": "standard",
-          "star_filter": 0,
-          "table_index": 0,
-          "index": 71,
-          "overlay_offset": 6068,
-          "ram_address": 34642548,
-          "sha256": "c759868bb61b1a87fd3d1e67819f818de1c719634a66eb33ffad045864eda916",
-          "object_id": 79,
-          "actor_id": 297,
-          "internal_name": "HEART",
-          "reason": "No equivalent framework entity; record preserved."
         },
         {
           "area": 0,
@@ -117396,23 +118696,52 @@
       ],
       "counts": {
         "records_total": 142,
-        "mapped": 105,
-        "unsupported": 37,
+        "mapped": 108,
+        "unsupported": 34,
         "collectibles": 45,
         "switches": 2,
         "breakables": 9,
         "enemies": 7,
+        "poles": 2,
+        "hearts": 1,
         "mechanism_meshes": 150
       }
     },
     "limitations": [
       "Stepped and piston-like mechanisms (CT_MECHA01, 05, 10) and the pendulum use mean-rate/sinusoid adapters (motion_reference.fidelity = reference_approximation); gears, platforms, conveyors and elevators are exact.",
       "The random clock setting (2) is not reproduced; there are no variants for it.",
-      "Enemies are stationary; Amp, Flame Chomp, Heave-Ho, power-up blocks, the Wario-only brick, signs, caps, hearts and poles have no framework equivalent.",
-      "Switches fire on a ground pound in the framework (the ROM also accepts standing on them).",
-      "CLPS fields are decoded and kept, but the framework does not apply friction/sound/camera/water effects.",
+      "Enemies are stationary; Amp, Flame Chomp, Heave-Ho, power-up blocks, the Wario-only brick, signs and caps remain unported.",
+      "Switches accept standing or ground pound using reference contact sensors; original solid collision/animation is not ported.",
+      "CLPS death types 4/5 and burning type 1 use reference native contact effects. Other friction/sound/camera/water effects are not applied.",
+      "Poles use source cylinder dimensions with reference climbing; headstands are not ported. The heart uses source healing cadence/amount with reference sphere contact.",
       "Silver Stars are counted as non-goal framework stars to gate the star sphere.",
       "Coins use the framework's simplified pickup (heal/reward), not the DS coin actor."
     ]
+  },
+  "player_physics": {
+    "run_speed": 9.6,
+    "jump_speeds": [
+      12.6,
+      15.6,
+      20.7
+    ],
+    "jump_run_factor": 0.25,
+    "jump_horizontal_factor": 0.7998046875,
+    "triple_min_speed": 6.0,
+    "combo_min_speed": 0,
+    "combo_seconds": 0.26666666666666666,
+    "combo_from_landing": true,
+    "backflip_speed": 18.599999999999998,
+    "backflip_horizontal": 4.8,
+    "sideflip_speed": 18.599999999999998,
+    "sideflip_horizontal": 2.4,
+    "wall_jump_speed": 18.599999999999998,
+    "wall_jump_horizontal": 7.199999999999999,
+    "long_jump_speed": 9.0,
+    "long_jump_forward": 18.0,
+    "long_jump_multiplier": 1.5,
+    "long_jump_gravity_scale": 0.5,
+    "long_jump_preserve_speed": true,
+    "terminal_speed": 22.5
   }
 }

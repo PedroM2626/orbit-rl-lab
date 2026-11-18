@@ -1,8 +1,9 @@
-"""Import original TTC collision meshes with deterministic reference clock motion.
+"""Import original TTC collision, source-frame mechanisms and launch parameters.
 
 Reads a local SM64 checkout; never executes C, extracts a ROM, or downloads assets.
-The collision arrays and macro placements are original source data. Motion adapters
-are explicitly approximate and do not execute the original actor state machines.
+Collision arrays and macro placements are original source data. TTC mechanism
+kinematics are ported at 30 Hz; full-game actor order, collision and the complete
+Mario/enemy controllers remain reference behavior.
 """
 from __future__ import annotations
 
@@ -18,8 +19,10 @@ from urllib.parse import quote, urlparse
 
 try:
     from . import import_sm64 as static
+    from .sm64_player_params import from_source
 except ImportError:
     import import_sm64 as static
+    from sm64_player_params import from_source
 
 TAU = math.tau
 FPS = 30.0
@@ -193,6 +196,10 @@ def import_ttc(source, *, scale=.01, clocks=CLOCKS, base_level=None, origin_url=
                                        level="ttc", area=1, scale=scale, script=ttc / "script.c", macro=macro_path,
                                        origin_url=origin_url)
     document = copy.deepcopy(document)
+    parameters, gravity, evidence = from_source(source, scale)
+    document["player_physics"] = parameters
+    document["gravity"] = {"mode": "uniform", "vector": [0, -gravity, 0]}
+    document.setdefault("metadata", {})["player_parameter_adapter"] = evidence
     original_variants = document.get("variants") or [{"id": "inspection", "name": "Collision inspection"}]
     if not any(variant.get("id") == "hundred_coins" for variant in original_variants):
         goal_id = "ttc_hundred_coins_reference_star"

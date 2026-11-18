@@ -49,6 +49,8 @@ def obj_payload(position, rotation=(0, 0, 0), scale=(1, 1, 1), label="キャラ"
     out = struct.pack(">9f", *position, *rotation, *scale) + struct.pack(">H", len(label_b)) + label_b + b"\0\0\0\0"
     if key:
         out += struct.pack(">H", len(key)) + key.encode() + tail
+    else:
+        out += tail
     return out
 
 
@@ -123,7 +125,7 @@ class SceneTests(unittest.TestCase):
     def test_nozzle_boxes_and_water_hidden_lives_use_source_event_contracts(self):
         def nozzle_tail(item):
             return struct.pack(">H", len(item)) + item.encode() + b"\x00\x05valid" + struct.pack(">2f",100,-1)
-        parts = [node("Mario", "Mario", obj_payload((0,0,0)))]
+        parts = [node("Mario", "Mario", obj_payload((0,0,0), tail=struct.pack(">2I", 100, 0)))]
         for item in ("normal_nozzle_item", "rocket_nozzle_item", "back_nozzle_item"):
             parts.append(node("NozzleBox", item, obj_payload((100,200,300),key="NozzleBox",tail=nozzle_tail(item))))
         parts.append(node("WaterHitHideObj", "hidden", obj_payload((0,100,400),key="WaterHitHideObj",tail=struct.pack(">I",2001))))
@@ -145,7 +147,7 @@ class SceneTests(unittest.TestCase):
 
     def scene(self):
         parts = [
-            node("Mario", "マリオ", obj_payload((1000, 200, -300), (0, 90, 0))),
+            node("Mario", "マリオ", obj_payload((1000, 200, -300), (0, 90, 0), tail=struct.pack(">2I", 100, 1))),
             node("Coin", "コイン", obj_payload((500, 100, 0))),
             node("CoinRed", "赤コイン", obj_payload((600, 100, 0))),
             node("CoinBlue", "青コイン", obj_payload((700, 100, 0))),

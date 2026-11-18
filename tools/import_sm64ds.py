@@ -370,7 +370,8 @@ def decode_object_param(name, param):
         fields.update(match_event=param & 0xF, time_seed=seed,
                       coin_frames=BLUE_COIN_DEFAULT_FRAMES if seed in (0, 0xFF) else seed * 10)
     elif name == "BAR":
-        fields.update(height_hundredths=param & 0xFF, handstand=bool((param >> 8) & 0xFF))
+        fields.update(height_parameter=param & 0xFF, height_units=max(1, ((param & 0xFF) - 10) * 10),
+                      handstand=bool(param & 0x100))
     elif name == "BIRIKYU":
         fields.update(path_diameter_tenths=param & 0xF)
     elif name and name.startswith("CT_MECHA"):
@@ -490,7 +491,7 @@ def _allowed(sub, extra=None):
 
 def build_playable_entities(parsed, scale):
     """Framework entities for the original records, each tagged exact/approximate in the import report."""
-    out = {"collectibles": [], "switches": [], "breakables": [], "enemies": [], "spawn": None, "goals": {},
+    out = {"collectibles": [], "switches": [], "breakables": [], "enemies": [], "poles": [], "hearts": [], "spawn": None, "goals": {},
            "mapped": [], "unsupported": []}
     records = list(_records(parsed))
     pos = lambda record: _scaled_position(record["position"], scale)
@@ -507,10 +508,10 @@ def build_playable_entities(parsed, scale):
         if name == "BC_SWITCH":
             fields = record["param_fields"]
             switch_id = _entity_id("blue_coin_switch", record, table, sub)
-            out["switches"].append({"id": switch_id, "kind": "ground_pound", "position": pos(record),
+            out["switches"].append({"id": switch_id, "kind": "step", "position": pos(record),
                                     "radius": STAND_ON_RADIUS, "variants": _variants_for(_allowed(sub)),
                                     "source": {**_source(record, sub), "fidelity": "reference_approximation",
-                                               "notice": "The ROM switch fires when the player stands on it; the framework switch fires on a ground pound."}})
+                                               "notice": "Standing on or ground-pounding the reference sensor activates the switch. Original switch collision and animation are not ported."}})
             bc_switch[fields["match_event"]] = (switch_id, fields["coin_frames"], base, sub)  # 30 FPS logic == framework step
             mapped(base, switch_id, "Blue-coin switch (event bit = param & 15).", "reference_approximation")
     star_switch = {}
@@ -518,10 +519,10 @@ def build_playable_entities(parsed, scale):
         if name == "STAR_SWITCH":
             fields = record["param_fields"]
             switch_id = _entity_id("star_switch", record, table, sub)
-            out["switches"].append({"id": switch_id, "kind": "ground_pound", "position": pos(record),
+            out["switches"].append({"id": switch_id, "kind": "step", "position": pos(record),
                                     "radius": STAND_ON_RADIUS, "variants": _variants_for(_allowed(sub, {fields["star_id"]})),
                                     "source": {**_source(record, sub), "fidelity": "reference_approximation",
-                                               "notice": "The ROM switch fires when stood on or ground-pounded; the framework switch fires on a ground pound."}})
+                                               "notice": "Standing on or ground-pounding the reference sensor activates the switch. Original switch collision and animation are not ported."}})
             star_switch[fields["star_id"]] = switch_id
             mapped(base, switch_id, "Star switch (reveals the caged star of the same star id).", "reference_approximation")
 
@@ -614,6 +615,20 @@ def build_playable_entities(parsed, scale):
                                         "spawn": {"trigger": "breakable", "source": box_id, "at": "source"},
                                         "source": {**_source(record, sub), "coin_amount": fields["amount_or_star_id"]}})
             mapped(base, box_id, f"Coin block ({fields['amount_or_star_id']} coins); broken by a ground pound in the framework.", "reference_approximation")
+        elif name == "BAR":
+            identifier = _entity_id("pole", record, table, sub)
+            out["poles"].append({"id": identifier, "position": pos(record), "height": fields["height_units"] * scale / 1000,
+                                 "radius": (0x35555 / 4096) * scale / 1000, "variants": _variants_for(_allowed(sub)),
+                                 "source": {**_source(record, sub), "height_units": fields["height_units"], "handstand": fields["handstand"],
+                                            "notice": "Source daBar_c cylinder dimensions; reference climbing/kick controls. The headstand state is not ported."}})
+            mapped(base, identifier, "Invisible pole: height=max(1,10*(low byte-10)), radius=0x35555/4096 world units.", "exact_geometry_reference_player")
+        elif name == "HEART":
+            identifier = _entity_id("heart", record, table, sub)
+            p=pos(record)
+            out["hearts"].append({"id":identifier,"position":[p[0],p[1]+60*scale/1000,p[2]],"radius":60*scale/1000,
+                                  "kind":"ds","variants":_variants_for(_allowed(sub)),
+                                  "source":{**_source(record,sub),"notice":"Sphere approximation of the radius-60/height-120 source cylinder; heal on entry, then every 90 frames with speed-scaled amount."}})
+            mapped(base,identifier,"DS heart cadence/amount with reference contact geometry.","reference_approximation")
         elif name in ENEMY_KINDS:
             enemy_id = _entity_id(ENEMY_KINDS[name], record, table, sub)
             out["enemies"].append({"id": enemy_id, "kind": ENEMY_KINDS[name], "position": pos(record), "radius": .5, "health": 1,
@@ -710,6 +725,24 @@ def _mechanism_clps(ttc, tables_meta):
     return found
 
 
+def apply_clps_runtime(mesh, clps, prefix="SM64DS", indices=None):
+    """Preserve CLPS indices and mark confirmed harmful surface types.
+
+    daPly_c::func_ov002_020c0fb4 sends types 4/5 to death and type 1 to
+    the lava state. Native contact death/burning damage is an adapter: the
+    original proximity test, burn states and health timing are not reproduced.
+    """
+    indices=mesh.get("metadata",{}).get("clps_indices",[]) if indices is None else indices
+    fields={e["index"]:e["fields"] for e in clps["entries"]}
+    if len(indices)!=len(mesh["triangles"]) or any(i not in fields for i in indices):
+        raise FormatError("KCL surface attributes do not match the associated CLPS block")
+    suffix={1:"_BURNING",4:"_DEATH_PLANE",5:"_DEATH_PLANE"}
+    mesh["surfaces"]=[f"{prefix}_CLPS_{i}"+suffix.get(fields[i]["surface_type"],"") for i in indices]
+    mesh.setdefault("metadata",{})["clps_runtime_mapping"]=[
+        {"index":i,"surface_type":fields[i]["surface_type"],"label":f"{prefix}_CLPS_{i}"+suffix.get(fields[i]["surface_type"],"")}
+        for i in sorted(set(indices))]
+
+
 def import_original_rom(rom_path, *, scale=10.0):
     """Static KCL + original entrances/objects/CLPS/mechanisms from the user's local SM64DS ROM."""
     rom_path = Path(rom_path)
@@ -724,6 +757,13 @@ def import_original_rom(rom_path, *, scale=10.0):
     decoded_kcl = decompress_lz10(raw)
     mesh = parse_ds_kcl(decoded_kcl, scale)
     ttc = read_ttc_level_data(rom, files)
+    import ds_player_params
+    player_physics,player_gravity,player_evidence=None,25.0,{"notice":"Player overlay absent; reference defaults retained"}
+    if 2 in ttc["decoded_overlays"]:
+        try:
+            player_physics,player_gravity,player_evidence=ds_player_params.from_overlay(ttc["decoded_overlays"][2],scale)
+        except ValueError as exc:
+            raise FormatError(str(exc)) from exc
     parsed = enrich_object_records(ttc["parsed"], ttc["actor_table"])
     clps_count = parsed["clps"]["count"]
     if max(mesh["metadata"]["clps_indices"]) >= clps_count:
@@ -731,9 +771,17 @@ def import_original_rom(rom_path, *, scale=10.0):
     mesh["id"] = "sm64ds_ttc_static_collision"
     mesh["metadata"].update(clps_count=clps_count, clps_fields_decoded=True, clps_semantics_resolved=False,
                             clps_source_overlay_offset=parsed["clps"]["overlay_offset"])
+    apply_clps_runtime(mesh,parsed["clps"])
     tables, tables_values, bases = mechanisms.read_tables(ttc["decoded_overlays"])
     tables_meta = {"tables": tables_values, "bases": bases}
     mech_meshes, mech_mapped, mech_assets = build_mechanism_meshes(parsed, files, rom, ttc, tables, scale)
+    clps_blocks = _mechanism_clps(ttc,tables_meta)
+    actor_clps = {b["actor"]:b for b in clps_blocks if b["actor"]}
+    for part in mech_meshes:
+        actor=part["source"]["internal_name"]
+        if actor in actor_clps:
+            apply_clps_runtime(part,actor_clps[actor],"SM64DS_"+actor,
+                               [int(s.rsplit("_",1)[1]) for s in part["surfaces"]])
     built = build_playable_entities(parsed, scale)
     spawn = built["spawn"]
     if spawn is None:
@@ -780,9 +828,9 @@ def import_original_rom(rom_path, *, scale=10.0):
                        "level overlay, with clock-setting variants and star goals. Original runtime behavior is approximated.",
         "spawn": {"position": spawn["position"], "yaw": spawn["yaw"]}, "bounds": bounds, "max_steps": 7200,
         "default_variant": "star_1_slow", "variants": variants,
-        "gravity": {"mode": "uniform", "vector": [0, -25, 0]}, "gravity_fields": [], "platforms": [],
+        "gravity": {"mode": "uniform", "vector": [0, -player_gravity, 0]}, "gravity_fields": [], "platforms": [],
         "meshes": [mesh] + mech_meshes, "collectibles": built["collectibles"], "switches": built["switches"],
-        "breakables": built["breakables"], "enemies": built["enemies"], "hazards": [],
+        "breakables": built["breakables"], "enemies": built["enemies"], "hazards": [], "poles":built["poles"], "hearts":built["hearts"],
         "provenance": {"kind": "imported_original_ds_level_overlay",
             "fidelity": "genuine_collision_and_overlay_records_reference_motion",
             "original_collision_data": True, "original_level_overlay_data": True, "original_dynamic_geometry": True,
@@ -797,7 +845,7 @@ def import_original_rom(rom_path, *, scale=10.0):
             "rights_notice": "Nintendo game-derived data, outside the framework MIT license. Only the user's local ROM was read; it was not modified."},
         "metadata": {"units": "approximate meters", "nitrofs_named_file_count": len(files), "source_static_geometry": True,
             "original_dynamic_geometry": True, "original_entities": "complete_records_partial_behavior",
-            "original_movement_physics": False, "original_spawn": "entrance_table_index_0", "scale": scale,
+            "original_movement_physics": False,"player_parameter_adapter":player_evidence, "original_spawn": "entrance_table_index_0", "scale": scale,
             "frame_rate": {"frames_per_second": mechanisms.FPS, "evidence": mechanisms.FRAME_RATE_EVIDENCE},
             "position_conversion": "object s16 / 1000 * scale (same editor unit as KCL points / 64000 * scale); mechanism KCLs also apply the actor's load scale",
             "spawn_source": "level-wide entrance table, record 0 (player), +0.55 center offset; y not snapped to collision",
@@ -811,21 +859,23 @@ def import_original_rom(rom_path, *, scale=10.0):
                                         "entries": len(actor_table["actor_ids"]), "verified_against_reference": True}
                                        if actor_table else {"verified_against_reference": False}),
                 "mechanism_tables": tables_meta, "mechanism_assets": mech_assets,
-                "clps_blocks_in_overlay": _mechanism_clps(ttc, tables_meta)},
+                "clps_blocks_in_overlay": clps_blocks},
             "import_report": {"mapped_records": built["mapped"], "unsupported_records": built["unsupported"],
                 "counts": {"records_total": object_count, "mapped": len(built["mapped"]),
                            "unsupported": len(built["unsupported"]), "collectibles": len(built["collectibles"]),
                            "switches": len(built["switches"]), "breakables": len(built["breakables"]),
-                           "enemies": len(built["enemies"]), "mechanism_meshes": len(mech_meshes)}},
+                           "enemies": len(built["enemies"]), "poles":len(built["poles"]), "hearts":len(built["hearts"]), "mechanism_meshes": len(mech_meshes)}},
             "limitations": [
                 "Stepped and piston-like mechanisms (CT_MECHA01, 05, 10) and the pendulum use mean-rate/sinusoid adapters "
                 "(motion_reference.fidelity = reference_approximation); gears, platforms, conveyors and elevators are exact.",
                 "The random clock setting (2) is not reproduced; there are no variants for it.",
-                "Enemies are stationary; Amp, Flame Chomp, Heave-Ho, power-up blocks, the Wario-only brick, signs, caps, hearts and poles have no framework equivalent.",
-                "Switches fire on a ground pound in the framework (the ROM also accepts standing on them).",
-                "CLPS fields are decoded and kept, but the framework does not apply friction/sound/camera/water effects.",
+                "Enemies are stationary; Amp, Flame Chomp, Heave-Ho, power-up blocks, the Wario-only brick, signs and caps remain unported.",
+                "Switches accept standing or ground pound using reference contact sensors; original solid collision/animation is not ported.",
+                "CLPS death types 4/5 and burning type 1 use reference native contact effects. Other friction/sound/camera/water effects are not applied.",
+                "Poles use source cylinder dimensions with reference climbing; headstands are not ported. The heart uses source healing cadence/amount with reference sphere contact.",
                 "Silver Stars are counted as non-goal framework stars to gate the star sphere.",
                 "Coins use the framework's simplified pickup (heal/reward), not the DS coin actor."]}}
+    if player_physics is not None:level["player_physics"]=player_physics
     return level, rom, files
 
 

@@ -117,3 +117,19 @@ poles, camera and enemy behaviors remain partial. Having the original collision
 does not guarantee that all routes and missions are completable with the
 approximate physics. Inspect the records and validate traversal before using a
 mission as an evaluation of fidelity to the game.
+
+## Source launch parameters and verified traversal (18 November 2026)
+
+The TTC importer reads Mario's launch constants from the local `mario.c`,
+checks the ordinary/long-jump gravity and landing-window rules, and records
+source hashes. At the default 0.01 m/unit scale, running caps at 9.6 m/s and
+ordinary gravity is 36 m/s². N64's triple jump has no run-speed bonus, unlike DS;
+its combo window is five source frames after landing. Long jumps multiply
+forward speed by 1.5 (cap 48 units/frame) and use half ordinary gravity.
+This parameter adapter retains native collision and reference steering/button
+release/state rules. It is not a port of the full original Mario controller.
+
+Roll into the Cage with the stopped clock has a saved 3,321-control full-start
+sequence, verified in eight of eight seeded native replays:
+`examples/sequences/ttc_n64_roll_into_the_cage_stopped.json`. This is searched
+reachability evidence; other stars and clock settings still need traversal checks.
