@@ -232,6 +232,91 @@
           "mean_route_fraction": 0.0256
         }
       ]
+    },
+    {
+      "run": "btr_band",
+      "algorithm": "btr",
+      "setup": "BTR, 256 environments, CUDA-graph step, start fraction 0.25, backward curriculum (50% of restarts) over archive cells by arrival-time band; stopped at 62 min",
+      "final": {
+        "minutes": 61.92,
+        "transitions": 18750208,
+        "archive_cells": 1715,
+        "closest_goal_distance_m": 1.2,
+        "max_route_fraction_metric": 1.0,
+        "spawn_recent_closest_m": 279.96,
+        "spawn_best_closest_m": 196.26,
+        "spawn_recent_route_metric": 0.0202,
+        "spawn_best_route_metric": 0.3922,
+        "spawn_episodes": 21695,
+        "spawn_successes": 0,
+        "archive_episodes": 64154,
+        "archive_successes": 1542,
+        "band": [
+          1454,
+          1604
+        ],
+        "band_moves": 7,
+        "band_episodes": 19794,
+        "band_successes": 1159,
+        "path": null,
+        "paths": null
+      },
+      "evaluation_from_spawn": [
+        {
+          "greedy": true,
+          "episodes": 64,
+          "success_rate": 0.0,
+          "mean_success_steps": null,
+          "closest_goal_distance_m": 275.83,
+          "mean_closest_goal_distance_m": 277.69,
+          "max_route_fraction": 0.0256,
+          "mean_route_fraction": 0.0225
+        }
+      ]
+    },
+    {
+      "run": "btr_path",
+      "algorithm": "btr",
+      "setup": "BTR as btr_band with --backward-path: band starts from snapshots of the agent's earliest-starting successful episode; 210 min",
+      "final": {
+        "minutes": 210.0,
+        "transitions": 59669504,
+        "archive_cells": 2035,
+        "closest_goal_distance_m": 1.2,
+        "max_route_fraction_metric": 1.0,
+        "spawn_recent_closest_m": 168.76,
+        "spawn_best_closest_m": 128.13,
+        "spawn_recent_route_metric": 0.4779,
+        "spawn_best_route_metric": 0.6333,
+        "spawn_episodes": 44346,
+        "spawn_successes": 0,
+        "archive_episodes": 132007,
+        "archive_successes": 1183,
+        "band": [
+          1327,
+          1477
+        ],
+        "band_moves": 5,
+        "band_episodes": 62055,
+        "band_successes": 404,
+        "path": [
+          1515,
+          1645
+        ],
+        "paths": 18
+      },
+      "evaluation_from_spawn": [
+        {
+          "greedy": true,
+          "episodes": 64,
+          "success_rate": 0.0,
+          "mean_success_steps": null,
+          "closest_goal_distance_m": 160.15,
+          "mean_closest_goal_distance_m": 160.69,
+          "max_route_fraction": 0.5097,
+          "mean_route_fraction": 0.5095
+        }
+      ]
     }
   ]
 }

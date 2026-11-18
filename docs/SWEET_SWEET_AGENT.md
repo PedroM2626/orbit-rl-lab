@@ -35,6 +35,8 @@ The archive keeps an exact snapshot of the healthiest, then earliest, grounded s
 | 5 | PPO; run 3 + even archive selection once solved | 15.1 M | 100% / 608 times | 9% | stopped when the reward hack below was found |
 | 6 | PPO; approach paid only on the ground | 39.3 M | 100% / 21 times | 22% | 0 successes, 4% |
 | BTR | IQN, Munchausen, n-step 3, prioritized replay, noisy dueling heads; run 6 reward | 3.1 M | 39% / no | 22% | 0 successes, 3% (greedy) |
+| BTR, band curriculum | 256 environments, backward curriculum over archive cells by arrival time; stopped at 62 min | 18.8 M | 100% / 1,542 times | 39% | 0 successes, 2% (greedy) |
+| **BTR, path curriculum** | backward curriculum along the agent's own earliest-starting successful episode; 210 min | 59.3 M | 100% / 1,174 times | 63% | **0 successes, 51% (greedy, all 64 episodes)** |
 
 The source values are in `benchmarks/sweet_pure_rl.json`. Several runs overlapped on the CPU, so their wall times and throughputs are not comparable.
 
@@ -43,9 +45,10 @@ What was learned:
 - **Exploration is solved, control is not.** With a demonstration-free reward the archive reaches the star within minutes. Its fastest stored arrival near the star took about 1,670 actions, against 2,128 for the searched sequence. No policy completes the course from the spawn: every evaluation from the spawn above is 0/64.
 - **Penalties shape what is learned more than the algorithm.** With the native -5 for a death, the best PPO policy stood still on the spawn platform. With approach paid in the air, it walked off the first edge towards the star because the approach earned while falling outweighed the death penalty (64/64 evaluation episodes died after about 90 actions). Paying the approach only for new closest *grounded* positions removed that hack.
 - **Your waypoint reward** (run 4) is the best from the spawn: the policy reliably follows the first 21% of the course, to the turn at about (2, 1, -78), and stops there. Its archive got further, to 40%, and stalled at the jumps over the first low electric rails. Its waypoints come from the recorded human route, and observation slots 18-21 then point to the next waypoint. So it is reinforcement learning with a demonstration-derived reward, not imitation. The 1 m ordered waypoints are fragile: missing one blocks every later waypoint reward.
-- **BTR vs PPO.** BTR's best episode from the spawn reached the same 22% with 3.1 M environment steps that PPO needed 39 M for. It is more sample-efficient, as expected from replay, but much slower per wall-clock second here (about 1,300 steps/s, partly from sharing the CPU). The run was too short to judge it.
+- **BTR vs PPO.** In the first, short BTR run, the best episode from the spawn reached the same 22% with 3.1 M environment steps that PPO needed 39 M for. Capturing the gradient step in a CUDA graph raised BTR from about 1,500 to about 4,700 steps/s with 256 environments.
+- **The long BTR run with a backward curriculum is the best pure-RL policy so far.** Its archive reached the star after about 40 minutes. From then on, half of the restarts came from snapshots of the agent's own earliest-starting successful episode, moving back in 60-action steps once 30% of those episodes reached the star. From the spawn, the greedy policy covers 51% of the course in all 64 evaluation episodes and ends 160 m from the star. Training episodes from the spawn reached 63% at best. No episode from the spawn reached the star. The curriculum stalled after 5 moves: the recorded successful path started at action 1,515, and the band then fell back to archive cells around actions 1,327-1,477, from which no episode reached the star in 2.5 hours. The variant that used arrival-time bands over all cells moved more slowly and was stopped early. The policy from the spawn improved mainly between minutes 40 and 80, then plateaued around the second group of electric rails.
 
-The open problem is robustifying the explored trajectories into one policy from the spawn: a backward curriculum over the archive's own trajectory (Go-Explore's second phase), longer BTR runs, and the pixel observation (`--obs hybrid` in the PPO trainer) to see the electric rails, which the 64-float vector does not contain.
+Still open: a policy that reaches the star from the spawn. Next steps would be a curriculum that never moves its band before the start of a known successful path (and so keeps practising where it can succeed), longer runs, and pixel observations, since the 64-float vector does not contain the electric rails that block the plateau.
 
 ## The Wii game
 
@@ -66,7 +69,7 @@ python tools/evaluate_distilled.py --checkpoint runs/sweet/electric_policy.pt --
 python tools/evaluate_replanner.py --episodes 4 --epsilon 0.01 --population 32 --horizon 12 --output runs/sweet/replanner.json
 # Pure RL (run 6 and BTR); add --metric-route levels/sweet_sweet_human_route.json to report course coverage.
 python examples/train_ppo_explore.py --num-envs 256 --minutes 60 --checkpoint runs/sweet/rl/run6.pt --log runs/sweet/rl/run6.jsonl
-python examples/train_btr.py --num-envs 64 --minutes 60 --checkpoint runs/sweet/rl/btr.pt --log runs/sweet/rl/btr.jsonl
+python examples/train_btr.py --num-envs 256 --minutes 210 --start-fraction 0.25 --backward 0.5 --backward-path --checkpoint runs/sweet/rl/btr_path.pt --log runs/sweet/rl/btr_path.jsonl
 python examples/train_ppo_explore.py --evaluate runs/sweet/rl/run6.pt --episodes 64
 # Run 4 (waypoint reward from the human route):
 python examples/train_ppo_explore.py --level levels/sweet_sweet_human_route.json --allow-waypoints --reward '{"waypoint_scale": 20, "goal_progress": {"weight": 0}, "idle_steps": 300}' --grounded-progress 0 --success-bonus 15 --damage-penalty 1 --death-penalty 0 --idle-penalty 0 --checkpoint runs/sweet/rl/run4.pt
