@@ -9,9 +9,11 @@ per-action reward entirely with three terms, read from the 64-float observation 
 agent never sees labelled): `--coin-reward` once per coin picked up (observation index 14), `--star-reward`
 once when the episode succeeds (the native success bonus always exceeds `SUCCESS_REWARD`, used only to detect
 the event), and `--damage-penalty` each time health drops (index 13). There is no separate death penalty: dying
-only costs whatever health it took to die. `--idle-steps` configures a derived copy of the level so an episode
-that makes no native progress (approach to the star, a pickup) truncates instead of running to `max_steps`; it
-does not add anything to the reward used for training.
+only costs whatever health it took to die. `--novelty-bonus` adds `PositionNovelty`, a count-based exploration
+bonus for newly entered world-space cells (off by default; still no demonstration, only the agent's own visited
+positions). `--idle-steps` configures a derived copy of the level so an episode that makes no native progress
+(approach to the star, a pickup) truncates instead of running to `max_steps`; it does not add anything to the
+reward used for training.
 
 The agent is BTR-style (Clark et al., 2024, "Beyond The Rainbow"): IQN quantile values with Munchausen targets,
 n-step returns, prioritized replay, noisy dueling heads (no epsilon-greedy), and the gradient step captured in a
@@ -54,6 +56,43 @@ from train_btr import NoisyLinear, Learner, quantile_huber, act  # noqa: E402
 from train_ppo_explore import derived_level  # noqa: E402
 
 SUCCESS_REWARD = 20.0  # the native success bonus (+25) always exceeds this; a star adds +10 on top
+
+
+class PositionNovelty:
+    """Count-based exploration bonus: `bonus / sqrt(1 + visits)` the first time each environment enters a
+    world-space cell in the current episode, where `visits` is how many times *any* environment has ever
+    entered that cell before (so the bonus decays globally as a region gets explored, not just per episode).
+
+    This is the ingredient that unstuck an otherwise identical reward (segment/coin reward plus a completion
+    bonus, no demonstration) in an unrelated from-scratch SMG training run: without it the policy froze
+    pressing one action in place; with it, exploration kept advancing past that freeze. It adds nothing
+    demonstration-derived — only the agent's own visited positions.
+    """
+
+    def __init__(self, num_envs, bonus, cell, vertical_cell):
+        self.num_envs, self.bonus, self.cell, self.vertical_cell = num_envs, bonus, cell, vertical_cell
+        self.visits = {}  # cell key -> global visit count
+        self.episode_cells = [set() for _ in range(num_envs)]
+
+    def reward(self, positions, alive):
+        """`positions`: (n, 3) world-space xyz. Returns a (n,) float32 array, 0 for a cell already seen this
+        episode (by that environment) or for a non-alive slot."""
+        out = np.zeros(self.num_envs, dtype=np.float32)
+        keys = np.stack([np.floor(positions[:, 0] / self.cell), np.floor(positions[:, 1] / self.vertical_cell),
+                         np.floor(positions[:, 2] / self.cell)], axis=1).astype(np.int64)
+        for i in np.flatnonzero(alive):
+            key = (int(keys[i, 0]), int(keys[i, 1]), int(keys[i, 2]))
+            if key in self.episode_cells[i]:
+                continue
+            self.episode_cells[i].add(key)
+            visits = self.visits.get(key, 0)
+            out[i] = self.bonus / math.sqrt(1 + visits)
+            self.visits[key] = visits + 1
+        return out
+
+    def end_episode(self, env_indices):
+        for i in env_indices:
+            self.episode_cells[i] = set()
 
 
 class PixelIQN(nn.Module):
@@ -266,6 +305,10 @@ def main():
     parser.add_argument("--coin-reward", type=float, default=20.0, help="reward for each coin picked up")
     parser.add_argument("--star-reward", type=float, default=50.0, help="reward for completing the level")
     parser.add_argument("--damage-penalty", type=float, default=1.0, help="cost of each hit that lowers health")
+    parser.add_argument("--novelty-bonus", type=float, default=0.0,
+                        help="count-based exploration bonus per newly entered world-space cell (0: off); see PositionNovelty")
+    parser.add_argument("--novelty-cell", type=float, default=2.0, help="horizontal cell size in metres")
+    parser.add_argument("--novelty-vertical-cell", type=float, default=2.0, help="vertical cell size in metres")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     parser.add_argument("--no-cuda-graph", action="store_true", help="run the gradient step eagerly on CUDA")
     parser.add_argument("--seed", type=int, default=0)
@@ -300,6 +343,8 @@ def main():
     learner = Learner(online, target, args, device, obs_shape=obs_shape, obs_dtype=torch.uint8)
     replay = FrameReplay(n, args.per_env_buffer, args.stack, channels, args.size, args.size, args.per_alpha)
     pending = [[] for _ in range(n)]  # per-environment (cur_col, cur_step, action, reward) awaiting their n-step return
+    novelty = PositionNovelty(n, args.novelty_bonus, args.novelty_cell, args.novelty_vertical_cell) if args.novelty_bonus else None
+    novelty_paid = 0.0
 
     frame_buffer = None
 
@@ -332,10 +377,16 @@ def main():
         coin_gain = np.maximum(coins_now - prev_coins, 0)
         reward = (args.coin_reward * coin_gain + args.star_reward * success.astype(np.float32)
                   - args.damage_penalty * (health_now < prev_health).astype(np.float32))
+        if novelty is not None:
+            bonus = novelty.reward(env.observations[:, :3] * 50.0, ~done)
+            reward += bonus
+            novelty_paid += float(bonus.sum())
         prev_coins, prev_health = coins_now, health_now
         coin_pickups += int(coin_gain.sum())
 
         if done.any():
+            if novelty is not None:
+                novelty.end_episode(np.flatnonzero(done))
             env.reset_done(done, seed=int(rng.integers(0, 2**31)))
             prev_coins[done] = np.rint(env.observations[done, 14] * 100).astype(np.int64)
             prev_health[done] = np.rint(env.observations[done, 13] * 8).astype(np.int64)
@@ -401,7 +452,9 @@ def main():
                       "loss": round(float(np.mean(losses[-200:])), 4) if losses else None,
                       "episodes": finished, "successes": successes,
                       "success_rate_recent": round(float(np.mean(success_history[-200:])), 4) if success_history else None,
-                      "coin_pickups": coin_pickups, "mean_return_recent": round(float(np.mean(returns[-200:])), 3) if returns else None}
+                      "coin_pickups": coin_pickups, "mean_return_recent": round(float(np.mean(returns[-200:])), 3) if returns else None,
+                      "novelty_cells_visited": len(novelty.visits) if novelty is not None else None,
+                      "novelty_paid": round(novelty_paid, 2) if novelty is not None else None}
             print(json.dumps(record), flush=True)
             if log:
                 log.write(json.dumps(record) + "\n")
