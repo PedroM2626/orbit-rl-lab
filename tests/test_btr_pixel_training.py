@@ -19,6 +19,44 @@ except Exception:  # PyTorch or the native library are optional
 
 
 @unittest.skipUnless(READY, "needs PyTorch (train_btr_pixels imports it at module level for PixelIQN)")
+class PositionNoveltyTests(unittest.TestCase):
+    def test_pays_once_per_episode_per_cell_and_decays_globally_across_episodes(self):
+        import numpy as np
+        sys.path.insert(0, str(ROOT / "examples"))
+        from train_btr_pixels import PositionNovelty
+
+        novelty = PositionNovelty(num_envs=2, bonus=0.02, cell=2.0, vertical_cell=2.0)
+        pos = np.array([[0.5, 0.5, 0.5], [100.0, 0.5, 100.0]])  # env 0 and env 1 in different, distant cells
+        first = novelty.reward(pos, alive=np.array([True, True]))
+        np.testing.assert_allclose(first, [0.02, 0.02])  # first-ever visit to each cell: full bonus
+        # same position, same episode: no second payment
+        second = novelty.reward(pos, alive=np.array([True, True]))
+        np.testing.assert_allclose(second, [0.0, 0.0])
+        # a non-alive (done) slot is never paid, regardless of position
+        done_mask = novelty.reward(pos + 50, alive=np.array([False, True]))
+        self.assertEqual(done_mask[0], 0.0)
+        # end env 0's episode: the SAME cell it already visited now pays again, but less (global visit count > 0)
+        novelty.end_episode([0])
+        third = novelty.reward(pos, alive=np.array([True, False]))
+        self.assertGreater(third[0], 0.0)
+        self.assertLess(third[0], 0.02)
+        self.assertAlmostEqual(third[0], 0.02 / (2 ** 0.5), places=6)  # one prior global visit to this cell
+
+    def test_is_independent_per_environment(self):
+        import numpy as np
+        sys.path.insert(0, str(ROOT / "examples"))
+        from train_btr_pixels import PositionNovelty
+        novelty = PositionNovelty(num_envs=2, bonus=0.02, cell=2.0, vertical_cell=2.0)
+        same_cell = np.array([[0.1, 0.1, 0.1], [0.1, 0.1, 0.1]])
+        paid = novelty.reward(same_cell, alive=np.array([True, True]))
+        # both environments visit the identical cell for the first time *within their own episode*; the second
+        # one to arrive still pays the full bonus (it is a new episode, not a revisit by the same environment),
+        # but at a decayed rate since the first environment already incremented the cell's global visit count.
+        self.assertEqual(paid[0], 0.02)
+        self.assertAlmostEqual(paid[1], 0.02 / (2 ** 0.5), places=6)
+
+
+@unittest.skipUnless(READY, "needs PyTorch (train_btr_pixels imports it at module level for PixelIQN)")
 class FrameReplayTests(unittest.TestCase):
     """FrameReplay's per-environment ring reconstruction, checked against an independent reference."""
 
