@@ -45,7 +45,7 @@ class CourseSequences(unittest.TestCase):
                     seed=0,
                 ) as env:
                     for step, control in enumerate(controls):
-                        if controller is not None: control = controller.action(step, env.observations[0])
+                        if controller is not None: control = controller.action(step, env.observations[0], env=env)
                         actions = np.repeat(control[None, :], 8, axis=0)
                         env.step(actions)
                         if (env.terminated | env.truncated).all():

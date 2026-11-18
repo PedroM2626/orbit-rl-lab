@@ -26,7 +26,7 @@ class SweetSweetSequenceTests(unittest.TestCase):
         with BatchEnv(LEVEL, variant="scenario_1") as env:
             env.reset(seed=0)
             for step in range(len(controller.controls)):
-                env.step(controller.action(step, env.observations[0])[None, :])
+                env.step(controller.action(step, env.observations[0], env=env)[None, :])
                 if env.terminated[0] or env.truncated[0]: break
             state = env.state(0)
         self.assertTrue(state["success"], state["position"])
