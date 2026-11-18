@@ -4,7 +4,7 @@ use super::{CompiledLevel, State, BODY_RADIUS, CONTROL_DT};
 use crate::collision::{Aabb, Shape};
 use glam::Vec3;
 
-fn ray_hit(shape: &Shape, origin: Vec3, delta: Vec3) -> Option<f32> {
+pub(super) fn ray_hit(shape: &Shape, origin: Vec3, delta: Vec3) -> Option<f32> {
     match shape {
         Shape::Triangle { vertices, .. } => {
             let edge = vertices[1] - vertices[0];

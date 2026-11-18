@@ -67,6 +67,14 @@ def _bind(path: Path):
     u8 = np.ctypeslib.ndpointer(dtype=np.uint8, flags="C_CONTIGUOUS")
     lib.mrl_create.argtypes = [ct.c_char_p, ct.c_char_p, ct.c_size_t, ct.c_uint64]
     lib.mrl_create.restype = ct.c_void_p
+    if hasattr(lib, "mrl_create_character"):
+        lib.mrl_create_character.argtypes = lib.mrl_create.argtypes + [ct.c_uint32]
+        lib.mrl_create_character.restype = ct.c_void_p
+    if hasattr(lib, "mrl_avatar_features"):
+        lib.mrl_avatar_dim.argtypes = []
+        lib.mrl_avatar_dim.restype = ct.c_size_t
+        lib.mrl_avatar_features.argtypes = [ct.c_void_p, f32]
+        lib.mrl_avatar_features.restype = ct.c_int
     lib.mrl_reset.argtypes = [ct.c_void_p, ct.c_uint64, f32]
     lib.mrl_reset.restype = ct.c_int
     lib.mrl_reset_done.argtypes = [ct.c_void_p, u8, ct.c_uint64, f32]
@@ -163,6 +171,7 @@ class BatchEnv:
         seed: int = 0,
         *,
         library: str | Path | None = None,
+        character: str | None = None,
     ):
         if int(num_envs) != num_envs or num_envs < 1:
             raise ValueError("num_envs must be a positive integer")
@@ -176,11 +185,23 @@ class BatchEnv:
         self.action_dim = int(self._lib.mrl_action_dim())
         self.level = level_path
         self.variant = variant
-        self._handle = self._lib.mrl_create(
+        create = self._lib.mrl_create
+        character_id = []
+        if character is not None:
+            characters = {"mario": 0, "luigi": 1, "wario": 2, "yoshi": 3}
+            if character not in characters:
+                raise ValueError("character must be mario, luigi, wario or yoshi")
+            if not hasattr(self._lib, "mrl_create_character"):
+                raise NativeError("Rebuild the native library for character selection")
+            create = self._lib.mrl_create_character
+            character_id = [characters[character]]
+        self.character = character
+        self._handle = create(
             str(level_path).encode("utf-8"),
             variant.encode("utf-8"),
             self.num_envs,
             _seed(seed),
+            *character_id,
         )
         if not self._handle:
             raise NativeError(self._error())
@@ -258,6 +279,27 @@ class BatchEnv:
             )
         )
         return self.observations, self.rewards, self.terminated, self.truncated, {}
+
+    def avatar_features(self, out=None):
+        """32 optional character/form/timer features, without serializing state JSON.
+
+        Slots 0:4 character one-hot, 4:24 form one-hot (last slot reserved),
+        24 remaining seconds/60, 25 energy, 26 wings, 27 metal, 28 phasing,
+        29 flutter, 30 active ability/4, 31 Yoshi mouthful.
+        """
+        self._ensure_open()
+        if not hasattr(self._lib, "mrl_avatar_features"):
+            raise NativeError("Rebuild the native library for avatar features")
+        shape = (self.num_envs, 32)
+        if out is None:
+            out = np.empty(shape, dtype=np.float32)
+        if (not isinstance(out, np.ndarray) or out.shape != shape or out.dtype != np.float32
+                or not out.flags.c_contiguous or not out.flags.writeable or not out.flags.aligned):
+            raise ValueError(f"avatar output must be writable aligned contiguous float32 {shape}")
+        if np.shares_memory(out, self.observations) or np.shares_memory(out, self.rewards):
+            raise ValueError("avatar output must not alias native step buffers")
+        self._check(self._lib.mrl_avatar_features(self._handle, out))
+        return out
 
     def state_features(self, out=None):
         """Batch mechanics features without JSON: water, nozzle, hover, dive, wall slide,

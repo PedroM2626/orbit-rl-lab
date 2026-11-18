@@ -99,7 +99,7 @@ class RLTask:
             raise ValueError("Task rewards and limits must be finite and nonnegative")
         if (
             c.num_envs < 1
-            or c.observation not in ("vector", "pixels", "features")
+            or c.observation not in ("vector", "pixels", "features", "avatar")
             or min(c.size, c.stack, c.archive_interval, c.archive_limit, c.segment) < 1
             or c.archive_cell <= 0
             or not 0 <= c.start_fraction <= 1
@@ -165,6 +165,8 @@ class RLTask:
         return self.frames.transpose(0, 3, 1, 2)
 
     def _vector_observation(self):
+        if self.config.observation == "avatar":
+            return np.concatenate([self.env.observations, self.env.state_features(), self.env.avatar_features()], axis=1)
         return (
             np.concatenate([self.env.observations, self.env.state_features()], axis=1)
             if self.config.observation == "features"
@@ -239,7 +241,7 @@ class RLTask:
         if self.stack is not None:
             self.stack = np.concatenate([self.stack[:, 1:], self._render()], axis=1)
         successor = self.stack.copy() if self.stack is not None else successor_vector
-        if c.observation == "features":
+        if c.observation in ("features", "avatar"):
             successor = self._vector_observation()
         ended = []
         for i in np.flatnonzero(term | trunc):

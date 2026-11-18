@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "id": "avatar_mario64_lab",
+  "name": "Avatar lab \u00b7 mario64",
+  "physics_profile": "mario64",
+  "description": "Authored ability sandbox; reference mechanics, not original game geometry. Character and power-up controls are documented in docs/AVATARS.md.",
+  "spawn": {
+    "position": [
+      0,
+      0.45,
+      0
+    ]
+  },
+  "bounds": {
+    "min": [
+      -40,
+      -20,
+      -40
+    ],
+    "max": [
+      80,
+      80,
+      80
+    ]
+  },
+  "max_steps": 3600,
+  "avatar_visuals": true,
+  "avatar_animation": true,
+  "platforms": [
+    {
+      "id": "floor",
+      "position": [
+        15,
+        -0.5,
+        10
+      ],
+      "size": [
+        110,
+        1,
+        100
+      ]
+    }
+  ],
+  "collectibles": [
+    {
+      "id": "wing_cap",
+      "kind": "wing_cap",
+      "position": [
+        0,
+        0.6,
+        5
+      ],
+      "radius": 0.5
+    },
+    {
+      "id": "metal_cap",
+      "kind": "metal_cap",
+      "position": [
+        8,
+        0.6,
+        5
+      ],
+      "radius": 0.5
+    },
+    {
+      "id": "vanish_cap",
+      "kind": "vanish_cap",
+      "position": [
+        16,
+        0.6,
+        5
+      ],
+      "radius": 0.5
+    },
+    {
+      "id": "finish",
+      "kind": "finish",
+      "position": [
+        0,
+        1,
+        42
+      ],
+      "radius": 1
+    }
+  ],
+  "variants": [
+    {
+      "id": "mario",
+      "name": "Mario",
+      "character": "mario",
+      "goal_star": "finish"
+    }
+  ],
+  "default_variant": "mario",
+  "enemies": [
+    {
+      "id": "target",
+      "kind": "goomba",
+      "position": [
+        0,
+        0.6,
+        12
+      ],
+      "radius": 0.6,
+      "health": 1
+    }
+  ]
+}

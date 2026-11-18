@@ -1,3 +1,4 @@
+pub mod avatar;
 pub mod collision;
 pub mod level;
 pub mod raster;
@@ -133,8 +134,45 @@ pub unsafe extern "C" fn mrl_create(
     count: usize,
     seed: u64,
 ) -> *mut Batch {
+    create_with_character(path, variant, count, seed, None)
+}
+/// # Safety
+/// Same contract as mrl_create. Character IDs: Mario=0, Luigi=1, Wario=2, Yoshi=3.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_create_character(
+    path: *const c_char,
+    variant: *const c_char,
+    count: usize,
+    seed: u64,
+    character: u32,
+) -> *mut Batch {
+    let ch = match character {
+        0 => avatar::Character::Mario,
+        1 => avatar::Character::Luigi,
+        2 => avatar::Character::Wario,
+        3 => avatar::Character::Yoshi,
+        _ => {
+            error("unknown character ID");
+            return ptr::null_mut();
+        }
+    };
+    create_with_character(path, variant, count, seed, Some(ch))
+}
+unsafe fn create_with_character(
+    path: *const c_char,
+    variant: *const c_char,
+    count: usize,
+    seed: u64,
+    character: Option<avatar::Character>,
+) -> *mut Batch {
     let result = catch_unwind(AssertUnwindSafe(|| {
-        let level = level::Level::load(string(path)?)?;
+        let mut level = level::Level::load(string(path)?)?;
+        if let Some(ch) = character {
+            level.character = ch;
+            for v in &mut level.variants {
+                v.character = None;
+            }
+        }
         let variant = if variant.is_null() {
             ""
         } else {
@@ -335,6 +373,26 @@ pub unsafe extern "C" fn mrl_step_extended(
 #[no_mangle]
 pub extern "C" fn mrl_features_dim() -> usize {
     sim::FEATURE_DIM
+}
+#[no_mangle]
+pub extern "C" fn mrl_avatar_dim() -> usize {
+    32
+}
+/// # Safety
+/// `out` contains num_envs * 32 writable floats, separate from batch memory.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_avatar_features(batch: *const Batch, out: *mut f32) -> i32 {
+    protect(|| {
+        let b = batch.as_ref().ok_or("null batch")?;
+        if out.is_null() {
+            return Err("null avatar feature buffer".into());
+        }
+        let out = std::slice::from_raw_parts_mut(out, b.states.len() * 32);
+        for (state, target) in b.states.iter().zip(out.as_chunks_mut::<32>().0) {
+            state.avatar_features(target);
+        }
+        Ok(())
+    })
 }
 /// # Safety
 /// `out` has num_envs * mrl_features_dim() floats and does not alias batch memory.

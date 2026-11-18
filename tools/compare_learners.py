@@ -34,7 +34,7 @@ def main():
     parser.add_argument("--variant", default="")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
-        "--obs", choices=("vector", "pixels", "features"), default="vector"
+        "--obs", choices=("vector", "pixels", "features", "avatar"), default="vector"
     )
     parser.add_argument(
         "--actions",

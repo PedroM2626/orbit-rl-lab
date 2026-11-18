@@ -740,8 +740,8 @@ class OptionalLocalOriginalDataIntegration(unittest.TestCase):
         level = self.level
         self.assertFalse(level["provenance"]["exact_original_runtime"])
         kinds = collections.Counter(c["kind"] for c in level["collectibles"])
-        self.assertEqual(kinds, {"coin": 25, "red_coin": 8, "star": 12})
-        self.assertEqual((len(level["switches"]), len(level["breakables"]), len(level["enemies"]), len(level["variants"])), (2, 9, 7, 21))
+        self.assertEqual(kinds, {"coin": 25, "red_coin": 8, "star": 12, "one_up": 1, "power_flower": 2, "cap_wario": 2})
+        self.assertEqual((len(level["switches"]), len(level["breakables"]), len(level["enemies"]), len(level["variants"])), (2, 13, 7, 21))
         goals = {v["id"]: v["goal_star"] for v in level["variants"] if v["id"].endswith("_slow")}
         self.assertEqual(len(goals), 7)
         stars = {c["id"]: c for c in level["collectibles"] if c["kind"] == "star"}

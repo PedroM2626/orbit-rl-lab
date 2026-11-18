@@ -215,7 +215,12 @@ impl RenderScene {
                     &mut scene,
                     tri,
                     if danger(label) { DANGER } else { MESH },
-                    group,
+                    group
+                        | if label.split('_').any(|s| s == "BULB") {
+                            1 << 31
+                        } else {
+                            0
+                        },
                 );
             }
         }
@@ -394,6 +399,17 @@ fn dynamic(c: &CompiledLevel, scene: &RenderScene, s: &State, view: &mut View) {
             "yoshi_egg" => (Vec3::new(0.25, 0.85, 0.3), 1.5),
             "finish" => (Vec3::new(0.3, 1.0, 0.6), 1.5),
             "nozzle_hover" | "nozzle_rocket" | "nozzle_turbo" => (Vec3::new(0.4, 0.7, 1.0), 1.3),
+            "fire_flower" => (Vec3::new(1.0, 0.35, 0.15), 1.2),
+            "ice_flower" => (Vec3::new(0.4, 0.9, 1.0), 1.2),
+            "power_flower" | "feather_flower" => (Vec3::new(1.0, 0.6, 0.8), 1.2),
+            "cap_luigi" => (Vec3::new(0.2, 0.8, 0.3), 1.1),
+            "cap_wario" => (Vec3::new(0.9, 0.75, 0.2), 1.1),
+            "cap_mario" | "wing_cap" => (PLAYER, 1.1),
+            "metal_cap" => (Vec3::new(0.7, 0.78, 0.85), 1.1),
+            "vanish_cap" | "boo_mushroom" => (Vec3::new(0.6, 0.7, 1.0), 1.1),
+            _ if crate::avatar::PowerUp::from_item(&item.kind).is_some() => {
+                (Vec3::new(0.7, 1.0, 0.5), 1.2)
+            }
             _ => (Vec3::new(1.0, 0.85, 0.2), 1.0),
         };
         let radius = item.radius.max(0.25) * scale;
@@ -449,8 +465,68 @@ fn dynamic(c: &CompiledLevel, scene: &RenderScene, s: &State, view: &mut View) {
             }
         }
     }
-    for t in octahedron(s.position, 0.45) {
-        view.push_shaded(&t, PLAYER);
+    let avatar_color = if s.avatar.metal() {
+        Vec3::new(0.7, 0.78, 0.85)
+    } else {
+        match s.avatar.character {
+            crate::avatar::Character::Mario => PLAYER,
+            crate::avatar::Character::Luigi => Vec3::new(0.2, 0.8, 0.3),
+            crate::avatar::Character::Wario => Vec3::new(0.95, 0.8, 0.15),
+            crate::avatar::Character::Yoshi => Vec3::new(0.35, 0.9, 0.5),
+        }
+    };
+    for t in octahedron(s.position, s.body_radius()) {
+        view.push_shaded(&t, avatar_color);
+    }
+    // Opt-in visual detail: the legacy Mario pixel observation remains stable.
+    // All pose work happens here, only when an image is explicitly requested.
+    if c.level
+        .metadata
+        .get("avatar_visuals")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+    {
+        let right = s.up.cross(s.facing).normalize_or_zero();
+        let centre = s.position + s.up * 0.1;
+        view.push_shaded(
+            &[
+                centre + s.facing * 1.1,
+                centre + right * 0.18,
+                centre - right * 0.18,
+            ],
+            Vec3::new(0.5, 1.0, 0.85),
+        );
+        if c.level
+            .metadata
+            .get("avatar_animation")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false)
+        {
+            let speed = (s.velocity - s.up * s.velocity.dot(s.up)).length();
+            let swing = if s.grounded {
+                (s.time * (5.0 + speed * 1.7)).sin() * speed.min(8.0) * 0.035
+            } else {
+                0.1
+            };
+            for sign in [-1.0, 1.0] {
+                let hip = s.position + right * (sign * 0.17);
+                view.push_shaded(
+                    &[
+                        hip,
+                        hip - s.up * 0.4 + s.facing * (sign * swing),
+                        hip + right * 0.12,
+                    ],
+                    avatar_color,
+                );
+            }
+        }
+    }
+    for projectile in &s.avatar.projectiles {
+        if view.sees(projectile.position, 0.2) {
+            for t in octahedron(projectile.position, 0.16) {
+                view.push_shaded(&t, Vec3::new(1.0, 0.6, 0.15));
+            }
+        }
     }
     for launcher in &c.launchers {
         let p = c.level.launchers[launcher.index].position;
@@ -525,7 +601,11 @@ pub fn render_state(
         }
         for &k in members {
             let k = k as usize;
-            let group = scene.group[k];
+            let encoded_group = scene.group[k];
+            if encoded_group & (1 << 31) != 0 && s.avatar.power != crate::avatar::PowerUp::Bulb {
+                continue;
+            }
+            let group = encoded_group & !(1 << 31);
             if group > 0 {
                 let j = (group - 1) as usize;
                 let gate = &c.collapse_meshes[j];

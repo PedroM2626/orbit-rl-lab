@@ -1,0 +1,229 @@
+{
+  "schema_version": 1,
+  "id": "avatar_galaxy_lab",
+  "name": "Avatar lab \u00b7 galaxy",
+  "physics_profile": "galaxy",
+  "description": "Authored ability sandbox; reference mechanics, not original game geometry. Character and power-up controls are documented in docs/AVATARS.md.",
+  "spawn": {
+    "position": [
+      0,
+      0.45,
+      0
+    ]
+  },
+  "bounds": {
+    "min": [
+      -40,
+      -20,
+      -40
+    ],
+    "max": [
+      80,
+      80,
+      80
+    ]
+  },
+  "max_steps": 3600,
+  "avatar_visuals": true,
+  "avatar_animation": true,
+  "platforms": [
+    {
+      "id": "floor",
+      "position": [
+        15,
+        -0.5,
+        10
+      ],
+      "size": [
+        110,
+        1,
+        100
+      ]
+    }
+  ],
+  "collectibles": [
+    {
+      "id": "fire_flower",
+      "kind": "fire_flower",
+      "position": [
+        0,
+        0.6,
+        5
+      ],
+      "radius": 0.5
+    },
+    {
+      "id": "bee_mushroom",
+      "kind": "bee_mushroom",
+      "position": [
+        8,
+        0.6,
+        5
+      ],
+      "radius": 0.5
+    },
+    {
+      "id": "boo_mushroom",
+      "kind": "boo_mushroom",
+      "position": [
+        16,
+        0.6,
+        5
+      ],
+      "radius": 0.5
+    },
+    {
+      "id": "spring_mushroom",
+      "kind": "spring_mushroom",
+      "position": [
+        24,
+        0.6,
+        5
+      ],
+      "radius": 0.5
+    },
+    {
+      "id": "ice_flower",
+      "kind": "ice_flower",
+      "position": [
+        32,
+        0.6,
+        5
+      ],
+      "radius": 0.5
+    },
+    {
+      "id": "rainbow_star",
+      "kind": "rainbow_star",
+      "position": [
+        0,
+        0.6,
+        15
+      ],
+      "radius": 0.5
+    },
+    {
+      "id": "red_star",
+      "kind": "red_star",
+      "position": [
+        8,
+        0.6,
+        15
+      ],
+      "radius": 0.5
+    },
+    {
+      "id": "rock_mushroom",
+      "kind": "rock_mushroom",
+      "position": [
+        16,
+        0.6,
+        15
+      ],
+      "radius": 0.5
+    },
+    {
+      "id": "spin_drill",
+      "kind": "spin_drill",
+      "position": [
+        24,
+        0.6,
+        15
+      ],
+      "radius": 0.5
+    },
+    {
+      "id": "cloud_flower",
+      "kind": "cloud_flower",
+      "position": [
+        32,
+        0.6,
+        15
+      ],
+      "radius": 0.5
+    },
+    {
+      "id": "yoshi_egg",
+      "kind": "yoshi_egg",
+      "position": [
+        0,
+        0.6,
+        25
+      ],
+      "radius": 0.5
+    },
+    {
+      "id": "dash_pepper",
+      "kind": "dash_pepper",
+      "position": [
+        8,
+        0.6,
+        25
+      ],
+      "radius": 0.5
+    },
+    {
+      "id": "blimp_fruit",
+      "kind": "blimp_fruit",
+      "position": [
+        16,
+        0.6,
+        25
+      ],
+      "radius": 0.5
+    },
+    {
+      "id": "bulb_berry",
+      "kind": "bulb_berry",
+      "position": [
+        24,
+        0.6,
+        25
+      ],
+      "radius": 0.5
+    },
+    {
+      "id": "finish",
+      "kind": "finish",
+      "position": [
+        0,
+        1,
+        42
+      ],
+      "radius": 1
+    }
+  ],
+  "variants": [
+    {
+      "id": "mario",
+      "name": "Mario",
+      "character": "mario",
+      "goal_star": "finish"
+    },
+    {
+      "id": "luigi",
+      "name": "Luigi",
+      "character": "luigi",
+      "goal_star": "finish"
+    }
+  ],
+  "default_variant": "mario",
+  "enemies": [
+    {
+      "id": "target",
+      "kind": "goomba",
+      "position": [
+        0,
+        0.6,
+        12
+      ],
+      "radius": 0.6,
+      "health": 1
+    }
+  ],
+  "yoshi": {
+    "flutter_seconds": 0.8,
+    "flutter_speed": 4
+  },
+  "cloud": {}
+}

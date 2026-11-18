@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "id": "avatar_mario64_ds_lab",
+  "name": "Avatar lab \u00b7 mario64_ds",
+  "physics_profile": "mario64_ds",
+  "description": "Authored ability sandbox; reference mechanics, not original game geometry. Character and power-up controls are documented in docs/AVATARS.md.",
+  "spawn": {
+    "position": [
+      0,
+      0.45,
+      0
+    ]
+  },
+  "bounds": {
+    "min": [
+      -40,
+      -20,
+      -40
+    ],
+    "max": [
+      80,
+      80,
+      80
+    ]
+  },
+  "max_steps": 3600,
+  "avatar_visuals": true,
+  "avatar_animation": true,
+  "platforms": [
+    {
+      "id": "floor",
+      "position": [
+        15,
+        -0.5,
+        10
+      ],
+      "size": [
+        110,
+        1,
+        100
+      ]
+    }
+  ],
+  "collectibles": [
+    {
+      "id": "power_flower",
+      "kind": "power_flower",
+      "position": [
+        0,
+        0.6,
+        5
+      ],
+      "radius": 0.5
+    },
+    {
+      "id": "feather_flower",
+      "kind": "feather_flower",
+      "position": [
+        8,
+        0.6,
+        5
+      ],
+      "radius": 0.5
+    },
+    {
+      "id": "mega_mushroom",
+      "kind": "mega_mushroom",
+      "position": [
+        16,
+        0.6,
+        5
+      ],
+      "radius": 0.5
+    },
+    {
+      "id": "cap_mario",
+      "kind": "cap_mario",
+      "position": [
+        24,
+        0.6,
+        5
+      ],
+      "radius": 0.5
+    },
+    {
+      "id": "cap_luigi",
+      "kind": "cap_luigi",
+      "position": [
+        32,
+        0.6,
+        5
+      ],
+      "radius": 0.5
+    },
+    {
+      "id": "cap_wario",
+      "kind": "cap_wario",
+      "position": [
+        0,
+        0.6,
+        15
+      ],
+      "radius": 0.5
+    },
+    {
+      "id": "finish",
+      "kind": "finish",
+      "position": [
+        0,
+        1,
+        42
+      ],
+      "radius": 1
+    }
+  ],
+  "variants": [
+    {
+      "id": "mario",
+      "name": "Mario",
+      "character": "mario",
+      "goal_star": "finish"
+    },
+    {
+      "id": "luigi",
+      "name": "Luigi",
+      "character": "luigi",
+      "goal_star": "finish"
+    },
+    {
+      "id": "wario",
+      "name": "Wario",
+      "character": "wario",
+      "goal_star": "finish"
+    },
+    {
+      "id": "yoshi",
+      "name": "Yoshi",
+      "character": "yoshi",
+      "goal_star": "finish"
+    }
+  ],
+  "default_variant": "mario",
+  "enemies": [
+    {
+      "id": "target",
+      "kind": "goomba",
+      "position": [
+        0,
+        0.6,
+        12
+      ],
+      "radius": 0.6,
+      "health": 1
+    }
+  ]
+}

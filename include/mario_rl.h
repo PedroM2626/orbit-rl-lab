@@ -10,6 +10,8 @@ extern "C" {
  * contiguous, naturally aligned and non-overlapping. Counts refer to num_envs passed to create.
  * Status: 0 = success, -1 = error; errors are local to the calling thread. */
 void *mrl_create(const char *path, const char *variant, size_t num_envs, uint64_t seed);
+/* Explicit base character, validated against the level's game profile. */
+void *mrl_create_character(const char *path, const char *variant, size_t num_envs, uint64_t seed, uint32_t character);
 void mrl_destroy(void *handle);
 /* Immutable exact episode checkpoint from this library/build, transferable to
  * an identical level and variant in another batch. NULL mask broadcasts to all.
@@ -23,6 +25,9 @@ int mrl_rasterize(const float *triangles, const float *colors, size_t count,
 /* Static UTF-8 target triple. Open-loop recordings are qualified by this target. */
 const char *mrl_build_target(void);
 size_t mrl_obs_dim(void);
+size_t mrl_avatar_dim(void);
+/* Additional character/form/timer features [num_envs,32]; legacy observations stay unchanged. */
+int mrl_avatar_features(const void *handle, float *out);
 size_t mrl_action_dim(void);
 const char *mrl_last_error(void);
 int mrl_reset(void *handle, uint64_t seed, float *observations);

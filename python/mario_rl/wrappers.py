@@ -18,6 +18,23 @@ import numpy as np
 import gymnasium as gym
 
 DIAGONAL = math.sqrt(0.5)
+
+class AvatarFeatures(gym.ObservationWrapper):
+    """Append native character/form/timer features, without JSON or visual work."""
+    def __init__(self, env):
+        super().__init__(env)
+        self._avatar = np.empty((1, 32), dtype=np.float32)
+        original = env.observation_space
+        if len(original.shape) != 1:
+            raise ValueError("AvatarFeatures requires a vector observation")
+        self.observation_space = gym.spaces.Box(
+            np.concatenate([original.low, np.full(32, -np.inf, dtype=np.float32)]),
+            np.concatenate([original.high, np.full(32, np.inf, dtype=np.float32)]), dtype=np.float32)
+
+    def observation(self, observation):
+        features = self.env.unwrapped.native.avatar_features(self._avatar)[0]
+        return np.concatenate([observation, features])
+
 DIRECTIONS = [
     (0.0, 1.0),
     (DIAGONAL, DIAGONAL),

@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { TransformControls } from './vendor/TransformControls.js';
-import { collectibleVisible, runtimeEffects, RouteRecording } from './runtime.mjs';
+import { collectibleVisible, runtimeEffects, RouteRecording, characterChoices, powerupItems, facingHeading, avatarPose, avatarStatus } from './runtime.mjs';
 
 const $ = (id) => document.getElementById(id);
 const groups = ['platforms', 'meshes', 'collectibles', 'enemies', 'hazards', 'gravity_fields', 'waypoints', 'switches', 'breakables', 'poles', 'hearts', 'refills', 'launchers'];
@@ -13,6 +13,7 @@ let level = null, filename = '', selected = null, dirty = false, variant = '', s
 let animate = true, elapsed = 0, sim = null, simBusy = false, lastStep = 0, statusTimer;
 let transformMode = null, resumeAnimation = true;
 let meshXray = true;
+let avatarAnimation = true;
 let showAuxiliary = false;
 let recording = null, recordActive = false;
 const keys = new Set();
@@ -108,10 +109,44 @@ player.add(head);
 const hat = new THREE.Mesh(new THREE.SphereGeometry(.265, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xeb5c61 }));
 hat.position.y = 1.03;
 player.add(hat);
-const facingIndicator = new THREE.Mesh(new THREE.ConeGeometry(.12, .4, 5), new THREE.MeshBasicMaterial({ color: 0x95ffe0 }));
+const facingIndicator = new THREE.Mesh(new THREE.ConeGeometry(.16, .65, 5), new THREE.MeshBasicMaterial({ color: 0x95ffe0 }));
 facingIndicator.rotation.x = Math.PI / 2;
-facingIndicator.position.set(0, .6, .43);
+facingIndicator.position.set(0, .12, 1.05);
 player.add(facingIndicator);
+const nose = new THREE.Mesh(new THREE.SphereGeometry(.10, 8, 6), head.material);
+nose.position.set(0, .98, .25); player.add(nose);
+for (const x of [-.09, .09]) {
+  const eye = new THREE.Mesh(new THREE.BoxGeometry(.045, .075, .035), new THREE.MeshBasicMaterial({color: 0x152938}));
+  eye.position.set(x, 1.04, .222); player.add(eye);
+}
+const limbs = [];
+for (const x of [-1, 1]) {
+  const pivot = new THREE.Group(); pivot.position.set(x * .18, .35, 0);
+  const leg = new THREE.Mesh(new THREE.BoxGeometry(.18, .25, .2), bodyMaterial); leg.position.y = -.1;
+  const boot = new THREE.Mesh(new THREE.BoxGeometry(.2, .12, .3), new THREE.MeshStandardMaterial({color: 0x634631})); boot.position.set(0, -.25, .04);
+  pivot.add(leg, boot); player.add(pivot); limbs.push(pivot);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(.13, .35, .13), hat.material); arm.position.set(x * .33, .55, 0); player.add(arm); limbs.push(arm);
+}
+function updateAvatarPresentation(now) {
+  if (!sim) return;
+  const avatar = sim.avatar || {}, character = avatar.character || level.character || 'mario';
+  const hatColors = {mario:0xeb5c61, luigi:0x49bf64, wario:0xffd64b, yoshi:0x64d37a};
+  const bodyColors = {mario:0x5aa6f5, luigi:0x3155b7, wario:0x9451c6, yoshi:0x73dc8b};
+  const metal = (avatar.metal_seconds || 0) !== 0 || avatar.power === 'metal';
+  const ghost = (avatar.vanish_seconds || 0) !== 0 || ['boo', 'vanish'].includes(avatar.power);
+  bodyMaterial.color.setHex(metal ? 0xa9bac9 : avatar.power === 'fire' ? 0xfff2df : bodyColors[character]);
+  hat.material.color.setHex(metal ? 0xb4c7d4 : hatColors[character]);
+  head.material.color.setHex(character === 'yoshi' ? 0x73dc8b : metal ? 0xb4c7d4 : 0xffd0a0);
+  for (const material of [bodyMaterial, hat.material, head.material]) {
+    material.metalness = metal ? .85 : 0; material.transparent = ghost; material.opacity = ghost ? .38 : 1;
+  }
+  hat.visible = character !== 'yoshi';
+  player.scale.setScalar(avatar.power === 'mega' ? 1.2 / .45 : 1);
+  const pose = avatarPose(sim, avatarAnimation, (sim.time || 0) + Math.min(.033, Math.max(0, now-lastStep)/1000));
+  limbs[0].rotation.x = pose.left; limbs[1].rotation.x = -pose.left;
+  limbs[2].rotation.x = pose.right; limbs[3].rotation.x = -pose.right;
+  body.rotation.x = pose.lean; body.position.y = .47 + pose.bob;
+}
 player.visible = false;
 scene.add(player);
 
@@ -201,6 +236,18 @@ function meshFor({ group, object }) {
     if (isStar(object)) {
       geometry = makeStar(Math.max(.32, object.radius || .5));
       material = new THREE.MeshStandardMaterial({ color: 0xffe57c, emissive: 0x9d6712, emissiveIntensity: .5, roughness: .22, metalness: .55 });
+    } else if (Object.values(powerupItems).flat().includes(object.kind) || ['cloud_flower', 'yoshi_egg'].includes(object.kind)) {
+      const radius = Math.max(.25, object.radius || .4);
+      const colors = {power_flower:0xff9fc2, feather_flower:0x83ccff, fire_flower:0xff683e, ice_flower:0x6fe8ff, bee_mushroom:0xffd542, boo_mushroom:0xdbe2ff, spring_mushroom:0xdd79fa, rock_mushroom:0x99a6ae, mega_mushroom:0xff9855, cloud_flower:0xf1f7ff, cap_mario:0xeb5c61, cap_luigi:0x49bf64, cap_wario:0xffd64b, metal_cap:0xa9bac9, vanish_cap:0x75a9f5, wing_cap:0xf98583, yoshi_egg:0x73dc8b};
+      const color = colors[object.kind] || 0x8ce5b6;
+      if (object.kind.endsWith('_mushroom') || object.kind.includes('cap')) {
+        geometry = new THREE.SphereGeometry(radius, 10, 6, 0, Math.PI*2, 0, Math.PI/2);
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(radius*.3,radius*.35,radius*.6,8),new THREE.MeshStandardMaterial({color:0xffe9d5})); stem.position.y=-radius*.2;root.add(stem);
+      } else if (object.kind.includes('flower')) {
+        geometry = new THREE.SphereGeometry(radius*.5,8,6);
+        for (let i=0;i<6;i++) {const petal = new THREE.Mesh(new THREE.SphereGeometry(radius*.4,6,4),new THREE.MeshStandardMaterial({color}));petal.position.set(Math.cos(i*Math.PI/3)*radius*.7,Math.sin(i*Math.PI/3)*radius*.7,0);root.add(petal);}
+      } else geometry = new THREE.OctahedronGeometry(radius);
+      material = new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.12,roughness:.45});
     } else {
       const radius = Math.max(.14, object.radius || .25);
       geometry = new THREE.CylinderGeometry(radius, radius, radius * .3, 12);
@@ -304,6 +351,9 @@ function updateGravityVisual(node, object) {
 }
 
 function rebuildScene(keepSelection = true) {
+  for (const option of [...$('add-kind').querySelectorAll('[data-powerup]')]) option.remove();
+  for (const kind of powerupItems[level?.physics_profile] || []) { const option = document.createElement('option'); option.value = kind; option.textContent = kind.replaceAll('_', ' '); option.dataset.powerup = '1'; $('add-kind').append(option); }
+
   transform.detach();
   world.children.forEach(disposeTree);
   world.clear();
@@ -504,8 +554,14 @@ function updateInspector() {
         const warning = document.createElement('p'); warning.className = 'warning'; warning.textContent = 'This variant defines an explicit spawn. The core rejects combining spawn and spawn_waypoint; to choose a waypoint, remove spawn from this variant in the level JSON. No data was deleted.'; panel.append(warning);
       }
     }
+    const characterRow = document.createElement('label'); characterRow.className = 'field'; characterRow.textContent = 'Character';
+    const characterSelect = document.createElement('select'); characterSelect.disabled = Boolean(sim);
+    for (const ch of characterChoices(level.physics_profile)) { const option = document.createElement('option'); option.value = ch; option.textContent = ch[0].toUpperCase()+ch.slice(1); characterSelect.append(option); }
+    characterSelect.value = currentVariant()?.character || level.character || 'mario';
+    characterSelect.addEventListener('change', () => { const v = currentVariant(); if (v) v.character = characterSelect.value; else level.character = characterSelect.value; markDirty(); });
+    characterRow.append(characterSelect); panel.append(characterRow);
     const help = document.createElement('p'); help.className = 'empty'; help.textContent = 'Select an object in the scene or in the list to edit position, rotation and properties. The JSON keeps every level field.'; panel.append(help);
-    for (const key of ['reward', 'water', 'clones', 'fludd', 'cloud', 'yoshi', 'player_physics']) {
+    for (const key of ['reward', 'water', 'clones', 'fludd', 'cloud', 'yoshi', 'player_physics', 'powerups']) {
       const details = document.createElement('details'); details.className = 'json-panel';
       const title = document.createElement('summary'); title.textContent = `${key} JSON`;
       const input = document.createElement('textarea'); input.spellcheck = false; input.value = JSON.stringify(level[key] ?? null, null, 2); input.disabled = Boolean(sim);
@@ -670,6 +726,7 @@ function animateObjects(time) {
     const { node, object, group, basePosition, baseQuaternion } = item;
     node.position.copy(basePosition); node.quaternion.copy(baseQuaternion);
     node.visible = isVisibleEntry(group, object) && !collected.has(object.id) && !defeated.has(object.id) && !(group === 'waypoints' && visited.has(object.id)) && !(spent.has(object.id)) && !(group === 'collectibles' && !collectibleVisible(object.id, sim));
+    if (sim && group === 'meshes' && object.surfaces?.length && object.surfaces.every(label => label.split('_').includes('BULB'))) node.visible &&= sim.avatar?.power === 'bulb';
     if (sim && group === 'hazards' && ['fire_bar', 'flame_jet', 'electric_rail'].includes(object.kind)) node.visible = false;
     if (group === 'collectibles' && sim?.collectible_positions?.[object.id]) node.position.copy(vec(sim.collectible_positions[object.id]));
     node.scale.setScalar(group === 'waypoints' && sim?.next_waypoint === object.id ? 1.12 + Math.sin(time * 6) * .06 : 1);
@@ -713,7 +770,8 @@ function animateObjects(time) {
 function addObject() {
   if (!level || sim) return;
   const kind = $('add-kind').value;
-  const group = ['coin', 'red_coin', 'purple_coin', 'blue_coin', 'star', 'cloud_flower', 'yoshi_egg', 'finish', 'nozzle_hover', 'nozzle_rocket', 'nozzle_turbo'].includes(kind) ? 'collectibles' : kind;
+  if (kind === 'yoshi_egg') level.yoshi ||= {flutter_seconds: .8, flutter_speed: 4};
+  const group = [...Object.values(powerupItems).flat(), 'coin', 'red_coin', 'purple_coin', 'blue_coin', 'star', 'cloud_flower', 'yoshi_egg', 'finish', 'nozzle_hover', 'nozzle_rocket', 'nozzle_turbo'].includes(kind) ? 'collectibles' : kind;
   const id = `${kind}_${Date.now().toString(36)}`;
   const position = controls.target.toArray().map(n => Math.round(n * 10) / 10);
   let object;
@@ -766,7 +824,7 @@ async function startSimulation() {
     $('sim-hud').hidden = false;
     $('variant-select').disabled = true;
     updateInspector(); updateSimulationView();
-    notify(level.physics_profile === 'sunshine' ? 'WASD: move · Space: jump · Shift: crouch · E: spray · Q: dive · X: nozzle · R/F: aim · Esc: stop' : 'WASD: move · Space: jump · Shift: crouch · E: spin / mount Yoshi · Esc: stop', false, 10000);
+    notify(level.physics_profile === 'sunshine' ? 'WASD: move · Space: jump · Shift: crouch · E: spray · Q: dive · X: nozzle · R/F: aim · Esc: stop' : 'WASD: move · Space: jump · Shift: crouch · E: ability / spin / tongue · Esc: stop', false, 10000);
     renderer.domElement.tabIndex = 0; renderer.domElement.focus();
     controls.target.copy(vec(sim.position)); camera.position.copy(vec(sim.position)).add(new THREE.Vector3(10, 8, 12));
   } catch (error) { notify(error.message, true, 9000); }
@@ -807,7 +865,7 @@ function updateSimulationView() {
   player.position.copy(vec(sim.position));
   // State positions describe the collision center; the model starts at its feet.
   const up = vec(sim.up || [0, 1, 0]).normalize();
-  player.position.addScaledVector(up, -.55);
+  player.position.addScaledVector(up, sim.avatar?.power === 'mega' ? -1.2 : -.55);
   if (Array.isArray(sim.facing)) {
     const forward = vec(sim.facing).normalize();
     const right = new THREE.Vector3().crossVectors(up, forward).normalize();
@@ -821,7 +879,7 @@ function updateSimulationView() {
   const visitedWaypoints = new Set(sim.waypoints || []);
   const visitedCount = activeWaypoints.filter(object => visitedWaypoints.has(object.id)).length;
   const waypointHud = level?.waypoints?.length ? `\n◆ Waypoints ${visitedCount}/${activeWaypoints.length}   Next: ${sim.next_waypoint || '—'}   Checkpoint: ${sim.respawn_waypoint || '—'}   Deaths: ${sim.deaths ?? 0}` : '';
-  $('sim-hud').textContent = `♥ ${sim.health ?? 8}   ● ${sim.coins ?? 0}${level?.collectibles?.some(c => c.kind === 'purple_coin') ? `   ◈ ${sim.purple_coins ?? 0}` : ''}${level?.collectibles?.some(c => c.kind === 'blue_coin') ? `   ◇ ${sim.blue_coins ?? 0}` : ''}   ★ ${sim.stars ?? 0}   ${(sim.time || 0).toFixed(1)}s${sim.success ? '   LEVEL COMPLETE' : sim.terminated ? '   GAME OVER' : sim.truncated ? '   TIME LIMIT' : ''}${waypointHud}${sim.riding_yoshi ? '\nYoshi · hold jump to flutter · crouch + jump to dismount' : ''}${sim.launcher ? '\nLaunch star flight' : ''}${sim.diving ? ' · Dive' : sim.wall_sliding ? ' · Wall slide' : ''}${sim.cloud_form ? `\n☁ Cloud Mario · ${sim.cloud_charges} clouds left` : ''}${level.fludd && isActive(level.fludd) ? `\nFLUDD ${sim.nozzle || level.fludd.nozzle} · ${Math.round(100 * sim.water / (level.fludd.water_max ?? 100))}% water${sim.in_water ? ' · Swimming' : ''}` : ''}`;
+  $('sim-hud').textContent = `${sim.avatar?.character || level.character || 'mario'} · facing ${facingHeading(sim).toFixed(0)}° · (${(sim.facing || [0,0,1]).map(x => x.toFixed(2)).join(', ')})${avatarStatus(sim) ? ` · ${avatarStatus(sim)}` : ''}\n♥ ${sim.health ?? 8}   ● ${sim.coins ?? 0}${level?.collectibles?.some(c => c.kind === 'purple_coin') ? `   ◈ ${sim.purple_coins ?? 0}` : ''}${level?.collectibles?.some(c => c.kind === 'blue_coin') ? `   ◇ ${sim.blue_coins ?? 0}` : ''}   ★ ${sim.stars ?? 0}   ${(sim.time || 0).toFixed(1)}s${sim.success ? '   LEVEL COMPLETE' : sim.terminated ? '   GAME OVER' : sim.truncated ? '   TIME LIMIT' : ''}${waypointHud}${sim.riding_yoshi ? '\nYoshi · hold jump to flutter · crouch + jump to dismount' : ''}${sim.launcher ? '\nLaunch star flight' : ''}${sim.diving ? ' · Dive' : sim.wall_sliding ? ' · Wall slide' : ''}${sim.cloud_form ? `\n☁ Cloud Mario · ${sim.cloud_charges} clouds left` : ''}${level.fludd && isActive(level.fludd) ? `\nFLUDD ${sim.nozzle || level.fludd.nozzle} · ${Math.round(100 * sim.water / (level.fludd.water_max ?? 100))}% water${sim.in_water ? ' · Swimming' : ''}` : ''}`;
   const target = vec(sim.position);
   const delta = target.clone().sub(controls.target);
   controls.target.addScaledVector(delta, .2); camera.position.addScaledVector(delta, .2);
@@ -860,6 +918,7 @@ $('json-details').addEventListener('toggle', refreshJsonEditor);
 $('level-select').addEventListener('change', async event => { try { await loadLevel(event.target.value); } catch (e) { notify(e.message, true); } });
 $('variant-select').addEventListener('change', event => { variant = event.target.value; elapsed = 0; rebuildScene(); });
 $('frame-button').addEventListener('click', frameAll);
+$('avatar-button').addEventListener('click', () => { avatarAnimation = !avatarAnimation; $('avatar-button').classList.toggle('active', avatarAnimation); });
 $('animate-button').addEventListener('click', () => { if (transformMode) { setTransformMode(null); animate = true; } else animate = !animate; $('animate-button').classList.toggle('active', animate); });
 $('gravity-button').addEventListener('click', () => { showGravity = !showGravity; $('gravity-button').classList.toggle('active', showGravity); rebuildScene(); });
 $('auxiliary-button').addEventListener('click', () => { showAuxiliary = !showAuxiliary; $('auxiliary-button').classList.toggle('active', showAuxiliary); rebuildScene(); });
@@ -934,7 +993,7 @@ function render(now) {
   const dt = Math.min(clock.getDelta(), .1);
   if (animate && !sim) elapsed += dt;
   if (level) animateObjects(sim?.time ?? elapsed);
-  if (sim) stepSimulation(now);
+  if (sim) { stepSimulation(now); updateAvatarPresentation(now); }
   controls.update(); renderer.render(scene, camera);
   requestAnimationFrame(render);
 }

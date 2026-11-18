@@ -26,7 +26,7 @@ class DSSurfaceRules(unittest.TestCase):
         apply_clps_runtime(mesh, clps)
         self.assertEqual(
             mesh["surfaces"],
-            ["SM64DS_CLPS_0_DEATH_PLANE", "SM64DS_CLPS_1_BURNING", "SM64DS_CLPS_2"],
+            ["SM64DS_CLPS_0_DEATH_PLANE", "SM64DS_CLPS_1_BURNING", "SM64DS_CLPS_2_VANISH_CAP_WALL"],
         )
         self.assertEqual(mesh["metadata"]["clps_indices"], [0, 1, 2])
         with self.assertRaises(FormatError):
