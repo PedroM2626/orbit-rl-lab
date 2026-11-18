@@ -2086,23 +2086,13 @@ impl State {
         if self.done() {
             return 0.0;
         }
-        let ability_reward = if self.avatar.needs_tick() {
-            self.ability_begin(c, action)
-        } else {
-            self.avatar.ability_held = action[4] > 0.5;
-            0.0
-        };
-        let physics = &c.character_physics[self.avatar.character as usize];
-        let mut mega_physics;
+        let ability_reward = self.ability_begin(c, action);
+        let mut physics = c.character_physics[self.avatar.character as usize];
         let body_radius = self.body_radius();
-        let physics = if self.avatar.power == crate::avatar::PowerUp::Mega {
-            mega_physics = *physics;
-            mega_physics.jump_speeds = mega_physics.jump_speeds.map(|v| v * 1.25);
-            mega_physics.run_speed *= 1.25;
-            &mega_physics
-        } else {
-            physics
-        };
+        if self.avatar.power == crate::avatar::PowerUp::Mega {
+            physics.jump_speeds = physics.jump_speeds.map(|v| v * 1.25);
+            physics.run_speed *= 1.25;
+        }
         self.sunshine_controls(c, action);
         self.yoshi_remount_delay = (self.yoshi_remount_delay - CONTROL_DT).max(0.0);
         let before = self.goal_distance(c);
@@ -2593,9 +2583,7 @@ impl State {
                     self.yoshi_flutter_left = (self.yoshi_flutter_left - DT).max(0.0);
                 }
             }
-            if self.avatar.needs_motion() {
-                self.ability_motion(&action, desired, &mut planar, &mut vertical, &mut gscale);
-            }
+            self.ability_motion(&action, desired, &mut planar, &mut vertical, &mut gscale);
             self.velocity = planar + vertical + gravity * DT * gscale;
             self.velocity = self.velocity.clamp_length_max(65.0);
             let falling = self.velocity.dot(self.up);
