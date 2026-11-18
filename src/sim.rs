@@ -955,6 +955,13 @@ impl CompiledLevel {
             hearts: level_hearts,
         })
     }
+    /// Source-array indices of active moving/gated collision meshes.
+    pub fn moving_mesh_indices(&self) -> impl Iterator<Item = usize> + '_ {
+        self.moving_meshes.iter().map(|m| m.mesh)
+    }
+    pub fn moving_mesh_count(&self) -> usize {
+        self.moving_meshes.len()
+    }
     /// Gravity before any signal is on or any follower has moved (episode start).
     pub fn gravity_at(&self, p: Vec3) -> Vec3 {
         self.gravity_with(p, &self.field_active0, &self.field_offset0)
@@ -3058,6 +3065,15 @@ impl State {
         }
         out[62] = self.spin_cooldown / 0.6;
         out[63] = self.invulnerable;
+    }
+    /// Write source-order active moving mesh poses as position + xyzw quaternion.
+    pub fn write_motion_poses(&self, c: &CompiledLevel, out: &mut [f32]) {
+        assert_eq!(out.len(), c.moving_meshes.len() * 7);
+        for (j, row) in out.as_chunks_mut::<7>().0.iter_mut().enumerate() {
+            let (position, rotation) = self.mesh_pose(c, j);
+            row[..3].copy_from_slice(&position.to_array());
+            row[3..].copy_from_slice(&rotation.to_array());
+        }
     }
     /// Current pose of moving mesh `j`: its motion at the mesh clock, plus the seesaw tilt and the fall.
     fn mesh_pose(&self, c: &CompiledLevel, j: usize) -> (Vec3, Quat) {

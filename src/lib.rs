@@ -351,6 +351,107 @@ pub unsafe extern "C" fn mrl_state_features(batch: *const Batch, out: *mut f32) 
     })
 }
 /// # Safety
+/// Valid handle. Returns the number of active moving meshes, zero on error.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_motion_count(batch: *const Batch) -> usize {
+    if let Some(b) = batch.as_ref() {
+        b.compiled.moving_mesh_count()
+    } else {
+        error("null batch");
+        0
+    }
+}
+/// # Safety
+/// Valid handle and a non-aliasing buffer of `count` uint32 values.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_motion_indices(
+    batch: *const Batch,
+    out: *mut u32,
+    count: usize,
+) -> i32 {
+    protect(|| {
+        let b = batch.as_ref().ok_or("null batch")?;
+        if count != b.compiled.moving_mesh_count() || (count > 0 && out.is_null()) {
+            return Err("invalid motion index buffer".into());
+        }
+        if count > 0 {
+            for (target, index) in std::slice::from_raw_parts_mut(out, count)
+                .iter_mut()
+                .zip(b.compiled.moving_mesh_indices())
+            {
+                *target = u32::try_from(index).map_err(|_| "mesh index exceeds uint32")?;
+            }
+        }
+        Ok(())
+    })
+}
+/// # Safety
+/// Valid handle and non-aliasing num_envs * motion_count * 7 float output.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_motion_poses(batch: *const Batch, out: *mut f32, count: usize) -> i32 {
+    protect(|| {
+        let b = batch.as_ref().ok_or("null batch")?;
+        let width = b
+            .compiled
+            .moving_mesh_count()
+            .checked_mul(7)
+            .ok_or("motion width overflow")?;
+        let expected = b
+            .states
+            .len()
+            .checked_mul(width)
+            .ok_or("motion size overflow")?;
+        if count != expected || (count > 0 && out.is_null()) {
+            return Err("invalid motion pose buffer".into());
+        }
+        if count > 0 {
+            let out = std::slice::from_raw_parts_mut(out, count);
+            for (state, target) in b.states.iter().zip(out.chunks_exact_mut(width)) {
+                state.write_motion_poses(&b.compiled, target);
+            }
+        }
+        Ok(())
+    })
+}
+/// # Safety
+/// Valid handle/index and non-aliasing position/output buffers of count * 3 floats.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_sample_gravity(
+    batch: *const Batch,
+    index: usize,
+    positions: *const f32,
+    count: usize,
+    out: *mut f32,
+) -> i32 {
+    protect(|| {
+        let b = batch.as_ref().ok_or("null batch")?;
+        let state = b.states.get(index).ok_or("state index out of range")?;
+        if count > 1_000_000 || (count > 0 && (positions.is_null() || out.is_null())) {
+            return Err("invalid gravity sample buffer/count".into());
+        }
+        if count > 0 {
+            let points = std::slice::from_raw_parts(positions, count * 3);
+            if !points.iter().all(|x| x.is_finite()) {
+                return Err("non-finite gravity sample".into());
+            }
+            let out = std::slice::from_raw_parts_mut(out, count * 3);
+            for (point, target) in points
+                .as_chunks::<3>()
+                .0
+                .iter()
+                .zip(out.as_chunks_mut::<3>().0.iter_mut())
+            {
+                target.copy_from_slice(
+                    &state
+                        .gravity_here(&b.compiled, glam::Vec3::new(point[0], point[1], point[2]))
+                        .to_array(),
+                );
+            }
+        }
+        Ok(())
+    })
+}
+/// # Safety
 /// Valid handle and index. Pass null output/0 capacity to query required capacity (includes NUL).
 #[no_mangle]
 pub unsafe extern "C" fn mrl_state_json(

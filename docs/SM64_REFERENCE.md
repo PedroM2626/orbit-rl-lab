@@ -94,9 +94,11 @@ Galaxy profiles, regional gravity and spheres are explicitly refused.
 `surface_velocity` does not yet produce conveyors; objects that use this feature
 are identified in `unsupported_surface_velocity`. Use `ttc_sm64_static.json` for
 TTC's imported static collision or `tick_tock_clock_original.json` to include the
-moving mechanisms described in the JSON. These motions are deterministic
-approximations of the imported parameters, not the execution of the behavior
-scripts nor a complete reproduction of the original clock's logic.
+moving mechanisms described in the JSON. TTC source mechanisms use a separate
+Rust clock and the native pose API, keeping libsm64's original Mario controller.
+The full-game RNG actor order and culling are not reproduced. TTC treadmills
+are also reported in `unsupported_surface_velocity`; belt transport is not
+provided by the reference bridge.
 
 The Gym adapter processes coins, stars, waypoints and simple requirements in
 Python. It follows the same contract as [LEVELS](LEVELS.md): one-time bonuses,
@@ -140,8 +142,9 @@ The basic tests verify the C ABI, padding, floor orientation and the rejection o
 motion by the exclusively static helper. When the local ROM and DLL exist, they
 also verify rest, jump, landing, finite states, reset and world isolation. A
 synthetic control checks that a `ping_pong` box carries Mario with no actions, and
-another test runs the 51 dynamic objects of TTC's `star_01_slow` variant for 120
-ticks. The waypoint flow covers one-time rewards, segment spawn and respawn with
+another test runs the 58 dynamic objects of TTC's `star_01_slow` variant for 120
+ticks, asserts that their poses actually change, and verifies that checkpoint
+respawn preserves the mechanism clock. The waypoint flow covers one-time rewards, segment spawn and respawn with
 step preservation. The adapter also passed
 `gymnasium.utils.env_checker.check_env`.
 
@@ -150,3 +153,28 @@ the [controller tick](https://github.com/libsm64/libsm64/blob/fd11813208272b4271
 and the [geometry adapter](https://github.com/libsm64/libsm64/blob/fd11813208272b4271d92bd92feb8f3fdbe61be5/src/gfx_adapter.c).
 The checkout keeps its own license. Game data obtained from the ROM stays outside
 the framework's MIT license.
+
+## Ported TTC clock bridge and native sampling
+
+TTC's `motion.ttc` parameters are stateful source mechanisms. Treating them as
+an analytic rotation with zero speed would freeze their collision. The reference
+backend now runs those clocks in a separate Rust environment and moves libsm64's
+collision objects from the returned poses before each Mario tick. Analytic
+motions on other maps retain their existing adapter. A rebuilt Rust library is
+required for TTC; static libsm64 reference worlds remain independent of it.
+
+`SM64Reference.motion_poses()` exposes calibration poses, and `state()` reports
+`mechanism_backend`. A proxy/native comparison checks 90 seeded-random source
+frames bit-for-bit; the owned-ROM test also checks the actual libsm64 controller,
+finite trajectories, moving objects and clock-preserving respawn. This bridge
+does not reproduce complete original actor interactions or conveyor transport.
+
+For general inspection/planning, `mario_rl.kinematics.NativeKinematics(env)`
+provides `motion_poses()` as float32 `(environments, moving_meshes, 7)` arrays
+(position plus xyzw quaternion). Its `indices` identify source-document meshes.
+`gravity(points, index=0)` evaluates `(points, 3)` float32 positions using that
+episode's current field signals and follower offsets. Empty arrays, buffer sizes,
+finite inputs and aliasing are checked. Both calls avoid per-frame JSON and do
+not advance the controlled environment. The C signatures are in
+`include/mario_rl.h`. These are privileged inspection interfaces, not RL
+training labels or a change to the 64-value observation/action ABI.

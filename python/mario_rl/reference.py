@@ -126,6 +126,8 @@ def _motion_pose(item, time):
     motion = item.get("motion")
     if not motion:
         return position, rotation
+    if motion.get("ttc"):
+        raise ValueError("Ported TTC motion requires the native mechanism clock")
     path = np.asarray(motion.get("path", []), dtype=np.float64)
     path_speed = float(motion.get("path_speed", 0))
     if len(path) >= 2 and path_speed > 0:
@@ -200,6 +202,8 @@ class SM64Reference:
         self._mario = -1
         self._dynamic = []
         self._dynamic_specs = []
+        self._ttc_clock = None
+        self._ttc_poses = {}
         self._closed = True
         self.level_path = Path(level).resolve()
         self.level = json.loads(self.level_path.read_text(encoding="utf8"))
@@ -268,16 +272,24 @@ class SM64Reference:
                 for item in self.level.get(key, []):
                     if not _active(item, self.variant):
                         continue
-                    if any(item.get("surface_velocity", [0, 0, 0])):
+                    motion = item.get("motion") or {}
+                    belt = (motion.get("ttc") or {}).get("actor") == "treadmill"
+                    if belt or any(item.get("surface_velocity", [0, 0, 0])):
                         self.unsupported_surface_velocity.append(item.get("id", "unnamed"))
                     if item.get("motion"):
-                        _motion_pose(item, 0)  # Validate before any native call.
+                        if not item["motion"].get("ttc"):
+                            _motion_pose(item, 0)  # Validate analytic motion before a native call.
                         local = dict(item, position=[0, 0, 0], rotation=[0, 0, 0])
                         local.pop("motion", None)
                         surfaces = _surfaces({key: [local]}, self.variant, source)
                         self._dynamic_specs.append((item, surfaces))
                     else:
                         static_level[key].append(item)
+            ported = [item for item, _ in self._dynamic_specs if item["motion"].get("ttc")]
+            if ported:
+                from .kinematics import TtcMotionClock
+                self._ttc_clock = TtcMotionClock(ported, self.variant_data.get("time_scale", 1))
+                self._ttc_poses = self._ttc_clock.poses()
             self._surfaces = _surfaces(static_level, self.variant, source, allow_empty=True)
             if not len(self._surfaces) and not self._dynamic_specs:
                 raise ValueError("Reference level contains no collision geometry")
@@ -291,18 +303,21 @@ class SM64Reference:
             self.close()
             raise
 
-    def reset(self):
+    def reset(self, *, _preserve_clock=False):
         with _CALLS:
             if self._closed:
                 raise RuntimeError("Reference world is closed")
+            keep_steps = self.steps if _preserve_clock else 0
             if self._mario >= 0:
                 self.lib.sm64_mario_delete(self._mario)
                 self._mario = -1
             for object_id in self._dynamic:
                 self.lib.sm64_surface_object_delete(object_id)
             self._dynamic = []
+            if self._ttc_clock is not None and not _preserve_clock:
+                self._ttc_poses = self._ttc_clock.reset()
             for item, surfaces in self._dynamic_specs:
-                position, rotation = _motion_pose(item, 0)
+                position, rotation = self._reference_pose(item, keep_steps / 30 * self.variant_data.get("time_scale", 1))
                 obj = _SurfaceObject(_native_transform(position, rotation), len(surfaces), surfaces)
                 object_id = self.lib.sm64_surface_object_create(ct.byref(obj))
                 if object_id == 0xFFFFFFFF:
@@ -315,7 +330,7 @@ class SM64Reference:
                 raise RuntimeError("libsm64 could not create Mario: no supported floor below the spawn")
             self._input = _Inputs(0, 1, 0, 0, 0, 0, 0)
             self.lib.sm64_mario_tick(self._mario, ct.byref(self._input), ct.byref(self._state), ct.byref(self._geometry))
-            self.steps = 0
+            self.steps = keep_steps
             return self.state()
 
     def respawn(self, spawn):
@@ -323,7 +338,7 @@ class SM64Reference:
         original_spawn = self.spawn
         self.spawn = spawn
         try:
-            self.reset()
+            self.reset(_preserve_clock=True)
             self.steps = steps
             return self.state()
         finally:
@@ -340,8 +355,10 @@ class SM64Reference:
             self._input.stickX, self._input.stickY = float(action[0]), float(action[1])
             self._input.buttonA, self._input.buttonZ = int(action[2] > .5), int(action[3] > .5)
             mechanism_time = (self.steps + 1) / 30 * self.variant_data.get("time_scale", 1)
+            if self._ttc_clock is not None:
+                self._ttc_poses = self._ttc_clock.step()
             for object_id, (item, _) in zip(self._dynamic, self._dynamic_specs):
-                position, rotation = _motion_pose(item, mechanism_time)
+                position, rotation = self._reference_pose(item, mechanism_time)
                 transform = _native_transform(position, rotation)
                 self.lib.sm64_surface_object_move(object_id, ct.byref(transform))
             self.lib.sm64_mario_tick(self._mario, ct.byref(self._input), ct.byref(self._state), ct.byref(self._geometry))
@@ -351,6 +368,16 @@ class SM64Reference:
                 raise RuntimeError("libsm64 returned non-finite state")
             return state
 
+    def _reference_pose(self, item, time):
+        return self._ttc_poses[item["id"]] if item["motion"].get("ttc") else _motion_pose(item, time)
+
+    def motion_poses(self):
+        """Debug/calibration poses; a separate Rust clock drives ported TTC actors."""
+        with _CALLS:
+            time = self.steps / 30 * self.variant_data.get("time_scale", 1)
+            return {item.get("id", f"dynamic_{index}"): self._reference_pose(item, time)
+                    for index, (item, _) in enumerate(self._dynamic_specs)}
+
     def state(self):
         with _CALLS:
             return {"position": [float(x) * .01 for x in self._state.position],
@@ -359,7 +386,8 @@ class SM64Reference:
                 "action": int(self._state.action), "animation": int(self._state.animID), "animation_frame": int(self._state.animFrame),
                 "steps": self.steps, "time": self.steps / 30, "geometry_triangles": int(self._geometry.numTrianglesUsed),
                 "position_reference": "feet", "backend": "libsm64_reference", "variant": self.variant,
-                "dynamic_objects": len(self._dynamic), "unsupported_surface_velocity": self.unsupported_surface_velocity}
+                "dynamic_objects": len(self._dynamic), "unsupported_surface_velocity": self.unsupported_surface_velocity,
+                "mechanism_backend": "native_ttc_clock" if self._ttc_clock is not None else "analytic"}
 
     def close(self):
         with _CALLS:
@@ -369,6 +397,9 @@ class SM64Reference:
             self._closed = True
             self._mario = -1
             self._dynamic = []
+            if self._ttc_clock is not None:
+                self._ttc_clock.close()
+                self._ttc_clock = None
             if self._owns_global:
                 self._owns_global = False
                 _OWNER.release()

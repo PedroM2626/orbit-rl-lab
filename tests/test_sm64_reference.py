@@ -1,6 +1,7 @@
 """Optional movement reference: ABI/geometry tests plus local-ROM integration."""
 import ctypes as ct
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -148,8 +149,8 @@ class ReferenceContractTests(unittest.TestCase):
                 SM64Reference(path, "unused.nds")
 
 
-ROM = ROOT / "roms/baserom.us.z64"
-LIBRARY = ROOT / "local_assets/libsm64/dist/libsm64.dll"
+ROM = Path(os.environ.get("MARIO_RL_SM64_ROM", ROOT / "roms/baserom.us.z64"))
+LIBRARY = Path(os.environ.get("LIBSM64_LIBRARY", ROOT / "local_assets/libsm64/dist/libsm64.dll"))
 if sys.platform != "win32":
     LIBRARY = LIBRARY.with_name("libsm64.dylib" if sys.platform == "darwin" else "libsm64.so")
 
@@ -173,10 +174,20 @@ class ActualMovementTests(unittest.TestCase):
 
     def test_original_ttc_dynamic_geometry_runs_idle(self):
         with SM64Reference(ROOT / "levels/tick_tock_clock_original.json", ROM, "star_01_slow") as world:
-            self.assertEqual(world.state()["dynamic_objects"], 51)
+            self.assertEqual(world.state()["dynamic_objects"], 58)
+            initial = world.motion_poses()
             trajectory = [world.tick([0, 0, 0, 0, 0]) for _ in range(120)]
+            final = world.motion_poses()
+            self.assertTrue(any(not np.allclose(initial[key][0], final[key][0])
+                                or not np.allclose(initial[key][1], final[key][1]) for key in initial))
             self.assertEqual(trajectory[-1]["health"], 8)
             self.assertTrue(all(np.isfinite(row["position"] + row["velocity"]).all() for row in trajectory))
+            before = world.motion_poses()
+            world.respawn(world.spawn)
+            self.assertEqual(world.steps, 120)
+            for key, (position, rotation) in world.motion_poses().items():
+                np.testing.assert_array_equal(position, before[key][0])
+                np.testing.assert_array_equal(rotation, before[key][1])
 
     def test_ping_pong_box_transports_idle_mario(self):
         level = {

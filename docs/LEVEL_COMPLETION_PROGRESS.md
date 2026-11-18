@@ -115,6 +115,10 @@ Twisty, Center and all 20 Sunshine imports.
   exercised; no full-course learned policy is claimed.
 - Five editor JavaScript tests pass. Every imported `*_original.json` passes
   native schema/semantic validation, including all 42 Sunshine variants.
+- Three native pose/gravity ABI checks and all twelve optional-reference checks
+  pass, including the user's actual US ROM/libsm64 build. The integrated Python
+  sweep's old 51-object expectation exposed this bridge issue; the regression now
+  checks 58 mechanisms and actual motion.
 - Four saved course sequences each pass eight seeded full-start replays with
   matching terminal steps; the evidence includes native/level/control hashes.
 - `benchmarks/course_mechanics.json` is the earlier native-throughput baseline,
@@ -158,6 +162,16 @@ traversals remain open. The present navigation sampler does not handle Center's
 changing local gravity. Missing original actors and full player/enemy/water
 state machines are still listed above; spawn checks do not close these items.
 The original Bowser fight remains outside the requested scope.
+
+The optional libsm64 backend no longer interprets stateful TTC mechanisms as
+zero-speed analytic rotations. A separate native clock supplies all 58 source
+poses while Mario remains controlled by libsm64. Random-clock poses match the
+native world for 90 frames; actual owned-ROM tests check moving geometry and
+clock-preserving respawn. Conveyor transport and full-game actor ordering remain
+unsupported. Native pose and current-state gravity samplers avoid JSON and
+provide the basis for a gravity-aware Center planner. Initial Center sampling
+covered 29 field positions (nine with gravity away from world -Y); it did not
+establish course reachability.
 
 ## Sources
 

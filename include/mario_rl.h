@@ -6,7 +6,7 @@
 extern "C" {
 #endif
 /* Handle is exclusive: do not access it concurrently. All buffers must be
- * contiguous and non-overlapping. Counts refer to num_envs passed to create.
+ * contiguous, naturally aligned and non-overlapping. Counts refer to num_envs passed to create.
  * Status: 0 = success, -1 = error; errors are local to the calling thread. */
 void *mrl_create(const char *path, const char *variant, size_t num_envs, uint64_t seed);
 void mrl_destroy(void *handle);
@@ -34,6 +34,16 @@ int mrl_step_extended(void *handle, const float *actions, float *observations,
 /* Optional normalized mechanics features (12 per environment), without JSON. */
 size_t mrl_features_dim(void);
 int mrl_state_features(const void *handle, float *features);
+/* Active moving meshes, in source-array order. indices[count] identifies each
+ * mesh in the level document; poses[num_envs,count,7] is position + xyzw rotation.
+ * pose_count is the number of output floats, NOT the number of meshes. */
+size_t mrl_motion_count(const void *handle);
+int mrl_motion_indices(const void *handle, uint32_t *indices, size_t count);
+int mrl_motion_poses(const void *handle, float *poses, size_t pose_count);
+/* Evaluate local gravity using an episode's current signals/follower offsets.
+ * positions[count,3] and gravity[count,3] must not alias. count <= 1,000,000. */
+int mrl_sample_gravity(const void *handle, size_t index, const float *positions,
+                       size_t count, float *gravity);
 /* Query with out=NULL, capacity=0; result includes trailing NUL. Writes only
  * if capacity is sufficient; returns 0 on error. Not a training-path API. */
 size_t mrl_state_json(void *handle, size_t index, char *out, size_t capacity);
