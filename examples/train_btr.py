@@ -180,6 +180,25 @@ class BackwardCurriculum:
         self.hi = None
         self.results = []
         self.moves = 0
+        # Path mode: snapshots of one successful run [(elapsed, snapshot), ...], the earliest-starting one found.
+        self.path = None
+
+    def offer_path(self, candidate):
+        """Keeps `candidate` if it starts earlier than the current path (or ends sooner from the same start)."""
+        if not candidate:
+            return False
+        if self.path is None or candidate[0][0] < self.path[0][0] - 1 or (
+                abs(candidate[0][0] - self.path[0][0]) <= 1 and candidate[-1][0] < self.path[-1][0]):
+            self.path = list(candidate)
+            return True
+        return False
+
+    def choose_path(self, rng):
+        """An index into the path inside the band, or None when the band lies before the path's start."""
+        if self.path is None:
+            return None
+        inside = [j for j, (elapsed, _) in enumerate(self.path) if self.lo <= elapsed <= self.hi]
+        return int(inside[rng.integers(len(inside))]) if inside else None
 
     def start(self, archive):
         near = [e["elapsed"] for e in archive.cells.values() if e["distance"] <= self.near]
@@ -356,8 +375,14 @@ def main():
     parser.add_argument("--archive-cell", type=float, default=4.0)
     parser.add_argument("--start-fraction", type=float, default=0.5)
     parser.add_argument("--segment", type=int, default=600)
+    parser.add_argument("--explore-epsilon", type=float, default=0.0,
+                        help="random-action probability in archive exploration episodes (not spawn or band episodes)")
     parser.add_argument("--backward", type=float, default=0.0,
                         help="share of restarts from the backward curriculum once the archive reached the star (0: off)")
+    parser.add_argument("--backward-path", action="store_true",
+                        help="start band episodes from snapshots of one successful run of the agent (the earliest-starting "
+                             "one found) instead of any archive cell with a matching arrival time")
+    parser.add_argument("--path-every", type=int, default=10, help="actions between path snapshots")
     parser.add_argument("--backward-band", type=float, default=150, help="width of the start band, in actions")
     parser.add_argument("--backward-step", type=float, default=60, help="how far the band moves back when promoted")
     parser.add_argument("--backward-promote", type=float, default=0.3, help="success rate that moves the band back")
@@ -407,6 +432,8 @@ def main():
     from_spawn = np.ones(n, dtype=bool)
     curriculum = BackwardCurriculum(args.backward_band, args.backward_step, args.backward_promote, args.backward_window)
     in_band = np.zeros(n, dtype=bool)
+    trail = [[] for _ in range(n)]  # (elapsed, snapshot) of the current episode, for --backward-path
+    prefix = [[] for _ in range(n)]  # path snapshots before the state the episode started from
     limit = np.full(n, args.segment)
     segment_steps = np.zeros(n, dtype=int)
     grounded_best = distance(env.observations)
@@ -424,6 +451,9 @@ def main():
     while True:
         obs = env.observations.copy()
         action = act(online, torch.as_tensor(obs, device=device), args.taus, device).cpu().numpy()
+        if args.explore_epsilon:  # extra exploration only in episodes that explore from the archive
+            explore = ~from_spawn & ~in_band & (rng.random(n) < args.explore_epsilon)
+            action[explore] = rng.integers(0, len(table), int(explore.sum()))
         _, reward, terminated, truncated, _ = env.step(table[action])
         total += n
         segment_steps += 1
@@ -455,6 +485,9 @@ def main():
         calm = (nxt[:, 12] > 0.5) & (nxt[:, 63] <= 0)
         for i in np.flatnonzero(alive & calm):
             archive.offer(env, int(i), tuple(keys[i]), float(elapsed[i]), float(distances[i]), int(health[i]))
+        if args.backward_path:
+            for i in np.flatnonzero(alive & calm & (segment_steps % args.path_every == 0)):
+                trail[i].append((float(elapsed[i]), env.snapshot(int(i))))
         # n-step transitions: a full window, or everything left when the episode ends
         rows = []
         for i in range(n):
@@ -476,6 +509,9 @@ def main():
                 stats[f"{kind}_episodes"] += 1
                 stats[f"{kind}_successes"] += int(success[i])
                 archive.solved |= bool(success[i]) and kind == "archive"
+                if args.backward_path and success[i] and curriculum.offer_path(prefix[i] + trail[i]):
+                    stats["paths"] = stats.get("paths", 0) + 1
+                trail[i], prefix[i] = [], []
                 if in_band[i]:
                     curriculum.record(success[i])
                     stats["band_episodes"] = stats.get("band_episodes", 0) + 1
@@ -495,7 +531,12 @@ def main():
                 mask[i] = True
                 entry = None
                 if curriculum.hi is not None and rng.random() < args.backward / max(1e-9, 1 - args.start_fraction):
-                    entry = curriculum.choose(archive, rng)
+                    j = curriculum.choose_path(rng) if args.backward_path else None
+                    if j is not None:
+                        entry = {"snapshot": curriculum.path[j][1]}
+                        prefix[i] = curriculum.path[:j + 1]
+                    else:
+                        entry = curriculum.choose(archive, rng)
                 if entry is not None:
                     in_band[i] = True
                     limit[i] = curriculum.limit()
@@ -542,7 +583,9 @@ def main():
                       "spawn_recent_route_metric": round(float(np.mean(spawn_route[-200:])), 4) if metric and spawn_route else None,
                       "spawn_best_route_metric": round(float(np.max(spawn_route)), 4) if metric and spawn_route else None,
                       "band": [round(curriculum.lo), round(curriculum.hi)] if curriculum.hi is not None else None,
-                      "band_moves": curriculum.moves, **stats}
+                      "band_moves": curriculum.moves,
+                      "path": [round(curriculum.path[0][0]), round(curriculum.path[-1][0])] if curriculum.path else None,
+                      **stats}
             print(json.dumps(record), flush=True)
             if log:
                 log.write(json.dumps(record) + "\n")
