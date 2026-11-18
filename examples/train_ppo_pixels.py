@@ -7,6 +7,15 @@ stacked (`--stack`, grayscale by default) and kept as uint8 on the device. The p
 over the stack; `--with-vector` also feeds the 64-float state vector to the heads (a hybrid observation). Actions
 are the 21 `compact21` controls. One JSON line per update reports throughput (environment steps per second,
 including rendering and the PPO update) and the success rate of finished episodes.
+
+Every episode starts at the level's spawn (`env.reset_done`): there is no start-state archive and no curriculum,
+so a success must come from the spawn by construction.
+
+`--shaped-reward` replaces the native per-action reward (step cost, distance shaping, waypoints, death penalty)
+with three pure-vision-friendly terms, computed from the 64-float observation's coin count (index 14) and health
+(index 13), not from pixels: `--coin-reward` per coin picked up, `--star-reward` once when the episode succeeds
+(native success always adds +25, used here only to detect the event), and `--damage-penalty` each time health
+drops. There is no separate death penalty: dying only costs whatever health it took to die.
 """
 from __future__ import annotations
 
@@ -25,6 +34,8 @@ sys.path.insert(0, str(ROOT / "python"))
 
 from mario_rl import BatchEnv  # noqa: E402
 from mario_rl.wrappers import action_table  # noqa: E402
+
+SUCCESS_REWARD = 20.0  # the native success bonus (+25) always exceeds this; a star adds +10 on top
 
 
 class PixelPolicy(nn.Module):
@@ -92,10 +103,16 @@ def main():
     parser.add_argument("--num-envs", type=int, default=128)
     parser.add_argument("--steps", type=int, default=128, help="rollout length per environment")
     parser.add_argument("--updates", type=int, default=200)
+    parser.add_argument("--minutes", type=float, default=0.0, help="stop after this wall time instead of --updates (0: use --updates)")
     parser.add_argument("--size", type=int, default=64)
     parser.add_argument("--stack", type=int, default=4)
     parser.add_argument("--rgb", action="store_true")
     parser.add_argument("--with-vector", action="store_true", help="also give the 64-float state vector to the network")
+    parser.add_argument("--shaped-reward", action="store_true",
+                        help="train on coin/star/damage only instead of the native reward (see --coin-reward etc.)")
+    parser.add_argument("--coin-reward", type=float, default=20.0, help="reward for each coin picked up (--shaped-reward)")
+    parser.add_argument("--star-reward", type=float, default=50.0, help="reward for completing the level (--shaped-reward)")
+    parser.add_argument("--damage-penalty", type=float, default=1.0, help="cost of each hit that lowers health (--shaped-reward)")
     parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument("--minibatch-size", type=int, default=2048)
     parser.add_argument("--lr", type=float, default=2.5e-4)
@@ -144,12 +161,21 @@ def main():
     rew_buf = torch.zeros((t, n), device=device)
     done_buf = torch.zeros((t, n), device=device)
     val_buf = torch.zeros((t, n), device=device)
+    prev_coins = np.rint(env.observations[:, 14] * 100).astype(np.int64)
+    prev_health = np.rint(env.observations[:, 13] * 8).astype(np.int64)
     episode_return = np.zeros(n)
     finished, successes, returns = 0, 0, []
     log = args.log.open("w") if args.log else None
     start = time.perf_counter()
     total = 0
-    for update in range(1, args.updates + 1):
+    update = 0
+    while True:
+        update += 1
+        if args.minutes:
+            if time.perf_counter() - start > args.minutes * 60:
+                break
+        elif update > args.updates:
+            break
         update_start = time.perf_counter()
         update_finished = update_success = 0
         for step in range(t):
@@ -162,14 +188,24 @@ def main():
                 dist = torch.distributions.Categorical(logits=logits)
                 action = dist.sample()
             act_buf[step], logp_buf[step], val_buf[step] = action, dist.log_prob(action), value
-            _, reward, terminated, truncated, _ = env.step(table_t[action.cpu().numpy()])
+            _, native_reward, terminated, truncated, _ = env.step(table_t[action.cpu().numpy()])
             done = terminated | truncated
+            if args.shaped_reward:
+                coins_now = np.rint(env.observations[:, 14] * 100).astype(np.int64)
+                health_now = np.rint(env.observations[:, 13] * 8).astype(np.int64)
+                success_mask = done & (native_reward > SUCCESS_REWARD)
+                reward = (args.coin_reward * np.maximum(coins_now - prev_coins, 0)
+                          + args.star_reward * success_mask.astype(np.float32)
+                          - args.damage_penalty * (health_now < prev_health).astype(np.float32))
+                prev_coins, prev_health = coins_now, health_now
+            else:
+                reward = native_reward
             rew_buf[step] = torch.as_tensor(reward, device=device)
             done_buf[step] = torch.as_tensor(done, device=device, dtype=torch.float32)
             episode_return += reward
             if done.any():
                 for i in np.flatnonzero(done):
-                    success = bool(env.state(int(i)).get("success"))
+                    success = bool(success_mask[i]) if args.shaped_reward else bool(env.state(int(i)).get("success"))
                     finished += 1
                     update_finished += 1
                     successes += success
@@ -177,6 +213,9 @@ def main():
                     returns.append(episode_return[i])
                     episode_return[i] = 0.0
                 env.reset_done(done, seed=int(rng.integers(0, 2**31)))
+                if args.shaped_reward:
+                    prev_coins[done] = np.rint(env.observations[done, 14] * 100).astype(np.int64)
+                    prev_health[done] = np.rint(env.observations[done, 13] * 8).astype(np.int64)
             frame_buffer = env.render(args.size, args.size, channels, out=frame_buffer)
             fresh = to_planes(frame_buffer)
             stack = torch.cat([stack[:, channels:], fresh], dim=1)

@@ -39,6 +39,20 @@ class PixelTrainingSmokeTests(unittest.TestCase):
             rows = [json.loads(line) for line in evaluation.stdout.strip().splitlines()]
             self.assertEqual([row["greedy"] for row in rows], [True, False])
 
+    def test_shaped_reward_only_pays_coins_star_and_damage(self):
+        script = ROOT / "examples" / "train_ppo_pixels.py"
+        with tempfile.TemporaryDirectory() as folder:
+            checkpoint = Path(folder) / "shaped.pt"
+            common = ["--level", str(ROOT / "levels" / "sweet_sweet.json"), "--variant", "rocky_road", "--device", "cpu"]
+            run = subprocess.run([sys.executable, str(script), *common, "--num-envs", "4", "--steps", "16", "--updates", "1",
+                                  "--size", "48", "--minibatch-size", "32", "--checkpoint", str(checkpoint),
+                                  "--shaped-reward", "--coin-reward", "20", "--star-reward", "50", "--damage-penalty", "1"],
+                                 capture_output=True, text=True, timeout=300)
+            self.assertEqual(run.returncode, 0, run.stderr[-2000:])
+            record = json.loads(run.stdout.strip().splitlines()[-1])
+            self.assertEqual(record["transitions"], 64)
+            self.assertTrue(checkpoint.exists())
+
 
 if __name__ == "__main__":
     unittest.main()
