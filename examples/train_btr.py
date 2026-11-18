@@ -11,7 +11,8 @@ normalization or max-pooling), and the hyper-parameters below are this repositor
 
 It is pure reinforcement learning: no demonstrations. Rewards, the start-state archive (exact snapshots of states
 the agent itself reached) and the reporting come from `examples/train_ppo_explore.py`, so PPO and BTR can be
-compared on the same problem. `--evaluate` measures the greedy policy (mean noisy weights) from the spawn.
+compared on the same problem. `--backward` adds a backward curriculum along the agent's own discovered path
+(`BackwardCurriculum`). `--evaluate` measures the greedy policy (mean noisy weights) from the spawn.
 """
 from __future__ import annotations
 
@@ -95,9 +96,9 @@ class IQN(nn.Module):
     def update_stats(self, batch):
         batch_mean, batch_var, n = batch.mean(0), batch.var(0, unbiased=False), batch.shape[0]
         delta, total = batch_mean - self.mean, self.count + n
-        self.mean += delta * n / total
-        self.var = (self.var * self.count + batch_var * n + delta.pow(2) * self.count * n / total) / total
-        self.count = total
+        self.var.copy_((self.var * self.count + batch_var * n + delta.pow(2) * self.count * n / total) / total)
+        self.mean.add_(delta * n / total)
+        self.count.copy_(total)  # in place: the buffers may be captured by a CUDA graph
 
     def forward(self, obs, taus):
         x = ((obs - self.mean) / (self.var + 1e-8).sqrt()).clamp(-10, 10)
@@ -162,6 +163,123 @@ class PrioritizedReplay:
     def update(self, index, priority):
         self.max_priority = max(self.max_priority, float(priority.max()))
         self._set(index, priority ** self.alpha)
+
+
+class BackwardCurriculum:
+    """Go-Explore's second phase without a demonstration: starts walk back along the agent's own discovered path.
+
+    Once an archive episode has reached the star, the archive's earliest-arrival times order its cells along the
+    path the agent found. Episodes then start from cells whose arrival time lies in a band ending at the latest
+    arrival near the star; when at least `promote` of the last `window` band episodes reach the star, the band
+    moves `step` actions earlier, until it includes the spawn. Band episodes may last as long as the remaining
+    path took plus a margin.
+    """
+
+    def __init__(self, band, step, promote, window, near=5.0):
+        self.band, self.step, self.promote, self.window, self.near = band, step, promote, window, near
+        self.hi = None
+        self.results = []
+        self.moves = 0
+
+    def start(self, archive):
+        near = [e["elapsed"] for e in archive.cells.values() if e["distance"] <= self.near]
+        self.end = max(near) if near else max(e["elapsed"] for e in archive.cells.values())
+        self.hi = self.end
+
+    @property
+    def lo(self):
+        return max(0.0, self.hi - self.band)
+
+    def choose(self, archive, rng):
+        lo = self.lo
+        while True:
+            cells = [e for e in archive.cells.values() if lo <= e["elapsed"] <= self.hi]
+            if cells or lo <= 0:
+                break
+            lo = max(0.0, lo - self.band)
+        if not cells:
+            return None
+        pick = cells[rng.integers(len(cells))]
+        pick["chosen"] += 1
+        return pick
+
+    def limit(self):
+        return int((self.end - self.lo) * 1.5) + 300
+
+    def record(self, success):
+        self.results.append(bool(success))
+        if len(self.results) >= self.window and np.mean(self.results[-self.window:]) >= self.promote and self.lo > 0:
+            self.hi -= self.step
+            self.moves += 1
+            self.results = []
+
+
+class Learner:
+    """One BTR gradient step (Munchausen IQN target, quantile Huber loss, Adam, gradient clipping).
+
+    On CUDA the whole step can be captured once in a CUDA graph and replayed: with hundreds of tiny kernels per
+    step, launch overhead otherwise dominates (about 64 microseconds per kernel on the test machine).
+    """
+
+    def __init__(self, online, target, args, device):
+        self.online, self.target, self.args, self.device = online, target, args, device
+        self.optimizer = torch.optim.Adam(online.parameters(), lr=args.lr, eps=1.95e-5,
+                                          capturable=device.type == "cuda")
+        b, d = args.batch, online.mean.shape[0]
+        self.static = [torch.zeros(b, d, device=device), torch.zeros(b, d, device=device),
+                       torch.zeros(b, dtype=torch.long, device=device), torch.zeros(b, device=device),
+                       torch.zeros(b, device=device), torch.zeros(b, device=device)]
+        self.graph = None
+        self.out = None
+
+    def _body(self):
+        a = self.args
+        o, o2, act, r, disc, w = self.static
+        self.online.reset_noise()
+        self.target.reset_noise()
+        with torch.no_grad():
+            taus_next = torch.rand(a.batch, a.taus, device=self.device)
+            both = self.target(torch.cat([o2, o]), torch.cat([taus_next, taus_next]))
+            q_next, q_now = both[:a.batch], both[a.batch:]
+            log_pi_next = F.log_softmax(q_next.mean(1) / a.munchausen_tau, -1)
+            v_next = (log_pi_next.exp().unsqueeze(1) * (q_next - a.munchausen_tau * log_pi_next.unsqueeze(1))).sum(-1)
+            log_pi = F.log_softmax(q_now.mean(1) / a.munchausen_tau, -1)
+            bonus = a.munchausen_alpha * (a.munchausen_tau * log_pi.gather(1, act[:, None])).clamp(-1, 0)
+            y = r[:, None] + bonus + disc[:, None] * v_next
+        taus = torch.rand(a.batch, a.taus, device=self.device)
+        q = self.online(o, taus).gather(2, act[:, None, None].expand(-1, a.taus, 1)).squeeze(2)
+        per_sample = quantile_huber(q, y, taus)
+        loss = (w * per_sample).mean()
+        loss.backward()
+        nn.utils.clip_grad_norm_(self.online.parameters(), 10.0, foreach=True)
+        self.optimizer.step()
+        return per_sample.detach(), loss.detach()
+
+    def _capture(self):
+        stream = torch.cuda.Stream()
+        stream.wait_stream(torch.cuda.current_stream())
+        with torch.cuda.stream(stream):
+            for _ in range(3):  # warm-up (allocations, cuBLAS handles) outside the graph
+                self.optimizer.zero_grad(set_to_none=True)
+                self._body()
+        torch.cuda.current_stream().wait_stream(stream)
+        self.graph = torch.cuda.CUDAGraph()
+        self.optimizer.zero_grad(set_to_none=True)
+        with torch.cuda.graph(self.graph):  # gradients are written, not accumulated, on every replay
+            self.out = self._body()
+
+    def step(self, batch, graph=True):
+        for target, value in zip(self.static, batch):
+            target.copy_(torch.as_tensor(value, device=self.device), non_blocking=True)
+        if graph and self.device.type == "cuda" and not self.args.no_cuda_graph:
+            if self.graph is None:
+                self._capture()
+            self.graph.replay()
+            per_sample, loss = self.out
+        else:
+            self.optimizer.zero_grad(set_to_none=True)
+            per_sample, loss = self._body()
+        return per_sample.cpu().numpy(), float(loss)
 
 
 def quantile_huber(pred, target, taus, kappa=1.0):
@@ -238,11 +356,18 @@ def main():
     parser.add_argument("--archive-cell", type=float, default=4.0)
     parser.add_argument("--start-fraction", type=float, default=0.5)
     parser.add_argument("--segment", type=int, default=600)
+    parser.add_argument("--backward", type=float, default=0.0,
+                        help="share of restarts from the backward curriculum once the archive reached the star (0: off)")
+    parser.add_argument("--backward-band", type=float, default=150, help="width of the start band, in actions")
+    parser.add_argument("--backward-step", type=float, default=60, help="how far the band moves back when promoted")
+    parser.add_argument("--backward-promote", type=float, default=0.3, help="success rate that moves the band back")
+    parser.add_argument("--backward-window", type=int, default=100, help="band episodes per promotion decision")
     parser.add_argument("--grounded-progress", type=float, default=0.1)
     parser.add_argument("--death-penalty", type=float, default=1.0)
     parser.add_argument("--idle-penalty", type=float, default=1.0)
     parser.add_argument("--metric-route", type=Path)
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    parser.add_argument("--no-cuda-graph", action="store_true", help="run the gradient step eagerly on CUDA")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--checkpoint", type=Path, default=Path("runs/btr.pt"))
     parser.add_argument("--log", type=Path)
@@ -269,7 +394,7 @@ def main():
     online = IQN(obs_dim, len(table), args.hidden).to(device)
     target = IQN(obs_dim, len(table), args.hidden).to(device)
     target.load_state_dict(online.state_dict())
-    optimizer = torch.optim.Adam(online.parameters(), lr=args.lr, eps=1.95e-5)
+    learner = Learner(online, target, args, device)
     replay = PrioritizedReplay(args.buffer, obs_dim, args.per_alpha)
     goal = goal_position(level, variant)
     max_steps = json.loads(Path(level).read_text(encoding="utf8")).get("max_steps", 18000)
@@ -280,6 +405,9 @@ def main():
         return np.linalg.norm(obs[:, :3] * 50.0 - goal, axis=1)
 
     from_spawn = np.ones(n, dtype=bool)
+    curriculum = BackwardCurriculum(args.backward_band, args.backward_step, args.backward_promote, args.backward_window)
+    in_band = np.zeros(n, dtype=bool)
+    limit = np.full(n, args.segment)
     segment_steps = np.zeros(n, dtype=int)
     grounded_best = distance(env.observations)
     episode_closest = grounded_best.copy()
@@ -304,7 +432,7 @@ def main():
         distances = distance(nxt)
         success = (terminated | truncated) & (reward > SUCCESS_REWARD)
         alive = ~(terminated | truncated)
-        cut = alive & ~from_spawn & (segment_steps >= args.segment)
+        cut = alive & ~from_spawn & (segment_steps >= limit)
         done = ~alive | cut
         # the explore trainer's demonstration-free shaping
         reward = reward.copy()
@@ -348,16 +476,32 @@ def main():
                 stats[f"{kind}_episodes"] += 1
                 stats[f"{kind}_successes"] += int(success[i])
                 archive.solved |= bool(success[i]) and kind == "archive"
+                if in_band[i]:
+                    curriculum.record(success[i])
+                    stats["band_episodes"] = stats.get("band_episodes", 0) + 1
+                    stats["band_successes"] = stats.get("band_successes", 0) + int(success[i])
                 if from_spawn[i]:
                     spawn_closest.append(float(episode_closest[i]))
                     spawn_route.append(float(episode_route[i]))
             to_spawn = done & ((rng.random(n) < args.start_fraction) | (len(archive.cells) == 0))
             if to_spawn.any():
                 env.reset_done(to_spawn, seed=int(rng.integers(0, 2**31)))
+            if archive.solved and args.backward and curriculum.hi is None:
+                curriculum.start(archive)
+            in_band[done] = False
+            limit[done] = args.segment
             for i in np.flatnonzero(done & ~to_spawn):
                 mask = np.zeros(n, dtype=bool)
                 mask[i] = True
-                env.restore(archive.choose()["snapshot"], mask)
+                entry = None
+                if curriculum.hi is not None and rng.random() < args.backward / max(1e-9, 1 - args.start_fraction):
+                    entry = curriculum.choose(archive, rng)
+                if entry is not None:
+                    in_band[i] = True
+                    limit[i] = curriculum.limit()
+                else:
+                    entry = archive.choose()
+                env.restore(entry["snapshot"], mask)
             from_spawn[done] = to_spawn[done]
             segment_steps[done] = 0
             fresh = distance(env.observations)
@@ -375,32 +519,11 @@ def main():
             while owed >= 1:
                 owed -= 1
                 index, weight = replay.sample(args.batch, beta, rng)
-                o = torch.as_tensor(replay.obs[index], device=device)
-                o2 = torch.as_tensor(replay.next_obs[index], device=device)
-                a = torch.as_tensor(replay.action[index], device=device)
-                r = torch.as_tensor(replay.reward[index], device=device)
-                disc = torch.as_tensor(replay.discount[index], device=device)
-                w = torch.as_tensor(weight, device=device)
-                online.reset_noise()
-                target.reset_noise()
-                with torch.no_grad():
-                    taus_next = torch.rand(args.batch, args.taus, device=device)
-                    q_next = target(o2, taus_next)  # (b, m, A)
-                    log_pi_next = F.log_softmax(q_next.mean(1) / args.munchausen_tau, -1)
-                    v_next = (log_pi_next.exp().unsqueeze(1) * (q_next - args.munchausen_tau * log_pi_next.unsqueeze(1))).sum(-1)
-                    log_pi = F.log_softmax(target(o, taus_next).mean(1) / args.munchausen_tau, -1)
-                    bonus = args.munchausen_alpha * (args.munchausen_tau * log_pi.gather(1, a[:, None])).clamp(-1, 0)
-                    y = r[:, None] + bonus + disc[:, None] * v_next  # (b, m)
-                taus = torch.rand(args.batch, args.taus, device=device)
-                q = online(o, taus).gather(2, a[:, None, None].expand(-1, args.taus, 1)).squeeze(2)
-                per_sample = quantile_huber(q, y, taus)
-                loss = (w * per_sample).mean()
-                optimizer.zero_grad()
-                loss.backward()
-                nn.utils.clip_grad_norm_(online.parameters(), 10.0)
-                optimizer.step()
-                replay.update(index, per_sample.detach().cpu().numpy() + 1e-6)
-                losses.append(float(loss))
+                batch = [replay.obs[index], replay.next_obs[index], replay.action[index], replay.reward[index],
+                         replay.discount[index], weight]
+                per_sample, loss = learner.step(batch, graph=total >= args.learning_starts + 10 * n)
+                replay.update(index, per_sample + 1e-6)
+                losses.append(loss)
                 grad_steps += 1
                 if grad_steps % args.target_every == 0:
                     target.load_state_dict(online.state_dict())
@@ -418,7 +541,8 @@ def main():
                       "spawn_best_closest_m": round(float(np.min(spawn_closest)), 2) if spawn_closest else None,
                       "spawn_recent_route_metric": round(float(np.mean(spawn_route[-200:])), 4) if metric and spawn_route else None,
                       "spawn_best_route_metric": round(float(np.max(spawn_route)), 4) if metric and spawn_route else None,
-                      **stats}
+                      "band": [round(curriculum.lo), round(curriculum.hi)] if curriculum.hi is not None else None,
+                      "band_moves": curriculum.moves, **stats}
             print(json.dumps(record), flush=True)
             if log:
                 log.write(json.dumps(record) + "\n")

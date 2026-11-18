@@ -34,6 +34,26 @@ class BtrTests(unittest.TestCase):
         self.assertEqual(replay.size, 4)
         self.assertAlmostEqual(replay.tree[1], 10.0)
 
+    def test_backward_curriculum_walks_back_along_the_discovered_path(self):
+        class FakeArchive:
+            cells = {k: {"elapsed": 100.0 * k, "distance": 100.0 - 10 * k, "chosen": 0} for k in range(11)}
+        archive, rng = FakeArchive(), np.random.default_rng(0)
+        curriculum = train_btr.BackwardCurriculum(band=150, step=200, promote=0.5, window=4)
+        curriculum.start(archive)  # the cell at elapsed 1000 is within 5 m of the goal
+        self.assertEqual((curriculum.lo, curriculum.hi), (850.0, 1000.0))
+        self.assertIn(curriculum.choose(archive, rng)["elapsed"], (900.0, 1000.0))
+        self.assertEqual(curriculum.limit(), int(150 * 1.5) + 300)
+        for result in (True, False, True, False):  # 50% of 4: promoted
+            curriculum.record(result)
+        self.assertEqual((curriculum.lo, curriculum.hi, curriculum.moves), (650.0, 800.0, 1))
+        for _ in range(4):
+            curriculum.record(False)  # failures keep the band
+        self.assertEqual(curriculum.hi, 800.0)
+        for _ in range(4 * 10):
+            curriculum.record(True)
+        self.assertEqual(curriculum.lo, 0.0)  # stops once the band includes the spawn
+        self.assertIn(curriculum.choose(archive, rng)["elapsed"], (0.0, 100.0))
+
     def test_quantile_loss_is_zero_at_the_target(self):
         taus = torch.rand(3, 5)
         values = torch.randn(3, 1).expand(3, 5)
