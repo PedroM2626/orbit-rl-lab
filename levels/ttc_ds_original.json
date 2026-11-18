@@ -113840,7 +113840,9 @@
                       2,
                       0,
                       4
-                    ]
+                    ],
+                    "cap_type": 4,
+                    "character": 2
                   },
                   "star_filter": 0,
                   "area": 0
@@ -114276,7 +114278,9 @@
                       15,
                       0,
                       0
-                    ]
+                    ],
+                    "cap_type": 0,
+                    "character": 15
                   },
                   "star_filter": 0,
                   "area": 0
@@ -114319,7 +114323,9 @@
                       15,
                       0,
                       1
-                    ]
+                    ],
+                    "cap_type": 1,
+                    "character": 15
                   },
                   "star_filter": 0,
                   "area": 0
@@ -114362,7 +114368,9 @@
                       2,
                       0,
                       4
-                    ]
+                    ],
+                    "cap_type": 4,
+                    "character": 2
                   },
                   "star_filter": 0,
                   "area": 0
@@ -118915,9 +118923,9 @@
     "limitations": [
       "Stepped and piston-like mechanisms (CT_MECHA01, 05, 10) and the pendulum use mean-rate/sinusoid adapters (motion_reference.fidelity = reference_approximation); gears, platforms, conveyors and elevators are exact.",
       "The random clock setting (2) is not reproduced; there are no variants for it.",
-      "Enemies are stationary; Amp, Flame Chomp, Heave-Ho, power-up blocks, the Wario-only brick, signs and caps remain unported.",
+      "Enemies are stationary; Amp, Flame Chomp, Heave-Ho, signs and original enemy AI remain unported. Caps, power-up blocks and Wario bricks use reference interactions.",
       "Switches accept standing or ground pound using reference contact sensors; original solid collision/animation is not ported.",
-      "CLPS death types 4/5 and burning type 1 use reference native contact effects. Other friction/sound/camera/water effects are not applied.",
+      "CLPS death types 4/5, burning type 1 and vanish-wall type 17 use reference native contact effects. Other friction/sound/camera/water effects are not applied.",
       "Poles use source cylinder dimensions with reference climbing; headstands are not ported. The heart uses source healing cadence/amount with reference sphere contact.",
       "Silver Stars are counted as non-goal framework stars to gate the star sphere.",
       "Coins use the framework's simplified pickup (heal/reward), not the DS coin actor."
@@ -118933,6 +118941,7 @@
       "notice": "Source speed/jump ratios and Luigi backflip/Wario wall-jump constants; reference player state machine, Yoshi flutter and tongue. Select character at root or on a variant."
     }
   },
+  "character": "mario",
   "player_physics": {
     "run_speed": 9.6,
     "jump_speeds": [

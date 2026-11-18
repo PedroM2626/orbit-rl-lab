@@ -894,10 +894,16 @@ def import_original_rom(rom_path, *, scale=10.0):
                 "The random clock setting (2) is not reproduced; there are no variants for it.",
                 "Enemies are stationary; Amp, Flame Chomp, Heave-Ho, signs and original enemy AI remain unported. Caps, power-up blocks and Wario bricks use reference interactions.",
                 "Switches accept standing or ground pound using reference contact sensors; original solid collision/animation is not ported.",
-                "CLPS death types 4/5 and burning type 1 use reference native contact effects. Other friction/sound/camera/water effects are not applied.",
+                "CLPS death types 4/5, burning type 1 and vanish-wall type 17 use reference native contact effects. Other friction/sound/camera/water effects are not applied.",
                 "Poles use source cylinder dimensions with reference climbing; headstands are not ported. The heart uses source healing cadence/amount with reference sphere contact.",
                 "Silver Stars are counted as non-goal framework stars to gate the star sphere.",
                 "Coins use the framework's simplified pickup (heal/reward), not the DS coin actor."]}}
+    level["character"] = "mario"
+    level["metadata"]["available_characters"] = ["mario", "luigi", "wario", "yoshi"]
+    level["metadata"]["character_adapter"] = {
+        "source": "https://github.com/tangosdev/sm64ds-decomp/blob/e29f4f2b4dcee20c50d8515196a2bba345ca965e/src/game/player/d_a_ply_methods.cpp",
+        "notice": "Source speed/jump ratios and Luigi backflip/Wario wall-jump constants; reference player state machine, Yoshi flutter and tongue. Select character at root or on a variant.",
+    }
     if player_physics is not None:level["player_physics"]=player_physics
     return level, rom, files
 
