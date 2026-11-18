@@ -63,7 +63,9 @@ signals and gravity advance. Steering, original camera/animation, generic shaped
 progress reward during flight and exact matrix blending remain outside the
 adapter. `course_before_bowser` ends at the original boss-entrance switch
 placement after the final stairs; its authored `finish` does not award a star.
-The original scenario and raw source variant masks are retained.
+The original scenario and raw source variant masks are retained. The default
+training objective now selects `course_before_bowser`, so omitting `--variant`
+does not target the unported original Bowser fight.
 
 Sunshine adds edge-triggered spray/secondary switching, pitch, occluded water
 rays, reference enemy stuns, dive, bounded wall slide and wall jump. Nozzle boxes
@@ -105,25 +107,23 @@ Twisty, Center and all 20 Sunshine imports.
 
 ## Verification
 
-- Rust formatting, all 157 native tests, and `clippy --all-targets -- -D warnings`
-  pass, including the original-data starts and new DS/Sunshine rules.
-- The Python regression sweep ran 216 checks with 16 optional-data skips.
-  Two older Sunshine fixtures lacked Mario's equipment fields; after updating
-  those binary fixtures, all 13 Sunshine importer checks pass. The remaining
-  sweep checks passed, and all eight focused navigation/recording/isolation
-  checks pass. Both learner layouts, snapshots, pixels and SDK packaging were
-  exercised; no full-course learned policy is claimed.
-- Five editor JavaScript tests pass. Every imported `*_original.json` passes
-  native schema/semantic validation, including all 42 Sunshine variants.
-- Three native pose/gravity ABI checks and all twelve optional-reference checks
-  pass, including the user's actual US ROM/libsm64 build. The integrated Python
-  sweep's old 51-object expectation exposed this bridge issue; the regression now
-  checks 58 mechanisms and actual motion.
+- Rust formatting, all 157 native tests and `clippy --all-targets -- -D warnings`
+  pass.
+- The complete integrated Python suite passes all 226 tests, with no optional-data
+  skips on this machine. It includes the owned game data, the actual US
+  ROM/libsm64 backend, both learner layouts, snapshots, rendering and packaging.
+- All three native pose/gravity checks and all twelve optional-reference checks
+  pass, including random-clock parity and clock-preserving respawn.
+- Five editor JavaScript tests pass. Imported `*_original.json` files pass native
+  schema/semantic validation, including all 42 Sunshine variants. Center's
+  default-goal change also passes all 19 Galaxy importer checks with local assets.
 - Four saved course sequences each pass eight seeded full-start replays with
-  matching terminal steps; the evidence includes native/level/control hashes.
+  matching terminal steps. Native/level/control hashes identify the tested GNU
+  Windows build; portable open-loop replay across other math libraries/compiler
+  targets has not been established. These are not robust learned policies.
 - `benchmarks/course_mechanics.json` is the earlier native-throughput baseline,
   before these TTC parameter changes. Its hashes, conditions and exclusions
-  are explicit; it is not a measurement of this new build or game equivalence.
+  are explicit; it is not a measurement of this build or original-game equivalence.
 
 Native artifacts can be published without overwriting a loaded DLL:
 
