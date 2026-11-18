@@ -111,17 +111,24 @@ class IQN(nn.Module):
 
 
 class PrioritizedReplay:
-    """Proportional prioritized replay over a sum tree, vectorized with NumPy."""
+    """Proportional prioritized replay over a sum tree, vectorized with NumPy.
 
-    def __init__(self, capacity, obs_dim, alpha):
+    `obs_shape` is a feature-vector length (int, e.g. 64) or a tuple (e.g. `(stack, size, size)` for stacked
+    frames); `dtype` defaults to float32 for a vector and should be `np.uint8` for raw pixels to save memory
+    (the network itself divides by 255), since storing both `obs` and `next_obs` as float32 frames would need
+    four times the RAM for the same replay capacity.
+    """
+
+    def __init__(self, capacity, obs_shape, alpha, dtype=np.float32):
         self.capacity, self.alpha = capacity, alpha
+        shape = (obs_shape,) if isinstance(obs_shape, int) else tuple(obs_shape)
         size = 1
         while size < capacity:
             size *= 2
         self.leaves = size
         self.tree = np.zeros(2 * size)
-        self.obs = np.zeros((capacity, obs_dim), dtype=np.float32)
-        self.next_obs = np.zeros((capacity, obs_dim), dtype=np.float32)
+        self.obs = np.zeros((capacity, *shape), dtype=dtype)
+        self.next_obs = np.zeros((capacity, *shape), dtype=dtype)
         self.action = np.zeros(capacity, dtype=np.int64)
         self.reward = np.zeros(capacity, dtype=np.float32)
         self.discount = np.zeros(capacity, dtype=np.float32)
@@ -240,12 +247,14 @@ class Learner:
     step, launch overhead otherwise dominates (about 64 microseconds per kernel on the test machine).
     """
 
-    def __init__(self, online, target, args, device):
+    def __init__(self, online, target, args, device, obs_shape=None, obs_dtype=torch.float32):
         self.online, self.target, self.args, self.device = online, target, args, device
         self.optimizer = torch.optim.Adam(online.parameters(), lr=args.lr, eps=1.95e-5,
                                           capturable=device.type == "cuda")
-        b, d = args.batch, online.mean.shape[0]
-        self.static = [torch.zeros(b, d, device=device), torch.zeros(b, d, device=device),
+        b = args.batch
+        shape = (online.mean.shape[0],) if obs_shape is None else tuple(obs_shape)
+        self.static = [torch.zeros(b, *shape, dtype=obs_dtype, device=device),
+                       torch.zeros(b, *shape, dtype=obs_dtype, device=device),
                        torch.zeros(b, dtype=torch.long, device=device), torch.zeros(b, device=device),
                        torch.zeros(b, device=device), torch.zeros(b, device=device)]
         self.graph = None
