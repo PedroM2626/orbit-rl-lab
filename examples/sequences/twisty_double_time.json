@@ -1,4 +1,5 @@
 {
+  "recording_target": "x86_64-pc-windows-gnu",
   "level": "levels/twisty_trials_original.json",
   "variant": "double_time",
   "goal": "powerstar_5b002a3e4446",

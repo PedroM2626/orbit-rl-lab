@@ -11,14 +11,15 @@ try:
     import numpy as np
     from mario_rl import BatchEnv
     from mario_rl.wrappers import action_table
+    from mario_rl.build import recorded_replays_available
     LEVEL = ROOT / "levels" / "sweet_sweet_original.json"
     BatchEnv(LEVEL).close()
-    READY = True
+    READY = recorded_replays_available()
 except Exception:  # NumPy, Gymnasium or the native library are optional
     READY = False
 
 
-@unittest.skipUnless(READY, "needs NumPy, Gymnasium and the native library")
+@unittest.skipUnless(READY, "open-loop recording requires the GNU Windows replay target")
 class SweetSweetSequenceTests(unittest.TestCase):
     def test_the_sequence_reaches_the_star_with_all_six_electric_rails_active(self):
         sequence = json.loads((ROOT / "examples" / "sequences" / "sweet_sweet_scenario_1.json").read_text())

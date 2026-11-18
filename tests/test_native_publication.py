@@ -45,10 +45,10 @@ class NativePublication(unittest.TestCase):
                 os.chdir(root)
                 with patch.dict(os.environ, {}, clear=False):
                     os.environ.pop("MARIO_RL_LIBRARY", None)
-                    self.assertEqual(_find_library(None), published)
+                    self.assertTrue(_find_library(None).samefile(published))
                     os.utime(regular, ns=(30_000, 30_000))
-                    self.assertEqual(_find_library(None), regular)
-                    self.assertEqual(_find_library(published), published)
+                    self.assertTrue(_find_library(None).samefile(regular))
+                    self.assertTrue(_find_library(published).samefile(published))
             finally:
                 os.chdir(previous)
 
