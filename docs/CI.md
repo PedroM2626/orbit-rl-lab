@@ -6,11 +6,15 @@ Windows MSVC. A third job uses Rust 1.100.0 / Windows GNU and executes the five
 saved full-course open-loop recordings. `MARIO_RL_REQUIRE_REPLAYS=1` makes a wrong
 native build fail that job rather than silently skipping its recordings.
 
-Those searched recordings are qualified by `recording_target` in their JSON.
-They are reachability evidence, not portable policies or RL demonstrations:
-small libm/compiler differences accumulate on rotating platforms. Cross-target
-bitwise simulation determinism is not promised. The other physics/controller
-tests run on every target. `mrl_build_target()` reports the native target triple.
+Raw searched recordings are qualified by `recording_target` in their JSON.
+Two were fragile even across GNU Windows runtimes. The three Galaxy regression
+courses therefore also store compact position/velocity traces. A bounded PD
+controller corrects stick drift on every supported target; jump timing, native
+collisions and the requirement to collect the star remain enforced. No state
+is teleported or restored to advance the course. The traces are test fixtures,
+never inputs to the RL training pipeline. TTC still uses its raw recordings.
+Cross-target bitwise determinism is not promised. `mrl_build_target()` reports
+the native target triple for reproducibility reports.
 
 After all three jobs pass on `main`, the reusable packaging workflow builds and
 verifies native SDK archives on Linux, Windows MSVC, and macOS and uploads them
