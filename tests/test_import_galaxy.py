@@ -544,6 +544,7 @@ class OptionalLocalDiscTests(unittest.TestCase):
                 if galaxy == "KoopaBattleVs3Galaxy":
                     self.assertEqual(len(level["source_scenario_data"]),1)
                     course=next(v for v in level['variants'] if v['id']=='course_before_bowser')
+                    self.assertEqual(level['default_variant'], course['id'])
                     finish=next(c for c in level['collectibles'] if c['id']==course['goal_star'])
                     self.assertEqual(finish['kind'],'finish')
                     self.assertGreater(finish['position'][0],600)

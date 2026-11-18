@@ -1032,6 +1032,7 @@ class GalaxyImporter:
             collectibles.append(finish)
             variants.append({"id":course,"name":"Course to the Bowser entrance (no fight)","time_scale":1.0,
                              "spawn":variants[0]["spawn"],"goal_star":finish["id"]})
+            document["default_variant"] = course
             report["derived_variants"]={course:"Reach the boss-entrance switch placement after the final launch and stairs; finish marker is an authored evaluation boundary."}
         return document
 

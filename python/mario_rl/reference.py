@@ -375,7 +375,7 @@ class SM64Reference:
         """Debug/calibration poses; a separate Rust clock drives ported TTC actors."""
         with _CALLS:
             time = self.steps / 30 * self.variant_data.get("time_scale", 1)
-            return {item.get("id", f"dynamic_{index}"): self._reference_pose(item, time)
+            return {item.get("id", f"dynamic_{index}"): tuple(value.copy() for value in self._reference_pose(item, time))
                     for index, (item, _) in enumerate(self._dynamic_specs)}
 
     def state(self):
