@@ -1,0 +1,239 @@
+"""Matched task, reset-boundary and actual CPU training integration checks."""
+
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "python"), str(ROOT / "tools")]
+TORCH = importlib.util.find_spec("torch") is not None
+READY = False
+if TORCH:
+    try:
+        from mario_rl import BatchEnv
+        from mario_rl.rl_task import RLTask, TaskConfig
+
+        with BatchEnv(ROOT / "levels/sweet_sweet_original.json"):
+            READY = True
+    except (ImportError, OSError, RuntimeError, FileNotFoundError):
+        pass
+
+FLAT = {
+    "schema_version": 1,
+    "id": "control",
+    "name": "Control",
+    "physics_profile": "galaxy",
+    "spawn": {"position": [0, 0.45, 0]},
+    "bounds": {"min": [-30, -10, -30], "max": [30, 30, 30]},
+    "default_variant": "v",
+    "variants": [{"id": "v", "goal_star": "star", "max_steps": 120}],
+    "platforms": [{"id": "floor", "position": [0, -0.5, 0], "size": [40, 1, 40]}],
+    "collectibles": [
+        {"id": "star", "kind": "star", "position": [0, 0.5, 5], "radius": 0.7}
+    ],
+}
+
+
+@unittest.skipUnless(READY, "needs PyTorch and the native library")
+class LearnerComparisonTests(unittest.TestCase):
+    def test_native_pixels_train_both_algorithms_with_uint8_replay(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "source.json"
+            source.write_text(json.dumps(FLAT))
+            for algorithm in ("ppo", "btr"):
+                directory = root / algorithm
+                command = [
+                    sys.executable,
+                    str(ROOT / "examples/train_learner_comparison.py"),
+                    "--algorithm",
+                    algorithm,
+                    "--obs",
+                    "pixels",
+                    "--size",
+                    "48",
+                    "--stack",
+                    "2",
+                    "--level",
+                    str(source),
+                    "--variant",
+                    "v",
+                    "--run-dir",
+                    str(directory),
+                    "--device",
+                    "cpu",
+                    "--num-envs",
+                    "2",
+                    "--transitions",
+                    "16",
+                    "--hidden",
+                    "16",
+                    "--batch-size",
+                    "4",
+                    "--ppo-rollout",
+                    "4",
+                    "--learning-starts",
+                    "4",
+                    "--n-step",
+                    "1",
+                    "--replay-size",
+                    "64",
+                    "--replay-ratio",
+                    "1",
+                    "--quantiles",
+                    "2",
+                    "--start-fraction",
+                    "1",
+                    "--eval-episodes",
+                    "0",
+                ]
+                run = subprocess.run(
+                    command, capture_output=True, text=True, timeout=120
+                )
+                self.assertEqual(run.returncode, 0, run.stderr[-3000:])
+                result = json.loads((directory / "training_summary.json").read_text())
+                self.assertGreater(result["optimizer_updates"], 0)
+                self.assertEqual(result["task_signature"]["observation_dtype"], "uint8")
+                self.assertEqual(
+                    result["task_signature"]["observation_shape"], [2, 48, 48]
+                )
+
+    def test_collector_returns_truncated_successor_before_the_reset(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "source.json"
+            path.write_text(json.dumps(FLAT))
+            with RLTask(
+                path,
+                Path(folder) / "task",
+                TaskConfig(num_envs=2, start_fraction=1),
+                {"idle_steps": 1, "goal_progress": {"weight": 0}},
+            ) as task:
+                _, _, successor, term, trunc, ended = task.step(np.zeros(2, dtype=int))
+                self.assertTrue(trunc.all())
+                self.assertFalse(term.any())
+                self.assertTrue((successor[:, 17] < task.observation[:, 17]).all())
+                self.assertEqual(task.stats["full_start_episodes"], 2)
+                self.assertEqual(task.stats["archive_episodes"], 0)
+                self.assertTrue(all(not e["success"] for e in ended))
+
+    def test_archive_starts_are_recorded_separately_from_full_start_attempts(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "source.json"
+            path.write_text(json.dumps(FLAT))
+            with RLTask(
+                path,
+                Path(folder) / "task",
+                TaskConfig(num_envs=2, start_fraction=0, segment=2, archive_interval=1),
+                {"idle_steps": 4, "goal_progress": {"weight": 0}},
+            ) as task:
+                for _ in range(9):
+                    task.step(np.zeros(2, dtype=int))
+                self.assertGreater(len(task.archive), 0)
+                self.assertGreater(task.stats["archive_episodes"], 0)
+                self.assertEqual(task.stats["full_start_successes"], 0)
+
+    def test_both_learners_train_save_and_evaluate_the_same_frozen_task(self):
+        from compare_learners import comparable
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "source.json"
+            source.write_text(json.dumps(FLAT))
+            manifests = []
+            for algorithm in ("ppo", "btr"):
+                directory = root / algorithm
+                command = [
+                    sys.executable,
+                    str(ROOT / "examples/train_learner_comparison.py"),
+                    "--algorithm",
+                    algorithm,
+                    "--level",
+                    str(source),
+                    "--variant",
+                    "v",
+                    "--run-dir",
+                    str(directory),
+                    "--device",
+                    "cpu",
+                    "--num-envs",
+                    "2",
+                    "--transitions",
+                    "128",
+                    "--hidden",
+                    "32",
+                    "--batch-size",
+                    "8",
+                    "--ppo-rollout",
+                    "8",
+                    "--learning-starts",
+                    "8",
+                    "--replay-size",
+                    "128",
+                    "--quantiles",
+                    "4",
+                    "--start-fraction",
+                    "1",
+                    "--eval-episodes",
+                    "2",
+                    "--eval-cap",
+                    "20",
+                ]
+                result = subprocess.run(
+                    command, capture_output=True, text=True, timeout=120
+                )
+                self.assertEqual(result.returncode, 0, result.stderr[-3000:])
+                summary = json.loads((directory / "training_summary.json").read_text())
+                self.assertEqual(summary["transitions"], 128)
+                self.assertGreater(summary["optimizer_updates"], 0)
+                self.assertEqual(summary["evaluation"]["start"], "full_spawn")
+                self.assertFalse(summary["evaluation"]["archive_used"])
+                manifests.append(json.loads((directory / "manifest.json").read_text()))
+                evaluate = subprocess.run(
+                    [
+                        sys.executable,
+                        str(ROOT / "examples/train_learner_comparison.py"),
+                        "--evaluate",
+                        str(directory / "checkpoint.pt"),
+                        "--device",
+                        "cpu",
+                        "--eval-episodes",
+                        "2",
+                        "--eval-cap",
+                        "20",
+                    ],
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
+                )
+                self.assertEqual(evaluate.returncode, 0, evaluate.stderr[-2000:])
+            comparable(*manifests)
+            changed = json.loads(json.dumps(manifests[1]))
+            changed["task_signature"]["task"]["start_fraction"] = 0.2
+            with self.assertRaises(ValueError):
+                comparable(manifests[0], changed)
+
+    def test_recorded_waypoints_are_rejected_and_existing_runs_are_not_overwritten(
+        self,
+    ):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "source.json"
+            data = json.loads(json.dumps(FLAT))
+            data["waypoints"] = [{"id": "human"}]
+            source.write_text(json.dumps(data))
+            with self.assertRaises(ValueError):
+                RLTask(source, root / "task", TaskConfig())
+            source.write_text(json.dumps(FLAT))
+            with self.assertRaises(FileExistsError):
+                RLTask(source, root / "task", TaskConfig())
+
+
+if __name__ == "__main__":
+    unittest.main()

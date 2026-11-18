@@ -1,0 +1,120 @@
+# Controlled PPO and BTR-style experiments
+
+The active `train_ppo_explore.py` and `train_btr.py` jobs are separate experiments.
+Their discovery archive can reach a goal without the neural policy being able to
+complete the course from the original spawn. Track full-start successes and
+archive successes separately. Neither a single discovered path nor a reduced
+distance to the star is a policy completion.
+
+## What the BTR label means
+
+[Beyond The Rainbow (ICML 2025)](https://proceedings.mlr.press/v267/clark25a.html)
+combines IQN, Munchausen targets, prioritized n-step replay, noisy dueling heads,
+a scale-2 IMPALA encoder, adaptive 6x6 max pooling and spectral normalization.
+Its Super Mario Galaxy experiment covers **The Fate of the Universe up to the
+final boss fight**, with several starting locations and game-state progress
+rewards. It does not establish that BTR solves Sweet Sweet from its sole spawn.
+See the [paper and experiment details](https://arxiv.org/html/2411.03820v1) and
+[authors' implementation](https://github.com/VIPTankz/BTR).
+
+The live `train_btr.py` is a **vector adaptation**, with an MLP instead of that
+visual encoder. The independent controls added here are also adaptations:
+
+- `python/mario_rl/value_learning.py`: IQN, Munchausen, n-step PER and noisy
+  dueling heads. Pixels use the scale-2 IMPALA encoder, 6x6 adaptive pooling and
+  spectral normalization on convolution layers. Vector CLI runs use an MLP
+  without spectral normalization. The IQN embedding/head widths, epsilon schedule,
+  replay size, update ratio and hyperparameters differ from the paper.
+- `python/mario_rl/policy_baseline.py`: a separate PPO control. It shares the
+  encoder factory and observation scaling with the value learner, without noisy
+  heads or spectral normalization. It is not the live PPO implementation.
+- `python/mario_rl/rl_task.py`: a common collector, copied level, reward transforms,
+  compact21 actions and self-discovered snapshot archive for both controls.
+
+This is pure RL: no demonstrations, imitation checkpoint, manual route reward or
+human trajectory enters either control. The archive contains only states visited
+by that run. Snapshot restoration is a simulator-only training capability.
+
+## Run a matched experiment
+
+Install the optional training dependencies and build the native library first:
+
+```powershell
+python -m pip install -e "python[train]"
+cargo build --release
+python tools/compare_learners.py --output runs/comparison-plan --seeds 0 1 2 --transitions 1000000
+```
+
+The last command **only writes a plan**. To run it, use a fresh output directory
+and `--execute`; select `--device cuda` explicitly if desired. Jobs run sequentially
+and alternate algorithm order between seeds. There is no automatic background
+training or modification of existing jobs. `--obs pixels` selects native grayscale
+frames stacked in CHW format; vector and pixel runs are separate comparisons.
+
+```powershell
+python tools/compare_learners.py --output runs/comparison-3seeds --seeds 0 1 2 --transitions 1000000 --device cuda --execute
+```
+
+Both controls have the same level hash, native-library hash, collector, seed,
+observation, action preset, native reward, reward transforms, reset distribution,
+discount (0.997) and transition budget. Each run owns its frozen `level.json`.
+Manifests record source hashes, architecture, parameters, replay memory and
+optimizer configuration. Mismatched pairs are rejected. Archives evolve
+independently with each policy; they need not contain the same states.
+
+This compares **complete learner configurations**, not an isolated substitution
+of an optimizer. PPO and BTR necessarily differ in replay, update schedule and
+network heads. Match actual transition counts and report elapsed time separately;
+the faster learner's current wall-clock result is not a data-matched comparison.
+Do not treat these untuned defaults as a reproduction of either paper's best run.
+
+Each report distinguishes original-spawn and archive episodes. Frozen evaluation
+always starts at the original spawn, uses native `State.success` and explicitly
+counts external step caps. A deterministic course can produce identical greedy
+episodes, so repeated successes alone do not establish robustness. Larger-budget,
+multiple-seed and perturbed-start evaluations are still needed.
+
+To evaluate a controlled checkpoint:
+
+```powershell
+python examples/train_learner_comparison.py --evaluate runs/comparison-3seeds/seed-0/ppo/checkpoint.pt --eval-episodes 32 --eval-cap 4000 --device cpu
+```
+
+Add `--sample` for PPO sampled actions. The BTR control uses mean noisy weights
+and deterministic midpoint quantiles during evaluation. Checkpoints include
+policy and optimizer state, but **do not support resuming**: replay and native
+environment state are not persisted. Pixel replay stores both uint8 observations
+and actual successors; its complete NumPy array budget is checked before allocation.
+
+## Audit the existing live jobs
+
+The following command copies live checkpoints and their currently declared level
+into private evaluation folders. It reads logs while tolerating an unfinished
+last line, never imports live training scripts and never changes the producers.
+PPO greedy and sampled evaluations share the same frozen checkpoint and level.
+Only the explicitly supported native 64-value vector layouts are accepted.
+
+```powershell
+python tools/audit_rl_runs.py --project . --log ppo=runs/sweet/rl/run6.jsonl --log btr=runs/sweet/rl/btr1.jsonl --ppo runs/sweet/rl/run6.pt --btr runs/sweet/rl/btr1.pt --output runs/algorithm-audit-new --episodes 16 --cap 3000
+```
+
+Historical live checkpoints do not contain their training-level hash. The audit
+records the evaluation-level hash and that limitation instead of claiming to
+recover the original training environment. Checkpoint/DLL/adapter hashes identify
+the evaluation inputs. Their different data budgets and hyperparameters prevent
+causal algorithm ranking. The adapter was checked against the live PPO and BTR
+forward passes with saved weights and identical observations/quantiles: both
+matched exactly on CPU.
+
+## Validation so far
+
+- A 128-transition, one-seed Sweet Sweet run completed training/checkpoint/reload/
+  evaluation for both controls with matching task hashes. Its 64-action evaluation
+  cap cannot establish full-course learning. It is an integration smoke test.
+- Native pixel PPO and pixel IQN both completed backpropagation on a small synthetic
+  level. This establishes integration, not pixel-policy performance on Sweet Sweet.
+- Tests cover n-step terminal/truncation boundaries, GAE without crossing resets,
+  PER sampling/duplicate priorities, memory guards, the Munchausen formula,
+  synthetic reward learning, native success and immutable evaluation inputs.
+
+No long third training job was started alongside the two live experiments.
