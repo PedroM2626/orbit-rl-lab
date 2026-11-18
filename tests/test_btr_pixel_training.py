@@ -18,6 +18,7 @@ except Exception:  # PyTorch or the native library are optional
     READY = False
 
 
+@unittest.skipUnless(READY, "needs PyTorch (train_btr_pixels imports it at module level for PixelIQN)")
 class FrameReplayTests(unittest.TestCase):
     """FrameReplay's per-environment ring reconstruction, checked against an independent reference."""
 

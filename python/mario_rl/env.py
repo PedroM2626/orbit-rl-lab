@@ -44,7 +44,10 @@ def _find_library(explicit: str | Path | None) -> Path:
             # A content-addressed publication permits new processes to use a
             # build while an older DLL remains loaded by a running trainer.
             # A subsequent ordinary cargo build becomes the newest candidate.
-            return max(candidates, key=lambda p: p.stat().st_mtime_ns)
+            # Resolved, matching the explicit/env-var branch above: on Windows, `Path.cwd()` can report an
+            # 8.3 short alias (e.g. after chdir into a temp directory on some CI runners), which would
+            # otherwise compare unequal to another, already-resolved Path for the exact same file.
+            return max(candidates, key=lambda p: p.stat().st_mtime_ns).resolve()
     raise FileNotFoundError(
         f"Cannot find {filename}. Run `cargo build --release` in the repository, "
         "or set MARIO_RL_LIBRARY to its absolute path."
