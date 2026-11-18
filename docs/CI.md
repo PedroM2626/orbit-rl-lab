@@ -8,10 +8,11 @@ native build fail that job rather than silently skipping its recordings.
 
 Raw searched recordings are qualified by `recording_target` in their JSON.
 Two were fragile even across GNU Windows runtimes. The three Galaxy regression
-courses therefore also store compact position/velocity traces. A bounded PD
-controller corrects stick drift on every supported target; jump timing, native
-collisions and the requirement to collect the star remain enforced. No state
-is teleported or restored to advance the course. The traces are test fixtures,
+courses therefore also store compact position/velocity traces. A receding-horizon
+controller evaluates bounded stick/button corrections in an isolated native
+batch when the live state drifts. Native collisions and the requirement to
+collect the star remain enforced on every target. The controlled environment
+is never teleported or restored to advance the course. The traces are test fixtures,
 never inputs to the RL training pipeline. TTC still uses its raw recordings.
 Cross-target bitwise determinism is not promised. `mrl_build_target()` reports
 the native target triple for reproducibility reports.
