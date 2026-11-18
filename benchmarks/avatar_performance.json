@@ -1,0 +1,318 @@
+{
+  "note": "One fresh process per trial, 100 warmup steps, two Rayon threads, no rendering. CPU time normalizes scheduler contention; background work can still affect wall time/cache behavior.",
+  "measurements": [
+    {
+      "library": "E:\\3D-obstacles-env-levels\\runs\\native\\kinematics-20261118.dll",
+      "level": "E:\\3D-obstacles-env-levels\\levels\\tutorial.json",
+      "steps": 153600,
+      "wall_seconds": 0.7533537999843247,
+      "cpu_seconds": 1.046875,
+      "transitions_per_second": 203888.26604869586,
+      "cpu_seconds_per_million": 6.815592447916666,
+      "build": "baseline",
+      "repeat": 0
+    },
+    {
+      "library": "E:\\3D-obstacles-env-levels\\runs\\native\\avatars-final.dll",
+      "level": "E:\\3D-obstacles-env-levels\\levels\\tutorial.json",
+      "steps": 153600,
+      "wall_seconds": 0.752273999969475,
+      "cpu_seconds": 0.984375,
+      "transitions_per_second": 204180.92344841457,
+      "cpu_seconds_per_million": 6.40869140625,
+      "build": "avatars",
+      "repeat": 0
+    },
+    {
+      "library": "E:\\3D-obstacles-env-levels\\runs\\native\\avatars-optimized.dll",
+      "level": "E:\\3D-obstacles-env-levels\\levels\\tutorial.json",
+      "steps": 153600,
+      "wall_seconds": 0.7597647999646142,
+      "cpu_seconds": 0.96875,
+      "transitions_per_second": 202167.82879011225,
+      "cpu_seconds_per_million": 6.306966145833333,
+      "build": "optimized",
+      "repeat": 0
+    },
+    {
+      "library": "E:\\3D-obstacles-env-levels\\runs\\native\\avatars-optimized.dll",
+      "level": "E:\\3D-obstacles-env-levels\\levels\\tutorial.json",
+      "steps": 153600,
+      "wall_seconds": 0.7753461999818683,
+      "cpu_seconds": 1.0,
+      "transitions_per_second": 198105.0529474343,
+      "cpu_seconds_per_million": 6.510416666666667,
+      "build": "optimized",
+      "repeat": 1
+    },
+    {
+      "library": "E:\\3D-obstacles-env-levels\\runs\\native\\avatars-final.dll",
+      "level": "E:\\3D-obstacles-env-levels\\levels\\tutorial.json",
+      "steps": 153600,
+      "wall_seconds": 0.7669926999951713,
+      "cpu_seconds": 0.890625,
+      "transitions_per_second": 200262.66221434312,
+      "cpu_seconds_per_million": 5.79833984375,
+      "build": "avatars",
+      "repeat": 1
+    },
+    {
+      "library": "E:\\3D-obstacles-env-levels\\runs\\native\\kinematics-20261118.dll",
+      "level": "E:\\3D-obstacles-env-levels\\levels\\tutorial.json",
+      "steps": 153600,
+      "wall_seconds": 0.7500168000115082,
+      "cpu_seconds": 0.890625,
+      "transitions_per_second": 204795.4125796158,
+      "cpu_seconds_per_million": 5.79833984375,
+      "build": "baseline",
+      "repeat": 1
+    },
+    {
+      "library": "E:\\3D-obstacles-env-levels\\runs\\native\\kinematics-20261118.dll",
+      "level": "E:\\3D-obstacles-env-levels\\levels\\tutorial.json",
+      "steps": 153600,
+      "wall_seconds": 0.8021613000310026,
+      "cpu_seconds": 0.953125,
+      "transitions_per_second": 191482.68558214357,
+      "cpu_seconds_per_million": 6.205240885416667,
+      "build": "baseline",
+      "repeat": 2
+    },
+    {
+      "library": "E:\\3D-obstacles-env-levels\\runs\\native\\avatars-final.dll",
+      "level": "E:\\3D-obstacles-env-levels\\levels\\tutorial.json",
+      "steps": 153600,
+      "wall_seconds": 0.7112488999846391,
+      "cpu_seconds": 0.890625,
+      "transitions_per_second": 215958.15473783834,
+      "cpu_seconds_per_million": 5.79833984375,
+      "build": "avatars",
+      "repeat": 2
+    },
+    {
+      "library": "E:\\3D-obstacles-env-levels\\runs\\native\\avatars-optimized.dll",
+      "level": "E:\\3D-obstacles-env-levels\\levels\\tutorial.json",
+      "steps": 153600,
+      "wall_seconds": 0.7683772000018507,
+      "cpu_seconds": 0.953125,
+      "transitions_per_second": 199901.81905401414,
+      "cpu_seconds_per_million": 6.205240885416667,
+      "build": "optimized",
+      "repeat": 2
+    },
+    {
+      "library": "E:\\3D-obstacles-env-levels\\runs\\native\\avatars-optimized.dll",
+      "level": "E:\\3D-obstacles-env-levels\\levels\\tutorial.json",
+      "steps": 153600,
+      "wall_seconds": 0.7386474999948405,
+      "cpu_seconds": 0.84375,
+      "transitions_per_second": 207947.63402173962,
+      "cpu_seconds_per_million": 5.4931640625,
+      "build": "optimized",
+      "repeat": 3
+    },
+    {
+      "library": "E:\\3D-obstacles-env-levels\\runs\\native\\avatars-final.dll",
+      "level": "E:\\3D-obstacles-env-levels\\levels\\tutorial.json",
+      "steps": 153600,
+      "wall_seconds": 0.8168019000440836,
+      "cpu_seconds": 1.015625,
+      "transitions_per_second": 188050.49301637284,
+      "cpu_seconds_per_million": 6.612141927083334,
+      "build": "avatars",
+      "repeat": 3
+    },
+    {
+      "library": "E:\\3D-obstacles-env-levels\\runs\\native\\kinematics-20261118.dll",
+      "level": "E:\\3D-obstacles-env-levels\\levels\\tutorial.json",
+      "steps": 153600,
+      "wall_seconds": 0.812724600022193,
+      "cpu_seconds": 1.046875,
+      "transitions_per_second": 188993.91010904018,
+      "cpu_seconds_per_million": 6.815592447916666,
+      "build": "baseline",
+      "repeat": 3
+    },
+    {
+      "library": "E:\\3D-obstacles-env-levels\\runs\\native\\kinematics-20261118.dll",
+      "level": "E:\\3D-obstacles-env-levels\\levels\\sweet_sweet_original.json",
+      "steps": 153600,
+      "wall_seconds": 6.746308800007682,
+      "cpu_seconds": 9.53125,
+      "transitions_per_second": 22768.006113183714,
+      "cpu_seconds_per_million": 62.052408854166664,
+      "build": "baseline",
+      "repeat": 0
+    },
+    {
+      "library": "E:\\3D-obstacles-env-levels\\runs\\native\\avatars-final.dll",
+      "level": "E:\\3D-obstacles-env-levels\\levels\\sweet_sweet_original.json",
+      "steps": 153600,
+      "wall_seconds": 6.6177078000037,
+      "cpu_seconds": 9.9375,
+      "transitions_per_second": 23210.453625636677,
+      "cpu_seconds_per_million": 64.697265625,
+      "build": "avatars",
+      "repeat": 0
+    },
+    {
+      "library": "E:\\3D-obstacles-env-levels\\runs\\native\\avatars-optimized.dll",
+      "level": "E:\\3D-obstacles-env-levels\\levels\\sweet_sweet_original.json",
+      "steps": 153600,
+      "wall_seconds": 7.513578700018115,
+      "cpu_seconds": 11.28125,
+      "transitions_per_second": 20442.98810627081,
+      "cpu_seconds_per_million": 73.44563802083333,
+      "build": "optimized",
+      "repeat": 0
+    },
+    {
+      "library": "E:\\3D-obstacles-env-levels\\runs\\native\\avatars-optimized.dll",
+      "level": "E:\\3D-obstacles-env-levels\\levels\\sweet_sweet_original.json",
+      "steps": 153600,
+      "wall_seconds": 7.120253000000957,
+      "cpu_seconds": 10.78125,
+      "transitions_per_second": 21572.26716522283,
+      "cpu_seconds_per_million": 70.1904296875,
+      "build": "optimized",
+      "repeat": 1
+    },
+    {
+      "library": "E:\\3D-obstacles-env-levels\\runs\\native\\avatars-final.dll",
+      "level": "E:\\3D-obstacles-env-levels\\levels\\sweet_sweet_original.json",
+      "steps": 153600,
+      "wall_seconds": 6.638093899993692,
+      "cpu_seconds": 9.984375,
+      "transitions_per_second": 23139.172526641418,
+      "cpu_seconds_per_million": 65.00244140625,
+      "build": "avatars",
+      "repeat": 1
+    },
+    {
+      "library": "E:\\3D-obstacles-env-levels\\runs\\native\\kinematics-20261118.dll",
+      "level": "E:\\3D-obstacles-env-levels\\levels\\sweet_sweet_original.json",
+      "steps": 153600,
+      "wall_seconds": 6.25719819997903,
+      "cpu_seconds": 9.65625,
+      "transitions_per_second": 24547.728087071748,
+      "cpu_seconds_per_million": 62.8662109375,
+      "build": "baseline",
+      "repeat": 1
+    },
+    {
+      "library": "E:\\3D-obstacles-env-levels\\runs\\native\\kinematics-20261118.dll",
+      "level": "E:\\3D-obstacles-env-levels\\levels\\sweet_sweet_original.json",
+      "steps": 153600,
+      "wall_seconds": 6.620582600007765,
+      "cpu_seconds": 9.734375,
+      "transitions_per_second": 23200.375145205475,
+      "cpu_seconds_per_million": 63.374837239583336,
+      "build": "baseline",
+      "repeat": 2
+    },
+    {
+      "library": "E:\\3D-obstacles-env-levels\\runs\\native\\avatars-final.dll",
+      "level": "E:\\3D-obstacles-env-levels\\levels\\sweet_sweet_original.json",
+      "steps": 153600,
+      "wall_seconds": 6.772280499979388,
+      "cpu_seconds": 9.84375,
+      "transitions_per_second": 22680.690795437,
+      "cpu_seconds_per_million": 64.0869140625,
+      "build": "avatars",
+      "repeat": 2
+    },
+    {
+      "library": "E:\\3D-obstacles-env-levels\\runs\\native\\avatars-optimized.dll",
+      "level": "E:\\3D-obstacles-env-levels\\levels\\sweet_sweet_original.json",
+      "steps": 153600,
+      "wall_seconds": 6.8488829000270925,
+      "cpu_seconds": 10.03125,
+      "transitions_per_second": 22427.015068310247,
+      "cpu_seconds_per_million": 65.3076171875,
+      "build": "optimized",
+      "repeat": 2
+    },
+    {
+      "library": "E:\\3D-obstacles-env-levels\\runs\\native\\avatars-optimized.dll",
+      "level": "E:\\3D-obstacles-env-levels\\levels\\sweet_sweet_original.json",
+      "steps": 153600,
+      "wall_seconds": 7.341278499981854,
+      "cpu_seconds": 11.25,
+      "transitions_per_second": 20922.786133284502,
+      "cpu_seconds_per_million": 73.2421875,
+      "build": "optimized",
+      "repeat": 3
+    },
+    {
+      "library": "E:\\3D-obstacles-env-levels\\runs\\native\\avatars-final.dll",
+      "level": "E:\\3D-obstacles-env-levels\\levels\\sweet_sweet_original.json",
+      "steps": 153600,
+      "wall_seconds": 6.353070699959062,
+      "cpu_seconds": 9.734375,
+      "transitions_per_second": 24177.28485234546,
+      "cpu_seconds_per_million": 63.374837239583336,
+      "build": "avatars",
+      "repeat": 3
+    },
+    {
+      "library": "E:\\3D-obstacles-env-levels\\runs\\native\\kinematics-20261118.dll",
+      "level": "E:\\3D-obstacles-env-levels\\levels\\sweet_sweet_original.json",
+      "steps": 153600,
+      "wall_seconds": 6.532227999996394,
+      "cpu_seconds": 9.546875,
+      "transitions_per_second": 23514.18229738533,
+      "cpu_seconds_per_million": 62.15413411458333,
+      "build": "baseline",
+      "repeat": 3
+    }
+  ],
+  "created_utc": "2026-11-18T16:29:23.932254+00:00",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.13.1",
+  "selected_build": "avatars",
+  "selected_rust_source_commit": "603bdad",
+  "native_sha256": {
+    "baseline": "3379c50808e8ee04959a1aee0056b841aa75b95e795f65a0e2aae5534fe02a17",
+    "avatars": "0fcf561ab306c3501d7a862810104529acc5648b14ebc3f6dfdf9e64bb34d4a9",
+    "optimized": "8d91d14c885b91c43da6197715ae34ab31636621b2fd22b6908c9b1895ae7dd1"
+  },
+  "conclusion": "Keep the avatar implementation measured before conditional-call/borrow changes. Conditional-call candidate increased CPU cost on the imported Sweet Sweet course. Browser animation is outside this benchmark and the headless physics loop.",
+  "medians": [
+    {
+      "level": "tutorial",
+      "build": "baseline",
+      "transitions_per_second": 197685.47581541972,
+      "cpu_seconds_per_million": 6.510416666666666
+    },
+    {
+      "level": "tutorial",
+      "build": "avatars",
+      "transitions_per_second": 202221.79283137884,
+      "cpu_seconds_per_million": 6.103515625
+    },
+    {
+      "level": "tutorial",
+      "build": "optimized",
+      "transitions_per_second": 201034.8239220632,
+      "cpu_seconds_per_million": 6.256103515625
+    },
+    {
+      "level": "sweet_sweet_original",
+      "build": "baseline",
+      "transitions_per_second": 23357.278721295403,
+      "cpu_seconds_per_million": 62.510172526041664
+    },
+    {
+      "level": "sweet_sweet_original",
+      "build": "avatars",
+      "transitions_per_second": 23174.81307613905,
+      "cpu_seconds_per_million": 64.39208984375
+    },
+    {
+      "level": "sweet_sweet_original",
+      "build": "optimized",
+      "transitions_per_second": 21247.52664925367,
+      "cpu_seconds_per_million": 71.71630859375
+    }
+  ]
+}
