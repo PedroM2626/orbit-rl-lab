@@ -56,4 +56,4 @@ This page lists what is known to be missing, wrong-by-approximation or unverifie
 
 - Video: `tools/render_video.py` now accepts PPO/distilled checkpoints and editor/evaluation JSONL recordings, using runtime effects in the native pixel renderer. Higher fidelity game graphics remain outside scope.
 - Editor: runtime effects, configuration JSON panels and trajectory export are implemented. More specialized visual tools for water meshes, clone parameters and rewards could replace the generic JSON panels.
-- Public versioned releases remain optional. The private CI/CD workflow now verifies Linux, Windows MSVC and Windows GNU, then builds/validates SDK artifacts on Linux/Windows/macOS after a successful main check; see [CI](CI.md).
+- Public versioned releases remain optional. The private CI/CD workflow now verifies Linux, Windows MSVC and Windows GNU, then builds/validates Linux/Windows SDK artifacts after a successful main check; manual packaging can also include macOS. See [CI](CI.md).

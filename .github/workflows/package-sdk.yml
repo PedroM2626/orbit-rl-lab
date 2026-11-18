@@ -1,7 +1,16 @@
 name: Package native SDK
 on:
   workflow_dispatch:
+    inputs:
+      include_macos:
+        description: Include macOS SDK (requires a hosted macOS runner)
+        type: boolean
+        default: true
   workflow_call:
+    inputs:
+      include_macos:
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -9,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: ${{ fromJSON(inputs.include_macos && '["ubuntu-latest","windows-latest","macos-latest"]' || '["ubuntu-latest","windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
