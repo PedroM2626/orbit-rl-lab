@@ -48,6 +48,8 @@ pub enum Shape {
 /// What a surface does to a character standing on it (read from the triangle's label).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SurfaceProps {
+    /// 1: vanish/boo wall, 2: drillable, 4: visible/solid only with Bulb Yoshi.
+    pub ability_mask: u8,
     /// Multiplies the ground acceleration and the braking (1 = normal, less = slippery).
     pub grip: f32,
     /// Multiplies the top ground speed (shallow quicksand).
@@ -58,6 +60,7 @@ pub struct SurfaceProps {
 impl Default for SurfaceProps {
     fn default() -> Self {
         Self {
+            ability_mask: 0,
             grip: 1.0,
             slow: 1.0,
             wind: Vec3::ZERO,
@@ -77,6 +80,15 @@ impl SurfaceProps {
         let tokens: Vec<&str> = name.split('_').collect();
         let has = |t: &str| tokens.contains(&t);
         let mut props = Self::default();
+        if has("VANISH") || has("PHASE") {
+            props.ability_mask |= 1;
+        }
+        if has("DRILLABLE") {
+            props.ability_mask |= 2;
+        }
+        if has("BULB") {
+            props.ability_mask |= 4;
+        }
         if has("SLIPPERY") && !has("NOT") {
             props.grip = if has("VERY") { 0.12 } else { 0.4 };
         } else if has("ICE") {

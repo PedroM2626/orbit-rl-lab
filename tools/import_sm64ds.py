@@ -369,6 +369,8 @@ def decode_object_param(name, param):
         seed = (param >> 8) & 0xFF
         fields.update(match_event=param & 0xF, time_seed=seed,
                       coin_frames=BLUE_COIN_DEFAULT_FRAMES if seed in (0, 0xFF) else seed * 10)
+    elif name == "OBJ_MARIO_CAP":
+        fields.update(cap_type=param & 0xFF, character=(param >> 8) & 0xF)
     elif name == "BAR":
         fields.update(height_parameter=param & 0xFF, height_units=max(1, ((param & 0xFF) - 10) * 10),
                       handstand=bool(param & 0x100))
@@ -615,6 +617,27 @@ def build_playable_entities(parsed, scale):
                                         "spawn": {"trigger": "breakable", "source": box_id, "at": "source"},
                                         "source": {**_source(record, sub), "coin_amount": fields["amount_or_star_id"]}})
             mapped(base, box_id, f"Coin block ({fields['amount_or_star_id']} coins); broken by a ground pound in the framework.", "reference_approximation")
+        elif name == "OBJ_MARIO_CAP" and fields["character"] in (0, 1, 2):
+            identifier = _entity_id("cap", record, table, sub)
+            out["collectibles"].append({"id":identifier,"kind":("cap_mario","cap_luigi","cap_wario")[fields["character"]],
+                "position":pos(record),"radius":.4,"variants":_variants_for(_allowed(sub)),
+                "source":{**_source(record,sub),"notice":"Original placement and character nibble; reference contact/transform/damage reset. Actor cap states and respawn remain unported."}})
+            mapped(base,identifier,"Character cap with native DS transformation.","reference_approximation")
+        elif name in ("ITEM_BLOCK", "HATENA_BLOCK") and fields["contents"] in (2, 4, 5, 6):
+            box_id = _entity_id("power_block", record, table, sub)
+            out["breakables"].append({"id":box_id,"kind":"box","position":pos(record),"size":[ITEM_BLOCK_SIZE]*3,
+                "attack":"any","variants":_variants_for(_allowed(sub)),"source":_source(record,sub)})
+            kind = {2:"one_up",4:"mega_mushroom",5:"feather_flower",6:"power_flower"}[fields["contents"]]
+            identifier = _entity_id(kind, record, table, sub)
+            out["collectibles"].append({"id":identifier,"kind":kind,"position":pos(record),"radius":.4,
+                "variants":_variants_for(_allowed(sub)),"spawn":{"trigger":"breakable","source":box_id,"at":"source"},
+                "source":{**_source(record,sub),"notice":"Source prize table; reference head-hit/ground-pound contact. Pop arc and block regeneration are unported."}})
+            mapped(base,identifier,"Source block prize adapted to native power-up interaction.","reference_approximation")
+        elif name == "BLOCK_LL":
+            identifier = _entity_id("wario_brick", record, table, sub)
+            out["breakables"].append({"id":identifier,"kind":"box","position":pos(record),"size":[ITEM_BLOCK_SIZE]*3,
+                "attack":"wario","variants":_variants_for(_allowed(sub)),"source":_source(record,sub)})
+            mapped(base,identifier,"Wario-only ground-pound brick; reference geometry and contact.","reference_approximation")
         elif name == "BAR":
             identifier = _entity_id("pole", record, table, sub)
             out["poles"].append({"id": identifier, "position": pos(record), "height": fields["height_units"] * scale / 1000,
@@ -736,7 +759,7 @@ def apply_clps_runtime(mesh, clps, prefix="SM64DS", indices=None):
     fields={e["index"]:e["fields"] for e in clps["entries"]}
     if len(indices)!=len(mesh["triangles"]) or any(i not in fields for i in indices):
         raise FormatError("KCL surface attributes do not match the associated CLPS block")
-    suffix={1:"_BURNING",4:"_DEATH_PLANE",5:"_DEATH_PLANE"}
+    suffix={1:"_BURNING",4:"_DEATH_PLANE",5:"_DEATH_PLANE",17:"_VANISH_CAP_WALL"}
     mesh["surfaces"]=[f"{prefix}_CLPS_{i}"+suffix.get(fields[i]["surface_type"],"") for i in indices]
     mesh.setdefault("metadata",{})["clps_runtime_mapping"]=[
         {"index":i,"surface_type":fields[i]["surface_type"],"label":f"{prefix}_CLPS_{i}"+suffix.get(fields[i]["surface_type"],"")}
@@ -869,7 +892,7 @@ def import_original_rom(rom_path, *, scale=10.0):
                 "Stepped and piston-like mechanisms (CT_MECHA01, 05, 10) and the pendulum use mean-rate/sinusoid adapters "
                 "(motion_reference.fidelity = reference_approximation); gears, platforms, conveyors and elevators are exact.",
                 "The random clock setting (2) is not reproduced; there are no variants for it.",
-                "Enemies are stationary; Amp, Flame Chomp, Heave-Ho, power-up blocks, the Wario-only brick, signs and caps remain unported.",
+                "Enemies are stationary; Amp, Flame Chomp, Heave-Ho, signs and original enemy AI remain unported. Caps, power-up blocks and Wario bricks use reference interactions.",
                 "Switches accept standing or ground pound using reference contact sensors; original solid collision/animation is not ported.",
                 "CLPS death types 4/5 and burning type 1 use reference native contact effects. Other friction/sound/camera/water effects are not applied.",
                 "Poles use source cylinder dimensions with reference climbing; headstands are not ported. The heart uses source healing cadence/amount with reference sphere contact.",

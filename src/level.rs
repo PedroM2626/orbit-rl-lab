@@ -96,6 +96,8 @@ pub struct Bounds {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Variant {
     pub id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub character: Option<crate::avatar::Character>,
     #[serde(default)]
     pub name: String,
     #[serde(default = "one")]
@@ -1496,6 +1498,10 @@ pub struct Water {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Level {
+    #[serde(default)]
+    pub character: crate::avatar::Character,
+    #[serde(default)]
+    pub powerups: crate::avatar::PowerConfig,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cloud: Option<CloudConfig>,
     pub schema_version: u32,
@@ -1603,6 +1609,21 @@ impl Level {
     }
     pub fn validate(&self) -> Result<(), String> {
         let check = |ok: bool, msg: &str| if ok { Ok(()) } else { Err(msg.to_owned()) };
+        check(
+            self.character.allowed(&self.physics_profile)
+                && self.variants.iter().all(|v| {
+                    v.character
+                        .is_none_or(|ch| ch.allowed(&self.physics_profile))
+                }),
+            "character is unavailable for this physics profile",
+        )?;
+        check(
+            self.powerups
+                .durations
+                .values()
+                .all(|s| s.is_finite() && *s >= 0.0 && *s <= 3600.0),
+            "invalid power-up duration",
+        )?;
         check(self.schema_version == 1, "schema_version must be 1")?;
         check(
             self.player_physics
@@ -1868,7 +1889,18 @@ impl Level {
             check(
                 matches!(
                     b.attack.as_str(),
-                    "ground_pound" | "stomp" | "spin" | "water" | "turbo" | "dive" | "any"
+                    "ground_pound"
+                        | "stomp"
+                        | "spin"
+                        | "water"
+                        | "turbo"
+                        | "dive"
+                        | "any"
+                        | "wario"
+                        | "metal"
+                        | "rock"
+                        | "fire"
+                        | "head_hit"
                 ),
                 "unknown breakable attack",
             )?;
@@ -1901,22 +1933,23 @@ impl Level {
         for c in &self.collectibles {
             entity(&c.id, c.position, &c.variants)?;
             check(
-                matches!(
-                    c.kind.as_str(),
-                    "coin"
-                        | "red_coin"
-                        | "purple_coin"
-                        | "blue_coin"
-                        | "one_up"
-                        | "cloud_flower"
-                        | "yoshi_egg"
-                        | "star"
-                        | "grand_star"
-                        | "finish"
-                        | "nozzle_hover"
-                        | "nozzle_rocket"
-                        | "nozzle_turbo"
-                ),
+                crate::avatar::PowerUp::item_allowed(&c.kind, &self.physics_profile)
+                    || matches!(
+                        c.kind.as_str(),
+                        "coin"
+                            | "red_coin"
+                            | "purple_coin"
+                            | "blue_coin"
+                            | "one_up"
+                            | "cloud_flower"
+                            | "yoshi_egg"
+                            | "star"
+                            | "grand_star"
+                            | "finish"
+                            | "nozzle_hover"
+                            | "nozzle_rocket"
+                            | "nozzle_turbo"
+                    ),
                 "unknown collectible kind",
             )?;
             check(
@@ -1933,8 +1966,11 @@ impl Level {
                 "nozzle items require sunshine and a fludd configuration",
             )?;
             check(
-                c.respawn_steps == 0 || (c.kind == "cloud_flower" && c.spawn.is_none()),
-                "respawning cloud flowers must be directly placed",
+                c.respawn_steps == 0
+                    || ((c.kind == "cloud_flower"
+                        || crate::avatar::PowerUp::item_allowed(&c.kind, &self.physics_profile))
+                        && c.spawn.is_none()),
+                "respawning power-ups must be directly placed",
             )?;
             check(
                 c.radius > 0.0 && c.radius.is_finite(),

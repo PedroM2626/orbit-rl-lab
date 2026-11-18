@@ -1,6 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { collectibleVisible, runtimeEffects, RouteRecording } from '../editor/runtime.mjs';
+import { collectibleVisible, runtimeEffects, RouteRecording, facingHeading, avatarPose, characterChoices } from '../editor/runtime.mjs';
+
+test('facing uses native local gravity and animation never mutates state', () => {
+  assert.equal(facingHeading({up:[0,1,0],facing:[0,0,1]}),0);
+  assert.equal(facingHeading({up:[0,1,0],facing:[1,0,0]}),90);
+  assert.equal(facingHeading({up:[1,0,0],facing:[0,1,0]}),0);
+  const state = {up:[0,1,0],velocity:[5,0,0],grounded:true,time:.2};
+  const before = structuredClone(state);
+  assert.notEqual(avatarPose(state).left, 0);
+  assert.deepEqual(avatarPose(state,false),{left:0,right:0,lean:0,bob:0});
+  assert.deepEqual(state,before);
+  assert.deepEqual(characterChoices('mario64_ds'),['mario','luigi','wario','yoshi']);
+  assert.deepEqual(characterChoices('galaxy'),['mario','luigi']);
+});
 
 test('runtime reveals spawned rewards and removes collected or expired rewards', () => {
   assert.equal(collectibleVisible('star', null), true);

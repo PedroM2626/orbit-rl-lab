@@ -5,6 +5,7 @@ use crate::{
 use glam::{EulerRot, Quat, Vec3};
 use rayon::prelude::*;
 
+mod abilities;
 mod launch;
 mod render;
 mod sunshine;
@@ -344,6 +345,8 @@ impl CompiledReward {
 }
 
 pub struct CompiledLevel {
+    pub character: crate::avatar::Character,
+    character_physics: [crate::level::PlayerPhysics; 4],
     pub player_physics: crate::level::PlayerPhysics,
     launchers: Vec<launch::CompiledLauncher>,
     /// Identifies the complete level and selected variant, for exact-state transfers.
@@ -379,6 +382,7 @@ pub struct CompiledLevel {
     breakable_signals: Vec<Option<usize>>,
     pub enemies: Vec<usize>,
     pub hazards: Vec<Shape>,
+    hazard_void: Vec<bool>,
     /// Stage-signal names (Galaxy switch bits), interned per variant.
     pub signal_names: Vec<String>,
     areas: Vec<CompiledArea>,
@@ -434,6 +438,14 @@ impl CompiledLevel {
             level.fludd = None;
         }
         let v = level.variants.iter().find(|v| v.id == variant);
+        let character = v.and_then(|v| v.character).unwrap_or(level.character);
+        let character_physics = [
+            crate::avatar::Character::Mario,
+            crate::avatar::Character::Luigi,
+            crate::avatar::Character::Wario,
+            crate::avatar::Character::Yoshi,
+        ]
+        .map(|ch| ch.physics(&level.physics_profile, player_physics));
         if v.is_none() && !(variant.is_empty() && level.variants.is_empty()) {
             return Err(format!("unknown variant: {variant}"));
         }
@@ -678,6 +690,17 @@ impl CompiledLevel {
             .filter(|(_, e)| active(&e.variants, &variant))
             .map(|(i, _)| i)
             .collect();
+        let hazard_void = level
+            .hazards
+            .iter()
+            .filter(|h| {
+                active(&h.variants, &variant)
+                    && h.fire_bar.is_none()
+                    && h.flame_jet.is_none()
+                    && h.electric_rail.is_none()
+            })
+            .map(|h| h.kind == "kill")
+            .collect();
         let hazards = level
             .hazards
             .iter()
@@ -906,6 +929,8 @@ impl CompiledLevel {
             .collect();
         let launchers = launch::compile(&level, &variant);
         Ok(Self {
+            character,
+            character_physics,
             launchers,
             snapshot_key,
             level,
@@ -942,6 +967,7 @@ impl CompiledLevel {
             breakable_signals,
             enemies,
             hazards,
+            hazard_void,
             signal_names,
             areas,
             logic,
@@ -1065,6 +1091,7 @@ pub struct CloudPlatform {
 
 #[derive(Clone, Serialize)]
 pub struct State {
+    pub avatar: crate::avatar::AvatarState,
     pub cloud_form: bool,
     pub cloud_charges: u32,
     pub riding_yoshi: bool,
@@ -1334,6 +1361,7 @@ impl State {
             .map_or(0.0, |r| route_best / r.total);
         Self {
             cloud_form: false,
+            avatar: crate::avatar::AvatarState::new(c.character),
             cloud_charges: 0,
             riding_yoshi: false,
             launch_elapsed: 0.0,
@@ -1534,6 +1562,8 @@ impl State {
         self.cloud_form = false;
         self.cloud_charges = 0;
         self.cloud_platforms.clear();
+        self.avatar.clear_power();
+        self.avatar.character = self.avatar.base_character;
         self.launcher = None;
         self.pole = None;
         self.terminated = false;
@@ -1646,9 +1676,11 @@ impl State {
         }
     }
     fn damage(&mut self, direction: Vec3) {
-        if self.invulnerable > 0.0 {
+        if self.invulnerable > 0.0 || self.avatar.invincible() {
             return;
         }
+        self.avatar.clear_power();
+        self.avatar.character = self.avatar.base_character;
         self.long_jump = false;
         if self.riding_yoshi {
             self.leave_yoshi();
@@ -1715,10 +1747,12 @@ impl State {
             self.interact_switches(c, true);
         }
         for (j, &i) in c.breakables.iter().enumerate() {
-            if !matches!(
+            if !(matches!(
                 c.level.breakables[i].attack.as_str(),
                 "ground_pound" | "any"
-            ) || self.broken_breakables[i]
+            ) || (c.level.breakables[i].attack == "wario"
+                && self.avatar.character == crate::avatar::Character::Wario))
+                || self.broken_breakables[i]
                 || c.breakable_shapes[j]
                     .contact(self.position, BODY_RADIUS)
                     .is_none()
@@ -1786,9 +1820,19 @@ impl State {
         {
             return;
         }
+        if matches!(
+            item.kind.as_str(),
+            "dash_pepper" | "blimp_fruit" | "bulb_berry"
+        ) && !self.riding_yoshi
+        {
+            return;
+        }
         self.collected[i] = true;
         self.collectible_ttl[i] = 0;
         match item.kind.as_str() {
+            _ if self.pickup_power(c, &item.kind) => {
+                self.collectible_ttl[i] = item.respawn_steps;
+            }
             "nozzle_hover" | "nozzle_rocket" | "nozzle_turbo" => {
                 self.secondary_nozzle = item.kind.strip_prefix("nozzle_").unwrap().into();
                 self.nozzle = self.secondary_nozzle.clone();
@@ -1804,6 +1848,7 @@ impl State {
                 }
             }
             "yoshi_egg" => {
+                self.avatar.clear_power();
                 self.riding_yoshi = true;
                 self.yoshi_egg = Some(i);
                 self.yoshi_flutter_used = false;
@@ -1812,7 +1857,11 @@ impl State {
                 self.cloud_charges = 0;
             }
             "cloud_flower" => {
+                self.avatar.clear_power();
                 self.cloud_form = !self.in_water;
+                if self.cloud_form {
+                    self.avatar.power = crate::avatar::PowerUp::Cloud;
+                }
                 self.cloud_charges = if self.in_water {
                     0
                 } else {
@@ -2037,6 +2086,13 @@ impl State {
         if self.done() {
             return 0.0;
         }
+        let ability_reward = self.ability_begin(c, action);
+        let mut physics = c.character_physics[self.avatar.character as usize];
+        let body_radius = self.body_radius();
+        if self.avatar.power == crate::avatar::PowerUp::Mega {
+            physics.jump_speeds = physics.jump_speeds.map(|v| v * 1.25);
+            physics.run_speed *= 1.25;
+        }
         self.sunshine_controls(c, action);
         self.yoshi_remount_delay = (self.yoshi_remount_delay - CONTROL_DT).max(0.0);
         let before = self.goal_distance(c);
@@ -2070,7 +2126,7 @@ impl State {
                     self.cloud_platforms.remove(0);
                 }
                 self.cloud_platforms.push(CloudPlatform {
-                    position: self.position - self.up * (BODY_RADIUS + cfg.size.y * 0.5 - 0.0001),
+                    position: self.position - self.up * (body_radius + cfg.size.y * 0.5 - 0.0001),
                     rotation: Quat::from_rotation_arc(Vec3::Y, self.up),
                     size: cfg.size,
                     seconds_left: cfg.lifetime,
@@ -2092,7 +2148,7 @@ impl State {
             self.long_jump = false;
         }
         self.crouch_held = crouch;
-        let mut reward = -0.002;
+        let mut reward = -0.002 + ability_reward;
         for sub in 0..SUBSTEPS {
             let previously_grounded = self.grounded;
             self.update_gravity_fields(c);
@@ -2105,12 +2161,17 @@ impl State {
             } else {
                 c.water_surface(self.position)
             };
-            let in_water = water_surface.is_some();
+            let in_water = water_surface.is_some()
+                && !self.avatar.metal()
+                && self.avatar.power != crate::avatar::PowerUp::Ice;
             self.in_water = in_water;
             if in_water {
                 self.ground_pound = false;
                 self.cloud_form = false;
                 self.cloud_charges = 0;
+                if self.avatar.power == crate::avatar::PowerUp::Cloud {
+                    self.avatar.clear_power();
+                }
             }
             let (right, forward) = tangent(self.up);
             let desired = (right * action[0] + forward * action[1]).clamp_length_max(1.0);
@@ -2155,43 +2216,42 @@ impl State {
                     let jump_speed;
                     self.long_jump = false;
                     if crouch && speed > 3.0 {
-                        jump_speed = c.player_physics.long_jump_speed;
-                        let forward = if c.player_physics.long_jump_multiplier > 0.0 {
-                            (speed * c.player_physics.long_jump_multiplier)
-                                .min(c.player_physics.long_jump_forward)
+                        jump_speed = physics.long_jump_speed;
+                        let forward = if physics.long_jump_multiplier > 0.0 {
+                            (speed * physics.long_jump_multiplier).min(physics.long_jump_forward)
                         } else {
-                            c.player_physics.long_jump_forward
+                            physics.long_jump_forward
                         };
                         planar = planar.normalize_or_zero() * forward;
                         self.long_jump = true;
-                        if c.player_physics.combo_from_landing {
+                        if physics.combo_from_landing {
                             self.jump_combo = 0;
                         }
                     } else if crouch {
-                        jump_speed = c.player_physics.backflip_speed;
-                        planar = -self.facing * c.player_physics.backflip_horizontal;
-                        if c.player_physics.combo_from_landing {
+                        jump_speed = physics.backflip_speed;
+                        planar = -self.facing * physics.backflip_horizontal;
+                        if physics.combo_from_landing {
                             self.jump_combo = 0;
                         }
                     } else if desired.length_squared() > 0.5
                         && self.facing.dot(desired.normalize()) < -0.6
                         && speed > 5.0
                     {
-                        jump_speed = c.player_physics.sideflip_speed;
-                        planar = desired.normalize() * c.player_physics.sideflip_horizontal;
-                        if c.player_physics.combo_from_landing {
+                        jump_speed = physics.sideflip_speed;
+                        planar = desired.normalize() * physics.sideflip_horizontal;
+                        if physics.combo_from_landing {
                             self.jump_combo = 0;
                         }
                     } else {
-                        let since = if c.player_physics.combo_from_landing {
+                        let since = if physics.combo_from_landing {
                             self.last_landing
                         } else {
                             self.last_jump
                         };
-                        self.jump_combo = if self.time - since < c.player_physics.combo_seconds
+                        self.jump_combo = if self.time - since < physics.combo_seconds
                             && (c.sunshine
-                                || c.player_physics.combo_min_speed == 0.0
-                                || speed > c.player_physics.combo_min_speed)
+                                || physics.combo_min_speed == 0.0
+                                || speed > physics.combo_min_speed)
                         {
                             (self.jump_combo % 3) + 1
                         } else {
@@ -2210,18 +2270,17 @@ impl State {
                             jump_speed = force + mult * speed;
                             planar *= xz;
                         } else {
-                            if self.jump_combo == 3 && speed < c.player_physics.triple_min_speed {
+                            if self.jump_combo == 3 && speed < physics.triple_min_speed {
                                 self.jump_combo = 1;
                             }
-                            jump_speed = c.player_physics.jump_speeds
-                                [(self.jump_combo - 1) as usize]
-                                + c.player_physics
+                            jump_speed = physics.jump_speeds[(self.jump_combo - 1) as usize]
+                                + physics
                                     .jump_run_factors
-                                    .map_or(c.player_physics.jump_run_factor, |values| {
+                                    .map_or(physics.jump_run_factor, |values| {
                                         values[(self.jump_combo - 1) as usize]
                                     })
                                     * speed;
-                            planar *= c.player_physics.jump_horizontal_factor;
+                            planar *= physics.jump_horizontal_factor;
                         }
                     }
                     vertical = self.up * jump_speed;
@@ -2231,15 +2290,15 @@ impl State {
                     self.support = None;
                 } else if self.wall_timer > 0.0 {
                     self.long_jump = false;
-                    if c.player_physics.combo_from_landing {
+                    if physics.combo_from_landing {
                         self.jump_combo = 0;
                     }
-                    planar = self.wall_normal * c.player_physics.wall_jump_horizontal;
+                    planar = self.wall_normal * physics.wall_jump_horizontal;
                     vertical = self.up
                         * if c.sunshine {
                             SUN_JUMP2
                         } else {
-                            c.player_physics.wall_jump_speed
+                            physics.wall_jump_speed
                         };
                     self.wall_timer = 0.0;
                 }
@@ -2247,7 +2306,7 @@ impl State {
             let mut max_speed = if self.grounded && crouch {
                 4.0
             } else {
-                c.player_physics.run_speed
+                physics.run_speed
             };
             let mut acceleration = if self.grounded { 50.0 } else { 17.0 };
             let ground_grip = if self.grounded {
@@ -2410,7 +2469,7 @@ impl State {
                     self.facing = (turning - self.up * turning.dot(self.up)).normalize_or_zero();
                 }
             } else if desired.length_squared() > 0.001 {
-                if sliding || (self.long_jump && c.player_physics.long_jump_preserve_speed) {
+                if sliding || (self.long_jump && physics.long_jump_preserve_speed) {
                     let direction = planar.normalize_or_zero();
                     let side = desired - direction * desired.dot(direction);
                     let kept = planar.length();
@@ -2424,7 +2483,12 @@ impl State {
                 let turning = self.facing.lerp(desired.normalize(), (DT * 14.0).min(1.0));
                 self.facing = (turning - self.up * turning.dot(self.up)).normalize_or_zero();
             } else if self.grounded && !sliding {
-                planar *= (1.0 - 12.0 * ground_grip * DT).max(0.0);
+                let traction = if self.avatar.character == crate::avatar::Character::Luigi {
+                    0.65
+                } else {
+                    1.0
+                };
+                planar *= (1.0 - 12.0 * ground_grip * DT * traction).max(0.0);
             }
             if in_water && !c.sunshine {
                 planar *= (1.0 - 1.5 * DT).max(0.0);
@@ -2438,8 +2502,8 @@ impl State {
             } else {
                 1.0
             };
-            if self.long_jump && c.player_physics.long_jump_gravity_scale != 1.0 {
-                gscale = c.player_physics.long_jump_gravity_scale;
+            if self.long_jump && physics.long_jump_gravity_scale != 1.0 {
+                gscale = physics.long_jump_gravity_scale;
             }
             if let Some(scale) = fludd_gravity {
                 gscale = scale;
@@ -2454,7 +2518,7 @@ impl State {
             if let (true, Some(surface)) = (c.sunshine, water_surface) {
                 // doSwimming: swim gravity, then buoyancy that grows with depth up to mFloatHeight, then the
                 // vertical brake, then the jump gravity that fallProcess adds. Holding jump swims up, crouching sinks.
-                let feet = self.position.dot(self.up) - BODY_RADIUS;
+                let feet = self.position.dot(self.up) - body_radius;
                 let still = desired.length_squared() < 1e-6;
                 let buoyancy = if still {
                     SUN_SWIM_WAIT_BUOYANCY
@@ -2519,11 +2583,12 @@ impl State {
                     self.yoshi_flutter_left = (self.yoshi_flutter_left - DT).max(0.0);
                 }
             }
+            self.ability_motion(&action, desired, &mut planar, &mut vertical, &mut gscale);
             self.velocity = planar + vertical + gravity * DT * gscale;
             self.velocity = self.velocity.clamp_length_max(65.0);
             let falling = self.velocity.dot(self.up);
-            if falling < -c.player_physics.terminal_speed {
-                self.velocity -= self.up * (falling + c.player_physics.terminal_speed);
+            if falling < -physics.terminal_speed {
+                self.velocity -= self.up * (falling + physics.terminal_speed);
             }
             if let Some(v) = pole_velocity {
                 self.velocity = v;
@@ -2534,10 +2599,11 @@ impl State {
                     self.velocity -= self.up * (down + SUN_FALL_MAX);
                 }
             }
+            let previous_position = self.position;
             self.position += self.velocity * DT;
             if let (true, Some(surface)) = (c.sunshine, water_surface) {
                 // swimMain: the feet are held at least mFloatHeight below the surface.
-                let limit = surface - SUN_SWIM_FLOAT + BODY_RADIUS;
+                let limit = surface - SUN_SWIM_FLOAT + body_radius;
                 let height = self.position.dot(self.up);
                 if height > limit {
                     self.position -= self.up * (height - limit);
@@ -2550,7 +2616,28 @@ impl State {
             self.support = None;
             self.ground_velocity = Vec3::ZERO;
             self.ground_props = SurfaceProps::default();
-            let broad = Aabb::sphere(self.position, BODY_RADIUS + 0.6);
+            if self.avatar.power == crate::avatar::PowerUp::Ice {
+                if let Some(surface) =
+                    c.water_surface(self.position - Vec3::Y * (body_radius + 0.1))
+                {
+                    if previous_position.y - body_radius >= surface - 0.05
+                        && self.position.y - body_radius < surface
+                        && self.velocity.y <= 0.0
+                    {
+                        self.position.y = surface + body_radius;
+                        self.velocity.y = 0.0;
+                        self.grounded = true;
+                        self.ground_props.grip = 0.12;
+                    }
+                }
+            }
+            if c.level.physics_profile == "mario64_ds"
+                || self.avatar.power != crate::avatar::PowerUp::None
+                || self.avatar.metal()
+            {
+                self.ability_breakables(c);
+            }
+            let broad = Aabb::sphere(self.position, body_radius + 0.6);
             if dashing {
                 self.interact_motion_breakables(c, "turbo");
             }
@@ -2569,7 +2656,7 @@ impl State {
                             half: cloud.size * 0.5,
                             rotation: cloud.rotation,
                         };
-                        if let Some((normal, depth)) = shape.contact(self.position, BODY_RADIUS) {
+                        if let Some((normal, depth)) = shape.contact(self.position, body_radius) {
                             if normal.dot(self.up) > 0.55 && self.velocity.dot(self.up) <= 0.0 {
                                 self.resolve(normal, depth, None, Vec3::ZERO);
                             }
@@ -2577,7 +2664,12 @@ impl State {
                     }
                 }
                 c.bvh.query(broad, |shape| {
-                    if let Some((normal, depth)) = shape.contact(self.position, BODY_RADIUS) {
+                    if let Shape::Triangle { props, .. } = shape {
+                        if self.ability_passes_surface(*props) {
+                            return;
+                        }
+                    }
+                    if let Some((normal, depth)) = shape.contact(self.position, body_radius) {
                         if matches!(shape, Shape::Triangle { lethal: true, .. }) {
                             self.terminated = true;
                         }
@@ -2604,7 +2696,7 @@ impl State {
                     }
                     let shape =
                         Shape::platform(&c.level.platforms[i], (self.time + DT) * c.time_scale);
-                    if let Some((normal, depth)) = shape.contact(self.position, BODY_RADIUS) {
+                    if let Some((normal, depth)) = shape.contact(self.position, body_radius) {
                         self.pending_props = SurfaceProps::default();
                         self.resolve(normal, depth, Some(Support::Platform(i)), Vec3::ZERO);
                     }
@@ -2618,7 +2710,12 @@ impl State {
                         continue;
                     }
                     collapsing.bvh.query(broad, |shape| {
-                        if let Some((normal, depth)) = shape.contact(self.position, BODY_RADIUS) {
+                        if let Shape::Triangle { props, .. } = shape {
+                            if self.ability_passes_surface(*props) {
+                                return;
+                            }
+                        }
+                        if let Some((normal, depth)) = shape.contact(self.position, body_radius) {
                             if matches!(shape, Shape::Triangle { lethal: true, .. }) {
                                 self.terminated = true;
                             }
@@ -2640,10 +2737,15 @@ impl State {
                     let (position, rotation) = self.mesh_pose(c, j);
                     let local_position = rotation.conjugate() * (self.position - position);
                     moving.local_bvh.query(
-                        Aabb::sphere(local_position, BODY_RADIUS + 0.6),
+                        Aabb::sphere(local_position, body_radius + 0.6),
                         |shape| {
+                            if let Shape::Triangle { props, .. } = shape {
+                                if self.ability_passes_surface(*props) {
+                                    return;
+                                }
+                            }
                             let local = rotation.conjugate() * (self.position - position);
-                            if let Some((normal, depth)) = shape.contact(local, BODY_RADIUS) {
+                            if let Some((normal, depth)) = shape.contact(local, body_radius) {
                                 if matches!(shape, Shape::Triangle { lethal: true, .. }) {
                                     self.terminated = true;
                                 }
@@ -2719,8 +2821,10 @@ impl State {
             self.update_electric_rails(c, action[3] > 0.5 && self.grounded);
             self.try_grab_pole(c);
             self.update_hearts(c);
-            for shape in &c.hazards {
-                if shape.contact(self.position, BODY_RADIUS).is_some() {
+            for (index, shape) in c.hazards.iter().enumerate() {
+                if (c.hazard_void[index] || !self.avatar.invincible())
+                    && shape.contact(self.position, body_radius).is_some()
+                {
                     self.terminated = true;
                 }
             }
@@ -2744,10 +2848,14 @@ impl State {
                 let position = enemy.at(self.time * c.time_scale);
                 let offset = self.position - position;
                 let d = offset.length();
-                if d < BODY_RADIUS + enemy.radius || (spin && sub == 0 && d < enemy.radius + 1.8) {
+                if d < body_radius + enemy.radius || (spin && sub == 0 && d < enemy.radius + 1.8) {
                     let stomp = offset.dot(self.up) > enemy.radius * 0.45
                         && self.velocity.dot(self.up) < -1.0;
-                    if enemy.kind != "thwomp"
+                    if self.avatar.invincible() && enemy.kind != "thwomp" {
+                        self.enemy_health[i] = 0;
+                        self.enemy_kills += 1;
+                        reward += 0.5;
+                    } else if enemy.kind != "thwomp"
                         && (stomp
                             || (spin && sub == 0)
                             || (crouch && self.velocity.dot(self.up) < -10.0))
@@ -2783,7 +2891,7 @@ impl State {
                     continue;
                 }
                 if self.position.distance_squared(waypoint.position)
-                    > (BODY_RADIUS + waypoint.radius).powi(2)
+                    > (body_radius + waypoint.radius).powi(2)
                 {
                     continue;
                 }
@@ -2835,7 +2943,11 @@ impl State {
         self.cloud_platforms
             .retain(|cloud| cloud.seconds_left > 0.0);
         for &i in &c.coins {
-            if c.level.collectibles[i].kind == "cloud_flower"
+            if (c.level.collectibles[i].kind == "cloud_flower"
+                || crate::avatar::PowerUp::item_allowed(
+                    &c.level.collectibles[i].kind,
+                    &c.level.physics_profile,
+                ))
                 && self.collected[i]
                 && self.collectible_ttl[i] > 0
             {
@@ -2848,7 +2960,7 @@ impl State {
         if let Some(fludd) = &c.level.fludd {
             for &i in &c.refills {
                 let refill = &c.level.refills[i];
-                if self.position.distance(refill.position) <= BODY_RADIUS + refill.radius {
+                if self.position.distance(refill.position) <= body_radius + refill.radius {
                     self.water = fludd.water_max;
                 }
             }
@@ -2990,6 +3102,9 @@ impl State {
                 "purple_coin" => 0.35,
                 "blue_coin" => 0.4,
                 "cloud_flower" => 0.6,
+                _ if crate::avatar::PowerUp::item_allowed(&item.kind, &c.level.physics_profile) => {
+                    0.65
+                }
                 _ => 1.0,
             };
             out[28 + j * 5] = self.requirements_met(item) as u8 as f32;
