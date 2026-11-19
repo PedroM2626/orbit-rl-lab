@@ -3,6 +3,11 @@
     python examples/train_btr_pixels.py --level levels/sweet_sweet_original.json --variant scenario_1 \
         --size 84 --num-envs 256 --minutes 240 --checkpoint runs/sweet/rl/btr_pixels_84.pt --log runs/sweet/rl/btr_pixels_84.jsonl
 
+`--resume OLD_CHECKPOINT.pt` continues from an interrupted run's learned weights (and its novelty visit counts,
+if any): the optimizer's own state, the replay buffer and the episode/coin counters all restart fresh, since
+only the model weights and novelty counts are saved. The checkpoint's "transitions" field (and the log's
+"resumed_from_transitions") keep tracking the true cumulative total across the resumed run.
+
 No demonstrations, no start-state archive and no curriculum: every episode restarts at the level's spawn
 (`env.reset_done`), so a success has to come from the spawn by construction. The reward replaces the native
 per-action reward entirely with three terms, read from the 64-float observation (not from pixels, which the
@@ -313,6 +318,9 @@ def main():
     parser.add_argument("--no-cuda-graph", action="store_true", help="run the gradient step eagerly on CUDA")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--checkpoint", type=Path, default=Path("runs/btr_pixels.pt"))
+    parser.add_argument("--resume", type=Path,
+                        help="continue from this checkpoint's model weights and novelty visit counts (the optimizer "
+                             "state, replay buffer and episode counters all restart fresh)")
     parser.add_argument("--log", type=Path)
     parser.add_argument("--log-every", type=int, default=20_000, help="environment steps between log lines")
     parser.add_argument("--evaluate", type=Path)
@@ -338,12 +346,19 @@ def main():
     env.reset(seed=args.seed)
     obs_shape = (channels * args.stack, args.size, args.size)
     online = PixelIQN(channels * args.stack, args.size, len(table), args.hidden).to(device)
+    resumed_from = None
+    if args.resume:
+        checkpoint = torch.load(args.resume, map_location=device, weights_only=False)
+        online.load_state_dict(checkpoint["model"])
+        resumed_from = int(checkpoint.get("transitions", 0))
     target = PixelIQN(channels * args.stack, args.size, len(table), args.hidden).to(device)
     target.load_state_dict(online.state_dict())
     learner = Learner(online, target, args, device, obs_shape=obs_shape, obs_dtype=torch.uint8)
     replay = FrameReplay(n, args.per_env_buffer, args.stack, channels, args.size, args.size, args.per_alpha)
     pending = [[] for _ in range(n)]  # per-environment (cur_col, cur_step, action, reward) awaiting their n-step return
     novelty = PositionNovelty(n, args.novelty_bonus, args.novelty_cell, args.novelty_vertical_cell) if args.novelty_bonus else None
+    if novelty is not None and args.resume and checkpoint.get("novelty_visits"):
+        novelty.visits = dict(checkpoint["novelty_visits"])
     novelty_paid = 0.0
 
     frame_buffer = None
@@ -454,7 +469,8 @@ def main():
                       "success_rate_recent": round(float(np.mean(success_history[-200:])), 4) if success_history else None,
                       "coin_pickups": coin_pickups, "mean_return_recent": round(float(np.mean(returns[-200:])), 3) if returns else None,
                       "novelty_cells_visited": len(novelty.visits) if novelty is not None else None,
-                      "novelty_paid": round(novelty_paid, 2) if novelty is not None else None}
+                      "novelty_paid": round(novelty_paid, 2) if novelty is not None else None,
+                      "resumed_from_transitions": resumed_from}
             print(json.dumps(record), flush=True)
             if log:
                 log.write(json.dumps(record) + "\n")
@@ -462,7 +478,8 @@ def main():
             args.checkpoint.parent.mkdir(parents=True, exist_ok=True)
             saved_args = {"size": args.size, "stack": args.stack, "channels": channels, "hidden": args.hidden}
             torch.save({"model": online.state_dict(), "args": saved_args, "level": str(level), "variant": variant,
-                        "transitions": total}, args.checkpoint)
+                        "transitions": (resumed_from or 0) + total,
+                        "novelty_visits": dict(novelty.visits) if novelty is not None else None}, args.checkpoint)
         if done_run:
             break
     env.close()
