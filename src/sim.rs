@@ -8,6 +8,7 @@ use rayon::prelude::*;
 mod abilities;
 mod gravity_road;
 mod launch;
+mod normal_lift;
 mod render;
 mod sunshine;
 mod ttc;
@@ -96,6 +97,7 @@ pub struct MovingMesh {
 #[derive(Clone, Copy, Default)]
 struct MeshDyn {
     ttc: ttc::Mechanism,
+    normal_lift: normal_lift::Lift,
     /// Seconds of motion played (the level clock for free-running meshes).
     clock: f32,
     /// Triggered meshes: 0 waiting, 1 travelling, 2 parked, 3 returning, 4 falling, 5 re-arming, 6 finished.
@@ -1089,6 +1091,11 @@ fn motion_bounds(position: Vec3, radius: f32, motion: &crate::level::Motion) -> 
     for &point in &motion.path {
         bounds = bounds.union(Aabb::sphere(point + motion.path_offset, radius));
     }
+    if let Some(rail) = &motion.normal_lift {
+        for node in &rail.nodes {
+            bounds = bounds.union(Aabb::sphere(node.position, radius));
+        }
+    }
     if motion.fall_gravity.is_some() {
         // A falling carpet stops at -12,000 game units (about 120 m).
         let low = bounds.min - Vec3::new(0.0, 125.0, 0.0);
@@ -1456,6 +1463,13 @@ impl State {
                         } else {
                             -1.0
                         };
+                    }
+                    if let Some(rail) = c.level.meshes[mesh.mesh]
+                        .motion
+                        .as_ref()
+                        .and_then(|m| m.normal_lift.as_ref())
+                    {
+                        d.normal_lift.init(rail, c.level.meshes[mesh.mesh].position);
                     }
                     d
                 })
@@ -3226,6 +3240,9 @@ impl State {
                 (
                     self.mesh_pose(c, j).0,
                     p.motion.as_ref().map_or(0.0, |m| {
+                        if let Some(rail) = &m.normal_lift {
+                            return self.mesh_dyn[j].normal_lift.observation_rate(rail);
+                        }
                         m.ttc
                             .as_ref()
                             .map_or(m.speed, |spec| self.mesh_dyn[j].ttc.observation_rate(spec))
@@ -3252,6 +3269,17 @@ impl State {
         let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
         let d = &self.mesh_dyn[j];
         if let Some(motion) = &mesh.motion {
+            if motion.normal_lift.is_some() {
+                return (
+                    d.normal_lift.collision_position,
+                    Quat::from_euler(
+                        EulerRot::XYZ,
+                        mesh.rotation.x,
+                        mesh.rotation.y,
+                        mesh.rotation.z,
+                    ),
+                );
+            }
             if let Some(spec) = &motion.ttc {
                 let base = Quat::from_euler(
                     EulerRot::XYZ,
@@ -3327,6 +3355,13 @@ impl State {
     /// Whether moving mesh `j` is drawn (assembly parts are hidden when asleep or vanished).
     pub(crate) fn mesh_visible(&self, c: &CompiledLevel, j: usize) -> bool {
         let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
+        if mesh
+            .motion
+            .as_ref()
+            .is_some_and(|m| m.normal_lift.is_some())
+        {
+            return self.mesh_dyn[j].normal_lift.visible();
+        }
         mesh.assembly.is_none() || (self.mesh_dyn[j].phase != 4 && self.mesh_awake(c, j))
     }
     /// Advances the dynamic state of every moving mesh by one substep.
@@ -3403,6 +3438,17 @@ impl State {
                 continue;
             }
             let Some(motion) = &mesh.motion else { continue };
+            if let Some(rail) = &motion.normal_lift {
+                let standing =
+                    self.grounded && matches!(self.support, Some(Support::Mesh(k)) if k == j);
+                let d = &mut self.mesh_dyn[j];
+                d.acc += DT * c.time_scale;
+                while d.acc >= CONTROL_DT - 1e-6 {
+                    d.acc -= CONTROL_DT;
+                    d.normal_lift.tick(rail, mesh.position, standing);
+                }
+                continue;
+            }
             if let Some(spec) = &motion.ttc {
                 let d = &mut self.mesh_dyn[j];
                 if spec.actor == "treadmill" {
@@ -3852,6 +3898,10 @@ impl State {
         json["mesh_poses"] = serde_json::json!(poses);
         json["hidden_meshes"] = serde_json::json!((0..c.moving_meshes.len())
             .filter(|&j| !self.mesh_visible(c, j))
+            .map(|j| &c.level.meshes[c.moving_meshes[j].mesh].id)
+            .collect::<Vec<_>>());
+        json["non_solid_meshes"] = serde_json::json!((0..c.moving_meshes.len())
+            .filter(|&j| !self.mesh_solid(c, j))
             .map(|j| &c.level.meshes[c.moving_meshes[j].mesh].id)
             .collect::<Vec<_>>());
         json["collapsed_meshes"] = serde_json::json!(self

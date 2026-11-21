@@ -74,7 +74,7 @@ class RailTests(unittest.TestCase):
     def test_rails_are_parsed_with_positions_flags_and_speed(self):
         rails = sms.parse_rails(self.ral({"lift00": [((100, -200, 300), 0x800, 0xFFFF), ((100, 400, 300), 0x100, 150)], "other": [((0, 0, 0), 0, 0xFFFF)]}))
         self.assertEqual(set(rails), {"lift00", "other"})
-        self.assertEqual(rails["lift00"][0], {"position": [100, -200, 300], "flags": 0x800, "speed": 0xFFFF})
+        self.assertEqual(rails["lift00"][0], {"position": [100, -200, 300], "flags": 0x800, "speed": 0xFFFF, "connections": [], "pitch": 0, "yaw": 0, "roll": 0})
         self.assertEqual(rails["lift00"][1]["speed"], 150)
 
     def test_lift_motion_uses_the_first_node_speed_or_the_default(self):
@@ -92,6 +92,25 @@ class RailTests(unittest.TestCase):
         self.assertEqual(sms.rail_name(obj), "normallift00")
         self.assertIsNone(sms.rail_name({"key": "normallift", "rest": b"\0\nnormallift\0\x06(null)\xbf"}))
         self.assertIsNone(sms.rail_name({"key": None, "rest": b""}))
+
+    def test_normal_lift_preserves_graph_links_and_yaw_speed_instead_of_mspeed(self):
+        nodes = [{"position": [0, 0, 0], "connections": [1], "flags": 0x800, "pitch": 60, "yaw": 200, "roll": 0xFFFF, "speed": 999},
+                 {"position": [0, 1000, 0], "connections": [0], "flags": 0x1800, "pitch": 80, "yaw": 700, "roll": 100, "speed": 888}]
+        raw = bytearray(self.ral({"lift": [(node["position"], node["flags"], node["speed"]) for node in nodes]}))
+        _, _, offset = struct.unpack_from(">3I", raw)
+        for i, node in enumerate(nodes):
+            base = offset + i * 0x44
+            struct.pack_into(">H", raw, base + 6, 1)
+            struct.pack_into(">4H", raw, base + 0xC, node["pitch"], node["yaw"], node["roll"], node["speed"])
+            struct.pack_into(">H", raw, base + 0x14, node["connections"][0])
+        self.assertEqual(sms.parse_rails(raw)["lift"], nodes)
+        motion = sms.normal_lift_motion(nodes)
+        self.assertNotIn("path_speed", motion)
+        self.assertEqual(motion["normal_lift"]["nodes"][1], {"position": [0, 10, 0], "connections": [0], "flags": 0x1800, "pitch": 80, "yaw": 700, "roll": 100})
+        self.assertEqual(motion["normal_lift"]["unit_scale"], .01)
+        nodes[0]["connections"] = []
+        with self.assertRaisesRegex(sms.ImportFailure, "degree-two"):
+            sms.normal_lift_motion(nodes)
 
     def test_collision_stems_come_from_the_map_object_tables(self):
         self.assertEqual(sms.MAPOBJ_COLLISIONS["normallift"], ["normalblock"])
@@ -284,13 +303,17 @@ class LocalDiscTests(unittest.TestCase):
             fs = gc_image.FileSystem(image)
             scenes = sms.secret_scenes(fs)
             self.assertEqual(len(scenes), 20)
+            lift_counts = {}
             for name in scenes:
                 level = sms.build_level(name, fs.read(f"data/scene/{name}.szs"), {})
+                if level["import_report"].get("normal_lift_actors"):
+                    lift_counts[name] = level["import_report"]["normal_lift_actors"]
                 self.assertTrue(level["meshes"][0]["triangles"], name)
                 for variant in level["variants"]:
                     if "goal_star" not in variant:
                         self.assertTrue(any("no Shine" in w for w in level["import_report"]["warnings"]), name)
                 json.dumps(level)
+            self.assertEqual(lift_counts, {"coro_ex1": 21, "rico_ex0": 4, "sirena_ex1": 3})
 
 
 if __name__ == "__main__":

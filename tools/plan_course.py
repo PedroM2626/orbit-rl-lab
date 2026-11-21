@@ -435,7 +435,7 @@ def goal_route(graph, start, goal):
 
 def geometry_changed(before, after, tolerance=0.2):
     """Compare actual native poses, including visibility and quaternion sign."""
-    for key in ("hidden_meshes", "collapsed_meshes", "active_signals"):
+    for key in ("hidden_meshes", "non_solid_meshes", "collapsed_meshes", "active_signals"):
         if set(before.get(key, [])) != set(after.get(key, [])):
             return True
     old, new = before.get("mesh_poses", {}), after.get("mesh_poses", {})

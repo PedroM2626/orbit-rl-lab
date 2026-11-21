@@ -286,9 +286,7 @@ saved courses also pass their eight-seed native regression. The 175 Rust tests,
 six editor JavaScript tests and native Clippy result remain applicable because
 these traversal/planner changes do not change the native library.
 
-## Sources
-
-### Coin-mission continuation
+## Coin-mission continuation
 
 The uniform-gravity planner now resolves a goal's collectible prerequisites
 before approaching its landing marker. It considers only active, uncollected,
@@ -315,6 +313,35 @@ recording regression is therefore explicitly qualified to those two verified
 Windows targets. Its physics, gravity, transport, snapshot and synthetic
 controller checks still run on Linux. Cross-platform open-loop equivalence is
 not claimed, and this does not convert a recording into a robust policy.
+
+## Sunshine NormalLift actors
+
+All 28 NormalLift actors now run a native graph state machine with source
+destination `mYaw` speeds, `mPitch` pauses, boarding stops, 180-frame recycling
+and `mRoll` reset delays. This replaces the incorrect shared `mSpeed` path.
+Source collision transforms remain in place while matrix updates are skipped
+during reset delay. Graph cursors and hidden counters survive snapshots;
+broad-phase collision covers the entire graph. Imported mesh vertices,
+triangles, placements and bounds are unchanged. Native tests check actor rate,
+boarding, loops, pauses, reset collision, rider transport, observations and snapshots.
+
+The prior 4,074-control Coro recording no longer succeeds with these corrected
+platforms. Its replacement completes the same main Shine in **3,412 controls**
+and passes 8/8 independent replays. All eleven saved course/mission combinations
+pass again after this native change. RailBlock compound rotations/state machines,
+spline/branch routing, exact player status checks, animation and culling remain
+explicit limits; see [IMPORT_SUNSHINE](IMPORT_SUNSHINE.md).
+
+Both push/PR verification runs at `a8ccf7f` passed Linux, Windows MSVC and
+Windows GNU (`44934975923`, `44934982891`). These checks precede NormalLift;
+the new actor change has its own expanded verification.
+Local verification after this port: **263 Python tests without skips**, **182
+Rust tests**, formatting and Clippy with warnings denied pass. All eleven
+recordings retain 8/8 full-start success with native DLL
+`mario_rl-native-7a2951028eff582f.dll`. The v4 Windows SDK passes checksums and
+native simulation, snapshot and 48x48 rendering after extraction.
+
+## Sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete
 Galaxy 2 decompilation. The earlier blanket statement that Galaxy 2 has no
