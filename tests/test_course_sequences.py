@@ -32,6 +32,8 @@ class CourseSequences(unittest.TestCase):
             "ttc_n64_roll_into_the_cage_stopped",
             "sunshine_rico_ex0_main",
             "sunshine_rico_ex0_main_2",
+            "sunshine_coro_ex1_main",
+            "center_course_before_bowser",
         ):
             with self.subTest(sequence=name):
                 sequence = json.loads(
@@ -57,7 +59,7 @@ class CourseSequences(unittest.TestCase):
                         self.assertTrue(state["success"], (i, state["position"]))
                         if controller is None: self.assertEqual(state["steps"], sequence["steps"])
                         else: self.assertLessEqual(abs(state["steps"] - sequence["steps"]), 90)
-                        self.assertEqual(state["stars"], 1)
+                        self.assertEqual(state["stars"], sequence.get("expected_stars", 1))
 
 
 if __name__ == "__main__":

@@ -8,7 +8,8 @@ Sunshine and eight successful replays for each of Ricco `ex0`'s two main Shines.
 It also fixes auxiliary Galaxy collision categories and no-field gravity,
 implements Center's five tractor beams, and adds checkpointed route-guided
 validation with native jump-combo/spin candidates.
-These are simulator reachability results; full Center traversal, the other
+These are simulator reachability results; Center's full course now passes 8/8
+replays in 10,688 controls, and Sunshine Coro ex1 passes 8/8 in 4,074. The other
 missions, robust learned policies and transfer to the games remain open.
 
 This page lists what is known to be missing, wrong-by-approximation or unverified, and what could be added next. [STATUS](STATUS.md) says what exists today; [LEVELS](LEVELS.md) and the import guides say how each part works and where it is approximate.
@@ -17,7 +18,7 @@ This page lists what is known to be missing, wrong-by-approximation or unverifie
 
 | Area | Pending |
 | --- | --- |
-| Super Mario Galaxy 1/2 | Original Bowser fight is outside the requested course-only scope. Full Center course traversal is still unverified; bound launch steering/cameras/animation and faithful matrix blending remain incomplete. Yoshi now has reference mount/flutter/dismount and crystal release; tongue/panic AI and exact movement are pending. Cloud Mario constants/timings are reference assumptions. `LavaProminence`, clone AI, collapse shrinking, frozen-gravity ElectricRail and several effects remain unported. Galaxy 2 has the incomplete Garigari decompilation; the inspected checkout does not implement the relevant power-up actors. |
+| Super Mario Galaxy 1/2 | Center's requested course is verified from spawn through the final stairs; the original Bowser fight is outside scope. Bound launch steering/cameras/animation and faithful matrix blending remain incomplete. Yoshi now has reference mount/flutter/dismount and crystal release; tongue/panic AI and exact movement are pending. Cloud Mario constants/timings are reference assumptions. `LavaProminence`, clone AI, collapse shrinking, frozen-gravity ElectricRail and several effects remain unported. Galaxy 2 has the incomplete Garigari decompilation; the inspected checkout does not implement the relevant power-up actors. |
 | Super Mario Sunshine | Remaining Shine traversals; lamp traps and other moving actors; rail connections/stops/flags and lift state machines; original enemy AI and water reactions; remaining player states, swim strokes and drowning. Extended controls now support nozzle switching, aimed spray, reference dive and wall slide. NozzleBox item mappings and turbo-door attack conditions follow source code; first/return-visit equipment and red-switch visibility now follow Mario/stage/primary-Shine data; saved secondary-nozzle unlocks, thrown items and door animations remain approximations. The red-coin timer remains wiki-calibrated. |
 | Sunshine calibration | The 120 Hz unit conversion is inferred. Nominal nozzle capacity, pressure/trigger times, burst limit and drain/cost are imported from the owned disc, with full-pressure/emission assumptions. The water manager, particle clipping/emitter count, rocket thrust, recoil calibration, refill rate, jump-chain window, wall-slide timing and dive constants are not validated against game trajectories. |
 | Super Mario 64 DS | Amps, Flame Chomp, Heave-Ho, signs, pole headstands and original cap/block actor states; remaining CLPS effects (friction, sound, water, camera); the random clock; enemy AI; the complete DS movement machine (`mario64_ds` now has source character ratios plus reference Mario/Luigi/Wario/Yoshi powers, flutter and tongue; see [AVATARS](AVATARS.md)); the Princess's Secret Slide has an inferred spawn and no coins (its level descriptor in the archive was not found); slide finish positions come from the author's emulator project |
@@ -48,7 +49,7 @@ This page lists what is known to be missing, wrong-by-approximation or unverifie
 - Generalize the DS importer to every stage (entrance, coins, stars, mechanisms) so any DS course, such as Rainbow Cruise with its carpets, can be imported; decode the descriptor of the archive stages (Princess's Secret Slide, the VS maps).
 - Course-specific objects for the N64 courses (Whomp's Fortress, the Bowser machinery, rotating cubes, switches and doors), enemy behaviors, and the main Sunshine courses.
 - Port the Galaxy actors that have Petari sources and are still unmapped; port the clones if a source or a recorded behavior becomes available.
-- A smarter reachability search: `tools/search_route.py` proves reachability when it succeeds but is blind to level structure ([REACHABILITY](REACHABILITY.md)); the collision/native-rollout planner now verifies TTC N64 Roll into the Cage and DS Get a Hand with stopped clocks (8/8 each). Other missions/settings, Center and Sunshine traversals remain open.
+- A smarter reachability search: `tools/search_route.py` proves reachability when it succeeds but is blind to level structure ([REACHABILITY](REACHABILITY.md)); the collision/native-rollout planners verify TTC N64 Roll into the Cage, DS Get a Hand, Center's course and Sunshine Ricco ex0/Coro ex1 (8/8 each). Other missions/settings remain open.
 
 **Learning**
 

@@ -13,8 +13,8 @@ No imitation or demonstration labels are supplied to RL learners.
 | Double Time | 2,594 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy; original Yoshi behavior/calibration |
 | TTC N64 | Roll into the Cage, stopped clock: 3,321 controls and 8/8 seeded full-start replays. Nine mechanism families, four clock settings, 32 variants, source Mario launch parameters | Remaining stars/settings, original player/enemy behavior, complete RNG actor order |
 | TTC DS | Get a Hand, stopped clock: 5,628 controls and 8/8 seeded full-start replays. ROM jump table, landing combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and DS heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
-| Center course | 90 linked assembly homes/orientations plus three original defaults; cached 60 Hz idle float; source-duration/parabola launch adapter; explicit course boundary after the final stairs | Full-start traversal; remaining course actors and calibration. Original Bowser fight stays outside this work's scope |
-| Sunshine | All 20 files regenerated, 42 variants; 32 serialized rolling blocks now move; both `rico_ex0` main Shines replay in 43 controls, 8/8 each. Equipment, nozzle-item mappings, water interactions and turbo doors are supported | Other Shine traversals, remaining moving actors, rail state machines, original enemy/player/water behavior and calibration |
+| Center course | Complete spawn-to-boundary traversal: 10,688 controls, 8/8 independent seeded replays, all five tractor beams, final launcher and stairs; native success with zero stars | Remaining original actor details and calibration. Original Bowser fight stays outside this work's scope |
+| Sunshine | All 20 files regenerated, 42 variants; 32 serialized rolling blocks now move; both `rico_ex0` main Shines replay in 43 controls, 8/8 each; `coro_ex1` main finishes in 4,074 controls, 8/8. Equipment, nozzle-item mappings, water interactions and turbo doors are supported | Other Shine traversals, remaining moving actors, rail state machines, original enemy/player/water behavior and calibration |
 
 The Twisty and TTC results are searched control sequences, not learned policies
 or proof of transfer to a Nintendo game. Their controls are stored in
@@ -157,7 +157,7 @@ verified. A later N64 Get a Hand search did not finish within the current
 sampler. Neither failure proves impossibility; wall jumps, moving-platform timing
 and better launch points remain relevant.
 
-Other TTC stars/clock settings, the complete Center course and Sunshine Shine
+Other TTC stars/clock settings and remaining Sunshine Shine
 traversals remain open. The uniform-Y sampler cannot handle Center's changing
 local gravity; the new gravity-aware sampler is described below. Missing original actors and full player/enemy/water
 state machines are still listed above; spawn checks do not close these items.
@@ -181,8 +181,8 @@ The earlier uniform-Y planner remains available. A synthetic spherical course
 completes from spawn and passes eight independent replays with changing up vectors.
 Future assembly destinations can be enabled as a geometry heuristic only; the
 controlled episode still uses its real collisions, clocks and switch conditions.
-The original Center traversal is not yet verified; reaching a geometric frontier
-or a launcher milestone does not set `validated_native_success`.
+The complete Center course is now verified below; a geometric frontier or a
+launcher milestone alone still does not set `validated_native_success`.
 
 Sunshine's `TRollBlock` family now reads signed angular rates from the disc and
 composes local-Z rotation after its base orientation. This includes `Umaibou`,
@@ -253,6 +253,38 @@ Primary actor/collision references:
 [Mario gravity](https://github.com/SMGCommunity/Petari/blob/master/src/Game/Player/MarioActorGravity.cpp),
 [collision keepers](https://github.com/SMGCommunity/Petari/blob/master/src/Game/Util/LiveActorUtil.cpp),
 [player map queries](https://github.com/SMGCommunity/Petari/blob/master/src/Game/Util/MapUtil.cpp).
+
+## Complete Center traversal and Coro ex1
+
+`examples/sequences/center_course_before_bowser.json` records 10,688 actual
+native control steps from the original spawn. It crosses all five beams,
+the assembly sections, the launch star and the final stairs. Eight independent
+seeded replays using the final `4bb94db6ed3c4d07` GNU DLL reach native success
+at the authored boss-entrance boundary, with **zero stars**. This completes the
+agreed course objective; it does not execute or replace the original Bowser fight.
+
+The reference projection ends beside the launch star. Its end alone correctly
+remains incomplete. The gravity-aware planner executes the launcher and the
+remaining stairs using current collision geometry. Both planners now include
+Mario's native body radius when checking launch-star sensor overlap.
+
+`examples/sequences/sunshine_coro_ex1_main.json` collects the main Shine in
+4,074 native controls, with 8/8 independent seeded replays. The uniform-Y
+planner rebuilds its geometry after a native pose/visibility change blocks a
+trial, and rejects blocked walking edges as well as jump portals. If a moving
+obstruction initially disconnects the route, bounded zero-input waits are
+recorded and replayed from spawn. A synthetic moving-gate course checks this
+behavior without game assets. These remain privileged offline searches.
+
+The benchmark reports now cover eight successful course recordings. Verification
+run `44932354390` passed Linux, Windows MSVC and Windows GNU at `33fb3b3`;
+SDK run `44932464405` passed Linux, Windows and macOS, including extracted-native
+simulation, snapshot, rendering and checksum checks. These CI runs precede the
+two newly saved traversals; the follow-up check records their result separately.
+The expanded local Python suite passes all **257 tests without skips**; all eight
+saved courses also pass their eight-seed native regression. The 175 Rust tests,
+six editor JavaScript tests and native Clippy result remain applicable because
+these traversal/planner changes do not change the native library.
 
 ## Sources
 

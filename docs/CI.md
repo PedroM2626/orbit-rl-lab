@@ -2,8 +2,8 @@
 
 Every push and pull request runs Rust formatting, Clippy, physics tests, Python
 contracts, editor checks, and closed-loop tutorial controllers on Linux and
-Windows MSVC. A third job uses Rust 1.100.0 / Windows GNU and executes the five
-saved full-course open-loop recordings. `MARIO_RL_REQUIRE_REPLAYS=1` makes a wrong
+Windows MSVC. A third job uses Rust 1.100.0 / Windows GNU and executes the saved
+full-course open-loop recordings, including Center and Sunshine Coro ex1. `MARIO_RL_REQUIRE_REPLAYS=1` makes a wrong
 native build fail that job rather than silently skipping its recordings.
 
 Raw searched recordings are qualified by `recording_target` in their JSON.

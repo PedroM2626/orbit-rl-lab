@@ -319,7 +319,7 @@ def navigate(
                         np.linalg.norm(
                             np.asarray(last_state["position"]) - launcher["position"]
                         )
-                        <= launcher["radius"]
+                        < launcher["radius"] + 0.45  # native BODY_RADIUS sensor overlap
                     ):
                         step(source, [0] * 5)
                         step(source, [0, 0, 0, 0, 1])
