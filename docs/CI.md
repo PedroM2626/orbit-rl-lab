@@ -17,6 +17,13 @@ never inputs to the RL training pipeline. TTC still uses its raw recordings.
 Cross-target bitwise determinism is not promised. `mrl_build_target()` reports
 the native target triple for reproducibility reports.
 
+The full Center open-loop sequence passes Windows GNU and MSVC but diverges
+in Linux's math runtime. That recording's regression explicitly runs on the
+two verified Windows targets; all native transport/gravity/snapshot mechanics
+and synthetic controller tests continue to run on Linux. The other saved
+course regressions remain enabled on all three targets. Qualifying this long
+recording does not claim game transfer or learned-policy robustness.
+
 After all three jobs pass on `main`, the reusable packaging workflow builds and
 verifies native SDK archives on Linux and Windows MSVC and uploads them
 as private workflow artifacts. No ROMs or extracted game assets are packaged.
