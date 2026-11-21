@@ -43,8 +43,76 @@ def quaternion_matrix(q):
     )
 
 
-def world_geometry(document, variant, state=None):
-    """Triangle soup in the actual initial native poses, with safe-floor masks."""
+def sphere_geometry(radius, subdivisions=2):
+    """Inscribed icosphere used only as a navigation heuristic, not physics."""
+    phi = (1 + math.sqrt(5)) / 2
+    vertices = np.array(
+        [
+            [-1, phi, 0],
+            [1, phi, 0],
+            [-1, -phi, 0],
+            [1, -phi, 0],
+            [0, -1, phi],
+            [0, 1, phi],
+            [0, -1, -phi],
+            [0, 1, -phi],
+            [phi, 0, -1],
+            [phi, 0, 1],
+            [-phi, 0, -1],
+            [-phi, 0, 1],
+        ],
+        dtype=float,
+    )
+    vertices /= np.linalg.norm(vertices, axis=1)[:, None]
+    faces = [
+        (0, 11, 5),
+        (0, 5, 1),
+        (0, 1, 7),
+        (0, 7, 10),
+        (0, 10, 11),
+        (1, 5, 9),
+        (5, 11, 4),
+        (11, 10, 2),
+        (10, 7, 6),
+        (7, 1, 8),
+        (3, 9, 4),
+        (3, 4, 2),
+        (3, 2, 6),
+        (3, 6, 8),
+        (3, 8, 9),
+        (4, 9, 5),
+        (2, 4, 11),
+        (6, 2, 10),
+        (8, 6, 7),
+        (9, 8, 1),
+    ]
+    vertices = list(vertices)
+    for _ in range(subdivisions):
+        cache = {}
+        refined = []
+
+        def midpoint(a, b):
+            key = tuple(sorted((a, b)))
+            if key not in cache:
+                v = vertices[a] + vertices[b]
+                v /= np.linalg.norm(v)
+                cache[key] = len(vertices)
+                vertices.append(v)
+            return cache[key]
+
+        for a, b, c in faces:
+            ab, bc, ca = midpoint(a, b), midpoint(b, c), midpoint(c, a)
+            refined.extend([(a, ab, ca), (b, bc, ab), (c, ca, bc), (ab, bc, ca)])
+        faces = refined
+    return np.asarray(vertices) * radius, np.asarray(faces)
+
+
+def world_geometry(document, variant, state=None, *, assembly_targets=False):
+    """Current triangles; optional assembly destinations are search heuristics.
+
+    Assembly targets propose future floors without altering native geometry or
+    timers. Every proposed transition still needs an actual native rollout.
+    """
     state = state or {}
     signals = set(state.get("active_signals", []))
     hidden = set(state.get("hidden_meshes", []) + state.get("collapsed_meshes", []))
@@ -53,13 +121,14 @@ def world_geometry(document, variant, state=None):
     for mesh in document.get("meshes", []):
         if mesh.get("variants") and variant not in mesh["variants"]:
             continue
-        if mesh["id"] in hidden:
+        future_assembly = assembly_targets and mesh.get("assembly")
+        if mesh["id"] in hidden and not future_assembly:
             continue
         if mesh.get("require_signal") and mesh["require_signal"] not in signals:
             continue
         if mesh.get("block_signal") and mesh["block_signal"] in signals:
             continue
-        pose = state.get("mesh_poses", {}).get(mesh["id"])
+        pose = None if future_assembly else state.get("mesh_poses", {}).get(mesh["id"])
         matrix = (
             quaternion_matrix(pose["rotation"])
             if pose
@@ -98,8 +167,8 @@ def world_geometry(document, variant, state=None):
     for p in document.get("platforms", []):
         if p.get("variants") and variant not in p["variants"]:
             continue
-        if p.get("shape", "box") != "box":
-            raise ValueError("Sphere platforms need a separate navigation sampler")
+        if p.get("shape", "box") not in ("box", "sphere"):
+            raise ValueError("Unknown navigation platform shape")
         pose = state.get("mesh_poses", {}).get(p["id"])
         matrix = (
             quaternion_matrix(pose["rotation"])
@@ -107,15 +176,124 @@ def world_geometry(document, variant, state=None):
             else rotation_xyz(p.get("rotation", [0, 0, 0]))
         )
         position = pose["position"] if pose else p["position"]
-        vertices = (corners * np.asarray(p["size"])) @ matrix.T + position
-        triangles.extend(vertices[np.asarray(faces)])
-        safe.extend([True] * len(faces))
+        if p.get("shape") == "sphere":
+            local, indices = sphere_geometry(p.get("radius", 0.5))
+        else:
+            local, indices = corners * np.asarray(p["size"]), np.asarray(faces)
+        vertices = local @ matrix.T + position
+        triangles.extend(vertices[indices])
+        safe.extend([True] * len(indices))
     if not triangles:
         raise ValueError("No collision triangles to navigate")
     return np.asarray(triangles, dtype=np.float64), np.asarray(safe, dtype=bool)
 
 
-class SurfaceGraph:
+class TriangleQuery:
+    """Reusable body-clearance and swept-ray queries, independent of gravity."""
+
+    def __init__(self, triangles, radius=0.45):
+        self.triangles = np.asarray(triangles, dtype=np.float64)
+        if (
+            self.triangles.ndim != 3
+            or self.triangles.shape[1:] != (3, 3)
+            or not len(self.triangles)
+            or not np.isfinite(self.triangles).all()
+        ):
+            raise ValueError("Collision triangles must have finite shape (N,3,3)")
+        if not math.isfinite(radius) or radius <= 0:
+            raise ValueError("Body radius must be positive and finite")
+        self.radius = radius
+        self.lo = self.triangles.min(axis=1)
+        self.hi = self.triangles.max(axis=1)
+        self.edge1 = self.triangles[:, 1] - self.triangles[:, 0]
+        self.edge2 = self.triangles[:, 2] - self.triangles[:, 0]
+
+    def clearance(self, p, radius):
+        p = np.asarray(p)
+        chosen = np.flatnonzero(
+            ((self.lo <= p + radius) & (self.hi >= p - radius)).all(axis=1)
+        )
+        if not len(chosen):
+            return True
+        t = self.triangles[chosen]
+        ab = t[:, 1] - t[:, 0]
+        ac = t[:, 2] - t[:, 0]
+        ap = p - t[:, 0]
+        aa = (ab * ab).sum(axis=1)
+        bb = (ac * ac).sum(axis=1)
+        cross = (ab * ac).sum(axis=1)
+        den = aa * bb - cross * cross
+        u = (bb * (ap * ab).sum(axis=1) - cross * (ap * ac).sum(axis=1)) / np.maximum(
+            den, 1e-20
+        )
+        v = (aa * (ap * ac).sum(axis=1) - cross * (ap * ab).sum(axis=1)) / np.maximum(
+            den, 1e-20
+        )
+        projection = t[:, 0] + u[:, None] * ab + v[:, None] * ac
+        d = np.where(
+            (u >= 0) & (v >= 0) & (u + v <= 1),
+            ((p - projection) ** 2).sum(axis=1),
+            np.inf,
+        )
+        for k, l in ((0, 1), (1, 2), (2, 0)):
+            edge = t[:, l] - t[:, k]
+            along = np.clip(
+                ((p - t[:, k]) * edge).sum(axis=1)
+                / np.maximum((edge * edge).sum(axis=1), 1e-20),
+                0,
+                1,
+            )
+            d = np.minimum(d, ((p - t[:, k] - along[:, None] * edge) ** 2).sum(axis=1))
+        return not (d < radius * radius).any()
+
+    def path_clear(self, path):
+        path = np.asarray(path)
+        offsets = np.array(
+            [
+                [0, 0, 0],
+                [0, self.radius * 0.8, 0],
+                [0, -self.radius * 0.8, 0],
+                [self.radius * 0.8, 0, 0],
+                [-self.radius * 0.8, 0, 0],
+                [0, 0, self.radius * 0.8],
+                [0, 0, -self.radius * 0.8],
+            ]
+        )
+        origins = (path[:-1, None, :] + offsets).reshape(-1, 3)
+        deltas = np.repeat(path[1:] - path[:-1], len(offsets), axis=0)
+        mask = (
+            (self.lo <= path.max(axis=0) + self.radius)
+            & (self.hi >= path.min(axis=0) - self.radius)
+        ).all(axis=1)
+        if not mask.any():
+            return True
+        a = self.triangles[mask, 0]
+        e1 = self.edge1[mask]
+        e2 = self.edge2[mask]
+        h = np.cross(deltas[:, None, :], e2)
+        determinant = (e1 * h).sum(axis=2)
+        inv = np.divide(
+            1.0,
+            determinant,
+            out=np.zeros_like(determinant),
+            where=abs(determinant) > 1e-9,
+        )
+        start = origins[:, None, :] - a
+        u = inv * (start * h).sum(axis=2)
+        q = np.cross(start, e1)
+        v = inv * (deltas[:, None, :] * q).sum(axis=2)
+        at = inv * (e2 * q).sum(axis=2)
+        return not (
+            (abs(determinant) > 1e-9)
+            & (u >= 0)
+            & (v >= 0)
+            & (u + v <= 1)
+            & (at > 1e-4)
+            & (at < 1 - 1e-4)
+        ).any()
+
+
+class SurfaceGraph(TriangleQuery):
     def __init__(
         self,
         triangles,
@@ -131,11 +309,7 @@ class SurfaceGraph:
             math.isfinite(x) and x > 0 for x in (cell, gravity, jump_speed, radius)
         ):
             raise ValueError("Navigation scales must be positive")
-        self.triangles = np.asarray(triangles, dtype=np.float64)
-        self.lo = self.triangles.min(axis=1)
-        self.hi = self.triangles.max(axis=1)
-        self.edge1 = self.triangles[:, 1] - self.triangles[:, 0]
-        self.edge2 = self.triangles[:, 2] - self.triangles[:, 0]
+        super().__init__(triangles, radius)
         self.cell = cell
         self.gravity = gravity
         self.jump_speed = jump_speed
@@ -243,90 +417,6 @@ class SurfaceGraph:
 
     def column(self, p):
         return (round(p[0] / self.cell), round(p[2] / self.cell))
-
-    def clearance(self, p, radius):
-        p = np.asarray(p)
-        chosen = np.flatnonzero(
-            ((self.lo <= p + radius) & (self.hi >= p - radius)).all(axis=1)
-        )
-        if not len(chosen):
-            return True
-        t = self.triangles[chosen]
-        ab = t[:, 1] - t[:, 0]
-        ac = t[:, 2] - t[:, 0]
-        ap = p - t[:, 0]
-        aa = (ab * ab).sum(axis=1)
-        bb = (ac * ac).sum(axis=1)
-        cross = (ab * ac).sum(axis=1)
-        den = aa * bb - cross * cross
-        u = (bb * (ap * ab).sum(axis=1) - cross * (ap * ac).sum(axis=1)) / np.maximum(
-            den, 1e-20
-        )
-        v = (aa * (ap * ac).sum(axis=1) - cross * (ap * ab).sum(axis=1)) / np.maximum(
-            den, 1e-20
-        )
-        projection = t[:, 0] + u[:, None] * ab + v[:, None] * ac
-        d = np.where(
-            (u >= 0) & (v >= 0) & (u + v <= 1),
-            ((p - projection) ** 2).sum(axis=1),
-            np.inf,
-        )
-        for k, l in ((0, 1), (1, 2), (2, 0)):
-            edge = t[:, l] - t[:, k]
-            along = np.clip(
-                ((p - t[:, k]) * edge).sum(axis=1)
-                / np.maximum((edge * edge).sum(axis=1), 1e-20),
-                0,
-                1,
-            )
-            d = np.minimum(d, ((p - t[:, k] - along[:, None] * edge) ** 2).sum(axis=1))
-        return not (d < radius * radius).any()
-
-    def path_clear(self, path):
-        path = np.asarray(path)
-        offsets = np.array(
-            [
-                [0, 0, 0],
-                [0, self.radius * 0.8, 0],
-                [0, -self.radius * 0.8, 0],
-                [self.radius * 0.8, 0, 0],
-                [-self.radius * 0.8, 0, 0],
-                [0, 0, self.radius * 0.8],
-                [0, 0, -self.radius * 0.8],
-            ]
-        )
-        origins = (path[:-1, None, :] + offsets).reshape(-1, 3)
-        deltas = np.repeat(path[1:] - path[:-1], len(offsets), axis=0)
-        mask = (
-            (self.lo <= path.max(axis=0) + self.radius)
-            & (self.hi >= path.min(axis=0) - self.radius)
-        ).all(axis=1)
-        if not mask.any():
-            return True
-        a = self.triangles[mask, 0]
-        e1 = self.edge1[mask]
-        e2 = self.edge2[mask]
-        h = np.cross(deltas[:, None, :], e2)
-        determinant = (e1 * h).sum(axis=2)
-        inv = np.divide(
-            1.0,
-            determinant,
-            out=np.zeros_like(determinant),
-            where=abs(determinant) > 1e-9,
-        )
-        start = origins[:, None, :] - a
-        u = inv * (start * h).sum(axis=2)
-        q = np.cross(start, e1)
-        v = inv * (deltas[:, None, :] * q).sum(axis=2)
-        at = inv * (e2 * q).sum(axis=2)
-        return not (
-            (abs(determinant) > 1e-9)
-            & (u >= 0)
-            & (v >= 0)
-            & (u + v <= 1)
-            & (at > 1e-4)
-            & (at < 1 - 1e-4)
-        ).any()
 
     def arcs(self, a, b, *, intercept=False):
         delta = b - a

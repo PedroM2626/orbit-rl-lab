@@ -1,4 +1,4 @@
-# Course completion ledger — 18 November 2026
+# Course completion ledger — 21 November 2026
 
 Work order: Twisty Trials, Tick Tock Clock (N64/DS), Center's course without the
 original Bowser fight, Sunshine secret courses. This work uses an isolated
@@ -14,7 +14,7 @@ No imitation or demonstration labels are supplied to RL learners.
 | TTC N64 | Roll into the Cage, stopped clock: 3,321 controls and 8/8 seeded full-start replays. Nine mechanism families, four clock settings, 32 variants, source Mario launch parameters | Remaining stars/settings, original player/enemy behavior, complete RNG actor order |
 | TTC DS | Get a Hand, stopped clock: 5,628 controls and 8/8 seeded full-start replays. ROM jump table, landing combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and DS heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
 | Center course | 90 linked assembly homes/orientations plus three original defaults; cached 60 Hz idle float; source-duration/parabola launch adapter; explicit course boundary after the final stairs | Full-start traversal; remaining course actors and calibration. Original Bowser fight stays outside this work's scope |
-| Sunshine | All 20 files regenerated, 42 variants; serialized Mario equipment and stage/save-based first/return visits; source nozzle-item mappings, water interactions and turbo doors | Full-course traversals, moving/rolling actors, rail state machines, original enemy/player/water behavior and calibration |
+| Sunshine | All 20 files regenerated, 42 variants; 32 serialized rolling blocks now move; both `rico_ex0` main Shines replay in 43 controls, 8/8 each. Equipment, nozzle-item mappings, water interactions and turbo doors are supported | Other Shine traversals, remaining moving actors, rail state machines, original enemy/player/water behavior and calibration |
 
 The Twisty and TTC results are searched control sequences, not learned policies
 or proof of transfer to a Nintendo game. Their controls are stored in
@@ -78,7 +78,7 @@ The owned disc supplies nominal capacity/drain, pressure/charge, burst limit,
 rocket cost and recoil settings. The existing 120 Hz unit conversion is still
 inferred; particle emission/clipping, the water manager and rocket thrust are
 not a matching port. Saved secondary-nozzle unlocks, thrown items, box regeneration,
-paint progress, door animations, rolling blocks, rail connections/flags/stops,
+paint progress, door animations, rail connections/flags/stops,
 original enemy AI, other player states and drowning remain pending. Three scenes
 have collection-only variants because no Shine is placed in their scene data.
 
@@ -158,8 +158,8 @@ sampler. Neither failure proves impossibility; wall jumps, moving-platform timin
 and better launch points remain relevant.
 
 Other TTC stars/clock settings, the complete Center course and Sunshine Shine
-traversals remain open. The present navigation sampler does not handle Center's
-changing local gravity. Missing original actors and full player/enemy/water
+traversals remain open. The uniform-Y sampler cannot handle Center's changing
+local gravity; the new gravity-aware sampler is described below. Missing original actors and full player/enemy/water
 state machines are still listed above; spawn checks do not close these items.
 The original Bowser fight remains outside the requested scope.
 
@@ -172,6 +172,40 @@ unsupported. Native pose and current-state gravity samplers avoid JSON and
 provide the basis for a gravity-aware Center planner. Initial Center sampling
 covered 29 field positions (nine with gravity away from world -Y); it did not
 establish course reachability.
+
+## Continuation on 21 November 2026
+
+`tools/plan_gravity_course.py` now samples collision floors in the current native
+gravity field and uses gravity-tangent stick controls in native snapshot batches.
+The earlier uniform-Y planner remains available. A synthetic spherical course
+completes from spawn and passes eight independent replays with changing up vectors.
+Future assembly destinations can be enabled as a geometry heuristic only; the
+controlled episode still uses its real collisions, clocks and switch conditions.
+The original Center traversal is not yet verified; reaching a geometric frontier
+or a launcher milestone does not set `validated_native_success`.
+
+Sunshine's `TRollBlock` family now reads signed angular rates from the disc and
+composes local-Z rotation after its base orientation. This includes `Umaibou`,
+`GetaGreen` and `GetaOrange`, as verified by the source factory. The 32 instances
+span seven courses. Geometry vertices and placements are unchanged; original
+actor culling/animation and base-transform calibration remain unverified.
+`benchmarks/sunshine_sequences.json` fingerprints the two `rico_ex0` full-start
+recordings after regeneration. Their event-Shine scripts in the original game
+have not been ported, and these recordings are not learned policies.
+
+Windows setup is now available through `tools/setup.ps1`; it supplies Python,
+RVZ dependencies and compatible GNU linking without changing Rust's global
+default. The existing GitHub run `44598496904` completed all three test jobs and
+both Windows/Linux SDK jobs successfully, closing the packaging wait from the
+previous chat. macOS remains an optional manual build.
+
+Local verification on the replacement Windows computer: 241 Python tests with
+no skips, 169 Rust tests, Clippy with warnings denied, six editor JavaScript
+tests, the Gymnasium smoke check and both scripted tutorial completions pass.
+All level files validate, including the regenerated Sunshine courses. The new
+Windows SDK passes checksums, native simulation, snapshot restore and rendering
+after extraction. The two new Sunshine recordings also pass with the locally
+compiled Rust 1.100.0 GNU DLL, independently of the DLL copied from the old PC.
 
 ## Sources
 

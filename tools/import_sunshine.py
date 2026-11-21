@@ -47,6 +47,9 @@ RED_COIN_VALUE = 2
 RED_COINS_FOR_SHINE = 8  # a red-coin Shine needs all eight (Super Mario Wiki)
 HUNDRED_COINS = 100
 BLUE_COIN_NOTE = "Blue coins have their own counter; they do not count toward the 100-coin Shine (Super Mario Wiki)."
+# MarNameRefGen_MapObj.cpp maps these names to TRollBlock, including the
+# differently named Geta/Umaibou shapes. Kamaboko is a TNormalLift, not a roll.
+ROLL_OBJECTS = {"RollBlock", "RollBlockR", "RollBlockY", "RollBlockB", "Umaibou", "GetaGreen", "GetaOrange"}
 
 
 class ImportFailure(ValueError):
@@ -158,6 +161,23 @@ def lift_motion(nodes, default_speed=1.0):
     path = [scaled(n["position"]) for n in nodes]
     return {"kind": "ping_pong", "axis": [0, 1, 0], "speed": 0.0, "amplitude": 0.0, "path": path,
             "path_speed": speed * sms_params.UNITS_TO_M_S, "path_loop": False}
+
+
+def roll_motion(obj):
+    """TRollBlock::load/control/calcRootMatrix: base rotation times local Rz.
+
+    The scene stores signed hundredths of a degree per actor frame. Actors run
+    at the 30 Hz control rate; the 120 Hz Mario unit conversion does not apply.
+    Native motion pre-multiplies a world-axis rotation, so rotate local +Z by
+    the existing base orientation to obtain an equivalent world axis.
+    """
+    payload = obj["after_key"]
+    if len(payload) < 4:
+        raise ImportFailure(f"{obj['id']}: missing TRollBlock angular speed")
+    raw, = struct.unpack_from(">i", payload)
+    x, y, _ = euler_radians(obj["rotation"])
+    axis = [math.sin(y), -math.sin(x) * math.cos(y), math.cos(x) * math.cos(y)]
+    return {"kind": "rotate", "axis": axis, "speed": math.radians(raw * 0.01) * CONTROL_HZ}, raw
 
 
 def scan_nodes(scene, wanted=None):
@@ -437,6 +457,15 @@ def build_level(scene_name, szs_bytes, source_info):
         mesh = {"id": f"{obj['id']}_collision", "vertices": v, "triangles": t, "surfaces": s,
                 "position": scaled(obj["position"]), "rotation": euler_radians(obj["rotation"]),
                 "source": {"class": obj["type"], "name": obj["name"], "collision_file": path, "offset": obj["offset"]}}
+        if obj["type"] in ROLL_OBJECTS:
+            try:
+                mesh["motion"], raw_speed = roll_motion(obj)
+                mesh["source"]["roll"] = {"angular_speed_raw": raw_speed, "actor_hz": CONTROL_HZ,
+                    "reference": "doldecomp/sms src/MoveBG/MapObjRailBlock.cpp TRollBlock",
+                    "notice": "Serialized local-Z rotation at 30 actor frames/s; native continuous interpolation. Original animation/culling and the shared base transform calibration remain unvalidated."}
+                report["rotating_blocks"] = report.get("rotating_blocks", 0) + 1
+            except ImportFailure as exc:
+                report["warnings"].append(str(exc))
         if obj["type"] == "TurboNozzleDoor":
             # MapObjDolpic.cpp removes collision only on SMS_IsMarioDashing().
             pair = re.fullmatch(r"空港ドア([ＡＢ])[０１]",obj["name"])
@@ -465,7 +494,8 @@ def build_level(scene_name, szs_bytes, source_info):
                 "source": {"class": "WaterRecoverObj", "offset": o["offset"]}}
                for i, o in enumerate(by_type.get("WaterRecoverObj", []))]
     report["fludd"] = fludd_note
-    report["movement_not_ported"] = sorted(t for t in by_type if re.search(r"Lift|Roll|Rail|Rotat|Cloud|Wave|Float|Move|Swing|Spin", t))
+    ported_roll_types = {m["source"]["class"] for m in meshes if m.get("source", {}).get("roll")}
+    report["movement_not_ported"] = sorted(t for t in by_type if t not in ported_roll_types and re.search(r"Lift|Roll|Rail|Rotat|Cloud|Wave|Float|Move|Swing|Spin", t))
 
     points = [spawn["position"]] + [c["position"] for c in collectibles] + [m_["position"] for m_ in meshes[1:]]
     for mesh in meshes:
