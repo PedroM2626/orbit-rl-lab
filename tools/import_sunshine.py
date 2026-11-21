@@ -101,17 +101,18 @@ RAIL_NODE_BYTES = 0x44
 # Collision file stems per map-object key (`TMapObjData` tables in the Sunshine decompilation's MapObjInit.cpp).
 MAPOBJ_COLLISIONS = json.loads((Path(__file__).resolve().parent / "data" / "sms_mapobj_collisions.json").read_text(encoding="utf-8"))
 RAIL_OBJECTS = {"NormalLift": 1.0, "RailBlockB": 2.0, "RailBlockR": 2.0}  # initial speed in units per frame
-LIFT_SPEED_UNITS = 1.0  # `TNormalLift` starts with 1.0 units per frame; a node's `mSpeed` (hundredths) replaces it
+LIFT_SPEED_UNITS = 1.0  # TNormalLift starts at 1 unit/frame; the next node's mYaw replaces it.
 ENEMY_TYPES = {"HamuKuri", "HaneHamuKuri", "HaneHamuKuri2"}  # Strollin' Stu and its winged variants
 ONE_UP_TYPES = {"Mushroom1upX", "Mushroom1up"}
 
 
 def parse_rails(data):
-    """`scene.ral`: `{name: [{"position": [x, y, z], "flags": int, "speed": int}]}` (positions in game units).
+    """Read positions, connection indices, flags and all four u16 parameters.
 
     The table starts with 12-byte entries (node count, name offset, node-data offset) ended by an all-zero
     entry; a node is 0x44 bytes: three s16 coordinates, a u32 flags word at 0x8 and the u16 speed `mSpeed` at 0x12
-    (0xFFFF keeps the previous speed), following `TRailNode` in the Sunshine decompilation.
+    (0xFFFF keeps the previous speed). TNormalLift instead uses mYaw at 0xE;
+    mPitch at 0xC is its 0x800 stop, mRoll at 0x10 its 0x1000 reset delay.
     """
     rails, cursor = {}, 0
     while cursor + 12 <= len(data):
@@ -127,8 +128,15 @@ def parse_rails(data):
             if base + RAIL_NODE_BYTES > len(data):
                 raise ImportFailure("rail node points outside scene.ral")
             x, y, z = struct.unpack_from(">3h", data, base)
+            connections, = struct.unpack_from(">H", data, base + 6)
+            if connections > 8:
+                raise ImportFailure("rail node has more than eight connections")
+            edges = list(struct.unpack_from(f">{connections}H", data, base + 0x14))
+            if any(edge >= count for edge in edges):
+                raise ImportFailure("rail connection points outside its graph")
+            pitch, yaw, roll, speed = struct.unpack_from(">4H", data, base + 0xC)
             nodes.append({"position": [x, y, z], "flags": struct.unpack_from(">I", data, base + 8)[0],
-                          "speed": struct.unpack_from(">H", data, base + 0x12)[0]})
+                          "connections": edges, "pitch": pitch, "yaw": yaw, "roll": roll, "speed": speed})
         rails[name] = nodes
     return rails
 
@@ -148,7 +156,7 @@ def rail_name(obj):
 
 
 def lift_motion(nodes, default_speed=1.0):
-    """Back-and-forth motion along the rail nodes at the rail's speed (units per frame -> m/s with 0.3 m/s per unit)."""
+    """Reference TRailBlock path (not TNormalLift), still without rotation/flags."""
     if len(nodes) < 2:
         return None
     speed = default_speed
@@ -161,6 +169,20 @@ def lift_motion(nodes, default_speed=1.0):
     path = [scaled(n["position"]) for n in nodes]
     return {"kind": "ping_pong", "axis": [0, 1, 0], "speed": 0.0, "amplitude": 0.0, "path": path,
             "path_speed": speed * sms_params.UNITS_TO_M_S, "path_loop": False}
+
+
+def normal_lift_motion(nodes):
+    """TNormalLift: mYaw speed, mPitch wait, graph links and recycle flags."""
+    if len(nodes) < 2:
+        return None
+    if any(not 1 <= len(node["connections"]) <= 2 for node in nodes):
+        raise ImportFailure("NormalLift requires a linear or degree-two graph; branching/spline routing is not ported")
+    if any(node["flags"] & ~(0x80 | 0x100 | 0x800 | 0x1000) for node in nodes):
+        raise ImportFailure("NormalLift has unported rail-node flags")
+    return {"kind": "ping_pong", "axis": [0, 1, 0], "speed": 0.0,
+            "normal_lift": {"unit_scale": SCALE, "nodes": [
+                {**{key: node[key] for key in ("connections", "flags", "pitch", "yaw", "roll")},
+                 "position": scaled(node["position"])} for node in nodes]}}
 
 
 def roll_motion(obj):
@@ -479,11 +501,13 @@ def build_level(scene_name, szs_bytes, source_info):
             report["turbo_doors"] = report.get("turbo_doors",0)+1
         name = rail_name(obj) if obj["type"] in RAIL_OBJECTS else None
         if name and name in rails:
-            motion = lift_motion(rails[name], RAIL_OBJECTS[obj["type"]])
+            motion = normal_lift_motion(rails[name]) if obj["type"] == "NormalLift" else lift_motion(rails[name], RAIL_OBJECTS[obj["type"]])
             if motion:
                 mesh["motion"] = motion
                 mesh["source"]["rail"] = {"name": name, "nodes": len(rails[name]),
-                                          "notice": "Back and forth along the rail at its node speed (default 1 unit/frame for lifts, 2 for rail blocks); stops, flags and the object's state machine are not modelled."}
+                                          "notice": "Linear NormalLift actor: destination mYaw speed, mPitch stops, rider flags and recycle/reset delay. Spline rails, culling, model animation and exact player status checks are not ported. Initial degree-two ties use stable shortest-distance selection." if obj["type"] == "NormalLift" else "Reference rail-block motion from mSpeed; compound rotations and its state machine remain unported."}
+                if obj["type"] == "NormalLift":
+                    report["normal_lift_actors"] = report.get("normal_lift_actors", 0) + 1
                 report["moving_lifts"] = report.get("moving_lifts", 0) + 1
         meshes.append(mesh)
         placed += 1
@@ -495,11 +519,15 @@ def build_level(scene_name, szs_bytes, source_info):
                for i, o in enumerate(by_type.get("WaterRecoverObj", []))]
     report["fludd"] = fludd_note
     ported_roll_types = {m["source"]["class"] for m in meshes if m.get("source", {}).get("roll")}
+    if report.get("normal_lift_actors", 0) == len(by_type.get("NormalLift", [])):
+        ported_roll_types.add("NormalLift")
     report["movement_not_ported"] = sorted(t for t in by_type if t not in ported_roll_types and re.search(r"Lift|Roll|Rail|Rotat|Cloud|Wave|Float|Move|Swing|Spin", t))
 
     points = [spawn["position"]] + [c["position"] for c in collectibles] + [m_["position"] for m_ in meshes[1:]]
     for mesh in meshes:
         points.extend([[mesh["position"][i] + vtx[i] for i in range(3)] for vtx in mesh["vertices"][::7]])
+        for node in mesh.get("motion", {}).get("normal_lift", {}).get("nodes", []):
+            points.append(node["position"])
     bounds = {"min": [min(p[i] for p in points) - 30 for i in range(3)], "max": [max(p[i] for p in points) + 30 for i in range(3)]}
     prefix = scene_name.split("_ex")[0]
     world = WORLDS.get(prefix, prefix)

@@ -547,6 +547,9 @@ pub struct Motion {
     /// SM64 Tick Tock Clock actor, advanced at the source's 30 Hz.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ttc: Option<TtcMotion>,
+    /// Sunshine TNormalLift's linear graph, advanced at the actor's 30 Hz.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub normal_lift: Option<NormalLiftRail>,
     #[serde(skip)]
     cumulative: Vec<f32>,
     /// Legs from the start phase to the first end arrival, then one full cycle.
@@ -759,6 +762,13 @@ impl Motion {
                     && self.trigger_delay.is_none()
                     && self.kind == "rotate"
             })
+            && self.normal_lift.as_ref().is_none_or(|rail| {
+                rail.validate()
+                    && self.ttc.is_none()
+                    && self.path.is_empty()
+                    && self.trigger_delay.is_none()
+                    && self.kind == "ping_pong"
+            })
             && (self.kind != "seesaw" || (self.path.is_empty() && self.trigger_delay.is_none()))
     }
     fn angle(&self, time: f32) -> f32 {
@@ -767,6 +777,37 @@ impl Motion {
         } else {
             self.speed * time + self.phase
         }
+    }
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct NormalLiftNode {
+    pub position: Vec3,
+    pub connections: Vec<usize>,
+    pub flags: u32,
+    pub pitch: u16,
+    pub yaw: u16,
+    pub roll: u16,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct NormalLiftRail {
+    pub nodes: Vec<NormalLiftNode>,
+    /// Metres per original actor unit; speeds are units per 30 Hz frame.
+    pub unit_scale: f32,
+}
+impl NormalLiftRail {
+    fn validate(&self) -> bool {
+        self.unit_scale.is_finite()
+            && self.unit_scale > 0.0
+            && (2..=4096).contains(&self.nodes.len())
+            && self.nodes.iter().enumerate().all(|(index, node)| {
+                node.position.is_finite()
+                    && (1..=2).contains(&node.connections.len())
+                    && node
+                        .connections
+                        .iter()
+                        .all(|&next| next < self.nodes.len() && next != index)
+                    && node.flags & !(0x80 | 0x100 | 0x800 | 0x1000) == 0
+            })
     }
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -1864,6 +1905,10 @@ impl Level {
             )?;
             if let Some(m) = &p.motion {
                 check(m.validate(), "invalid motion/path")?;
+                check(
+                    m.normal_lift.is_none(),
+                    "NormalLift motion requires a triangle mesh",
+                )?;
                 check(
                     matches!(m.kind.as_str(), "rotate" | "ping_pong" | "swing"),
                     "unknown motion kind",

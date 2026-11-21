@@ -67,6 +67,25 @@ class PlayerParameters(unittest.TestCase):
 
 
 class Navigation(unittest.TestCase):
+    def test_invisible_lift_collision_is_retained_but_non_solid_assembly_is_excluded(
+        self,
+    ):
+        document = {
+            "meshes": [
+                {
+                    "id": "lift",
+                    "vertices": [[0, 0, 0], [0, 0, 1], [1, 0, 0]],
+                    "triangles": [[0, 1, 2]],
+                }
+            ]
+        }
+        triangles, _ = world_geometry(
+            document, "main", {"hidden_meshes": ["lift"], "non_solid_meshes": []}
+        )
+        self.assertEqual(len(triangles), 1)
+        with self.assertRaisesRegex(ValueError, "No collision triangles"):
+            world_geometry(document, "main", {"non_solid_meshes": ["lift"]})
+
     def test_prerequisites_filter_unspawned_expired_and_wrong_counter_coins(self):
         goal = {
             "id": "goal",

@@ -115,7 +115,10 @@ def world_geometry(document, variant, state=None, *, assembly_targets=False):
     """
     state = state or {}
     signals = set(state.get("active_signals", []))
-    hidden = set(state.get("hidden_meshes", []) + state.get("collapsed_meshes", []))
+    hidden = set(
+        state.get("non_solid_meshes", state.get("hidden_meshes", []))
+        + state.get("collapsed_meshes", [])
+    )
     triangles = []
     safe = []
     for mesh in document.get("meshes", []):

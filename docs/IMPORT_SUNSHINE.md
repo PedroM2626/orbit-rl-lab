@@ -26,7 +26,35 @@ python tools/import_sunshine.py --image IMAGE --scene dolpic_ex0 --output levels
 
 ## Rails, lifts, enemies and 1-ups
 
-`scene.ral` (the rail file of each scene) is parsed by `parse_rails`: 12-byte table entries (node count, name offset, data offset) and 0x44-byte nodes with three s16 coordinates, a flags word at 0x8 and the node speed `mSpeed` at 0x12 (`TRailNode` in the [Sunshine decompilation](https://github.com/doldecomp/sms)). `NormalLift`, `RailBlockB` and `RailBlockR` objects name their rail right after their key; their collision comes from the map-object tables (`tools/data/sms_mapobj_collisions.json`, extracted from the decompilation's `MapObjInit.cpp`, because e.g. `NormalLift` uses `NormalBlock.col` and the rail blocks `AllPurposeBoard.col`). They move back and forth along the rail (`ping_pong` path) at the speed of the first node that sets one (`mSpeed`, hundredths of a unit per frame) or at the class default (1 unit per frame for lifts, 2 for rail blocks), converted with 0.3 m/s per unit like the Mario parameters. The rail flags (stops, falling), the lifts' state machines are **not** ported; the rotating-block adapter is described above. 45 lifts and blocks move across the 20 courses.
+`scene.ral` has 12-byte graph descriptors and 0x44-byte nodes. The parser reads
+the three s16 coordinates, connection count/indices, flags and all four u16
+parameters: `mPitch` at 0xC, `mYaw` at 0xE, `mRoll` at 0x10 and `mSpeed` at 0x12.
+The objects name their rail after the model key; collision comes from the
+map-object tables (`NormalBlock.col` for lifts, `AllPurposeBoard.col` for blocks).
+
+All **28 `NormalLift` actors** now use a native 30 Hz state machine: 21 in
+`coro_ex1`, four in `rico_ex0` and three in `sirena_ex1`. Their speed starts at
+one game unit per actor frame; after arrival, the **destination node's `mYaw`**
+in hundredths sets the next speed (`0xFFFF` retains it). The previous use of
+`mSpeed` for these actors was incorrect. Flag 0x800 reads `mPitch` as a frame
+pause; 0x80/0x100 gate departure on a new boarding. Flag 0x1000 starts the
+180-frame recycle/blink cycle and reads `mRoll` as the reset delay. The old
+collision transform remains while the source skips matrix updates during that
+delay. Snapshot state preserves the graph cursor, counters, speed and rider latch.
+The default observation reports the lift's nominal moving rate or zero while
+paused. Hidden drawing and collision solidity have separate inspection fields.
+
+Connections of degree at most two preserve endpoints and loops. Initial
+degree-two selection uses stable shortest distance; arbitrary branches and
+spline rails are rejected. Exact Mario status filtering, model animation,
+original culling and player/transform calibration remain approximations.
+Primary references: [actor implementation](https://github.com/doldecomp/sms/blob/main/src/MoveBG/MapObjRailBlock.cpp),
+[actor layout](https://github.com/doldecomp/sms/blob/main/include/MoveBG/MapObjRailBlock.hpp)
+and [rail-node layout](https://github.com/doldecomp/sms/blob/main/include/Enemy/Graph.hpp).
+
+The other **17 `RailBlockB/R` actors** retain reference ping-pong paths using
+`mSpeed`; their compound rotations and state machines remain unported. The
+separate 32-actor `TRollBlock` rotation adapter is described above.
 
 `HamuKuri`, `HaneHamuKuri` and `HaneHamuKuri2` (Strollin' Stu) become stationary stompable markers and `Mushroom1up` objects become `one_up` collectibles. Other enemies (fish, the Piantas' pets, Pokeys...), the lamp traps, rolling blocks and other moving objects are listed in `import_report.unmapped_actor_counts`.
 
@@ -154,9 +182,9 @@ normal/hover/rocket/turbo nominal settings are editable under `fludd.nozzles`.
 
 The `sunshine` profile is a reference controller with imported formulas and
 parameters; original player trajectories have not been matched. Original enemy
-AI, lamp traps, many moving objects, rail connections/stops/flags,
+AI, lamp traps, many moving objects, RailBlock rotation/flags and spline rails,
 water-particle state, cameras, animations, save unlocks and drowning remain
-incomplete. Rail lifts/blocks move back and forth at an imported reference speed.
+incomplete. Linear NormalLift states are ported; RailBlock motion remains a reference path.
 `movement_not_ported` and `unmapped_actor_counts` preserve other missing actors.
 
 All 20 course files can be regenerated and their starts are checked against the
