@@ -4,10 +4,11 @@ import { TransformControls } from './vendor/TransformControls.js';
 import { collectibleVisible, runtimeEffects, RouteRecording, characterChoices, powerupItems, facingHeading, avatarPose, avatarStatus } from './runtime.mjs';
 
 const $ = (id) => document.getElementById(id);
-const groups = ['platforms', 'meshes', 'collectibles', 'enemies', 'hazards', 'gravity_fields', 'waypoints', 'switches', 'breakables', 'poles', 'hearts', 'refills', 'launchers'];
+const groups = ['platforms', 'meshes', 'collectibles', 'enemies', 'hazards', 'gravity_fields', 'waypoints', 'switches', 'breakables', 'poles', 'hearts', 'refills', 'launchers', 'gravity_roads'];
 const labels = { platforms: 'PLATFORM', meshes: 'MESH', collectibles: 'COLLECTIBLE', enemies: 'ENEMY', hazards: 'HAZARD', gravity_fields: 'GRAVITY', waypoints: 'WAYPOINT', switches: 'SWITCH', breakables: 'BREAKABLE', launchers: 'LAUNCH STAR' };
 const icons = { platforms: '▱', meshes: '△', collectibles: '●', enemies: '◉', hazards: '▲', gravity_fields: '◎', waypoints: '◆', switches: '⬣', breakables: '▣', launchers: '✦' };
 labels.refills = 'REFILL'; icons.refills = '◈';
+labels.gravity_roads = 'GRAVITY BEAM'; icons.gravity_roads = '⇧';
 const palette = { stone: 0x7790a3, metal: 0x7e9aab, wood: 0xb17b50, clock: 0x8f7956, clockwork: 0xa18a60, copper: 0xc1885c, gold: 0xdfbb5f, candy: 0xe8a6c9, cake: 0xe9c6b0, chocolate: 0x80584a, cookie: 0xc49a69, moon: 0x9babc4, lava_rock: 0x716582, ice: 0x8edadd, lava: 0xe86e44, grass: 0x6aaf8d, default: 0x5c8c9e };
 let level = null, filename = '', selected = null, dirty = false, variant = '', showGravity = false, loadToken = 0;
 let animate = true, elapsed = 0, sim = null, simBusy = false, lastStep = 0, statusTimer;
@@ -260,6 +261,11 @@ function meshFor({ group, object }) {
     geometry = new THREE.CylinderGeometry(Math.min(.16, object.radius || .16), Math.min(.16, object.radius || .16), object.height || 4, 10);
     geometry.translate(0, (object.height || 4) / 2, 0);
     root.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ ...materialOptions, color: 0xd9d4c4 })));
+  } else if (group === 'gravity_roads') {
+    const axis = vec(object.axis || [0,1,0]).normalize(), length = object.length || 25;
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,length,8),new THREE.MeshStandardMaterial({color:0x60dafa,emissive:0x175879}));
+    beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis);
+    beam.position.copy(axis.multiplyScalar(-length/2)); root.add(beam);
   } else if (group === 'launchers') {
     root.add(new THREE.Mesh(makeStar(.7), new THREE.MeshStandardMaterial({ color: 0x70e8ff, emissive: 0x126580, emissiveIntensity: .7 })));
     const points = (object.path || []).map(p => vec(p).sub(vec(object.position)));
@@ -597,6 +603,10 @@ function updateInspector() {
     if (selected.group === 'meshes') {
       const info = document.createElement('p'); info.className = 'empty'; info.textContent = `${object.vertices?.length || 0} vertices · ${object.triangles?.length || 0} triangles. Edit coordinates in the JSON below; collision uses the original mesh.`; panel.append(info);
     }
+    if (selected.group === 'gravity_roads') {
+      panel.append(makeField('Travel direction', object.axis || [0,1,0], next => change('axis', next)));
+      panel.append(makeField('Beam length · meters', object.length || 25, next => change('length', Math.max(.01,next))));
+    }
     if (object.size) panel.append(makeField('Size · meters', object.size, next => change('size', next)));
     if (['platforms', 'meshes', 'hazards', 'gravity_fields'].includes(selected.group) || object.rotation) panel.append(makeField('XYZ rotation · radians', object.rotation || [0, 0, 0], next => change('rotation', next), { step: '.05' }));
     if (selected.group === 'waypoints' || object.radius !== undefined) panel.append(makeField('Radius · meters', object.radius ?? 1, next => change('radius', Math.max(.01, next))));
@@ -728,6 +738,7 @@ function animateObjects(time) {
     node.visible = isVisibleEntry(group, object) && !collected.has(object.id) && !defeated.has(object.id) && !(group === 'waypoints' && visited.has(object.id)) && !(spent.has(object.id)) && !(group === 'collectibles' && !collectibleVisible(object.id, sim));
     if (sim && group === 'meshes' && object.surfaces?.length && object.surfaces.every(label => label.split('_').includes('BULB'))) node.visible &&= sim.avatar?.power === 'bulb';
     if (sim && group === 'hazards' && ['fire_bar', 'flame_jet', 'electric_rail'].includes(object.kind)) node.visible = false;
+    if (group === 'gravity_roads' && (sim?.disabled_gravity_roads || []).includes(object.id)) node.visible = false;
     if (group === 'collectibles' && sim?.collectible_positions?.[object.id]) node.position.copy(vec(sim.collectible_positions[object.id]));
     node.scale.setScalar(group === 'waypoints' && sim?.next_waypoint === object.id ? 1.12 + Math.sin(time * 6) * .06 : 1);
     const editing = transformMode && !sim && selected?.group === group && selected?.index === item.index;
@@ -778,6 +789,7 @@ function addObject() {
   if (group === 'platforms') object = { id, shape: 'box', position, size: [4, .5, 4], rotation: [0, 0, 0], material: 'stone' };
   else if (group === 'collectibles') object = { id, kind, position, radius: kind === 'star' ? .5 : .25, value: kind === 'red_coin' ? 2 : 1 };
   else if (group === 'launchers') object = { id, position, radius: 1.5, path: [position, [position[0], position[1] + 8, position[2] + 10]], flight_seconds: 2, charge_seconds: .25, variants: [] };
+  else if (group === 'gravity_roads') object = { id, position, axis:[0,1,0], length:25, radius:2.5, unit_scale:.01, variants:[] };
   else if (group === 'refills') object = { id, position, radius: .75 };
   else if (group === 'enemies') object = { id, kind: 'goomba', position, radius: .45, health: 1, patrol: [position, [position[0] + 3, position[1], position[2]]], speed: 1 };
   else if (group === 'hazards') object = { id, kind: 'lava', position, size: [4, .2, 4], rotation: [0, 0, 0] };

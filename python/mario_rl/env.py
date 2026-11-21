@@ -303,7 +303,7 @@ class BatchEnv:
 
     def state_features(self, out=None):
         """Batch mechanics features without JSON: water, nozzle, hover, dive, wall slide,
-        Yoshi/flutter, Cloud Mario/charges/platforms and bound launch-star flight.
+        Yoshi/flutter, Cloud Mario/charges/platforms and bound launch/beam flight.
         """
         self._ensure_open()
         if not hasattr(self._lib, "mrl_state_features"):

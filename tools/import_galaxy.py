@@ -34,6 +34,9 @@ PURPLE_COIN_STAR_COUNT = 100
 # Mario Wiki (external, not read from the disc). Galaxy 2 provides CometLimitTimer.
 EXTERNAL_COMET_LIMIT_SECONDS = {("FactoryGalaxy", 5): 180}
 CONTROL_HZ = 30
+# LiveActorUtil registers these resources in separate collision keepers.
+# MarioCollision / Collision::checkStrikeBallToMap queries keeper 0 only.
+AUXILIARY_COLLISION_CATEGORIES = {"sunshade": 1, "watersurface": 2, "movelimit": 3}
 COLLAPSE_FRAMES = 140  # CollapsePlane::sDefaultCollapseTime (Petari), counted in 60 Hz frames
 CLONE_DELAY_SECONDS = 5.0  # assumption: the original delay of the chasing clones is not known
 FIELD_NAMES = [
@@ -214,6 +217,7 @@ class GalaxyImporter:
         self.warnings = []
         self.unsupported = Counter()
         self.mesh_sources = []
+        self.auxiliary_collision_sources = []
         self.field_extras = {}
         self.asset_cache = {}
         self.game = 2 if self._find(f"{galaxy}Map.arc", "stagedata") else 1
@@ -361,6 +365,14 @@ class GalaxyImporter:
         result = []
         object_scale = vector(obj["record"], "scale", 1.0)
         for part_index, (filename, parsed, attributes) in enumerate(self.asset_cache[cache_key]):
+            category = AUXILIARY_COLLISION_CATEGORIES.get(Path(filename).stem.lower(), 0)
+            if category:
+                self.auxiliary_collision_sources.append({
+                    "object_id": obj["id"], "archive": archive_path.name, "member": filename,
+                    "category": category, "triangles": len(parsed["triangles"]),
+                    "notice": "Separate source collision keeper; excluded from Mario's solid map collision.",
+                })
+                continue
             vertices = [mul(apply(obj["rotation"], tuple(a * b for a, b in zip(vertex, object_scale))), self.scale) for vertex in parsed["vertices"]]
             triangles = parsed["triangles"]
             if math.prod(object_scale) < 0:
@@ -656,6 +668,7 @@ class GalaxyImporter:
         breakables = []
         yoshi_eggs = []
         launchers = []
+        gravity_roads = []
         electric_rails = []
         spawns = {}
         source_stars = []
@@ -695,6 +708,16 @@ class GalaxyImporter:
                 continue
             if name == "YoshiEgg":
                 yoshi_eggs.append((obj, base))
+                continue
+            if name == "GravityLightRoad":
+                gravity_roads.append({**base, "axis": up, "length": 2500 * float(row.get("scale_y", 1)) * self.scale,
+                    "radius": 250 * self.scale, "unit_scale": self.scale,
+                    **({"disappear_signal": signal_key(obj["zone"], row["SW_A"])} if int(row.get("SW_A", -1)) >= 0 else {}),
+                    "source": {"class": name, "actor_hz": 60, "acceleration_units": 2,
+                        "speed_limit_units": 20, "centering_units": 2, "timeout_frames": 1800,
+                        "reference": "Petari src/Game/MapObj/GravityLightRoad.cpp",
+                        "notice": "Source prior-binder capsule, automatic transport and switch/timeout release. Model bounding-box restriction, animation and matrix blending are not ported."}})
+                mapped["gravity_roads"] += 1
                 continue
             if name == "SuperSpinDriver":
                 rail=self._rail(obj)
@@ -871,6 +894,11 @@ class GalaxyImporter:
             logic_nodes, switch_areas = kept_nodes, kept_areas
         logic_nodes = ordered
         written = defined
+        for road in list(gravity_roads):
+            if road.get("disappear_signal") and road["disappear_signal"] not in written:
+                self.unsupported["GravityLightRoad:signal_without_ported_writer"] += 1
+                mapped["gravity_roads"] -= 1
+                gravity_roads.remove(road)
         if switch_areas:
             mapped["switch_areas"] = len(switch_areas)
         else:
@@ -929,6 +957,7 @@ class GalaxyImporter:
         consumers = Counter()
         mapped_ids = {item["id"] for item in switch_areas} | {n["id"] for n in logic_nodes} | {bar["id"] for bar, _, _ in fire_bars}
         mapped_ids |= {b["id"] for b in breakables} | {c["id"] for c in collectibles if c["kind"] == "yoshi_egg"}
+        mapped_ids |= {road["id"] for road in gravity_roads}
         mapped_ids |= {m["id"].rsplit("_collision_", 1)[0] for m in meshes if m.get("assembly", {}).get("sleep_signal")}
         for obj in self.instances.values():
             if obj["id"] in mapped_ids:
@@ -986,14 +1015,16 @@ class GalaxyImporter:
                   "mapped": dict(mapped), "meshes": len(meshes), "triangles": sum(len(m["triangles"]) for m in meshes),
                   "moving_meshes": sum("motion" in m for m in meshes), "unmapped_actor_counts": dict(sorted(self.unsupported.items())),
                   "stage_signal_consumers_not_ported": dict(sorted(consumers.items())),
+                  "auxiliary_collision_parts": self.auxiliary_collision_sources,
                   "warnings": sorted(set(self.warnings)), "original_runtime_ported": False}
         document = {
             "schema_version": 1, "id": level_id or identifier, "name": title + " (local disc import)",
             "physics_profile": "galaxy", "spawn": variants[0]["spawn"], "bounds": {"min": minimum, "max": maximum},
             "max_steps": 18000, "default_variant": variants[0]["id"], "variants": variants,
-            "gravity": {"mode": "uniform", "vector": [0, -28, 0]}, "gravity_fields": gravity_fields,
+            "gravity": {"mode": "uniform", "vector": [0, -28, 0], "retain_direction": True}, "gravity_fields": gravity_fields,
             "platforms": [], "switch_areas": switch_areas, "signal_logic": logic_nodes, "meshes": meshes, "collectibles": collectibles, "enemies": enemies, "hazards": hazards,
             "launchers": launchers,
+            "gravity_roads": gravity_roads,
             "provenance": {"kind": "local_disc_import", "source_galaxy": self.galaxy, "source_game": self.game,
                            "unit_scale": self.scale, "original_collision_data": True, "exact_original_runtime": False,
                            "notice": "Original locally extracted collision/placement data; simplified physics and actor behavior. See import_report for unsupported semantics."},
@@ -1012,7 +1043,7 @@ class GalaxyImporter:
             document["hearts"] = hearts
         if self.galaxy=="KoopaBattleVs3Galaxy" and launchers:
             course="course_before_bowser"
-            for group in (meshes,collectibles,enemies,hazards,gravity_fields,switch_areas,logic_nodes,launchers,breakables,hearts,clones):
+            for group in (meshes,collectibles,enemies,hazards,gravity_fields,switch_areas,logic_nodes,launchers,gravity_roads,breakables,hearts,clones):
                 for entity in group:
                     if entity.get("kind") in ("boss","grand_star"):
                         continue

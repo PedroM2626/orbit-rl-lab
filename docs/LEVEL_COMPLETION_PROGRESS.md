@@ -207,6 +207,53 @@ Windows SDK passes checksums, native simulation, snapshot restore and rendering
 after extraction. The two new Sunshine recordings also pass with the locally
 compiled Rust 1.100.0 GNU DLL, independently of the DLL copied from the old PC.
 
+## Gravity transitions and tractor beams
+
+Galaxy imports now keep the player's previous gravity direction outside active
+fields, following `MarioActor::updateGravityVec`. Spatial gravity queries return
+zero in those gaps; they do not invent a field. Ordinary authored levels retain
+their uniform fallback unless `gravity.retain_direction` is enabled.
+
+The importer no longer turns the auxiliary `MoveLimit`, `Sunshade` and
+`WaterSurface` collision keepers into solid player walls. It retains their
+provenance separately. This removes eight auxiliary triangles from Center and
+36 from Toy Time. Center has 16,995 solid triangles across 202 total meshes;
+the prior report's 16,823 count was stale (the actual file contained 17,003).
+
+All five Center `GravityLightRoad` actors now provide automatic capsule capture,
+source-rate acceleration/centring, switch release and a 1,800-frame timeout.
+Their dimensions, axes and switch links come from the owned disc. They advance
+signals, mechanisms, gravity and collectible timers during transport. Snapshots
+preserve their hidden state, and the editor/native renderer display the beams.
+Original bounding-box restrictions, animation and matrix blending remain outside
+this adapter. No control or demonstration labels are supplied to RL.
+
+`tools/plan_guided_course.py` validates a reference route using native snapshot
+search and saves every accepted control from the original spawn, including beam
+and launcher travel. Prefixes retain level, native-library and route hashes;
+every accepted hop is checkpointed. Airborne frontiers and beam capture are
+explicit intermediate states, never substitutes for native course success.
+The hop search now prepares actual running jump combos, clears undersides,
+chains wall kicks and uses Galaxy's existing airborne spin impulse. Synthetic
+tests distinguish a true third jump from a side flip, land above an ordinary
+backflip's reach, and collect a high goal by wall kicks. Optional surface detours
+use real native landings near interpolated route points. Survival windows reject
+doomed endpoints, and terminated candidates are inspected only once. Trimming a
+prefix replays its retained controls from spawn and preserves the input file.
+
+The latest complete check passes 253 Python tests without skips, 175 Rust tests,
+six editor tests and Clippy with warnings denied. The six saved courses each
+retain 8/8 full-start successes with the newly compiled GNU DLL, fingerprinted in
+the two sequence benchmark reports. Manual SDK run `44904658546` also completed
+Linux, Windows and macOS packaging and extracted-native checks successfully at
+commit `002a3d3`; it is a separate result from these later physics changes.
+
+Primary actor/collision references:
+[GravityLightRoad](https://github.com/SMGCommunity/Petari/blob/master/src/Game/MapObj/GravityLightRoad.cpp),
+[Mario gravity](https://github.com/SMGCommunity/Petari/blob/master/src/Game/Player/MarioActorGravity.cpp),
+[collision keepers](https://github.com/SMGCommunity/Petari/blob/master/src/Game/Util/LiveActorUtil.cpp),
+[player map queries](https://github.com/SMGCommunity/Petari/blob/master/src/Game/Util/MapUtil.cpp).
+
 ## Sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

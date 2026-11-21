@@ -40,6 +40,12 @@ def jump_modes(document):
             for force, factor in ((42, 0.25), (52, 0.25), (75, 0.15))
         ]
     modes.append((p.get("backflip_speed", 16), g, speed))
+    if document.get("physics_profile") == "galaxy":
+        # A native airborne spin adds 2 m/s. These optimistic arcs propose
+        # portals only; snapshot rollouts must execute the boost and land.
+        modes.extend(
+            (v + 2, acceleration, planar) for v, acceleration, planar in list(modes)
+        )
     forward = p.get("long_jump_forward", 17)
     if p.get("long_jump_multiplier", 0):
         forward = min(forward, speed * p["long_jump_multiplier"])
@@ -52,31 +58,87 @@ def jump_modes(document):
 class HopSearch:
     """Feedback-control candidates evaluated in an isolated snapshot batch."""
 
-    def __init__(self, level, variant, library=None):
+    def __init__(self, level, variant, library=None, *, modes=None):
         # Repeated normal jumps prepare a double/triple on the source platform.
+        document = json.loads(Path(level).read_text(encoding="utf-8-sig"))
+        available = (
+            "walk",
+            "single",
+            "double",
+            "triple",
+            "backflip",
+            "long",
+            "rise_single",
+            "rise_backflip",
+            "wall",
+            "wall_backflip",
+        )
+        if document.get("physics_profile") == "galaxy":
+            available += (
+                "spin_single",
+                "spin_backflip",
+                "spin_triple",
+                "spin_long",
+                "spin_rise_backflip",
+                "spin_wall",
+                "spin_wall_backflip",
+            )
+        modes = available if modes is None else tuple(modes)
+        if not modes or any(mode not in available for mode in modes):
+            raise ValueError("Choose at least one supported native control mode")
         self.specs = [
-            (mode, wait, gain, offset)
-            for mode in ("walk", "single", "double", "triple", "backflip", "long")
+            (mode, wait, gain, offset, preparation)
+            for mode in modes
             for wait in (0, 4, 7, 12)
             for gain in (1.6, 2.8, 4.5)
-            for offset in (-0.25, 0.0, 0.25)
+            for offset in ((-2.0, 0.0, 2.0) if "wall" in mode else (-0.25, 0.0, 0.25))
+            for preparation in (
+                ("retreat", "forward")
+                if mode.removeprefix("spin_") in ("double", "triple")
+                else ("retreat",)
+            )
         ]
         self.env = BatchEnv(
             level, variant=variant, num_envs=len(self.specs), library=library
         )
-        self.mode = np.array([s[0] for s in self.specs])
+        self.mode = np.array(
+            [s[0].removeprefix("spin_").removeprefix("rise_") for s in self.specs]
+        )
+        self.spin_boost = np.array([s[0].startswith("spin_") for s in self.specs])
+        self.rise_first = np.array(["rise_" in s[0] for s in self.specs])
+        self.wall_jumps = np.array(["wall" in s[0] for s in self.specs])
+        self.mode[self.wall_jumps] = "single"
+        self.mode[np.array(["wall_backflip" in s[0] for s in self.specs])] = "backflip"
         self.wait = np.array([s[1] for s in self.specs])
         self.gain = np.array([s[2] for s in self.specs])
         self.offset = np.array([s[3] for s in self.specs])
-        self.run_speed = (
-            json.loads(Path(level).read_text(encoding="utf-8-sig"))
-            .get("player_physics", {})
-            .get("run_speed", 10)
-        )
+        self.preparation = np.array([s[4] for s in self.specs])
+        physics = document.get("player_physics", {})
+        sunshine = document.get("physics_profile") == "sunshine"
+        self.run_speed = 9.6 if sunshine else physics.get("run_speed", 10)
+        self.combo_min_speed = 0 if sunshine else physics.get("combo_min_speed", 4)
+        self.triple_min_speed = 7.5 if sunshine else physics.get("triple_min_speed", 0)
 
-    def choose(self, source, target, *, horizon=180):
+    def choose(
+        self,
+        source,
+        target,
+        *,
+        horizon=180,
+        require_grounded=True,
+        stop_on_bind=False,
+        air_continuation=False,
+        arrival_radius=None,
+        minimum_survival=0,
+    ):
         n = len(self.specs)
         target = np.asarray(target, dtype=np.float64)
+        if minimum_survival < 0 or int(minimum_survival) != minimum_survival:
+            raise ValueError("Minimum survival must be a nonnegative frame count")
+        if arrival_radius is not None and (
+            not math.isfinite(arrival_radius) or arrival_radius <= 0
+        ):
+            raise ValueError("Arrival radius must be finite and positive")
         obs = self.env.restore(source)[0]
         start = obs[0, :3].copy() * 50
         up0 = obs[0, 6:9].astype(np.float64)
@@ -93,11 +155,17 @@ class HopSearch:
             default=1,
         )
         count = np.zeros(n, int)
+        # A resumed airborne hop can keep holding its jump. Walking candidates
+        # still release it, so both native trajectories remain available.
+        count[obs[:, 12] <= 0.5] = required[obs[:, 12] <= 0.5]
+        air_age = np.zeros(n, int)
         cooldown = np.zeros(n, int)
         landed = np.zeros(n, bool)
         last_ground = obs[:, 12] > 0.5
         stable = np.zeros(n, int)
         history = []
+        scores, distances, ground_flags = [], [], []
+        done = np.zeros(n, bool)
         best = None
         best_score = math.inf
         for t in range(horizon):
@@ -110,6 +178,11 @@ class HopSearch:
             up = obs[:, 6:9].astype(np.float64)
             right, forward = tangent_frames(up)
             aim = world_target.copy()
+            height_left = np.sum((target - position) * up, axis=1)
+            aim[self.wall_jumps & (height_left < 0.5)] = target
+            # Clear a raised platform's underside before steering onto it.
+            rising_approach = self.rise_first & ~grounded & (air_age < self.wait)
+            aim[rising_approach] = start
             preparing = (count < required - 1) | (
                 (count == required - 1) & ~grounded & (required > 1)
             )
@@ -118,6 +191,8 @@ class HopSearch:
             # simply rejected by the native landing test.
             retreat = np.minimum(self.wait / 30 * self.run_speed + 0.3, 2.0)
             aim[preparing] = start - direction * retreat[preparing, None]
+            forward_preparation = preparing & (self.preparation == "forward")
+            aim[forward_preparation] = position[forward_preparation] + direction * 2.0
             delta = aim - position
             delta -= up * np.sum(delta * up, axis=1)[:, None]
             desired = delta * self.gain[:, None]
@@ -125,11 +200,33 @@ class HopSearch:
             desired *= np.minimum(1, self.run_speed / np.maximum(length, 1e-6))[:, None]
             planar = velocity - up * np.sum(velocity * up, axis=1)[:, None]
             stick = (desired + 0.6 * (desired - planar)) / self.run_speed
+            # A wall kick throws Mario towards the opposite wall. Braking that
+            # impulse back towards the waypoint strands him between tall walls.
+            traverse_wall_gap = (
+                self.wall_jumps
+                & ~grounded
+                & (height_left > 0.5)
+                & (np.linalg.norm(planar, axis=1) > 4.5)
+            )
+            stick[traverse_wall_gap] = planar[traverse_wall_gap] / np.maximum(
+                np.linalg.norm(planar[traverse_wall_gap], axis=1)[:, None], 1e-6
+            )
             # Running approach is needed for long jumps and the third launch.
-            final_runup = (count == required - 1) & (self.wait > 0) & grounded
+            final_runup = (
+                (count == required - 1) & (self.wait > 0) & grounded & ~self.rise_first
+            )
+            minimum_speed = np.where(
+                (required > 1) & (count > 0), self.combo_min_speed, 0.0
+            )
+            third = (required == 3) & (count == 2)
+            minimum_speed[third] = np.maximum(
+                minimum_speed[third], self.triple_min_speed
+            )
+            combo_runup = grounded & (count < required) & (minimum_speed > 0)
             run_direction = direction[None, :] + self.offset[:, None] * sideways
             run_direction -= up * np.sum(run_direction * up, axis=1)[:, None]
-            stick[final_runup] = run_direction[final_runup]
+            running = final_runup | combo_runup
+            stick[running] = run_direction[running]
             back = (self.mode == "backflip") & (count == 0)
             stick[back] = -direction * 0.18
             length = np.linalg.norm(stick, axis=1)
@@ -139,10 +236,23 @@ class HopSearch:
                 [np.sum(stick * right, axis=1), np.sum(stick * forward, axis=1)]
             )
             actions[:, 2] = (~grounded & (count > 0)).astype(np.float32)
+            wall_kicking = self.wall_jumps & ~grounded & (height_left > -0.25)
+            actions[wall_kicking, 2] = (air_age[wall_kicking] % 4 != 0).astype(
+                np.float32
+            )
             ready = grounded & (count < required) & (cooldown == 0)
+            # Native combos require speed on every qualifying landing. Merely
+            # sending three jump edges can produce three first jumps or a side
+            # flip. Face the run-up before jumping to avoid that alternate state.
+            planar_speed = np.linalg.norm(planar, axis=1)
+            ready &= (minimum_speed == 0) | (planar_speed > minimum_speed + 0.05)
+            continuing_combo = (required > 1) & (count > 0)
+            ready &= ~continuing_combo | (np.sum(obs[:, 9:12] * stick, axis=1) >= 0)
             # A short running interval follows each landing, within the DS
             # eight-frame combo window. The first launch can also use a run-up.
-            launch_delay = np.where(count == required - 1, self.wait, 0)
+            launch_delay = np.where(
+                (count == required - 1) & ~self.rise_first, self.wait, 0
+            )
             ready &= np.where(count == 0, t >= launch_delay, landed)
             delayed = ready & final_runup & (cooldown == 0)
             # Landing age is tracked separately from jump-button release.
@@ -156,6 +266,14 @@ class HopSearch:
             actions[ready, 2] = 1
             actions[ready & ((self.mode == "long") | (self.mode == "backflip")), 3] = 1
             count[ready] += 1
+            air_age = np.where(grounded, 0, air_age + 1)
+            actions[:, 4] = (
+                self.spin_boost
+                & ~grounded
+                & (count >= required)
+                & (air_age == 1)
+                & (np.sum(velocity * up, axis=1) > 0)
+            ).astype(np.float32)
             landed[ready] = False
             cooldown = np.maximum(0, cooldown - 1)
             history.append(actions)
@@ -166,29 +284,71 @@ class HopSearch:
             error = obs[:, :3] * 50 - target
             distance = np.linalg.norm(error, axis=1)
             speed = np.linalg.norm(obs[:, 3:6] * 20, axis=1)
+            if stop_on_bind:
+                bound = (self.env.state_features()[:, 11] > 0.5) & ~term & ~trunc
+                if bound.any():
+                    candidates = np.flatnonzero(bound)
+                    index = int(candidates[np.argmin(distance[candidates])])
+                    state = self.env.state(index)
+                    return np.asarray(history, np.float32)[:, index].copy(), {
+                        "distance": float(distance[index]),
+                        "success": bool(state["success"]),
+                        "candidate": self.specs[index],
+                        "steps": t + 1,
+                        "grounded_endpoint": bool(grounded[index]),
+                        "bound_actor": state.get("gravity_road")
+                        or state.get("launcher"),
+                    }
             score = distance + 0.08 * speed + t * 0.0002
-            eligible = (stable >= 4) & ~term & ~trunc
+            if air_continuation and not require_grounded:
+                onward = target - start
+                onward /= max(np.linalg.norm(onward), 1e-9)
+                progress_speed = (obs[:, 3:6] * 20) @ onward
+                score = distance + 0.01 * speed - 0.15 * progress_speed + t * 0.0002
+            eligible = ~term & ~trunc
+            if arrival_radius is not None:
+                eligible &= distance <= arrival_radius
+            if require_grounded:
+                eligible &= stable >= 4
             score[~eligible] = math.inf
-            winner = int(np.argmin(score))
-            if score[winner] < best_score:
-                best_score = float(score[winner])
-                best = (winner, t + 1, float(distance[winner]), False)
+            scores.append(score)
+            distances.append(distance)
+            ground_flags.append(grounded.copy())
+            mature = t - minimum_survival
+            candidate_scores = (
+                scores[mature].copy() if mature >= 0 else np.full(n, math.inf)
+            )
+            candidate_scores[term | trunc] = math.inf
+            winner = int(np.argmin(candidate_scores))
+            if candidate_scores[winner] < best_score:
+                best_score = float(candidate_scores[winner])
+                best = (
+                    winner,
+                    mature + 1,
+                    float(distances[mature][winner]),
+                    False,
+                    bool(ground_flags[mature][winner]),
+                )
             # A native success is accepted even if the star is collected in air.
-            for index in np.flatnonzero(term):
+            for index in np.flatnonzero(term & ~done):
                 if self.env.state(int(index))["success"]:
-                    best = (int(index), t + 1, 0.0, True)
+                    best = (int(index), t + 1, 0.0, True, bool(grounded[index]))
                     break
+            done |= term | trunc
+            if done.all():
+                break
             if best and (best[3] or (best[2] < 0.24 and t > best[1] + 8)):
                 break
         if best is None:
             return None
-        index, steps, distance, success = best
+        index, steps, distance, success, grounded_endpoint = best
         controls = np.asarray(history[:steps], np.float32)[:, index].copy()
         return controls, {
             "distance": distance,
             "success": success,
             "candidate": self.specs[index],
             "steps": steps,
+            "grounded_endpoint": grounded_endpoint,
         }
 
     def close(self):

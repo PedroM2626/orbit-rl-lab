@@ -18,7 +18,7 @@ The internal identifiers correspond to Sweet Sweet Galaxy, Twisty Trials Galaxy 
 | --- | --- | --- |
 | `sweet_sweet_original.json` | `scenario_1` | 42 meshes, 14,716 triangles, 10 coins, one star, three death areas and one planar gravity. |
 | `twisty_trials_original.json` | `spinning_spinning`, `double_time` | 32 meshes and 2,290 triangles across the variants; 11 rotating platforms in the first mission and 15 in the second, with two distinct goal stars. |
-| `center_of_the_universe_original.json` | `scenario_1` | 188 meshes, 16,823 triangles, 21 coins, Grand Star, KoopaVs3, two Dossun, 32 gravity fields (one on a rail), 35 `SwitchCube/Cylinder/Sphere` areas and 42 `FireBar`s (24 sleep until BZone's switch 1; 18 have no `SW_SLEEP`). |
+| `center_of_the_universe_original.json` | `scenario_1` | 202 meshes, 16,995 solid triangles, 21 coins, Grand Star, KoopaVs3, two Dossun, 32 gravity fields (one on a rail), five tractor beams, 35 `SwitchCube/Cylinder/Sphere` areas and 42 `FireBar`s (24 sleep until BZone's switch 1; 18 have no `SW_SLEEP`). Auxiliary collision keepers are reported separately. |
 
 The counts describe the collision/entity records actually mapped. They do not include visual effects, Star Bits, NPCs and all the object behaviors present in the games. The file contains a complete list of what was not mapped.
 
@@ -33,6 +33,21 @@ In Twisty Trials, the two missions use the real LayerA and LayerB records. The s
 For other scenarios use `--scenarios 1 2` or `--all-scenarios`. Importing all missions of a level still depends on the behaviors they require.
 
 ## Motion and gravity
+
+`gravity.retain_direction` follows Galaxy's no-field rule: the player keeps its
+last gravity direction while the spatial query returns zero. The uniform vector
+still supplies an initial direction and reference acceleration magnitude.
+
+`gravity_roads` imports `GravityLightRoad`'s automatic beam binding, 60 Hz
+acceleration (2 game units/frame), speed limit (20), lateral centring (2),
+30-second timeout and `SW_A` release. Every bound step advances the actual stage
+clock, switches, moving parts, fields and collectibles. The source model's extra
+bounding-box restriction and visual matrix/animation are not ported.
+
+`MoveLimit`, `Sunshade` and `WaterSurface` KCL members belong to separate source
+collision keepers, outside Mario's ordinary map collision query. They are
+preserved under `import_report.auxiliary_collision_parts`, rather than becoming
+solid player walls.
 
 Moving meshes keep their local collision vertices, center and rotation axis in the world. The normal speed of `MapPartsRotator` is `RotateSpeed × 0.01` degrees per frame at 60 Hz, converted to radians per second. For the time-based rotation type, angle divided by time is used. The rule comes from [MapPartsRotator::initRotateSpeed](https://github.com/SMGCommunity/Petari/blob/master/src/Game/MapObj/MapPartsRotator.cpp) and the [MapPartsUtil](https://github.com/SMGCommunity/Petari/blob/master/src/Game/Util/MapPartsUtil.cpp) reader.
 
