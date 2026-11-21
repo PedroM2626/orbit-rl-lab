@@ -44,6 +44,31 @@ class RouteData(unittest.TestCase):
 
 @unittest.skipUnless(READY, "needs the native library")
 class NativeRoute(unittest.TestCase):
+    def test_launcher_accepts_native_body_overlap_outside_its_center_radius(self):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(
+            io.StringIO()
+        ):
+            level, route, output = self.fixture(Path(folder))
+            document = json.loads(level.read_text())
+            document["launchers"] = [
+                {
+                    "id": "launch",
+                    "position": [0, 3.65, 0],
+                    "radius": 3,
+                    "path": [[0, 3.65, 0], [4, 0.5, 0]],
+                    "flight_seconds": 0.1,
+                    "charge_seconds": 0,
+                }
+            ]
+            level.write_text(json.dumps(document))
+            result = navigate(level, "main", route, output, max_hops=2, horizon=30)
+            self.assertTrue(result["success"])
+            recording = json.loads(output.read_text())
+            with BatchEnv(level, variant="main") as env:
+                for action in saved_controls(recording):
+                    env.step(action[None, :])
+                self.assertTrue(env.state()["success"])
+
     def test_trimmed_prefix_replays_original_controls_and_preserves_the_input(self):
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(
             io.StringIO()

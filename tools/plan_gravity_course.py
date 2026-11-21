@@ -169,11 +169,9 @@ def navigate(
                         raise RuntimeError(
                             "No native progress within the configured hop budget; prefix saved as incomplete"
                         )
-                    if (
-                        stage != "goal"
-                        and np.linalg.norm(np.asarray(state["position"]) - destination)
-                        < 0.65
-                    ):
+                    if stage != "goal" and np.linalg.norm(
+                        np.asarray(state["position"]) - destination
+                    ) < (launcher["radius"] + 0.45 if stage == "launcher" else 0.65):
                         if stage == "milestone":
                             milestone = True
                         break

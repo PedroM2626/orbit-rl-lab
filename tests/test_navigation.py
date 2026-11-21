@@ -1,6 +1,9 @@
 """Collision-route and recording contracts; no game assets or demonstrations."""
 
 from pathlib import Path
+import contextlib
+import copy
+import io
 import struct
 import os
 import sys
@@ -16,7 +19,7 @@ from ds_player_params import from_overlay
 from surface_navigation import SurfaceGraph, world_geometry
 from verify_sequences import saved_controls
 from sm64_player_params import from_source
-from plan_course import goal_route, HopSearch
+from plan_course import goal_route, HopSearch, geometry_changed, plan
 from mario_rl import BatchEnv
 from mario_rl.env import _find_library
 
@@ -64,6 +67,21 @@ class PlayerParameters(unittest.TestCase):
 
 
 class Navigation(unittest.TestCase):
+    def test_native_pose_changes_ignore_quaternion_sign_but_detect_collision_changes(
+        self,
+    ):
+        before = {
+            "mesh_poses": {"lift": {"position": [0, 0, 0], "rotation": [0, 0, 0, 1]}}
+        }
+        after = copy.deepcopy(before)
+        after["mesh_poses"]["lift"]["rotation"][-1] = -1
+        self.assertFalse(geometry_changed(before, after))
+        after["mesh_poses"]["lift"]["position"][0] = 1
+        self.assertTrue(geometry_changed(before, after))
+        after = copy.deepcopy(before)
+        after["hidden_meshes"] = ["lift"]
+        self.assertTrue(geometry_changed(before, after))
+
     def test_airborne_goal_below_a_roof_is_approached_from_inside_the_room(self):
         tri, safe = world_geometry(
             {
@@ -145,6 +163,67 @@ class SavedControls(unittest.TestCase):
 
 @unittest.skipUnless(NATIVE_READY, "needs a built native library")
 class NativeHop(unittest.TestCase):
+    def test_planner_waits_for_a_real_moving_gate_and_replays_every_wait_from_spawn(
+        self,
+    ):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(
+            io.StringIO()
+        ):
+            root = Path(folder)
+            level, output = root / "moving.json", root / "controls.json"
+            level.write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "id": "moving-route",
+                        "name": "Moving obstruction",
+                        "gravity": {"mode": "uniform", "vector": [0, -25, 0]},
+                        "spawn": {"position": [-5, 0.45, 0]},
+                        "bounds": {"min": [-30, -10, -30], "max": [30, 40, 30]},
+                        "platforms": [
+                            {
+                                "id": "floor",
+                                "position": [0, -0.5, 0],
+                                "size": [20, 1, 4],
+                            },
+                            {
+                                "id": "gate",
+                                "position": [0, 4, 0],
+                                "size": [1, 8, 8],
+                                "motion": {
+                                    "kind": "ping_pong",
+                                    "axis": [0, 1, 0],
+                                    "speed": 0.8,
+                                    "amplitude": 10,
+                                },
+                            },
+                        ],
+                        "collectibles": [
+                            {
+                                "id": "goal",
+                                "kind": "star",
+                                "position": [5, 0.45, 0],
+                                "radius": 0.4,
+                            }
+                        ],
+                        "variants": [{"id": "main", "goal_star": "goal"}],
+                    }
+                )
+            )
+            state = plan(level, "main", output, cell=1, max_hops=20)
+            self.assertTrue(state["success"])
+            recording = json.loads(output.read_text())
+            self.assertEqual(recording["replans"][0]["reason"], "wait_for_geometry")
+            self.assertGreaterEqual(recording["replans"][0]["steps"], 30)
+            controls = saved_controls(recording)
+            np.testing.assert_array_equal(controls[:30], np.zeros((30, 5)))
+            with BatchEnv(level, variant="main", num_envs=2, seed=17) as env:
+                for control in controls:
+                    env.step(np.repeat(control[None, :], 2, axis=0))
+                for index in range(2):
+                    self.assertTrue(env.state(index)["success"])
+                    self.assertEqual(env.state(index)["steps"], recording["steps"])
+
     def test_doomed_endpoints_are_rejected_and_finished_candidates_stop_early(self):
         with tempfile.TemporaryDirectory() as folder:
             level = Path(folder) / "fall.json"

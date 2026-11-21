@@ -381,7 +381,41 @@ def goal_route(graph, start, goal):
     )
 
 
-def plan(level, variant, output, *, library=None, cell=0.75, max_hops=400, prefix=None):
+def geometry_changed(before, after, tolerance=0.2):
+    """Compare actual native poses, including visibility and quaternion sign."""
+    for key in ("hidden_meshes", "collapsed_meshes", "active_signals"):
+        if set(before.get(key, [])) != set(after.get(key, [])):
+            return True
+    old, new = before.get("mesh_poses", {}), after.get("mesh_poses", {})
+    if old.keys() != new.keys():
+        return True
+    for name, pose in new.items():
+        previous = old[name]
+        if (
+            np.linalg.norm(np.asarray(pose["position"]) - previous["position"])
+            > tolerance
+        ):
+            return True
+        # q and -q describe the same orientation.
+        if abs(np.dot(pose["rotation"], previous["rotation"])) < 0.9998:
+            return True
+    return False
+
+
+def plan(
+    level,
+    variant,
+    output,
+    *,
+    library=None,
+    cell=0.75,
+    max_hops=400,
+    prefix=None,
+    max_replans=24,
+    wait_frames=30,
+):
+    if cell <= 0 or max_hops < 1 or max_replans < 0 or wait_frames < 1:
+        raise ValueError("Navigation budgets and cell size must be positive")
     document = json.loads(Path(level).read_text(encoding="utf-8-sig"))
     gravity = document.get("gravity", {})
     if (
@@ -395,7 +429,7 @@ def plan(level, variant, output, *, library=None, cell=0.75, max_hops=400, prefi
     if not goal_id:
         raise ValueError("Select a variant with an explicit goal star")
     goal = next(c for c in document["collectibles"] if c["id"] == goal_id)
-    controls, log = [], []
+    controls, log, replans = [], [], []
     last_state = {}
     search = HopSearch(level, variant, library)
     try:
@@ -421,19 +455,57 @@ def plan(level, variant, output, *, library=None, cell=0.75, max_hops=400, prefi
                 controls.append([0.0] * 5)
             state = source.state()
             last_state = state
-            tri, safe = world_geometry(document, variant, state)
-            graph = SurfaceGraph(
-                tri,
-                safe,
-                cell=cell,
-                gravity=-gravity["vector"][1],
-                jump_modes=jump_modes(document),
+            moving = any(
+                obj.get("motion")
+                for kind in ("meshes", "platforms")
+                for obj in document.get(kind, [])
+                if not obj.get("variants") or variant in obj["variants"]
             )
-            print(
-                f"Navigation: {len(graph.points)} samples, {len(graph.groups)} platforms",
-                flush=True,
-            )
-            route = goal_route(graph, state["position"], goal["position"])
+
+            def rebuild(reason):
+                nonlocal last_state, state
+                while True:
+                    state = source.state()
+                    last_state = state
+                    tri, safe = world_geometry(document, variant, state)
+                    graph = SurfaceGraph(
+                        tri,
+                        safe,
+                        cell=cell,
+                        gravity=-gravity["vector"][1],
+                        jump_modes=jump_modes(document),
+                    )
+                    try:
+                        route = goal_route(graph, state["position"], goal["position"])
+                    except ValueError:
+                        if not moving or len(replans) >= max_replans:
+                            raise
+                        # Waiting is real recorded input. It advances platforms,
+                        # collision and hazards, rather than changing their phase
+                        # independently of the controlled episode.
+                        for _ in range(wait_frames):
+                            source.step(np.zeros((1, 5), np.float32))
+                            controls.append([0.0] * 5)
+                            last_state = source.state()
+                            if source.terminated[0] or source.truncated[0]:
+                                raise RuntimeError(
+                                    "Native episode ended while waiting for a route"
+                                )
+                        replans.append(
+                            {"reason": "wait_for_geometry", "steps": len(controls)}
+                        )
+                        print(json.dumps(replans[-1]), flush=True)
+                        continue
+                    if reason != "initial":
+                        replans.append({"reason": reason, "steps": len(controls)})
+                        print(json.dumps(replans[-1]), flush=True)
+                    print(
+                        f"Navigation: {len(graph.points)} samples, {len(graph.groups)} platforms",
+                        flush=True,
+                    )
+                    return graph, route, state
+
+            graph, route, graph_state = rebuild("initial")
             cursor = 1
             failures = 0
             for hop in range(max_hops):
@@ -467,12 +539,22 @@ def plan(level, variant, output, *, library=None, cell=0.75, max_hops=400, prefi
                     if result is None or (
                         result[1]["distance"] > 0.65 and not result[1]["success"]
                     ):
-                        if is_jump and cursor < len(route) and failures < 24:
+                        current = source.state()
+                        if len(replans) < max_replans and geometry_changed(
+                            graph_state, current
+                        ):
+                            graph, route, graph_state = rebuild(
+                                "native_geometry_changed"
+                            )
+                            cursor = 1
+                            failures = 0
+                            continue
+                        if cursor < len(route) and failures < 24:
                             edge = (route[cursor - 1]["node"], route[cursor]["node"])
                             graph.blocked.add(edge)
                             failures += 1
                             print(
-                                f"Rejected geometric portal {edge}; replanning from the unchanged native snapshot",
+                                f"Rejected geometric {'jump' if is_jump else 'walk'} edge {edge}; replanning from the unchanged native snapshot",
                                 flush=True,
                             )
                             route = goal_route(
@@ -537,6 +619,7 @@ def plan(level, variant, output, *, library=None, cell=0.75, max_hops=400, prefi
                         if k in last_state
                     },
                     "search_log": log,
+                    "replans": replans,
                 },
                 indent=2,
             )
@@ -553,6 +636,8 @@ def main():
     parser.add_argument("--library", type=Path)
     parser.add_argument("--cell", type=float, default=0.75)
     parser.add_argument("--max-hops", type=int, default=400)
+    parser.add_argument("--max-replans", type=int, default=24)
+    parser.add_argument("--wait-frames", type=int, default=30)
     parser.add_argument(
         "--prefix",
         type=Path,
@@ -567,6 +652,8 @@ def main():
         cell=args.cell,
         max_hops=args.max_hops,
         prefix=args.prefix,
+        max_replans=args.max_replans,
+        wait_frames=args.wait_frames,
     )
 
 
