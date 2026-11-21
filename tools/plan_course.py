@@ -72,6 +72,9 @@ class HopSearch:
             "rise_backflip",
             "wall",
             "wall_backflip",
+            "pound",
+            "pound_backflip",
+            "pound_triple",
         )
         if document.get("physics_profile") == "galaxy":
             available += (
@@ -94,7 +97,8 @@ class HopSearch:
             for offset in ((-2.0, 0.0, 2.0) if "wall" in mode else (-0.25, 0.0, 0.25))
             for preparation in (
                 ("retreat", "forward")
-                if mode.removeprefix("spin_") in ("double", "triple")
+                if mode.removeprefix("spin_").removeprefix("pound_")
+                in ("double", "triple")
                 else ("retreat",)
             )
         ]
@@ -102,11 +106,16 @@ class HopSearch:
             level, variant=variant, num_envs=len(self.specs), library=library
         )
         self.mode = np.array(
-            [s[0].removeprefix("spin_").removeprefix("rise_") for s in self.specs]
+            [
+                s[0].removeprefix("spin_").removeprefix("rise_").removeprefix("pound_")
+                for s in self.specs
+            ]
         )
         self.spin_boost = np.array([s[0].startswith("spin_") for s in self.specs])
         self.rise_first = np.array(["rise_" in s[0] for s in self.specs])
         self.wall_jumps = np.array(["wall" in s[0] for s in self.specs])
+        self.pounding = np.array([s[0].startswith("pound") for s in self.specs])
+        self.mode[self.mode == "pound"] = "single"
         self.mode[self.wall_jumps] = "single"
         self.mode[np.array(["wall_backflip" in s[0] for s in self.specs])] = "backflip"
         self.wait = np.array([s[1] for s in self.specs])
@@ -130,8 +139,21 @@ class HopSearch:
         air_continuation=False,
         arrival_radius=None,
         minimum_survival=0,
+        collectible_id=None,
+        collectible_radius=0.5,
+        interaction=None,
     ):
         n = len(self.specs)
+        if collectible_id is not None:
+            if interaction is not None:
+                raise ValueError("Select one native interaction target")
+            interaction = ("collected", collectible_id)
+        if interaction is not None and (
+            len(interaction) != 2
+            or interaction[0]
+            not in ("collected", "activated_switches", "broken_breakables")
+        ):
+            raise ValueError("Unsupported native interaction field")
         target = np.asarray(target, dtype=np.float64)
         if minimum_survival < 0 or int(minimum_survival) != minimum_survival:
             raise ValueError("Minimum survival must be a nonnegative frame count")
@@ -166,6 +188,7 @@ class HopSearch:
         history = []
         scores, distances, ground_flags = [], [], []
         done = np.zeros(n, bool)
+        collected = np.zeros(n, bool)
         best = None
         best_score = math.inf
         for t in range(horizon):
@@ -265,6 +288,16 @@ class HopSearch:
             )
             actions[ready, 2] = 1
             actions[ready & ((self.mode == "long") | (self.mode == "backflip")), 3] = 1
+            pound = (
+                self.pounding
+                & ~grounded
+                & (count >= required)
+                & (height_left < 0.75)
+                & (air_age >= np.maximum(self.wait, 3))
+                & (np.linalg.norm(delta, axis=1) < 0.6)
+            )
+            actions[pound, 2] = 0
+            actions[pound, 3] = 1
             count[ready] += 1
             air_age = np.where(grounded, 0, air_age + 1)
             actions[:, 4] = (
@@ -306,6 +339,15 @@ class HopSearch:
                 progress_speed = (obs[:, 3:6] * 20) @ onward
                 score = distance + 0.01 * speed - 0.15 * progress_speed + t * 0.0002
             eligible = ~term & ~trunc
+            if interaction is not None:
+                # Coin counters cannot identify a particular coin. Inspect only
+                # nearby candidates and require its actual native collection ID.
+                near = distance <= collectible_radius + 0.5
+                for index in np.flatnonzero(near & ~collected & eligible):
+                    collected[index] = (
+                        interaction[1] in self.env.state(int(index))[interaction[0]]
+                    )
+                eligible &= collected
             if arrival_radius is not None:
                 eligible &= distance <= arrival_radius
             if require_grounded:
@@ -349,6 +391,16 @@ class HopSearch:
             "candidate": self.specs[index],
             "steps": steps,
             "grounded_endpoint": grounded_endpoint,
+            **(
+                {"collected_target": collectible_id}
+                if collectible_id is not None and not success
+                else {}
+            ),
+            **(
+                {"interacted_target": interaction[1]}
+                if interaction is not None and not success
+                else {}
+            ),
         }
 
     def close(self):
@@ -402,6 +454,104 @@ def geometry_changed(before, after, tolerance=0.2):
     return False
 
 
+def mission_targets(document, variant, goal, state):
+    """Current spawned prerequisites, never an unearned goal's landing marker."""
+    kinds = {
+        "coins": {"coin", "red_coin"},
+        "red_coins": {"red_coin"},
+        "purple_coins": {"purple_coin"},
+        "blue_coins": {"blue_coin"},
+        "stars": {"star"},
+    }
+    missing = {
+        key
+        for key, count in goal.get("requires", {}).items()
+        if state.get(key, 0) < count
+    }
+    if missing - kinds.keys():
+        raise ValueError(
+            f"Unsupported mission prerequisites: {sorted(missing - kinds.keys())}"
+        )
+    allowed = set().union(*(kinds[key] for key in missing))
+    collected = set(state.get("collected", []))
+    spawned = set(state.get("spawned_collectibles", []))
+    expired = set(state.get("expired_collectibles", []))
+    candidates = []
+    for item in document["collectibles"] if missing else [goal]:
+        if item.get("variants") and variant not in item["variants"]:
+            continue
+        if missing and (
+            item["kind"] not in allowed
+            or item["id"] in collected
+            or item["id"] in expired
+        ):
+            continue
+        if missing and item["id"] not in spawned:
+            rule = item.get("spawn", {})
+            trigger = rule.get("trigger")
+            field, family = {
+                "switch": ("activated_switches", "switches"),
+                "breakable": ("broken_breakables", "breakables"),
+            }.get(trigger, (None, None))
+            actor = next(
+                (
+                    actor
+                    for actor in document.get(family, [])
+                    if actor["id"] == rule.get("source")
+                ),
+                None,
+            )
+            if (
+                actor is not None
+                and actor["id"] not in state.get(field, [])
+                and (not actor.get("variants") or variant in actor["variants"])
+                and (
+                    trigger != "breakable"
+                    or actor.get("attack", "ground_pound")
+                    in ("ground_pound", "any", "spin")
+                )
+            ):
+                candidates.append(
+                    {
+                        **actor,
+                        "kind": "interaction",
+                        "native_field": field,
+                        "radius": max(
+                            actor.get("radius", 0.5),
+                            np.linalg.norm(actor.get("size", [1, 1, 1])) / 2,
+                        ),
+                    }
+                )
+            continue
+        if any(
+            state.get(key, 0) < count for key, count in item.get("requires", {}).items()
+        ):
+            continue
+        position = state.get("collectible_positions", {}).get(
+            item["id"], item["position"]
+        )
+        candidates.append({**item, "position": position})
+    if not candidates:
+        raise ValueError(
+            f"No spawned collectibles satisfy the pending prerequisites: {sorted(missing)}"
+        )
+    return sorted(
+        {candidate["id"]: candidate for candidate in candidates}.values(),
+        key=lambda item: np.linalg.norm(
+            np.asarray(item["position"]) - state["position"]
+        ),
+    )
+
+
+def mission_route(graph, document, variant, goal, state):
+    for target in mission_targets(document, variant, goal, state):
+        try:
+            return goal_route(graph, state["position"], target["position"]), target
+        except ValueError:
+            continue
+    raise ValueError("No collision-clear route to a pending mission collectible")
+
+
 def plan(
     level,
     variant,
@@ -429,6 +579,7 @@ def plan(
     if not goal_id:
         raise ValueError("Select a variant with an explicit goal star")
     goal = next(c for c in document["collectibles"] if c["id"] == goal_id)
+    active_goal = goal
     controls, log, replans = [], [], []
     last_state = {}
     search = HopSearch(level, variant, library)
@@ -463,7 +614,7 @@ def plan(
             )
 
             def rebuild(reason):
-                nonlocal last_state, state
+                nonlocal last_state, state, active_goal
                 while True:
                     state = source.state()
                     last_state = state
@@ -476,7 +627,9 @@ def plan(
                         jump_modes=jump_modes(document),
                     )
                     try:
-                        route = goal_route(graph, state["position"], goal["position"])
+                        route, active_goal = mission_route(
+                            graph, document, variant, goal, state
+                        )
                     except ValueError:
                         if not moving or len(replans) >= max_replans:
                             raise
@@ -509,10 +662,19 @@ def plan(
             cursor = 1
             failures = 0
             for hop in range(max_hops):
-                if source.state()["success"]:
+                current = source.state()
+                if current["success"]:
                     break
+                if (
+                    active_goal["id"]
+                    in current[active_goal.get("native_field", "collected")]
+                ):
+                    route, active_goal = mission_route(
+                        graph, document, variant, goal, current
+                    )
+                    cursor, failures = 1, 0
                 if cursor >= len(route):
-                    target, is_jump = goal["position"], True
+                    target, is_jump = active_goal["position"], True
                 else:
                     # Coalesce only line-clear, approximately level walking
                     # edges; vertical steps remain explicit native trials.
@@ -534,10 +696,28 @@ def plan(
                     target, is_jump = route[end]["position"], route[cursor]["jump"]
                 with source.snapshot() as snapshot:
                     result = search.choose(
-                        snapshot, target, horizon=180 if is_jump else 120
+                        snapshot,
+                        target,
+                        horizon=180 if is_jump else 120,
+                        collectible_id=(
+                            active_goal["id"]
+                            if cursor >= len(route)
+                            and "native_field" not in active_goal
+                            else None
+                        ),
+                        interaction=(
+                            (active_goal["native_field"], active_goal["id"])
+                            if cursor >= len(route) and "native_field" in active_goal
+                            else None
+                        ),
+                        collectible_radius=active_goal.get("radius", 0.5),
+                        minimum_survival=12 if cursor >= len(route) else 0,
                     )
                     if result is None or (
-                        result[1]["distance"] > 0.65 and not result[1]["success"]
+                        result[1]["distance"] > 0.65
+                        and not result[1]["success"]
+                        and not result[1].get("collected_target")
+                        and not result[1].get("interacted_target")
                     ):
                         current = source.state()
                         if len(replans) < max_replans and geometry_changed(
@@ -557,8 +737,8 @@ def plan(
                                 f"Rejected geometric {'jump' if is_jump else 'walk'} edge {edge}; replanning from the unchanged native snapshot",
                                 flush=True,
                             )
-                            route = goal_route(
-                                graph, source.state()["position"], goal["position"]
+                            route, active_goal = mission_route(
+                                graph, document, variant, goal, source.state()
                             )
                             cursor = 1
                             continue
@@ -573,6 +753,7 @@ def plan(
                     {
                         "hop": hop,
                         "target": target,
+                        "mission_collectible": active_goal["id"],
                         **info,
                         "position": source.state()["position"],
                     }

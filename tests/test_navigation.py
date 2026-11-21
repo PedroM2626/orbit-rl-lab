@@ -19,7 +19,7 @@ from ds_player_params import from_overlay
 from surface_navigation import SurfaceGraph, world_geometry
 from verify_sequences import saved_controls
 from sm64_player_params import from_source
-from plan_course import goal_route, HopSearch, geometry_changed, plan
+from plan_course import goal_route, HopSearch, geometry_changed, mission_targets, plan
 from mario_rl import BatchEnv
 from mario_rl.env import _find_library
 
@@ -67,6 +67,49 @@ class PlayerParameters(unittest.TestCase):
 
 
 class Navigation(unittest.TestCase):
+    def test_prerequisites_filter_unspawned_expired_and_wrong_counter_coins(self):
+        goal = {
+            "id": "goal",
+            "kind": "star",
+            "position": [0, 1, 0],
+            "requires": {"coins": 3},
+        }
+        document = {
+            "collectibles": [goal]
+            + [
+                {"id": name, "kind": kind, "position": [i, 1, 0]}
+                for i, (name, kind) in enumerate(
+                    [
+                        ("red", "red_coin"),
+                        ("blue", "blue_coin"),
+                        ("hidden", "coin"),
+                        ("expired", "coin"),
+                        ("collected", "coin"),
+                        ("yellow", "coin"),
+                    ]
+                )
+            ]
+        }
+        state = {
+            "position": [0, 1, 0],
+            "coins": 1,
+            "spawned_collectibles": ["red", "blue", "expired", "collected", "yellow"],
+            "expired_collectibles": ["expired"],
+            "collected": ["collected"],
+        }
+        self.assertEqual(
+            [item["id"] for item in mission_targets(document, "main", goal, state)],
+            ["red", "yellow"],
+        )
+        state["coins"] = 3
+        state["collectible_positions"] = {"goal": [9, 1, 0]}
+        self.assertEqual(
+            mission_targets(document, "main", goal, state)[0]["position"], [9, 1, 0]
+        )
+        goal["requires"] = {"enemy_kills": 1}
+        with self.assertRaisesRegex(ValueError, "Unsupported mission prerequisites"):
+            mission_targets(document, "main", goal, state)
+
     def test_native_pose_changes_ignore_quaternion_sign_but_detect_collision_changes(
         self,
     ):
@@ -163,6 +206,148 @@ class SavedControls(unittest.TestCase):
 
 @unittest.skipUnless(NATIVE_READY, "needs a built native library")
 class NativeHop(unittest.TestCase):
+    def test_mission_executes_native_pound_triggers_and_collects_their_spawned_coins(
+        self,
+    ):
+        for trigger in ("switch", "breakable"):
+            with self.subTest(
+                trigger=trigger
+            ), tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(
+                io.StringIO()
+            ):
+                root = Path(folder)
+                level, output = root / "trigger.json", root / "controls.json"
+                family = "switches" if trigger == "switch" else "breakables"
+                field = (
+                    "activated_switches" if trigger == "switch" else "broken_breakables"
+                )
+                actor = {"id": "source", "position": [3, 0.3, 0]}
+                actor.update(
+                    {"kind": "ground_pound", "radius": 0.8}
+                    if trigger == "switch"
+                    else {"kind": "box", "size": [1, 0.6, 1]}
+                )
+                if trigger == "breakable":
+                    actor["position"][
+                        1
+                    ] = 4.3  # An airborne box requires a raised pound.
+                level.write_text(
+                    json.dumps(
+                        {
+                            "schema_version": 1,
+                            "id": "trigger",
+                            "name": "Spawned coin mission",
+                            "gravity": {"mode": "uniform", "vector": [0, -25, 0]},
+                            "spawn": {"position": [0, 0.45, 0]},
+                            "bounds": {"min": [-20, -10, -20], "max": [20, 20, 20]},
+                            "platforms": [
+                                {
+                                    "id": "floor",
+                                    "position": [0, -0.5, 0],
+                                    "size": [16, 1, 10],
+                                }
+                            ],
+                            family: [actor],
+                            "collectibles": [
+                                {
+                                    "id": "coins",
+                                    "kind": "coin",
+                                    "position": [4, 0.5, 0],
+                                    "value": 5,
+                                    "spawn": {
+                                        "trigger": trigger,
+                                        "source": "source",
+                                        "at": "authored",
+                                    },
+                                },
+                                {
+                                    "id": "goal",
+                                    "kind": "star",
+                                    "position": [-6, 0.5, 0],
+                                    "requires": {"coins": 5},
+                                    "spawn": {
+                                        "trigger": "requirements",
+                                        "at": "player",
+                                    },
+                                },
+                            ],
+                            "variants": [{"id": "main", "goal_star": "goal"}],
+                        }
+                    )
+                )
+                state = plan(level, "main", output, cell=1, max_hops=20)
+                self.assertTrue(state["success"])
+                self.assertEqual(state["coins"], 5)
+                self.assertIn("source", state[field])
+                record = json.loads(output.read_text())
+                with BatchEnv(level, variant="main") as env:
+                    for action in saved_controls(record):
+                        env.step(action[None, :])
+                    self.assertTrue(env.state()["success"])
+                    self.assertIn("source", env.state()[field])
+
+    def test_coin_mission_collects_airborne_prerequisites_before_approaching_the_star(
+        self,
+    ):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(
+            io.StringIO()
+        ):
+            root = Path(folder)
+            level, output = root / "coins.json", root / "controls.json"
+            level.write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "id": "coins",
+                        "name": "Required coin mission",
+                        "gravity": {"mode": "uniform", "vector": [0, -25, 0]},
+                        "spawn": {"position": [-4, 0.45, 0]},
+                        "bounds": {"min": [-30, -10, -30], "max": [30, 30, 30]},
+                        "platforms": [
+                            {
+                                "id": "floor",
+                                "position": [0, -0.5, 0],
+                                "size": [20, 1, 10],
+                            }
+                        ],
+                        "collectibles": [
+                            {
+                                "id": "air",
+                                "kind": "red_coin",
+                                "position": [-2, 2, 0],
+                                "radius": 0.34,
+                            },
+                            {
+                                "id": "far",
+                                "kind": "red_coin",
+                                "position": [3, 0.5, 0],
+                                "radius": 0.34,
+                            },
+                            {
+                                "id": "goal",
+                                "kind": "star",
+                                "position": [0, 0.5, 0],
+                                "radius": 0.4,
+                                "requires": {"red_coins": 2},
+                                "spawn": {"trigger": "requirements", "at": "authored"},
+                            },
+                        ],
+                        "variants": [{"id": "main", "goal_star": "goal"}],
+                    }
+                )
+            )
+            state = plan(level, "main", output, cell=1, max_hops=20)
+            self.assertTrue(state["success"])
+            self.assertEqual(state["red_coins"], 2)
+            recording = json.loads(output.read_text())
+            self.assertEqual(recording["search_log"][0]["mission_collectible"], "air")
+            with BatchEnv(level, variant="main", num_envs=2, seed=29) as env:
+                for control in saved_controls(recording):
+                    env.step(np.repeat(control[None, :], 2, axis=0))
+                for index in range(2):
+                    self.assertTrue(env.state(index)["success"])
+                    self.assertEqual(env.state(index)["red_coins"], 2)
+
     def test_planner_waits_for_a_real_moving_gate_and_replays_every_wait_from_spawn(
         self,
     ):

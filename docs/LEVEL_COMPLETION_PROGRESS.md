@@ -11,8 +11,8 @@ No imitation or demonstration labels are supplied to RL learners.
 | --- | --- | --- |
 | Spinning Spinning | 1,810 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy and original-game trajectory calibration |
 | Double Time | 2,594 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy; original Yoshi behavior/calibration |
-| TTC N64 | Roll into the Cage, stopped clock: 3,321 controls and 8/8 seeded full-start replays. Nine mechanism families, four clock settings, 32 variants, source Mario launch parameters | Remaining stars/settings, original player/enemy behavior, complete RNG actor order |
-| TTC DS | Get a Hand, stopped clock: 5,628 controls and 8/8 seeded full-start replays. ROM jump table, landing combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and DS heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
+| TTC N64 | Roll into the Cage: 3,321 controls stopped, 2,941 fast; red-coin mission stopped: 2,332 controls. Each passes 8/8 seeded full-start replays. Nine mechanism families, four clock settings, 32 variants, source Mario launch parameters | Remaining stars/settings, original player/enemy behavior, complete RNG actor order |
+| TTC DS | Get a Hand stopped: 5,628 controls; red-coin mission stopped: 2,786 controls. Each passes 8/8 seeded full-start replays. ROM jump table, landing combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and DS heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
 | Center course | Complete spawn-to-boundary traversal: 10,688 controls, 8/8 independent seeded replays, all five tractor beams, final launcher and stairs; native success with zero stars | Remaining original actor details and calibration. Original Bowser fight stays outside this work's scope |
 | Sunshine | All 20 files regenerated, 42 variants; 32 serialized rolling blocks now move; both `rico_ex0` main Shines replay in 43 controls, 8/8 each; `coro_ex1` main finishes in 4,074 controls, 8/8. Equipment, nozzle-item mappings, water interactions and turbo doors are supported | Other Shine traversals, remaining moving actors, rail state machines, original enemy/player/water behavior and calibration |
 
@@ -287,6 +287,34 @@ six editor JavaScript tests and native Clippy result remain applicable because
 these traversal/planner changes do not change the native library.
 
 ## Sources
+
+### Coin-mission continuation
+
+The uniform-gravity planner now resolves a goal's collectible prerequisites
+before approaching its landing marker. It considers only active, uncollected,
+spawned and unexpired coins, uses native runtime positions, and checks the
+actual collected ID rather than treating proximity as collection. A blue coin
+does not count toward the native ordinary-coin counter. Unsupported enemy/route
+prerequisites stop explicitly instead of repeating the same endpoint.
+
+Native ground-pound candidates can activate linked switches and break coin
+boxes. Raised pounds use ordinary backflip/triple-jump controls, not an extra
+force. Native activation/breakage, subsequent spawned coins and a star that
+spawns at Mario's position are checked in synthetic full-start regression tests.
+
+New verified recordings: `ttc_ds_red_coins_stopped` (2,786 controls),
+`ttc_n64_red_coins_stopped` (2,332), and `ttc_n64_roll_into_the_cage_fast`
+(2,941), each with 8/8 independent seeded replays. There are now eleven saved
+course/mission combinations. The random-clock Cage recording passed only one
+of eight seeds and is not counted. The 100-coin mission remains incomplete.
+
+The expanded integrated Python suite passes **261 tests without skips** locally.
+CI at `f3e4c7d` passed Windows GNU and Windows MSVC, including the complete
+Center recording; Linux diverged during that long open-loop replay. Center's
+recording regression is therefore explicitly qualified to those two verified
+Windows targets. Its physics, gravity, transport, snapshot and synthetic
+controller checks still run on Linux. Cross-platform open-loop equivalence is
+not claimed, and this does not convert a recording into a robust policy.
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete
 Galaxy 2 decompilation. The earlier blanket statement that Galaxy 2 has no

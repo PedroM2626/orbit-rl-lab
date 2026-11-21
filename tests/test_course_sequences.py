@@ -13,17 +13,30 @@ try:
     from mario_rl import BatchEnv
     from mario_rl.env import _find_library
     from mario_rl.replay import ReplayController
+    from mario_rl.build import recorded_replays_available, native_build_target
 
     sys.path.insert(0, str(ROOT / "tools"))
     from verify_sequences import saved_controls
 
     READY = _find_library(None).is_file()
+    CENTER_REPLAY_READY = READY and (
+        recorded_replays_available()
+        or native_build_target() == "x86_64-pc-windows-msvc"
+    )
 except (ImportError, FileNotFoundError):
     READY = False
+    CENTER_REPLAY_READY = False
 
 
 @unittest.skipUnless(READY, "needs Gymnasium and a built native library")
 class CourseSequences(unittest.TestCase):
+    @unittest.skipUnless(
+        CENTER_REPLAY_READY,
+        "Center's long open-loop recording is verified on Windows GNU/MSVC; mechanics are tested on every target",
+    )
+    def test_center_course_finishes_from_spawn_in_eight_seeded_replays(self):
+        self.replay("center_course_before_bowser")
+
     def test_saved_courses_finish_from_spawn_in_eight_seeded_replays(self):
         for name in (
             "twisty_spinning_spinning",
@@ -33,33 +46,43 @@ class CourseSequences(unittest.TestCase):
             "sunshine_rico_ex0_main",
             "sunshine_rico_ex0_main_2",
             "sunshine_coro_ex1_main",
-            "center_course_before_bowser",
+            "ttc_ds_red_coins_stopped",
+            "ttc_n64_red_coins_stopped",
+            "ttc_n64_roll_into_the_cage_fast",
         ):
             with self.subTest(sequence=name):
-                sequence = json.loads(
-                    (ROOT / "examples/sequences" / f"{name}.json").read_text()
-                )
-                controls = np.repeat(saved_controls(sequence), sequence["hold"], axis=0)
-                trace = ROOT / "examples/sequences" / f"{name}.npz"
-                controller = ReplayController(trace) if trace.is_file() else None
-                with BatchEnv(
-                    ROOT / sequence["level"],
-                    variant=sequence["variant"],
-                    num_envs=8,
-                    seed=0,
-                ) as env:
-                    for step, control in enumerate(controls):
-                        if controller is not None: control = controller.action(step, env.observations[0], env=env)
-                        actions = np.repeat(control[None, :], 8, axis=0)
-                        env.step(actions)
-                        if (env.terminated | env.truncated).all():
-                            break
-                    for i in range(8):
-                        state = env.state(i)
-                        self.assertTrue(state["success"], (i, state["position"]))
-                        if controller is None: self.assertEqual(state["steps"], sequence["steps"])
-                        else: self.assertLessEqual(abs(state["steps"] - sequence["steps"]), 90)
-                        self.assertEqual(state["stars"], sequence.get("expected_stars", 1))
+                self.replay(name)
+
+    def replay(self, name):
+        sequence = json.loads(
+            (ROOT / "examples/sequences" / f"{name}.json").read_text()
+        )
+        controls = np.repeat(saved_controls(sequence), sequence["hold"], axis=0)
+        trace = ROOT / "examples/sequences" / f"{name}.npz"
+        controller = ReplayController(trace) if trace.is_file() else None
+        with BatchEnv(
+            ROOT / sequence["level"],
+            variant=sequence["variant"],
+            num_envs=8,
+            seed=0,
+        ) as env:
+            for step, control in enumerate(controls):
+                if controller is not None:
+                    control = controller.action(step, env.observations[0], env=env)
+                actions = np.repeat(control[None, :], 8, axis=0)
+                env.step(actions)
+                if (env.terminated | env.truncated).all():
+                    break
+            for i in range(8):
+                state = env.state(i)
+                self.assertTrue(state["success"], (i, state["position"]))
+                if controller is None:
+                    self.assertEqual(state["steps"], sequence["steps"])
+                else:
+                    self.assertLessEqual(abs(state["steps"] - sequence["steps"]), 90)
+                self.assertEqual(state["stars"], sequence.get("expected_stars", 1))
+                if "expected_red_coins" in sequence:
+                    self.assertEqual(state["red_coins"], sequence["expected_red_coins"])
 
 
 if __name__ == "__main__":
