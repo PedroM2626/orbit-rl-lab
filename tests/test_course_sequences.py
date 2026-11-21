@@ -30,6 +30,8 @@ class CourseSequences(unittest.TestCase):
             "twisty_double_time",
             "ttc_ds_get_a_hand_stopped",
             "ttc_n64_roll_into_the_cage_stopped",
+            "sunshine_rico_ex0_main",
+            "sunshine_rico_ex0_main_2",
         ):
             with self.subTest(sequence=name):
                 sequence = json.loads(

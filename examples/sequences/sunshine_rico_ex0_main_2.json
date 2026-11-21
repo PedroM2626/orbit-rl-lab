@@ -1,0 +1,32 @@
+{
+  "level": "levels/sms_rico_ex0_original.json",
+  "variant": "main_2",
+  "goal": "shine_6717",
+  "found": true,
+  "best_distance": 1.2671310901641846,
+  "generation": 0,
+  "actions": [
+    23,
+    23,
+    23,
+    49,
+    49,
+    49,
+    52,
+    52,
+    52,
+    52,
+    52,
+    7,
+    7,
+    7,
+    26
+  ],
+  "hold": 3,
+  "steps": 43,
+  "preset": "sunshine66",
+  "simulation_seed": 202,
+  "kind": "searched_native_controls_not_learned_policy",
+  "recording_target": "x86_64-pc-windows-gnu",
+  "notice": "Reachability with the simulator only; original Shine event scripts and real-game transfer are not validated."
+}

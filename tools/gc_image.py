@@ -65,17 +65,21 @@ class Image:
     def __init__(self, path):
         self.path = Path(path)
         self.file = self.path.open("rb")
-        head = self.file.read(4)
-        self.file.seek(0)
-        self.rvz = head == RVZ_MAGIC
-        if head == WIA_MAGIC:
-            raise ImageError("WIA images are not supported; use RVZ or a plain ISO")
-        self._cache = {}
-        if self.rvz:
-            self._open_rvz()
-        else:
-            self.file.seek(0, 2)
-            self.size = self.file.tell()
+        try:
+            head = self.file.read(4)
+            self.file.seek(0)
+            self.rvz = head == RVZ_MAGIC
+            if head == WIA_MAGIC:
+                raise ImageError("WIA images are not supported; use RVZ or a plain ISO")
+            self._cache = {}
+            if self.rvz:
+                self._open_rvz()
+            else:
+                self.file.seek(0, 2)
+                self.size = self.file.tell()
+        except BaseException:
+            self.file.close()
+            raise
 
     def close(self):
         self.file.close()

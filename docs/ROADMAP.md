@@ -2,6 +2,12 @@
 
 The active course-completion ledger is [LEVEL_COMPLETION_PROGRESS](LEVEL_COMPLETION_PROGRESS.md).
 
+The 21 November continuation adds local-gravity navigation and native candidate
+controls, reproducible Windows setup, 32 source-parameter rolling blocks in
+Sunshine and eight successful replays for each of Ricco `ex0`'s two main Shines.
+These are simulator reachability results; full Center traversal, the other
+missions, robust learned policies and transfer to the games remain open.
+
 This page lists what is known to be missing, wrong-by-approximation or unverified, and what could be added next. [STATUS](STATUS.md) says what exists today; [LEVELS](LEVELS.md) and the import guides say how each part works and where it is approximate.
 
 ## Known gaps in the levels
@@ -9,7 +15,7 @@ This page lists what is known to be missing, wrong-by-approximation or unverifie
 | Area | Pending |
 | --- | --- |
 | Super Mario Galaxy 1/2 | Original Bowser fight is outside the requested course-only scope. Full Center course traversal is still unverified; bound launch steering/cameras/animation and faithful matrix blending remain incomplete. Yoshi now has reference mount/flutter/dismount and crystal release; tongue/panic AI and exact movement are pending. Cloud Mario constants/timings are reference assumptions. `LavaProminence`, clone AI, collapse shrinking, frozen-gravity ElectricRail and several effects remain unported. Galaxy 2 has the incomplete Garigari decompilation; the inspected checkout does not implement the relevant power-up actors. |
-| Super Mario Sunshine | Whole-course reachability; rolling blocks, lamp traps and other moving actors; rail connections/stops/flags and lift state machines; original enemy AI and water reactions; remaining player states, swim strokes and drowning. Extended controls now support nozzle switching, aimed spray, reference dive and wall slide. NozzleBox item mappings and turbo-door attack conditions follow source code; first/return-visit equipment and red-switch visibility now follow Mario/stage/primary-Shine data; saved secondary-nozzle unlocks, thrown items and door animations remain approximations. The red-coin timer remains wiki-calibrated. |
+| Super Mario Sunshine | Remaining Shine traversals; lamp traps and other moving actors; rail connections/stops/flags and lift state machines; original enemy AI and water reactions; remaining player states, swim strokes and drowning. Extended controls now support nozzle switching, aimed spray, reference dive and wall slide. NozzleBox item mappings and turbo-door attack conditions follow source code; first/return-visit equipment and red-switch visibility now follow Mario/stage/primary-Shine data; saved secondary-nozzle unlocks, thrown items and door animations remain approximations. The red-coin timer remains wiki-calibrated. |
 | Sunshine calibration | The 120 Hz unit conversion is inferred. Nominal nozzle capacity, pressure/trigger times, burst limit and drain/cost are imported from the owned disc, with full-pressure/emission assumptions. The water manager, particle clipping/emitter count, rocket thrust, recoil calibration, refill rate, jump-chain window, wall-slide timing and dive constants are not validated against game trajectories. |
 | Super Mario 64 DS | Amps, Flame Chomp, Heave-Ho, signs, pole headstands and original cap/block actor states; remaining CLPS effects (friction, sound, water, camera); the random clock; enemy AI; the complete DS movement machine (`mario64_ds` now has source character ratios plus reference Mario/Luigi/Wario/Yoshi powers, flutter and tongue; see [AVATARS](AVATARS.md)); the Princess's Secret Slide has an inferred spawn and no coins (its level descriptor in the archive was not found); slide finish positions come from the author's emulator project |
 | Super Mario 64 | Rainbow Ride is imported with its platforms, poles, flamethrowers and hearts ([IMPORT_RAINBOW_RIDE](IMPORT_RAINBOW_RIDE.md)) but without Chuckya, Lakitus, Fly Guy, fire spitters, amps, 1-ups and boxes, and its stars have not been proven reachable; the other courses have generic objects only ([IMPORT_COURSES](IMPORT_COURSES.md): no course-specific machinery, enemy AI, doors, warps, cap boxes, vertical wind or flowing water); the slide movement is an approximation (`terrain: "slide"`); the reference `sm64` backend does not implement rewards, water, terrain, collapse, clones or FLUDD |
@@ -35,7 +41,7 @@ This page lists what is known to be missing, wrong-by-approximation or unverifie
 **Levels and mechanics**
 
 - Validate Sunshine update frequency and trajectories, then replace the remaining water-manager, rocket-thrust, dive and wall-slide reference assumptions. Nominal nozzle parameters, switching, aimed spray and source item mappings are implemented.
-- The rest of Sunshine's enemies and moving objects (rolling blocks, lamp traps, the cloud and wave objects) with their real rail logic, so that the Shines can be proven reachable.
+- The rest of Sunshine's enemies and moving objects (lamp traps, the cloud and wave objects) with their real rail logic, so that the remaining Shines can be proven reachable. The `TRollBlock` family now rotates from its serialized speeds; original culling/animation and transform calibration remain unverified.
 - Generalize the DS importer to every stage (entrance, coins, stars, mechanisms) so any DS course, such as Rainbow Cruise with its carpets, can be imported; decode the descriptor of the archive stages (Princess's Secret Slide, the VS maps).
 - Course-specific objects for the N64 courses (Whomp's Fortress, the Bowser machinery, rotating cubes, switches and doors), enemy behaviors, and the main Sunshine courses.
 - Port the Galaxy actors that have Petari sources and are still unmapped; port the clones if a source or a recorded behavior becomes available.
