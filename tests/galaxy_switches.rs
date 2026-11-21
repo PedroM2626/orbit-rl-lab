@@ -760,6 +760,35 @@ fn gravity_fields_follow_signal_gates() {
 }
 
 #[test]
+fn galaxy_retains_player_gravity_when_no_field_applies() {
+    let mut value = fixture();
+    value["gravity"] = json!({"vector": [0, -28, 0], "retain_direction": true});
+    value["platforms"] = json!([]);
+    value["gravity_fields"] = json!([point_field(json!({}))]);
+    let compiled = compile(value);
+    let mut state = State::new(&compiled, 0);
+    // No field at spawn: initialize with a usable reference direction.
+    assert_eq!(state.up, Vec3::Y);
+    assert_eq!(compiled.gravity_at(Vec3::ZERO), Vec3::ZERO);
+    state.position = Vec3::new(5.0, 0.0, 1.5);
+    state.step(&compiled, &IDLE);
+    assert!(state.up.distance(Vec3::Z) < 1e-5);
+    // The zero-field spatial query stays honest. Mario uses his previous
+    // direction, as MarioActor::updateGravityVec does with _240.
+    state.position = Vec3::new(30.0, 30.0, 30.0);
+    state.velocity = Vec3::ZERO;
+    assert_eq!(state.gravity_here(&compiled, state.position), Vec3::ZERO);
+    state.step(&compiled, &IDLE);
+    assert!(state.up.distance(Vec3::Z) < 1e-5);
+    assert!(state.velocity.z < -0.9 && state.velocity.y.abs() < 1e-5);
+    // Returning to another live field still updates the direction.
+    state.position = Vec3::new(6.5, 0.0, 0.0);
+    state.velocity = Vec3::ZERO;
+    state.step(&compiled, &IDLE);
+    assert!(state.up.distance(Vec3::X) < 1e-5);
+}
+
+#[test]
 fn followers_move_only_while_their_run_signal_is_on_and_restart_from_the_origin() {
     let motion = json!({
         "kind": "rotate", "axis": [0.0, 1.0, 0.0], "speed": 0.0,

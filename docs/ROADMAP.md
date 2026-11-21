@@ -5,6 +5,9 @@ The active course-completion ledger is [LEVEL_COMPLETION_PROGRESS](LEVEL_COMPLET
 The 21 November continuation adds local-gravity navigation and native candidate
 controls, reproducible Windows setup, 32 source-parameter rolling blocks in
 Sunshine and eight successful replays for each of Ricco `ex0`'s two main Shines.
+It also fixes auxiliary Galaxy collision categories and no-field gravity,
+implements Center's five tractor beams, and adds checkpointed route-guided
+validation with native jump-combo/spin candidates.
 These are simulator reachability results; full Center traversal, the other
 missions, robust learned policies and transfer to the games remain open.
 

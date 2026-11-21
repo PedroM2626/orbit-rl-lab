@@ -528,6 +528,18 @@ fn dynamic(c: &CompiledLevel, scene: &RenderScene, s: &State, view: &mut View) {
             }
         }
     }
+    for (j, compiled) in c.gravity_roads.iter().enumerate() {
+        if s.road_disabled[j] {
+            continue;
+        }
+        let road = &c.level.gravity_roads[compiled.index];
+        let end = road.position - compiled.axis * road.length;
+        if view.sees((road.position + end) * 0.5, road.length * 0.5 + road.radius) {
+            for t in tube(road.position, end, 0.12) {
+                view.push_shaded(&t, Vec3::new(0.3, 0.85, 1.0));
+            }
+        }
+    }
     for launcher in &c.launchers {
         let p = c.level.launchers[launcher.index].position;
         if view.sees(p, 1.5) {

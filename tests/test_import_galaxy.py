@@ -149,6 +149,22 @@ def write_fixture(root, cyclic=False, extra_child=None):
 
 
 class GeometryTests(unittest.TestCase):
+    def test_auxiliary_collision_keepers_do_not_become_solid_player_walls(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            write_fixture(root)
+            (root / "ObjectData/Block.arc").write_bytes(archive({
+                "Block.kcl": kcl(), "MoveLimit.kcl": kcl(),
+                "WaterSurface.kcl": kcl(), "Sunshade.kcl": kcl(),
+            }))
+            level = GalaxyImporter(root, "TestGalaxy").build()
+            self.assertTrue(level["meshes"])
+            self.assertTrue(all(s["member"] == "Block.kcl" for s in level["source_meshes"]))
+            auxiliary = level["import_report"]["auxiliary_collision_parts"]
+            self.assertEqual({s["category"] for s in auxiliary}, {1, 2, 3})
+            self.assertTrue(all(s["triangles"] == 1 for s in auxiliary))
+            self.assertEqual(len(level["meshes"]), 2)  # Two active Block instances.
+
     def test_rotation_order_and_runtime_euler_conversion(self):
         matrix = rotation((90, 90, 0))
         for value, expected in zip(apply(matrix, (0, 1, 0)), (1, 0, 0)):
@@ -523,7 +539,7 @@ class OptionalLocalDiscTests(unittest.TestCase):
         expected = [
             ("smg1", "BeltConveyerExGalaxy", 14716, 1, 10),
             ("smg2", "SecretAthleticGalaxy", 2290, 2, 0),
-            ("smg1", "KoopaBattleVs3Galaxy", 17003, 2, 21),  # Includes an explicit derived course boundary.
+            ("smg1", "KoopaBattleVs3Galaxy", 16995, 2, 21),  # Eight MoveLimit triangles use keeper 3, not Mario's map.
         ]
         for game, galaxy, triangles, variants, coins in expected:
             with self.subTest(galaxy=galaxy):
@@ -542,6 +558,14 @@ class OptionalLocalDiscTests(unittest.TestCase):
                     self.assertTrue(any(m["motion"].get("path") for m in fast))
                     self.assertEqual(level["spawn"]["position"], (0.0, -11.45, 5.0))
                 if galaxy == "KoopaBattleVs3Galaxy":
+                    self.assertEqual(len(level["gravity_roads"]),5)
+                    self.assertEqual(level["import_report"]["mapped"]["gravity_roads"],5)
+                    self.assertNotIn("GravityLightRoad",level["import_report"]["unmapped_actor_counts"])
+                    self.assertEqual(level["gravity_roads"][0]["length"],50)
+                    self.assertEqual(level["gravity_roads"][0]["radius"],2.5)
+                    self.assertTrue(all('course_before_bowser' in road['variants'] for road in level['gravity_roads']))
+                    auxiliary = level["import_report"]["auxiliary_collision_parts"]
+                    self.assertEqual([(p["member"], p["category"], p["triangles"]) for p in auxiliary], [("movelimit.kcl", 3, 8)])
                     self.assertEqual(len(level["source_scenario_data"]),1)
                     course=next(v for v in level['variants'] if v['id']=='course_before_bowser')
                     self.assertEqual(level['default_variant'], course['id'])

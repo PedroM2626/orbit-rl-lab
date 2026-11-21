@@ -315,12 +315,17 @@ pub struct Gravity {
     pub mode: String,
     #[serde(default = "gravity_vector")]
     pub vector: Vec3,
+    /// Galaxy keeps Mario's last gravity direction where no field applies.
+    /// Spatial queries return zero there; the player retains its own direction.
+    #[serde(default)]
+    pub retain_direction: bool,
 }
 impl Default for Gravity {
     fn default() -> Self {
         Self {
             mode: "uniform".into(),
             vector: gravity_vector(),
+            retain_direction: false,
         }
     }
 }
@@ -1215,6 +1220,22 @@ pub struct LaunchStar {
     #[serde(default)]
     pub variants: Vec<String>,
 }
+/// Galaxy's automatic tractor beam (`GravityLightRoad`). The beam extends
+/// backwards from `position` along `axis`; bound actors travel forwards.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct GravityRoad {
+    pub id: String,
+    pub position: Vec3,
+    pub axis: Vec3,
+    pub length: f32,
+    pub radius: f32,
+    /// Metres per original game unit (60 actor updates per second).
+    pub unit_scale: f32,
+    #[serde(default)]
+    pub disappear_signal: Option<String>,
+    #[serde(default)]
+    pub variants: Vec<String>,
+}
 /// Sunshine's FLUDD, driven by the `spin` action while the profile is `sunshine`.
 /// `nozzle`: `hover` (airborne: slow fall and a little lift while water lasts), `rocket` (grounded: hold to charge,
 /// then a high jump) or `turbo` (grounded: fast running). The tank holds `water_max` units and refills in water and
@@ -1535,6 +1556,8 @@ pub struct Level {
     pub signal_logic: Vec<SignalLogic>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub launchers: Vec<LaunchStar>,
+    #[serde(default)]
+    pub gravity_roads: Vec<GravityRoad>,
     #[serde(default)]
     pub breakables: Vec<Breakable>,
     #[serde(default)]
@@ -1913,6 +1936,21 @@ impl Level {
                 "invalid breakable dimensions",
             )?;
         }
+        for road in &self.gravity_roads {
+            entity(&road.id, road.position, &road.variants)?;
+            check(
+                road.axis.is_finite()
+                    && road.axis.length_squared() > 1e-6
+                    && [road.length, road.radius, road.unit_scale]
+                        .into_iter()
+                        .all(|x| x.is_finite() && x > 0.0)
+                    && road
+                        .disappear_signal
+                        .as_ref()
+                        .is_none_or(|s| !s.trim().is_empty()),
+                "invalid gravity road",
+            )?;
+        }
         for l in &self.launchers {
             entity(&l.id, l.position, &l.variants)?;
             check(
@@ -2104,6 +2142,12 @@ impl Level {
             check(
                 a.enable_signal.as_deref().is_none_or(written),
                 "switch area enable_signal is never written",
+            )?;
+        }
+        for road in &self.gravity_roads {
+            check(
+                road.disappear_signal.as_deref().is_none_or(written),
+                "gravity road disappear_signal is never written",
             )?;
         }
         // Nodes run in file order on the signals defined so far, so an input must come

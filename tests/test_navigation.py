@@ -145,6 +145,247 @@ class SavedControls(unittest.TestCase):
 
 @unittest.skipUnless(NATIVE_READY, "needs a built native library")
 class NativeHop(unittest.TestCase):
+    def test_doomed_endpoints_are_rejected_and_finished_candidates_stop_early(self):
+        with tempfile.TemporaryDirectory() as folder:
+            level = Path(folder) / "fall.json"
+            level.write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "id": "fall",
+                        "name": "Survival window",
+                        "spawn": {"position": [0, 0, 0]},
+                        "bounds": {"min": [-2, -0.05, -2], "max": [2, 2, 2]},
+                    }
+                )
+            )
+            with BatchEnv(level) as source:
+                search = HopSearch(level, "", modes=["single"])
+                steps, calls = 0, 0
+                native_step, native_state = search.env.step, search.env.state
+
+                def advance(action):
+                    nonlocal steps
+                    steps += 1
+                    return native_step(action)
+
+                def state(index=0):
+                    nonlocal calls
+                    calls += 1
+                    return native_state(index)
+
+                search.env.step, search.env.state = advance, state
+                try:
+                    with source.snapshot() as saved:
+                        result = search.choose(
+                            saved,
+                            [0, 0, 0],
+                            horizon=60,
+                            require_grounded=False,
+                            minimum_survival=8,
+                        )
+                    self.assertIsNone(result)
+                    self.assertLess(steps, 8)
+                    self.assertLessEqual(calls, len(search.specs))
+                    self.assertFalse(source.state()["terminated"])
+                finally:
+                    search.close()
+
+    def test_wall_kicks_collect_a_goal_above_an_ordinary_jump(self):
+        with tempfile.TemporaryDirectory() as folder:
+            level = Path(folder) / "walls.json"
+            level.write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "id": "wall-hop",
+                        "name": "Wall kicks",
+                        "physics_profile": "galaxy",
+                        "spawn": {"position": [0, 0.45, 0]},
+                        "bounds": {"min": [-30] * 3, "max": [30] * 3},
+                        "platforms": [
+                            {
+                                "id": "floor",
+                                "position": [0, -0.5, 0],
+                                "size": [30, 1, 30],
+                            },
+                            {
+                                "id": "left",
+                                "position": [-1.3, 5, 0],
+                                "size": [1, 10, 6],
+                            },
+                            {
+                                "id": "right",
+                                "position": [1.3, 5, 0],
+                                "size": [1, 10, 6],
+                            },
+                        ],
+                        "collectibles": [
+                            {
+                                "id": "goal",
+                                "kind": "star",
+                                "position": [0, 8, 0],
+                                "radius": 0.4,
+                            }
+                        ],
+                        "variants": [{"id": "main", "goal_star": "goal"}],
+                    }
+                )
+            )
+            with BatchEnv(level, variant="main") as source:
+                source.step(np.zeros((1, 5), np.float32))
+                original = source.state()
+                search = HopSearch(level, "main", modes=["wall", "spin_wall"])
+                try:
+                    with source.snapshot() as saved:
+                        controls, info = search.choose(saved, [0, 8, 0], horizon=180)
+                    self.assertEqual(source.state(), original)
+                    self.assertTrue(info["success"])
+                    self.assertGreater(np.count_nonzero(np.diff(controls[:, 2]) > 0), 1)
+                    for action in controls:
+                        source.step(action[None, :])
+                    self.assertTrue(source.state()["success"])
+                finally:
+                    search.close()
+
+    def test_air_spin_reaches_a_platform_above_an_ordinary_backflip(self):
+        with tempfile.TemporaryDirectory() as folder:
+            level = Path(folder) / "spin.json"
+            level.write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "id": "spin-hop",
+                        "name": "Native spin landing",
+                        "physics_profile": "galaxy",
+                        "spawn": {"position": [0, 0.45, 0]},
+                        "bounds": {"min": [-30] * 3, "max": [30] * 3},
+                        "platforms": [
+                            {
+                                "id": "floor",
+                                "position": [0, -0.5, 0],
+                                "size": [30, 1, 30],
+                            },
+                            {"id": "high", "position": [3, 5, 0], "size": [4, 1, 4]},
+                        ],
+                    }
+                )
+            )
+            with BatchEnv(level) as source:
+                source.step(np.zeros((1, 5), np.float32))
+                original = source.state()
+                results = []
+                for mode in ("backflip", "spin_backflip"):
+                    search = HopSearch(level, "", modes=[mode])
+                    try:
+                        with source.snapshot() as saved:
+                            results.append(
+                                search.choose(saved, [3, 5.95, 0], horizon=150)
+                            )
+                    finally:
+                        search.close()
+                self.assertEqual(source.state(), original)
+                self.assertGreater(results[0][1]["distance"], 1)
+                controls, info = results[1]
+                self.assertLess(info["distance"], 0.1)
+                self.assertTrue((controls[:, 4] > 0.5).any())
+                for action in controls:
+                    source.step(action[None, :])
+                self.assertTrue(source.state()["grounded"])
+                self.assertGreater(source.state()["position"][1], 5.9)
+
+    def test_triple_candidates_reach_native_third_jump_strength(self):
+        with tempfile.TemporaryDirectory() as folder:
+            level = Path(folder) / "runway.json"
+            level.write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "id": "runway",
+                        "name": "Running combo",
+                        "physics_profile": "galaxy",
+                        "spawn": {"position": [0, 0.45, 0]},
+                        "bounds": {"min": [-100] * 3, "max": [100] * 3},
+                        "platforms": [
+                            {
+                                "id": "floor",
+                                "position": [0, -0.5, 0],
+                                "size": [100, 1, 100],
+                            },
+                            {
+                                "id": "landing",
+                                "position": [9, 3.5, 0],
+                                "size": [6, 1, 6],
+                            },
+                        ],
+                    }
+                )
+            )
+            with BatchEnv(level) as source:
+                for _ in range(4):
+                    source.step(np.zeros((1, 5), np.float32))
+                before = source.state()
+                search = HopSearch(level, "")
+                peak = np.zeros(len(search.specs))
+                native_step = search.env.step
+
+                def observe_jump(action):
+                    result = native_step(action)
+                    vertical = np.einsum(
+                        "ij,ij->i", result[0][:, 3:6] * 20, result[0][:, 6:9]
+                    )
+                    np.maximum(peak, vertical, out=peak)
+                    return result
+
+                search.env.step = observe_jump
+                try:
+                    with source.snapshot() as snapshot:
+                        search.choose(snapshot, [9, 4.45, 0], horizon=230)
+                    # A side flip is below 14.1 m/s after the control frame;
+                    # a real 16 m/s third jump remains above 14.5 m/s.
+                    self.assertGreater(peak[search.mode == "triple"].max(), 14.5)
+                    self.assertEqual(before, source.state())
+                finally:
+                    search.close()
+
+    def test_airborne_frontier_is_explicit_and_does_not_complete_the_episode(self):
+        with tempfile.TemporaryDirectory() as folder:
+            level = Path(folder) / "air.json"
+            level.write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "id": "air-frontier",
+                        "name": "Air frontier",
+                        "spawn": {"position": [0, 0.45, 0]},
+                        "bounds": {"min": [-30] * 3, "max": [30] * 3},
+                        "platforms": [
+                            {
+                                "id": "floor",
+                                "position": [0, -0.5, 0],
+                                "size": [20, 1, 20],
+                            }
+                        ],
+                    }
+                )
+            )
+            with BatchEnv(level) as source:
+                source.step(np.zeros((1, 5), np.float32))
+                search = HopSearch(level, "")
+                try:
+                    with source.snapshot() as snapshot:
+                        controls, info = search.choose(
+                            snapshot, [0, 2.2, 0], horizon=60, require_grounded=False
+                        )
+                    self.assertFalse(info["grounded_endpoint"])
+                    self.assertFalse(info["success"])
+                    for action in controls:
+                        source.step(action[None, :])
+                    self.assertFalse(source.state()["success"])
+                    self.assertLess(source.observations[0, 12], 0.5)
+                finally:
+                    search.close()
+
     def test_search_leaves_the_source_unchanged_and_its_controls_collect_an_airborne_goal(
         self,
     ):

@@ -6,6 +6,7 @@ use glam::{EulerRot, Quat, Vec3};
 use rayon::prelude::*;
 
 mod abilities;
+mod gravity_road;
 mod launch;
 mod render;
 mod sunshine;
@@ -349,6 +350,7 @@ pub struct CompiledLevel {
     character_physics: [crate::level::PlayerPhysics; 4],
     pub player_physics: crate::level::PlayerPhysics,
     launchers: Vec<launch::CompiledLauncher>,
+    gravity_roads: Vec<gravity_road::CompiledRoad>,
     /// Identifies the complete level and selected variant, for exact-state transfers.
     pub snapshot_key: [u8; 32],
     pub level: Level,
@@ -726,6 +728,17 @@ impl CompiledLevel {
                     signal_names.len() - 1
                 })
         };
+        let gravity_roads = level
+            .gravity_roads
+            .iter()
+            .enumerate()
+            .filter(|(_, road)| active(&road.variants, &variant))
+            .map(|(index, road)| gravity_road::CompiledRoad {
+                index,
+                axis: road.axis.normalize(),
+                disappear: road.disappear_signal.as_deref().map(&mut intern),
+            })
+            .collect::<Vec<_>>();
         let mut areas = Vec::new();
         let breakable_signals = level
             .breakables
@@ -932,6 +945,7 @@ impl CompiledLevel {
             character,
             character_physics,
             launchers,
+            gravity_roads,
             snapshot_key,
             level,
             reward,
@@ -1025,6 +1039,8 @@ impl CompiledLevel {
         }
         if found {
             sum.normalize_or_zero() * magnitude
+        } else if self.level.gravity.retain_direction {
+            Vec3::ZERO
         } else {
             self.level.gravity.vector
         }
@@ -1091,6 +1107,16 @@ pub struct CloudPlatform {
 
 #[derive(Clone, Serialize)]
 pub struct State {
+    #[serde(skip)]
+    gravity_road: Option<usize>,
+    #[serde(skip)]
+    road_speed: f32,
+    #[serde(skip)]
+    road_ticks: u32,
+    #[serde(skip)]
+    road_acc: f32,
+    #[serde(skip)]
+    road_disabled: Vec<bool>,
     pub avatar: crate::avatar::AvatarState,
     pub cloud_form: bool,
     pub cloud_charges: u32,
@@ -1324,11 +1350,16 @@ impl State {
             self.cloud_form as u8 as f32,
             self.cloud_charges as f32 / cloud,
             self.cloud_platforms.len() as f32 / cloud,
-            self.launcher.is_some() as u8 as f32,
+            (self.launcher.is_some() || self.gravity_road.is_some()) as u8 as f32,
         ]
     }
     pub fn new(c: &CompiledLevel, seed: u64) -> Self {
-        let up = (-c.gravity_at(c.spawn.position)).normalize_or_zero();
+        let gravity = c.gravity_at(c.spawn.position);
+        let up = -if gravity.length_squared() > 1e-6 {
+            gravity.normalize()
+        } else {
+            c.level.gravity.vector.normalize()
+        };
         let (_, z) = tangent(up);
         let facing = Quat::from_axis_angle(up, c.spawn.yaw) * z;
         let mut visited_waypoints = vec![false; c.level.waypoints.len()];
@@ -1361,6 +1392,11 @@ impl State {
             .map_or(0.0, |r| route_best / r.total);
         Self {
             cloud_form: false,
+            gravity_road: None,
+            road_speed: 0.0,
+            road_ticks: 0,
+            road_acc: 0.0,
+            road_disabled: vec![false; c.gravity_roads.len()],
             avatar: crate::avatar::AvatarState::new(c.character),
             cloud_charges: 0,
             riding_yoshi: false,
@@ -1552,7 +1588,11 @@ impl State {
         self.position = spawn.position;
         self.velocity = Vec3::ZERO;
         let gravity = c.gravity_with(spawn.position, &self.field_active, &self.field_offset);
-        self.up = (-gravity).normalize_or_zero();
+        self.up = -if gravity.length_squared() > 1e-6 {
+            gravity.normalize()
+        } else {
+            c.level.gravity.vector.normalize()
+        };
         let (_, forward) = tangent(self.up);
         self.facing = Quat::from_axis_angle(self.up, spawn.yaw) * forward;
         self.health = 8;
@@ -1565,6 +1605,8 @@ impl State {
         self.avatar.clear_power();
         self.avatar.character = self.avatar.base_character;
         self.launcher = None;
+        self.gravity_road = None;
+        self.road_speed = 0.0;
         self.pole = None;
         self.terminated = false;
         self.grounded = false;
@@ -2113,7 +2155,12 @@ impl State {
             && c.level.physics_profile == "galaxy";
         self.jump_held = action[2] > 0.5;
         self.spin_held = action[4] > 0.5;
-        if let Some(reward) = self.step_launchers(c, spin) {
+        if self.gravity_road.is_none() {
+            if let Some(reward) = self.step_launchers(c, spin) {
+                return reward;
+            }
+        }
+        if let Some(reward) = self.step_gravity_roads(c) {
             return reward;
         }
         if spin {
@@ -2152,7 +2199,17 @@ impl State {
         for sub in 0..SUBSTEPS {
             let previously_grounded = self.grounded;
             self.update_gravity_fields(c);
-            let gravity = c.gravity_with(self.position, &self.field_active, &self.field_offset);
+            let sampled_gravity =
+                c.gravity_with(self.position, &self.field_active, &self.field_offset);
+            // MarioActor::updateGravityVec uses _240 (the last direction)
+            // when calcGravityVectorOrZero finds no field. The uniform vector
+            // supplies the reference acceleration magnitude, not a new axis.
+            let gravity =
+                if c.level.gravity.retain_direction && sampled_gravity.length_squared() <= 1e-6 {
+                    -self.up * c.level.gravity.vector.length()
+                } else {
+                    sampled_gravity
+                };
             if gravity.length_squared() > 1e-6 {
                 self.up = -gravity.normalize();
             }
@@ -3737,6 +3794,16 @@ impl State {
         json["launcher"] = serde_json::json!(self
             .launcher
             .map(|i| &c.level.launchers[c.launchers[i].index].id));
+        json["gravity_road"] = serde_json::json!(self
+            .gravity_road
+            .map(|i| &c.level.gravity_roads[c.gravity_roads[i].index].id));
+        json["disabled_gravity_roads"] = serde_json::json!(c
+            .gravity_roads
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| self.road_disabled[*i])
+            .map(|(_, r)| &c.level.gravity_roads[r.index].id)
+            .collect::<Vec<_>>());
         json["wet_enemies"] = serde_json::json!(c
             .enemies
             .iter()
