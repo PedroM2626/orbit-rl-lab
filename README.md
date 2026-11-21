@@ -13,15 +13,20 @@ The current continuation adds DS Mario/Luigi/Wario/Yoshi and Galaxy Mario/Luigi,
 Windows / PowerShell, from the project root:
 
 ```powershell
-.\tools\build.ps1 -Test
-python -m pip install -e "python[train]"
-python examples/smoke.py --gym-check
-python editor/server.py
+.\tools\setup.ps1 -Train -Test
+.\.venv\Scripts\python.exe editor/server.py
 ```
+
+Setup creates a Python 3.10+ virtual environment, installs Gymnasium and the RVZ
+import dependency, and verifies a native smoke run. `-Train` adds PyTorch. GNU
+builds use Rust 1.100.0, compatible bundled runtime libraries and a checksum-checked
+portable binutils download when needed; no global Rust default is changed.
+For an external drive, `-TargetDir C:\path\to\build-cache` keeps compilation on
+the local SSD and publishes the resulting DLL back to this checkout.
 
 Open [the local editor](http://127.0.0.1:8765). The editor ships Three.js in the repository and works without a CDN. Click **Play** to control the same Rust physics used for training. WASD moves, Space jumps, Shift crouches and E spins in the Galaxy profile.
 
-`tools/build.ps1` uses MSVC if the linker is in the environment; otherwise it installs/selects the Rust GNU toolchain without changing the global configuration. On Linux/macOS, or in a configured MSVC terminal:
+`tools/build.ps1` uses a configured MSVC environment; otherwise it selects Rust GNU and requires binutils from setup or `-GnuBin <folder>`. On Linux/macOS, or in a configured MSVC terminal:
 
 ```sh
 cargo build --release

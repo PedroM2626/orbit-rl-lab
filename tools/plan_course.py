@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 from mario_rl import BatchEnv
 from surface_navigation import SurfaceGraph, world_geometry
+from gravity_navigation import tangent_frames
 
 
 def jump_modes(document):
@@ -30,6 +31,14 @@ def jump_modes(document):
         (v + factor * speed, g, speed)
         for v, factor in zip(p.get("jump_speeds", [11.5, 13, 16]), factors)
     ]
+    if document.get("physics_profile") == "sunshine":
+        # Match the simulator's SUN_JUMP1/2/3 and running-force multipliers.
+        # Sunshine overrides the generic jump table inside State::step.
+        speed = 32.0 * 0.3
+        modes = [
+            (force * 0.3 + factor * speed, g, speed)
+            for force, factor in ((42, 0.25), (52, 0.25), (75, 0.15))
+        ]
     modes.append((p.get("backflip_speed", 16), g, speed))
     forward = p.get("long_jump_forward", 17)
     if p.get("long_jump_multiplier", 0):
@@ -70,10 +79,14 @@ class HopSearch:
         target = np.asarray(target, dtype=np.float64)
         obs = self.env.restore(source)[0]
         start = obs[0, :3].copy() * 50
-        xy_target = np.tile(target[[0, 2]], (n, 1))
-        direction = target[[0, 2]] - start[[0, 2]]
+        up0 = obs[0, 6:9].astype(np.float64)
+        direction = target - start
+        direction -= up0 * direction.dot(up0)
+        if np.linalg.norm(direction) < 1e-6:
+            direction = tangent_frames(up0[None, :])[1][0]
         direction /= max(np.linalg.norm(direction), 1e-6)
-        xy_target += self.offset[:, None] * np.array([-direction[1], direction[0]])
+        sideways = np.cross(up0, direction)
+        world_target = np.tile(target, (n, 1)) + self.offset[:, None] * sideways
         required = np.select(
             [self.mode == "double", self.mode == "triple", self.mode == "walk"],
             [2, 3, 0],
@@ -94,7 +107,9 @@ class HopSearch:
             landed |= new_landing
             cooldown[new_landing] = 1
             # Before a combo's final jump, stay over the launch platform.
-            aim = xy_target.copy()
+            up = obs[:, 6:9].astype(np.float64)
+            right, forward = tangent_frames(up)
+            aim = world_target.copy()
             preparing = (count < required - 1) | (
                 (count == required - 1) & ~grounded & (required > 1)
             )
@@ -102,25 +117,27 @@ class HopSearch:
             # Prepare further inside the launch platform; failed retreats are
             # simply rejected by the native landing test.
             retreat = np.minimum(self.wait / 30 * self.run_speed + 0.3, 2.0)
-            aim[preparing] = start[[0, 2]] - direction * retreat[preparing, None]
-            delta = aim - position[:, [0, 2]]
+            aim[preparing] = start - direction * retreat[preparing, None]
+            delta = aim - position
+            delta -= up * np.sum(delta * up, axis=1)[:, None]
             desired = delta * self.gain[:, None]
             length = np.linalg.norm(desired, axis=1)
             desired *= np.minimum(1, self.run_speed / np.maximum(length, 1e-6))[:, None]
-            planar = velocity[:, [0, 2]]
+            planar = velocity - up * np.sum(velocity * up, axis=1)[:, None]
             stick = (desired + 0.6 * (desired - planar)) / self.run_speed
             # Running approach is needed for long jumps and the third launch.
             final_runup = (count == required - 1) & (self.wait > 0) & grounded
-            run_direction = direction[None, :] + self.offset[:, None] * np.array(
-                [-direction[1], direction[0]]
-            )
+            run_direction = direction[None, :] + self.offset[:, None] * sideways
+            run_direction -= up * np.sum(run_direction * up, axis=1)[:, None]
             stick[final_runup] = run_direction[final_runup]
             back = (self.mode == "backflip") & (count == 0)
             stick[back] = -direction * 0.18
             length = np.linalg.norm(stick, axis=1)
             stick /= np.maximum(1, length)[:, None]
             actions = np.zeros((n, 5), np.float32)
-            actions[:, :2] = stick
+            actions[:, :2] = np.column_stack(
+                [np.sum(stick * right, axis=1), np.sum(stick * forward, axis=1)]
+            )
             actions[:, 2] = (~grounded & (count > 0)).astype(np.float32)
             ready = grounded & (count < required) & (cooldown == 0)
             # A short running interval follows each landing, within the DS

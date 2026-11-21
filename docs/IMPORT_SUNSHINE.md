@@ -1,5 +1,14 @@
 # Super Mario Sunshine secret courses
 
+The `TRollBlock` family now uses the signed angular speed serialized in each
+scene. This includes the factory aliases `Umaibou`, `GetaGreen` and `GetaOrange`:
+32 actors in seven secret courses. Rotation is local Z after the authored base
+orientation, using 30 actor updates per second. Native poses are checked for
+positive, negative and zero rates. Actor culling/animation and the shared base
+transform calibration are still unverified. Sources:
+[TRollBlock](https://github.com/doldecomp/sms/blob/main/src/MoveBG/MapObjRailBlock.cpp)
+and [factory mappings](https://github.com/doldecomp/sms/blob/main/src/System/MarNameRefGen_MapObj.cpp).
+
 The importer reads **your** copy of the game (GCM ISO or Dolphin RVZ; tested with
 the European edition as RVZ), without modifying it, and produces one level per
 secret scene. There is no DolphinTool: `tools/gc_image.py` reads RVZ (zstd) and
@@ -17,7 +26,7 @@ python tools/import_sunshine.py --image IMAGE --scene dolpic_ex0 --output levels
 
 ## Rails, lifts, enemies and 1-ups
 
-`scene.ral` (the rail file of each scene) is parsed by `parse_rails`: 12-byte table entries (node count, name offset, data offset) and 0x44-byte nodes with three s16 coordinates, a flags word at 0x8 and the node speed `mSpeed` at 0x12 (`TRailNode` in the [Sunshine decompilation](https://github.com/doldecomp/sms)). `NormalLift`, `RailBlockB` and `RailBlockR` objects name their rail right after their key; their collision comes from the map-object tables (`tools/data/sms_mapobj_collisions.json`, extracted from the decompilation's `MapObjInit.cpp`, because e.g. `NormalLift` uses `NormalBlock.col` and the rail blocks `AllPurposeBoard.col`). They move back and forth along the rail (`ping_pong` path) at the speed of the first node that sets one (`mSpeed`, hundredths of a unit per frame) or at the class default (1 unit per frame for lifts, 2 for rail blocks), converted with 0.3 m/s per unit like the Mario parameters. The rail flags (stops, falling), the lifts' state machines and the rotating blocks are **not** ported. 45 lifts and blocks move across the 20 courses.
+`scene.ral` (the rail file of each scene) is parsed by `parse_rails`: 12-byte table entries (node count, name offset, data offset) and 0x44-byte nodes with three s16 coordinates, a flags word at 0x8 and the node speed `mSpeed` at 0x12 (`TRailNode` in the [Sunshine decompilation](https://github.com/doldecomp/sms)). `NormalLift`, `RailBlockB` and `RailBlockR` objects name their rail right after their key; their collision comes from the map-object tables (`tools/data/sms_mapobj_collisions.json`, extracted from the decompilation's `MapObjInit.cpp`, because e.g. `NormalLift` uses `NormalBlock.col` and the rail blocks `AllPurposeBoard.col`). They move back and forth along the rail (`ping_pong` path) at the speed of the first node that sets one (`mSpeed`, hundredths of a unit per frame) or at the class default (1 unit per frame for lifts, 2 for rail blocks), converted with 0.3 m/s per unit like the Mario parameters. The rail flags (stops, falling), the lifts' state machines are **not** ported; the rotating-block adapter is described above. 45 lifts and blocks move across the 20 courses.
 
 `HamuKuri`, `HaneHamuKuri` and `HaneHamuKuri2` (Strollin' Stu) become stationary stompable markers and `Mushroom1up` objects become `one_up` collectibles. Other enemies (fish, the Piantas' pets, Pokeys...), the lamp traps, rolling blocks and other moving objects are listed in `import_report.unmapped_actor_counts`.
 
@@ -145,7 +154,7 @@ normal/hover/rocket/turbo nominal settings are editable under `fludd.nozzles`.
 
 The `sunshine` profile is a reference controller with imported formulas and
 parameters; original player trajectories have not been matched. Original enemy
-AI, rolling blocks, lamp traps, many moving objects, rail connections/stops/flags,
+AI, lamp traps, many moving objects, rail connections/stops/flags,
 water-particle state, cameras, animations, save unlocks and drowning remain
 incomplete. Rail lifts/blocks move back and forth at an imported reference speed.
 `movement_not_ported` and `unmapped_actor_counts` preserve other missing actors.

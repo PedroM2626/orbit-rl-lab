@@ -1,32 +1,59 @@
-param([switch]$Debug, [switch]$Test)
+param(
+    [switch]$Debug,
+    [switch]$Test,
+    [string]$GnuBin,
+    [string]$TargetDir,
+    [string]$RustVersion = '1.100.0'
+)
 $ErrorActionPreference = 'Stop'
 $workspace = Split-Path -Parent $PSScriptRoot
 Push-Location -LiteralPath $workspace
+$previousPath = $env:Path
+$previousLinker = $env:CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER
 try {
-    $toolchain = @()
-    # A full MSVC environment can use plain cargo. Otherwise use an isolated
+    $selectedToolchain = "$RustVersion-x86_64-pc-windows-msvc"
+    # A full MSVC environment selects MSVC explicitly. Otherwise use an isolated
     # GNU toolchain without changing the user's global rustup default. Git also
     # provides link.exe, so its presence alone does not indicate MSVC.
     $hasMsvc = (Get-Command cl.exe -ErrorAction SilentlyContinue) -and
         (Get-Command link.exe -ErrorAction SilentlyContinue)
     if (-not $hasMsvc) {
-        $gnuBin = @('C:\msys64\mingw64\bin', 'C:\msys64\ucrt64\bin') |
-            Where-Object { Test-Path -LiteralPath (Join-Path $_ 'gcc.exe') } |
-            Select-Object -First 1
-        if ($gnuBin) { $env:Path = "$gnuBin;$env:Path" }
-        $installed = rustup toolchain list
-        if (-not ($installed -match 'stable-x86_64-pc-windows-gnu')) {
-            rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
-            if ($LASTEXITCODE -ne 0) { throw 'Could not install Rust GNU toolchain' }
+        if (-not $GnuBin) {
+            $GnuBin = @(
+                'C:\msys64\mingw64\bin', 'C:\msys64\ucrt64\bin',
+                (Join-Path $env:LOCALAPPDATA 'mario-rl\w64devkit\bin'),
+                (Join-Path $env:USERPROFILE '.local\share\mario-rl-tools\w64devkit\bin')
+            ) | Where-Object { Test-Path -LiteralPath (Join-Path $_ 'dlltool.exe') } |
+                Select-Object -First 1
         }
-        $toolchain = @('+stable-x86_64-pc-windows-gnu')
+        if ($gnuBin) { $env:Path = "$gnuBin;$env:Path" }
+        if (-not (Get-Command dlltool.exe -ErrorAction SilentlyContinue)) {
+            throw 'GNU binutils are missing (dlltool.exe). Run .\tools\setup.ps1 or pass -GnuBin <bin-folder>.'
+        }
+        # Rust bundles compatible CRT/unwind libraries. Its linker avoids mixing
+        # these with a different MinGW runtime (e.g. w64devkit's libgcc).
+        $env:CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER = 'rust-lld'
+        $selectedToolchain = "$RustVersion-x86_64-pc-windows-gnu"
     }
-    $buildArgs = @('build')
+    $installed = rustup toolchain list
+    if ($LASTEXITCODE -ne 0) { throw 'rustup is unavailable' }
+    if (-not ($installed | Where-Object { $_.Split(' ')[0] -eq $selectedToolchain })) {
+        rustup toolchain install $selectedToolchain --profile minimal --no-self-update
+        if ($LASTEXITCODE -ne 0) { throw "Could not install Rust toolchain $selectedToolchain" }
+    }
+    $toolchain = @("+$selectedToolchain")
+    $targetArgs = @()
+    if ($TargetDir) { $targetArgs = @('--target-dir', $TargetDir) }
+    $buildArgs = @('build', '--locked') + $targetArgs
     if (-not $Debug) { $buildArgs += '--release' }
     & cargo @toolchain @buildArgs
     if ($LASTEXITCODE -ne 0) { throw 'Native build failed' }
     if ($Test) {
-        & cargo @toolchain test
+        & cargo @toolchain test --locked @targetArgs
         if ($LASTEXITCODE -ne 0) { throw 'Native tests failed' }
     }
-} finally { Pop-Location }
+} finally {
+    $env:Path = $previousPath
+    $env:CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER = $previousLinker
+    Pop-Location
+}
