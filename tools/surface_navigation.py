@@ -278,6 +278,17 @@ class TriangleQuery:
 
     def path_clear(self, path):
         path = np.asarray(path)
+        if len(path) < 2:
+            return self._path_clear_chunk(path)
+        # Test short stretches first. A whole-arc bounding box can cover most
+        # of a dense course; broadcasting every ray against all those triangles
+        # was both expensive and prevented early rejection at the first wall.
+        return all(
+            self._path_clear_chunk(path[start : start + 9])
+            for start in range(0, len(path) - 1, 8)
+        )
+
+    def _path_clear_chunk(self, path):
         offsets = np.array(
             [
                 [0, 0, 0],
@@ -335,15 +346,31 @@ class SurfaceGraph(TriangleQuery):
         radius=0.45,
         jump_modes=None,
         max_drop=10,
+        sample_bounds=None,
+        max_flight_seconds=6,
+        portal_candidates=96,
     ):
         if not all(
             math.isfinite(x) and x > 0
-            for x in (cell, gravity, jump_speed, radius, max_drop)
+            for x in (cell, gravity, jump_speed, radius, max_drop, max_flight_seconds)
         ):
             raise ValueError("Navigation scales must be positive")
         super().__init__(triangles, radius)
         self.cell = cell
         self.max_drop = max_drop
+        self.max_flight_seconds = max_flight_seconds
+        if type(portal_candidates) is not int or portal_candidates < 1:
+            raise ValueError("Portal candidate budget must be a positive integer")
+        self.portal_candidates = portal_candidates
+        self.sample_bounds = (
+            None if sample_bounds is None else np.asarray(sample_bounds, dtype=float)
+        )
+        if self.sample_bounds is not None and (
+            self.sample_bounds.shape != (2, 3)
+            or not np.isfinite(self.sample_bounds).all()
+            or not (self.sample_bounds[0] < self.sample_bounds[1]).all()
+        ):
+            raise ValueError("Sampling bounds must be finite ordered xyz corners")
         self.gravity = gravity
         self.jump_speed = jump_speed
         # (vertical launch speed, downward acceleration, maximum planar speed).
@@ -369,6 +396,15 @@ class SurfaceGraph(TriangleQuery):
             a, b, c = tri
             first = np.ceil(tri[:, [0, 2]].min(axis=0) / cell).astype(int)
             last = np.floor(tri[:, [0, 2]].max(axis=0) / cell).astype(int)
+            if self.sample_bounds is not None:
+                first = np.maximum(
+                    first, np.ceil(self.sample_bounds[0, [0, 2]] / cell).astype(int)
+                )
+                last = np.minimum(
+                    last, np.floor(self.sample_bounds[1, [0, 2]] / cell).astype(int)
+                )
+                if (first > last).any():
+                    continue
             if np.prod(last - first + 1) > 2_000_000:
                 raise ValueError("Triangle sampling budget exceeded")
             denom = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2])
@@ -389,6 +425,13 @@ class SurfaceGraph(TriangleQuery):
                         + (1 - u - v) * c[1]
                         + (radius + 0.025) / n[1]
                     )
+                    if (
+                        self.sample_bounds is not None
+                        and not self.sample_bounds[0, 1]
+                        <= y
+                        <= self.sample_bounds[1, 1]
+                    ):
+                        continue
                     samples[(ix, iz, round(y / 0.15))] = [x, y, z]
         values = [p for p in samples.values() if self.clearance(p, radius - 0.025)]
         if not values:
@@ -467,7 +510,11 @@ class SurfaceGraph(TriangleQuery):
             if intercept:
                 times.insert(0, (vy - math.sqrt(discriminant)) / gravity)
             for t in times:
-                if t < 0.05 or horizontal / t > max_speed:
+                if (
+                    t < 0.05
+                    or t > self.max_flight_seconds
+                    or horizontal / t > max_speed
+                ):
                     continue
                 time = np.linspace(0, t, max(5, math.ceil(t * 20)))
                 path = a + (time / t)[:, None] * delta
@@ -545,9 +592,17 @@ class SurfaceGraph(TriangleQuery):
             if not len(pairs):
                 return []
             order = pairs[np.argsort(distance.reshape(-1)[pairs])]
-            chosen = list(order[:32]) + list(
-                order[np.linspace(0, len(order) - 1, min(64, len(order)), dtype=int)]
-            )
+            near = max(1, self.portal_candidates // 3)
+            distributed = self.portal_candidates - near
+            chosen = list(order[:near])
+            if distributed:
+                chosen += list(
+                    order[
+                        np.linspace(
+                            0, len(order) - 1, min(distributed, len(order)), dtype=int
+                        )
+                    ]
+                )
             for flat in dict.fromkeys(chosen):
                 ai, bi = divmod(int(flat), len(b))
                 i, j = int(a[ai]), int(b[bi])

@@ -70,6 +70,8 @@ class CourseSequences(unittest.TestCase):
             "sunshine_coro_ex4_main",
             "sunshine_coro_ex4_main_revisit",
             "sunshine_dolpic_ex1_main",
+            "sunshine_mam_ex0_main_revisit",
+            "sunshine_mam_ex0_main",
         ):
             with self.subTest(sequence=name):
                 self.replay(name)

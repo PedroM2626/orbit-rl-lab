@@ -14,7 +14,7 @@ No imitation or demonstration labels are supplied to RL learners.
 | TTC N64 | Cage: 3,321 controls stopped, 1,506 slow, 2,941 fast; Get a Hand: 1,467 stopped, 1,291 slow, 1,617 fast; red coins: 2,332 stopped, 2,980 slow, 4,900 fast. Each fixed recording passes 8/8 seeded full-start replays. Random Cage has eight separately planned and replayed seeds. Nine source mechanism families and four clock settings | Remaining stars/settings, original player/enemy behavior, complete RNG actor order |
 | TTC DS | Get a Hand: 5,628 controls stopped, 2,319 slow, 3,973 fast; red-coin mission stopped: 2,786. Each passes 8/8 seeded full-start replays. ROM jump/combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
 | Center course | Complete spawn-to-boundary traversal: 10,688 controls, 8/8 independent seeded replays, all five tractor beams, final launcher and stairs; native success with zero stars | Remaining original actor details and calibration. Original Bowser fight stays outside this work's scope |
-| Sunshine | All 20 files regenerated, 42 variants; 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors; 32 explicit dummy rails remain static. Both `rico_ex0` main Shines replay in 43 controls; `coro_ex1` main/revisit finish in 1,651; `coro_ex4` main/revisit finish in 6,781. All six variants pass 8/8 full-start replays | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
+| Sunshine | All 20 files regenerated, 42 variants; 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors; 32 explicit dummy rails remain static. `rico_ex0` main/main_2: 43 controls; `coro_ex1` main/revisit: 1,651; `coro_ex4` main/revisit: 6,781; `dolpic_ex1` main: 9,350; `mam_ex0` main/revisit: 4,574/4,464. All nine variants pass 8/8 full-start replays | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
 
 The Twisty and TTC results are searched control sequences, not learned policies
 or proof of transfer to a Nintendo game. Their controls are stored in
@@ -488,7 +488,40 @@ The complete local suite passes **277 Python tests without skips**, including
 nested groups and the owned disc. All 23 fixed recordings still pass 8/8, and
 their level fingerprints and Sunshine feedback fixtures have been refreshed.
 Native level validation passes. This corrects an import defect; Mam's main
-Shine has not yet been completed by the native controller.
+Shine had not yet been completed at that checkpoint.
+
+## Bounded search and Mam ex0 revisits
+
+The standing sampler can restrict proposals to explicit xyz bounds while all
+collision queries retain the full world. The default portal budget remains 96;
+`--portal-candidates` permits smaller, explicit searches. Arc proposals longer
+than the native hop controller's six-second horizon are discarded. Collision
+queries process eight segments at a time and can reject a blocked path early.
+These changes affect offline planning, not native simulation or headless step
+throughput.
+
+Mam ex0 **main_revisit** now reaches its original Shine in **4,464 controls**,
+with 8/8 independent raw full-start replays on
+`mario_rl-native-0cc69c6bab22b3ee.dll`. The recording, feedback fixture and native
+fingerprints are committed. Reusing those controls on Mam's first visit fails
+without FLUDD. A separate bounded native search completes **main without FLUDD
+in 4,574 controls**, also with 8/8 independent raw full-start replays. This brings
+the total to **25 fixed course/mission combinations**, plus eight separately
+planned random-clock Cage seeds.
+
+Reproduce the successful search:
+
+```powershell
+python tools/plan_course.py --level levels/sms_mam_ex0_original.json --variant main_revisit --cell 1 --max-drop 120 --max-replans 0 --max-hops 350 --bounds -88 8 -28 178 106 33 --portal-candidates 12 --output runs/mam-revisit.json
+```
+
+The 26 focused navigation tests and seven gravity-navigation tests pass,
+including full native hover traversal with a reduced portal budget and collision
+outside the sampling bounds. Prior commit `61cb963` passes Linux, Windows MSVC
+and Windows GNU (`44970382253`, `44970386712`).
+The full integrated suite passes **279 Python tests without skips**. After adding
+both Mam fixtures, all three course-regression tests pass, covering the 25 fixed
+recordings and eight individually planned random seeds.
 
 ## Primary sources
 
