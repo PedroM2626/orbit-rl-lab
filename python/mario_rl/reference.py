@@ -554,6 +554,9 @@ class SM64ReferenceEnv(_gym.Env if _gym else object):
             self.collectible_positions[iid] = np.asarray(source_position, dtype=np.float64)
         else:
             self.collectible_positions[iid] = np.asarray(item["position"], dtype=np.float64)
+        self.collectible_positions[iid] = self.collectible_positions[iid] + np.asarray(
+            rule.get("offset", [0, 0, 0]), dtype=np.float64
+        )
         self.spawned.add(iid)
         if rule.get("lifetime_steps", 0) > 0:
             self.ttl[iid] = int(rule["lifetime_steps"])

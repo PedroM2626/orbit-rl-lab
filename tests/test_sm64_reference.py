@@ -113,6 +113,21 @@ class DynamicEventRuleTests(unittest.TestCase):
         self.assertEqual(env.coins, 0)
         self.assertEqual(env.collected, set())
 
+    def test_spawn_offset_requires_a_separate_pickup_and_stays_at_the_trigger(self):
+        level = json.loads(json.dumps(EVENT_LEVEL))
+        level["collectibles"][-1]["spawn"]["offset"] = [0, 3, 0]
+        env = _fake_env(level)
+        self.act(env, [5, 0, 0], ACT_GROUND_POUND)
+        self.assertEqual(env.coins, 3)
+        self.assertFalse(env.success)
+        self.assertNotIn("star", env.collected)
+        np.testing.assert_allclose(env.collectible_positions["star"], [5, 3.8, 0])
+        self.act(env, [7, 0, 0], 0)
+        np.testing.assert_allclose(env.collectible_positions["star"], [5, 3.8, 0])
+        self.act(env, [5, 3, 0], 0)
+        self.assertIn("star", env.collected)
+        self.assertTrue(env.success)
+
 
 class ReferenceContractTests(unittest.TestCase):
     def test_c_abi_layout_has_expected_native_padding(self):

@@ -561,9 +561,10 @@ class OriginalImportTests(unittest.TestCase):
         self.assertEqual(level["spawn"]["position"], [14.7, -29.55, 1.28])
         self.assertAlmostEqual(level["spawn"]["yaw"], math.radians(-140.0), places=3)
         ids = [v["id"] for v in level["variants"]]
-        self.assertEqual(ids, [f"star_{n}_{c}" for n in range(1, 8) for c in ("slow", "fast", "stopped")])
+        original_ids = [f"star_{n}_{c}" for n in range(1, 8) for c in ("slow", "fast", "stopped")]
+        self.assertEqual(ids, original_ids + ["hundred_coins_" + v for v in original_ids])
         self.assertEqual(level["default_variant"], "star_1_slow")
-        goals = {v["id"]: v.get("goal_star") for v in level["variants"] if v["id"].endswith("_slow")}
+        goals = {v["id"]: v.get("goal_star") for v in level["variants"] if v["id"].startswith("star_") and v["id"].endswith("_slow")}
         self.assertEqual(sorted(k for k, v in goals.items() if v), ["star_2_slow", "star_5_slow", "star_6_slow", "star_7_slow"])
         self.assertEqual(level["metadata"]["frame_rate"]["frames_per_second"], 30.0)
 
@@ -574,7 +575,7 @@ class OriginalImportTests(unittest.TestCase):
         self.assertEqual((coin["kind"], coin["position"], coin["variants"]), ("coin", [1.0, -2.0, 3.0], []))
         red = by_id["ds_ttc_red_coin_a0_t0_001"]
         self.assertEqual((red["kind"], red["value"]), ("red_coin", 2))
-        self.assertEqual(red["variants"], [f"star_6_{c}" for c in ("slow", "fast", "stopped")])
+        self.assertEqual(red["variants"], [f"{prefix}star_6_{c}" for prefix in ("", "hundred_coins_") for c in ("slow", "fast", "stopped")])
         self.assertEqual(by_id["ds_ttc_coin_a0_t2_000"]["variants"], red["variants"])
         blue = by_id["ds_ttc_blue_coin_a0_t0_005"]
         self.assertEqual((blue["value"], blue["spawn"]["trigger"], blue["spawn"]["lifetime_steps"]), (5, "switch", 100))
@@ -588,13 +589,32 @@ class OriginalImportTests(unittest.TestCase):
         self.assertEqual([c["id"] for c in silver], ["ds_ttc_silver_star_7_a0_t1_001", "ds_ttc_silver_star_7_a0_t1_002"])
         self.assertEqual(by_id["ds_ttc_star_5_a0_t3_002"]["variants"][0], "star_5_slow")
         self.assertEqual([s["id"] for s in level["switches"]], ["ds_ttc_blue_coin_switch_a0_t0_004", "ds_ttc_star_switch_a0_t0_006"])
-        self.assertEqual(level["switches"][1]["variants"], ["star_2_slow", "star_2_fast", "star_2_stopped"])
+        self.assertEqual(level["switches"][1]["variants"], [f"{prefix}star_2_{c}" for prefix in ("", "hundred_coins_") for c in ("slow", "fast", "stopped")])
         block = level["breakables"][0]
         self.assertEqual(block["id"], "ds_ttc_block_a0_t0_007")
         self.assertEqual(by_id["ds_ttc_block_coins_a0_t0_007"]["value"], 3)
         self.assertEqual(by_id["ds_ttc_block_coins_a0_t0_007"]["spawn"]["source"], block["id"])
         self.assertEqual([e["kind"] for e in level["enemies"]], ["goomba", "bobomb", "thwomp"])
         self.assertTrue(all(e["speed"] == 0 and "stationary" in e["source"]["notice"] for e in level["enemies"]))
+
+    def test_hundred_coin_objectives_keep_the_original_entry_filters(self):
+        level, _, _ = self.import_synthetic()
+        goals = {v["id"]: v["goal_star"] for v in level["variants"] if v["id"].startswith("hundred_coins_")}
+        self.assertEqual(len(goals), 21)
+        self.assertEqual(set(goals.values()), {"ds_ttc_hundred_coin_star"})
+        star = next(c for c in level["collectibles"] if c["id"] == "ds_ttc_hundred_coin_star")
+        self.assertEqual(star["requires"], {"coins": 100})
+        self.assertEqual(star["spawn"], {"trigger": "requirements", "at": "player", "offset": [0, 3, 0]})
+        self.assertEqual((star["source"]["actor_id"], star["source"]["param"], star["source"]["event_bit"]), (0xb2, 0x20, 0x1f))
+        for alias in goals:
+            original = alias.removeprefix("hundred_coins_")
+            for family in ("meshes", "collectibles", "switches", "breakables", "enemies", "poles", "hearts"):
+                def active(variant):
+                    return {e["id"] for e in level[family]
+                            if e["id"] != star["id"] and (not e.get("variants") or variant in e["variants"])}
+                self.assertEqual(active(alias), active(original), (alias, family))
+        # The dynamic star is absent from the original seven mission goals.
+        self.assertTrue(all(v.startswith("hundred_coins_") for v in star["variants"]))
 
     def test_mechanism_meshes_use_actor_kcl_tables_and_clock_variants(self):
         level, _, _ = self.import_synthetic()
@@ -608,7 +628,7 @@ class OriginalImportTests(unittest.TestCase):
         self.assertEqual(slow["motion_reference"]["rom_values"], {"step_units": 16384, "wait_frames": 120})
         self.assertNotIn("motion", meshes["ds_ttc_mech_ct_mecha01_a0_t0_002_stopped"])
         self.assertEqual(slow["surfaces"], ["SM64DS_CT_MECHA01_CLPS_2"])
-        self.assertEqual(slow["variants"], [f"star_{n}_slow" for n in range(1, 8)])
+        self.assertEqual(slow["variants"], [f"{prefix}star_{n}_slow" for prefix in ("", "hundred_coins_") for n in range(1, 8)])
         self.assertEqual(slow["source"]["internal_name"], "CT_MECHA01")
         assets = level["metadata"]["original_level_data"]["mechanism_assets"]["CT_MECHA01"]
         self.assertEqual(assets["kcl"]["path"], MECH_KCL)
@@ -740,16 +760,16 @@ class OptionalLocalOriginalDataIntegration(unittest.TestCase):
         level = self.level
         self.assertFalse(level["provenance"]["exact_original_runtime"])
         kinds = collections.Counter(c["kind"] for c in level["collectibles"])
-        self.assertEqual(kinds, {"coin": 25, "red_coin": 8, "star": 12, "one_up": 1, "power_flower": 2, "cap_wario": 2})
-        self.assertEqual((len(level["switches"]), len(level["breakables"]), len(level["enemies"]), len(level["variants"])), (2, 13, 7, 21))
-        goals = {v["id"]: v["goal_star"] for v in level["variants"] if v["id"].endswith("_slow")}
+        self.assertEqual(kinds, {"coin": 25, "red_coin": 8, "star": 13, "one_up": 1, "power_flower": 2, "cap_wario": 2})
+        self.assertEqual((len(level["switches"]), len(level["breakables"]), len(level["enemies"]), len(level["variants"])), (2, 13, 7, 42))
+        goals = {v["id"]: v["goal_star"] for v in level["variants"] if v["id"].startswith("star_") and v["id"].endswith("_slow")}
         self.assertEqual(len(goals), 7)
         stars = {c["id"]: c for c in level["collectibles"] if c["kind"] == "star"}
         self.assertEqual(stars[goals["star_6_slow"]]["requires"], {"red_coins": 8})
         self.assertEqual(stars[goals["star_7_slow"]]["requires"], {"stars": 5})
         self.assertEqual(stars[goals["star_2_slow"]]["spawn"]["trigger"], "switch")
         self.assertEqual(sum(1 for c in stars.values() if c["source"].get("silver_star")), 5)
-        self.assertTrue(all(c["variants"] == [f"star_6_{k}" for k in ("slow", "fast", "stopped")]
+        self.assertTrue(all(c["variants"] == [f"{prefix}star_6_{k}" for prefix in ("", "hundred_coins_") for k in ("slow", "fast", "stopped")]
                             for c in level["collectibles"] if c["kind"] == "red_coin"))
         self.assertEqual(level["spawn"]["position"], [14.7, -29.55, 1.28])
         self.assertEqual(len(level["meshes"][0]["triangles"]), 1102)

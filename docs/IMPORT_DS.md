@@ -160,6 +160,18 @@ Variants: `star_N_<clock>` with N from 1 to 7 (`gCurrentStarId == N`) and clock
 `slow`, `fast` or `stopped`, 21 in total. The default is `star_1_slow`. Each
 variant has the star of its ID as `goal_star`.
 
+There are also 21 `hundred_coins_star_N_<clock>` objectives, for 42 variants
+overall. Each retains exactly the entity/clock filters of `star_N_<clock>` and
+selects the runtime-created 100-coin star instead. They are simulator objective
+selections, not additional original-game star filters. The source
+[`func_ov002_020b18f0`](https://github.com/tangosdev/sm64ds-decomp/blob/e29f4f2b4dcee20c50d8515196a2bba345ca965e/src/game/actors/d_a_coin.cpp)
+requires 100 coins, spawns STAR `0xb2` with parameter `0x20` at player Y + 300
+source units, and latches event `0x1f`. The reference adapter uses a one-shot
+requirement spawn with `offset: [0, 3, 0]` at the default scale. Reaching 100
+only reveals it; the player must still collect it. Original launch/landing
+motion, camera/save states and exact pickup shapes remain unported. No full
+100-coin traversal has been verified.
+
 | Entity | Source | Note |
 | --- | --- | --- |
 | Spawn | entry 0, player 0; original yaw; +0.55 center | in the air (17 units above the static floor; with no actions the agent lands at y = −46.65 with health 8) |
@@ -171,6 +183,7 @@ variant has the star of its ID as `goal_star`.
 | Star 2 | type 6 marker | appears through the star switch |
 | Star 6 | type 0 marker | requires the 8 red coins |
 | Star 7 | star sphere (type 6) | requires 5 Silver Stars |
+| 100-coin star | runtime STAR `0x20`, not an object-table record | requires 100 coins and a separate pickup; available through the corresponding `hundred_coins_*` objectives |
 | 5 Silver Stars | framework stars, **not a goal** | adapter for the sphere; the bounce (type 1) is not modeled |
 | 9 coin blocks | `! Block` with content 0 | 1.5 m box broken by ground pound + the block's coins |
 | 5 Goombas, 1 Bob-omb, 1 Thwomp | position and type | stationary; the original AI is not reproduced |

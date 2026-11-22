@@ -549,6 +549,61 @@ fn requirement_spawn_places_loot_at_player_and_gates_success() {
 }
 
 #[test]
+fn raised_requirement_star_needs_pickup_and_keeps_its_spawn_anchor() {
+    let mut value = fixture();
+    value["physics_profile"] = json!("mario64_ds");
+    value["collectibles"] = json!([
+        {"id": "coins_99", "kind": "coin", "position": [0.0, 0.45, 0.0], "value": 99},
+        {"id": "coin_100", "kind": "coin", "position": [3.0, 0.45, 0.0]},
+        {"id": "hundred_star", "kind": "star", "position": [30.0, 0.45, 0.0],
+         "requires": {"coins": 100},
+         "spawn": {"trigger": "requirements", "at": "player", "offset": [0.0, 3.0, 0.0]}}
+    ]);
+    let compiled = compile(value);
+    let mut state = State::new(&compiled, 0);
+    state.step(&compiled, &[0.0; ACTION_DIM]);
+    assert_eq!(state.coins, 99);
+    assert!(!state.collectible_spawned[2] && !state.success);
+    state.position = Vec3::new(3.0, BODY_RADIUS, 0.0);
+    state.step(&compiled, &[0.0; ACTION_DIM]);
+    assert_eq!(state.coins, 100);
+    let star = state.collectible_positions[2];
+    assert!((star - state.position - Vec3::Y * 3.0).length() < 1e-5);
+    assert!(state.collectible_spawned[2] && !state.collected[2] && !state.success);
+    // A live star stays at its one-shot spawn point as the player moves away.
+    let mut replay = state.clone();
+    state.position.x = 5.0;
+    state.step(&compiled, &[0.0; ACTION_DIM]);
+    assert_eq!(state.collectible_positions[2], star);
+    state = replay.clone();
+    for frame in 0..120 {
+        let action = [0.0, 0.0, if frame < 20 { 1.0 } else { 0.0 }, 0.0, 0.0];
+        state.step(&compiled, &action);
+        replay.step(&compiled, &action);
+        assert_eq!(state.json(&compiled), replay.json(&compiled));
+        if state.success {
+            break;
+        }
+    }
+    assert!(
+        state.success && state.collected[2],
+        "the player must jump to collect it"
+    );
+}
+
+#[test]
+fn nonfinite_collectible_spawn_offset_is_rejected() {
+    let mut value = fixture();
+    value["collectibles"] = json!([
+        {"id": "star", "kind": "star", "position": [0.0, 0.45, 0.0],
+         "spawn": {"trigger": "requirements", "at": "player"}}
+    ]);
+    let mut level: Level = serde_json::from_value(value).unwrap();
+    level.collectibles[0].spawn.as_mut().unwrap().offset.y = f32::INFINITY;
+    assert!(level.validate().unwrap_err().contains("spawn offset"));
+}
+
+#[test]
 fn invalid_dynamic_spawn_references_are_rejected() {
     let mut value = fixture();
     value["collectibles"] = json!([

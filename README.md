@@ -44,7 +44,7 @@ Original data available on this machine:
 | --- | --- |
 | `levels/tick_tock_clock_original.json` | Original static and moving collision, stars, coins/packs and clock variants with reference motions |
 | `levels/ttc_ds_static.json` | 1,102 genuine DS triangles; an inspection level without the mission objects |
-| `levels/ttc_ds_original.json` | DS Tick Tock Clock with entrance, objects, CLPS and clock mechanisms (collision and motion read from the ROM; some approximated), 21 star × clock variants |
+| `levels/ttc_ds_original.json` | DS Tick Tock Clock with entrance, objects, CLPS and clock mechanisms (collision and motion read from the ROM; some approximated), 21 star × clock variants plus 21 corresponding 100-coin objectives |
 | `levels/twisty_trials_original.json` | Both missions with their own placements, rotations and rails; 2,290 triangles |
 | `levels/sweet_sweet_original.json` | Collision, placement, rails, coins and star; 14,716 triangles |
 | `levels/center_of_the_universe_original.json` | 16,995 triangles, 32 gravity fields, objects, enemies and Grand Star; Bowser scripts incomplete |

@@ -651,6 +651,40 @@ gravity-navigation tests. Bounded original TTC trials remain uncompleted and
 are not counted as successes. The 27 fixed recordings remain the verified
 course/mission total.
 
+## TTC DS 100-coin objectives — 22 November 2026
+
+The DS importer now represents its runtime-created 100-coin star, which is not
+an object-table placement. There are 21 explicit `hundred_coins_star_N_<clock>`
+objectives in addition to the original 21 star/clock variants. Each keeps exactly
+the corresponding entry filter, collision, items and clock. The source requires
+100 coins, creates STAR `0xb2` with parameter `0x20` 300 source units above the
+player, and latches event `0x1f`. A finite world-space `spawn.offset` now works
+in both the native simulator and the optional reference event adapter. Missing
+offsets default to zero and preserve existing levels.
+
+The new star appears once, stays at that trigger position and requires an actual
+separate pickup. Native tests distinguish 99 from 100 coins and execute a real
+jump to collect the revealed star. Original launch/landing motion, camera/save
+states, pickup shapes and the player-origin conversion remain reference limits.
+The first full-start search reached 31 coins in 5,975 controls before exhausting
+its hop budget; it remains explicitly incomplete. **No additional original
+course completion is claimed**, so the verified total stays at 27 fixed courses
+plus eight separately planned random-clock Cage seeds.
+
+All 27 fixed recordings again pass 8/8 raw full-start replays on
+`mario_rl-native-3e6442944dc787b8.dll`; the eight separate random plans pass at
+their recorded terminal steps. All level files validate. The integrated suite
+passes **286 Python tests without skips**, **191 Rust tests**, formatting and
+Clippy with warnings denied. The Windows v9 SDK passes extracted checksums,
+simulation, snapshots and rendering. The restarted editor also verifies the
+new spawn offset through its HTTP simulation API.
+
+The preceding main commit `cc4606b` passes all three test environments and both
+automatic SDK jobs (`44991145420`). This new native change has follow-up CI.
+All work remains on the sole branch **main**.
+
+Source: [DS coin-star creation](https://github.com/tangosdev/sm64ds-decomp/blob/e29f4f2b4dcee20c50d8515196a2bba345ca965e/src/game/actors/d_a_coin.cpp).
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

@@ -939,6 +939,9 @@ pub struct SpawnRule {
     pub source: Option<String>,
     #[serde(default = "authored_spawn_position")]
     pub at: String,
+    /// World-space displacement from the selected spawn anchor.
+    #[serde(default)]
+    pub offset: Vec3,
     #[serde(default)]
     pub lifetime_steps: u32,
 }
@@ -2092,6 +2095,7 @@ impl Level {
                 "invalid collectible radius",
             )?;
             if let Some(spawn) = &c.spawn {
+                check(spawn.offset.is_finite(), "invalid collectible spawn offset")?;
                 check(
                     matches!(spawn.at.as_str(), "authored" | "player" | "source"),
                     "unknown collectible spawn position",

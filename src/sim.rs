@@ -140,6 +140,7 @@ enum SpawnAt {
 struct CompiledSpawnRule {
     trigger: SpawnTrigger,
     at: SpawnAt,
+    offset: Vec3,
     lifetime_steps: u32,
 }
 
@@ -610,6 +611,7 @@ impl CompiledLevel {
                     return CompiledSpawnRule {
                         trigger: SpawnTrigger::Requirements,
                         at: SpawnAt::Authored,
+                        offset: Vec3::ZERO,
                         lifetime_steps: 0,
                     };
                 };
@@ -639,6 +641,7 @@ impl CompiledLevel {
                 CompiledSpawnRule {
                     trigger,
                     at,
+                    offset: spawn.offset,
                     lifetime_steps: spawn.lifetime_steps,
                 }
             })
@@ -1773,11 +1776,12 @@ impl State {
             return;
         }
         let rule = c.collectible_rules[i];
-        self.collectible_positions[i] = match rule.at {
-            SpawnAt::Authored => c.level.collectibles[i].position,
-            SpawnAt::Player => self.position,
-            SpawnAt::Source => source_position,
-        };
+        self.collectible_positions[i] = rule.offset
+            + match rule.at {
+                SpawnAt::Authored => c.level.collectibles[i].position,
+                SpawnAt::Player => self.position,
+                SpawnAt::Source => source_position,
+            };
         self.collectible_spawned[i] = true;
         self.collectible_ttl[i] = rule.lifetime_steps;
     }

@@ -436,6 +436,49 @@ def _variants_for(stars):
     return [] if stars == set(STAR_IDS) else _variant_names(stars)
 
 
+def add_hundred_coin_objectives(level, scale):
+    """Keep each original star filter/clock while selecting the coin-star goal.
+
+    This is a runtime-created actor, not an object-table placement. Its source
+    spawns STAR(param=0x20) at player.y + 300 after GiveCoins reaches 100 and
+    latches event 0x1f. The generic one-shot requirement spawn models that latch;
+    the star's original launch/landing/camera states remain unported.
+    """
+    aliases = {variant["id"]: "hundred_coins_" + variant["id"]
+               for variant in level["variants"]}
+    for family in ("platforms", "meshes", "collectibles", "switches", "breakables",
+                   "enemies", "hazards", "poles", "hearts"):
+        for entity in level.get(family, []):
+            selected = entity.get("variants", [])
+            if selected:
+                entity["variants"] = selected + [aliases[v] for v in selected]
+    goal_id = "ds_ttc_hundred_coin_star"
+    level["collectibles"].append({
+        "id": goal_id, "kind": "star", "position": level["spawn"]["position"],
+        "radius": STAR_RADIUS, "value": 1, "variants": list(aliases.values()),
+        "requires": {"coins": 100},
+        "spawn": {"trigger": "requirements", "at": "player",
+                  "offset": [0, round(300 / 1000 * scale, 6), 0]},
+        "source": {
+            "runtime_actor": True, "actor_id": 0xb2, "param": 0x20,
+            "event_bit": 0x1f, "source_height_units": 300,
+            "reference": "https://github.com/tangosdev/sm64ds-decomp/blob/e29f4f2b4dcee20c50d8515196a2bba345ca965e/src/game/actors/d_a_coin.cpp",
+            "function": "func_ov002_020b18f0", "fidelity": "reference_approximation",
+            "notice": "One-shot 100-coin requirement and source spawn offset. Original launch/landing motion, camera and save flags are not ported; the framework player uses a body-centre anchor.",
+        },
+    })
+    level["variants"].extend({
+        "id": aliases[v["id"]],
+        "name": "100 coins · " + v["name"],
+        "time_scale": v["time_scale"], "goal_star": goal_id,
+    } for v in list(level["variants"]))
+    level["metadata"]["hundred_coin_objectives"] = {
+        "entry_variants": {alias: original for original, alias in aliases.items()},
+        "notice": "Each objective keeps the corresponding gCurrentStarId and clock filters. This selects a training goal; it does not introduce a new original-game mission filter or establish completion.",
+    }
+    level["metadata"]["import_report"]["counts"]["collectibles"] = len(level["collectibles"])
+
+
 def enrich_object_records(parsed, actor_table):
     """Attach actor ids (ROM table), reference names and decoded parameters to every object record."""
     actor_ids = actor_table["actor_ids"] if actor_table else None
@@ -904,6 +947,7 @@ def import_original_rom(rom_path, *, scale=10.0):
         "source": "https://github.com/tangosdev/sm64ds-decomp/blob/e29f4f2b4dcee20c50d8515196a2bba345ca965e/src/game/player/d_a_ply_methods.cpp",
         "notice": "Source speed/jump ratios and Luigi backflip/Wario wall-jump constants; reference player state machine, Yoshi flutter and tongue. Select character at root or on a variant.",
     }
+    add_hundred_coin_objectives(level, scale)
     if player_physics is not None:level["player_physics"]=player_physics
     return level, rom, files
 

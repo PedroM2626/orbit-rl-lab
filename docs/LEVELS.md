@@ -149,6 +149,11 @@ behavior.
   contact with the volume during the dive or the landing of the ground pound.
 - **`at`**: `authored` uses `position`; `source` uses the switch/box position;
   `player` uses the player's position at the moment of the trigger.
+- **`offset`**: optional finite `[x, y, z]` displacement in world coordinates,
+  added once to that anchor. It defaults to `[0, 0, 0]`. For example,
+  `{"trigger": "requirements", "at": "player", "offset": [0, 3, 0]}`
+  reveals an item three metres above the trigger position; it does not follow
+  the player or automatically collect the item.
 - **`lifetime_steps`** counts steps from the trigger; an uncollected collectible
   disappears for good (`expired_collectibles`).
 - The `source` reference must exist and be active in every variant in which the
