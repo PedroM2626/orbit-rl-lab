@@ -83,7 +83,7 @@ The verifier accepts discrete preset labels or normalized continuous five/eight
 column controls, validates their shape/range/timing, and checks native success
 and the recorded terminal step. Failed planner prefixes are not completion evidence.
 
-The current consolidated evidence contains 27 fixed course/mission recordings
+The current consolidated evidence contains 28 fixed course/mission recordings
 and eight separate random-clock Cage plans. Mam ex0 `main_revisit` finishes in
 4,490 controls, and a separately searched first visit without FLUDD finishes in
 4,845 after respecting Sunshine's no-wall-jump surfaces. Both pass 8/8 raw full-start replays. See
@@ -107,3 +107,19 @@ replays. Its first visit without FLUDD remains unverified.
 for a complete route through moving geometry. A native boarding-triggered lift
 test validates this behavior from the original spawn. Intermediate progress and
 failed searches are never recorded as mission completions.
+
+`--target-candidates N` compares up to N reachable prerequisites by the length
+of their collision routes, including walking detours and jump setup. Its default
+of 1 keeps the previous nearest-reachable behavior. `--poles` adds explicit
+mount/climb/exit proposals between real floors. An isolated native rollout must
+grab the original pole and reach its permitted height; all accepted climbing
+inputs are then replayed in the source episode. These options only affect the
+offline search.
+
+TTC DS `star_1_stopped` now completes with **Luigi in 6,440 controls**, passing
+8/8 raw full-start replays. The path uses the lower original pole, collects the
+Luigi Power Flower and reaches the cage star while the vanish power remains
+active. The final descent uses `--max-drop 40`; this expands geometric fall
+proposals while keeping native collisions, gravity and the power timer.
+`examples/sequences/ttc_ds_luigi_in_the_cage_stopped.json` is self-contained and
+includes native pole/flower/completion milestones.

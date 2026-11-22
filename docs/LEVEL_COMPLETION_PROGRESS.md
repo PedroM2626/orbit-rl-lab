@@ -1,4 +1,4 @@
-# Course completion ledger â€” 21 November 2026
+# Course completion ledger - 22 November 2026
 
 Work order: Twisty Trials, Tick Tock Clock (N64/DS), Center's course without the
 original Bowser fight, Sunshine secret courses. This work uses an isolated
@@ -12,7 +12,7 @@ No imitation or demonstration labels are supplied to RL learners.
 | Spinning Spinning | 1,810 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy and original-game trajectory calibration |
 | Double Time | 2,594 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy; original Yoshi behavior/calibration |
 | TTC N64 | Cage: 3,321 controls stopped, 1,506 slow, 2,941 fast; Get a Hand: 1,467 stopped, 1,291 slow, 1,617 fast; red coins: 2,332 stopped, 2,980 slow, 4,900 fast. Each fixed recording passes 8/8 seeded full-start replays. Random Cage has eight separately planned and replayed seeds. Nine source mechanism families and four clock settings | Remaining stars/settings, original player/enemy behavior, complete RNG actor order |
-| TTC DS | Get a Hand: 5,628 controls stopped, 2,319 slow, 3,973 fast; red-coin mission stopped: 2,786. Each passes 8/8 seeded full-start replays. ROM jump/combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
+| TTC DS | Get a Hand: 5,628 controls stopped, 2,319 slow, 3,973 fast; red-coin mission stopped: 2,786; Luigi in the Cage stopped: 6,440. Each passes 8/8 seeded full-start replays. ROM jump/combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
 | Center course | Complete spawn-to-boundary traversal: 10,688 controls, 8/8 independent seeded replays, all five tractor beams, final launcher and stairs; native success with zero stars | Remaining original actor details and calibration. Original Bowser fight stays outside this work's scope |
 | Sunshine | All 20 files regenerated, 42 variants; 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors; 32 explicit dummy rails remain static. `rico_ex0` main/main_2: 43 controls; `coro_ex1` main/revisit: 1,651; `coro_ex4` main/revisit: 6,781; `dolpic_ex1` main: 9,350; `mam_ex0` main/revisit: 4,845/4,490; `mare_ex0` red coins: 4,094; `sirena_ex1` revisit: 4,841. All eleven variants pass 8/8 full-start replays | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
 
@@ -152,10 +152,11 @@ The planner does not train a policy or feed demonstrations into RL.
 The initial blind TTC DS searches used an underpowered jump profile and treated
 the bottom death plane as safe. Those results are superseded by the corrected
 physics and verified Get a Hand traversal. Roll into the Cage on N64 is also
-verified. A later N64 Get a Hand search did not finish within the current
-7200-step budget. DS Roll into the Cage still has no geometric route from this
-sampler. Neither failure proves impossibility; wall jumps, moving-platform timing
-and better launch points remain relevant.
+verified. Later work also verifies N64 Get a Hand and DS Luigi in the Cage;
+the latter needs native pole climbing, the Luigi Power Flower and an expanded
+fall proposal, as recorded below. The earlier failed attempts did not prove
+impossibility; wall jumps, moving-platform timing and better launch points
+remain relevant to the other missions.
 
 Other TTC stars/clock settings and remaining Sunshine Shine
 traversals remain open. The uniform-Y sampler cannot handle Center's changing
@@ -684,6 +685,65 @@ automatic SDK jobs (`44991145420`). This new native change has follow-up CI.
 All work remains on the sole branch **main**.
 
 Source: [DS coin-star creation](https://github.com/tangosdev/sm64ds-decomp/blob/e29f4f2b4dcee20c50d8515196a2bba345ca965e/src/game/actors/d_a_coin.cpp).
+
+## Costed prerequisites, pole traversal and Luigi's cage
+
+`tools/plan_course.py --target-candidates N` can rank several reachable
+prerequisites by collision-route length rather than straight-line distance.
+Walking detours and jump setup contribute to that proposal cost. The default
+N=1 preserves the prior behavior. A native regression distinguishes a nearby
+coin behind a tall wall from a farther coin on the accessible side; the selected
+route completes faster and passes eight independent replays.
+
+`--poles` proposes transitions between existing floors using original poles.
+The search must bind to the named pole in a native snapshot, execute ordinary
+upward inputs, then jump onto a live landing. No artificial standing floor or
+forced binding/position is inserted. A native full-start course needs the pole
+to reach its upper floor, with eight replays verifying the actual binding,
+height and final star. A separate ceiling case rejects a climb through a roof.
+These options affect offline planning, not learner observations or labels.
+
+This work also reproduced a native collision defect: the body stopped at a
+ceiling but the hidden pole height kept increasing, eventually pulling it
+through. The active-pole path now synchronizes that height with the resolved
+body position, as the original `set_pole_position` does after a ceiling clamp.
+Tests cover box, static-mesh, moving-mesh and collapsing-mesh ceilings and cloned
+state replay. The reference sphere, handstand and other original pole/player
+states remain explicit limits.
+
+TTC DS **Luigi in the Cage, clock stopped, now completes in 6,440 controls**.
+Eight raw full-start replays collect the real native star. Runtime milestones
+record the lower original pole climb, Power Flower collection at step 6,317,
+and completion with the vanish power still active (about 15.9 seconds left).
+The final descent uses a 40 m fall proposal; native collision and the 20-second
+power timer remain unchanged. The complete standalone recording and feedback
+fixture are `ttc_ds_luigi_in_the_cage_stopped.json/.npz`.
+
+There are now **28 fixed course/mission combinations**, plus the eight
+separately planned random-clock Cage seeds. The DS 100-coin and other uncompleted
+searches remain incomplete; access to a flower or pole alone is not completion.
+
+Search and replay:
+
+```powershell
+python tools/plan_course.py --level levels/ttc_ds_original.json --variant star_1_stopped --character luigi --via-collectible ds_ttc_power_flower_a0_t0_084 --poles --max-drop 40 --portal-candidates 12 --cell .75 --max-replans 0 --max-hops 350 --output runs/luigi-cage-search.json
+python tools/verify_sequences.py examples/sequences/ttc_ds_luigi_in_the_cage_stopped.json --episodes 8 --report runs/luigi-cage-replay.json
+```
+
+The previous `67ff40c` main pipeline passes all three test targets and automatic
+Linux/Windows packaging (`44992750549`); manual SDK packaging also passes Linux,
+Windows and macOS (`44992763915`). This pole/cage change has follow-up CI.
+
+Final local verification passes **289 Python tests without skips**, **192 Rust
+tests**, formatting and Clippy with warnings denied. All 28 fixed recordings
+pass 8/8 raw full-start replay on `mario_rl-native-5a0bb9f73a855e6c.dll`, and the
+eight separate random-clock plans retain their recorded success steps. All
+level files validate. The Windows v11 SDK passes extracted checksums, native
+simulation, snapshot restore and rendering. A separate single-invocation Cage
+search also completes in 6,480 controls and passes 8/8 on the same final library;
+the shorter 6,440-control recording remains the canonical regression.
+
+Source: [original pole-position ceiling clamp](https://github.com/n64decomp/sm64/blob/master/src/game/mario_actions_automatic.c).
 
 ## Primary sources
 

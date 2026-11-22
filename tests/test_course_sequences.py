@@ -74,6 +74,7 @@ class CourseSequences(unittest.TestCase):
             "sunshine_mam_ex0_main",
             "sunshine_mare_ex0_red_coins",
             "sunshine_sirena_ex1_main_revisit",
+            "ttc_ds_luigi_in_the_cage_stopped",
         ):
             with self.subTest(sequence=name):
                 self.replay(name)
@@ -109,6 +110,10 @@ class CourseSequences(unittest.TestCase):
                 else:
                     self.assertLessEqual(abs(state["steps"] - sequence["steps"]), 90)
                 self.assertEqual(state["stars"], sequence.get("expected_stars", 1))
+                if "expected_power" in sequence:
+                    self.assertEqual(state["avatar"]["power"], sequence["expected_power"])
+                for item_id in sequence.get("required_collected", []):
+                    self.assertIn(item_id, state["collected"])
                 if "expected_red_coins" in sequence:
                     self.assertEqual(state["red_coins"], sequence["expected_red_coins"])
 

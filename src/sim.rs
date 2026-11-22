@@ -3663,12 +3663,14 @@ impl State {
     }
     /// An airborne character touching a pole grabs it (`interact_pole`).
     fn try_grab_pole(&mut self, c: &CompiledLevel) {
-        if self.pole.is_some()
-            || self.grounded
-            || self.coyote > 0.0
-            || self.terminated
-            || self.pole_block > 0.0
-        {
+        if let Some(k) = self.pole {
+            // Like SM64 set_pole_position after its ceiling clamp, keep the
+            // hidden anchor at the resolved body height. Upward input must not
+            // wind it through a ceiling and pull the body onto the far side.
+            self.pole_pos = self.position.y - c.level.poles[k].position.y;
+            return;
+        }
+        if self.grounded || self.coyote > 0.0 || self.terminated || self.pole_block > 0.0 {
             return;
         }
         for &k in &c.poles {

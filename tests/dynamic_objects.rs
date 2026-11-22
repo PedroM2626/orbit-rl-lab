@@ -3,7 +3,7 @@
 use glam::Vec3;
 use mario_rl::{
     level::Level,
-    sim::{CompiledLevel, State},
+    sim::{CompiledLevel, State, BODY_RADIUS},
 };
 use serde_json::{json, Value};
 
@@ -206,6 +206,58 @@ fn an_airborne_character_grabs_a_pole_climbs_slides_and_kicks_off() {
     run(&mut state, &c, 1, [0.0, 0.0, 1.0, 0.0, 0.0]);
     assert!(state.json(&c)["pole"].is_null(), "jump lets go");
     assert!(state.velocity.y > 5.0, "with a kick: {:?}", state.velocity);
+}
+
+#[test]
+fn climbing_anchor_cannot_wind_through_static_moving_or_collapsing_ceilings() {
+    for kind in ["box", "static", "moving", "collapse"] {
+        let mut value = json!({
+            "meshes": [floor(0.0, 30.0)],
+            "poles": [{"id": "pole", "position": [0, 0, 0], "height": 10}]
+        });
+        let ceiling_y = if kind == "box" {
+            value["platforms"] = json!([
+                {"id": "ceiling", "position": [0, 5, 0], "size": [6, 0.5, 6]}
+            ]);
+            4.75
+        } else {
+            let mut ceiling = json!({
+                "id": "ceiling", "position": [0, 5, 0], "vertices": square(3.0),
+                "triangles": [[0, 1, 2], [0, 2, 3]]
+            });
+            if kind == "moving" {
+                ceiling["motion"] = json!({"kind": "rotate", "axis": [0, 1, 0], "speed": 0.1});
+            } else if kind == "collapse" {
+                ceiling["collapse"] = json!({"seconds": 1.0});
+            }
+            value["meshes"].as_array_mut().unwrap().push(ceiling);
+            5.0
+        };
+        let c = level(value, [0.5, 3.0, 0.0]);
+        let mut state = State::new(&c, 0);
+        run(&mut state, &c, 1, [-1.0, 0.0, 0.0, 0.0, 0.0]);
+        assert_eq!(state.json(&c)["pole"], "pole");
+        for _ in 0..180 {
+            state.step(&c, &[0.0, 1.0, 0.0, 0.0, 0.0]);
+            assert!(
+                state.position.y <= ceiling_y - BODY_RADIUS + 0.02,
+                "{kind}: {:?}",
+                state.position
+            );
+        }
+        let mut restored = state.clone();
+        for _ in 0..60 {
+            let action = [0.0, 1.0, 0.0, 0.0, 0.0];
+            state.step(&c, &action);
+            restored.step(&c, &action);
+            assert_eq!(state.json(&c), restored.json(&c));
+            assert!(
+                state.position.y <= ceiling_y - BODY_RADIUS + 0.02,
+                "{kind}: {:?}",
+                state.position
+            );
+        }
+    }
 }
 
 #[test]

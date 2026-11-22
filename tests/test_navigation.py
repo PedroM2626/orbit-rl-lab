@@ -886,6 +886,67 @@ class NativeHop(unittest.TestCase):
                     self.assertTrue(env.state(index)["success"])
                     self.assertEqual(env.state(index)["red_coins"], 2)
 
+    def test_target_budget_prefers_a_clear_route_over_a_nearer_coin_behind_a_wall(self):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(
+            io.StringIO()
+        ):
+            root = Path(folder)
+            level = root / "detour.json"
+            level.write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "id": "detour",
+                        "name": "Costed coin approaches",
+                        "gravity": {"mode": "uniform", "vector": [0, -25, 0]},
+                        "spawn": {"position": [-2, 0.45, 0]},
+                        "bounds": {"min": [-15, -5, -15], "max": [15, 20, 15]},
+                        "platforms": [
+                            {
+                                "id": "floor",
+                                "position": [0, -0.5, 0],
+                                "size": [24, 1, 24],
+                            },
+                            {"id": "wall", "position": [0, 6, 0], "size": [1, 12, 16]},
+                        ],
+                        "collectibles": [
+                            {"id": "near", "kind": "coin", "position": [2, 0.5, 0]},
+                            {"id": "far", "kind": "coin", "position": [-9, 0.5, 0]},
+                            {
+                                "id": "goal",
+                                "kind": "star",
+                                "position": [2, 0.5, 0],
+                                "requires": {"coins": 1},
+                                "spawn": {"trigger": "requirements", "at": "player"},
+                            },
+                        ],
+                        "variants": [{"id": "main", "goal_star": "goal"}],
+                    }
+                )
+            )
+            recorded = {}
+            for budget in (1, 2):
+                output = root / f"budget-{budget}.json"
+                state = plan(
+                    level, "main", output, cell=1, max_hops=40, target_candidates=budget
+                )
+                self.assertTrue(state["success"])
+                recorded[budget] = json.loads(output.read_text())
+            self.assertEqual(
+                recorded[1]["search_log"][0]["mission_collectible"], "near"
+            )
+            self.assertEqual(recorded[2]["search_log"][0]["mission_collectible"], "far")
+            self.assertLess(recorded[2]["steps"], recorded[1]["steps"])
+            with BatchEnv(level, variant="main", num_envs=8) as env:
+                for control in saved_controls(recorded[2]):
+                    env.step(np.repeat(control[None, :], 8, axis=0))
+                for index in range(8):
+                    state = env.state(index)
+                    self.assertTrue(state["success"])
+                    self.assertIn("far", state["collected"])
+                    self.assertNotIn("near", state["collected"])
+                    self.assertEqual(state["steps"], recorded[2]["steps"])
+
     def test_planner_waits_for_a_real_moving_gate_and_replays_every_wait_from_spawn(
         self,
     ):

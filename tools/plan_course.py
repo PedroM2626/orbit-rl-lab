@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 from mario_rl import BatchEnv
 from surface_navigation import SurfaceGraph, world_geometry, avatar_geometry
+from pole_navigation import PoleSurfaceGraph
 from gravity_navigation import tangent_frames
 
 
@@ -219,7 +220,7 @@ class HopSearch:
         if interaction is not None and (
             len(interaction) != 2
             or interaction[0]
-            not in ("collected", "activated_switches", "broken_breakables")
+            not in ("collected", "activated_switches", "broken_breakables", "pole")
         ):
             raise ValueError("Unsupported native interaction field")
         target = np.asarray(target, dtype=np.float64)
@@ -451,9 +452,14 @@ class HopSearch:
                 # Coin counters cannot identify a particular coin. Inspect only
                 # nearby candidates and require its actual native collection ID.
                 near = distance <= collectible_radius + self.body_radius + 0.05
+                if interaction[0] == "pole":
+                    collected[:] = False
                 for index in np.flatnonzero(near & ~collected & eligible):
+                    value = self.env.state(int(index))[interaction[0]]
                     collected[index] = (
-                        interaction[1] in self.env.state(int(index))[interaction[0]]
+                        value == interaction[1]
+                        if interaction[0] == "pole"
+                        else interaction[1] in value
                     )
                 eligible &= collected
             if arrival_radius is not None:
@@ -509,6 +515,69 @@ class HopSearch:
                 if interaction is not None and not success
                 else {}
             ),
+        }
+
+    def climb_pole(self, snapshot, waypoint):
+        """Validate mounting and climbing entirely in isolated native rollouts."""
+        mounted = self.choose(
+            snapshot,
+            waypoint["position"],
+            require_grounded=False,
+            interaction=("pole", waypoint["pole"]),
+            collectible_radius=1,
+            minimum_survival=4,
+        )
+        if mounted is None:
+            return None
+        controls = list(mounted[0])
+        with BatchEnv(
+            self.env.level,
+            variant=self.env.variant,
+            library=self.env.library_path,
+            character=self.env.character,
+            secondary_nozzle=self.env.secondary_nozzle,
+        ) as probe:
+            probe.restore(snapshot)
+            for action in controls:
+                probe.step(action[None, :])
+            initial = state = probe.state()
+            frames = min(
+                3000,
+                max(
+                    0,
+                    math.ceil((waypoint["climb_to"] - state["position"][1]) / 2.4 * 30),
+                )
+                + 30,
+            )
+            for _ in range(frames):
+                if state["success"]:
+                    break
+                if (
+                    state["terminated"]
+                    or state["truncated"]
+                    or state.get("pole") != waypoint["pole"]
+                ):
+                    return None
+                if state["position"][1] >= waypoint["climb_to"] - 0.04:
+                    break
+                action = np.zeros(self.action_dim, np.float32)
+                action[1] = 1
+                probe.step(action[None, :])
+                controls.append(action)
+                state = probe.state()
+            if not state["success"] and (
+                state.get("pole") != waypoint["pole"]
+                or state["position"][1] < waypoint["climb_to"] - 0.04
+            ):
+                return None
+        return np.asarray(controls, np.float32), {
+            "distance": 0,
+            "success": bool(state["success"]),
+            "bound_pole": waypoint["pole"],
+            "climbed_from": initial["position"][1],
+            "climbed_to": state["position"][1],
+            "steps": len(controls),
+            "grounded_endpoint": False,
         }
 
     def close(self):
@@ -698,15 +767,48 @@ def mission_targets(document, variant, goal, state):
     )
 
 
-def mission_route(graph, document, variant, goal, state, *, frontiers=False):
+def route_cost(route, start, target):
+    """Geometric travel cost, including walking detours and jump setup.
+
+    This only ranks proposals. Native controls still have to execute every leg
+    and collect the actual prerequisite before the objective can change.
+    """
+    previous, cost = np.asarray(start), 0.0
+    for waypoint in route:
+        point = np.asarray(waypoint["position"])
+        cost += float(np.linalg.norm(point - previous))
+        if waypoint["jump"]:
+            cost += 2 + max(0.0, float(point[1] - previous[1]))
+        if "pole" in waypoint:
+            cost += waypoint["climb_to"] - point[1]
+            point = point.copy()
+            point[1] = waypoint["climb_to"]
+        previous = point
+    return cost + float(np.linalg.norm(np.asarray(target) - previous))
+
+
+def mission_route(
+    graph, document, variant, goal, state, *, frontiers=False, target_candidates=1
+):
+    if type(target_candidates) is not int or target_candidates < 1:
+        raise ValueError("Target candidate budget must be a positive integer")
     failures = []
+    proposals = []
     targets = mission_targets(document, variant, goal, state)
     for target in targets:
         try:
-            return goal_route(graph, state["position"], target["position"]), target
+            route = goal_route(graph, state["position"], target["position"])
         except ValueError as error:
             failures.append(f"{target['id']}: {error}")
             continue
+        proposals.append(
+            (route_cost(route, state["position"], target["position"]), route, target)
+        )
+        if len(proposals) >= target_candidates:
+            break
+    if proposals:
+        _, route, target = min(proposals, key=lambda proposal: proposal[0])
+        return route, target
     if frontiers:
         for target in targets:
             try:
@@ -741,6 +843,8 @@ def plan(
     bounds=None,
     portal_candidates=96,
     frontiers=False,
+    target_candidates=1,
+    poles=False,
 ):
     if (
         cell <= 0
@@ -749,6 +853,8 @@ def plan(
         or wait_frames < 1
         or not math.isfinite(tolerance)
         or tolerance <= 0
+        or type(target_candidates) is not int
+        or target_candidates < 1
     ):
         raise ValueError("Navigation budgets and cell size must be positive")
     document = json.loads(Path(level).read_text(encoding="utf-8-sig"))
@@ -864,7 +970,20 @@ def plan(
                         if hasattr(source._lib, "mrl_physics_parameters_json")
                         else {}
                     )
-                    graph = SurfaceGraph(
+                    graph_type = PoleSurfaceGraph if poles else SurfaceGraph
+                    pole_options = (
+                        {
+                            "poles": [
+                                pole
+                                for pole in document.get("poles", [])
+                                if not pole.get("variants")
+                                or variant in pole["variants"]
+                            ]
+                        }
+                        if poles
+                        else {}
+                    )
+                    graph = graph_type(
                         tri,
                         safe,
                         cell=cell,
@@ -878,6 +997,7 @@ def plan(
                             parameters.get("player_physics"),
                             hover_seconds=hover_duration(document, state),
                         ),
+                        **pole_options,
                     )
                     print(
                         f"Navigation: {len(graph.points)} samples, {len(graph.groups)} platforms",
@@ -891,6 +1011,7 @@ def plan(
                             objective(state),
                             state,
                             frontiers=frontiers and moving,
+                            target_candidates=target_candidates,
                         )
                     except ValueError:
                         if not moving or len(replans) >= max_replans:
@@ -928,6 +1049,7 @@ def plan(
                         objective(current),
                         current,
                         frontiers=frontiers and moving,
+                        target_candidates=target_candidates,
                     )
                     cursor, failures = 1, 0
                 if cursor >= len(route) and active_goal.get("_frontier_route"):
@@ -956,23 +1078,33 @@ def plan(
                         end += 1
                     target, is_jump = route[end]["position"], route[cursor]["jump"]
                 with source.snapshot() as snapshot:
-                    result = search.choose(
-                        snapshot,
-                        target,
-                        horizon=180 if is_jump else 120,
-                        collectible_id=(
-                            active_goal["id"]
-                            if cursor >= len(route)
-                            and "native_field" not in active_goal
-                            else None
-                        ),
-                        interaction=(
-                            (active_goal["native_field"], active_goal["id"])
-                            if cursor >= len(route) and "native_field" in active_goal
-                            else None
-                        ),
-                        collectible_radius=active_goal.get("radius", 0.5),
-                        minimum_survival=12 if cursor >= len(route) else 0,
+                    pole_waypoint = (
+                        route[cursor]
+                        if cursor < len(route) and "pole" in route[cursor]
+                        else None
+                    )
+                    result = (
+                        search.climb_pole(snapshot, pole_waypoint)
+                        if pole_waypoint
+                        else search.choose(
+                            snapshot,
+                            target,
+                            horizon=180 if is_jump else 120,
+                            collectible_id=(
+                                active_goal["id"]
+                                if cursor >= len(route)
+                                and "native_field" not in active_goal
+                                else None
+                            ),
+                            interaction=(
+                                (active_goal["native_field"], active_goal["id"])
+                                if cursor >= len(route)
+                                and "native_field" in active_goal
+                                else None
+                            ),
+                            collectible_radius=active_goal.get("radius", 0.5),
+                            minimum_survival=12 if cursor >= len(route) else 0,
+                        )
                     )
                     if result is None or (
                         result[1]["distance"] > tolerance
@@ -998,7 +1130,12 @@ def plan(
                             failures = 0
                             continue
                         if cursor < len(route) and failures < 24:
-                            edge = (route[cursor - 1]["node"], route[cursor]["node"])
+                            edge = tuple(
+                                route[cursor].get(
+                                    "blocked_edge",
+                                    (route[cursor - 1]["node"], route[cursor]["node"]),
+                                )
+                            )
                             graph.blocked.add(edge)
                             failures += 1
                             print(
@@ -1012,6 +1149,7 @@ def plan(
                                 objective(source.state()),
                                 source.state(),
                                 frontiers=frontiers and moving,
+                                target_candidates=target_candidates,
                             )
                             cursor = 1
                             continue
@@ -1065,6 +1203,8 @@ def plan(
                     "waypoint_tolerance": tolerance,
                     "portal_candidate_budget": portal_candidates,
                     "frontier_search": frontiers,
+                    "target_candidate_budget": target_candidates,
+                    "pole_search": poles,
                     "hold": 1,
                     "controls": packed_controls(controls),
                     "steps": len(controls),
@@ -1101,6 +1241,17 @@ def main():
     parser.add_argument("--cell", type=float, default=0.75)
     parser.add_argument("--max-hops", type=int, default=400)
     parser.add_argument("--portal-candidates", type=int, default=96)
+    parser.add_argument(
+        "--poles",
+        action="store_true",
+        help="Propose native mounting, climbing and exit jumps at original poles",
+    )
+    parser.add_argument(
+        "--target-candidates",
+        type=int,
+        default=1,
+        help="Compare this many reachable prerequisites by collision-route travel cost",
+    )
     parser.add_argument(
         "--frontiers",
         action="store_true",
@@ -1155,6 +1306,8 @@ def main():
         ),
         portal_candidates=args.portal_candidates,
         frontiers=args.frontiers,
+        target_candidates=args.target_candidates,
+        poles=args.poles,
     )
 
 
