@@ -550,6 +550,9 @@ pub struct Motion {
     /// Sunshine TNormalLift's linear graph, advanced at the actor's 30 Hz.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub normal_lift: Option<NormalLiftRail>,
+    /// Sunshine TRailBlock graph, including per-edge speed and compound rotation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rail_block: Option<NormalLiftRail>,
     #[serde(skip)]
     cumulative: Vec<f32>,
     /// Legs from the start phase to the first end arrival, then one full cycle.
@@ -559,6 +562,9 @@ pub struct Motion {
     cycle: Vec<Leg>,
 }
 impl Motion {
+    pub(crate) fn sunshine_rail(&self) -> Option<&NormalLiftRail> {
+        self.normal_lift.as_ref().or(self.rail_block.as_ref())
+    }
     pub fn prepare(&mut self) {
         self.cumulative.clear();
         if !self.path.is_empty() {
@@ -764,10 +770,25 @@ impl Motion {
             })
             && self.normal_lift.as_ref().is_none_or(|rail| {
                 rail.validate()
+                    && self.rail_block.is_none()
                     && self.ttc.is_none()
                     && self.path.is_empty()
                     && self.trigger_delay.is_none()
                     && self.kind == "ping_pong"
+            })
+            && self.rail_block.as_ref().is_none_or(|rail| {
+                rail.validate()
+                    && self.normal_lift.is_none()
+                    && self.ttc.is_none()
+                    && self.path.is_empty()
+                    && self.trigger_delay.is_none()
+                    && self.kind == "ping_pong"
+                    && rail.nodes.iter().all(|node| {
+                        node.flags & 0x800 == 0
+                            && node.connections.iter().all(|&next| {
+                                node.position.distance_squared(rail.nodes[next].position) > 1e-12
+                            })
+                    })
             })
             && (self.kind != "seesaw" || (self.path.is_empty() && self.trigger_delay.is_none()))
     }
@@ -787,6 +808,17 @@ pub struct NormalLiftNode {
     pub pitch: u16,
     pub yaw: u16,
     pub roll: u16,
+    #[serde(
+        default = "rail_default_speed",
+        skip_serializing_if = "is_rail_default_speed"
+    )]
+    pub speed: u16,
+}
+fn rail_default_speed() -> u16 {
+    u16::MAX
+}
+fn is_rail_default_speed(value: &u16) -> bool {
+    *value == u16::MAX
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct NormalLiftRail {
@@ -1906,8 +1938,8 @@ impl Level {
             if let Some(m) = &p.motion {
                 check(m.validate(), "invalid motion/path")?;
                 check(
-                    m.normal_lift.is_none(),
-                    "NormalLift motion requires a triangle mesh",
+                    m.sunshine_rail().is_none(),
+                    "Sunshine rail motion requires a triangle mesh",
                 )?;
                 check(
                     matches!(m.kind.as_str(), "rotate" | "ping_pong" | "swing"),

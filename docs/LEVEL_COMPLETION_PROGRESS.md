@@ -1,4 +1,4 @@
-# Course completion ledger — 21 November 2026
+# Course completion ledger â€” 21 November 2026
 
 Work order: Twisty Trials, Tick Tock Clock (N64/DS), Center's course without the
 original Bowser fight, Sunshine secret courses. This work uses an isolated
@@ -11,10 +11,10 @@ No imitation or demonstration labels are supplied to RL learners.
 | --- | --- | --- |
 | Spinning Spinning | 1,810 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy and original-game trajectory calibration |
 | Double Time | 2,594 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy; original Yoshi behavior/calibration |
-| TTC N64 | Cage: 3,321 controls stopped, 1,506 slow, 2,941 fast; Get a Hand stopped: 1,467; red coins: 2,332 stopped, 4,900 fast. Each fixed recording passes 8/8 seeded full-start replays. Random Cage has eight separately planned and replayed seeds. Nine source mechanism families and four clock settings | Remaining stars/settings, original player/enemy behavior, complete RNG actor order |
-| TTC DS | Get a Hand: 5,628 controls stopped, 3,973 fast; red-coin mission stopped: 2,786. Each passes 8/8 seeded full-start replays. ROM jump/combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
+| TTC N64 | Cage: 3,321 controls stopped, 1,506 slow, 2,941 fast; Get a Hand: 1,467 stopped, 1,291 slow, 1,617 fast; red coins: 2,332 stopped, 2,980 slow, 4,900 fast. Each fixed recording passes 8/8 seeded full-start replays. Random Cage has eight separately planned and replayed seeds. Nine source mechanism families and four clock settings | Remaining stars/settings, original player/enemy behavior, complete RNG actor order |
+| TTC DS | Get a Hand: 5,628 controls stopped, 2,319 slow, 3,973 fast; red-coin mission stopped: 2,786. Each passes 8/8 seeded full-start replays. ROM jump/combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
 | Center course | Complete spawn-to-boundary traversal: 10,688 controls, 8/8 independent seeded replays, all five tractor beams, final launcher and stairs; native success with zero stars | Remaining original actor details and calibration. Original Bowser fight stays outside this work's scope |
-| Sunshine | All 20 files regenerated, 42 variants; 32 serialized rolling blocks and 28 NormalLift graph actors now move; both `rico_ex0` main Shines replay in 43 controls, 8/8 each; `coro_ex1` main finishes in 3,412 controls, 8/8. Equipment, nozzle-item mappings, water interactions and turbo doors are supported | Other Shine traversals, remaining moving actors, RailBlock state machines, original enemy/player/water behavior and calibration |
+| Sunshine | All 20 files regenerated, 42 variants; 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors; 32 explicit dummy rails remain static. Both `rico_ex0` main Shines replay in 43 controls; `coro_ex1` main/revisit finish in 1,651; `coro_ex4` main/revisit finish in 6,781. All six variants pass 8/8 full-start replays | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
 
 The Twisty and TTC results are searched control sequences, not learned policies
 or proof of transfer to a Nintendo game. Their controls are stored in
@@ -364,7 +364,7 @@ total to **15 course/mission combinations**.
 Guided search now accepts `--seed`, records it and rejects a prefix from another
 seed. Cage with a random clock completes for seeds 0..7 using **eight different
 plans**, each independently replayed with its original seed. The plans take
-1,482–1,651 controls and are stored as `ttc_n64_roll_into_the_cage_random_seedN`.
+1,482â€“1,651 controls and are stored as `ttc_n64_roll_into_the_cage_random_seedN`.
 `benchmarks/ttc_random_clock_plans.json` fingerprints the eight results. This is
 seed-specific privileged planning, not one robust open-loop or learned policy;
 full original-game RNG ordering remains outside the actor adapter.
@@ -396,6 +396,40 @@ passes checksums, extracted-library simulation, snapshot and 48x48 rendering.
 Local verification: **271 integrated Python tests without skips**, **182 Rust
 tests**, Rust formatting and Clippy with warnings denied pass. Focused navigation
 checks also cover the native Drill/Bulb surface filters and current body radius.
+
+## Sunshine rail families and expanded mission evidence
+
+The source factory maps `EXRollCube` and generic/color `RailBlock` objects to
+the same `TRailBlock` runtime, and `Kamaboko`/`Uirou` to `TNormalLift`. All 38
+moving blocks and 35 moving lifts now use their respective native graph state
+machines. Another 32 objects explicitly name a `(null)` graph and correctly
+retain static collision. See [IMPORT_SUNSHINE](IMPORT_SUNSHINE.md) for source
+links, matrix order and explicit remaining limits. Re-importing all twenty
+scenes preserves vertices, triangle indices/labels, placements, bounds,
+collectibles and variants; nine files change motion or provenance metadata.
+
+The corrected moving `EXRollCube` actors invalidate the earlier Coro ex1
+recordings. Their replacement finishes main and revisit in **1,651 controls**,
+8/8 seeded full-start replays each. Coro ex4 main/revisit finish in **6,781**,
+8/8 each. The new TTC completions are N64 red coins slow (**2,980**), N64 Get a
+Hand slow/fast (**1,291/1,617**) and DS Get a Hand slow (**2,319**), all 8/8.
+There are **22 fixed course/mission combinations**, plus eight individually
+planned random-clock Cage seeds. The current raw evidence uses
+`mario_rl-native-07b731898e7cfef5.dll`; it does not establish portable raw
+replays or robust learned control.
+
+CI at `3be4508` exposed raw numerical drift in new TTC recordings. The separate
+feedback fixtures correct inputs using the existing snapshot rollout controller;
+they never move the controlled state or bypass native success. At `50f2d8b`,
+Linux, Windows MSVC and Windows GNU all pass (`44965486607`). The SDK workflow
+at `3be4508` passes all three packaging platforms (`44964614382`). This rail
+change has its own follow-up verification; the Windows v6 extracted SDK passes
+checksums, native simulation, snapshot and rendering. Native verification has
+**188 passing Rust tests**, formatting and Clippy with warnings denied.
+The complete integrated Python suite after all rail aliases and replacement
+recordings passes **272 tests without local optional-data skips**. All 22 fixed
+recordings pass raw 8/8 replay on the fingerprinted local library; the separate
+feedback fixtures are exercised by cross-target CI.
 
 ## Primary sources
 

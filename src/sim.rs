@@ -1091,7 +1091,7 @@ fn motion_bounds(position: Vec3, radius: f32, motion: &crate::level::Motion) -> 
     for &point in &motion.path {
         bounds = bounds.union(Aabb::sphere(point + motion.path_offset, radius));
     }
-    if let Some(rail) = &motion.normal_lift {
+    if let Some(rail) = motion.sunshine_rail() {
         for node in &rail.nodes {
             bounds = bounds.union(Aabb::sphere(node.position, radius));
         }
@@ -1467,9 +1467,19 @@ impl State {
                     if let Some(rail) = c.level.meshes[mesh.mesh]
                         .motion
                         .as_ref()
-                        .and_then(|m| m.normal_lift.as_ref())
+                        .and_then(|m| m.sunshine_rail())
                     {
-                        d.normal_lift.init(rail, c.level.meshes[mesh.mesh].position);
+                        let original = &c.level.meshes[mesh.mesh];
+                        if original
+                            .motion
+                            .as_ref()
+                            .is_some_and(|m| m.rail_block.is_some())
+                        {
+                            d.normal_lift
+                                .init_block(rail, original.position, original.rotation);
+                        } else {
+                            d.normal_lift.init(rail, original.position);
+                        }
                     }
                     d
                 })
@@ -3254,7 +3264,7 @@ impl State {
                 (
                     self.mesh_pose(c, j).0,
                     p.motion.as_ref().map_or(0.0, |m| {
-                        if let Some(rail) = &m.normal_lift {
+                        if let Some(rail) = m.sunshine_rail() {
                             return self.mesh_dyn[j].normal_lift.observation_rate(rail);
                         }
                         m.ttc
@@ -3283,6 +3293,12 @@ impl State {
         let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
         let d = &self.mesh_dyn[j];
         if let Some(motion) = &mesh.motion {
+            if motion.rail_block.is_some() {
+                return (
+                    d.normal_lift.collision_position,
+                    d.normal_lift.collision_rotation,
+                );
+            }
             if motion.normal_lift.is_some() {
                 return (
                     d.normal_lift.collision_position,
@@ -3372,7 +3388,7 @@ impl State {
         if mesh
             .motion
             .as_ref()
-            .is_some_and(|m| m.normal_lift.is_some())
+            .is_some_and(|m| m.sunshine_rail().is_some())
         {
             return self.mesh_dyn[j].normal_lift.visible();
         }
@@ -3452,7 +3468,7 @@ impl State {
                 continue;
             }
             let Some(motion) = &mesh.motion else { continue };
-            if let Some(rail) = &motion.normal_lift {
+            if let Some(rail) = motion.sunshine_rail() {
                 let standing =
                     self.grounded && matches!(self.support, Some(Support::Mesh(k)) if k == j);
                 let d = &mut self.mesh_dyn[j];

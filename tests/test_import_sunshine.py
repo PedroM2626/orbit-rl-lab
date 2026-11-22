@@ -77,15 +77,16 @@ class RailTests(unittest.TestCase):
         self.assertEqual(rails["lift00"][0], {"position": [100, -200, 300], "flags": 0x800, "speed": 0xFFFF, "connections": [], "pitch": 0, "yaw": 0, "roll": 0})
         self.assertEqual(rails["lift00"][1]["speed"], 150)
 
-    def test_lift_motion_uses_the_first_node_speed_or_the_default(self):
-        nodes = [{"position": [0, 0, 0], "flags": 0, "speed": 0xFFFF}, {"position": [0, 1000, 0], "flags": 0, "speed": 0xFFFF}]
-        motion = sms.lift_motion(nodes)
-        self.assertEqual(motion["path"], [[0, 0, 0], [0, 10.0, 0]])
-        self.assertAlmostEqual(motion["path_speed"], 1.0 * sms.sms_params.UNITS_TO_M_S)
-        nodes[0]["speed"] = 200  # 2 units per frame
-        self.assertAlmostEqual(sms.lift_motion(nodes)["path_speed"], 2.0 * sms.sms_params.UNITS_TO_M_S)
-        self.assertAlmostEqual(sms.lift_motion(nodes[1:] + [dict(nodes[1])], default_speed=2.0)["path_speed"], 0.6)
-        self.assertIsNone(sms.lift_motion(nodes[:1]))
+    def test_rail_block_keeps_each_destination_speed_relative_angle_and_connection(self):
+        nodes = [{"position": [0, 0, 0], "connections": [1], "flags": 0, "speed": 0xFFFF, "pitch":0,"yaw":90,"roll":0},
+                 {"position": [0, 1000, 0], "connections": [0], "flags": 0x1000, "speed": 150,"pitch":60,"yaw":0,"roll":90}]
+        motion=sms.rail_block_motion(nodes)
+        self.assertNotIn("path_speed",motion)
+        self.assertEqual(motion["rail_block"]["nodes"], [{**n,"position":sms.scaled(n["position"])} for n in nodes])
+        self.assertIsNone(sms.rail_block_motion(nodes[:1]))
+        nodes[0]["flags"] = 0x800
+        with self.assertRaisesRegex(sms.ImportFailure,"flags"):
+            sms.rail_block_motion(nodes)
 
     def test_rail_name_follows_the_object_key(self):
         obj = {"key": "normallift", "rest": b"\0\0\0\0\0\nnormallift\0\x0cnormallift00\xbf\x80\0\0"}
@@ -304,16 +305,25 @@ class LocalDiscTests(unittest.TestCase):
             scenes = sms.secret_scenes(fs)
             self.assertEqual(len(scenes), 20)
             lift_counts = {}
+            block_counts = {}
+            static_count = 0
             for name in scenes:
                 level = sms.build_level(name, fs.read(f"data/scene/{name}.szs"), {})
+                static_count += level["import_report"].get("static_rail_actors",0)
                 if level["import_report"].get("normal_lift_actors"):
                     lift_counts[name] = level["import_report"]["normal_lift_actors"]
+                if level["import_report"].get("rail_block_actors"):
+                    block_counts[name] = level["import_report"]["rail_block_actors"]
+                    for family in sms.RAIL_BLOCK_OBJECTS:
+                        self.assertNotIn(family, level["import_report"]["movement_not_ported"])
                 self.assertTrue(level["meshes"][0]["triangles"], name)
                 for variant in level["variants"]:
                     if "goal_star" not in variant:
                         self.assertTrue(any("no Shine" in w for w in level["import_report"]["warnings"]), name)
                 json.dumps(level)
-            self.assertEqual(lift_counts, {"coro_ex1": 21, "rico_ex0": 4, "sirena_ex1": 3})
+            self.assertEqual(lift_counts, {"coro_ex1": 21, "rico_ex0": 4, "rico_ex1":3, "sirena_ex0":4, "sirena_ex1": 3})
+            self.assertEqual(block_counts, {"coro_ex0":19, "coro_ex1":4, "coro_ex2":3, "coro_ex5":1, "sirena_ex0":11})
+            self.assertEqual(static_count,32)
 
 
 if __name__ == "__main__":

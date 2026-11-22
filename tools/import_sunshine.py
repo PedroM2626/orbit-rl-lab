@@ -100,7 +100,9 @@ def parse_col(data, scale=SCALE, water=None):
 RAIL_NODE_BYTES = 0x44
 # Collision file stems per map-object key (`TMapObjData` tables in the Sunshine decompilation's MapObjInit.cpp).
 MAPOBJ_COLLISIONS = json.loads((Path(__file__).resolve().parent / "data" / "sms_mapobj_collisions.json").read_text(encoding="utf-8"))
-RAIL_OBJECTS = {"NormalLift": 1.0, "RailBlockB": 2.0, "RailBlockR": 2.0}  # initial speed in units per frame
+NORMAL_LIFT_OBJECTS = {"NormalLift", "EXKickBoard", "Kamaboko", "Uirou", "Castella", "Hikidashi"}
+RAIL_BLOCK_OBJECTS = {"RailBlock", "RailBlockB", "RailBlockR", "RailBlockY", "EXRollCube"}
+RAIL_OBJECTS = NORMAL_LIFT_OBJECTS | RAIL_BLOCK_OBJECTS
 LIFT_SPEED_UNITS = 1.0  # TNormalLift starts at 1 unit/frame; the next node's mYaw replaces it.
 ENEMY_TYPES = {"HamuKuri", "HaneHamuKuri", "HaneHamuKuri2"}  # Strollin' Stu and its winged variants
 ONE_UP_TYPES = {"Mushroom1upX", "Mushroom1up"}
@@ -155,22 +157,6 @@ def rail_name(obj):
     return None
 
 
-def lift_motion(nodes, default_speed=1.0):
-    """Reference TRailBlock path (not TNormalLift), still without rotation/flags."""
-    if len(nodes) < 2:
-        return None
-    speed = default_speed
-    for node in nodes:
-        if node["speed"] != 0xFFFF:
-            speed = node["speed"] * 0.01
-            break
-    if speed <= 0:
-        return None
-    path = [scaled(n["position"]) for n in nodes]
-    return {"kind": "ping_pong", "axis": [0, 1, 0], "speed": 0.0, "amplitude": 0.0, "path": path,
-            "path_speed": speed * sms_params.UNITS_TO_M_S, "path_loop": False}
-
-
 def normal_lift_motion(nodes):
     """TNormalLift: mYaw speed, mPitch wait, graph links and recycle flags."""
     if len(nodes) < 2:
@@ -182,6 +168,20 @@ def normal_lift_motion(nodes):
     return {"kind": "ping_pong", "axis": [0, 1, 0], "speed": 0.0,
             "normal_lift": {"unit_scale": SCALE, "nodes": [
                 {**{key: node[key] for key in ("connections", "flags", "pitch", "yaw", "roll")},
+                 "position": scaled(node["position"])} for node in nodes]}}
+
+
+def rail_block_motion(nodes):
+    """TRailBlock: per-destination mSpeed and relative RPH rotations."""
+    if len(nodes) < 2:
+        return None
+    if any(not 1 <= len(node["connections"]) <= 2 for node in nodes):
+        raise ImportFailure("RailBlock requires a linear or degree-two graph; branching/spline routing is not ported")
+    if any(node["flags"] & ~(0x80 | 0x100 | 0x1000) for node in nodes):
+        raise ImportFailure("RailBlock has unported rail-node flags")
+    return {"kind": "ping_pong", "axis": [0, 1, 0], "speed": 0.0,
+            "rail_block": {"unit_scale": SCALE, "nodes": [
+                {**{key: node[key] for key in ("connections", "flags", "pitch", "yaw", "roll", "speed")},
                  "position": scaled(node["position"])} for node in nodes]}}
 
 
@@ -501,14 +501,20 @@ def build_level(scene_name, szs_bytes, source_info):
             report["turbo_doors"] = report.get("turbo_doors",0)+1
         name = rail_name(obj) if obj["type"] in RAIL_OBJECTS else None
         if name and name in rails:
-            motion = normal_lift_motion(rails[name]) if obj["type"] == "NormalLift" else lift_motion(rails[name], RAIL_OBJECTS[obj["type"]])
+            motion = normal_lift_motion(rails[name]) if obj["type"] in NORMAL_LIFT_OBJECTS else rail_block_motion(rails[name])
             if motion:
                 mesh["motion"] = motion
                 mesh["source"]["rail"] = {"name": name, "nodes": len(rails[name]),
-                                          "notice": "Linear NormalLift actor: destination mYaw speed, mPitch stops, rider flags and recycle/reset delay. Spline rails, culling, model animation and exact player status checks are not ported. Initial degree-two ties use stable shortest-distance selection." if obj["type"] == "NormalLift" else "Reference rail-block motion from mSpeed; compound rotations and its state machine remain unported."}
-                if obj["type"] == "NormalLift":
+                                          "notice": "Linear NormalLift actor: destination mYaw speed, mPitch stops, rider flags and recycle/reset delay. Spline rails, culling, model animation and exact player status checks are not ported. Initial degree-two ties use stable shortest-distance selection." if obj["type"] in NORMAL_LIFT_OBJECTS else "Linear TRailBlock actor: destination mSpeed, compound RPH rotations, boarding flags and recycle. Spline/branch routing, culling, animation and original collision-on-contact filtering are not ported."}
+                if obj["type"] in NORMAL_LIFT_OBJECTS:
                     report["normal_lift_actors"] = report.get("normal_lift_actors", 0) + 1
+                else:
+                    report["rail_block_actors"] = report.get("rail_block_actors", 0) + 1
                 report["moving_lifts"] = report.get("moving_lifts", 0) + 1
+        elif obj["type"] in RAIL_OBJECTS and name is None and b"(null)" in obj["rest"]:
+            mesh["source"]["rail"] = {"name": None, "nodes": 0, "static_dummy_graph": True,
+                "notice": "Serialized (null) graph: the source rail actor has no path to advance. Its authored collision remains static; model animation and contact/status details are not ported."}
+            report["static_rail_actors"] = report.get("static_rail_actors", 0) + 1
         meshes.append(mesh)
         placed += 1
     report["objects_with_collision"] = placed
@@ -519,14 +525,19 @@ def build_level(scene_name, szs_bytes, source_info):
                for i, o in enumerate(by_type.get("WaterRecoverObj", []))]
     report["fludd"] = fludd_note
     ported_roll_types = {m["source"]["class"] for m in meshes if m.get("source", {}).get("roll")}
-    if report.get("normal_lift_actors", 0) == len(by_type.get("NormalLift", [])):
-        ported_roll_types.add("NormalLift")
+    for actor_type in RAIL_OBJECTS:
+        if sum(1 for m in meshes if m.get("source", {}).get("class") == actor_type and (
+            m.get("motion", {}).get("normal_lift") or m.get("motion", {}).get("rail_block") or m["source"].get("rail", {}).get("static_dummy_graph")
+        )) == len(by_type.get(actor_type, [])):
+            ported_roll_types.add(actor_type)
     report["movement_not_ported"] = sorted(t for t in by_type if t not in ported_roll_types and re.search(r"Lift|Roll|Rail|Rotat|Cloud|Wave|Float|Move|Swing|Spin", t))
 
     points = [spawn["position"]] + [c["position"] for c in collectibles] + [m_["position"] for m_ in meshes[1:]]
     for mesh in meshes:
         points.extend([[mesh["position"][i] + vtx[i] for i in range(3)] for vtx in mesh["vertices"][::7]])
         for node in mesh.get("motion", {}).get("normal_lift", {}).get("nodes", []):
+            points.append(node["position"])
+        for node in mesh.get("motion", {}).get("rail_block", {}).get("nodes", []):
             points.append(node["position"])
     bounds = {"min": [min(p[i] for p in points) - 30 for i in range(3)], "max": [max(p[i] for p in points) + 30 for i in range(3)]}
     prefix = scene_name.split("_ex")[0]

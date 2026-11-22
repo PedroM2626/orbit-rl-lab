@@ -1,6 +1,6 @@
 {
   "kind": "per_seed_native_planner_reachability_not_one_fixed_policy",
-  "created_utc": "2026-11-21T23:57:57.539607+00:00",
+  "created_utc": "2026-11-22T00:20:18.866861+00:00",
   "full_start": true,
   "notice": "Eight separately planned trajectories for seeds 0..7; no learned-policy robustness or complete game RNG ordering is claimed.",
   "results": [
@@ -19,8 +19,8 @@
       "episodes": 1,
       "successes": 1,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
-      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
       "results": [
         {
           "seed": 0,
@@ -51,8 +51,8 @@
       "episodes": 1,
       "successes": 1,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
-      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
       "results": [
         {
           "seed": 1,
@@ -83,8 +83,8 @@
       "episodes": 1,
       "successes": 1,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
-      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
       "results": [
         {
           "seed": 2,
@@ -115,8 +115,8 @@
       "episodes": 1,
       "successes": 1,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
-      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
       "results": [
         {
           "seed": 3,
@@ -147,8 +147,8 @@
       "episodes": 1,
       "successes": 1,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
-      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
       "results": [
         {
           "seed": 4,
@@ -179,8 +179,8 @@
       "episodes": 1,
       "successes": 1,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
-      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
       "results": [
         {
           "seed": 5,
@@ -211,8 +211,8 @@
       "episodes": 1,
       "successes": 1,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
-      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
       "results": [
         {
           "seed": 6,
@@ -243,8 +243,8 @@
       "episodes": 1,
       "successes": 1,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
-      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
       "results": [
         {
           "seed": 7,
