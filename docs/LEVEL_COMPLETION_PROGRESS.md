@@ -473,6 +473,23 @@ also replay. The Windows v7 SDK passes extracted checksums, simulation, snapshot
 and rendering. At `c09d50d`, verification runs `44968098677` and `44968103289`
 pass Linux, Windows MSVC and Windows GNU. This new constructor has follow-up CI.
 
+## Container decoding correction
+
+Mam ex0's navigation failure revealed a fabricated `IdxGroup` collision with
+dimensions near 10³³. Groups serialize children, not actor transforms; decoding
+their bytes as floats and finding a nested model key had created a phantom
+block. The importer now distinguishes `IdxGroup`/`GroupObj` from real actors and
+reports their node counts separately. Mam has 219 real meshes, and bounds return
+to `[-180,-190,-180] .. [206.5,106,180]`. All real actor meshes, transforms,
+collectibles and variants remain byte-for-byte equivalent as JSON objects.
+The other nineteen scenes change report metadata only.
+
+The complete local suite passes **277 Python tests without skips**, including
+nested groups and the owned disc. All 23 fixed recordings still pass 8/8, and
+their level fingerprints and Sunshine feedback fixtures have been refreshed.
+Native level validation passes. This corrects an import defect; Mam's main
+Shine has not yet been completed by the native controller.
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

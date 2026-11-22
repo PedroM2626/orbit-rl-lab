@@ -142,6 +142,26 @@ class ColTests(unittest.TestCase):
 
 
 class SceneTests(unittest.TestCase):
+    def test_group_nodes_keep_children_without_manufacturing_parent_collision(self):
+        from unittest.mock import patch
+        child=node("NormalBlock","real block",obj_payload((100,200,300),key="normalblock"))
+        for family in ("IdxGroup","GroupObj"):
+            # A convincing transform and a child's model key must never turn
+            # this container into an actor, regardless of its finite bytes.
+            group=node(family,"objects",obj_payload((1e20,1e20,1e20),key="normalblock")+child)
+            mario=node("Mario","Mario",obj_payload((0,200,0),tail=struct.pack(">2I",100,0)))
+            files={"map/scene.bin":mario+group,
+                   "map/map.col":build_col([(0,[(0,1,2)])],[(-1000,0,-1000),(1000,0,-1000),(0,0,1000)]),
+                   "mapobj/normalblock.col":build_col([(0,[(0,1,2)])],[(-100,0,-100),(100,0,-100),(0,0,100)])}
+            with self.subTest(family=family), patch.object(sms,"rarc_files",return_value=files),patch.object(sms,"decompress",side_effect=lambda x:x):
+                level=sms.build_level("test_ex0",b"x",{})
+                self.assertEqual(len(level["meshes"]),2)
+                self.assertEqual(level["meshes"][1]["source"]["class"],"NormalBlock")
+                self.assertEqual(level["meshes"][1]["position"],[1,2,3])
+                self.assertEqual(level["import_report"]["non_actor_node_counts"],{family:1})
+                self.assertNotIn(family,level["import_report"]["unmapped_actor_counts"])
+                self.assertLess(max(abs(x) for side in level["bounds"].values() for x in side),100)
+
     def test_nozzle_boxes_and_water_hidden_lives_use_source_event_contracts(self):
         def nozzle_tail(item):
             return struct.pack(">H", len(item)) + item.encode() + b"\x00\x05valid" + struct.pack(">2f",100,-1)
@@ -317,6 +337,10 @@ class LocalDiscTests(unittest.TestCase):
                     for family in sms.RAIL_BLOCK_OBJECTS:
                         self.assertNotIn(family, level["import_report"]["movement_not_ported"])
                 self.assertTrue(level["meshes"][0]["triangles"], name)
+                self.assertFalse(any(m.get("source",{}).get("class") in sms.CONTAINER_TYPES for m in level["meshes"]),name)
+                if name == "mam_ex0":
+                    self.assertEqual(len(level["meshes"]),219)
+                    self.assertLess(max(abs(value) for side in level["bounds"].values() for value in side),1000)
                 for variant in level["variants"]:
                     if "goal_star" not in variant:
                         self.assertTrue(any("no Shine" in w for w in level["import_report"]["warnings"]), name)
