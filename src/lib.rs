@@ -545,3 +545,35 @@ pub unsafe extern "C" fn mrl_state_json(
         }
     }
 }
+/// # Safety
+/// Valid handle/index; output follows the mrl_state_json capacity contract.
+/// This inspection API is not called by the training step.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_physics_parameters_json(
+    batch: *const Batch,
+    index: usize,
+    out: *mut c_char,
+    capacity: usize,
+) -> usize {
+    match catch_unwind(AssertUnwindSafe(|| -> Result<usize, String> {
+        let b = batch.as_ref().ok_or("null batch")?;
+        let state = b.states.get(index).ok_or("state index out of range")?;
+        let data = serde_json::to_vec(&state.physics_parameters(&b.compiled))
+            .map_err(|e| e.to_string())?;
+        if !out.is_null() && capacity > data.len() {
+            ptr::copy_nonoverlapping(data.as_ptr(), out as *mut u8, data.len());
+            *out.add(data.len()) = 0;
+        }
+        Ok(data.len() + 1)
+    })) {
+        Ok(Ok(n)) => n,
+        Ok(Err(e)) => {
+            error(e);
+            0
+        }
+        Err(_) => {
+            error("panic in physics_parameters_json");
+            0
+        }
+    }
+}

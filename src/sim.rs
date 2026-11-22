@@ -2138,17 +2138,31 @@ impl State {
             }
         }
     }
+    fn current_player_physics(&self, c: &CompiledLevel) -> crate::level::PlayerPhysics {
+        let mut physics = c.character_physics[self.avatar.character as usize];
+        if self.avatar.power == crate::avatar::PowerUp::Mega {
+            physics.jump_speeds = physics.jump_speeds.map(|v| v * 1.25);
+            physics.run_speed *= 1.25;
+        }
+        physics
+    }
+    /// Offline inspection of the same character/form parameter table used by
+    /// step. Profile-specific integrators (e.g. Sunshine) still override rules.
+    pub fn physics_parameters(&self, c: &CompiledLevel) -> serde_json::Value {
+        serde_json::json!({
+            "profile": c.level.physics_profile,
+            "character": self.avatar.character,
+            "body_radius": self.body_radius(),
+            "player_physics": self.current_player_physics(c),
+        })
+    }
     pub fn step(&mut self, c: &CompiledLevel, action: &[f32]) -> f32 {
         if self.done() {
             return 0.0;
         }
         let ability_reward = self.ability_begin(c, action);
-        let mut physics = c.character_physics[self.avatar.character as usize];
+        let physics = self.current_player_physics(c);
         let body_radius = self.body_radius();
-        if self.avatar.power == crate::avatar::PowerUp::Mega {
-            physics.jump_speeds = physics.jump_speeds.map(|v| v * 1.25);
-            physics.run_speed *= 1.25;
-        }
         self.sunshine_controls(c, action);
         self.yoshi_remount_delay = (self.yoshi_remount_delay - CONTROL_DT).max(0.0);
         let before = self.goal_distance(c);

@@ -12,6 +12,18 @@ import math
 import numpy as np
 
 
+def avatar_geometry(state):
+    """Native collision/character state, excluding continuously ticking timers."""
+    avatar = state.get("avatar", {})
+    return (
+        avatar.get("character"),
+        avatar.get("power"),
+        avatar.get("vanish_seconds", 0) != 0
+        or avatar.get("power") in ("vanish", "boo"),
+        avatar.get("ability_seconds", 0) > 0,
+    )
+
+
 def rotation_xyz(angles):
     """Intrinsic XYZ, matching glam::EulerRot::XYZ (R = Rx Ry Rz)."""
     x, y, z = angles
@@ -114,6 +126,8 @@ def world_geometry(document, variant, state=None, *, assembly_targets=False):
     timers. Every proposed transition still needs an actual native rollout.
     """
     state = state or {}
+    vanishing = avatar_geometry(state)[2]
+    avatar = state.get("avatar", {})
     signals = set(state.get("active_signals", []))
     hidden = set(
         state.get("non_solid_meshes", state.get("hidden_meshes", []))
@@ -141,8 +155,19 @@ def world_geometry(document, variant, state=None, *, assembly_targets=False):
         vertices = np.asarray(mesh["vertices"]) @ matrix.T + position
         labels = mesh.get("surfaces", [])
         for i, t in enumerate(mesh["triangles"]):
-            triangles.append(vertices[t])
             label = labels[i] if i < len(labels) else ""
+            tokens = set(label.split("@", 1)[0].split("_"))
+            if (
+                vanishing
+                and tokens.intersection(("VANISH", "PHASE"))
+                or "DRILLABLE" in tokens
+                and avatar.get("power") == "drill"
+                and avatar.get("ability_seconds", 0) > 0
+                or "BULB" in tokens
+                and avatar.get("power") != "bulb"
+            ):
+                continue
+            triangles.append(vertices[t])
             safe.append(
                 not any(
                     k in label

@@ -72,6 +72,7 @@ def navigate(
     prefix=None,
     assembly_targets=False,
     stagnation_hops=64,
+    character=None,
 ):
     document = json.loads(Path(level).read_text(encoding="utf-8-sig"))
     selected = next(v for v in document["variants"] if v["id"] == variant)
@@ -101,7 +102,7 @@ def navigate(
     last_state = {}
     milestone = False
     failure = None
-    search = HopSearch(level, variant, library)
+    search = HopSearch(level, variant, library, character=character)
 
     def step(source, action):
         nonlocal last_state
@@ -112,10 +113,14 @@ def navigate(
         last_state = source.state()
 
     try:
-        with BatchEnv(level, variant=variant, library=library) as source:
+        with BatchEnv(
+            level, variant=variant, library=library, character=character
+        ) as source:
             kin = NativeKinematics(source)
             if prefix:
                 saved = json.loads(Path(prefix).read_text(encoding="utf-8-sig"))
+                if saved.get("character") != character:
+                    raise ValueError("Prefix character mismatch")
                 if saved["variant"] != variant:
                     raise ValueError("Prefix variant mismatch")
                 for action in saved_controls(saved):
@@ -195,14 +200,21 @@ def navigate(
                         ).all(axis=1)
                         # Source jump modes are expressed relative to the level's
                         # downward fallback; the graph scales them by local g.
+                        parameters = (
+                            source.physics_parameters()
+                            if hasattr(source._lib, "mrl_physics_parameters_json")
+                            else {}
+                        )
                         modes = jump_modes(
-                            {**document, "gravity": {"vector": [0, -28, 0]}}
+                            {**document, "gravity": {"vector": [0, -28, 0]}},
+                            parameters.get("player_physics"),
                         )
                         graph = GravitySurfaceGraph(
                             tri[keep],
                             safe[keep],
                             kin.gravity,
                             cell=cell,
+                            radius=parameters.get("body_radius", 0.45),
                             jump_modes=modes,
                             bounds=region,
                         )
@@ -387,6 +399,7 @@ def navigate(
                     "created_utc": datetime.now(timezone.utc).isoformat(),
                     "level": str(Path(level).resolve()),
                     "variant": variant,
+                    "character": character,
                     "hold": 1,
                     "controls": controls,
                     "steps": len(controls),
@@ -425,6 +438,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--level", type=Path, required=True)
     p.add_argument("--variant", required=True)
+    p.add_argument("--character", choices=("mario", "luigi", "wario", "yoshi"))
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--library", type=Path)
     p.add_argument("--cell", type=float, default=1.2)
@@ -460,6 +474,7 @@ def main():
         prefix=a.prefix,
         assembly_targets=a.assembly_targets,
         stagnation_hops=a.stagnation_hops,
+        character=a.character,
     )
 
 

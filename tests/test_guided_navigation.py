@@ -15,7 +15,8 @@ sys.path[:0] = [str(ROOT / "python"), str(ROOT / "tools")]
 from mario_rl import BatchEnv
 from mario_rl.env import _find_library
 from plan_guided_course import navigate, route_points
-from verify_sequences import saved_controls
+from project_sequence_route import project
+from verify_sequences import saved_controls, verify
 
 try:
     READY = _find_library(None).is_file()
@@ -44,6 +45,121 @@ class RouteData(unittest.TestCase):
 
 @unittest.skipUnless(READY, "needs the native library")
 class NativeRoute(unittest.TestCase):
+    def test_required_coin_cannot_be_skipped_and_survives_route_projection(self):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(
+            io.StringIO()
+        ):
+            root = Path(folder)
+            level, route, output = self.fixture(root)
+            document = json.loads(level.read_text())
+            document["platforms"][0]["size"] = [28, 1, 8]
+            document["collectibles"][0].update(
+                position=[8, 0.5, 0], requires={"red_coins": 1}
+            )
+            document["collectibles"].append(
+                {"id": "required", "kind": "red_coin", "position": [-5, 0.5, 0]}
+            )
+            level.write_text(json.dumps(document))
+            route.write_text(
+                json.dumps(
+                    {
+                        "waypoints": [[0, 0, 0], [-5, 0.5, 0], [8, 0.5, 0]],
+                        "required_events": {
+                            "1": [{"field": "collected", "id": "required"}]
+                        },
+                    }
+                )
+            )
+            result = navigate(
+                level, "main", route, output, body_offset=0, lookahead=20, max_hops=12
+            )
+            self.assertTrue(result["success"])
+            self.assertIn("required", result["collected"])
+            record = json.loads(output.read_text())
+            self.assertEqual(record["search_log"][0]["route_index"], 1)
+            projection = root / "projection.json"
+            projected = project(output, projection)
+            self.assertEqual(
+                [e for events in projected["required_events"].values() for e in events],
+                [{"field": "collected", "id": "required"}],
+            )
+            rerun = root / "rerun.json"
+            self.assertTrue(
+                navigate(
+                    level,
+                    "main",
+                    projection,
+                    rerun,
+                    body_offset=0,
+                    lookahead=20,
+                    max_hops=12,
+                )["success"]
+            )
+            self.assertEqual(verify(rerun, episodes=2)["successes"], 2)
+
+    def test_character_selection_is_preserved_by_search_projection_and_replay(self):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(
+            io.StringIO()
+        ):
+            root = Path(folder)
+            level, route, output = self.fixture(root)
+            document = json.loads(level.read_text())
+            document["physics_profile"] = "galaxy"
+            level.write_text(json.dumps(document))
+            result = navigate(
+                level, "main", route, output, character="luigi", max_hops=2, horizon=90
+            )
+            self.assertTrue(result["success"])
+            self.assertEqual(result["avatar"]["base_character"], "luigi")
+            self.assertEqual(json.loads(output.read_text())["character"], "luigi")
+            report = verify(output, episodes=2)
+            self.assertEqual(report["successes"], 2)
+            self.assertTrue(report["expected_steps_match"])
+            self.assertEqual(
+                project(output, root / "projection.json")["source_character"], "luigi"
+            )
+            with self.assertRaisesRegex(ValueError, "Prefix character mismatch"):
+                navigate(
+                    level,
+                    "main",
+                    route,
+                    root / "rejected.json",
+                    prefix=output,
+                    character="mario",
+                )
+
+    def test_prefix_keeps_its_simulation_seed_and_projection_requires_native_success(
+        self,
+    ):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(
+            io.StringIO()
+        ):
+            root = Path(folder)
+            level, route, output = self.fixture(root)
+            self.assertTrue(
+                navigate(level, "main", route, output, seed=11, max_hops=2, horizon=90)[
+                    "success"
+                ]
+            )
+            record = json.loads(output.read_text())
+            self.assertEqual(record["simulation_seed"], 11)
+            with self.assertRaisesRegex(ValueError, "simulation seed mismatch"):
+                navigate(
+                    level, "main", route, root / "rejected.json", prefix=output, seed=12
+                )
+            projection = root / "projection.json"
+            result = project(output, projection, seed=11, spacing=1)
+            self.assertGreaterEqual(len(result["waypoints"]), 2)
+            self.assertEqual(result["body_offset"], 0)
+            self.assertEqual(len(result["native_frames"]), len(result["waypoints"]))
+            previous = projection.read_bytes()
+            record["controls"] = record["controls"][:1]
+            forged = root / "partial.json"
+            forged.write_text(json.dumps(record))
+            with self.assertRaisesRegex(ValueError, "does not reach native success"):
+                project(forged, projection, seed=11)
+            self.assertEqual(projection.read_bytes(), previous)
+
     def test_launcher_accepts_native_body_overlap_outside_its_center_radius(self):
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(
             io.StringIO()

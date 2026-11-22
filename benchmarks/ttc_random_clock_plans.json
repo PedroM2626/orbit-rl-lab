@@ -1,0 +1,264 @@
+{
+  "kind": "per_seed_native_planner_reachability_not_one_fixed_policy",
+  "created_utc": "2026-11-21T23:57:57.539607+00:00",
+  "full_start": true,
+  "notice": "Eight separately planned trajectories for seeds 0..7; no learned-policy robustness or complete game RNG ordering is claimed.",
+  "results": [
+    {
+      "sequence": "examples/sequences/ttc_n64_roll_into_the_cage_random_seed0.json",
+      "sequence_sha256": "4c4119f5dcba7676927773a89e354995a1d38e664ac8ba0d3a5ab450de0d5c67",
+      "sequence_semantic_sha256": "e7c6f0cbafbb4727673f9c6014f8c57df64c7796c4c95aac438375c667803098",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "star_01_random",
+      "character": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
+      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 1651,
+          "stars": 1,
+          "position": [
+            -13.954994201660156,
+            -12.08115005493164,
+            -10.797333717346191
+          ],
+          "return": 32.60969991795719
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_roll_into_the_cage_random_seed1.json",
+      "sequence_sha256": "dc24b5fe752127590c23533634b56059acf9ecda7d1362e089039bda87bc946e",
+      "sequence_semantic_sha256": "61259b3ad7ce86966df92cd52550cc563cf6fb104c9caa387c8ac750153feb4e",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "star_01_random",
+      "character": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
+      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "results": [
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 1619,
+          "stars": 1,
+          "position": [
+            -13.955162048339844,
+            -12.08115005493164,
+            -10.797384262084961
+          ],
+          "return": 32.67370164440945
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_roll_into_the_cage_random_seed2.json",
+      "sequence_sha256": "9515b2169361fbeef4d73e4e42e6d5ee68da7b6e720c342532e1a3ee4ea84a80",
+      "sequence_semantic_sha256": "654a2688a7156d2e007ba51c4e2bae6594cdbbfe4baa29ee62d3becf7d6cb48b",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "star_01_random",
+      "character": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
+      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "results": [
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 1519,
+          "stars": 1,
+          "position": [
+            -14.026435852050781,
+            -12.08115005493164,
+            -10.748361587524414
+          ],
+          "return": 32.874720423598774
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_roll_into_the_cage_random_seed3.json",
+      "sequence_sha256": "98dabff30cf7a65ccd6292499eae5fc1aa2894428d79ec91421d4995865bcee9",
+      "sequence_semantic_sha256": "a2f1baf82814fc4c1bd3563103b78db5708be67fca4808ca281d6306534e4db4",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "star_01_random",
+      "character": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
+      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "results": [
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 1482,
+          "stars": 1,
+          "position": [
+            -13.992280006408691,
+            -12.037400245666504,
+            -10.829248428344727
+          ],
+          "return": 32.948578288313
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_roll_into_the_cage_random_seed4.json",
+      "sequence_sha256": "d9771fdcfb5df50dc01cdee92cf127139da7de879e83e0f5b09bb029b3fbf6de",
+      "sequence_semantic_sha256": "84c1b9b4c7f3827ae54e4544b8ad87b063a6bdca3b53ee8679f6f3e9b9053631",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "star_01_random",
+      "character": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
+      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "results": [
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 1520,
+          "stars": 1,
+          "position": [
+            -13.599236488342285,
+            -11.69260025024414,
+            -10.396965980529785
+          ],
+          "return": 32.87189645448234
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_roll_into_the_cage_random_seed5.json",
+      "sequence_sha256": "113b445ec1d0a038fb6e7cd2e6dbb044c1a00e67e6029820081376520c962fd3",
+      "sequence_semantic_sha256": "483ebbb29720efc7a9ddcaf8e638afd22add637c407cef99ab0390628f50c698",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "star_01_random",
+      "character": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
+      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "results": [
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 1529,
+          "stars": 1,
+          "position": [
+            -13.818120002746582,
+            -11.89365005493164,
+            -10.138715744018555
+          ],
+          "return": 32.85418331553228
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_roll_into_the_cage_random_seed6.json",
+      "sequence_sha256": "1151490b226041691ac9e89e709313f69475265e4af182b2f02363cf502b7e15",
+      "sequence_semantic_sha256": "26baa7d347523ab8b1a0ccc6eeb878be8cc11279c3db1a67adfa84f933109eaf",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "star_01_random",
+      "character": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
+      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "results": [
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 1555,
+          "stars": 1,
+          "position": [
+            -13.959571838378906,
+            -12.129899978637695,
+            -10.502402305603027
+          ],
+          "return": 32.80184570199344
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_roll_into_the_cage_random_seed7.json",
+      "sequence_sha256": "0434e72eae821e9b0cb23166ff1a1f2c526050f2bc46edf30db0e18ca5d94857",
+      "sequence_semantic_sha256": "fd2d271089cab92605b0036ff0e5e9f98b0263a902575229e5e4a69fd4f21522",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "star_01_random",
+      "character": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
+      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "results": [
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 1513,
+          "stars": 1,
+          "position": [
+            -13.948928833007812,
+            -12.104900360107422,
+            -10.71397590637207
+          ],
+          "return": 32.88568309985567
+        }
+      ]
+    }
+  ]
+}

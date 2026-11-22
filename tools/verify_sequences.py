@@ -70,6 +70,7 @@ def verify(sequence_path, episodes=8, seed=0, library=None):
         num_envs=episodes,
         seed=seed,
         library=library,
+        character=sequence.get("character"),
     ) as env:
         returns = np.zeros(episodes)
         done = np.zeros(episodes, dtype=bool)
@@ -106,6 +107,7 @@ def verify(sequence_path, episodes=8, seed=0, library=None):
             ).encode()
         ).hexdigest(),
         "variant": sequence["variant"],
+        "character": sequence.get("character"),
         "preset": sequence.get("preset", "continuous"),
         "action_dim": int(controls.shape[1]),
         "hold": sequence["hold"],
