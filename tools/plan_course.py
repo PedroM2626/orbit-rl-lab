@@ -85,7 +85,16 @@ def hover_duration(document, state):
 class HopSearch:
     """Feedback-control candidates evaluated in an isolated snapshot batch."""
 
-    def __init__(self, level, variant, library=None, *, modes=None, character=None):
+    def __init__(
+        self,
+        level,
+        variant,
+        library=None,
+        *,
+        modes=None,
+        character=None,
+        secondary_nozzle=None,
+    ):
         # Repeated normal jumps prepare a double/triple on the source platform.
         document = json.loads(Path(level).read_text(encoding="utf-8-sig"))
         available = (
@@ -154,6 +163,7 @@ class HopSearch:
             num_envs=len(self.specs),
             library=library,
             character=character,
+            secondary_nozzle=secondary_nozzle,
         )
         self.mode = np.array(
             [
@@ -682,6 +692,7 @@ def plan(
     via_collectibles=(),
     max_drop=None,
     tolerance=0.65,
+    secondary_nozzle=None,
 ):
     if (
         cell <= 0
@@ -738,10 +749,16 @@ def plan(
     active_goal = goal
     controls, log, replans = [], [], []
     last_state = {}
-    search = HopSearch(level, variant, library, character=character)
+    search = HopSearch(
+        level, variant, library, character=character, secondary_nozzle=secondary_nozzle
+    )
     try:
         with BatchEnv(
-            level, variant=variant, library=library, character=character
+            level,
+            variant=variant,
+            library=library,
+            character=character,
+            secondary_nozzle=secondary_nozzle,
         ) as source:
             if prefix:
                 from verify_sequences import saved_controls
@@ -749,6 +766,8 @@ def plan(
                 recording = json.loads(Path(prefix).read_text(encoding="utf-8-sig"))
                 if recording.get("character") != character:
                     raise ValueError("Prefix character mismatch")
+                if recording.get("secondary_nozzle") != secondary_nozzle:
+                    raise ValueError("Prefix secondary nozzle mismatch")
                 if recording["variant"] != variant:
                     raise ValueError(
                         "Prefix variant does not match the requested course"
@@ -963,6 +982,7 @@ def plan(
                     ),
                     "variant": variant,
                     "character": character,
+                    "secondary_nozzle": secondary_nozzle,
                     "via_collectibles": list(via_collectibles),
                     "max_proposed_drop": max_drop,
                     "waypoint_tolerance": tolerance,
@@ -1010,6 +1030,7 @@ def main():
     parser.add_argument("--max-replans", type=int, default=24)
     parser.add_argument("--wait-frames", type=int, default=30)
     parser.add_argument("--character", choices=("mario", "luigi", "wario", "yoshi"))
+    parser.add_argument("--secondary-nozzle", choices=("hover", "rocket", "turbo"))
     parser.add_argument(
         "--via-collectible",
         action="append",
@@ -1036,6 +1057,7 @@ def main():
         via_collectibles=args.via_collectible,
         max_drop=args.max_drop,
         tolerance=args.tolerance,
+        secondary_nozzle=args.secondary_nozzle,
     )
 
 

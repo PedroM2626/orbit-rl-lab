@@ -73,6 +73,7 @@ def navigate(
     assembly_targets=False,
     stagnation_hops=64,
     character=None,
+    secondary_nozzle=None,
 ):
     document = json.loads(Path(level).read_text(encoding="utf-8-sig"))
     selected = next(v for v in document["variants"] if v["id"] == variant)
@@ -102,7 +103,9 @@ def navigate(
     last_state = {}
     milestone = False
     failure = None
-    search = HopSearch(level, variant, library, character=character)
+    search = HopSearch(
+        level, variant, library, character=character, secondary_nozzle=secondary_nozzle
+    )
 
     def step(source, action):
         nonlocal last_state
@@ -114,13 +117,19 @@ def navigate(
 
     try:
         with BatchEnv(
-            level, variant=variant, library=library, character=character
+            level,
+            variant=variant,
+            library=library,
+            character=character,
+            secondary_nozzle=secondary_nozzle,
         ) as source:
             kin = NativeKinematics(source)
             if prefix:
                 saved = json.loads(Path(prefix).read_text(encoding="utf-8-sig"))
                 if saved.get("character") != character:
                     raise ValueError("Prefix character mismatch")
+                if saved.get("secondary_nozzle") != secondary_nozzle:
+                    raise ValueError("Prefix secondary nozzle mismatch")
                 if saved["variant"] != variant:
                     raise ValueError("Prefix variant mismatch")
                 for action in saved_controls(saved):
@@ -400,6 +409,7 @@ def navigate(
                     "level": str(Path(level).resolve()),
                     "variant": variant,
                     "character": character,
+                    "secondary_nozzle": secondary_nozzle,
                     "hold": 1,
                     "controls": packed_controls(controls),
                     "steps": len(controls),
@@ -439,6 +449,7 @@ def main():
     p.add_argument("--level", type=Path, required=True)
     p.add_argument("--variant", required=True)
     p.add_argument("--character", choices=("mario", "luigi", "wario", "yoshi"))
+    p.add_argument("--secondary-nozzle", choices=("hover", "rocket", "turbo"))
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--library", type=Path)
     p.add_argument("--cell", type=float, default=1.2)
@@ -475,6 +486,7 @@ def main():
         assembly_targets=a.assembly_targets,
         stagnation_hops=a.stagnation_hops,
         character=a.character,
+        secondary_nozzle=a.secondary_nozzle,
     )
 
 

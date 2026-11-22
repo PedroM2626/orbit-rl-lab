@@ -75,6 +75,7 @@ def project(
         seed=seed,
         library=library,
         character=recording.get("character"),
+        secondary_nozzle=recording.get("secondary_nozzle"),
     ) as env:
         previous = env.state()
         points.append(previous["position"])
@@ -128,6 +129,7 @@ def project(
         "source_native_sha256": native_hash,
         "source_variant": recording["variant"],
         "source_character": recording.get("character"),
+        "source_secondary_nozzle": recording.get("secondary_nozzle"),
         "simulation_seed": seed,
         "body_offset": 0,
         "waypoints": points,

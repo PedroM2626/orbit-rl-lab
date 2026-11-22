@@ -34,6 +34,7 @@ def trace(sequence, output, *, seed=None, library=None):
         level,
         variant=record["variant"],
         character=record.get("character"),
+        secondary_nozzle=record.get("secondary_nozzle"),
         seed=seed,
         library=library,
     ) as env:
@@ -54,6 +55,7 @@ def trace(sequence, output, *, seed=None, library=None):
             "simulation_seed": seed,
             "variant": record["variant"],
             "character": record.get("character"),
+            "secondary_nozzle": record.get("secondary_nozzle"),
             "sequence_sha256": hashlib.sha256(sequence.read_bytes()).hexdigest(),
             "level_sha256": hashlib.sha256(level.read_bytes()).hexdigest(),
             "native_sha256": hashlib.sha256(env.library_path.read_bytes()).hexdigest(),

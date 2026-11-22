@@ -22,6 +22,57 @@ except (ImportError, OSError, FileNotFoundError):
 
 @unittest.skipUnless(READY, "needs the native avatar API")
 class AvatarTests(unittest.TestCase):
+    def test_saved_secondary_nozzle_loadout_resets_and_keeps_variant_fludd_rules(self):
+        document = {
+            "schema_version": 1,
+            "id": "saved_nozzle",
+            "name": "Saved secondary nozzle",
+            "physics_profile": "sunshine",
+            "default_variant": "open",
+            "spawn": {"position": [0, 0.45, 0]},
+            "bounds": {"min": [-50, -20, -50], "max": [50, 50, 50]},
+            "platforms": [
+                {"id": "floor", "position": [0, -0.5, 0], "size": [80, 1, 80]}
+            ],
+            "fludd": {
+                "nozzle": "hover",
+                "start_with_spray": True,
+                "switchable": True,
+                "water_max": 100,
+                "variants": ["open"],
+            },
+            "variants": [{"id": "open"}, {"id": "locked"}],
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "level.json"
+            path.write_text(json.dumps(document))
+            for nozzle in ("hover", "rocket", "turbo"):
+                with self.subTest(nozzle=nozzle), BatchEnv(
+                    path, secondary_nozzle=nozzle, num_envs=2
+                ) as env:
+                    self.assertEqual(env.secondary_nozzle, nozzle)
+                    self.assertEqual(env.state()["nozzle"], "spray")
+                    self.assertEqual(env.state()["secondary_nozzle"], nozzle)
+                    action = np.zeros((2, 8), np.float32)
+                    action[:, 6] = 1
+                    env.step(action)
+                    self.assertEqual(env.state()["nozzle"], nozzle)
+                    with env.snapshot() as saved:
+                        env.step(np.zeros((2, 8), np.float32))
+                        env.restore(saved)
+                        self.assertEqual(env.state()["nozzle"], nozzle)
+                    env.reset(seed=7)
+                    self.assertEqual(env.state()["nozzle"], "spray")
+                    self.assertEqual(env.state()["secondary_nozzle"], nozzle)
+            with self.assertRaisesRegex(NativeError, "requires FLUDD"):
+                BatchEnv(path, variant="locked", secondary_nozzle="turbo")
+            with self.assertRaisesRegex(ValueError, "secondary_nozzle"):
+                BatchEnv(path, secondary_nozzle="wings")
+            document["physics_profile"] = "galaxy"
+            path.write_text(json.dumps(document))
+            with self.assertRaisesRegex(NativeError, "Sunshine"):
+                BatchEnv(path, secondary_nozzle="turbo")
+
     def test_native_parameter_inspection_tracks_caps_and_mega_form(self):
         document = {
             "schema_version": 1,

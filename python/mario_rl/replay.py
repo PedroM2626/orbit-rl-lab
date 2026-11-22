@@ -47,7 +47,8 @@ class ReplayController:
                     offsets.append((np.cos(angle)*magnitude, np.sin(angle)*magnitude, duration))
         population = len(offsets) + 6
         if self.planner is None:
-            self.planner = BatchEnv(env.level, variant=env.variant, num_envs=population, library=env.library_path)
+            self.planner = BatchEnv(env.level, variant=env.variant, num_envs=population, library=env.library_path,
+                                    character=env.character, secondary_nozzle=env.secondary_nozzle)
         times = np.minimum(np.arange(step, step+horizon), len(self.controls)-1)
         plans = np.tile(self.controls[times],(population,1,1))
         for i,(x,z,duration) in enumerate(offsets):

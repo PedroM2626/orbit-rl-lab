@@ -71,6 +71,7 @@ def verify(sequence_path, episodes=8, seed=0, library=None):
         seed=seed,
         library=library,
         character=sequence.get("character"),
+        secondary_nozzle=sequence.get("secondary_nozzle"),
     ) as env:
         returns = np.zeros(episodes)
         done = np.zeros(episodes, dtype=bool)
@@ -108,6 +109,7 @@ def verify(sequence_path, episodes=8, seed=0, library=None):
         ).hexdigest(),
         "variant": sequence["variant"],
         "character": sequence.get("character"),
+        "secondary_nozzle": sequence.get("secondary_nozzle"),
         "preset": sequence.get("preset", "continuous"),
         "action_dim": int(controls.shape[1]),
         "hold": sequence["hold"],

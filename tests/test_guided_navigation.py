@@ -47,6 +47,68 @@ class RouteData(unittest.TestCase):
 
 @unittest.skipUnless(READY, "needs the native library")
 class NativeRoute(unittest.TestCase):
+    def test_saved_nozzle_is_preserved_by_search_projection_trace_and_feedback(self):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(
+            io.StringIO()
+        ):
+            root = Path(folder)
+            level, route, output = self.fixture(root)
+            document = json.loads(level.read_text())
+            document["physics_profile"] = "sunshine"
+            document["fludd"] = {
+                "nozzle": "hover",
+                "switchable": True,
+                "start_with_spray": True,
+                "water_max": 100,
+            }
+            level.write_text(json.dumps(document))
+            self.assertTrue(
+                navigate(
+                    level,
+                    "main",
+                    route,
+                    output,
+                    secondary_nozzle="rocket",
+                    modes=["walk"],
+                    max_hops=3,
+                )["success"]
+            )
+            self.assertEqual(
+                json.loads(output.read_text())["secondary_nozzle"], "rocket"
+            )
+            self.assertEqual(verify(output, episodes=2)["successes"], 2)
+            self.assertEqual(
+                project(output, root / "projection.json")["source_secondary_nozzle"],
+                "rocket",
+            )
+            path = root / "trace.npz"
+            self.assertEqual(trace(output, path)["secondary_nozzle"], "rocket")
+            with BatchEnv(level, variant="main", secondary_nozzle="rocket") as env:
+                controller = ReplayController(path)
+                try:
+                    for step in range(180):
+                        action = (
+                            np.array([0.2, 0.1, 0, 0, 0, 0, 0, 0], np.float32)
+                            if step < 3
+                            else controller.action(step, env.observations[0], env=env)
+                        )
+                        env.step(action[None, :])
+                        if env.terminated[0] or env.truncated[0]:
+                            break
+                    self.assertTrue(env.state()["success"])
+                    self.assertEqual(controller.planner.secondary_nozzle, "rocket")
+                finally:
+                    controller.close()
+            with self.assertRaisesRegex(ValueError, "Prefix secondary nozzle mismatch"):
+                navigate(
+                    level,
+                    "main",
+                    route,
+                    root / "rejected.json",
+                    prefix=output,
+                    secondary_nozzle="hover",
+                )
+
     def test_feedback_trace_recovers_real_input_drift_and_rejects_forged_success(self):
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(
             io.StringIO()

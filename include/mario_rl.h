@@ -58,6 +58,10 @@ size_t mrl_state_json(void *handle, size_t index, char *out, size_t capacity);
 /* Same capacity contract. Current character/form parameters and body radius;
  * profile-specific integrator overrides still apply. Offline inspection only. */
 size_t mrl_physics_parameters_json(const void *handle, size_t index, char *out, size_t capacity);
+/* Saved secondary-nozzle entry state. Character IDs 0..3 or UINT32_MAX for
+ * the level default; nozzle IDs hover=0, rocket=1, turbo=2. Requires FLUDD. */
+void *mrl_create_loadout(const char *path, const char *variant, size_t count,
+                         uint64_t seed, uint32_t character, uint32_t secondary_nozzle);
 #ifdef __cplusplus
 }
 #endif

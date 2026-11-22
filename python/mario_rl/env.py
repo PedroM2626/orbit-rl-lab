@@ -70,6 +70,12 @@ def _bind(path: Path):
     if hasattr(lib, "mrl_create_character"):
         lib.mrl_create_character.argtypes = lib.mrl_create.argtypes + [ct.c_uint32]
         lib.mrl_create_character.restype = ct.c_void_p
+    if hasattr(lib, "mrl_create_loadout"):
+        lib.mrl_create_loadout.argtypes = lib.mrl_create.argtypes + [
+            ct.c_uint32,
+            ct.c_uint32,
+        ]
+        lib.mrl_create_loadout.restype = ct.c_void_p
     if hasattr(lib, "mrl_avatar_features"):
         lib.mrl_avatar_dim.argtypes = []
         lib.mrl_avatar_dim.restype = ct.c_size_t
@@ -175,6 +181,7 @@ class BatchEnv:
         *,
         library: str | Path | None = None,
         character: str | None = None,
+        secondary_nozzle: str | None = None,
     ):
         if int(num_envs) != num_envs or num_envs < 1:
             raise ValueError("num_envs must be a positive integer")
@@ -199,6 +206,20 @@ class BatchEnv:
             create = self._lib.mrl_create_character
             character_id = [characters[character]]
         self.character = character
+        if secondary_nozzle is not None:
+            nozzles = {"hover": 0, "rocket": 1, "turbo": 2}
+            if secondary_nozzle not in nozzles:
+                raise ValueError("secondary_nozzle must be hover, rocket or turbo")
+            if not hasattr(self._lib, "mrl_create_loadout"):
+                raise NativeError(
+                    "Rebuild the native library for secondary nozzle selection"
+                )
+            create = self._lib.mrl_create_loadout
+            character_id = [
+                character_id[0] if character_id else 2**32 - 1,
+                nozzles[secondary_nozzle],
+            ]
+        self.secondary_nozzle = secondary_nozzle
         self._handle = create(
             str(level_path).encode("utf-8"),
             variant.encode("utf-8"),

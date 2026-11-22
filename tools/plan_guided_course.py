@@ -143,6 +143,7 @@ def navigate(
     survival_frames=6,
     seed=0,
     character=None,
+    secondary_nozzle=None,
     library=None,
 ):
     level, route, output = Path(level).resolve(), Path(route).resolve(), Path(output)
@@ -182,6 +183,7 @@ def navigate(
             "hold": 1,
             "simulation_seed": seed,
             "character": character,
+            "secondary_nozzle": secondary_nozzle,
             "controls": packed_controls(controls),
             "steps": len(controls),
             "route_cursor": cursor,
@@ -225,13 +227,20 @@ def navigate(
 
     try:
         with BatchEnv(
-            level, variant=variant, seed=seed, library=library, character=character
+            level,
+            variant=variant,
+            seed=seed,
+            library=library,
+            character=character,
+            secondary_nozzle=secondary_nozzle,
         ) as source:
             identity["native_sha256"] = fingerprint(source.library_path)
             if prefix:
                 previous = json.loads(Path(prefix).read_text(encoding="utf-8-sig"))
                 if previous.get("character") != character:
                     raise ValueError("Prefix character mismatch")
+                if previous.get("secondary_nozzle") != secondary_nozzle:
+                    raise ValueError("Prefix secondary nozzle mismatch")
                 if previous.get("simulation_seed", 0) != seed:
                     raise ValueError("Prefix simulation seed mismatch")
                 if (
@@ -271,7 +280,12 @@ def navigate(
             last_state = source.state()
             kin = NativeKinematics(source)
             search = HopSearch(
-                level, variant, library, modes=modes, character=character
+                level,
+                variant,
+                library,
+                modes=modes,
+                character=character,
+                secondary_nozzle=secondary_nozzle,
             )
             for _ in range(0 if prefix else 120):
                 if (
@@ -536,6 +550,7 @@ def main():
     parser.add_argument("--max-hops", type=int, default=300)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--character", choices=("mario", "luigi", "wario", "yoshi"))
+    parser.add_argument("--secondary-nozzle", choices=("hover", "rocket", "turbo"))
     parser.add_argument("--prefix", type=Path)
     parser.add_argument("--allow-air", action="store_true")
     parser.add_argument("--surface-detours", action="store_true")
