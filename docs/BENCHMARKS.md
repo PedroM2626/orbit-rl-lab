@@ -1,41 +1,130 @@
 # Performance measurements
 
-Local measurement on 2026-11-16: Windows x86_64, Intel Core i5-12500H (12 cores,
-16 logical processors), Rust GNU `--release` build with LTO. Each configuration
-ran three sequential processes, with 256 environments and 1,000 actions per
-environment. The values below are medians of environment transitions per second.
+## Replacement computer: 22 November 2026
 
-| Level | 1 thread | 4 threads | 8 threads | 16 threads |
-| --- | ---: | ---: | ---: | ---: |
-| Authored Tick Tock Clock | 119,059 | 242,293 | 263,398 | 272,653 |
-| Authored Twisty Trials | 231,205 | 368,499 | 342,253 | 357,793 |
-| Authored Center of the Universe | 627,599 | 1,173,043 | 1,063,859 | 734,215 |
-| TTC: imported static collision | 402,012 | 1,051,383 | 1,050,595 | 744,556 |
+Measured hardware: **Intel Core i9-14900HX, 24 physical cores / 32 logical
+processors, about 32 GiB RAM, RTX 4070 Laptop GPU (8,188 MiB reported)**.
+Windows 11 Home Single Language build 26200, Python 3.11.9, NumPy 2.4.6.
+Python's `platform.platform()` labels this OS Windows-10; the report also stores
+the Windows CIM name/build, which identifies Windows 11.
 
-A transition includes four physics substeps, the 64-float observation and the
-necessary resets. The clock starts after loading, BVH construction and a 20-step
-warm-up. The benchmark loop includes occasional random action generation, reward
-sums and episode-end checking. It does not include rendering, the neural network,
-Python, HTTP communication or the cost of loading files.
+**Conditions:** another user training workload remained active. Only these
+benchmarks were run at below-normal priority; existing jobs were not changed.
+The GPU-utilization snapshot was 45% before the native CLI matrix, not an
+average over that run. Power, temperature, scheduling and concurrent CPU/GPU
+load were not isolated. These are observations under the recorded conditions,
+not a controlled old-versus-new hardware comparison.
 
-These numbers measure the simplified simulator implemented here. The maps have
-different complexities; the imported file contains only static collision, without
-the game's full dynamics. The table therefore does not compare the costs of
-complete original games nor demonstrate equivalence with an emulator or a JAX
-backend. The PPO process will have a different rate, since it includes policy
-inference and optimization.
+## Native CPU simulation
 
-The best number of threads varied by level. On this hybrid CPU, 16 threads was not
-the best configuration for the lighter maps. Set `RAYON_NUM_THREADS` before
-starting Python or the executable and repeat on the training hardware. The CPU,
-power, load from other programs and batch size influence the results.
+Each cell is the median of three sequential release CLI processes: 256
+environments, 1,000 actions each, seed 1, after loading/BVH construction and
+20 warm-up batch actions. Units are **environment transitions per second**.
+
+| Level / variant | 1 thread | 4 threads | 8 threads | 16 threads | 32 threads |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Authored TTC / `roll_into_the_cage` | 74,952 | 174,510 | 182,125 | 150,604 | 110,454 |
+| Twisty Trials original / `spinning_spinning` | 156,466 | 314,182 | 267,680 | 213,196 | 136,832 |
+| TTC N64 original / `star_01_slow` | 46,637 | 103,668 | 116,398 | 106,627 | 83,833 |
+| TTC DS original / `star_1_slow` | 53,160 | 122,842 | 141,754 | 125,507 | 93,407 |
+| Sweet Sweet original / `scenario_1` | 40,004 | 91,976 | 105,796 | 96,360 | 77,720 |
+| Center original / `course_before_bowser` | 10,536 | 22,528 | 27,038 | 28,765 | 25,259 |
+| Sunshine Mam ex0 / `main` | 429,710 | 1,206,307 | 1,153,328 | 613,229 | 260,563 |
+
+The [raw report](../benchmarks/current_machine_20261122.json) preserves all 105
+measurements, per-cell min/max, resets, checksums, exact variants, command,
+hardware, source snapshot and level/binary hashes. It used the release CLI in
+the local SSD build cache, SHA-256
+`8b70aa050982fbe426d7132aafd17b609073573af3192eba1ae08608a4434ffd`.
+The source revision observed was `da1eb19`, with documentation/harness edits
+in progress; native Rust sources were unchanged. Artifact/source hashes are
+recorded separately, not an embedded build attestation.
+
+One transition includes four 120 Hz physics substeps (one 1/30-second action),
+the 64-float observation and necessary resets. The timed loop also generates
+occasional random actions, sums reward and checks episode ends. It excludes
+Python, policy inference/optimization, HTTP, rendering and initial loading.
+Short random trajectories do not exercise every actor or complete the course.
+Mam's high rate is specific to that workload; it is not a Sunshine-wide rate.
+
+More threads were not consistently faster: the measured best was 4 for Twisty
+and Mam, 8 for authored TTC/N64 TTC/DS TTC/Sweet Sweet, and 16 for Center.
+This does not establish a universal thread setting for the i9. Repeat on an idle
+machine with the actual level, batch size and learner before choosing defaults.
+
+## Python observations and native CPU rendering
+
+Sweet Sweet `scenario_1`, 20 warm-up actions and one three-second sample per
+row, BLAS limited to one thread. Runs with Rayon 1 and 8 were sequential; both
+retained the concurrent workload and below-normal priority. The explicit native
+library was `mario_rl-native-5a0bb9f73a855e6c.dll` (full hash in each report).
+Units below are transitions/s including simulation, extraction and any rendering.
+
+| Observation / workload | 1 Rayon thread | 8 Rayon threads |
+| --- | ---: | ---: |
+| vector (64 floats), BatchEnv, 1 env(s) | 23,520 | 23,128 |
+| vector (64 floats), BatchEnv, 256 env(s) | 43,328 | 108,514 |
+| vector + native features (76 floats), BatchEnv, 256 env(s) | 42,248 | 105,532 |
+| vector + native features (108 floats), BatchEnv, 256 env(s) | 43,793 | 99,031 |
+| vector + 10 state features (JSON each step) | 1,291 | 1,136 |
+| pixels 64x64 gray, BatchEnv.render, 1 env(s) | 1,295 | 1,322 |
+| pixels 64x64 gray, BatchEnv.render, 256 env(s) | 2,385 | 12,533 |
+| pixels 64x64 gray x4 frames (batch) | 1,312 | 1,330 |
+
+Raw reports: [one thread](../benchmarks/current_observations_20261122_t1.json),
+[eight threads](../benchmarks/current_observations_20261122_t8.json).
+The full reports also contain batch 16/1,024, JSON-only **calls/s**, and other
+pixel sizes. A short row with extra features can fluctuate above a simpler row;
+these independent samples do not isolate the cost of each feature API.
+The batched 64x64 row renders one grayscale frame per environment per action;
+the x4 wrapper keeps a frame stack for one environment, not four new frames
+rendered per action. No neural policy or GPU learner is included.
+
+The simulator and native rasterizer use the **CPU**. The RTX 4070 only helps a
+CUDA policy/learner when explicitly selected; its end-to-end training speed was
+not measured here. Simulation transitions/s, rendered frames/s, physics substeps
+and original-game emulator decisions/s are different workloads/units. No speed
+advantage over an emulator or a JAX implementation is established by these data.
+
+## Reproduce without overwriting history
 
 ```powershell
-python tools/benchmark.py --levels levels/tick_tock_clock.json levels/twisty_trials.json levels/center_of_the_universe.json levels/ttc_sm64_static.json --threads 1 4 8 16 --repeats 3 --steps 1000
+# Builds on the local SSD and publishes the DLL into this checkout.
+.\tools\build.ps1 -TargetDir C:\Users\Acer\.cache\mario-rl-target
+$cli = 'C:\Users\Acer\.cache\mario-rl-target\release\mario-rl.exe'
+.\.venv\Scripts\python.exe tools/benchmark.py --binary $cli --levels levels/sweet_sweet_original.json levels/center_of_the_universe_original.json --threads 1 4 8 16 32 --repeats 3 --low-priority --context 'Record actual background load here'
+$env:RAYON_NUM_THREADS = '8'
+.\.venv\Scripts\python.exe -m pip install threadpoolctl
+.\.venv\Scripts\python.exe tools/benchmark_observations.py --library target/release/mario_rl-native-5a0bb9f73a855e6c.dll --seconds 3 --blas-threads 1 --low-priority --output runs/benchmarks/observations-new.json
 ```
 
-The [raw results](../benchmarks/latest.json) include time per process, reset
-counts, the reward checksum and every individual value. The reset counts and
-checksums matched across thread counts for the same level/seed. This verifies the
-repeatability of those trajectories on this build, without promising determinism
-across machines/compilers.
+Adjust paths to the current build. An isolated `-TargetDir` does not update
+`target/release/mario-rl.exe`; a stale root CLI was found during this audit.
+The native harness now accepts `--binary`, refuses a CLI older than Rust sources
+unless `--allow-stale` is explicit, and writes timestamped reports by default.
+File times detect some stale builds but do not prove compilation provenance.
+Observation reports also refuse an existing output. For controlled comparison,
+use identical source/build, dependency versions, seeds, level/variant, workload,
+thread counts and power conditions on idle machines.
+
+## Historical computer and implementation
+
+The table below is preserved from **16 November 2026**, Windows x86-64,
+i5-12500H (12 physical cores / 16 logical processors), Rust GNU release/LTO.
+Historical Python observation reports used Python 3.13.1; learning experiments
+reported an RTX 3060 Laptop GPU. Hardware, code/mechanisms, level data, dependency
+versions and workload conditions differ from the replacement-machine runs.
+Do not interpret table ratios as hardware speedup or regression.
+
+| Historical level | 1 thread | 4 threads | 8 threads | 16 threads |
+| --- | ---: | ---: | ---: | ---: |
+| Authored TTC | 119,059 | 242,293 | 263,398 | 272,653 |
+| Authored Twisty Trials | 231,205 | 368,499 | 342,253 | 357,793 |
+| Authored Center | 627,599 | 1,173,043 | 1,063,859 | 734,215 |
+| TTC static collision only | 402,012 | 1,051,383 | 1,050,595 | 744,556 |
+
+The historical [latest.json](../benchmarks/latest.json) retains its original
+filename and contents; it is not the current machine's result. The
+[benchmark index](../benchmarks/README.md) separates current reachability,
+current performance and historical experiments. Historical checkpoints and
+PPO/BTR speeds have not been retrained or reevaluated on this machine/build.

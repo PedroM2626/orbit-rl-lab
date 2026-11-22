@@ -2,6 +2,19 @@
 
 The list of pending work and possible additions is in [ROADMAP](ROADMAP.md).
 
+## Verified evidence summary
+
+Generated from the committed levels and replay reports by `python tools/audit_docs.py --update-summary`.
+CI checks this generated summary; narrative claims are reviewed manually and are
+not proved by the structural check.
+
+<!-- verified-summary:start -->
+- **28 fixed simulator recordings**, each with 8 verified full-start replay episodes; 8 separate random-clock plans. These are offline searches, not learned policies.
+- Sunshine: **20 scenes / 42 variants**, FLUDD enabled in 32 variants, 35 moving NormalLift and 38 RailBlock adapters.
+- TTC DS: **42 objective/clock variants and 51 collectibles**.
+- Full original-game equivalence, robust pure-RL course policies and transfer to the games remain unverified.
+<!-- verified-summary:end -->
+
 The project provides an executable RL simulator, training/evaluation, level
 files and an editor. The imported original data and the game behavior are
 distinct layers: preserving a mesh or a position is not the same as porting the
@@ -11,7 +24,7 @@ actor that moves it, its events or the mission logic.
 
 | File | Original data included | Available behavior and limits |
 | --- | --- | --- |
-| `tick_tock_clock_original.json` | Static collision and 58 moving-collision placements, star/object positions and coin presets | Four settings (slow, fast, stopped, seeded random), 32 variants. Nine source-frame mechanism families at 30 Hz replace averaged motion. Blue-coin switch, breakable coin packs and the 100-coin star are reference interactions. Player/collision physics and full-game RNG ordering are not original; whole-mission reachability remains unverified. |
+| `tick_tock_clock_original.json` | Static collision and 58 moving-collision placements, star/object positions and coin presets | Four settings (slow, fast, stopped, seeded random), 32 variants. Nine source-frame mechanism families at 30 Hz replace averaged motion. Blue-coin switch, breakable coin packs and the 100-coin star are reference interactions. Nine fixed mission/clock combinations and eight separately planned random-clock Cage seeds are verified in the [ledger](LEVEL_COMPLETION_PROGRESS.md); other combinations remain open. Player/collision physics and full-game RNG ordering are not original. |
 | `ttc_ds_static.json` | 1,102 triangles of static collision extracted from the DS ROM | Mesh inspection only, without objects. The mission content is in `ttc_ds_original.json`. |
 | `ttc_ds_original.json` | Static collision, original entrance, 51 collectibles, 150 mechanism meshes (50 mechanisms × 3 clock settings), CLPS and the overlay tables | 21 variants `star_N_<clock>` (N = 1–7; slow, fast, stopped) and 21 corresponding `hundred_coins_star_N_<clock>` objectives, with a star goal, switches, blocks and enemies. Gears, platforms, conveyors and elevators use the exact ROM values; the hand, cubes, pendulums and plungers are declared approximations. No random clock; enemies stand still; Amps, Flame Chomp, Heave-Ho and signs remain unported. Source-sized poles/hearts, Power Flower/1-up blocks, valid Wario caps and the Wario-only brick have reference interactions; death/burning/vanish CLPS types are mapped. Other CLPS effects and original cap/block state machines remain incomplete. DS character selection and powers are detailed in [AVATARS](AVATARS.md). Details in [IMPORT_DS](IMPORT_DS.md). |
 | `twisty_trials_original.json` | 2,290 triangles, placements, scenario masks, stars and motion parameters | Distinct layouts/speeds for both missions. Source cage switches release the Yoshi egg. Reference Cloud Mario and Yoshi mount/flutter/dismount mechanics work. Searched sequences finish Spinning Spinning in 1,810 control steps and Double Time in 2,594 (8/8 seeded full-start replays each); these are planner results, not learned policies. Original Yoshi AI/tongue and calibrated power-up physics remain pending. |
@@ -25,7 +38,9 @@ tables and a report of unmapped actors. Extracted data and ROMs stay local in
 
 ## Luigi's Purple Coins, Chaos and the Sunshine secret courses
 
-`luigis_purple_coins_original.json` (Toy Time, scenario 5), `luigis_purple_coin_chaos_original.json` (Mario Squared, scenario 2) and 20 `sms_*_ex*_original.json` levels use original collision and placement data, with the explicit rules described in [IMPORT_GALAXY](IMPORT_GALAXY.md#luigis-purple-coins-and-luigis-purple-coin-chaos) and [IMPORT_SUNSHINE](IMPORT_SUNSHINE.md). Toy Time and Chaos have vanishing planes (`CollapsePlane`, 109 each) and a lethal mud floor; Chaos has an approximated chasing clone (delay and effect assumed); `InstantInferno`, `SuperDreamer` and `LuigiOnMarioParts` are not ported (the corresponding Galaxy 2 actors have not been ported). Sunshine courses use the `sunshine` profile, whose running, jumping, falling, swimming, hover and turbo rules are calibrated on the game's own parameter tables (nominal nozzle rates/trigger times are imported, while rocket thrust and the unit conversion remain approximations), with FLUDD in the 4 courses that have it (16 are Mario without FLUDD) and swimmable water (no air meter or drowning); nozzle switching, aimed occluded water rays, reference dive/wall slide, stomp-opened nozzle boxes, turbo doors and water-hidden 1-ups are supported. All 28 NormalLift actors use source-rate graph motion, pauses, boarding stops and recycle/reset delays. RailBlock compound rotations/state machines, spline rails, other moving objects, original enemy AI and water-particle behavior remain incomplete. See [the current completion ledger](LEVEL_COMPLETION_PROGRESS.md).
+`luigis_purple_coins_original.json` (Toy Time, scenario 5), `luigis_purple_coin_chaos_original.json` (Mario Squared, scenario 2) and 20 Sunshine secret-course levels use original collision and placement data. See [Galaxy](IMPORT_GALAXY.md#luigis-purple-coins-and-luigis-purple-coin-chaos) and [Sunshine](IMPORT_SUNSHINE.md). Toy Time and Chaos have 109 vanishing planes each and a lethal mud floor. Chaos has an approximated chasing clone; `InstantInferno`, `SuperDreamer` and `LuigiOnMarioParts` behavior remains unported.
+
+Sunshine's movement adapter uses source parameter tables with an inferred 120 Hz unit conversion, not trajectory calibration against the game. Its 42 variants include 32 with FLUDD and 10 first visits without it. Water, nozzle switching, aimed occluded spray, reference dive/wall slide, nozzle boxes, turbo doors and water-hidden 1-ups are supported; there is no air meter or drowning. Reference motion covers 35 moving NormalLift, 38 RailBlock state machines and 32 TRollBlock rotations; 32 DummyRail records remain static. Arbitrary rail branches/splines, original culling/animation, other actors, enemy AI and water-particle behavior remain incomplete. The [completion ledger](LEVEL_COMPLETION_PROGRESS.md) lists the eleven verified Sunshine visits; the remaining traversals are open.
 
 ## Slide courses
 
@@ -68,7 +83,4 @@ landing trajectories using the local ROM.
 
 Recorded human routes from the author's emulator projects confirm the scale and axes of the DS and Galaxy 1 imports and, for DS, the yaw convention ([ROUTES](ROUTES.md)). The new mechanics (reward terms, slide terrain, water, collapsing planes, replay clones, FLUDD) have Rust tests; their numbers are approximations unless stated otherwise in [LEVELS](LEVELS.md).
 
-The PPO loop produces finite gradients, metrics and checkpoints, and evaluation
-reloads the policies. This validates the integration. With observation and reward
-normalization, PPO learns the tutorial's short `segment_landing` variant (50 of 50
-deterministic evaluation episodes; recipe in the README). A neural imitation policy completes Sweet Sweet with all six electric rails in 8/8 deterministic evaluations (2,128 actions), but 0/8 with 1% random action replacement. This does not establish generalization. No PPO policy solves the full tutorial missions. Pure-RL agents (PPO with a self-discovered snapshot archive, and a BTR-style IQN agent) reach the Sweet Sweet star during exploration but have not completed it from the spawn. A matched-control Dolphin probe has run; the neural policy has not transferred to the real game. See [SWEET_SWEET_AGENT](SWEET_SWEET_AGENT.md).
+The PPO loop produces finite gradients, metrics and checkpoints, and evaluation reloads policies. Historical runs reported 50/50 deterministic tutorial `segment_landing` evaluations, and an imitation policy reported 8/8 Sweet Sweet evaluations but 0/8 with 1% random action replacement. Historical pure-RL PPO/archive and BTR experiments discovered the star during exploration without completing Sweet Sweet from the spawn. These checkpoints and training speeds have not been rerun on the replacement computer/current native build. No robust full-course pure-RL policy or game transfer is established. Current work prioritizes pure RL; imitation results are retained as history. See [SWEET_SWEET_AGENT](SWEET_SWEET_AGENT.md).

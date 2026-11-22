@@ -1,6 +1,8 @@
 # Controlled PPO and BTR-style experiments
 
-The active `train_ppo_explore.py` and `train_btr.py` jobs are separate experiments.
+Historical experiment/results below retain their recorded code and hardware context. They have not been retrained or reevaluated on the replacement computer/current native build. Current implementation and course evidence: [STATUS](STATUS.md) and [completion ledger](LEVEL_COMPLETION_PROGRESS.md); current performance: [BENCHMARKS](BENCHMARKS.md). Historical imitation experiments are not the current pure-RL plan.
+
+The historical `train_ppo_explore.py` and `train_btr.py` runs are separate experiments.
 Their discovery archive can reach a goal without the neural policy being able to
 complete the course from the original spawn. Track full-start successes and
 archive successes separately. Neither a single discovered path nor a reduced
@@ -17,7 +19,7 @@ rewards. It does not establish that BTR solves Sweet Sweet from its sole spawn.
 See the [paper and experiment details](https://arxiv.org/html/2411.03820v1) and
 [authors' implementation](https://github.com/VIPTankz/BTR).
 
-The live `train_btr.py` is a **vector adaptation**, with an MLP instead of that
+The legacy `train_btr.py` is a **vector adaptation**, with an MLP instead of that
 visual encoder. The independent controls added here are also adaptations:
 
 - `python/mario_rl/value_learning.py`: IQN, Munchausen, n-step PER and noisy
@@ -27,7 +29,7 @@ visual encoder. The independent controls added here are also adaptations:
   replay size, update ratio and hyperparameters differ from the paper.
 - `python/mario_rl/policy_baseline.py`: a separate PPO control. It shares the
   encoder factory and observation scaling with the value learner, without noisy
-  heads or spectral normalization. It is not the live PPO implementation.
+  heads or spectral normalization. It is separate from the legacy PPO implementation.
 - `python/mario_rl/rl_task.py`: a common collector, copied level, reward transforms,
   compact21 actions and self-discovered snapshot archive for both controls.
 

@@ -1,5 +1,7 @@
 # Sweet Sweet Galaxy: measured results and limits
 
+Historical experiment/results below retain their recorded code and hardware context. They have not been retrained or reevaluated on the replacement computer/current native build. Current implementation and course evidence: [STATUS](STATUS.md) and [completion ledger](LEVEL_COMPLETION_PROGRESS.md); current performance: [BENCHMARKS](BENCHMARKS.md). Historical imitation experiments are not the current pure-RL plan.
+
 The current simulator contains all six original `ElectricRail` paths. A searched sequence and a neural imitation policy complete this version from the full start in **2,128 actions (about 70.9 s)**. The neural policy succeeds in 8/8 deterministic evaluations, but 0/8 with 1% random action replacement. These are deterministic simulator results, not a robust policy or a completion of the Wii game. With pure reinforcement learning (PPO and a BTR-style agent, no demonstrations), exploration from self-discovered snapshots reaches the star, but no policy has completed the course from the spawn yet ([details](#pure-reinforcement-learning)).
 
 ## What changed on November 17

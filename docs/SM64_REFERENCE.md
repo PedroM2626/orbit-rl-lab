@@ -116,7 +116,9 @@ The adapter does not collect items before they are activated. Tests without a RO
 cover the rules; the action detection was verified with the local ROM.
 
 Enemies, mission scripts and original interactions are not run, and the original
-RNG is not reproduced. The collection criterion is approximate and appears as a
+full-game RNG actor ordering is not reproduced. The TTC source-clock bridge
+does implement seeded mechanism RNG; it does not run all original actors.
+The collection criterion is approximate and appears as a
 limitation in the API. The step limit uses `truncated`, while death without a
 checkpoint, leaving the bounds without a checkpoint and success use `terminated`.
 

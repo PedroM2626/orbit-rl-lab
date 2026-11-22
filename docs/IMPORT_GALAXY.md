@@ -137,7 +137,7 @@ python tools/import_galaxy.py --root local_assets/smg2 --galaxy MarioOnMarioGala
 
 **Clones (approximation).** `GhostAttackGhost` becomes a replay clone that follows the player's path 5 s later and damages on contact (see [LEVELS](LEVELS.md#replay-clones)). This is inferred from the actor's name and from walkthroughs that say the clones follow you; the corresponding actor has not been ported from the incomplete Galaxy 2 sources, so the delay and effect remain assumptions. The level reports it as a warning.
 
-**Not ported.** `LuigiOnMarioParts` (73 pieces; their behavior is unknown, so they stay static collision), `InstantInferno`, `SuperDreamer` and `PurpleCoinCompleteWatcher` stay in `unmapped_actor_counts`; Galaxy 2's actors are not in Petari. The star's position is that of the placed `PowerStar`, which the wiki describes as the starting platform. Luigi's physics is not simulated.
+**Not ported.** `LuigiOnMarioParts` (73 pieces; their behavior is unknown, so they stay static collision), `InstantInferno`, `SuperDreamer` and `PurpleCoinCompleteWatcher` stay in `unmapped_actor_counts`; Galaxy 2's actors are not in Petari. The star's position is that of the placed `PowerStar`, which the wiki describes as the starting platform. Reference Galaxy Luigi character parameters are selectable; original Luigi trajectories have not been calibrated (see [AVATARS](AVATARS.md)).
 
 ### Cloud Flower and electric rails
 
@@ -158,7 +158,7 @@ excludes the boss/Grand Star and fight-only gravity without a ported writer, and
 adds a `finish` evaluation boundary at the original boss-entrance switch placement
 after the final stairs. `source_scenario_data` and source object variant masks
 remain original. The marker neither awards a star nor claims Bowser completion.
-Full-start course traversal still needs validation.
+Full-start native traversal now passes 8/8 recorded replays in 10,688 controls with zero stars. This verifies the requested simulator course through the final stairs; the original Bowser fight remains outside scope. See the [ledger](LEVEL_COMPLETION_PROGRESS.md).
 
 Crystal cages use their original collision mesh gated by the break switch plus a
 reference attack sensor. Breaking a cage latches that switch and releases linked

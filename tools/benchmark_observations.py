@@ -14,7 +14,6 @@ import json
 import hashlib
 import os
 from pathlib import Path
-import platform
 import sys
 import time
 
@@ -27,6 +26,7 @@ from mario_rl import BatchEnv, MarioEnv  # noqa: E402
 from mario_rl.env import _find_library  # noqa: E402
 from mario_rl.pixels import PixelObservation  # noqa: E402
 from mario_rl.wrappers import DiscreteActions, StateFeatures  # noqa: E402
+from benchmark_metadata import machine_report, provenance, lower_own_priority
 
 
 def rate(step, seconds, warmup=20, steps=None):
@@ -45,6 +45,11 @@ def main():
         "--level", type=Path, default=Path("levels/sweet_sweet_original.json")
     )
     parser.add_argument("--variant", default="")
+    parser.add_argument("--library", type=Path)
+    parser.add_argument("--low-priority", action="store_true")
+    parser.add_argument(
+        "--context", default="Uncontrolled background workload; no isolation claimed"
+    )
     parser.add_argument("--seconds", type=float, default=6.0)
     parser.add_argument(
         "--steps-per-row",
@@ -66,12 +71,16 @@ def main():
         help="Optional threadpoolctl limit for reproducible raster comparisons",
     )
     args = parser.parse_args()
+    if args.output and args.output.exists():
+        raise FileExistsError("Choose a fresh observation report path")
     if (
         args.seconds <= 0
         or (args.blas_threads is not None and args.blas_threads < 1)
         or (args.steps_per_row is not None and args.steps_per_row < 1)
     ):
         parser.error("Use positive duration/thread/sample counts")
+    priority_applied = lower_own_priority() if args.low_priority else False
+    identity, hardware = provenance(ROOT), machine_report()
     thread_limit = None
     if args.blas_threads is not None:
         from threadpoolctl import threadpool_limits
@@ -84,7 +93,9 @@ def main():
         print(f"{name:<58} {value:>12,.0f} {unit}", flush=True)
 
     for envs in (() if args.pixels_only else (1, 16, 256, 1024)):
-        with BatchEnv(args.level, variant=args.variant, num_envs=envs) as env:
+        with BatchEnv(
+            args.level, variant=args.variant, num_envs=envs, library=args.library
+        ) as env:
             env.reset(seed=0)
             actions = (
                 np.random.default_rng(0).uniform(-1, 1, (envs, 5)).astype(np.float32)
@@ -100,8 +111,26 @@ def main():
                 f"vector (64 floats), BatchEnv, {envs} env(s)",
                 rate(step, args.seconds, steps=args.steps_per_row) * envs,
             )
+            for include_avatar in (False, True):
+                env.reset(seed=0)
+
+                def step_features():
+                    step()
+                    pieces = [env.observations, env.state_features()]
+                    if include_avatar:
+                        pieces.append(env.avatar_features())
+                    # Match the collector's actual concatenation/allocation.
+                    return np.concatenate(pieces, axis=1)
+
+                count = 108 if include_avatar else 76
+                add(
+                    f"vector + native features ({count} floats), BatchEnv, {envs} env(s)",
+                    rate(step_features, args.seconds, steps=args.steps_per_row) * envs,
+                )
         if envs == 1:
-            with BatchEnv(args.level, variant=args.variant) as env:
+            with BatchEnv(
+                args.level, variant=args.variant, library=args.library
+            ) as env:
                 env.reset(seed=0)
                 add(
                     "JSON snapshot only (env.state), 1 env",
@@ -125,7 +154,9 @@ def main():
         add(name, rate(step, args.seconds, steps=args.steps_per_row) * scale)
         env.close()
 
-    base = lambda: MarioEnv(args.level, variant=args.variant)  # noqa: E731
+    base = lambda: MarioEnv(
+        args.level, variant=args.variant, library=args.library
+    )  # noqa: E731
     if not args.pixels_only:
         single(base, "vector, Gymnasium MarioEnv (1 env)")
         single(
@@ -133,9 +164,15 @@ def main():
         )
     if "batch" in args.pixel_backends:
         for envs in (1, 16, 64, 256):
-            with BatchEnv(args.level, variant=args.variant, num_envs=envs) as env:
+            with BatchEnv(
+                args.level, variant=args.variant, num_envs=envs, library=args.library
+            ) as env:
                 env.reset(seed=0)
-                actions = np.random.default_rng(0).uniform(-1, 1, (envs, 5)).astype(np.float32)
+                actions = (
+                    np.random.default_rng(0)
+                    .uniform(-1, 1, (envs, 5))
+                    .astype(np.float32)
+                )
                 buffer = None
 
                 def step_render():
@@ -146,8 +183,10 @@ def main():
                         env.reset_done(done, seed=1)
                     buffer = env.render(64, 64, 1, out=buffer)
 
-                add(f"pixels 64x64 gray, BatchEnv.render, {envs} env(s)",
-                    rate(step_render, args.seconds, steps=args.steps_per_row) * envs)
+                add(
+                    f"pixels 64x64 gray, BatchEnv.render, {envs} env(s)",
+                    rate(step_render, args.seconds, steps=args.steps_per_row) * envs,
+                )
     for backend in args.pixel_backends:
         for size, gray, stack in (
             ((64, 64), True, 4),
@@ -155,23 +194,34 @@ def main():
             ((128, 128), False, 1),
         ):
             label = f"pixels {size[0]}x{size[1]} {'gray' if gray else 'RGB'} x{stack} frames ({backend})"
-            options = {"batch_render": True} if backend == "batch" else {"backend": backend, "batch_render": False}
+            options = (
+                {"batch_render": True}
+                if backend == "batch"
+                else {"backend": backend, "batch_render": False}
+            )
             single(
                 lambda size=size, gray=gray, stack=stack, options=options: PixelObservation(
                     base(), size=size, stack=stack, grayscale=gray, **options
                 ),
                 label,
             )
-    library = _find_library(None)
+    library = _find_library(args.library)
     summary = {
+        **identity,
+        "schema_version": 2,
+        "kind": "python_observation_and_rendering_benchmark",
         "machine": {
-            "system": platform.platform(),
-            "processor": platform.processor(),
-            "python": platform.python_version(),
-            "logical_cpus": os.cpu_count(),
+            **hardware,
             "rayon_num_threads": os.environ.get("RAYON_NUM_THREADS", "default"),
         },
+        "conditions": {
+            "context": args.context,
+            "low_priority_applied": priority_applied,
+            "policy_inference_or_training": False,
+        },
+        "library": str(library),
         "level": str(args.level),
+        "variant": args.variant,
         "seconds_per_row": args.seconds if args.steps_per_row is None else None,
         "level_sha256": hashlib.sha256(args.level.read_bytes()).hexdigest(),
         "library_sha256": hashlib.sha256(library.read_bytes()).hexdigest(),

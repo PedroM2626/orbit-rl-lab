@@ -60,7 +60,7 @@ Durations can be overridden in the level file:
 
 Zero means permanent until replacement/damage, not disabled. N64 cap clocks are
 separate so wings/metal/vanish can coexist (`-1` is permanent in the state JSON).
-DS metal/vanish clocks default to the source 600 / 30 seconds; other new form durations are reference defaults. Surface labels
+DS Power Flower metal/vanish clocks default to 20 seconds in the adapter; full original timer/state calibration is unverified. Other new form durations are reference defaults. Surface labels
 containing `_VANISH_` or `_PHASE_` permit phasing, `_DRILLABLE_` permits drilling,
 and `_BULB_` requires Bulb Yoshi. Ordinary walls stay solid. DS CLPS type 17 is
 mapped to a vanish wall. These mechanics obey the runtime local gravity frame;
@@ -103,5 +103,8 @@ switches/boxes must actually activate/break, and the native item ID must be
 collected before planning the final star. Geometry sampling respects the native
 Vanish/Boo, active Drill and Bulb surface rules and rebuilds after form changes.
 A synthetic Luigi test breaks a Power Flower block, collects its prize, crosses
-a tagged wall and independently replays the complete recording. This does not
-establish completion of the original TTC DS Cage mission, which remains open.
+a tagged wall and independently replays the complete recording. Separately, the
+original TTC DS Cage mission has a 6,440-control Luigi sequence passing 8/8
+full-start replays, using poles and Power Flower Vanish (about 15.9 seconds left
+at completion). See the [completion ledger](LEVEL_COMPLETION_PROGRESS.md).
+This is offline simulator reachability, not a learned policy or original-game validation.

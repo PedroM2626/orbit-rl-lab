@@ -6,7 +6,7 @@ There are two simulation paths: **batched Rust**, with its own physics and local
 
 **State of this version:** it is a runnable framework with original data and training support, not a complete port of the four games; [ROADMAP](docs/ROADMAP.md) lists what is pending and what could be added. The Rust physics is approximate; several actors, switches, the Bowser sequence and the original DS missions are still incomplete. See [the content and fidelity matrix](docs/STATUS.md) before treating an imported level as a full reproduction.
 
-The current continuation adds DS Mario/Luigi/Wario/Yoshi and Galaxy Mario/Luigi, reference power-up abilities, optional native avatar features, and browser-only procedural animation with a local-gravity facing marker. See [characters and powers](docs/AVATARS.md). Full-course regression checks use native lookahead feedback across platforms; [CI and SDK delivery](docs/CI.md) describes verification and automatic private SDK artifacts. PPO and BTR examples use reinforcement learning; current training results and limits are documented in [Sweet Sweet progress](docs/SWEET_SWEET_AGENT.md) and [learning tools](docs/LEARNING.md).
+The current continuation adds DS Mario/Luigi/Wario/Yoshi and Galaxy Mario/Luigi, reference power-up abilities, optional native avatar features, and browser-only procedural animation with a local-gravity facing marker. See [characters and powers](docs/AVATARS.md). Full-course regression checks use native lookahead feedback across platforms; [CI and SDK delivery](docs/CI.md) describes verification and automatic private SDK artifacts. PPO and BTR examples use reinforcement learning; reported training results and limits are documented in [Sweet Sweet progress](docs/SWEET_SWEET_AGENT.md) and [learning tools](docs/LEARNING.md).
 
 ## Run
 
@@ -16,6 +16,13 @@ Windows / PowerShell, from the project root:
 .\tools\setup.ps1 -Train -Test
 .\.venv\Scripts\python.exe editor/server.py
 ```
+
+Later commands using `python` assume this virtual environment is activated with
+`.\.venv\Scripts\Activate.ps1`. You can instead use
+`.\.venv\Scripts\python.exe` explicitly, especially when the system Python is
+older than the supported 3.10 minimum. After moving the project to another
+computer, rerun setup to create/repair the local environment; a copied virtual
+environment can retain paths and native dependencies from the previous host.
 
 Setup creates a Python 3.10+ virtual environment, installs Gymnasium and the RVZ
 import dependency, and verifies a native smoke run. `-Train` adds PyTorch. GNU
@@ -54,7 +61,7 @@ Original data available on this machine:
 | `levels/sm64_<course>_static.json` (20 files) | 20 more N64 courses: collision with working slippery/ice/quicksand/wind surfaces, water, generic moving platforms, poles, flamethrowers, hearts, coin formations, enemy markers and 1-ups, star and coin placements; course-specific machinery and enemy AI are not simulated; see [IMPORT_COURSES](docs/IMPORT_COURSES.md) |
 | `levels/sm64_rainbow_ride_original.json` | Rainbow Ride with its moving platforms (carpets, octagons, lifts, pendulums, seesaws, donuts, the switch-driven triangles), poles, flamethrowers and hearts as reference behavior; no Chuckya, Lakitus, Fly Guy, 1-ups or boxes; see [IMPORT_RAINBOW_RIDE](docs/IMPORT_RAINBOW_RIDE.md) |
 | `levels/sm64_rainbow_ride_static.json`, `levels/sm64ds_rainbow_cruise_original.json` | Rainbow Ride's static collision only (the older partial import) and Rainbow Cruise (DS, coins only): the DS moving platforms are not ported |
-| `levels/sms_<scene>_original.json` (20 files) | Super Mario Sunshine secret courses (`*_ex*`): collision, coins, the red-coin switch, Shines, water, and a movement profile calibrated on the game's parameter tables, with FLUDD in the 4 courses that have it; Strollin' Stu markers, 1-ups and 45 rail-following lifts and blocks; other enemies and moving objects are not simulated. See [IMPORT_SUNSHINE](docs/IMPORT_SUNSHINE.md) |
+| `levels/sms_<scene>_original.json` (20 files) | Sunshine secret courses: collision, coins, switches, Shines, water and a source-parameter movement adapter with inferred unit conversion. The 42 variants include 32 with FLUDD and 10 first visits without it; all 20 scenes have at least one FLUDD-enabled visit. Reference motion covers 35 NormalLift, 38 RailBlock and 32 TRollBlock actors. Other actors and game-trajectory calibration remain incomplete. See [IMPORT_SUNSHINE](docs/IMPORT_SUNSHINE.md). |
 
 These authored courses are also available for curricula and editing:
 
@@ -73,7 +80,7 @@ Each file keeps its data and provenance; imported ones include reports of the re
 To prepare the levels again from the `roms` folder, keeping existing levels:
 
 ```powershell
-python tools/import_roms.py --roms roms --dolphin-tool E:\Dolphin-x64\DolphinTool.exe
+python tools/import_roms.py --roms roms --dolphin-tool C:\path\to\Dolphin-x64\DolphinTool.exe
 ```
 
 Use `--dry-run` to see the commands and `--force` to explicitly regenerate the files. The Sunshine image (ISO or RVZ) is read directly, without DolphinTool; Galaxy 1/2 still need it. On a fresh install, the N64 import requires a local checkout of `n64decomp/sm64` in `local_assets/sm64_source` or `--sm64-source <folder>`. The importers never modify the ROMs. There are specific instructions for [static SM64](docs/IMPORT.md), [TTC with mechanisms](docs/IMPORT_SM64_DYNAMIC.md), [DS](docs/IMPORT_DS.md), [Galaxy 1/2](docs/IMPORT_GALAXY.md) (including Luigi's Purple Coins and Chaos), the [Sunshine secret courses](docs/IMPORT_SUNSHINE.md) and the [slide courses](docs/IMPORT_SLIDES.md) [Rainbow Ride](docs/IMPORT_RAINBOW_RIDE.md) and the [other N64 courses](docs/IMPORT_COURSES.md). Learning tools (discrete actions, extra features, pixels, a reverse curriculum, a level sweep and a route search, with a table of steps per second by observation) are in [LEARNING](docs/LEARNING.md); the Sweet Sweet Galaxy attempt, what worked and what did not, is in [SWEET_SWEET_AGENT](docs/SWEET_SWEET_AGENT.md). Recorded human routes can validate the imported levels and become waypoints: see [ROUTES](docs/ROUTES.md).
@@ -87,7 +94,7 @@ python examples/evaluate.py --checkpoint runs/ppo.pt --episodes 10
 python examples/scripted_tutorial.py --variant both
 ```
 
-PPO saves metrics and checkpoints. `--normalize-obs` and `--normalize-reward` enable running-statistics normalization (the observation statistics are stored in the checkpoint and restored at evaluation); in short tests the training collapsed without them. With them, PPO solves the short `segment_landing` variant of the tutorial (about 99% success over the training episodes and 50 of 50 in deterministic evaluation; the simulator is deterministic, so evaluation episodes repeat): `python examples/train_ppo.py --level levels/tutorial.json --variant segment_landing --updates 800 --normalize-obs --normalize-reward --log-std-init 0 --entropy 0.02 --lr 1e-4 --gamma 0.995 --seed 1` (it was already at ~99% by update 230). The full `main` and `coin_route` missions are **not** solved by the runs tried so far, and no policy is provided for the other levels.
+PPO saves metrics and checkpoints. `--normalize-obs` and `--normalize-reward` enable running-statistics normalization; observation statistics are stored in checkpoints and restored at evaluation. Historical runs reported about 99% training success and 50/50 deterministic evaluations on the short `segment_landing` tutorial, with normalization. Those deterministic episodes repeat the same conditions; they do not establish robustness, and the checkpoints have not been reevaluated on the replacement computer/current build. The historical recipe is `python examples/train_ppo.py --level levels/tutorial.json --variant segment_landing --updates 800 --normalize-obs --normalize-reward --log-std-init 0 --entropy 0.02 --lr 1e-4 --gamma 0.995 --seed 1`. The full `main` and `coin_route` tutorial missions remain unsolved by the reported runs. The original-course completion ledger contains offline planner recordings, not learned policies. See [learning tools](docs/LEARNING.md) and [historical Sweet Sweet experiments](docs/SWEET_SWEET_AGENT.md).
 
 To use the original SM64 controller, build the optional dependency and select the `sm64` backend with one instance. The backend shares native global state and its observations differ from the Rust ones; checkpoints keep the backend identification.
 
@@ -120,7 +127,7 @@ with BatchEnv("levels/tick_tock_clock.json", num_envs=256) as env:
         obs, info = env.reset_done(done, seed=43)
 ```
 
-There is no autoreset. After an episode ends, `step` keeps the state and returns zero reward until reset. Seeds are accepted/reserved by the API; the current maps have no noise or domain randomization. Repeating the same actions produces the same states on the same build/platform.
+There is no autoreset. After an episode ends, `step` keeps the state and returns zero reward until reset. Seeds control the imported N64 TTC random-clock mechanisms; full-game RNG ordering is not reproduced. General domain randomization is not implemented. Repeating the same seed and actions produces the same states on the same build/platform.
 
 The five actions are `[move_x, move_z, jump, crouch, spin]`. Buttons activate above 0.5; jumping depends on the rising edge. With local gravity, the movement axes are projected onto the tangent plane. Simplified running, air control, consecutive jumps, long jump, backflip, side flip, wall jump, ground pound and the Galaxy spin are included. See [the simulation contract](docs/SIMULATION.md) and [the Python interface](python/README.md).
 
@@ -151,7 +158,9 @@ The core uses `f32`, a fixed step, four substeps per action, a BVH for static an
 
 The benchmark includes physics, state observations and resets; it does not include the neural network or rendering. Rust/CPU was chosen for this implementation of collisions and heterogeneous mechanisms. There is no evidence here that it is faster than every JAX backend: the simulator does not run on the GPU and is not differentiable. PPO's `--device cuda` moves only the policy to the GPU.
 
-Reproducible measurements from the development machine are in [benchmarks](docs/BENCHMARKS.md), with the raw results in `benchmarks/latest.json`.
+Measurements from the replacement computer and the separate historical results are in [benchmarks](docs/BENCHMARKS.md). `benchmarks/latest.json` is a preserved historical report, despite its filename. With an isolated `-TargetDir`, the CLI stays in that build directory; pass its full path with `tools/benchmark.py --binary <path>`. Setup publishes the DLL to this checkout, not the CLI. The harness rejects a CLI older than the Rust sources by default and records its hash; file times alone do not prove a source/binary match.
+
+The [documentation audit](docs/DOCUMENTATION_AUDIT.md) records corrected claims, checked evidence and the remaining verification limits. Historical training reports have not been rerun on this computer or the current native build.
 
 ## Layout
 

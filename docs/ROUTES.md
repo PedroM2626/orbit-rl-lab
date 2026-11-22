@@ -1,5 +1,7 @@
 # External human routes
 
+Historical experiment/results below retain their recorded code and hardware context. They have not been retrained or reevaluated on the replacement computer/current native build. Current implementation and course evidence: [STATUS](STATUS.md) and [completion ledger](LEVEL_COMPLETION_PROGRESS.md); current performance: [BENCHMARKS](BENCHMARKS.md). Historical imitation experiments are not the current pure-RL plan.
+
 The author's emulator projects ([`mario64ds-rl`](https://github.com/PedroM2626/mario64ds-rl) and
 [`smg-rl`](https://github.com/PedroM2626/smg-rl)) keep human routes: ordered `[x, y, z]` points of the
 character's feet in game units, read from emulator RAM. They are useful here for two things.
@@ -26,7 +28,7 @@ floor" when it is between 0.6 m below and 1.2 m above a triangle that contains i
 
 What this establishes:
 
-- **Coordinates, scale and axes of the DS and Galaxy 1 imports are right.** The DS start (1470, −4710, 128)
+- **The checked routes support the imported coordinates, scale and axes.** This is limited evidence, not validation of every triangle or actor. The DS start (1470, −4710, 128)
   is the original entrance column; its other points sit on the imported floor with a median offset of
   6 cm, and every point is under some triangle. Sweet Sweet points that fall on geometry sit on it
   exactly. The Twisty Trials points match the initial pose of the rotating platforms only partly, as

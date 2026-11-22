@@ -1,0 +1,182 @@
+{
+  "created_utc": "2026-11-22T15:54:36.702488+00:00",
+  "source_revision_at_measurement": "da1eb19b13b299aab4b6e7407fd8b2fce78a4746",
+  "source_worktree_dirty": true,
+  "rust_source_sha256": {
+    "Cargo.toml": "eae1c3cd6e38a85ddad8f3821966040e9e350dd7403f4c81f96441c5b387209d",
+    "Cargo.lock": "c4336e7d8dc77b8c9929ff6d6cd676105bce689eec71faa2c48107b720484f06",
+    "build.rs": "4d94d88582fe4154ffb829c4282812b76872a44e8e057fe8358565bc39b3e586",
+    "src/avatar.rs": "14750b268bed2dd06720851634fecc8cb82fc8cd18854d78d0286595adb3c33d",
+    "src/collision.rs": "a9a320a69f29f8d0ff76a3778e1a5113a8035de2c2f71e460102c6808030ded7",
+    "src/level.rs": "0126f3537a39bc436177adaeda274cced512b2585dbc6166251e83ff1c1c16cd",
+    "src/lib.rs": "f1a53a316dc114492a7da5cbe95a0a92973bb204e0c92a8c5b14767b2abf1e8b",
+    "src/main.rs": "d716a8ac89f39a3a1284d93f42a21cbcb36baec5e19c4dd19f47e9534d323200",
+    "src/raster.rs": "923d3b9f85a100975f6003aeba7b5bc5cc2b811d6c39254a5eaa40d05aca9b69",
+    "src/sim/abilities.rs": "fde600ae2efcac9aa3af5da16b4505ee5144494ea723243e802c1597d7047224",
+    "src/sim/gravity_road.rs": "a9b615b50b4913d5ed3029b40a8362fc1db6e34fb2fbe07fdc1f68a424ea45c5",
+    "src/sim/launch.rs": "cf83de4aa431c53ff30a65f40ac65761f2ec4041a032ca89c8f96ced73b3b2b7",
+    "src/sim/normal_lift.rs": "2ee8958530bb2d5830b44982af95a92f123464e88b43bb6a6424462e783e02fd",
+    "src/sim/render.rs": "80d4f342e1ff69432d8091acf26853894027433738d66ca6c7c54b4285f4a8c6",
+    "src/sim/sunshine.rs": "762a36f19c2885e2dea59074723840f2224145966aca861227d9475b66127c47",
+    "src/sim/ttc.rs": "1e8b709d8201a02a2a15462bf4025eeb7fe307a2006b6fb0da32e0d281f38023",
+    "src/sim.rs": "ea6b7caa74ec97618b7dbe99c34f5c723592c1a0dd7f920189378be67d636828"
+  },
+  "packages": {
+    "numpy": "2.4.6",
+    "gymnasium": "1.4.0",
+    "torch": "2.5.1+cu121",
+    "Pillow": "13.0.0"
+  },
+  "identity_notice": "Source snapshot and artifact hashes are recorded separately; this is not an embedded binary/source attestation.",
+  "schema_version": 2,
+  "kind": "python_observation_and_rendering_benchmark",
+  "machine": {
+    "system": "Windows",
+    "platform": "Windows-10-10.0.26200-SP0",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "logical_cpus": 32,
+    "python": "3.11.9",
+    "usable_ram_bytes": 34049417216,
+    "physical_cores": 24,
+    "os_build": "26200",
+    "cpu_name": "Intel(R) Core(TM) i9-14900HX",
+    "logical_processors": 32,
+    "os_name": "Microsoft Windows 11 Home Single Language",
+    "nvidia_gpus": [
+      {
+        "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+        "driver": "556.29",
+        "memory_mib": "8188",
+        "utilization_percent_at_probe": "55"
+      }
+    ],
+    "rayon_num_threads": "8"
+  },
+  "conditions": {
+    "context": "Replacement PC; other user training active; below-normal priority; not isolated",
+    "low_priority_applied": true,
+    "policy_inference_or_training": false
+  },
+  "library": "E:\\3D-obstacles-env\\target\\release\\mario_rl-native-5a0bb9f73a855e6c.dll",
+  "level": "levels\\sweet_sweet_original.json",
+  "variant": "",
+  "seconds_per_row": 3.0,
+  "level_sha256": "bf0066bd397e31a3e75d5a3bd827520ef7c11534ffbff32ba1f61476abc9824a",
+  "library_sha256": "5a0bb9f73a855e6cdd28300be63b1b743a58be2af7856510b6ff5af8a1cb34cf",
+  "renderer_sha256": "fa8f17297721463ecbaf49982cb426e4e75d698f85b58951ed31afed0b3bcaf3",
+  "steps_per_row": null,
+  "blas_threads": 1,
+  "rows": [
+    {
+      "observation": "vector (64 floats), BatchEnv, 1 env(s)",
+      "rate": 23128.13057697303,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector + native features (76 floats), BatchEnv, 1 env(s)",
+      "rate": 18790.989978062367,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector + native features (108 floats), BatchEnv, 1 env(s)",
+      "rate": 18683.328351074502,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "JSON snapshot only (env.state), 1 env",
+      "rate": 1649.8797237486287,
+      "unit": "calls/s"
+    },
+    {
+      "observation": "vector (64 floats), BatchEnv, 16 env(s)",
+      "rate": 49680.49279901719,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector + native features (76 floats), BatchEnv, 16 env(s)",
+      "rate": 47567.39430759216,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector + native features (108 floats), BatchEnv, 16 env(s)",
+      "rate": 47409.595877835214,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector (64 floats), BatchEnv, 256 env(s)",
+      "rate": 108514.28517270257,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector + native features (76 floats), BatchEnv, 256 env(s)",
+      "rate": 105531.59417809057,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector + native features (108 floats), BatchEnv, 256 env(s)",
+      "rate": 99031.32123580878,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector (64 floats), BatchEnv, 1024 env(s)",
+      "rate": 110585.20374078523,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector + native features (76 floats), BatchEnv, 1024 env(s)",
+      "rate": 100236.80452493012,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector + native features (108 floats), BatchEnv, 1024 env(s)",
+      "rate": 107104.71800136419,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector, Gymnasium MarioEnv (1 env)",
+      "rate": 23305.30303620869,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector + 10 state features (JSON each step)",
+      "rate": 1136.198883122471,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "pixels 64x64 gray, BatchEnv.render, 1 env(s)",
+      "rate": 1321.9363550392527,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "pixels 64x64 gray, BatchEnv.render, 16 env(s)",
+      "rate": 6665.616609627578,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "pixels 64x64 gray, BatchEnv.render, 64 env(s)",
+      "rate": 11772.667550446822,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "pixels 64x64 gray, BatchEnv.render, 256 env(s)",
+      "rate": 12533.107059106072,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "pixels 64x64 gray x4 frames (batch)",
+      "rate": 1330.121178989917,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "pixels 84x84 RGB x4 frames (batch)",
+      "rate": 913.9449852434358,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "pixels 128x128 RGB x1 frames (batch)",
+      "rate": 513.993318095822,
+      "unit": "steps/s"
+    }
+  ]
+}

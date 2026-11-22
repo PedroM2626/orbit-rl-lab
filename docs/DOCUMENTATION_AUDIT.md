@@ -1,0 +1,80 @@
+# Documentation and replacement-computer audit
+
+Reviewed on **22 November 2026** against the repository code, committed level
+data, replay reports and recorded CI results. The documentation was not fully
+current before this audit. Concrete contradictions were corrected; completeness
+of the original games and freedom from every possible error are not established.
+
+## Corrections made
+
+| Previous statement | Evidence-based correction |
+| --- | --- |
+| 27 completed course/mission recordings | 28 fixed recordings, each passing 8/8 full-start native replays; eight separately planned random-clock seeds are counted separately. |
+| DS Cage still open | A 6,440-control Luigi recording completes the stopped-clock mission using poles and Power Flower Vanish. |
+| FLUDD in four Sunshine courses | 20 scenes / 42 variants: 32 FLUDD-enabled visits and 10 first visits without it. Every scene has at least one FLUDD-enabled variant. |
+| 28 lifts / 45 generic rail actors; RailBlock unported | 35 moving NormalLift, 38 RailBlock state machines and 32 TRollBlock rotations; 32 DummyRail records remain static. |
+| Sunshine movement calibrated | Source parameters with inferred unit/timing conversion; matching original-game trajectories is unverified. |
+| DS importer maps 105 and leaves 37 records unsupported | 114 mapped and 28 unsupported out of 142. Power Flower/1-up blocks, valid Wario caps, Wario brick, poles and heart have reference interactions. |
+| Hosted SDK workflow never ran | Linux/Windows automatic verification/packaging passed; manual packaging also passed on macOS at the recorded commit. These are artifacts, not a public release. |
+| Seeds unused; Vanish walls only metadata | N64 TTC mechanism RNG is seeded; power-dependent Vanish/Drill/Bulb collision rules exist. Full-game RNG ordering remains unported. |
+| Old throughput and learned-policy results presented as current | Historical measurements/checkpoints retain their build/hardware context. New CPU/render measurements have separate reports; neural training was not rerun. |
+
+The [status matrix](STATUS.md), [roadmap](ROADMAP.md), import guides,
+character/simulation contracts and historical experiment pages were reconciled
+with these distinctions. The [completion ledger](LEVEL_COMPLETION_PROGRESS.md)
+remains the detailed source for traversals and limits.
+
+## Hardware and measurement scope
+
+The previous benchmark computer was an i5-12500H with 16 logical processors;
+historical learning reports used an RTX 3060 Laptop. This computer reports an
+i9-14900HX with 24 physical cores / 32 logical processors, about 32 GiB RAM and
+an RTX 4070 Laptop GPU. Python changed from historical 3.13.1 to local 3.11.9;
+native code, levels and dependencies also changed. A speed ratio cannot be
+attributed to the CPU/GPU alone.
+
+[Fresh performance tables](BENCHMARKS.md) include native simulation and Python
+observations/CPU rendering, explicit binaries/libraries and hashes. The native
+matrix used 105 sequential measurements; observation runs used one short sample
+per row at one and eight Rayon threads. Another user training workload remained
+active; benchmark priority was lowered without changing that workload. Idle-host
+comparisons and end-to-end CUDA learner measurements remain future work.
+
+The audit found an outdated root CLI while setup had published a current DLL
+from a separate SSD build directory. The benchmark now supports an explicit
+`--binary`, detects sources newer than the selected CLI and records both source
+and artifact hashes. It preserves historical reports by default. File times and
+separate hashes alone are not an embedded build attestation.
+
+## Repeatable checks and limits
+
+```powershell
+python tools/audit_docs.py --check
+python tools/audit_docs.py --update-summary --report runs/verification/docs-new.json
+```
+
+The [audit snapshot](../benchmarks/documentation_audit_20261122.json) inventories
+the checked Markdown files and their hashes. CI checks local inline Markdown
+targets/heading anchors, selected current corpus counts and the semantic hashes
+and success fields of both replay reports. Its generated summary in
+[STATUS](STATUS.md#verified-evidence-summary) must agree with those inputs.
+Focused tests reject stale/failed replay evidence and broken local links.
+
+Local validation after the corrections passed **293 Python tests with no skips**,
+six editor runtime tests, Python compilation, formatting of the changed Python
+files and the 31-document audit. Native Rust sources were unchanged by this audit.
+
+This structural check does **not** prove all prose, check external websites,
+execute every command in every guide, reproduce historical training, or validate
+all source trajectories. Replay tests separately exercise native course behavior;
+cross-target exact controls can diverge, so CI uses declared target qualification
+and bounded feedback fixtures where documented in [CI](CI.md).
+
+## Work that remains
+
+The [prioritized roadmap](ROADMAP.md#priority-order) covers remaining missions,
+unported actors and movement, original-game calibration, robust pure-RL policy
+evaluation, emulator adapters and controlled performance comparisons. The
+original Bowser fight stays outside the requested course scope. Documentation
+now states these gaps explicitly; it does not describe the project as a complete
+port or a solved full-course RL benchmark.

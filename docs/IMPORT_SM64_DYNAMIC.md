@@ -132,4 +132,7 @@ release/state rules. It is not a port of the full original Mario controller.
 Roll into the Cage with the stopped clock has a saved 3,321-control full-start
 sequence, verified in eight of eight seeded native replays:
 `examples/sequences/ttc_n64_roll_into_the_cage_stopped.json`. This is searched
-reachability evidence; other stars and clock settings still need traversal checks.
+reachability evidence. The [current ledger](LEVEL_COMPLETION_PROGRESS.md) now
+records nine fixed Cage/Hand/red-coin combinations across stopped/slow/fast clocks
+and eight separately planned random-clock Cage seeds. Each fixed recording passes
+8/8 full-start replays. Other objectives/settings still need traversal checks.

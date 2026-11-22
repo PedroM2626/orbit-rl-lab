@@ -145,6 +145,7 @@ behavior.
 - **Switch** (`kind: "ground_pound"`): activates once per episode when the
   player *lands* from a ground pound within `BODY_RADIUS + radius` of the point.
   Diving through the range without landing does not activate it.
+- **Step switch** (`kind: "step"`): activates once when the grounded player contacts its range; used by the DS reference switches.
 - **Breakable** (`kind: "box"`, `size` in meters, not solid): breaks once, by
   contact with the volume during the dive or the landing of the ground pound.
 - **`at`**: `authored` uses `position`; `source` uses the switch/box position;
@@ -516,7 +517,7 @@ A mesh's per-triangle `surfaces` labels (SM64 `SURFACE_*` names) have these effe
 | `MOVING_QUICKSAND@p` | carries the character along the push angle `(p & 255) / 256` turns (0 = +Z) at 12, 8, 4 or 0 units/frame (3.6, 2.4, 1.2, 0 m/s) chosen by `p >> 8` (`sMovingSandSpeeds`) |
 | `HORIZONTAL_WIND@p` | pushes at 10.8 m/s² along the same angle while standing on it (`check_horizontal_wind` adds 1.2 units/frame per frame) |
 
-The `@p` suffix is the triangle's force parameter, written by the N64 importer for wind and moving sand. The grips and the wind push are approximations of the game's friction and slide machinery, not its values; `terrain: "slide"` still replaces the ground model for the whole level. Other labels (cameras, warps, vanish-cap walls, hangable ceilings, flowing water, vertical wind) are metadata. A `one_up` collectible increments `one_ups` (no lives are modelled).
+The `@p` suffix is the triangle's force parameter, written by the N64 importer for wind and moving sand. The grips and the wind push are approximations of the game's friction and slide machinery, not its values; `terrain: "slide"` still replaces the ground model for the whole level. Cameras, warps, hangable ceilings, flowing water and vertical wind remain metadata. Tagged Vanish/phase, Drill and Bulb surfaces have runtime power-dependent collision rules; see [AVATARS](AVATARS.md). A `one_up` collectible increments `one_ups` (no lives are modelled).
 
 ## Replay clones
 

@@ -1,8 +1,9 @@
 # Course completion ledger - 22 November 2026
 
 Work order: Twisty Trials, Tick Tock Clock (N64/DS), Center's course without the
-original Bowser fight, Sunshine secret courses. This work uses an isolated
-checkout/build and does not replace the library loaded by an existing trainer.
+original Bowser fight, Sunshine secret courses. Work is consolidated on `main`;
+native compilation can use a separate build directory and versioned libraries
+without replacing the library loaded by an existing trainer.
 No imitation or demonstration labels are supplied to RL learners.
 
 ## Verified milestones

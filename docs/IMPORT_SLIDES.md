@@ -46,4 +46,4 @@ Rainbow Ride now has a version with its moving platforms ([IMPORT_RAINBOW_RIDE](
 
 ## Limits
 
-The slide movement is an approximation, not the games' slide physics. The importers read the original collision and coins only: enemies, 1-ups, boxes, CLPS effects and the course scripts are not imported. Nothing here proves that the finish is reachable with the approximate physics; the tests check that every slide has coins, a finish star and a supported start.
+The slide movement is an approximation. Importing collision, placements and a finish does not reproduce enemies, boxes, scripts or the full original player controller. Synthetic/import tests validate decoded content and supported starts; the archive-stage DS Princess's Secret Slide has no imported coins. [Historical searches](REACHABILITY.md) found routes on some slides, but those results have not been revalidated as full-course regressions on the current native build, and do not prove every slide is completable.

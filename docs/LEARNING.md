@@ -1,5 +1,7 @@
 # Learning tools
 
+Historical experiment/results below retain their recorded code and hardware context. They have not been retrained or reevaluated on the replacement computer/current native build. Current implementation and course evidence: [STATUS](STATUS.md) and [completion ledger](LEVEL_COMPLETION_PROGRESS.md); current performance: [BENCHMARKS](BENCHMARKS.md). Historical imitation experiments are not the current pure-RL plan.
+
 Everything here sits on top of the native simulator (`BatchEnv`, `MarioEnv`, see [python/README](../python/README.md)). Sweet Sweet has a reproducible neural imitation policy that completes deterministic starts; robustness and transfer remain unresolved. Pure-RL agents (PPO and BTR) explore to the star from self-discovered snapshots but do not yet complete it from the spawn. See [the measured results](SWEET_SWEET_AGENT.md).
 
 ## What the agent observes
@@ -32,7 +34,7 @@ Use `tools/benchmark_observations.py --pixels-only --pixel-backends numpy native
 
 `PixelObservation` uses this path by default when the library exports `mrl_render` and no `backend` is given (`batch_render=False` or an explicit `backend` selects the per-frame `PixelRenderer`).
 
-Throughput on Sweet Sweet Galaxy (14,716 triangles, six electric rails): `tools/benchmark_observations.py --seconds 4`, idle Windows machine with 16 logical CPUs and Python 3.13.1, single short run. Source and hashes are in `benchmarks/observations_native_batch.json`; numbers from another machine or a busy one will differ.
+Throughput on Sweet Sweet Galaxy (14,716 triangles, six electric rails): `tools/benchmark_observations.py --seconds 4`, the previous idle Windows computer with 16 logical CPUs and Python 3.13.1, single short run. Source and hashes are in `benchmarks/observations_native_batch.json`; numbers from another machine or a busy one will differ.
 
 | Observation | Steps per second |
 | --- | ---: |
@@ -117,7 +119,7 @@ On the tutorial the search finds the full `main` and `coin_route` missions in on
 | JSON snapshot alone (`env.state`) | 3,540 calls/s |
 | PPO end to end (`examples/train_ppo.py`, 256 environments, rollout only; the update is extra) | about 11,200 transitions/s |
 
-Reading it: the vector observation is limited by the native step (about 100,000 per second on this machine, 3,300 times real time); the JSON snapshot costs 280 microseconds per call, which is why anything that reads the full state at every step is 8-45 times slower; and the pure-Python rasterizer makes pixels about 3,000 times slower than the vector, roughly real time. A training run of 10 million steps takes about 2 minutes of simulation with the vector, 15 minutes of PPO throughput, and more than 3 days with pixels at 35 steps per second.
+These are historical measurements of the earlier implementation on the previous computer, before native batch rendering. The old estimates of minutes/days for ten million transitions do not describe the current build. CPU simulation, JSON extraction, rasterization and neural-network optimization are separate costs; use the [replacement-machine measurements](BENCHMARKS.md) for the current implementation and measure an actual training run before estimating its completion time.
 
 ## Exact native checkpoints and replanning
 
@@ -149,9 +151,9 @@ py -3.12 tools/compare_dolphin.py --states local_assets/smg_rl/data --graphics V
 
 The ROM defaults to the user's Galaxy USA image under `roms/` and can be overridden with `--rom`. Profiles use a hash of the selected start fixture, preventing an older cached slot from silently overriding it. Only the owned hidden worker is closed. The committed summary is `benchmarks/dolphin_comparison.json`; raw samples and images remain under `runs/dolphin_compare/`. This is a paired-control probe with uncalibrated camera axes, not a policy-transfer adapter.
 
-## Current observation measurements (electric rails enabled)
+## Historical observation measurements (electric rails enabled)
 
-On this Windows machine (16 logical CPUs, Python 3.13.1), 100 measured actions per row after 20 warm-up actions, identical seeded controls, BLAS limited to one thread, no concurrent training/build. These short single-run measurements include simulation, state extraction, geometry preparation, rasterization and stacking; they are not cross-machine guarantees.
+On the previous Windows computer (16 logical CPUs, Python 3.13.1), 100 measured actions per row after 20 warm-up actions, identical seeded controls, BLAS limited to one thread, no concurrent training/build. These short single-run measurements include simulation, state extraction, geometry preparation, rasterization and stacking; they are not cross-machine guarantees.
 
 | Pixels | NumPy steps/s | Rust steps/s | Ratio |
 | --- | ---: | ---: | ---: |

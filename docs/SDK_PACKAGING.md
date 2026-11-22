@@ -34,7 +34,8 @@ Open `http://127.0.0.1:8765` for the editor. Import your own level files separat
 Install `-e "python[gym]"` or `-e "python[train]"` for the optional interfaces.
 
 The Windows x86-64 artifact was loaded and verified after extraction on the local
-host. It is not a universal binary and has not been tested on every Windows
-version. `.github/workflows/package-sdk.yml` adds **manual** Linux/Windows/macOS
-build/test/package/verify jobs and artifact upload. That workflow has not yet run
-on hosted CI; no cross-platform release is claimed.
+host. It is not a universal binary and has not been tested on every Windows version.
+At commit `da1eb19`, [hosted verification and automatic Linux/Windows packaging](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45033092598)
+passed; [manual SDK verification](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45033092181)
+also passed on Linux, Windows and macOS. These are workflow artifacts requiring
+repository access, not a published versioned release. See [CI](CI.md).

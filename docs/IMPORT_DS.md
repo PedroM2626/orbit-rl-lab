@@ -36,8 +36,9 @@ references
 [`LevelObjects.cpp`](https://github.com/tangosdev/sm64ds-decomp/blob/main/src/game/stages/LevelObjects.cpp)
 of the sm64ds-decomp project, and the object names come from the SM64DSe-Ultimate
 [`objectdb.xml`](https://github.com/Gota7/SM64DSe-Ultimate/blob/master/assets/objectdb.xml).
-The code was written from the formats; nothing from third parties was
-incorporated.
+The importer implements readers for these formats and retains source references
+for decoded structures and behavior adapters. Imported ROM data keeps its
+original rights; it is not covered by the framework code's MIT license.
 
 ## What is genuine (read from the USA Rev 1 ROM)
 
@@ -151,8 +152,7 @@ and values read are in `metadata.original_level_data.mechanism_tables`; all 13
 CLPS blocks of overlay 35 (the level's and the mechanisms') are in
 `clps_blocks_in_overlay`.
 
-The **random** setting uses the game's generator and is not reproducible, so it
-has no variants.
+The DS **random** clock setting is not implemented: its generator/state integration has not been ported. A seeded adapter could be reproducible; this is an implementation gap, not a claim that deterministic emulation is impossible. The separately implemented N64 random clock does not provide DS support.
 
 ## Generated playable level (`levels/ttc_ds_original.json`)
 
@@ -176,7 +176,7 @@ motion, camera/save states and exact pickup shapes remain unported. No full
 | --- | --- | --- |
 | Spawn | entry 0, player 0; original yaw; +0.55 center | in the air (17 units above the static floor; with no actions the agent lands at y = −46.65 with health 8) |
 | 7 yellow coins | type 1 | exact position |
-| 8 red coins (value 2) | type 1, filter 6 | only in the `star_6_*` variants |
+| 8 red coins (value 2) | type 1, filter 6 | in `star_6_*` and corresponding `hundred_coins_star_6_*` variants |
 | 9 blue coins (value 5) | type 1, event 1 | appear through the blue switch for 250 frames (parameter 0xFF) |
 | Blue / star switch | `BC_SWITCH`, `STAR_SWITCH` | radius 1.52 (the ROM's contact distance); step or ground-pound activation |
 | Stars 1, 3, 4, 5 | direct stars (type 0) | goal of the matching variants |
@@ -189,24 +189,20 @@ motion, camera/save states and exact pickup shapes remain unported. No full
 | 5 Goombas, 1 Bob-omb, 1 Thwomp | position and type | stationary; the original AI is not reproduced |
 | 150 mechanism meshes | see above | |
 
-`provenance.exact_original_runtime=false`, `original_movement_physics=false` and
-`original_dynamic_geometry=true`. `metadata.import_report` lists the 105 mapped
-records, each with its fidelity (`exact_position`, `reference_approximation` or the
-mechanisms' `motion_reference` indication), and the **37 records with no
-equivalent**, with reason, area, category, filter, offset and hash.
+`provenance.exact_original_runtime=false`, `original_movement_physics=false` and `original_dynamic_geometry=true`. The current `metadata.import_report` lists **114 mapped and 28 unsupported records** out of 142, with fidelity, reason, area, category, filter, offset and hash. Mapping an actor means a reference interaction exists; it does not imply the complete original state machine.
 
-## What has no equivalent in the framework (stays only in the original records)
+## Unsupported records and behavior limits
 
-| Records | Reason |
+| Records or subsystem | Current limit |
 | --- | --- |
-| Amps (2), Flame Chomp, Heave-Ho, Enemy Switch/Spawner | the framework only has Goomba, Bob-omb, Thwomp and boss, all without the original AI |
-| `? Block` (2), 1-up `! Block`, black block (Wario) | power-up/1-up content or character-specific logic |
-| Bob-omb Buddy, sign, caps (4) | no equivalent entity |
-| Heart and invisible poles (2) | source healing cadence and pole dimensions with reference sphere/climbing contacts; headstands remain unported |
-| Entries 1–3, view records, fog, minimap, star camera | camera/minimap metadata and the other players' positions |
-| CLPS effects | types 4/5 map to lethal contact and type 1 to reference burning; other friction, sound, water and camera behavior remains unported; full `clps_semantics_resolved` stays false |
-| Path/node tables, doors, exits, teleports | TTC does not use these categories; the door, exit and teleport readers have synthetic tests, but the layout of paths/teleport destinations was not validated |
-| DS movement machine and character abilities | the framework's `mario64_ds` profile is simplified |
+| Amps (2), Flame Chomp, Heave-Ho, Enemy Switch/Spawner | Actors remain unsupported; mapped Goombas, Bob-omb and Thwomp are stationary reference enemies. |
+| Bob-omb Buddy, sign, two invalid cap records | Unsupported. Two valid Wario-cap records are mapped; invalid character indices follow actor initialization failure. |
+| Four decorative `CT_MECHA12L/S` records | No source collision; retained as records. |
+| Entries 1–3, six view records, fog, minimap tile/scale, two star-camera records | Other players/camera metadata; no runtime actor. |
+| Power Flower blocks (2), 1-up block, Wario-only brick, heart and poles (2) | **Mapped** reference interactions. Original cap/block states, exact contact volumes and pole headstands remain incomplete; see [AVATARS](AVATARS.md). |
+| CLPS effects | Death/burning and type 17 Vanish walls are mapped; other friction, sound, water and camera behavior remains unported. Full `clps_semantics_resolved` stays false. |
+| Path/node tables, doors, exits, teleports | TTC does not use these categories. Synthetic reader tests do not validate all original layouts. |
+| DS player controller | Source character ratios and selected powers exist; the complete movement state machine is not ported. |
 
 Limits that still hold for what was imported: the mechanism adapters marked as
 approximate; the random setting; coins with the framework's simplified collection
@@ -247,7 +243,7 @@ duplicate anchor, nonzero "stopped" entry). They cover the frame-by-frame
 simulations of the mechanisms, the exact values and the declared adapters, stars,
 switches, blue coins, blocks and enemies. The optional tests on the local ROM
 confirm overlay 35, offset 0xF1C, IDs 1574/1572/1575/1576, the counts above, the
-actor ids against the reference, the mechanism tables, the 150 meshes, the 21
+actor ids against the reference, the mechanism tables, the 150 meshes, all 42 objective/clock
 variants and their goals, that the written file matches a fresh import and that
 the ROM keeps its hash. No test requires redistributing the ROM.
 
@@ -272,7 +268,4 @@ CLPS types 4/5 no longer turn the bottom death plane into walkable terrain.
 Native lethal contact is implemented; the source proximity death rule and exact
 burn reactions are not. Original CLPS indices and raw blocks remain available.
 
-Get a Hand with a stopped clock now has a 5,628-control full-start sequence,
-verified in eight of eight seeded native replays:
-`examples/sequences/ttc_ds_get_a_hand_stopped.json`. It is planner reachability
-evidence, not a trained RL policy or proof of original-game equivalence.
+The [current completion ledger](LEVEL_COMPLETION_PROGRESS.md) records five DS mission/clock combinations: Get a Hand with slow/fast/stopped clocks, stopped-clock red coins, and stopped-clock Luigi Roll into the Cage. Each passes eight full-start native replays. The Luigi Cage recording uses 6,440 controls, poles and Power Flower Vanish. These are planner reachability results, not trained RL policies or proof of original-game equivalence. The other 37 objective/clock combinations remain unverified.

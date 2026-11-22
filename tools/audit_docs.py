@@ -1,0 +1,229 @@
+"""Check repository documentation links and derive its current evidence summary.
+
+This does not prove every prose assertion or validate external websites. Historical
+experiment reports remain historical; imported assets and replays are not policies.
+"""
+
+import argparse
+from collections import Counter
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import re
+from urllib.parse import unquote, urlsplit
+
+START = "<!-- verified-summary:start -->"
+END = "<!-- verified-summary:end -->"
+
+
+def semantic_hash(document):
+    return hashlib.sha256(
+        json.dumps(document, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+
+
+def without_fences(text):
+    result, fence = [], None
+    for line in text.splitlines():
+        marker = re.match(r"^\s*(`{3,}|~{3,})", line)
+        if marker:
+            if fence is None:
+                fence = marker[1][0]
+            elif marker[1][0] == fence:
+                fence = None
+            continue
+        if fence is None:
+            result.append(line)
+    return "\n".join(result)
+
+
+def anchors(text):
+    counts, result = Counter(), set()
+    for heading in re.findall(r"^#{1,6}\s+(.+?)\s*#*\s*$", without_fences(text), re.M):
+        heading = re.sub(r"<[^>]+>", "", heading)
+        slug = re.sub(r"[^\w\s-]", "", heading.lower()).replace(" ", "-")
+        suffix = f"-{counts[slug]}" if counts[slug] else ""
+        counts[slug] += 1
+        result.add(slug + suffix)
+    result.update(re.findall(r'<a\s+(?:id|name)=["\']([^"\']+)', text))
+    return result
+
+
+def check_links(root, paths):
+    root = Path(root).resolve()
+    problems, optional, external = [], [], 0
+    for path in paths:
+        text = without_fences(path.read_text(encoding="utf-8-sig"))
+        for raw in re.findall(r"!?\[[^\]]*\]\(([^\n)]+)\)", text):
+            target = raw.strip().split(' "', 1)[0].strip("<>")
+            parsed = urlsplit(target)
+            if parsed.scheme or target.startswith("//"):
+                external += 1
+                continue
+            destination = (
+                (path.parent / unquote(parsed.path)).resolve() if parsed.path else path
+            )
+            label = {"document": path.relative_to(root).as_posix(), "target": target}
+            if not destination.exists():
+                if set(destination.parts) & {
+                    "runs",
+                    "local_assets",
+                    "roms",
+                    "target",
+                    ".venv",
+                }:
+                    optional.append(label)
+                else:
+                    problems.append({**label, "reason": "missing repository target"})
+            elif parsed.fragment and destination.suffix.lower() == ".md":
+                if unquote(parsed.fragment) not in anchors(
+                    destination.read_text(encoding="utf-8-sig")
+                ):
+                    problems.append({**label, "reason": "missing Markdown anchor"})
+    return problems, optional, external
+
+
+def replay_errors(root, rows):
+    errors = []
+    for row in rows:
+        if not (
+            row["episodes"] > 0
+            and row["episodes"] == row["successes"] == len(row["results"])
+            and row["expected_steps_match"]
+            and all(r["success"] for r in row["results"])
+        ):
+            errors.append(f"Incomplete replay evidence: {row['sequence']}")
+        for key in ("sequence", "level"):
+            document = json.loads((root / row[key]).read_text(encoding="utf-8-sig"))
+            if semantic_hash(document) != row.get(key + "_semantic_sha256"):
+                errors.append(f"Stale {key} fingerprint: {row['sequence']}")
+    return errors
+
+
+def evidence_facts(root):
+    root = Path(root)
+    report = json.loads(
+        (root / "benchmarks/course_sequences.json").read_text(encoding="utf8")
+    )
+    random_report = json.loads(
+        (root / "benchmarks/ttc_random_clock_plans.json").read_text(encoding="utf8")
+    )
+    errors = replay_errors(root, report["results"] + random_report["results"])
+    scenes = [
+        json.loads(p.read_text(encoding="utf8"))
+        for p in sorted((root / "levels").glob("sms_*_original.json"))
+    ]
+    motion = Counter()
+    enabled = variants = 0
+    for scene in scenes:
+        for mesh in scene["meshes"]:
+            value = mesh.get("motion") or {}
+            for family in ("normal_lift", "rail_block"):
+                if family in value:
+                    motion[family] += 1
+        fludd = scene.get("fludd")
+        for variant in scene["variants"]:
+            variants += 1
+            enabled += bool(
+                fludd
+                and (not fludd.get("variants") or variant["id"] in fludd["variants"])
+            )
+    ds = json.loads((root / "levels/ttc_ds_original.json").read_text(encoding="utf8"))
+    return {
+        "fixed_recordings": len(report["results"]),
+        "episodes_per_fixed_recording": sorted(
+            {r["episodes"] for r in report["results"]}
+        ),
+        "native_hashes_in_recorded_evidence": sorted(
+            {r["native_sha256"] for r in report["results"]}
+        ),
+        "separately_planned_random_clock_seeds": len(random_report["results"]),
+        "sunshine_scenes": len(scenes),
+        "sunshine_variants": variants,
+        "sunshine_fludd_enabled_variants": enabled,
+        "sunshine_normal_lifts": motion["normal_lift"],
+        "sunshine_rail_blocks": motion["rail_block"],
+        "ds_variants": len(ds["variants"]),
+        "ds_collectibles": len(ds["collectibles"]),
+        "ds_import_counts": ds["metadata"]["import_report"]["counts"],
+        "evidence_errors": errors,
+    }
+
+
+def summary(facts):
+    episodes = ", ".join(map(str, facts["episodes_per_fixed_recording"]))
+    return (
+        f"- **{facts['fixed_recordings']} fixed simulator recordings**, each with "
+        f"{episodes} verified full-start replay episodes; "
+        f"{facts['separately_planned_random_clock_seeds']} separate random-clock plans. These are offline searches, not learned policies.\n"
+        f"- Sunshine: **{facts['sunshine_scenes']} scenes / {facts['sunshine_variants']} variants**, "
+        f"FLUDD enabled in {facts['sunshine_fludd_enabled_variants']} variants, "
+        f"{facts['sunshine_normal_lifts']} moving NormalLift and {facts['sunshine_rail_blocks']} RailBlock adapters.\n"
+        f"- TTC DS: **{facts['ds_variants']} objective/clock variants and {facts['ds_collectibles']} collectibles**.\n"
+        "- Full original-game equivalence, robust pure-RL course policies and transfer to the games remain unverified.\n"
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--update-summary", action="store_true")
+    parser.add_argument("--report", type=Path)
+    args = parser.parse_args()
+    root = Path(__file__).resolve().parents[1]
+    paths = [
+        root / "README.md",
+        root / "python/README.md",
+        *sorted((root / "benchmarks").glob("*.md")),
+        *sorted((root / "docs").glob("*.md")),
+    ]
+    facts = evidence_facts(root)
+    status = root / "docs/STATUS.md"
+    text = status.read_text(encoding="utf-8-sig")
+    expected = START + "\n" + summary(facts) + END
+    pattern = re.compile(re.escape(START) + r".*?" + re.escape(END), re.S)
+    if args.update_summary:
+        if not pattern.search(text):
+            raise ValueError("STATUS.md needs the verified-summary markers")
+        text = pattern.sub(lambda _: expected, text)
+        status.write_text(text, encoding="utf8")
+    problems, optional, external = check_links(root, paths)
+    mismatch = not pattern.search(text) or pattern.search(text)[0] != expected
+    report = {
+        "created_utc": datetime.now(timezone.utc).isoformat(),
+        "facts": facts,
+        "documents_checked": [p.relative_to(root).as_posix() for p in paths],
+        "document_sha256": {
+            p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in paths
+        },
+        "repository_link_errors": problems,
+        "optional_local_targets_not_present": optional,
+        "external_links_not_checked": external,
+        "summary_out_of_date": mismatch,
+        "limits": "Checks local links/anchors, selected corpus counts and replay evidence fingerprints. It does not prove every prose claim, original-game equivalence or external website correctness; historical training experiments were not rerun.",
+    }
+    if args.report:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(
+            json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf8"
+        )
+    print(
+        json.dumps(
+            {
+                "documents": len(paths),
+                "link_errors": problems,
+                "evidence_errors": facts["evidence_errors"],
+                "summary_out_of_date": mismatch,
+            },
+            indent=2,
+        )
+    )
+    return (
+        int(bool(problems or facts["evidence_errors"] or mismatch)) if args.check else 0
+    )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -65,8 +65,10 @@ the shortest angular path over the leg. The source RPH matrix order is
 `Rz(h) * Ry(p) * Rx(r)`, applied before the accumulated rotation. Boarding flags,
 180-frame recycling, collision poses and snapshots share the rail runtime.
 Tests include unequal per-leg speeds, noncommuting rotations, shortest turns,
-stops, recycling, a transported rider and exact snapshot continuation. No mesh
-vertices, triangles, placements, collectibles, variants or bounds changed.
+stops, recycling, a transported rider and exact snapshot continuation. That rail
+change preserved mesh vertices, triangles, placements, collectibles, variants and
+bounds. A subsequent Mam container-decoding correction changed its bounds, as
+described below.
 Original collision-on-contact filtering, spline/branch routing, culling and
 model animation remain unported. The separate 32-actor `TRollBlock` adapter is
 described above. See [source matrix math](https://github.com/doldecomp/sms/blob/main/src/MarioUtil/MathUtil.cpp).
@@ -77,7 +79,7 @@ return; the import report now distinguishes them from missing movement ports.
 Factory mappings are checked against
 [MarNameRefGen_MapObj](https://github.com/doldecomp/sms/blob/main/src/System/MarNameRefGen_MapObj.cpp).
 
-`HamuKuri`, `HaneHamuKuri` and `HaneHamuKuri2` (Strollin' Stu) become stationary stompable markers and `Mushroom1up` objects become `one_up` collectibles. Other enemies (fish, the Piantas' pets, Pokeys...), the lamp traps, rolling blocks and other moving objects are listed in `import_report.unmapped_actor_counts`.
+`HamuKuri`, `HaneHamuKuri` and `HaneHamuKuri2` (Strollin' Stu) become stationary stompable markers and `Mushroom1up` objects become `one_up` collectibles. Other enemies (fish, the Piantas' pets, Pokeys...), lamp traps and other unsupported moving actors remain in `import_report.unmapped_actor_counts`. The 32-actor TRollBlock family has the separate rotation adapter described above.
 
 ## Scenes
 

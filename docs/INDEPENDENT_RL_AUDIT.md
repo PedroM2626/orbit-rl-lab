@@ -1,5 +1,7 @@
 # Independent audit, 17 November 2026
 
+Historical experiment/results below retain their recorded code and hardware context. They have not been retrained or reevaluated on the replacement computer/current native build. Current implementation and course evidence: [STATUS](STATUS.md) and [completion ledger](LEVEL_COMPLETION_PROGRESS.md); current performance: [BENCHMARKS](BENCHMARKS.md). Historical imitation experiments are not the current pure-RL plan.
+
 This update complements the live Claude work. The two live training jobs, their
 source files, checkpoint destinations and native DLL were left running unchanged.
 New tools and optional modules were developed in an isolated worktree.
