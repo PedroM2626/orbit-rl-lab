@@ -30,6 +30,15 @@ except (ImportError, FileNotFoundError):
 
 @unittest.skipUnless(READY, "needs Gymnasium and a built native library")
 class CourseSequences(unittest.TestCase):
+    def test_seed_specific_random_clock_plans_finish_from_their_original_spawn(self):
+        for seed in range(8):
+            with self.subTest(seed=seed):
+                self.replay(
+                    f"ttc_n64_roll_into_the_cage_random_seed{seed}",
+                    episodes=1,
+                    seed=seed,
+                )
+
     @unittest.skipUnless(
         CENTER_REPLAY_READY,
         "Center's long open-loop recording is verified on Windows GNU/MSVC; mechanics are tested on every target",
@@ -49,11 +58,15 @@ class CourseSequences(unittest.TestCase):
             "ttc_ds_red_coins_stopped",
             "ttc_n64_red_coins_stopped",
             "ttc_n64_roll_into_the_cage_fast",
+            "ttc_n64_roll_into_the_cage_slow",
+            "ttc_n64_get_a_hand_stopped",
+            "ttc_n64_red_coins_fast",
+            "ttc_ds_get_a_hand_fast",
         ):
             with self.subTest(sequence=name):
                 self.replay(name)
 
-    def replay(self, name):
+    def replay(self, name, *, episodes=8, seed=0):
         sequence = json.loads(
             (ROOT / "examples/sequences" / f"{name}.json").read_text()
         )
@@ -63,17 +76,18 @@ class CourseSequences(unittest.TestCase):
         with BatchEnv(
             ROOT / sequence["level"],
             variant=sequence["variant"],
-            num_envs=8,
-            seed=0,
+            num_envs=episodes,
+            seed=seed,
+            character=sequence.get("character"),
         ) as env:
             for step, control in enumerate(controls):
                 if controller is not None:
                     control = controller.action(step, env.observations[0], env=env)
-                actions = np.repeat(control[None, :], 8, axis=0)
+                actions = np.repeat(control[None, :], episodes, axis=0)
                 env.step(actions)
                 if (env.terminated | env.truncated).all():
                     break
-            for i in range(8):
+            for i in range(episodes):
                 state = env.state(i)
                 self.assertTrue(state["success"], (i, state["position"]))
                 if controller is None:

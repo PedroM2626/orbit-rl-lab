@@ -67,6 +67,41 @@ class PlayerParameters(unittest.TestCase):
 
 
 class Navigation(unittest.TestCase):
+    def test_vanish_geometry_tracks_native_form_and_cap_expiry(self):
+        document = {
+            "meshes": [
+                {
+                    "id": "walls",
+                    "vertices": [[0, 0, 0], [0, 2, 0], [0, 0, 2], [0, 2, 2]],
+                    "triangles": [[0, 1, 2], [1, 3, 2]],
+                    "surfaces": ["SM64DS_CLPS_3_VANISH_CAP_WALL", "SURFACE_DEFAULT"],
+                }
+            ]
+        }
+        solid = {"avatar": {"character": "luigi", "power": "none", "vanish_seconds": 0}}
+        phased = {
+            "avatar": {"character": "luigi", "power": "vanish", "vanish_seconds": 0}
+        }
+        self.assertEqual(len(world_geometry(document, "main", solid)[0]), 2)
+        self.assertEqual(len(world_geometry(document, "main", phased)[0]), 1)
+        self.assertTrue(geometry_changed(solid, phased))
+        cap = {"avatar": {"character": "luigi", "power": "none", "vanish_seconds": -1}}
+        self.assertEqual(len(world_geometry(document, "main", cap)[0]), 1)
+        self.assertTrue(geometry_changed(cap, solid))
+        ticking = copy.deepcopy(cap)
+        ticking["avatar"]["vanish_seconds"] = 3
+        self.assertFalse(geometry_changed(cap, ticking))
+        document["meshes"][0]["surfaces"][0] = "SURFACE_DRILLABLE"
+        drill = {"avatar": {"power": "drill", "ability_seconds": 1}}
+        self.assertEqual(len(world_geometry(document, "main", drill)[0]), 1)
+        drill["avatar"]["ability_seconds"] = 0
+        self.assertEqual(len(world_geometry(document, "main", drill)[0]), 2)
+        document["meshes"][0]["surfaces"][0] = "SURFACE_BULB"
+        self.assertEqual(len(world_geometry(document, "main", solid)[0]), 1)
+        self.assertEqual(
+            len(world_geometry(document, "main", {"avatar": {"power": "bulb"}})[0]), 2
+        )
+
     def test_invisible_lift_collision_is_retained_but_non_solid_assembly_is_excluded(
         self,
     ):
@@ -225,6 +260,177 @@ class SavedControls(unittest.TestCase):
 
 @unittest.skipUnless(NATIVE_READY, "needs a built native library")
 class NativeHop(unittest.TestCase):
+    def test_luigi_collects_a_linked_flower_then_phases_through_its_tagged_wall(self):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(
+            io.StringIO()
+        ):
+            root = Path(folder)
+            level, output = root / "flower.json", root / "controls.json"
+            level.write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "id": "flower_gate",
+                        "name": "Luigi flower gate",
+                        "physics_profile": "mario64_ds",
+                        "gravity": {"mode": "uniform", "vector": [0, -36, 0]},
+                        "spawn": {"position": [-8, 0.45, 0]},
+                        "bounds": {"min": [-20, -10, -20], "max": [20, 30, 20]},
+                        "platforms": [
+                            {
+                                "id": "floor",
+                                "position": [0, -0.5, 0],
+                                "size": [24, 1, 6],
+                            }
+                        ],
+                        "meshes": [
+                            {
+                                "id": "gate",
+                                "vertices": [
+                                    [0, -2, -10],
+                                    [0, 20, -10],
+                                    [0, 20, 10],
+                                    [0, -2, 10],
+                                ],
+                                "triangles": [[0, 1, 2], [0, 2, 3]],
+                                "surfaces": ["SM64DS_CLPS_3_VANISH_CAP_WALL"] * 2,
+                            }
+                        ],
+                        "breakables": [
+                            {
+                                "id": "block",
+                                "kind": "box",
+                                "position": [-6, 1, 0],
+                                "size": [1, 1, 1],
+                                "attack": "any",
+                            }
+                        ],
+                        "collectibles": [
+                            {
+                                "id": "flower",
+                                "kind": "power_flower",
+                                "position": [-6, 1, 0],
+                                "spawn": {
+                                    "trigger": "breakable",
+                                    "source": "block",
+                                    "at": "source",
+                                },
+                            },
+                            {"id": "goal", "kind": "star", "position": [4, 0.5, 0]},
+                        ],
+                        "variants": [{"id": "main", "goal_star": "goal"}],
+                    }
+                )
+            )
+            state = plan(
+                level,
+                "main",
+                output,
+                character="luigi",
+                via_collectibles=["flower"],
+                cell=1,
+                max_hops=20,
+            )
+            self.assertTrue(state["success"])
+            self.assertIn("block", state["broken_breakables"])
+            self.assertIn("flower", state["collected"])
+            record = json.loads(output.read_text())
+            self.assertEqual(record["via_collectibles"], ["flower"])
+            self.assertTrue(
+                any(r["reason"] == "native_ability_changed" for r in record["replans"]),
+                repr((record["replans"], state["avatar"])),
+            )
+            with BatchEnv(
+                level, variant="main", character="luigi", num_envs=2, seed=13
+            ) as env:
+                for action in saved_controls(record):
+                    env.step(np.repeat(action[None, :], 2, axis=0))
+                for index in range(2):
+                    replay = env.state(index)
+                    self.assertTrue(replay["success"])
+                    self.assertIn("flower", replay["collected"])
+                    self.assertIn("block", replay["broken_breakables"])
+
+    def test_long_jump_uses_the_native_coyote_window_on_a_narrow_ledge(self):
+        with tempfile.TemporaryDirectory() as folder:
+            level = Path(folder) / "ledge.json"
+            level.write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "id": "coyote",
+                        "name": "Narrow ledge launch",
+                        "physics_profile": "mario64_ds",
+                        "player_physics": {
+                            "run_speed": 9.6,
+                            "long_jump_speed": 9,
+                            "long_jump_forward": 18,
+                            "long_jump_multiplier": 1.5,
+                            "long_jump_gravity_scale": 0.5,
+                            "long_jump_preserve_speed": True,
+                        },
+                        "gravity": {"mode": "uniform", "vector": [0, -36, 0]},
+                        "spawn": {"position": [0, 0.45, 0]},
+                        "bounds": {"min": [-20, -15, -20], "max": [20, 20, 20]},
+                        "meshes": [
+                            {
+                                "id": "ledge",
+                                "vertices": [
+                                    [-0.8, 0, -2],
+                                    [0.8, 0, -2],
+                                    [0.8, 0, 2],
+                                    [-0.8, 0, 2],
+                                ],
+                                "triangles": [[0, 2, 1], [0, 3, 2]],
+                            }
+                        ],
+                        "collectibles": [
+                            {
+                                "id": "goal",
+                                "kind": "star",
+                                "position": [4.5, 1.5, 0],
+                                "radius": 0.4,
+                            }
+                        ],
+                        "variants": [{"id": "main", "goal_star": "goal"}],
+                    }
+                )
+            )
+            with BatchEnv(level, variant="main") as source:
+                source.step(np.zeros((1, 5), np.float32))
+                before = source.state()
+                search = HopSearch(level, "main", modes=["long"])
+                native_step = search.env.step
+                previous_jump = np.zeros(len(search.specs))
+                airborne_launches = set()
+
+                def observe_launch(actions):
+                    airborne = search.env.observations[:, 12] < 0.5
+                    jump_edge = (actions[:, 2] > 0.5) & (previous_jump <= 0.5)
+                    previous_jump[:] = actions[:, 2]
+                    result = native_step(actions)
+                    vertical = result[0][:, 4] * 20
+                    for index in np.flatnonzero(
+                        airborne & jump_edge & (vertical > 6) & (vertical < 10)
+                    ):
+                        airborne_launches.add(search.specs[index])
+                    return result
+
+                search.env.step = observe_launch
+                try:
+                    with source.snapshot() as snapshot:
+                        controls, info = search.choose(
+                            snapshot, [4.5, 1.5, 0], horizon=150
+                        )
+                    self.assertTrue(info["success"])
+                    self.assertIn(info["candidate"], airborne_launches)
+                    self.assertEqual(source.state(), before)
+                    for action in controls:
+                        source.step(action[None, :])
+                    self.assertTrue(source.state()["success"])
+                finally:
+                    search.close()
+
     def test_mission_executes_native_pound_triggers_and_collects_their_spawned_coins(
         self,
     ):
@@ -271,7 +477,7 @@ class NativeHop(unittest.TestCase):
                                 {
                                     "id": "coins",
                                     "kind": "coin",
-                                    "position": [4, 0.5, 0],
+                                    "position": [8, 0.5, 0],
                                     "value": 5,
                                     "spawn": {
                                         "trigger": trigger,

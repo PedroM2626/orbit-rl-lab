@@ -18,12 +18,12 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 from mario_rl import BatchEnv
-from surface_navigation import SurfaceGraph, world_geometry
+from surface_navigation import SurfaceGraph, world_geometry, avatar_geometry
 from gravity_navigation import tangent_frames
 
 
-def jump_modes(document):
-    p = document.get("player_physics", {})
+def jump_modes(document, physics=None):
+    p = document.get("player_physics", {}) if physics is None else physics
     g = -document["gravity"]["vector"][1]
     speed = p.get("run_speed", 10)
     factors = p.get("jump_run_factors") or [p.get("jump_run_factor", 0)] * 3
@@ -58,7 +58,7 @@ def jump_modes(document):
 class HopSearch:
     """Feedback-control candidates evaluated in an isolated snapshot batch."""
 
-    def __init__(self, level, variant, library=None, *, modes=None):
+    def __init__(self, level, variant, library=None, *, modes=None, character=None):
         # Repeated normal jumps prepare a double/triple on the source platform.
         document = json.loads(Path(level).read_text(encoding="utf-8-sig"))
         available = (
@@ -92,7 +92,11 @@ class HopSearch:
         self.specs = [
             (mode, wait, gain, offset, preparation)
             for mode in modes
-            for wait in (0, 4, 7, 12)
+            for wait in (
+                (0, 1, 2, 4, 7, 12)
+                if mode.removeprefix("spin_") == "long"
+                else (0, 4, 7, 12)
+            )
             for gain in (1.6, 2.8, 4.5)
             for offset in ((-2.0, 0.0, 2.0) if "wall" in mode else (-0.25, 0.0, 0.25))
             for preparation in (
@@ -103,7 +107,11 @@ class HopSearch:
             )
         ]
         self.env = BatchEnv(
-            level, variant=variant, num_envs=len(self.specs), library=library
+            level,
+            variant=variant,
+            num_envs=len(self.specs),
+            library=library,
+            character=character,
         )
         self.mode = np.array(
             [
@@ -124,6 +132,8 @@ class HopSearch:
         self.preparation = np.array([s[4] for s in self.specs])
         physics = document.get("player_physics", {})
         sunshine = document.get("physics_profile") == "sunshine"
+        self.body_radius = 0.45
+        self.sunshine = sunshine
         self.run_speed = 9.6 if sunshine else physics.get("run_speed", 10)
         self.combo_min_speed = 0 if sunshine else physics.get("combo_min_speed", 4)
         self.triple_min_speed = 7.5 if sunshine else physics.get("triple_min_speed", 0)
@@ -162,6 +172,15 @@ class HopSearch:
         ):
             raise ValueError("Arrival radius must be finite and positive")
         obs = self.env.restore(source)[0]
+        if hasattr(self.env._lib, "mrl_physics_parameters_json"):
+            parameters = self.env.physics_parameters()
+            physics = parameters["player_physics"]
+            self.body_radius = parameters["body_radius"]
+            self.run_speed = 9.6 if self.sunshine else physics["run_speed"]
+            self.combo_min_speed = 0 if self.sunshine else physics["combo_min_speed"]
+            self.triple_min_speed = (
+                7.5 if self.sunshine else physics["triple_min_speed"]
+            )
         start = obs[0, :3].copy() * 50
         up0 = obs[0, 6:9].astype(np.float64)
         direction = target - start
@@ -185,6 +204,7 @@ class HopSearch:
         landed = np.zeros(n, bool)
         last_ground = obs[:, 12] > 0.5
         stable = np.zeros(n, int)
+        ground_age = np.where(last_ground, 0, 1000)
         history = []
         scores, distances, ground_flags = [], [], []
         done = np.zeros(n, bool)
@@ -194,6 +214,7 @@ class HopSearch:
         for t in range(horizon):
             position, velocity = obs[:, :3] * 50, obs[:, 3:6] * 20
             grounded = obs[:, 12] > 0.5
+            ground_age = np.where(grounded, 0, ground_age + 1)
             new_landing = grounded & ~last_ground & (count > 0)
             landed |= new_landing
             cooldown[new_landing] = 1
@@ -263,7 +284,11 @@ class HopSearch:
             actions[wall_kicking, 2] = (air_age[wall_kicking] % 4 != 0).astype(
                 np.float32
             )
-            ready = grounded & (count < required) & (cooldown == 0)
+            # The native controller retains a short coyote window after leaving
+            # a ledge. A running launch can legitimately occur in that window.
+            ready = (
+                (grounded | (ground_age <= 2)) & (count < required) & (cooldown == 0)
+            )
             # Native combos require speed on every qualifying landing. Merely
             # sending three jump edges can produce three first jumps or a side
             # flip. Face the run-up before jumping to avoid that alternate state.
@@ -342,7 +367,7 @@ class HopSearch:
             if interaction is not None:
                 # Coin counters cannot identify a particular coin. Inspect only
                 # nearby candidates and require its actual native collection ID.
-                near = distance <= collectible_radius + 0.5
+                near = distance <= collectible_radius + self.body_radius + 0.05
                 for index in np.flatnonzero(near & ~collected & eligible):
                     collected[index] = (
                         interaction[1] in self.env.state(int(index))[interaction[0]]
@@ -435,7 +460,14 @@ def goal_route(graph, start, goal):
 
 def geometry_changed(before, after, tolerance=0.2):
     """Compare actual native poses, including visibility and quaternion sign."""
-    for key in ("hidden_meshes", "non_solid_meshes", "collapsed_meshes", "active_signals"):
+    if avatar_geometry(before) != avatar_geometry(after):
+        return True
+    for key in (
+        "hidden_meshes",
+        "non_solid_meshes",
+        "collapsed_meshes",
+        "active_signals",
+    ):
         if set(before.get(key, [])) != set(after.get(key, [])):
             return True
     old, new = before.get("mesh_poses", {}), after.get("mesh_poses", {})
@@ -486,7 +518,9 @@ def mission_targets(document, variant, goal, state):
             or item["id"] in expired
         ):
             continue
-        if missing and item["id"] not in spawned:
+        if item["id"] not in spawned and (
+            missing or item.get("spawn", {}).get("trigger") in ("switch", "breakable")
+        ):
             rule = item.get("spawn", {})
             trigger = rule.get("trigger")
             field, family = {
@@ -508,7 +542,10 @@ def mission_targets(document, variant, goal, state):
                 and (
                     trigger != "breakable"
                     or actor.get("attack", "ground_pound")
-                    in ("ground_pound", "any", "spin")
+                    in ("ground_pound", "any", "spin", "stomp")
+                    or trigger == "breakable"
+                    and actor.get("attack") == "wario"
+                    and state.get("avatar", {}).get("character") == "wario"
                 )
             ):
                 candidates.append(
@@ -563,6 +600,8 @@ def plan(
     prefix=None,
     max_replans=24,
     wait_frames=30,
+    character=None,
+    via_collectibles=(),
 ):
     if cell <= 0 or max_hops < 1 or max_replans < 0 or wait_frames < 1:
         raise ValueError("Navigation budgets and cell size must be positive")
@@ -579,16 +618,43 @@ def plan(
     if not goal_id:
         raise ValueError("Select a variant with an explicit goal star")
     goal = next(c for c in document["collectibles"] if c["id"] == goal_id)
+    via_collectibles = tuple(via_collectibles)
+    if len(set(via_collectibles)) != len(via_collectibles):
+        raise ValueError("Via collectibles must be unique")
+    objectives = []
+    for item_id in via_collectibles:
+        item = next((c for c in document["collectibles"] if c["id"] == item_id), None)
+        if item is None or item.get("variants") and variant not in item["variants"]:
+            raise ValueError(
+                f"Via collectible is unavailable in this variant: {item_id}"
+            )
+        objectives.append(item)
+    objectives.append(goal)
+
+    def objective(state):
+        return next(
+            (
+                item
+                for item in objectives
+                if item["id"] not in state.get("collected", [])
+            ),
+            goal,
+        )
+
     active_goal = goal
     controls, log, replans = [], [], []
     last_state = {}
-    search = HopSearch(level, variant, library)
+    search = HopSearch(level, variant, library, character=character)
     try:
-        with BatchEnv(level, variant=variant, library=library) as source:
+        with BatchEnv(
+            level, variant=variant, library=library, character=character
+        ) as source:
             if prefix:
                 from verify_sequences import saved_controls
 
                 recording = json.loads(Path(prefix).read_text(encoding="utf-8-sig"))
+                if recording.get("character") != character:
+                    raise ValueError("Prefix character mismatch")
                 if recording["variant"] != variant:
                     raise ValueError(
                         "Prefix variant does not match the requested course"
@@ -619,16 +685,25 @@ def plan(
                     state = source.state()
                     last_state = state
                     tri, safe = world_geometry(document, variant, state)
+                    parameters = (
+                        source.physics_parameters()
+                        if hasattr(source._lib, "mrl_physics_parameters_json")
+                        else {}
+                    )
                     graph = SurfaceGraph(
                         tri,
                         safe,
                         cell=cell,
+                        radius=parameters.get("body_radius", 0.45),
                         gravity=-gravity["vector"][1],
-                        jump_modes=jump_modes(document),
+                        jump_modes=jump_modes(
+                            document,
+                            parameters.get("player_physics"),
+                        ),
                     )
                     try:
                         route, active_goal = mission_route(
-                            graph, document, variant, goal, state
+                            graph, document, variant, objective(state), state
                         )
                     except ValueError:
                         if not moving or len(replans) >= max_replans:
@@ -665,12 +740,17 @@ def plan(
                 current = source.state()
                 if current["success"]:
                     break
+                if geometry_changed(graph_state, current) and avatar_geometry(
+                    graph_state
+                ) != avatar_geometry(current):
+                    graph, route, graph_state = rebuild("native_ability_changed")
+                    cursor, failures = 1, 0
                 if (
                     active_goal["id"]
                     in current[active_goal.get("native_field", "collected")]
                 ):
                     route, active_goal = mission_route(
-                        graph, document, variant, goal, current
+                        graph, document, variant, objective(current), current
                     )
                     cursor, failures = 1, 0
                 if cursor >= len(route):
@@ -738,7 +818,11 @@ def plan(
                                 flush=True,
                             )
                             route, active_goal = mission_route(
-                                graph, document, variant, goal, source.state()
+                                graph,
+                                document,
+                                variant,
+                                objective(source.state()),
+                                source.state(),
                             )
                             cursor = 1
                             continue
@@ -782,6 +866,8 @@ def plan(
                         else str(Path(level).resolve())
                     ),
                     "variant": variant,
+                    "character": character,
+                    "via_collectibles": list(via_collectibles),
                     "hold": 1,
                     "controls": controls,
                     "steps": len(controls),
@@ -819,6 +905,13 @@ def main():
     parser.add_argument("--max-hops", type=int, default=400)
     parser.add_argument("--max-replans", type=int, default=24)
     parser.add_argument("--wait-frames", type=int, default=30)
+    parser.add_argument("--character", choices=("mario", "luigi", "wario", "yoshi"))
+    parser.add_argument(
+        "--via-collectible",
+        action="append",
+        default=[],
+        help="Collect this native item before the goal; may be repeated",
+    )
     parser.add_argument(
         "--prefix",
         type=Path,
@@ -835,6 +928,8 @@ def main():
         prefix=args.prefix,
         max_replans=args.max_replans,
         wait_frames=args.wait_frames,
+        character=args.character,
+        via_collectibles=args.via_collectible,
     )
 
 

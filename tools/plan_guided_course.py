@@ -44,6 +44,39 @@ def route_points(path, scale):
     return points * scale
 
 
+def route_events(path, points, document, variant):
+    """Validate mandatory native collection/activation events in a reference."""
+    data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    families = {
+        "collected": "collectibles",
+        "activated_switches": "switches",
+        "broken_breakables": "breakables",
+    }
+    result = {}
+    for key, events in data.get("required_events", {}).items():
+        if str(int(key)) != key or not 1 <= int(key) < len(points) or not events:
+            raise ValueError("Required event index is outside the reference route")
+        result[int(key)] = []
+        for event in events:
+            field, item_id = event.get("field"), event.get("id")
+            if field not in families:
+                raise ValueError("Unsupported required native event field")
+            item = next(
+                (
+                    item
+                    for item in document.get(families[field], [])
+                    if item["id"] == item_id
+                ),
+                None,
+            )
+            if item is None or item.get("variants") and variant not in item["variants"]:
+                raise ValueError(
+                    f"Required native event is unavailable in this variant: {item_id}"
+                )
+            result[int(key)].append({"field": field, "id": item_id})
+    return result
+
+
 def nearby_landings(document, variant, state, kinematics, reference):
     """Propose nearby floors when a projection waypoint lies between landings.
 
@@ -108,9 +141,13 @@ def navigate(
     surface_detours=False,
     trim_prefix_steps=0,
     survival_frames=6,
+    seed=0,
+    character=None,
     library=None,
 ):
     level, route, output = Path(level).resolve(), Path(route).resolve(), Path(output)
+    if type(seed) is not int or not 0 <= seed < 2**64:
+        raise ValueError("Simulation seed must be an unsigned 64-bit integer")
     if prefix and Path(prefix).resolve() == output.resolve():
         raise ValueError(
             "Use a separate output path so a rejected prefix remains intact"
@@ -127,6 +164,7 @@ def navigate(
     if not np.isfinite(body_offset) or body_offset < 0:
         raise ValueError("Body offset must be finite and nonnegative")
     document = json.loads(level.read_text(encoding="utf-8-sig"))
+    required_events = route_events(route, points, document, variant)
     identity = {"level_sha256": fingerprint(level), "route_sha256": fingerprint(route)}
     controls, log, attempts = [], [], []
     last_state, failure, cursor = {}, None, 1
@@ -142,6 +180,8 @@ def navigate(
             **identity,
             "route": {"path": str(route), "scale": scale, "body_offset": body_offset},
             "hold": 1,
+            "simulation_seed": seed,
+            "character": character,
             "controls": controls,
             "steps": len(controls),
             "route_cursor": cursor,
@@ -184,10 +224,16 @@ def navigate(
         last_state = source.state()
 
     try:
-        with BatchEnv(level, variant=variant, library=library) as source:
+        with BatchEnv(
+            level, variant=variant, seed=seed, library=library, character=character
+        ) as source:
             identity["native_sha256"] = fingerprint(source.library_path)
             if prefix:
                 previous = json.loads(Path(prefix).read_text(encoding="utf-8-sig"))
+                if previous.get("character") != character:
+                    raise ValueError("Prefix character mismatch")
+                if previous.get("simulation_seed", 0) != seed:
+                    raise ValueError("Prefix simulation seed mismatch")
                 if (
                     previous["variant"] != variant
                     or Path(previous["level"]).resolve() != level
@@ -224,7 +270,9 @@ def navigate(
                     step(source, action)
             last_state = source.state()
             kin = NativeKinematics(source)
-            search = HopSearch(level, variant, library, modes=modes)
+            search = HopSearch(
+                level, variant, library, modes=modes, character=character
+            )
             for _ in range(0 if prefix else 120):
                 if (
                     source.observations[0, 12]
@@ -239,6 +287,16 @@ def navigate(
                     return last_state
                 if last_state["terminated"] or last_state["truncated"]:
                     raise RuntimeError("Native episode ended before course success")
+                pending = [
+                    (index, event)
+                    for index, events in sorted(required_events.items())
+                    for event in events
+                    if event["id"] not in last_state.get(event["field"], [])
+                ]
+                # A launcher/transport or an imported prefix cannot skip a
+                # collection just because it moved beyond that reference point.
+                if pending:
+                    cursor = min(cursor, pending[0][0])
                 if last_state.get("gravity_road") is None:
                     binding = None
                     for road in document.get("gravity_roads", []):
@@ -299,6 +357,8 @@ def navigate(
                                 )
                             )
                         )
+                        if pending:
+                            cursor = min(cursor, pending[0][0])
                     log.append(
                         {
                             "gravity_road": road,
@@ -341,6 +401,8 @@ def navigate(
                                         )
                                     )
                                 )
+                                if pending:
+                                    cursor = min(cursor, pending[0][0])
                             save()
                 if last_state["success"]:
                     return last_state
@@ -378,8 +440,18 @@ def navigate(
                         if not grounded and not allow_air:
                             break
                         for index in range(
-                            cursor, min(cursor + lookahead, len(points))
+                            cursor,
+                            min(
+                                cursor + lookahead,
+                                len(points),
+                                pending[0][0] + 1 if pending else len(points),
+                            ),
                         ):
+                            event = (
+                                pending[0][1]
+                                if pending and index == pending[0][0]
+                                else None
+                            )
                             gravity = kin.gravity(
                                 points[index : index + 1].astype(np.float32)
                             )[0]
@@ -403,6 +475,9 @@ def navigate(
                                 air_continuation=not grounded,
                                 arrival_radius=None if grounded else tolerance,
                                 minimum_survival=survival_frames,
+                                interaction=(
+                                    (event["field"], event["id"]) if event else None
+                                ),
                             )
                             info = result[1] if result else None
                             attempt = {
@@ -414,7 +489,10 @@ def navigate(
                             attempts.append(attempt)
                             print(json.dumps(attempt), flush=True)
                             if result and (
-                                info["distance"] < tolerance or info["success"]
+                                info["success"]
+                                or info.get("interacted_target")
+                                or info["distance"] < tolerance
+                                and event is None
                             ):
                                 chosen = index, result
                                 break
@@ -427,7 +505,7 @@ def navigate(
                 index, (actions, info) = chosen
                 for action in actions:
                     step(source, action)
-                cursor = index + 1
+                cursor = index if info.get("surface_detour") else index + 1
                 log.append(
                     {"route_index": index, "position": last_state["position"], **info}
                 )
@@ -456,6 +534,8 @@ def main():
     parser.add_argument("--lookahead", type=int, default=4)
     parser.add_argument("--horizon", type=int, default=180)
     parser.add_argument("--max-hops", type=int, default=300)
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--character", choices=("mario", "luigi", "wario", "yoshi"))
     parser.add_argument("--prefix", type=Path)
     parser.add_argument("--allow-air", action="store_true")
     parser.add_argument("--surface-detours", action="store_true")

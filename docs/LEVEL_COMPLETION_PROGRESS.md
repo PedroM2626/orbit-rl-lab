@@ -11,10 +11,10 @@ No imitation or demonstration labels are supplied to RL learners.
 | --- | --- | --- |
 | Spinning Spinning | 1,810 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy and original-game trajectory calibration |
 | Double Time | 2,594 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy; original Yoshi behavior/calibration |
-| TTC N64 | Roll into the Cage: 3,321 controls stopped, 2,941 fast; red-coin mission stopped: 2,332 controls. Each passes 8/8 seeded full-start replays. Nine mechanism families, four clock settings, 32 variants, source Mario launch parameters | Remaining stars/settings, original player/enemy behavior, complete RNG actor order |
-| TTC DS | Get a Hand stopped: 5,628 controls; red-coin mission stopped: 2,786 controls. Each passes 8/8 seeded full-start replays. ROM jump table, landing combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and DS heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
+| TTC N64 | Cage: 3,321 controls stopped, 1,506 slow, 2,941 fast; Get a Hand stopped: 1,467; red coins: 2,332 stopped, 4,900 fast. Each fixed recording passes 8/8 seeded full-start replays. Random Cage has eight separately planned and replayed seeds. Nine source mechanism families and four clock settings | Remaining stars/settings, original player/enemy behavior, complete RNG actor order |
+| TTC DS | Get a Hand: 5,628 controls stopped, 3,973 fast; red-coin mission stopped: 2,786. Each passes 8/8 seeded full-start replays. ROM jump/combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
 | Center course | Complete spawn-to-boundary traversal: 10,688 controls, 8/8 independent seeded replays, all five tractor beams, final launcher and stairs; native success with zero stars | Remaining original actor details and calibration. Original Bowser fight stays outside this work's scope |
-| Sunshine | All 20 files regenerated, 42 variants; 32 serialized rolling blocks now move; both `rico_ex0` main Shines replay in 43 controls, 8/8 each; `coro_ex1` main finishes in 4,074 controls, 8/8. Equipment, nozzle-item mappings, water interactions and turbo doors are supported | Other Shine traversals, remaining moving actors, rail state machines, original enemy/player/water behavior and calibration |
+| Sunshine | All 20 files regenerated, 42 variants; 32 serialized rolling blocks and 28 NormalLift graph actors now move; both `rico_ex0` main Shines replay in 43 controls, 8/8 each; `coro_ex1` main finishes in 3,412 controls, 8/8. Equipment, nozzle-item mappings, water interactions and turbo doors are supported | Other Shine traversals, remaining moving actors, RailBlock state machines, original enemy/player/water behavior and calibration |
 
 The Twisty and TTC results are searched control sequences, not learned policies
 or proof of transfer to a Nintendo game. Their controls are stored in
@@ -105,7 +105,7 @@ mounted Yoshi, and accepts Q dive, X nozzle switch and R/F aim. Eight-column
 recordings retain every control. Source geometry/placements remain unchanged in
 Twisty, Center and all 20 Sunshine imports.
 
-## Verification
+## Earlier verification baseline
 
 - Rust formatting, all 157 native tests and `clippy --all-targets -- -D warnings`
   pass.
@@ -341,7 +341,63 @@ recordings retain 8/8 full-start success with native DLL
 `mario_rl-native-7a2951028eff582f.dll`. The v4 Windows SDK passes checksums and
 native simulation, snapshot and 48x48 rendering after extraction.
 
-## Sources
+## Projected routes and seeded random-clock planning
+
+`tools/project_sequence_route.py` replays a source recording and accepts it only
+after actual native success. It extracts body-center reference points and keeps
+level/library/sequence hashes. An optional destination clips the reference to
+its nearest point and appends a proposed target; this does not award success
+in that mission. The projection is an offline search aid, never an RL input.
+Rejected source recordings leave an existing output intact.
+Required coin/star-fragment pickups and their linked switch/box activations
+are retained as mandatory native events. Guided lookahead and transport cannot
+skip a pending event; reaching its reference coordinate alone does not satisfy
+it. A synthetic backtracking coin mission tests search, projection and independent
+replay together.
+
+These references validate N64 Cage with a slow clock (1,506 controls) and N64
+Get a Hand stopped (1,467). The separate uniform-gravity sweep also verifies
+N64 red coins fast (4,900) and DS Get a Hand fast (3,973). All four new fixed
+recordings pass eight independent seeded replays, bringing the fixed-recording
+total to **15 course/mission combinations**.
+
+Guided search now accepts `--seed`, records it and rejects a prefix from another
+seed. Cage with a random clock completes for seeds 0..7 using **eight different
+plans**, each independently replayed with its original seed. The plans take
+1,482–1,651 controls and are stored as `ttc_n64_roll_into_the_cage_random_seedN`.
+`benchmarks/ttc_random_clock_plans.json` fingerprints the eight results. This is
+seed-specific privileged planning, not one robust open-loop or learned policy;
+full original-game RNG ordering remains outside the actor adapter.
+
+Reproduce a projection and a slow-clock search:
+
+```powershell
+python tools/project_sequence_route.py examples/sequences/ttc_n64_roll_into_the_cage_stopped.json runs/ttc-cage-reference.json
+python tools/plan_guided_course.py --level levels/tick_tock_clock_original.json --variant star_01_slow --route runs/ttc-cage-reference.json --body-offset 0 --tolerance 1 --lookahead 6 --horizon 180 --survival-frames 12 --allow-air --surface-detours --output runs/ttc-cage-slow.json
+```
+
+Verification at `419792a` passed Linux, Windows MSVC and Windows GNU
+(`44936752612`); its SDK workflow `44936751567` passed Linux, Windows and macOS.
+The projected/seeded planner changes have their own follow-up verification.
+
+## Character-aware offline search
+
+All three native planners now forward character selection and preserve it in
+recordings. A cold inspection API exposes the same current character/form table
+used by the simulator; DS disguise caps and Mega changes are reflected in jump
+proposals, combo thresholds and body clearance. Native short coyote-window long
+jumps are included and tested on a narrow ledge. Power Flower prerequisites can
+be requested explicitly; phasing geometry follows native form state. These
+improvements do not claim new original TTC DS mission completions.
+
+The fifteen fixed recordings and eight separate random-clock Cage plans all
+replay successfully on `mario_rl-native-1277453d4b3339e3.dll`. The Windows v5 SDK
+passes checksums, extracted-library simulation, snapshot and 48x48 rendering.
+Local verification: **271 integrated Python tests without skips**, **182 Rust
+tests**, Rust formatting and Clippy with warnings denied pass. Focused navigation
+checks also cover the native Drill/Bulb surface filters and current body radius.
+
+## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete
 Galaxy 2 decompilation. The earlier blanket statement that Galaxy 2 has no

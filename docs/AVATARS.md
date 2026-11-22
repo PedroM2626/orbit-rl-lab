@@ -89,3 +89,19 @@ original game imports. They are intended for interactive ability checks, not
 as evidence that a learned policy can finish the original courses.
 
 DS source reference: [daPly_c and actors](https://github.com/tangosdev/sm64ds-decomp/tree/e29f4f2b4dcee20c50d8515196a2bba345ca965e/src/game).
+
+Offline planners accept `--character mario|luigi|wario|yoshi`; the native profile
+still validates the selection. Recordings retain the selected character, and
+prefixes from another character are rejected. `BatchEnv.physics_parameters()`
+uses the optional `mrl_physics_parameters_json` inspection API to expose the
+current effective character/form parameters and body radius, including DS caps
+and Mega. The normal simulation step does not serialize this JSON.
+Profile-specific movement integrators still override some table entries.
+
+The uniform planner accepts repeated `--via-collectible ID` options. Linked
+switches/boxes must actually activate/break, and the native item ID must be
+collected before planning the final star. Geometry sampling respects the native
+Vanish/Boo, active Drill and Bulb surface rules and rebuilds after form changes.
+A synthetic Luigi test breaks a Power Flower block, collects its prize, crosses
+a tagged wall and independently replays the complete recording. This does not
+establish completion of the original TTC DS Cage mission, which remains open.

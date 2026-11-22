@@ -99,6 +99,9 @@ def _bind(path: Path):
     lib.mrl_action_dim.restype = ct.c_size_t
     lib.mrl_state_json.argtypes = [ct.c_void_p, ct.c_size_t, ct.c_void_p, ct.c_size_t]
     lib.mrl_state_json.restype = ct.c_size_t
+    if hasattr(lib, "mrl_physics_parameters_json"):
+        lib.mrl_physics_parameters_json.argtypes = lib.mrl_state_json.argtypes
+        lib.mrl_physics_parameters_json.restype = ct.c_size_t
     if hasattr(lib, "mrl_snapshot"):
         lib.mrl_snapshot.argtypes = [ct.c_void_p, ct.c_size_t]
         lib.mrl_snapshot.restype = ct.c_void_p
@@ -293,10 +296,20 @@ class BatchEnv:
         shape = (self.num_envs, 32)
         if out is None:
             out = np.empty(shape, dtype=np.float32)
-        if (not isinstance(out, np.ndarray) or out.shape != shape or out.dtype != np.float32
-                or not out.flags.c_contiguous or not out.flags.writeable or not out.flags.aligned):
-            raise ValueError(f"avatar output must be writable aligned contiguous float32 {shape}")
-        if np.shares_memory(out, self.observations) or np.shares_memory(out, self.rewards):
+        if (
+            not isinstance(out, np.ndarray)
+            or out.shape != shape
+            or out.dtype != np.float32
+            or not out.flags.c_contiguous
+            or not out.flags.writeable
+            or not out.flags.aligned
+        ):
+            raise ValueError(
+                f"avatar output must be writable aligned contiguous float32 {shape}"
+            )
+        if np.shares_memory(out, self.observations) or np.shares_memory(
+            out, self.rewards
+        ):
             raise ValueError("avatar output must not alias native step buffers")
         self._check(self._lib.mrl_avatar_features(self._handle, out))
         return out
@@ -376,6 +389,28 @@ class BatchEnv:
         data = ct.create_string_buffer(required)
         written = self._lib.mrl_state_json(self._handle, index, data, required)
         if written != required:
+            raise NativeError(self._error())
+        return json.loads(data.value.decode("utf-8"))
+
+    def physics_parameters(self, index=0):
+        """Offline character/form parameters and body radius from native code.
+
+        These are the table used by step; profile-specific integrators such as
+        Sunshine can override individual rules. This is outside the fast path.
+        """
+        self._ensure_open()
+        if not 0 <= index < self.num_envs:
+            raise IndexError(index)
+        if not hasattr(self._lib, "mrl_physics_parameters_json"):
+            raise NativeError(
+                "Rebuild the native library for physics parameter inspection"
+            )
+        function = self._lib.mrl_physics_parameters_json
+        required = function(self._handle, index, None, 0)
+        if required == 0:
+            raise NativeError(self._error())
+        data = ct.create_string_buffer(required)
+        if function(self._handle, index, data, required) != required:
             raise NativeError(self._error())
         return json.loads(data.value.decode("utf-8"))
 

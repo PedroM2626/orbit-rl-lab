@@ -1,6 +1,6 @@
 {
   "kind": "searched_sequence_reachability_not_learned_policy",
-  "created_utc": "2026-11-21T18:37:51.203231+00:00",
+  "created_utc": "2026-11-21T23:57:57.894852+00:00",
   "full_start": true,
   "results": [
     {
@@ -11,14 +11,15 @@
       "level_sha256": "c34b5561e60059a47f0552bc1dec0a0100c7e70a7950acb0f7f120849b2ad613",
       "level_semantic_sha256": "88b9ee60ade8ef97c38f881bdfcd196b590eda463189b512ce29fb318dd7bbf8",
       "variant": "main",
+      "character": null,
       "preset": "sunshine66",
       "action_dim": 8,
       "hold": 3,
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-7a2951028eff582f.dll",
-      "native_sha256": "7a2951028eff582f25a2596508226818cd23449e02fd4f780ebf1d0b11e44df8",
+      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
+      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
       "results": [
         {
           "seed": 0,
@@ -126,14 +127,15 @@
       "level_sha256": "c34b5561e60059a47f0552bc1dec0a0100c7e70a7950acb0f7f120849b2ad613",
       "level_semantic_sha256": "88b9ee60ade8ef97c38f881bdfcd196b590eda463189b512ce29fb318dd7bbf8",
       "variant": "main_2",
+      "character": null,
       "preset": "sunshine66",
       "action_dim": 8,
       "hold": 3,
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-7a2951028eff582f.dll",
-      "native_sha256": "7a2951028eff582f25a2596508226818cd23449e02fd4f780ebf1d0b11e44df8",
+      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
+      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
       "results": [
         {
           "seed": 0,
@@ -241,14 +243,15 @@
       "level_sha256": "6125a76005f8b2f877bfc5adf74cc10494b84132622031b26077148f50b5456f",
       "level_semantic_sha256": "f14d19ee4f804585a1ed3ed756acf75852f89cd275e954653730ed05b7dc74ad",
       "variant": "main",
+      "character": null,
       "preset": "continuous",
       "action_dim": 5,
       "hold": 1,
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-7a2951028eff582f.dll",
-      "native_sha256": "7a2951028eff582f25a2596508226818cd23449e02fd4f780ebf1d0b11e44df8",
+      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
+      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
       "results": [
         {
           "seed": 0,

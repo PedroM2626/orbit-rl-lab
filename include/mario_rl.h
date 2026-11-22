@@ -55,6 +55,9 @@ int mrl_sample_gravity(const void *handle, size_t index, const float *positions,
 /* Query with out=NULL, capacity=0; result includes trailing NUL. Writes only
  * if capacity is sufficient; returns 0 on error. Not a training-path API. */
 size_t mrl_state_json(void *handle, size_t index, char *out, size_t capacity);
+/* Same capacity contract. Current character/form parameters and body radius;
+ * profile-specific integrator overrides still apply. Offline inspection only. */
+size_t mrl_physics_parameters_json(const void *handle, size_t index, char *out, size_t capacity);
 #ifdef __cplusplus
 }
 #endif
