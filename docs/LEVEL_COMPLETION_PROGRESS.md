@@ -621,6 +621,36 @@ The integrated local suite passes **283 Python tests without skips**. The final
 proposal formula also passes the 27 navigation, 12 guided-navigation and seven
 gravity-navigation checks. Native code remains the 189-test verified build.
 
+## Moving-course frontier search
+
+Uniform-gravity search can opt into `--frontiers`. If the complete path is not
+available, it first executes a native route to an improving reachable floor,
+then waits or rebuilds using the resulting actual state. Rejected transitions
+can advance recorded neutral input before retrying; platform phases are never
+set independently. The shared frontier helper also retains Center's existing
+gravity-search behavior. The default uniform-gravity search remains available.
+
+The regression needs a real boarding-triggered elevator: the complete route is
+unavailable until the character boards, waits and rides it upward. Eight replay
+environments reach the native star, match the recorded terminal step and show
+the elevator above its initial height. Progress toward a frontier never counts
+as a collected item or completed mission.
+
+```powershell
+python tools/plan_course.py --level levels/tick_tock_clock_original.json --variant star_02_slow --frontiers --portal-candidates 12 --output runs/ttc-frontiers.json
+```
+
+The complete `87bed99` pipeline passes all three verification targets and both
+automatic SDK jobs (`44989883794`). Its dependency-cache steps also pass.
+Frontier search has its own follow-up verification and does not yet add an
+original TTC completion to the evidence table.
+
+The complete local suite with this mode passes **284 Python tests without
+skips**, including 28 navigation tests, 12 guided-navigation tests and seven
+gravity-navigation tests. Bounded original TTC trials remain uncompleted and
+are not counted as successes. The 27 fixed recordings remain the verified
+course/mission total.
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

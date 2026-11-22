@@ -546,6 +546,36 @@ def goal_route(graph, start, goal):
     )
 
 
+def progress_route(graph, start, destination):
+    """Reach a live frontier; its endpoint never counts as mission success."""
+    try:
+        return goal_route(graph, start, destination), False
+    except ValueError:
+        try:
+            route = graph.route(start, destination)
+            endpoint = np.asarray(route[-1]["position"])
+            if (
+                np.linalg.norm(endpoint - destination)
+                >= np.linalg.norm(np.asarray(start) - destination) - 1.0
+            ):
+                raise ValueError(
+                    "No improving reachable frontier in the current native geometry"
+                )
+            return route, True
+        except ValueError:
+            reachable = getattr(
+                graph, "last_closed", {graph.component[graph.nearest(start)]}
+            )
+    nodes = np.flatnonzero(np.isin(graph.component, list(reachable)))
+    distances = np.linalg.norm(graph.points[nodes] - destination, axis=1)
+    node = int(nodes[np.argmin(distances)])
+    if distances.min() >= np.linalg.norm(np.asarray(start) - destination) - 1.0:
+        raise ValueError(
+            "No improving reachable frontier in the current native geometry"
+        )
+    return graph.route(start, graph.points[node]), True
+
+
 def geometry_changed(before, after, tolerance=0.2):
     """Compare actual native poses, including visibility and quaternion sign."""
     if avatar_geometry(before) != avatar_geometry(after):
@@ -668,14 +698,24 @@ def mission_targets(document, variant, goal, state):
     )
 
 
-def mission_route(graph, document, variant, goal, state):
+def mission_route(graph, document, variant, goal, state, *, frontiers=False):
     failures = []
-    for target in mission_targets(document, variant, goal, state):
+    targets = mission_targets(document, variant, goal, state)
+    for target in targets:
         try:
             return goal_route(graph, state["position"], target["position"]), target
         except ValueError as error:
             failures.append(f"{target['id']}: {error}")
             continue
+    if frontiers:
+        for target in targets:
+            try:
+                route, partial = progress_route(
+                    graph, state["position"], np.asarray(target["position"])
+                )
+                return route, {**target, "_frontier_route": partial}
+            except ValueError:
+                continue
     raise ValueError(
         "No collision-clear route to a pending mission collectible; "
         + "; ".join(failures[-3:])
@@ -700,6 +740,7 @@ def plan(
     secondary_nozzle=None,
     bounds=None,
     portal_candidates=96,
+    frontiers=False,
 ):
     if (
         cell <= 0
@@ -799,6 +840,19 @@ def plan(
                 if not obj.get("variants") or variant in obj["variants"]
             )
 
+            def wait_for_geometry(reason="wait_for_geometry"):
+                nonlocal last_state
+                for _ in range(wait_frames):
+                    source.step(np.zeros((1, 5), np.float32))
+                    controls.append([0.0] * 5)
+                    last_state = source.state()
+                    if source.terminated[0] or source.truncated[0]:
+                        raise RuntimeError(
+                            "Native episode ended while waiting for a route"
+                        )
+                replans.append({"reason": reason, "steps": len(controls)})
+                print(json.dumps(replans[-1]), flush=True)
+
             def rebuild(reason):
                 nonlocal last_state, state, active_goal
                 while True:
@@ -831,7 +885,12 @@ def plan(
                     )
                     try:
                         route, active_goal = mission_route(
-                            graph, document, variant, objective(state), state
+                            graph,
+                            document,
+                            variant,
+                            objective(state),
+                            state,
+                            frontiers=frontiers and moving,
                         )
                     except ValueError:
                         if not moving or len(replans) >= max_replans:
@@ -839,18 +898,7 @@ def plan(
                         # Waiting is real recorded input. It advances platforms,
                         # collision and hazards, rather than changing their phase
                         # independently of the controlled episode.
-                        for _ in range(wait_frames):
-                            source.step(np.zeros((1, 5), np.float32))
-                            controls.append([0.0] * 5)
-                            last_state = source.state()
-                            if source.terminated[0] or source.truncated[0]:
-                                raise RuntimeError(
-                                    "Native episode ended while waiting for a route"
-                                )
-                        replans.append(
-                            {"reason": "wait_for_geometry", "steps": len(controls)}
-                        )
-                        print(json.dumps(replans[-1]), flush=True)
+                        wait_for_geometry()
                         continue
                     if reason != "initial":
                         replans.append({"reason": reason, "steps": len(controls)})
@@ -874,9 +922,18 @@ def plan(
                     in current[active_goal.get("native_field", "collected")]
                 ):
                     route, active_goal = mission_route(
-                        graph, document, variant, objective(current), current
+                        graph,
+                        document,
+                        variant,
+                        objective(current),
+                        current,
+                        frontiers=frontiers and moving,
                     )
                     cursor, failures = 1, 0
+                if cursor >= len(route) and active_goal.get("_frontier_route"):
+                    graph, route, graph_state = rebuild("reached_frontier")
+                    cursor, failures = 1, 0
+                    continue
                 if cursor >= len(route):
                     target, is_jump = active_goal["position"], True
                 else:
@@ -923,6 +980,13 @@ def plan(
                         and not result[1].get("collected_target")
                         and not result[1].get("interacted_target")
                     ):
+                        if frontiers and moving and len(replans) < max_replans:
+                            wait_for_geometry("wait_after_rejected_transition")
+                            graph, route, graph_state = rebuild(
+                                "native_geometry_changed"
+                            )
+                            cursor, failures = 1, 0
+                            continue
                         current = source.state()
                         if len(replans) < max_replans and geometry_changed(
                             graph_state, current
@@ -947,6 +1011,7 @@ def plan(
                                 variant,
                                 objective(source.state()),
                                 source.state(),
+                                frontiers=frontiers and moving,
                             )
                             cursor = 1
                             continue
@@ -999,6 +1064,7 @@ def plan(
                     "max_proposed_drop": max_drop,
                     "waypoint_tolerance": tolerance,
                     "portal_candidate_budget": portal_candidates,
+                    "frontier_search": frontiers,
                     "hold": 1,
                     "controls": packed_controls(controls),
                     "steps": len(controls),
@@ -1035,6 +1101,11 @@ def main():
     parser.add_argument("--cell", type=float, default=0.75)
     parser.add_argument("--max-hops", type=int, default=400)
     parser.add_argument("--portal-candidates", type=int, default=96)
+    parser.add_argument(
+        "--frontiers",
+        action="store_true",
+        help="Advance to reachable floors before waiting for moving geometry",
+    )
     parser.add_argument(
         "--bounds",
         type=float,
@@ -1083,6 +1154,7 @@ def main():
             np.asarray(args.bounds).reshape(2, 3) if args.bounds is not None else None
         ),
         portal_candidates=args.portal_candidates,
+        frontiers=args.frontiers,
     )
 
 

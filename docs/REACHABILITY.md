@@ -102,3 +102,8 @@ meter and drowning are not implemented, so this remains simulator reachability.
 
 Sirena ex1 `main_revisit` completes in 4,841 controls, with 8/8 raw full-start
 replays. Its first visit without FLUDD remains unverified.
+
+`tools/plan_course.py --frontiers` can advance to reachable floors before waiting
+for a complete route through moving geometry. A native boarding-triggered lift
+test validates this behavior from the original spawn. Intermediate progress and
+failed searches are never recorded as mission completions.

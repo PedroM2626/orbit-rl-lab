@@ -299,6 +299,95 @@ class SavedControls(unittest.TestCase):
 
 @unittest.skipUnless(NATIVE_READY, "needs a built native library")
 class NativeHop(unittest.TestCase):
+    def test_frontier_search_boards_a_triggered_lift_before_a_complete_route_exists(
+        self,
+    ):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(
+            io.StringIO()
+        ):
+            root = Path(folder)
+            level, output = root / "lift.json", root / "sequence.json"
+            vertices = [
+                [x, y, z] for x in (-1.5, 1.5) for y in (-0.5, 0.5) for z in (-1.5, 1.5)
+            ]
+            triangles = [
+                [0, 1, 3],
+                [0, 3, 2],
+                [4, 6, 7],
+                [4, 7, 5],
+                [0, 4, 5],
+                [0, 5, 1],
+                [2, 3, 7],
+                [2, 7, 6],
+                [0, 2, 6],
+                [0, 6, 4],
+                [1, 5, 7],
+                [1, 7, 3],
+            ]
+            level.write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "id": "board_lift",
+                        "name": "Board the lift",
+                        "spawn": {"position": [0, 0.45, 0]},
+                        "bounds": {"min": [-25, -20, -20], "max": [30, 40, 20]},
+                        "gravity": {"mode": "uniform", "vector": [0, -28, 0]},
+                        "platforms": [
+                            {
+                                "id": "start",
+                                "position": [0, -0.5, 0],
+                                "size": [8, 1, 5],
+                            },
+                            {"id": "top", "position": [12, 12, 0], "size": [3, 1, 4]},
+                        ],
+                        "meshes": [
+                            {
+                                "id": "lift",
+                                "position": [7, -0.5, 0],
+                                "vertices": vertices,
+                                "triangles": triangles,
+                                "motion": {
+                                    "kind": "ping_pong",
+                                    "axis": [0, 1, 0],
+                                    "speed": 0,
+                                    "path": [[7, -0.5, 0], [7, 9.5, 0]],
+                                    "path_speed": 2,
+                                    "path_once": True,
+                                    "trigger_delay": 0.25,
+                                },
+                            }
+                        ],
+                        "collectibles": [
+                            {
+                                "id": "goal",
+                                "kind": "star",
+                                "position": [12, 13, 0],
+                                "radius": 0.6,
+                            }
+                        ],
+                        "variants": [{"id": "main", "goal_star": "goal"}],
+                    }
+                )
+            )
+            with self.assertRaisesRegex(ValueError, "No collision-clear route"):
+                plan(level, "main", root / "no_frontier.json", cell=0.75, max_replans=0)
+            state = plan(level, "main", output, cell=0.75, max_hops=60, frontiers=True)
+            self.assertTrue(state["success"])
+            recording = json.loads(output.read_text())
+            self.assertTrue(recording["frontier_search"])
+            self.assertTrue(
+                any(r["reason"].startswith("wait") for r in recording["replans"])
+            )
+            with BatchEnv(level, variant="main", num_envs=8) as env:
+                for control in saved_controls(recording):
+                    env.step(np.repeat(control[None, :], 8, axis=0))
+                for index in range(8):
+                    replay = env.state(index)
+                    self.assertTrue(replay["success"])
+                    self.assertEqual(replay["steps"], recording["steps"])
+                    self.assertGreater(replay["mesh_poses"]["lift"]["position"][1], 5)
+
     def test_airborne_star_can_be_collected_without_a_floor_within_six_metres(self):
         from verify_sequences import verify
 

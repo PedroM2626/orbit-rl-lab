@@ -18,43 +18,14 @@ from mario_rl import BatchEnv
 from mario_rl.kinematics import NativeKinematics
 from gravity_navigation import GravitySurfaceGraph
 from surface_navigation import world_geometry
-from plan_course import HopSearch, goal_route, jump_modes, packed_controls
+from plan_course import (
+    HopSearch,
+    goal_route,
+    jump_modes,
+    packed_controls,
+    progress_route,
+)
 from verify_sequences import saved_controls
-
-
-def progress_route(graph, start, destination):
-    """Reach a live frontier when a later switch/assembly hides the full route.
-
-    This is only a proposal. Being closer to a target never counts as completing
-    it, and the live episode is advanced only after native candidate execution.
-    """
-    try:
-        return goal_route(graph, start, destination), False
-    except ValueError:
-        # Expand the reachable components even if the destination has no floor.
-        try:
-            route = graph.route(start, destination)
-            endpoint = np.asarray(route[-1]["position"])
-            if (
-                np.linalg.norm(endpoint - destination)
-                >= np.linalg.norm(np.asarray(start) - destination) - 1.0
-            ):
-                raise ValueError(
-                    "No improving reachable frontier in the current native geometry"
-                )
-            return route, True
-        except ValueError:
-            reachable = getattr(
-                graph, "last_closed", {graph.component[graph.nearest(start)]}
-            )
-    nodes = np.flatnonzero(np.isin(graph.component, list(reachable)))
-    distances = np.linalg.norm(graph.points[nodes] - destination, axis=1)
-    node = int(nodes[np.argmin(distances)])
-    if distances.min() >= np.linalg.norm(np.asarray(start) - destination) - 1.0:
-        raise ValueError(
-            "No improving reachable frontier in the current native geometry"
-        )
-    return graph.route(start, graph.points[node]), True
 
 
 def navigate(
