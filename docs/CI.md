@@ -13,7 +13,15 @@ controller evaluates bounded stick/button corrections in an isolated native
 batch when the live state drifts. Native collisions and the requirement to
 collect the star remain enforced on every target. The controlled environment
 is never teleported or restored to advance the course. The traces are test fixtures,
-never inputs to the RL training pipeline. TTC still uses its raw recordings.
+never inputs to the RL training pipeline. TTC's slow Cage, fast N64 red coins,
+fast DS Get a Hand and eight separately seeded random Cage plans now have these
+feedback fixtures too: CI exposed raw divergences, including DS Get a Hand on
+both Windows runtimes. Original raw-control verification remains a separate,
+build-fingerprinted report in `benchmarks/`. The feedback regressions still
+require native success, with a maximum 90-frame terminal timing difference.
+`tools/trace_sequence.py INPUT.json OUTPUT.npz` creates a trace only after
+actual full-start native success at the recording's terminal step; rejected
+inputs preserve an existing output.
 Cross-target bitwise determinism is not promised. `mrl_build_target()` reports
 the native target triple for reproducibility reports.
 

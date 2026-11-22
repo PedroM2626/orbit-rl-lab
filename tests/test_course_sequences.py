@@ -80,7 +80,8 @@ class CourseSequences(unittest.TestCase):
             seed=seed,
             character=sequence.get("character"),
         ) as env:
-            for step, control in enumerate(controls):
+            for step in range(len(controls) + (90 if controller is not None else 0)):
+                control = controls[min(step, len(controls) - 1)]
                 if controller is not None:
                     control = controller.action(step, env.observations[0], env=env)
                 actions = np.repeat(control[None, :], episodes, axis=0)
