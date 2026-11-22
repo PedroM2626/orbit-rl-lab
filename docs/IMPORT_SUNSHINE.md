@@ -32,8 +32,10 @@ parameters: `mPitch` at 0xC, `mYaw` at 0xE, `mRoll` at 0x10 and `mSpeed` at 0x12
 The objects name their rail after the model key; collision comes from the
 map-object tables (`NormalBlock.col` for lifts, `AllPurposeBoard.col` for blocks).
 
-All **28 `NormalLift` actors** now use a native 30 Hz state machine: 21 in
-`coro_ex1`, four in `rico_ex0` and three in `sirena_ex1`. Their speed starts at
+All **35 moving `TNormalLift` actors**, including factory aliases, now use a
+native 30 Hz state machine: 21 in `coro_ex1`, four in `rico_ex0`, three
+`Kamaboko` in `rico_ex1`, four `Uirou` in `sirena_ex0` and three in `sirena_ex1`.
+Their speed starts at
 one game unit per actor frame; after arrival, the **destination node's `mYaw`**
 in hundredths sets the next speed (`0xFFFF` retains it). The previous use of
 `mSpeed` for these actors was incorrect. Flag 0x800 reads `mPitch` as a frame
@@ -52,9 +54,28 @@ Primary references: [actor implementation](https://github.com/doldecomp/sms/blob
 [actor layout](https://github.com/doldecomp/sms/blob/main/include/MoveBG/MapObjRailBlock.hpp)
 and [rail-node layout](https://github.com/doldecomp/sms/blob/main/include/Enemy/Graph.hpp).
 
-The other **17 `RailBlockB/R` actors** retain reference ping-pong paths using
-`mSpeed`; their compound rotations and state machines remain unported. The
-separate 32-actor `TRollBlock` rotation adapter is described above.
+All **38 `TRailBlock` actors** now use the linear graph state machine: 19 in
+`coro_ex0`, four in `coro_ex1`, three in `coro_ex2`, one in `coro_ex5` and eleven
+in `sirena_ex0`. The source factory maps `RailBlock`, its color aliases and
+`EXRollCube` to this class. Each destination's `mSpeed` supplies that leg's speed (initially two
+units per actor frame; `0xFFFF` retains it). `mPitch/mYaw/mRoll` are relative
+Euler turns, not lift waits/speeds. At arrival the previous requested turn is
+committed into the accumulated matrix; the next turn starts at zero and takes
+the shortest angular path over the leg. The source RPH matrix order is
+`Rz(h) * Ry(p) * Rx(r)`, applied before the accumulated rotation. Boarding flags,
+180-frame recycling, collision poses and snapshots share the rail runtime.
+Tests include unequal per-leg speeds, noncommuting rotations, shortest turns,
+stops, recycling, a transported rider and exact snapshot continuation. No mesh
+vertices, triangles, placements, collectibles, variants or bounds changed.
+Original collision-on-contact filtering, spline/branch routing, culling and
+model animation remain unported. The separate 32-actor `TRollBlock` adapter is
+described above. See [source matrix math](https://github.com/doldecomp/sms/blob/main/src/MarioUtil/MathUtil.cpp).
+
+Another 32 placed rail actors explicitly serialize a `(null)` graph. Their
+authored collision remains static, matching the source's dummy-graph early
+return; the import report now distinguishes them from missing movement ports.
+Factory mappings are checked against
+[MarNameRefGen_MapObj](https://github.com/doldecomp/sms/blob/main/src/System/MarNameRefGen_MapObj.cpp).
 
 `HamuKuri`, `HaneHamuKuri` and `HaneHamuKuri2` (Strollin' Stu) become stationary stompable markers and `Mushroom1up` objects become `one_up` collectibles. Other enemies (fish, the Piantas' pets, Pokeys...), the lamp traps, rolling blocks and other moving objects are listed in `import_report.unmapped_actor_counts`.
 
@@ -182,9 +203,9 @@ normal/hover/rocket/turbo nominal settings are editable under `fludd.nozzles`.
 
 The `sunshine` profile is a reference controller with imported formulas and
 parameters; original player trajectories have not been matched. Original enemy
-AI, lamp traps, many moving objects, RailBlock rotation/flags and spline rails,
+AI, lamp traps, many moving objects and spline rails,
 water-particle state, cameras, animations, save unlocks and drowning remain
-incomplete. Linear NormalLift states are ported; RailBlock motion remains a reference path.
+incomplete. Linear NormalLift and RailBlock graph states are ported.
 `movement_not_ported` and `unmapped_actor_counts` preserve other missing actors.
 
 All 20 course files can be regenerated and their starts are checked against the

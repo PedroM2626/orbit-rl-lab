@@ -62,6 +62,13 @@ class CourseSequences(unittest.TestCase):
             "ttc_n64_get_a_hand_stopped",
             "ttc_n64_red_coins_fast",
             "ttc_ds_get_a_hand_fast",
+            "ttc_n64_red_coins_slow",
+            "ttc_n64_get_a_hand_slow",
+            "ttc_n64_get_a_hand_fast",
+            "ttc_ds_get_a_hand_slow",
+            "sunshine_coro_ex1_main_revisit",
+            "sunshine_coro_ex4_main",
+            "sunshine_coro_ex4_main_revisit",
         ):
             with self.subTest(sequence=name):
                 self.replay(name)

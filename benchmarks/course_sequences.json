@@ -1,6 +1,6 @@
 {
   "kind": "searched_sequence_reachability_not_learned_policy",
-  "created_utc": "2026-11-21T23:57:56.520268+00:00",
+  "created_utc": "2026-11-22T00:24:38.139594+00:00",
   "full_start": true,
   "results": [
     {
@@ -18,8 +18,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
-      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
       "results": [
         {
           "seed": 0,
@@ -134,8 +134,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
-      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
       "results": [
         {
           "seed": 0,
@@ -250,8 +250,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
-      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
       "results": [
         {
           "seed": 0,
@@ -366,8 +366,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
-      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
       "results": [
         {
           "seed": 0,
@@ -482,8 +482,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
-      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
       "results": [
         {
           "seed": 0,
@@ -598,8 +598,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
-      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
       "results": [
         {
           "seed": 0,
@@ -714,8 +714,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
-      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
       "results": [
         {
           "seed": 0,
@@ -830,8 +830,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
-      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
       "results": [
         {
           "seed": 0,
@@ -946,8 +946,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
-      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
       "results": [
         {
           "seed": 0,
@@ -1062,8 +1062,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
-      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
       "results": [
         {
           "seed": 0,
@@ -1178,8 +1178,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
-      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
       "results": [
         {
           "seed": 0,
@@ -1294,8 +1294,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-1277453d4b3339e3.dll",
-      "native_sha256": "1277453d4b3339e32e7f8f82dac4138c2b9828dc95121c75a431d1b9f759fbbd",
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
       "results": [
         {
           "seed": 0,
@@ -1392,6 +1392,1166 @@
             -12.40218448638916
           ],
           "return": 32.80244015250355
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_red_coins_slow.json",
+      "sequence_sha256": "c62db4a6657eaf7e25ce5c301e9f7d67e2e3a5bd2dbbe99510a79a4922058739",
+      "sequence_semantic_sha256": "57bfea5b693cb62746758be572458728fccd096772cbe3451a67ecd1e5c6076c",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "star_06_slow",
+      "character": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 2980,
+          "stars": 1,
+          "position": [
+            18.164997100830078,
+            -32.938209533691406,
+            7.673137187957764
+          ],
+          "return": 31.041125295916572
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 2980,
+          "stars": 1,
+          "position": [
+            18.164997100830078,
+            -32.938209533691406,
+            7.673137187957764
+          ],
+          "return": 31.041125295916572
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 2980,
+          "stars": 1,
+          "position": [
+            18.164997100830078,
+            -32.938209533691406,
+            7.673137187957764
+          ],
+          "return": 31.041125295916572
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 2980,
+          "stars": 1,
+          "position": [
+            18.164997100830078,
+            -32.938209533691406,
+            7.673137187957764
+          ],
+          "return": 31.041125295916572
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 2980,
+          "stars": 1,
+          "position": [
+            18.164997100830078,
+            -32.938209533691406,
+            7.673137187957764
+          ],
+          "return": 31.041125295916572
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 2980,
+          "stars": 1,
+          "position": [
+            18.164997100830078,
+            -32.938209533691406,
+            7.673137187957764
+          ],
+          "return": 31.041125295916572
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 2980,
+          "stars": 1,
+          "position": [
+            18.164997100830078,
+            -32.938209533691406,
+            7.673137187957764
+          ],
+          "return": 31.041125295916572
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 2980,
+          "stars": 1,
+          "position": [
+            18.164997100830078,
+            -32.938209533691406,
+            7.673137187957764
+          ],
+          "return": 31.041125295916572
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_get_a_hand_slow.json",
+      "sequence_sha256": "ce8bf693bc1f85a841c0809bf2f652d7b2a0451ff624a835b66fe3c26ae000f4",
+      "sequence_semantic_sha256": "0a8d2cc5ac83aded3fecddf9ef421e25e95d159ed7d00adb000d19ce75906d47",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "star_03_slow",
+      "character": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 1291,
+          "stars": 1,
+          "position": [
+            -13.513742446899414,
+            -22.30636215209961,
+            -12.237700462341309
+          ],
+          "return": 33.15506508492399
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 1291,
+          "stars": 1,
+          "position": [
+            -13.513742446899414,
+            -22.30636215209961,
+            -12.237700462341309
+          ],
+          "return": 33.15506508492399
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 1291,
+          "stars": 1,
+          "position": [
+            -13.513742446899414,
+            -22.30636215209961,
+            -12.237700462341309
+          ],
+          "return": 33.15506508492399
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 1291,
+          "stars": 1,
+          "position": [
+            -13.513742446899414,
+            -22.30636215209961,
+            -12.237700462341309
+          ],
+          "return": 33.15506508492399
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 1291,
+          "stars": 1,
+          "position": [
+            -13.513742446899414,
+            -22.30636215209961,
+            -12.237700462341309
+          ],
+          "return": 33.15506508492399
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 1291,
+          "stars": 1,
+          "position": [
+            -13.513742446899414,
+            -22.30636215209961,
+            -12.237700462341309
+          ],
+          "return": 33.15506508492399
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 1291,
+          "stars": 1,
+          "position": [
+            -13.513742446899414,
+            -22.30636215209961,
+            -12.237700462341309
+          ],
+          "return": 33.15506508492399
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 1291,
+          "stars": 1,
+          "position": [
+            -13.513742446899414,
+            -22.30636215209961,
+            -12.237700462341309
+          ],
+          "return": 33.15506508492399
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_get_a_hand_fast.json",
+      "sequence_sha256": "6f9b7cfb99107fbf4c38afa666b05212280a3969df492e6206928f93409e32fa",
+      "sequence_semantic_sha256": "c961b8f8c8be1c9cd464daf6bb5989df3ea9bb864a6e6d4aa2a33fbfe70f9192",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "star_03_fast",
+      "character": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 1617,
+          "stars": 1,
+          "position": [
+            -12.19350814819336,
+            -22.97989845275879,
+            -12.856287956237793
+          ],
+          "return": 32.502866753726266
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 1617,
+          "stars": 1,
+          "position": [
+            -12.19350814819336,
+            -22.97989845275879,
+            -12.856287956237793
+          ],
+          "return": 32.502866753726266
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 1617,
+          "stars": 1,
+          "position": [
+            -12.19350814819336,
+            -22.97989845275879,
+            -12.856287956237793
+          ],
+          "return": 32.502866753726266
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 1617,
+          "stars": 1,
+          "position": [
+            -12.19350814819336,
+            -22.97989845275879,
+            -12.856287956237793
+          ],
+          "return": 32.502866753726266
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 1617,
+          "stars": 1,
+          "position": [
+            -12.19350814819336,
+            -22.97989845275879,
+            -12.856287956237793
+          ],
+          "return": 32.502866753726266
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 1617,
+          "stars": 1,
+          "position": [
+            -12.19350814819336,
+            -22.97989845275879,
+            -12.856287956237793
+          ],
+          "return": 32.502866753726266
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 1617,
+          "stars": 1,
+          "position": [
+            -12.19350814819336,
+            -22.97989845275879,
+            -12.856287956237793
+          ],
+          "return": 32.502866753726266
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 1617,
+          "stars": 1,
+          "position": [
+            -12.19350814819336,
+            -22.97989845275879,
+            -12.856287956237793
+          ],
+          "return": 32.502866753726266
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_get_a_hand_slow.json",
+      "sequence_sha256": "c85482c244102c9882035c5eff1530b77dd3616ec1b6032cd67c5cd307f206cc",
+      "sequence_semantic_sha256": "c770de25f849d73575cdaca9b1179fa75ffc42a70eb14cef27b7cdefad370766",
+      "level": "levels/ttc_ds_original.json",
+      "level_sha256": "582db8fef54b7c5334f2148caf1a4780dca79f97039db0ffa7b776f83ed1cffa",
+      "level_semantic_sha256": "5d663cca86ed132f84e27039bd5a5f3492a156df47f628fad183d09c73b9a0eb",
+      "variant": "star_3_slow",
+      "character": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 2319,
+          "stars": 1,
+          "position": [
+            -12.00452709197998,
+            -22.337398529052734,
+            -12.570337295532227
+          ],
+          "return": 31.079894657596014
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 2319,
+          "stars": 1,
+          "position": [
+            -12.00452709197998,
+            -22.337398529052734,
+            -12.570337295532227
+          ],
+          "return": 31.079894657596014
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 2319,
+          "stars": 1,
+          "position": [
+            -12.00452709197998,
+            -22.337398529052734,
+            -12.570337295532227
+          ],
+          "return": 31.079894657596014
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 2319,
+          "stars": 1,
+          "position": [
+            -12.00452709197998,
+            -22.337398529052734,
+            -12.570337295532227
+          ],
+          "return": 31.079894657596014
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 2319,
+          "stars": 1,
+          "position": [
+            -12.00452709197998,
+            -22.337398529052734,
+            -12.570337295532227
+          ],
+          "return": 31.079894657596014
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 2319,
+          "stars": 1,
+          "position": [
+            -12.00452709197998,
+            -22.337398529052734,
+            -12.570337295532227
+          ],
+          "return": 31.079894657596014
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 2319,
+          "stars": 1,
+          "position": [
+            -12.00452709197998,
+            -22.337398529052734,
+            -12.570337295532227
+          ],
+          "return": 31.079894657596014
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 2319,
+          "stars": 1,
+          "position": [
+            -12.00452709197998,
+            -22.337398529052734,
+            -12.570337295532227
+          ],
+          "return": 31.079894657596014
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/sunshine_coro_ex1_main_revisit.json",
+      "sequence_sha256": "b444edbc99e2a3c1c75135062278c64482022dc76e24e4cf8a5990cf0200fc81",
+      "sequence_semantic_sha256": "8a323a24aabc06a949df074accc494cd5528e7d8069f6ef2c06d25634daa6b7f",
+      "level": "levels/sms_coro_ex1_original.json",
+      "level_sha256": "82a1fb121dee37344c5911f4b3547dc64448a700cbd0ce819c8c6ea5a4f82b73",
+      "level_semantic_sha256": "e6e233a038e1cdda699251b25b02a8f085342f1cfdb30e093b9819f84fd738d8",
+      "variant": "main_revisit",
+      "character": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 1651,
+          "stars": 1,
+          "position": [
+            121.17781829833984,
+            53.014251708984375,
+            2.3573415279388428
+          ],
+          "return": 35.342744809458964
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 1651,
+          "stars": 1,
+          "position": [
+            121.17781829833984,
+            53.014251708984375,
+            2.3573415279388428
+          ],
+          "return": 35.342744809458964
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 1651,
+          "stars": 1,
+          "position": [
+            121.17781829833984,
+            53.014251708984375,
+            2.3573415279388428
+          ],
+          "return": 35.342744809458964
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 1651,
+          "stars": 1,
+          "position": [
+            121.17781829833984,
+            53.014251708984375,
+            2.3573415279388428
+          ],
+          "return": 35.342744809458964
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 1651,
+          "stars": 1,
+          "position": [
+            121.17781829833984,
+            53.014251708984375,
+            2.3573415279388428
+          ],
+          "return": 35.342744809458964
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 1651,
+          "stars": 1,
+          "position": [
+            121.17781829833984,
+            53.014251708984375,
+            2.3573415279388428
+          ],
+          "return": 35.342744809458964
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 1651,
+          "stars": 1,
+          "position": [
+            121.17781829833984,
+            53.014251708984375,
+            2.3573415279388428
+          ],
+          "return": 35.342744809458964
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 1651,
+          "stars": 1,
+          "position": [
+            121.17781829833984,
+            53.014251708984375,
+            2.3573415279388428
+          ],
+          "return": 35.342744809458964
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/sunshine_coro_ex4_main.json",
+      "sequence_sha256": "d241da365ffba59d15b7696582674876924f82f3752abb38ccbb7e18eeeaa81a",
+      "sequence_semantic_sha256": "3d5272f0c9be97eccf1a807c81a18424aaf1749c7db5aa75bef6e83505dcb8f6",
+      "level": "levels/sms_coro_ex4_original.json",
+      "level_sha256": "9889f6df011e1619e5dd2f76d59d472dfa4ff8ea8464fe3d2a0ac50e64efa94f",
+      "level_semantic_sha256": "a162542653ba1be166bc1835bcadba823ecbe6a77a9bd317df92c721b5e81804",
+      "variant": "main",
+      "character": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 6781,
+          "stars": 1,
+          "position": [
+            210.39178466796875,
+            74.63510131835938,
+            39.37236785888672
+          ],
+          "return": 27.374058127985336
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 6781,
+          "stars": 1,
+          "position": [
+            210.39178466796875,
+            74.63510131835938,
+            39.37236785888672
+          ],
+          "return": 27.374058127985336
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 6781,
+          "stars": 1,
+          "position": [
+            210.39178466796875,
+            74.63510131835938,
+            39.37236785888672
+          ],
+          "return": 27.374058127985336
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 6781,
+          "stars": 1,
+          "position": [
+            210.39178466796875,
+            74.63510131835938,
+            39.37236785888672
+          ],
+          "return": 27.374058127985336
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 6781,
+          "stars": 1,
+          "position": [
+            210.39178466796875,
+            74.63510131835938,
+            39.37236785888672
+          ],
+          "return": 27.374058127985336
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 6781,
+          "stars": 1,
+          "position": [
+            210.39178466796875,
+            74.63510131835938,
+            39.37236785888672
+          ],
+          "return": 27.374058127985336
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 6781,
+          "stars": 1,
+          "position": [
+            210.39178466796875,
+            74.63510131835938,
+            39.37236785888672
+          ],
+          "return": 27.374058127985336
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 6781,
+          "stars": 1,
+          "position": [
+            210.39178466796875,
+            74.63510131835938,
+            39.37236785888672
+          ],
+          "return": 27.374058127985336
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/sunshine_coro_ex4_main_revisit.json",
+      "sequence_sha256": "9d454d9b5d5285b363960da9b56f2af3a606eb8ddb8e555b70b7aa9ea95f5d44",
+      "sequence_semantic_sha256": "2c602aad9fd4602167230afd67727fbd1775184a4340e36d01c3be301117f200",
+      "level": "levels/sms_coro_ex4_original.json",
+      "level_sha256": "9889f6df011e1619e5dd2f76d59d472dfa4ff8ea8464fe3d2a0ac50e64efa94f",
+      "level_semantic_sha256": "a162542653ba1be166bc1835bcadba823ecbe6a77a9bd317df92c721b5e81804",
+      "variant": "main_revisit",
+      "character": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 6781,
+          "stars": 1,
+          "position": [
+            210.39178466796875,
+            74.63510131835938,
+            39.37236785888672
+          ],
+          "return": 27.374058127985336
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 6781,
+          "stars": 1,
+          "position": [
+            210.39178466796875,
+            74.63510131835938,
+            39.37236785888672
+          ],
+          "return": 27.374058127985336
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 6781,
+          "stars": 1,
+          "position": [
+            210.39178466796875,
+            74.63510131835938,
+            39.37236785888672
+          ],
+          "return": 27.374058127985336
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 6781,
+          "stars": 1,
+          "position": [
+            210.39178466796875,
+            74.63510131835938,
+            39.37236785888672
+          ],
+          "return": 27.374058127985336
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 6781,
+          "stars": 1,
+          "position": [
+            210.39178466796875,
+            74.63510131835938,
+            39.37236785888672
+          ],
+          "return": 27.374058127985336
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 6781,
+          "stars": 1,
+          "position": [
+            210.39178466796875,
+            74.63510131835938,
+            39.37236785888672
+          ],
+          "return": 27.374058127985336
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 6781,
+          "stars": 1,
+          "position": [
+            210.39178466796875,
+            74.63510131835938,
+            39.37236785888672
+          ],
+          "return": 27.374058127985336
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 6781,
+          "stars": 1,
+          "position": [
+            210.39178466796875,
+            74.63510131835938,
+            39.37236785888672
+          ],
+          "return": 27.374058127985336
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/sunshine_rico_ex0_main.json",
+      "sequence_sha256": "9453b6e6cbee751b72f838719ebe5f5dbd9a2c7a1f59ee6edf8f09210d876817",
+      "sequence_semantic_sha256": "8f52ad2ed4a2d9c935c293025ff5a6e9578771e78e53859e78d5d492cecdf56a",
+      "level": "levels/sms_rico_ex0_original.json",
+      "level_sha256": "c34b5561e60059a47f0552bc1dec0a0100c7e70a7950acb0f7f120849b2ad613",
+      "level_semantic_sha256": "88b9ee60ade8ef97c38f881bdfcd196b590eda463189b512ce29fb318dd7bbf8",
+      "variant": "main",
+      "character": null,
+      "preset": "sunshine66",
+      "action_dim": 8,
+      "hold": 3,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 43,
+          "stars": 1,
+          "position": [
+            115.34559631347656,
+            0.7917666435241699,
+            -46.16865539550781
+          ],
+          "return": 35.029643066227436
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 43,
+          "stars": 1,
+          "position": [
+            115.34559631347656,
+            0.7917666435241699,
+            -46.16865539550781
+          ],
+          "return": 35.029643066227436
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 43,
+          "stars": 1,
+          "position": [
+            115.34559631347656,
+            0.7917666435241699,
+            -46.16865539550781
+          ],
+          "return": 35.029643066227436
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 43,
+          "stars": 1,
+          "position": [
+            115.34559631347656,
+            0.7917666435241699,
+            -46.16865539550781
+          ],
+          "return": 35.029643066227436
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 43,
+          "stars": 1,
+          "position": [
+            115.34559631347656,
+            0.7917666435241699,
+            -46.16865539550781
+          ],
+          "return": 35.029643066227436
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 43,
+          "stars": 1,
+          "position": [
+            115.34559631347656,
+            0.7917666435241699,
+            -46.16865539550781
+          ],
+          "return": 35.029643066227436
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 43,
+          "stars": 1,
+          "position": [
+            115.34559631347656,
+            0.7917666435241699,
+            -46.16865539550781
+          ],
+          "return": 35.029643066227436
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 43,
+          "stars": 1,
+          "position": [
+            115.34559631347656,
+            0.7917666435241699,
+            -46.16865539550781
+          ],
+          "return": 35.029643066227436
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/sunshine_rico_ex0_main_2.json",
+      "sequence_sha256": "b798aa3bbace9cd08be61e44bd145beb2062e25a231f6559995989ad7d3050ee",
+      "sequence_semantic_sha256": "1fd62d4412975a11c34450e6d891a35da2fc1861a7c0d24a327cf46ca27ff91d",
+      "level": "levels/sms_rico_ex0_original.json",
+      "level_sha256": "c34b5561e60059a47f0552bc1dec0a0100c7e70a7950acb0f7f120849b2ad613",
+      "level_semantic_sha256": "88b9ee60ade8ef97c38f881bdfcd196b590eda463189b512ce29fb318dd7bbf8",
+      "variant": "main_2",
+      "character": null,
+      "preset": "sunshine66",
+      "action_dim": 8,
+      "hold": 3,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 43,
+          "stars": 1,
+          "position": [
+            115.34559631347656,
+            0.7917666435241699,
+            -46.16865539550781
+          ],
+          "return": 35.029643066227436
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 43,
+          "stars": 1,
+          "position": [
+            115.34559631347656,
+            0.7917666435241699,
+            -46.16865539550781
+          ],
+          "return": 35.029643066227436
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 43,
+          "stars": 1,
+          "position": [
+            115.34559631347656,
+            0.7917666435241699,
+            -46.16865539550781
+          ],
+          "return": 35.029643066227436
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 43,
+          "stars": 1,
+          "position": [
+            115.34559631347656,
+            0.7917666435241699,
+            -46.16865539550781
+          ],
+          "return": 35.029643066227436
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 43,
+          "stars": 1,
+          "position": [
+            115.34559631347656,
+            0.7917666435241699,
+            -46.16865539550781
+          ],
+          "return": 35.029643066227436
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 43,
+          "stars": 1,
+          "position": [
+            115.34559631347656,
+            0.7917666435241699,
+            -46.16865539550781
+          ],
+          "return": 35.029643066227436
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 43,
+          "stars": 1,
+          "position": [
+            115.34559631347656,
+            0.7917666435241699,
+            -46.16865539550781
+          ],
+          "return": 35.029643066227436
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 43,
+          "stars": 1,
+          "position": [
+            115.34559631347656,
+            0.7917666435241699,
+            -46.16865539550781
+          ],
+          "return": 35.029643066227436
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/sunshine_coro_ex1_main.json",
+      "sequence_sha256": "cff233bad5686ba38f5dc206894bdad1ae02ef4579178d9de3b24e7772e6d4ec",
+      "sequence_semantic_sha256": "865a0d654ecb3b2e8d2682066742dff010e967ba3b392d57679e83c83f5a8e77",
+      "level": "levels/sms_coro_ex1_original.json",
+      "level_sha256": "82a1fb121dee37344c5911f4b3547dc64448a700cbd0ce819c8c6ea5a4f82b73",
+      "level_semantic_sha256": "e6e233a038e1cdda699251b25b02a8f085342f1cfdb30e093b9819f84fd738d8",
+      "variant": "main",
+      "character": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-07b731898e7cfef5.dll",
+      "native_sha256": "07b731898e7cfef5d81e63ac66d0ddf1d5fa811b89fee14fc2d999bb493885cc",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 1651,
+          "stars": 1,
+          "position": [
+            121.17781829833984,
+            53.014251708984375,
+            2.3573415279388428
+          ],
+          "return": 35.342744809458964
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 1651,
+          "stars": 1,
+          "position": [
+            121.17781829833984,
+            53.014251708984375,
+            2.3573415279388428
+          ],
+          "return": 35.342744809458964
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 1651,
+          "stars": 1,
+          "position": [
+            121.17781829833984,
+            53.014251708984375,
+            2.3573415279388428
+          ],
+          "return": 35.342744809458964
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 1651,
+          "stars": 1,
+          "position": [
+            121.17781829833984,
+            53.014251708984375,
+            2.3573415279388428
+          ],
+          "return": 35.342744809458964
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 1651,
+          "stars": 1,
+          "position": [
+            121.17781829833984,
+            53.014251708984375,
+            2.3573415279388428
+          ],
+          "return": 35.342744809458964
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 1651,
+          "stars": 1,
+          "position": [
+            121.17781829833984,
+            53.014251708984375,
+            2.3573415279388428
+          ],
+          "return": 35.342744809458964
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 1651,
+          "stars": 1,
+          "position": [
+            121.17781829833984,
+            53.014251708984375,
+            2.3573415279388428
+          ],
+          "return": 35.342744809458964
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 1651,
+          "stars": 1,
+          "position": [
+            121.17781829833984,
+            53.014251708984375,
+            2.3573415279388428
+          ],
+          "return": 35.342744809458964
         }
       ]
     }
