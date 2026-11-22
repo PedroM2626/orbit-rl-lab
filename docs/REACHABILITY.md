@@ -82,3 +82,15 @@ python tools/verify_sequences.py examples/sequences/ttc_ds_get_a_hand_stopped.js
 The verifier accepts discrete preset labels or normalized continuous five/eight
 column controls, validates their shape/range/timing, and checks native success
 and the recorded terminal step. Failed planner prefixes are not completion evidence.
+
+The current consolidated evidence contains 25 fixed course/mission recordings
+and eight separate random-clock Cage plans. Mam ex0 `main_revisit` finishes in
+4,464 controls, and a separately searched first visit without FLUDD finishes in
+4,574. Both pass 8/8 raw full-start replays. See
+[LEVEL_COMPLETION_PROGRESS](LEVEL_COMPLETION_PROGRESS.md) for the current
+mission list and verification history.
+
+For large worlds, `--bounds MIN_X MIN_Y MIN_Z MAX_X MAX_Y MAX_Z` limits standing
+proposals while preserving all world collision. `--portal-candidates` defaults
+to 96; smaller budgets trade search coverage for time. These are offline search
+limits, not level modifications or physics changes.

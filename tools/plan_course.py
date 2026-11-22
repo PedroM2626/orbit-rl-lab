@@ -693,6 +693,8 @@ def plan(
     max_drop=None,
     tolerance=0.65,
     secondary_nozzle=None,
+    bounds=None,
+    portal_candidates=96,
 ):
     if (
         cell <= 0
@@ -809,6 +811,8 @@ def plan(
                         cell=cell,
                         radius=parameters.get("body_radius", 0.45),
                         max_drop=max_drop,
+                        sample_bounds=bounds,
+                        portal_candidates=portal_candidates,
                         gravity=-gravity["vector"][1],
                         jump_modes=jump_modes(
                             document,
@@ -983,9 +987,13 @@ def plan(
                     "variant": variant,
                     "character": character,
                     "secondary_nozzle": secondary_nozzle,
+                    "sample_bounds": (
+                        np.asarray(bounds).tolist() if bounds is not None else None
+                    ),
                     "via_collectibles": list(via_collectibles),
                     "max_proposed_drop": max_drop,
                     "waypoint_tolerance": tolerance,
+                    "portal_candidate_budget": portal_candidates,
                     "hold": 1,
                     "controls": packed_controls(controls),
                     "steps": len(controls),
@@ -1021,6 +1029,14 @@ def main():
     parser.add_argument("--library", type=Path)
     parser.add_argument("--cell", type=float, default=0.75)
     parser.add_argument("--max-hops", type=int, default=400)
+    parser.add_argument("--portal-candidates", type=int, default=96)
+    parser.add_argument(
+        "--bounds",
+        type=float,
+        nargs=6,
+        metavar=("MIN_X", "MIN_Y", "MIN_Z", "MAX_X", "MAX_Y", "MAX_Z"),
+        help="Limit standing proposals; collision queries keep the entire native world",
+    )
     parser.add_argument("--tolerance", type=float, default=0.65)
     parser.add_argument(
         "--max-drop",
@@ -1058,6 +1074,10 @@ def main():
         max_drop=args.max_drop,
         tolerance=args.tolerance,
         secondary_nozzle=args.secondary_nozzle,
+        bounds=(
+            np.asarray(args.bounds).reshape(2, 3) if args.bounds is not None else None
+        ),
+        portal_candidates=args.portal_candidates,
     )
 
 

@@ -67,6 +67,45 @@ class PlayerParameters(unittest.TestCase):
 
 
 class Navigation(unittest.TestCase):
+    def test_chunked_collision_checks_the_late_segments_and_caps_unusable_flights(self):
+        triangles, safe = world_geometry(
+            {
+                "platforms": [
+                    {"id": "floor", "position": [0, -0.5, 0], "size": [8, 1, 8]},
+                    {"id": "wall", "position": [20, 4, 0], "size": [0.5, 8, 8]},
+                ]
+            },
+            "main",
+        )
+        graph = SurfaceGraph(
+            triangles, safe, cell=1, max_drop=100, jump_modes=[(1, 0.5, 10)]
+        )
+        path = np.column_stack([np.linspace(0, 30, 61), np.ones(61), np.zeros(61)])
+        self.assertFalse(graph.path_clear(path))
+        self.assertFalse(graph._path_clear_chunk(path))
+        arcs = list(graph.arcs(np.array([0.0, 1, 0]), np.array([0.0, -50, 0])))
+        # Keep the ordinary-gravity fall, reject the >6 s low-gravity proposal.
+        self.assertEqual(len(arcs), 1)
+        self.assertEqual(arcs[0][:, 1].max(), 1)
+
+    def test_sampling_bounds_keep_collision_outside_the_search_region(self):
+        document = {
+            "platforms": [
+                {"id": "floor", "position": [0, -0.5, 0], "size": [8, 1, 8]},
+                {"id": "remote", "position": [30, -0.5, 0], "size": [8, 1, 8]},
+                {"id": "wall", "position": [3, 4, 0], "size": [0.5, 8, 8]},
+            ]
+        }
+        triangles, safe = world_geometry(document, "main")
+        bounds = np.array([[-2, -1, -2], [2, 3, 2]])
+        graph = SurfaceGraph(triangles, safe, cell=1, sample_bounds=bounds)
+        self.assertTrue((graph.points >= bounds[0]).all())
+        self.assertTrue((graph.points <= bounds[1]).all())
+        self.assertEqual(len(graph.triangles), len(triangles))
+        self.assertFalse(graph.path_clear([[0, 0.5, 0], [4, 0.5, 0]]))
+        with self.assertRaisesRegex(ValueError, "Sampling bounds"):
+            SurfaceGraph(triangles, safe, sample_bounds=[[1, 1, 1], [0, 0, 0]])
+
     def test_vanish_geometry_tracks_native_form_and_cap_expiry(self):
         document = {
             "meshes": [
@@ -381,7 +420,9 @@ class NativeHop(unittest.TestCase):
                     self.assertEqual(source.state(), before)
                 finally:
                     search.close()
-            state = plan(level, "main", output, cell=1, max_hops=30)
+            state = plan(
+                level, "main", output, cell=1, max_hops=30, portal_candidates=12
+            )
             self.assertTrue(state["success"])
             self.assertEqual(state["nozzle"], "hover")
             self.assertGreater(state["water"], 90)

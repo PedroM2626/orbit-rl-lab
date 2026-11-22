@@ -52,6 +52,8 @@ class GravitySurfaceGraph(SurfaceGraph):
         self.sample_gravity = sample_gravity
         self.cell = cell
         self.max_drop = 10
+        self.max_flight_seconds = 6
+        self.portal_candidates = 96
         self.bounds = None if bounds is None else np.asarray(bounds, dtype=float)
         if self.bounds is not None and (
             self.bounds.shape != (2, 3)
