@@ -103,6 +103,7 @@ MAPOBJ_COLLISIONS = json.loads((Path(__file__).resolve().parent / "data" / "sms_
 NORMAL_LIFT_OBJECTS = {"NormalLift", "EXKickBoard", "Kamaboko", "Uirou", "Castella", "Hikidashi"}
 RAIL_BLOCK_OBJECTS = {"RailBlock", "RailBlockB", "RailBlockR", "RailBlockY", "EXRollCube"}
 RAIL_OBJECTS = NORMAL_LIFT_OBJECTS | RAIL_BLOCK_OBJECTS
+CONTAINER_TYPES = {"IdxGroup", "GroupObj"}
 LIFT_SPEED_UNITS = 1.0  # TNormalLift starts at 1 unit/frame; the next node's mYaw replaces it.
 ENEMY_TYPES = {"HamuKuri", "HaneHamuKuri", "HaneHamuKuri2"}  # Strollin' Stu and its winged variants
 ONE_UP_TYPES = {"Mushroom1upX", "Mushroom1up"}
@@ -230,6 +231,11 @@ def scan_nodes(scene, wanted=None):
 
 def decode_object(node):
     """TMapObjBase-style payload: position, rotation (degrees), scale, label, class data."""
+    # JDrama groups contain child records, not a TActor transform. A child's
+    # model key can otherwise make the parent's arbitrary bytes look like a
+    # finite transform and manufacture an enormous duplicate collision mesh.
+    if node["type"] in CONTAINER_TYPES:
+        return None
     payload = node["payload"]
     if len(payload) < 38:
         return None
@@ -334,7 +340,13 @@ def build_level(scene_name, szs_bytes, source_info):
     meshes = [{"id": f"{scene_name}_map", "vertices": vertices, "triangles": triangles, "surfaces": surfaces,
                "position": [0.0, 0.0, 0.0], "rotation": [0.0, 0.0, 0.0], "source": {"file": "map/map.col"}}]
     scene = files["map/scene.bin"]
-    objects = [o for o in (decode_object(n) for n in scan_nodes(scene)) if o]
+    nodes = scan_nodes(scene)
+    report["non_actor_node_counts"] = {
+        kind: sum(node["type"] == kind for node in nodes)
+        for kind in sorted(CONTAINER_TYPES)
+        if any(node["type"] == kind for node in nodes)
+    }
+    objects = [o for o in (decode_object(n) for n in nodes) if o]
     by_type = {}
     for obj in objects:
         by_type.setdefault(obj["type"], []).append(obj)

@@ -81,6 +81,17 @@ Factory mappings are checked against
 
 ## Scenes
 
+`IdxGroup` and `GroupObj` are JDrama child containers, not actors with position,
+rotation and scale. The importer now counts them as `non_actor_node_counts`
+and decodes their actual children separately. Previously Mam ex0's `IdxGroup`
+borrowed a child's `normalblock` key and generated a fictitious collision mesh
+with scale around 10³³. That mesh is removed and Mam's bounds are corrected;
+all real actor meshes, their transforms, collectible placements and variants
+are preserved. Nested-container regressions and the owned-disc corpus check
+that containers never manufacture collision. Sources:
+[group factory](https://github.com/doldecomp/sms/blob/main/libs/JSystem/src/JDrama/JDRNameRefGen.cpp),
+[indexed group](https://github.com/doldecomp/sms/blob/main/include/Strategic/Strategy.hpp).
+
 `BatchEnv(..., secondary_nozzle="hover"|"rocket"|"turbo")` can select a saved
 secondary-nozzle entry state. The source's default `TMarDirector::setMario`
 branch reads `MSF_SECONDARY_NOZZLE`, selects it, then starts on spray. This cold
