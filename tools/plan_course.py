@@ -518,9 +518,14 @@ class HopSearch:
 def goal_route(graph, start, goal):
     """A collectible in air need not share the nearest floor's component."""
     distance = np.linalg.norm(graph.points - np.asarray(goal), axis=1)
+    # An airborne pickup may be farther from every floor than six metres.
+    # Arc clearance and native collection still decide whether it is reachable.
+    launch_distance = max(
+        6, math.hypot(max(graph.max_range, graph.max_rise), graph.max_drop)
+    )
     considered = set()
     for node in np.argsort(distance):
-        if distance[node] > 6:
+        if distance[node] > launch_distance:
             break
         group = int(graph.component[node])
         if group in considered:

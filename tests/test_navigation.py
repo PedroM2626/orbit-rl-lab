@@ -299,6 +299,49 @@ class SavedControls(unittest.TestCase):
 
 @unittest.skipUnless(NATIVE_READY, "needs a built native library")
 class NativeHop(unittest.TestCase):
+    def test_airborne_star_can_be_collected_without_a_floor_within_six_metres(self):
+        from verify_sequences import verify
+
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(
+            io.StringIO()
+        ):
+            root = Path(folder)
+            level, output = root / "level.json", root / "sequence.json"
+            level.write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "id": "far_pickup",
+                        "name": "Far pickup",
+                        "spawn": {"position": [-2, 0.45, 0]},
+                        "bounds": {"min": [-30, -20, -20], "max": [30, 30, 20]},
+                        "gravity": {"mode": "uniform", "vector": [0, -28, 0]},
+                        "platforms": [
+                            {
+                                "id": "launch",
+                                "position": [-5, -0.5, 0],
+                                "size": [10, 1, 4],
+                            }
+                        ],
+                        "collectibles": [
+                            {
+                                "id": "goal",
+                                "kind": "star",
+                                "position": [10, 1, 0],
+                                "radius": 0.6,
+                            }
+                        ],
+                        "variants": [{"id": "main", "goal_star": "goal"}],
+                    }
+                )
+            )
+            self.assertTrue(
+                plan(level, "main", output, cell=0.75, max_hops=20)["success"]
+            )
+            replay = verify(output, 8)
+            self.assertEqual(replay["successes"], 8)
+            self.assertTrue(replay["expected_steps_match"])
+
     def test_sunshine_long_drop_is_a_search_proposal_and_requires_native_landing(self):
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(
             io.StringIO()

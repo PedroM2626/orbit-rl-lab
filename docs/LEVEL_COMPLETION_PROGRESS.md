@@ -604,6 +604,23 @@ There are now **27 fixed course/mission combinations**, including eleven
 Sunshine visits. Reusing these controls on the first visit without FLUDD fails;
 that first visit is not counted.
 
+All three course-regression tests pass with the Sirena fixture included. The
+complete `36086cd` main pipeline passes Linux, Windows MSVC, Windows GNU and
+automatic Linux/Windows SDK packaging (`44988390291`).
+
+## Airborne pickup proposals
+
+The goal planner previously rejected launch floors more than six metres from a
+pickup, even when a native jump could collect it. That proposal radius now uses
+the graph's jump range, rise and permitted drop. Native arc clearance and actual
+collection remain required. The regression collects a star ten metres beyond
+the only floor and verifies eight full-start native replays. This fixes a search
+restriction; it does not establish additional original TTC star completions.
+
+The integrated local suite passes **283 Python tests without skips**. The final
+proposal formula also passes the 27 navigation, 12 guided-navigation and seven
+gravity-navigation checks. Native code remains the 189-test verified build.
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete
