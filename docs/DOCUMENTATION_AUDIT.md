@@ -60,9 +60,14 @@ and success fields of both replay reports. Its generated summary in
 [STATUS](STATUS.md#verified-evidence-summary) must agree with those inputs.
 Focused tests reject stale/failed replay evidence and broken local links.
 
-Local validation after the corrections passed **293 Python tests with no skips**,
-six editor runtime tests, Python compilation, formatting of the changed Python
-files and the 31-document audit. Native Rust sources were unchanged by this audit.
+The initial audit passed **293 Python tests with no skips**, six editor runtime
+tests, Python compilation, formatting and a 31-document audit. The subsequent
+[pending-work inventory](PENDENCIAS.md) raises local Python coverage to **297
+passing tests**, inventories 68 level files and checks 32 Markdown documents.
+It separates 83 unverified terminal objectives from seven nonterminal variants,
+and rejects report/control metadata mismatches and insufficient fixed replay
+counts. The new checks have focused regression tests. Native Rust sources were
+unchanged by these audits.
 
 This structural check does **not** prove all prose, check external websites,
 execute every command in every guide, reproduce historical training, or validate

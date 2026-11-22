@@ -1,0 +1,280 @@
+# Pendências conhecidas do projeto
+
+Esta é a lista consolidada: **há trabalho de implementação e validação em aberto**.
+Uma funcionalidade só deve sair da lista quando houver implementação e evidência
+adequadas. Tentativa de busca, caminho geométrico ou descoberta no arquivo de
+exploração não contam como missão concluída nem como política de RL aprendida.
+
+O escopo principal segue o [registro de conclusão](LEVEL_COMPLETION_PROGRESS.md):
+Twisty Trials, TTC N64/DS, Center até a entrada de Bowser e os segredos de Sunshine.
+A luta original de Bowser continua fora desse escopo. Outros níveis importados
+e melhorias opcionais aparecem separados abaixo, para não ampliar silenciosamente
+a entrega acordada.
+
+## 1. Objetivos e evidências que ainda faltam
+
+Esta seção é gerada por `python tools/pending_work.py --write` e conferida no CI.
+Os dados completos estão no [inventário](../benchmarks/pending_work.json).
+As provas existentes valem para os personagens, sementes e bibliotecas registrados;
+não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
+
+<!-- pending-objectives:start -->
+Há **112 objetivos com término definido** no escopo principal: **28** com gravação fixa verificada, **1** com planos distintos por semente e **83 ainda sem replay canônico verificado**.
+
+### Cada objetivo ainda sem comprovação
+
+| Arquivo | Variante | Missão |
+| --- | --- | --- |
+| `sms_bia_ex1_original.json` | `main` | Main Shine |
+| `sms_coro_ex0_original.json` | `main` | Main Shine |
+| `sms_coro_ex0_original.json` | `red_coins` | Red Coin Shine |
+| `sms_coro_ex0_original.json` | `main_revisit` | Main Shine (return visit) |
+| `sms_coro_ex1_original.json` | `red_coins` | Red Coin Shine |
+| `sms_coro_ex2_original.json` | `main` | Main Shine |
+| `sms_coro_ex2_original.json` | `red_coins` | Red Coin Shine |
+| `sms_coro_ex2_original.json` | `main_revisit` | Main Shine (return visit) |
+| `sms_coro_ex4_original.json` | `red_coins` | Red Coin Shine |
+| `sms_coro_ex5_original.json` | `main` | Main Shine |
+| `sms_coro_ex5_original.json` | `red_coins` | Red Coin Shine |
+| `sms_coro_ex5_original.json` | `main_revisit` | Main Shine (return visit) |
+| `sms_dolpic_ex0_original.json` | `red_coins` | Red Coin Shine |
+| `sms_dolpic_ex0_original.json` | `hundred_coins` | 100-Coin Shine |
+| `sms_dolpic_ex2_original.json` | `red_coins` | Red Coin Shine |
+| `sms_dolpic_ex4_original.json` | `red_coins` | Red Coin Shine |
+| `sms_mam_ex0_original.json` | `red_coins` | Red Coin Shine |
+| `sms_monte_ex0_original.json` | `main` | Main Shine |
+| `sms_monte_ex0_original.json` | `red_coins` | Red Coin Shine |
+| `sms_monte_ex0_original.json` | `main_revisit` | Main Shine (return visit) |
+| `sms_rico_ex1_original.json` | `main` | Main Shine |
+| `sms_rico_ex1_original.json` | `red_coins` | Red Coin Shine |
+| `sms_rico_ex1_original.json` | `main_revisit` | Main Shine (return visit) |
+| `sms_sirena_ex0_original.json` | `main` | Main Shine |
+| `sms_sirena_ex0_original.json` | `red_coins` | Red Coin Shine |
+| `sms_sirena_ex0_original.json` | `main_revisit` | Main Shine (return visit) |
+| `sms_sirena_ex1_original.json` | `main` | Main Shine |
+| `sms_sirena_ex1_original.json` | `red_coins` | Red Coin Shine |
+| `tick_tock_clock_original.json` | `star_02_slow` | The Pit and the Pendulums · clock slow |
+| `tick_tock_clock_original.json` | `star_02_fast` | The Pit and the Pendulums · clock fast |
+| `tick_tock_clock_original.json` | `star_02_stopped` | The Pit and the Pendulums · clock stopped |
+| `tick_tock_clock_original.json` | `star_02_random` | The Pit and the Pendulums · clock random |
+| `tick_tock_clock_original.json` | `star_03_random` | Get a Hand · clock random |
+| `tick_tock_clock_original.json` | `star_04_slow` | Stomp on the Thwomp · clock slow |
+| `tick_tock_clock_original.json` | `star_04_fast` | Stomp on the Thwomp · clock fast |
+| `tick_tock_clock_original.json` | `star_04_stopped` | Stomp on the Thwomp · clock stopped |
+| `tick_tock_clock_original.json` | `star_04_random` | Stomp on the Thwomp · clock random |
+| `tick_tock_clock_original.json` | `star_05_slow` | Timed Jumps on Moving Bars · clock slow |
+| `tick_tock_clock_original.json` | `star_05_fast` | Timed Jumps on Moving Bars · clock fast |
+| `tick_tock_clock_original.json` | `star_05_stopped` | Timed Jumps on Moving Bars · clock stopped |
+| `tick_tock_clock_original.json` | `star_05_random` | Timed Jumps on Moving Bars · clock random |
+| `tick_tock_clock_original.json` | `star_06_random` | Stop Time for Red Coins · clock random |
+| `tick_tock_clock_original.json` | `hundred_coins_slow` | 100-Coin Star · clock slow |
+| `tick_tock_clock_original.json` | `hundred_coins_fast` | 100-Coin Star · clock fast |
+| `tick_tock_clock_original.json` | `hundred_coins_stopped` | 100-Coin Star · clock stopped |
+| `tick_tock_clock_original.json` | `hundred_coins_random` | 100-Coin Star · clock random |
+| `ttc_ds_original.json` | `star_1_slow` | Star-ID filter 1, clock slow |
+| `ttc_ds_original.json` | `star_1_fast` | Star-ID filter 1, clock fast |
+| `ttc_ds_original.json` | `star_2_slow` | Star-ID filter 2, clock slow |
+| `ttc_ds_original.json` | `star_2_fast` | Star-ID filter 2, clock fast |
+| `ttc_ds_original.json` | `star_2_stopped` | Star-ID filter 2, clock stopped |
+| `ttc_ds_original.json` | `star_4_slow` | Star-ID filter 4, clock slow |
+| `ttc_ds_original.json` | `star_4_fast` | Star-ID filter 4, clock fast |
+| `ttc_ds_original.json` | `star_4_stopped` | Star-ID filter 4, clock stopped |
+| `ttc_ds_original.json` | `star_5_slow` | Star-ID filter 5, clock slow |
+| `ttc_ds_original.json` | `star_5_fast` | Star-ID filter 5, clock fast |
+| `ttc_ds_original.json` | `star_5_stopped` | Star-ID filter 5, clock stopped |
+| `ttc_ds_original.json` | `star_6_slow` | Star-ID filter 6, clock slow |
+| `ttc_ds_original.json` | `star_6_fast` | Star-ID filter 6, clock fast |
+| `ttc_ds_original.json` | `star_7_slow` | Star-ID filter 7, clock slow |
+| `ttc_ds_original.json` | `star_7_fast` | Star-ID filter 7, clock fast |
+| `ttc_ds_original.json` | `star_7_stopped` | Star-ID filter 7, clock stopped |
+| `ttc_ds_original.json` | `hundred_coins_star_1_slow` | 100 coins · Star-ID filter 1, clock slow |
+| `ttc_ds_original.json` | `hundred_coins_star_1_fast` | 100 coins · Star-ID filter 1, clock fast |
+| `ttc_ds_original.json` | `hundred_coins_star_1_stopped` | 100 coins · Star-ID filter 1, clock stopped |
+| `ttc_ds_original.json` | `hundred_coins_star_2_slow` | 100 coins · Star-ID filter 2, clock slow |
+| `ttc_ds_original.json` | `hundred_coins_star_2_fast` | 100 coins · Star-ID filter 2, clock fast |
+| `ttc_ds_original.json` | `hundred_coins_star_2_stopped` | 100 coins · Star-ID filter 2, clock stopped |
+| `ttc_ds_original.json` | `hundred_coins_star_3_slow` | 100 coins · Star-ID filter 3, clock slow |
+| `ttc_ds_original.json` | `hundred_coins_star_3_fast` | 100 coins · Star-ID filter 3, clock fast |
+| `ttc_ds_original.json` | `hundred_coins_star_3_stopped` | 100 coins · Star-ID filter 3, clock stopped |
+| `ttc_ds_original.json` | `hundred_coins_star_4_slow` | 100 coins · Star-ID filter 4, clock slow |
+| `ttc_ds_original.json` | `hundred_coins_star_4_fast` | 100 coins · Star-ID filter 4, clock fast |
+| `ttc_ds_original.json` | `hundred_coins_star_4_stopped` | 100 coins · Star-ID filter 4, clock stopped |
+| `ttc_ds_original.json` | `hundred_coins_star_5_slow` | 100 coins · Star-ID filter 5, clock slow |
+| `ttc_ds_original.json` | `hundred_coins_star_5_fast` | 100 coins · Star-ID filter 5, clock fast |
+| `ttc_ds_original.json` | `hundred_coins_star_5_stopped` | 100 coins · Star-ID filter 5, clock stopped |
+| `ttc_ds_original.json` | `hundred_coins_star_6_slow` | 100 coins · Star-ID filter 6, clock slow |
+| `ttc_ds_original.json` | `hundred_coins_star_6_fast` | 100 coins · Star-ID filter 6, clock fast |
+| `ttc_ds_original.json` | `hundred_coins_star_6_stopped` | 100 coins · Star-ID filter 6, clock stopped |
+| `ttc_ds_original.json` | `hundred_coins_star_7_slow` | 100 coins · Star-ID filter 7, clock slow |
+| `ttc_ds_original.json` | `hundred_coins_star_7_fast` | 100 coins · Star-ID filter 7, clock fast |
+| `ttc_ds_original.json` | `hundred_coins_star_7_stopped` | 100 coins · Star-ID filter 7, clock stopped |
+
+### Variantes sem objetivo terminal
+
+Estas variantes não contam como missões com estrela concluível. Precisam de critérios próprios de inspeção/coleta.
+
+| Arquivo | Variante | Tipo |
+| --- | --- | --- |
+| `sms_coro_ex6_original.json` | `collect` | Coleta sem Shine |
+| `sms_dolpic_ex3_original.json` | `collect` | Coleta sem Shine |
+| `sms_mam_ex1_original.json` | `collect` | Coleta sem Shine |
+| `tick_tock_clock_original.json` | `static_slow` | Inspeção de colisão |
+| `tick_tock_clock_original.json` | `static_fast` | Inspeção de colisão |
+| `tick_tock_clock_original.json` | `static_stopped` | Inspeção de colisão |
+| `tick_tock_clock_original.json` | `static_random` | Inspeção de colisão |
+<!-- pending-objectives:end -->
+
+Ainda falta demonstrar robustez de uma única estratégia nos relógios aleatórios:
+os oito planos da Cage N64 foram pesquisados separadamente. As missões já
+verificadas também continuam sujeitas à calibração e ao aprendizado descritos
+abaixo. Ausência de replay não significa impossibilidade de completar a missão.
+
+As [tentativas desta continuação](../benchmarks/pending_attempts_20261122.json)
+registram dez reaplicações de controles sem sucesso e três etapas de busca da
+estrela 2 do DS. A busca ativou o switch, mas não coletou a estrela, inclusive
+com retomada e exploração de fronteiras. Os prefixos locais foram preservados
+em `runs/verification/`; não são gravações aceitas de missão concluída.
+
+## 2. Física, colisão e reprodução dos jogos
+
+- Comparar trajetórias de corrida, salto simples/duplo/triplo, salto longo,
+  cambalhota, salto de parede, queda e aterrissagem contra os jogos originais.
+- Completar os estados dos jogadores, aceleração/direção, soltura dos botões,
+  contatos e formas de colisão. A esfera e os controladores atuais são adaptações.
+- Validar unidades, taxas de atualização, fases e transformações dos atores.
+  Parâmetros extraídos não provam uma reprodução da trajetória original.
+- Resolver limitações de colisão discreta, objetos muito finos e mecanismos
+  rápidos; colisão contínua não está implementada.
+- Completar comportamentos de superfícies e volumes ainda só preservados como
+  metadados, incluindo água corrente e vento vertical quando aplicáveis.
+- Calibrar sensores e câmeras, orientação em gravidade local e movimentação em
+  torno das singularidades do referencial de controle.
+- Verificar revisões adicionais de ROM/disco e mais de uma trajetória humana.
+  Os testes de importação usam conjuntos específicos de dados e exemplos sintéticos.
+
+## 3. Galaxy 1/2
+
+- Completar direção durante o lançamento, câmera/animação originais e mistura
+  exata de matrizes/transformações.
+- Completar língua, pânico, animações e movimentação original de Yoshi; calibrar
+  montar/desmontar e flutter.
+- Calibrar Cloud Mario, seus tempos, plataformas e interações.
+- Portar `LavaProminence` e os demais atores de jogabilidade ainda sem adaptação.
+- Reproduzir clones com comportamento comprovado; o perseguidor atual é aproximado.
+- Completar encolhimento do colapso, ElectricRail com gravidade inicial congelada
+  e casos de sinais sem escritor implementado.
+- Completar semânticas das superfícies, reações a dano, efeitos e atores de missão.
+- Obter implementação ou medições adequadas para atores de Galaxy 2 ausentes no
+  checkout incompleto de Garigari; nomes de símbolos não bastam como comportamento.
+
+## 4. Sunshine
+
+- Portar lamp traps, RideCloud, objetos de onda e os demais atores de jogabilidade
+  ainda não implementados, conforme os diagnósticos de cada cena.
+- Completar ramificações arbitrárias e splines dos trilhos, filtragem de contato,
+  culling, animações e transformação exata dos atores móveis.
+- Completar IA dos inimigos, reações à água e estados restantes do jogador.
+- Completar nado, braçadas, consumo de ar e afogamento.
+- Reproduzir o gerenciador/partículas de água: emissão, quantidade de emissores,
+  recorte, colisão e integração com os atores.
+- Calibrar a conversão para 120 Hz, rocket, impulso/recuo, recarga, sequência de
+  saltos, mergulho e deslizamento na parede com trajetórias do jogo.
+- Completar desbloqueios dependentes do save, lançamento de itens, regeneração
+  de caixas, animações de portas e estados de equipamento.
+- Confirmar o temporizador de moedas vermelhas com evidência original; o valor
+  atual permanece derivado de wiki.
+- Definir e verificar a aceitação das três cenas de coleta sem Shine, sem
+  inventar uma estrela ou declarar sucesso terminal que o nível não contém.
+
+## 5. TTC do Nintendo DS
+
+- Portar Amps, Flame Chomp, Heave-Ho, placas e Enemy Switch/Spawner.
+- Completar o relógio aleatório do DS e sua integração com o gerador/atores.
+- Completar IA dos inimigos e a máquina de movimentação original dos personagens.
+- Completar estados de bonés, blocos e Power Flower, sensores e temporizadores;
+  as interações disponíveis são de referência.
+- Implementar parada de mãos nos postes e demais estados/animações originais.
+- Completar CLPS: atrito, som, água, câmera e reações precisas a morte/queimadura.
+- Substituir aproximações da mão, cubos, pêndulos e plungers por comportamento
+  equivalente e verificado.
+- Validar o lançamento/pouso e coleta da estrela de 100 moedas, além dos estados
+  de câmera/save e dos percursos completos de coleta.
+- Resolver o descritor e a entrada inferida da Princess's Secret Slide do DS;
+  ela ainda não tem moedas importadas.
+
+## 6. TTC N64 e outros níveis importados
+
+- Completar ordem de consumo do RNG, culling, inimigos e estados originais do
+  jogador. O RNG atual cobre os mecanismos portados, não o jogo inteiro.
+- Completar interações, loot, caixas, postes e atores ainda parciais.
+- Rainbow Ride: atores ausentes, incluindo Chuckya, Lakitus, Fly Guy, fire
+  spitters, Amps, 1-ups e caixas; comprovar rotas completas das estrelas.
+- Demais cursos N64: maquinaria específica, portas, warps, canhões, caixas de
+  boné, estados de missão e comportamento original dos inimigos.
+- Slides: calibrar a física e revalidar os antigos resultados de busca na
+  biblioteca atual; testes de importação não comprovam todos os percursos.
+- Generalizar importação de estágios DS e importar plataformas móveis de Rainbow
+  Cruise; o arquivo atual não contém a missão completa.
+- Backend opcional libsm64: completar contratos ainda não suportados, incluindo
+  transporte por esteira e regras próprias de eventos/coleção; ele não executa
+  todos os scripts e atores do jogo nem fornece as físicas de DS/Galaxy/Sunshine.
+
+O inventário registra **todos os arquivos de nível presentes**, suas variantes e
+os diagnósticos disponíveis dos importadores. Esses diagnósticos precisam de
+triagem: incluem efeitos visuais/metadados e podem conservar avisos de uma camada
+de importação anterior a um adaptador posterior. Não são automaticamente uma
+lista de atores de jogabilidade que ainda precisam ser implementados.
+
+## 7. Aprendizado por reforço e transferência
+
+- Obter políticas de RL puro que concluam os cursos completos desde o spawn;
+  os resultados históricos de exploração não estabelecem isso.
+- Sweet Sweet: resolver a conclusão desde o início por uma política robusta.
+  Os experimentos históricos de RL puro relatados tiveram 0/64 conclusões desde
+  o spawn; encontrar a estrela a partir do arquivo de exploração é outro critério.
+  Veja o [histórico de aprendizado](SWEET_SWEET_AGENT.md).
+- Resolver `main` e `coin_route` completos do tutorial nos experimentos relatados.
+- Reavaliar checkpoints históricos na biblioteca atual e no computador novo.
+- Executar PPO/BTR com tarefas/recompensas, observações, ações e orçamentos
+  equivalentes, várias sementes e avaliação de políticas congeladas.
+- Medir sucesso desde o início, retorno, duração, cobertura e robustez com
+  perturbações; distinguir política amostrada, gulosa e arquivo de exploração.
+- Demonstrar utilidade dos currículos/recompensas ainda sem avaliação controlada.
+  O currículo retroativo específico de BTR já foi experimentado; isso não valida
+  automaticamente o wrapper genérico `AnchorCurriculum`.
+- Treinar e avaliar políticas de pixels em cursos completos. Tutorial curto
+  resolvido não equivale a curso completo.
+- Completar o adaptador de observações/câmera/controles do emulador e calibrar
+  controles relativos à câmera; então testar transferência para o jogo original.
+- Manter RL puro separado de demonstrações e imitação. Os resultados históricos
+  de imitação são preservados, mas não constituem a entrega atual.
+
+## 8. Métricas, engenharia e documentação
+
+- Medir novamente em máquina ociosa, com condições de energia/temperatura e
+  versões controladas, antes de atribuir ganhos ao hardware.
+- Medir o treinamento completo com CUDA, incluindo coleta, transferências,
+  inferência, replay e atualizações; a matriz atual mede CPU/renderização.
+- Escolher threads e lote pela tarefa real; 32 threads não foi a melhor opção
+  nas medições atuais.
+- Ampliar cobertura com assets/revisões e trajetórias originais. Testes que
+  precisam de ROMs locais continuam condicionais quando elas estão ausentes.
+- Revisar manualmente afirmações narrativas e referências externas. O CI verifica
+  estrutura e evidências selecionadas; não prova toda frase nem cada site.
+- Atualizar este inventário, o roadmap e os fingerprints a cada nova conclusão.
+  Não retirar pendências apenas porque uma tentativa foi executada.
+
+## 9. Melhorias opcionais, não bloqueios da entrega atual
+
+- Rasterização na GPU, texturas, sombras e câmeras dos jogos.
+- Políticas recorrentes, novos sensores e randomização de domínio.
+- Ferramentas visuais específicas no editor para água, clones e recompensas.
+- Modelagem de malhas e modelos/animações originais no editor.
+- Cursos principais completos de Sunshine e expansão para todos os estágios DS.
+- Releases públicas versionadas e estudo de desempenho dos caches de CI.
+- Luta original de Bowser, se o escopo for alterado explicitamente.
+
+Código concluído, testes aprovados e documentação atualizada não tornam esses
+experimentos e reproduções automaticamente concluídos. A lista acima reúne as
+lacunas conhecidas; erros ainda desconhecidos só podem ser descobertos por novas
+medições e testes.

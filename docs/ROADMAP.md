@@ -7,6 +7,11 @@ eight independently planned random-clock Cage seeds. This is offline simulator
 reachability; robust learned policies and game transfer remain open.
 See [STATUS](STATUS.md) for implemented content and
 [the documentation audit](DOCUMENTATION_AUDIT.md) for evidence and limits.
+The exhaustive known-work list is [PENDENCIAS](PENDENCIAS.md), with each
+unverified objective and a generated inventory of every level file. Its coverage
+counts distinguish terminal objectives, inspection variants and collection scenes
+without a placed Shine. Raw importer warnings are inventoried without assuming
+they all represent unimplemented gameplay requirements.
 
 ## Priority order
 
@@ -31,7 +36,7 @@ See [STATUS](STATUS.md) for implemented content and
 | Area | Remaining work |
 | --- | --- |
 | Galaxy 1/2 | Center's requested course through the final stairs is verified; the original Bowser fight is outside scope. Bound-launch steering/cameras, exact matrix blending and original animations remain incomplete. Yoshi tongue/panic AI and calibrated movement are missing. Cloud constants are reference assumptions. LavaProminence, faithful clone AI, collapse shrinking, frozen-gravity ElectricRail and other reported actors remain unported. The inspected Galaxy 2 Garigari checkout lacks the relevant actor implementations. |
-| Sunshine | Eleven visits are verified; the other 31 variants need traversal evidence. Lamp traps and other moving actors, arbitrary rail branches/splines, original enemy AI, water reactions, remaining player states, swim strokes and drowning are missing. Nozzle switching, aimed spray, source item mappings, reference dive/wall slide and turbo doors exist. An explicit secondary-nozzle setting exists, but complete save-driven unlock progression, thrown items and door animations are not ported. The red-coin timer remains wiki-derived. |
+| Sunshine | Eleven Shine visits are verified; 28 other Shine objectives need traversal evidence. Three collection-only scenes have no placed Shine or terminal goal and need separate acceptance criteria. Lamp traps and other moving actors, arbitrary rail branches/splines, original enemy AI, water reactions, remaining player states, swim strokes and drowning are missing. Nozzle switching, aimed spray, source item mappings, reference dive/wall slide and turbo doors exist. An explicit secondary-nozzle setting exists, but complete save-driven unlock progression, thrown items and door animations are not ported. The red-coin timer remains wiki-derived. |
 | Sunshine calibration | The 120 Hz unit conversion is inferred. Nominal nozzle capacity, pressure/trigger times, burst limit and drain/cost come from the disc, with emission assumptions. Water-particle clipping/count, rocket thrust, recoil, refill, jump-chain window, wall-slide timing and dive constants need original-game trajectory comparison. TRollBlock culling/animation and transform calibration are unverified. |
 | TTC DS | Five objective/clock combinations are verified; 37 remain unverified. Amps, Flame Chomp, Heave-Ho, signs, pole headstands, full cap/block states, remaining CLPS effects, random clock, enemy AI and the complete movement machine are missing. Source character ratios, reference powers, valid Wario caps, Power Flower/1-up blocks, Wario brick, poles and heart healing exist. |
 | TTC N64 | Nine fixed objective/clock combinations and eight separately planned random Cage seeds are verified. Remaining objectives/settings, complete RNG actor ordering/culling, original player state and enemy behavior remain open. |

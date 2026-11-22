@@ -1,0 +1,275 @@
+"""Inventory objective coverage without turning missing evidence into impossibility.
+
+The current work scope follows LEVEL_COMPLETION_PROGRESS.md. Other imported
+levels and raw importer diagnostics are inventoried separately. They are not
+automatically added to the agreed course-completion scope.
+"""
+
+import argparse
+from collections import Counter
+import json
+from pathlib import Path
+import re
+
+from audit_docs import replay_errors, semantic_hash
+
+START = "<!-- pending-objectives:start -->"
+END = "<!-- pending-objectives:end -->"
+CORE = {
+    "twisty_trials_original.json",
+    "tick_tock_clock_original.json",
+    "ttc_ds_original.json",
+    "center_of_the_universe_original.json",
+}
+
+
+def level_scope(filename, variant):
+    requested = filename in CORE or (
+        filename.startswith("sms_") and filename.endswith("_original.json")
+    )
+    if not requested:
+        return "additional_import_or_authored_level"
+    if (
+        filename == "center_of_the_universe_original.json"
+        and variant["id"] != "course_before_bowser"
+    ):
+        return "original_bowser_fight_outside_scope"
+    if filename == "tick_tock_clock_original.json" and variant["id"].startswith(
+        "static_"
+    ):
+        return "inspection_without_terminal_goal"
+    if filename.startswith("sms_") and variant["id"] == "collect":
+        return "collection_without_terminal_goal"
+    return "requested_terminal_objective"
+
+
+def evidence_index(root, reports):
+    index, errors, inputs = {}, [], {}
+    for filename, kind in reports:
+        document = json.loads((root / filename).read_text(encoding="utf-8-sig"))
+        inputs[filename] = semantic_hash(document)
+        if document.get("full_start") is not True:
+            errors.append(f"Report does not attest full-start replay: {filename}")
+            continue
+        for row in document["results"]:
+            failures = replay_errors(root, [row])
+            if kind == "fixed_recording" and row["episodes"] < 8:
+                failures.append(
+                    f"Fewer than eight accepted full-start replays: {row['sequence']}"
+                )
+            errors.extend(failures)
+            if failures:
+                continue
+            key = (row["level"].replace("\\", "/"), row["variant"])
+            index.setdefault(key, []).append(
+                {
+                    "kind": kind,
+                    "sequence": row["sequence"],
+                    "episodes": row["episodes"],
+                    "seeds": [r["seed"] for r in row["results"]],
+                    "character": row.get("character"),
+                    "native_sha256": row["native_sha256"],
+                }
+            )
+    return index, errors, inputs
+
+
+def diagnostics(document):
+    report = document.get("import_report") or document.get("metadata", {}).get(
+        "import_report", {}
+    )
+    result = {
+        key: report[key]
+        for key in (
+            "unmapped_actor_counts",
+            "movement_not_ported",
+            "stage_signal_consumers_not_ported",
+            "skipped_collision_types",
+            "warnings",
+        )
+        if report.get(key)
+    }
+    counts = Counter()
+    for record in report.get("unsupported_records", []):
+        if isinstance(record, dict):
+            label = (
+                record.get("internal_name")
+                or record.get("behavior")
+                or record.get("macro")
+                or record.get("category")
+                or record.get("reason", "unspecified")
+            )
+            reason = record.get("reason", "unspecified")
+            counts[(str(label), str(reason))] += 1
+    if counts:
+        result["raw_unsupported_record_groups"] = [
+            {"label": label, "reason": reason, "count": count}
+            for (label, reason), count in sorted(counts.items())
+        ]
+    return result
+
+
+def inventory(root):
+    root = Path(root).resolve()
+    evidence, errors, inputs = evidence_index(
+        root,
+        (
+            ("benchmarks/course_sequences.json", "fixed_recording"),
+            ("benchmarks/ttc_random_clock_plans.json", "separate_seed_plan"),
+        ),
+    )
+    levels, objectives, nonterminal = [], [], []
+    seen = set()
+    for path in sorted((root / "levels").glob("*.json")):
+        document = json.loads(path.read_text(encoding="utf-8-sig"))
+        relative = path.relative_to(root).as_posix()
+        items = {c["id"] for c in document.get("collectibles", [])}
+        variants = []
+        for variant in document.get("variants", []):
+            key = (relative, variant["id"])
+            seen.add(key)
+            scope = level_scope(path.name, variant)
+            found = evidence.get(key, [])
+            state = (
+                "fixed_recording_verified"
+                if any(e["kind"] == "fixed_recording" for e in found)
+                else (
+                    "separate_seed_plans_only"
+                    if found
+                    else "no_current_canonical_replay"
+                )
+            )
+            row = {
+                "level": relative,
+                "variant": variant["id"],
+                "name": variant.get("name", variant["id"]),
+                "scope": scope,
+                "goal": variant.get("goal_star"),
+                "evidence_status": state,
+                "evidence": found,
+            }
+            if scope == "requested_terminal_objective" and not row["goal"]:
+                errors.append(
+                    f"Terminal objective has no goal: {relative}:{variant['id']}"
+                )
+            if row["goal"] and row["goal"] not in items:
+                errors.append(f"Missing goal item: {relative}:{variant['id']}")
+            if scope == "requested_terminal_objective":
+                objectives.append(row)
+            elif scope in (
+                "collection_without_terminal_goal",
+                "inspection_without_terminal_goal",
+            ):
+                nonterminal.append(row)
+            variants.append(row)
+        levels.append(
+            {
+                "level": relative,
+                "level_semantic_sha256": semantic_hash(document),
+                "variants": variants,
+                "importer_diagnostics": diagnostics(document),
+            }
+        )
+    for key in sorted(set(evidence) - seen):
+        errors.append(f"Replay refers to an absent variant: {key}")
+    counts = Counter(r["evidence_status"] for r in objectives)
+    return {
+        "schema_version": 1,
+        "scope": "Current course ledger: Twisty, TTC N64/DS, Center before Bowser, Sunshine secrets",
+        "limits": "Coverage means existence of replay evidence for the recorded character/build, not every character, a learned policy, original-game equivalence or impossibility of missing routes. Raw importer diagnostics can overlap later adapters and include visuals/metadata; they are not automatically unimplemented gameplay requirements.",
+        "report_semantic_sha256": inputs,
+        "summary": {
+            "level_files_inventoried": len(levels),
+            "requested_terminal_objectives": len(objectives),
+            "fixed_recording_verified_objectives": counts["fixed_recording_verified"],
+            "objectives_with_separate_seed_plans_only": counts[
+                "separate_seed_plans_only"
+            ],
+            "unverified_terminal_objectives": counts["no_current_canonical_replay"],
+            "nonterminal_requested_variants": len(nonterminal),
+        },
+        "requested_objectives": objectives,
+        "nonterminal_requested_variants": nonterminal,
+        "levels": levels,
+        "errors": errors,
+    }
+
+
+def markdown(report):
+    s = report["summary"]
+    lines = [
+        START,
+        f"Há **{s['requested_terminal_objectives']} objetivos com término definido** no escopo principal: "
+        f"**{s['fixed_recording_verified_objectives']}** com gravação fixa verificada, "
+        f"**{s['objectives_with_separate_seed_plans_only']}** com planos distintos por semente e "
+        f"**{s['unverified_terminal_objectives']} ainda sem replay canônico verificado**.",
+        "",
+        "### Cada objetivo ainda sem comprovação",
+        "",
+        "| Arquivo | Variante | Missão |",
+        "| --- | --- | --- |",
+    ]
+    for row in report["requested_objectives"]:
+        if row["evidence_status"] == "no_current_canonical_replay":
+            name = row["name"].replace("|", "\\|").replace("\n", " ")
+            lines.append(
+                f"| `{Path(row['level']).name}` | `{row['variant']}` | {name} |"
+            )
+    lines += [
+        "",
+        "### Variantes sem objetivo terminal",
+        "",
+        "Estas variantes não contam como missões com estrela concluível. Precisam de critérios próprios de inspeção/coleta.",
+        "",
+        "| Arquivo | Variante | Tipo |",
+        "| --- | --- | --- |",
+    ]
+    for row in report["nonterminal_requested_variants"]:
+        label = (
+            "Coleta sem Shine"
+            if row["scope"] == "collection_without_terminal_goal"
+            else "Inspeção de colisão"
+        )
+        lines.append(f"| `{Path(row['level']).name}` | `{row['variant']}` | {label} |")
+    return "\n".join(lines + [END])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--write",
+        action="store_true",
+        help="Explicitly refresh generated inventory and Markdown",
+    )
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    root = Path(__file__).resolve().parents[1]
+    report = inventory(root)
+    target = root / "benchmarks/pending_work.json"
+    doc = root / "docs/PENDENCIAS.md"
+    expected = markdown(report)
+    text = doc.read_text(encoding="utf8")
+    pattern = re.compile(re.escape(START) + r".*?" + re.escape(END), re.S)
+    if args.write:
+        if not pattern.search(text):
+            raise ValueError("PENDENCIAS.md needs inventory markers")
+        doc.write_text(pattern.sub(lambda _: expected, text), encoding="utf8")
+        target.write_text(
+            json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf8"
+        )
+        text = doc.read_text(encoding="utf8")
+    old = json.loads(target.read_text(encoding="utf8")) if target.exists() else None
+    mismatch = (
+        old != report or not pattern.search(text) or pattern.search(text)[0] != expected
+    )
+    print(
+        json.dumps(
+            {**report["summary"], "errors": report["errors"], "out_of_date": mismatch},
+            indent=2,
+        )
+    )
+    return int(bool(report["errors"] or mismatch)) if args.check else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

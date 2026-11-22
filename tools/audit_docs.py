@@ -88,6 +88,7 @@ def check_links(root, paths):
 
 
 def replay_errors(root, rows):
+    root = Path(root).resolve()
     errors = []
     for row in rows:
         if not (
@@ -97,10 +98,28 @@ def replay_errors(root, rows):
             and all(r["success"] for r in row["results"])
         ):
             errors.append(f"Incomplete replay evidence: {row['sequence']}")
+        documents = {}
         for key in ("sequence", "level"):
             document = json.loads((root / row[key]).read_text(encoding="utf-8-sig"))
+            documents[key] = document
             if semantic_hash(document) != row.get(key + "_semantic_sha256"):
                 errors.append(f"Stale {key} fingerprint: {row['sequence']}")
+        sequence = documents["sequence"]
+        if (
+            row.get("variant") != sequence.get("variant")
+            or (root / sequence.get("level", "")).resolve()
+            != (root / row["level"]).resolve()
+            or any(
+                row.get(key) != sequence.get(key)
+                for key in ("character", "secondary_nozzle")
+            )
+            or type(sequence.get("steps")) is not int
+            or sequence.get("steps", 0) < 1
+            or any(r.get("steps") != sequence.get("steps") for r in row["results"])
+        ):
+            errors.append(
+                f"Replay metadata does not match saved controls: {row['sequence']}"
+            )
     return errors
 
 

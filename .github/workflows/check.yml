@@ -55,6 +55,7 @@ jobs:
         run: python -c "from mario_rl.build import recorded_replays_available; assert recorded_replays_available()"
       - run: python -m compileall -q python tools examples editor tests
       - run: python tools/audit_docs.py --check
+      - run: python tools/pending_work.py --check
       - run: node --check editor/app.js
       - run: node --test tests/editor_runtime.test.mjs
       - run: python -m unittest discover -s tests -p "test_*.py"

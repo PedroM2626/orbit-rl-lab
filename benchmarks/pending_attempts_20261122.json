@@ -1,0 +1,259 @@
+{
+  "created_utc": "2026-11-22T16:52:52.012860+00:00",
+  "kind": "incomplete_native_search_attempts_not_completion_evidence",
+  "notice": "Failed attempts do not prove impossibility. Local partial planner inputs remain in ignored runs/; no attempt closes an objective in pending_work.json.",
+  "native_sha256": "5a0bb9f73a855e6cdd28300be63b1b743a58be2af7856510b6ff5af8a1cb34cf",
+  "retargeted_control_probes": [
+    {
+      "source": "ttc_ds_luigi_in_the_cage_stopped",
+      "variant": "star_1_slow",
+      "success": false,
+      "steps": 1032,
+      "position": [
+        3.2400076389312744,
+        -79.54989624023438,
+        -1.691665530204773
+      ],
+      "stars": 0,
+      "red_coins": 0,
+      "source_sequence": "examples/sequences/ttc_ds_luigi_in_the_cage_stopped.json",
+      "source_sequence_semantic_sha256": "641666c4351f3355bd40ff7cd8268d9ae0d62b615fb3e6796a5eade9f88fc9aa",
+      "level": "levels/ttc_ds_original.json",
+      "seed": 0,
+      "episodes": 1
+    },
+    {
+      "source": "ttc_ds_luigi_in_the_cage_stopped",
+      "variant": "star_1_fast",
+      "success": false,
+      "steps": 1052,
+      "position": [
+        16.59251594543457,
+        -79.54989624023438,
+        -1.3141649961471558
+      ],
+      "stars": 0,
+      "red_coins": 0,
+      "source_sequence": "examples/sequences/ttc_ds_luigi_in_the_cage_stopped.json",
+      "source_sequence_semantic_sha256": "641666c4351f3355bd40ff7cd8268d9ae0d62b615fb3e6796a5eade9f88fc9aa",
+      "level": "levels/ttc_ds_original.json",
+      "seed": 0,
+      "episodes": 1
+    },
+    {
+      "source": "ttc_ds_red_coins_stopped",
+      "variant": "star_6_slow",
+      "success": false,
+      "steps": 2786,
+      "position": [
+        14.72244930267334,
+        -46.649898529052734,
+        5.179704189300537
+      ],
+      "stars": 0,
+      "red_coins": 0,
+      "source_sequence": "examples/sequences/ttc_ds_red_coins_stopped.json",
+      "source_sequence_semantic_sha256": "58062a2bca12272ec9cdeebfbac1da5d3b7a2355cce962ea78c05edf81c7cf2d",
+      "level": "levels/ttc_ds_original.json",
+      "seed": 0,
+      "episodes": 1
+    },
+    {
+      "source": "ttc_ds_red_coins_stopped",
+      "variant": "star_6_fast",
+      "success": false,
+      "steps": 2786,
+      "position": [
+        17.7600040435791,
+        -46.649898529052734,
+        4.717846393585205
+      ],
+      "stars": 0,
+      "red_coins": 0,
+      "source_sequence": "examples/sequences/ttc_ds_red_coins_stopped.json",
+      "source_sequence_semantic_sha256": "58062a2bca12272ec9cdeebfbac1da5d3b7a2355cce962ea78c05edf81c7cf2d",
+      "level": "levels/ttc_ds_original.json",
+      "seed": 0,
+      "episodes": 1
+    },
+    {
+      "source": "ttc_n64_get_a_hand_stopped",
+      "variant": "star_03_random",
+      "success": false,
+      "steps": 129,
+      "position": [
+        1.8111106157302856,
+        -81.45989990234375,
+        -6.478054523468018
+      ],
+      "stars": 0,
+      "red_coins": 0,
+      "source_sequence": "examples/sequences/ttc_n64_get_a_hand_stopped.json",
+      "source_sequence_semantic_sha256": "8767aedea038edb9aece8ff9de3771902a0c99137d6465876db9300eb28707ce",
+      "level": "levels/tick_tock_clock_original.json",
+      "seed": 0,
+      "episodes": 1
+    },
+    {
+      "source": "ttc_n64_get_a_hand_slow",
+      "variant": "star_03_random",
+      "success": false,
+      "steps": 170,
+      "position": [
+        -1.4649903774261475,
+        -81.45989990234375,
+        -11.16328239440918
+      ],
+      "stars": 0,
+      "red_coins": 0,
+      "source_sequence": "examples/sequences/ttc_n64_get_a_hand_slow.json",
+      "source_sequence_semantic_sha256": "0a8d2cc5ac83aded3fecddf9ef421e25e95d159ed7d00adb000d19ce75906d47",
+      "level": "levels/tick_tock_clock_original.json",
+      "seed": 0,
+      "episodes": 1
+    },
+    {
+      "source": "ttc_n64_get_a_hand_fast",
+      "variant": "star_03_random",
+      "success": false,
+      "steps": 165,
+      "position": [
+        4.617754936218262,
+        -81.45989990234375,
+        -5.638433456420898
+      ],
+      "stars": 0,
+      "red_coins": 0,
+      "source_sequence": "examples/sequences/ttc_n64_get_a_hand_fast.json",
+      "source_sequence_semantic_sha256": "c961b8f8c8be1c9cd464daf6bb5989df3ea9bb864a6e6d4aa2a33fbfe70f9192",
+      "level": "levels/tick_tock_clock_original.json",
+      "seed": 0,
+      "episodes": 1
+    },
+    {
+      "source": "ttc_n64_red_coins_stopped",
+      "variant": "star_06_random",
+      "success": false,
+      "steps": 2332,
+      "position": [
+        11.857828140258789,
+        -48.34126663208008,
+        12.81233024597168
+      ],
+      "stars": 0,
+      "red_coins": 0,
+      "source_sequence": "examples/sequences/ttc_n64_red_coins_stopped.json",
+      "source_sequence_semantic_sha256": "32b91c1ef8ad2ec6eac1f229327257b72b2857b6c0d0c8e1a576bd4dc59c49aa",
+      "level": "levels/tick_tock_clock_original.json",
+      "seed": 0,
+      "episodes": 1
+    },
+    {
+      "source": "ttc_n64_red_coins_slow",
+      "variant": "star_06_random",
+      "success": false,
+      "steps": 657,
+      "position": [
+        -1.5178134441375732,
+        -81.45989990234375,
+        20.04826545715332
+      ],
+      "stars": 0,
+      "red_coins": 0,
+      "source_sequence": "examples/sequences/ttc_n64_red_coins_slow.json",
+      "source_sequence_semantic_sha256": "57bfea5b693cb62746758be572458728fccd096772cbe3451a67ecd1e5c6076c",
+      "level": "levels/tick_tock_clock_original.json",
+      "seed": 0,
+      "episodes": 1
+    },
+    {
+      "source": "ttc_n64_red_coins_fast",
+      "variant": "star_06_random",
+      "success": false,
+      "steps": 909,
+      "position": [
+        5.471174716949463,
+        -81.45989990234375,
+        -8.068568229675293
+      ],
+      "stars": 0,
+      "red_coins": 0,
+      "source_sequence": "examples/sequences/ttc_n64_red_coins_fast.json",
+      "source_sequence_semantic_sha256": "318a7f274b794b6a3f8d181f45c101f3ca45be135c1e2ef351ad7f3551456de1",
+      "level": "levels/tick_tock_clock_original.json",
+      "seed": 0,
+      "episodes": 1
+    }
+  ],
+  "planner_attempts": [
+    {
+      "local_prefix_file": "runs/verification/remaining-ds-star2-stopped.json",
+      "prefix_semantic_sha256": "5e95a709d2f80cd1f95894a1eb216ee2e363fb43bc8008500aaf4575b4241489",
+      "level": "levels/ttc_ds_original.json",
+      "variant": "star_2_stopped",
+      "character": "luigi",
+      "steps": 3863,
+      "validated_native_success": false,
+      "last_state": {
+        "position": [
+          17.252614974975586,
+          -23.849899291992188,
+          -9.007895469665527
+        ],
+        "steps": 3863,
+        "health": 8,
+        "coins": 0,
+        "red_coins": 0,
+        "stars": 0,
+        "success": false
+      },
+      "prefix_distributed_in_repository": false
+    },
+    {
+      "local_prefix_file": "runs/verification/remaining-ds-star2-stopped-resumed.json",
+      "prefix_semantic_sha256": "de4d68d5716307b952be1c228b4f26db9426238e0f18705e3be7437ad9035d36",
+      "level": "levels/ttc_ds_original.json",
+      "variant": "star_2_stopped",
+      "character": "luigi",
+      "steps": 7199,
+      "validated_native_success": false,
+      "last_state": {
+        "position": [
+          -1.5002676248550415,
+          0.25009995698928833,
+          -14.249914169311523
+        ],
+        "steps": 7199,
+        "health": 8,
+        "coins": 8,
+        "red_coins": 0,
+        "stars": 0,
+        "success": false
+      },
+      "prefix_distributed_in_repository": false
+    },
+    {
+      "local_prefix_file": "runs/verification/remaining-ds-star2-stopped-frontiers.json",
+      "prefix_semantic_sha256": "0c737b4a2b09db66ebd5a05a5680916a91c09ef48b38054f091500af9f2161bb",
+      "level": "levels/ttc_ds_original.json",
+      "variant": "star_2_stopped",
+      "character": "luigi",
+      "steps": 7199,
+      "validated_native_success": false,
+      "last_state": {
+        "position": [
+          -1.5002676248550415,
+          0.25009995698928833,
+          -14.249914169311523
+        ],
+        "steps": 7199,
+        "health": 8,
+        "coins": 8,
+        "red_coins": 0,
+        "stars": 0,
+        "success": false
+      },
+      "prefix_distributed_in_repository": false
+    }
+  ]
+}

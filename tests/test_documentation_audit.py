@@ -49,7 +49,13 @@ class DocumentationAudit(unittest.TestCase):
     def test_stale_or_failed_replay_cannot_support_current_summary(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            data = {"unicode": "Luigi \u2605", "controls": [1, 2]}
+            data = {
+                "unicode": "Luigi \u2605",
+                "controls": [1, 2],
+                "level": "level.json",
+                "variant": "main",
+                "steps": 2,
+            }
             for name in ("sequence", "level"):
                 (root / f"{name}.json").write_text(
                     json.dumps(data, ensure_ascii=False), encoding="utf8"
@@ -57,12 +63,13 @@ class DocumentationAudit(unittest.TestCase):
             row = {
                 "sequence": "sequence.json",
                 "level": "level.json",
+                "variant": "main",
                 "sequence_semantic_sha256": semantic_hash(data),
                 "level_semantic_sha256": semantic_hash(data),
                 "episodes": 1,
                 "successes": 1,
                 "expected_steps_match": True,
-                "results": [{"success": True}],
+                "results": [{"success": True, "steps": 2}],
             }
             self.assertEqual(replay_errors(root, [row]), [])
             (root / "level.json").write_text('{"changed": true}', encoding="utf8")

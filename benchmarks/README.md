@@ -42,6 +42,12 @@ retrained or reevaluated in the documentation audit. See
 
 ## Documentation audit
 
+[Pending-work inventory](pending_work.json) enumerates every level file,
+each variant, canonical evidence and raw importer diagnostics. The
+[Portuguese work list](../docs/PENDENCIAS.md) separates required objective
+verification, fidelity/learning gaps and optional features. Refresh explicitly
+with `python tools/pending_work.py --write`; CI checks for drift.
+
 [Audit snapshot](documentation_audit_20261122.json) records local links/anchors,
 selected corpus counts, replay semantic fingerprints and document hashes.
 It does not prove every sentence, validate external websites, or rerun all

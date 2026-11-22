@@ -161,6 +161,10 @@ The benchmark includes physics, state observations and resets; it does not inclu
 Measurements from the replacement computer and the separate historical results are in [benchmarks](docs/BENCHMARKS.md). `benchmarks/latest.json` is a preserved historical report, despite its filename. With an isolated `-TargetDir`, the CLI stays in that build directory; pass its full path with `tools/benchmark.py --binary <path>`. Setup publishes the DLL to this checkout, not the CLI. The harness rejects a CLI older than the Rust sources by default and records its hash; file times alone do not prove a source/binary match.
 
 The [documentation audit](docs/DOCUMENTATION_AUDIT.md) records corrected claims, checked evidence and the remaining verification limits. Historical training reports have not been rerun on this computer or the current native build.
+The complete known-work inventory is [PENDENCIAS](docs/PENDENCIAS.md): it names
+every unverified objective, separates inspection/collection scenes and lists
+remaining mechanics, learning, transfer and optional additions. Its generated
+coverage is checked in CI; missing replay evidence is not proof of impossibility.
 
 ## Layout
 
