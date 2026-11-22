@@ -1291,11 +1291,9 @@ pub struct State {
     support: Option<Support>,
     #[serde(skip)]
     ground_velocity: Vec3,
-    /// Properties of the surface under the character and of the last triangle touched this substep.
+    /// Properties of the surface supporting the character.
     #[serde(skip)]
     ground_props: SurfaceProps,
-    #[serde(skip)]
-    pending_props: SurfaceProps,
     #[serde(skip)]
     wall_normal: Vec3,
     #[serde(skip)]
@@ -1568,7 +1566,6 @@ impl State {
             support: None,
             ground_velocity: Vec3::ZERO,
             ground_props: SurfaceProps::default(),
-            pending_props: SurfaceProps::default(),
             wall_normal: Vec3::ZERO,
             coyote: 0.0,
             wall_timer: 0.0,
@@ -2753,7 +2750,13 @@ impl State {
                         };
                         if let Some((normal, depth)) = shape.contact(self.position, body_radius) {
                             if normal.dot(self.up) > 0.55 && self.velocity.dot(self.up) <= 0.0 {
-                                self.resolve(normal, depth, None, Vec3::ZERO);
+                                self.resolve(
+                                    normal,
+                                    depth,
+                                    None,
+                                    Vec3::ZERO,
+                                    SurfaceProps::default(),
+                                );
                             }
                         }
                     }
@@ -2779,10 +2782,12 @@ impl State {
                         } else {
                             Vec3::ZERO
                         };
-                        if let Shape::Triangle { props, .. } = shape {
-                            self.pending_props = *props;
-                        }
-                        self.resolve(normal, depth, None, velocity);
+                        let props = if let Shape::Triangle { props, .. } = shape {
+                            *props
+                        } else {
+                            SurfaceProps::default()
+                        };
+                        self.resolve(normal, depth, None, velocity, props);
                     }
                 });
                 for (j, &i) in c.moving.iter().enumerate() {
@@ -2792,8 +2797,13 @@ impl State {
                     let shape =
                         Shape::platform(&c.level.platforms[i], (self.time + DT) * c.time_scale);
                     if let Some((normal, depth)) = shape.contact(self.position, body_radius) {
-                        self.pending_props = SurfaceProps::default();
-                        self.resolve(normal, depth, Some(Support::Platform(i)), Vec3::ZERO);
+                        self.resolve(
+                            normal,
+                            depth,
+                            Some(Support::Platform(i)),
+                            Vec3::ZERO,
+                            SurfaceProps::default(),
+                        );
                     }
                 }
                 for (j, collapsing) in c.collapse_meshes.iter().enumerate() {
@@ -2817,10 +2827,18 @@ impl State {
                             if matches!(shape, Shape::Triangle { damage: true, .. }) {
                                 self.damage(normal);
                             }
-                            if let Shape::Triangle { props, .. } = shape {
-                                self.pending_props = *props;
-                            }
-                            self.resolve(normal, depth, Some(Support::Collapse(j)), Vec3::ZERO);
+                            let props = if let Shape::Triangle { props, .. } = shape {
+                                *props
+                            } else {
+                                SurfaceProps::default()
+                            };
+                            self.resolve(
+                                normal,
+                                depth,
+                                Some(Support::Collapse(j)),
+                                Vec3::ZERO,
+                                props,
+                            );
                         }
                     });
                 }
@@ -2847,9 +2865,11 @@ impl State {
                                 if matches!(shape, Shape::Triangle { damage: true, .. }) {
                                     self.damage(rotation * normal);
                                 }
-                                if let Shape::Triangle { props, .. } = shape {
-                                    self.pending_props = *props;
-                                }
+                                let props = if let Shape::Triangle { props, .. } = shape {
+                                    *props
+                                } else {
+                                    SurfaceProps::default()
+                                };
                                 self.resolve(
                                     rotation * normal,
                                     depth,
@@ -2864,6 +2884,7 @@ impl State {
                                                 * s.scale
                                                 * 30.0
                                         }),
+                                    props,
                                 );
                             }
                         },
@@ -3122,6 +3143,7 @@ impl State {
         depth: f32,
         support: Option<Support>,
         surface_velocity: Vec3,
+        props: SurfaceProps,
     ) {
         self.position += normal * (depth + 0.0001);
         let into = self.velocity.dot(normal);
@@ -3133,10 +3155,10 @@ impl State {
             self.grounded = true;
             self.support = support;
             self.ground_velocity = surface_velocity;
-            self.ground_props = self.pending_props;
+            self.ground_props = props;
         } else if slope.abs() < 0.25 {
             self.wall_normal = normal;
-            self.wall_timer = 0.15;
+            self.wall_timer = if props.no_wall_jump { 0.0 } else { 0.15 };
         }
     }
     pub fn observe(&self, c: &CompiledLevel, out: &mut [f32]) {

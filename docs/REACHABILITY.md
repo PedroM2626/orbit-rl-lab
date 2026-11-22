@@ -85,8 +85,8 @@ and the recorded terminal step. Failed planner prefixes are not completion evide
 
 The current consolidated evidence contains 25 fixed course/mission recordings
 and eight separate random-clock Cage plans. Mam ex0 `main_revisit` finishes in
-4,464 controls, and a separately searched first visit without FLUDD finishes in
-4,574. Both pass 8/8 raw full-start replays. See
+4,490 controls, and a separately searched first visit without FLUDD finishes in
+4,845 after respecting Sunshine's no-wall-jump surfaces. Both pass 8/8 raw full-start replays. See
 [LEVEL_COMPLETION_PROGRESS](LEVEL_COMPLETION_PROGRESS.md) for the current
 mission list and verification history.
 

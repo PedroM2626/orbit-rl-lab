@@ -131,7 +131,7 @@ only stores the codes.
 
 - **`map/map.col`**: the header is `vertices, offset, groups, offset`; each group
   (24 bytes) has a `u16` type, a `u16` count and the offsets of the indices
-  (3 × `u16` per triangle). The types follow `BGTypeBits` from the [Sunshine decomp](https://github.com/doldecomp/sms/blob/main/include/Map/MapData.hpp): water (0x100–0x103) becomes a `water` volume instead of collision (see below), and the types only Mario passes through (0x400, 0x201, 0x203) do **not** become collision; 0x800/0x801 become `SURFACE_DEATH_PLANE`; the rest become `SMS_BG_0xNNNN`, with no effect.
+  (3 × `u16` per triangle). The types follow `BGTypeBits` from the [Sunshine decomp](https://github.com/doldecomp/sms/blob/main/include/Map/MapData.hpp): water (0x100–0x103) becomes a `water` volume instead of collision (see below), and the types only Mario passes through (0x400, 0x201, 0x203) do **not** become collision; 0x800/0x801 become `SURFACE_DEATH_PLANE`; the rest retain their `SMS_BG_0xNNNN` labels. Types 0x0005 and 0x8005 preserve collision but prohibit the reference wall slide and wall jump. Other retained BG labels currently have no special effect.
 - **`map/scene.bin`** (JDrama): nodes are located through the header (size, hash, class name, hash, name). Objects have position, rotation (degrees), scale, label and model key.
 - **`mapobj/*.col`**: objects with their own collision (blocks, platforms) are instantiated at the placement pose with the scale applied. The scale is 0.01 m per unit.
 

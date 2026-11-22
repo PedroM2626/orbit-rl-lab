@@ -14,7 +14,7 @@ No imitation or demonstration labels are supplied to RL learners.
 | TTC N64 | Cage: 3,321 controls stopped, 1,506 slow, 2,941 fast; Get a Hand: 1,467 stopped, 1,291 slow, 1,617 fast; red coins: 2,332 stopped, 2,980 slow, 4,900 fast. Each fixed recording passes 8/8 seeded full-start replays. Random Cage has eight separately planned and replayed seeds. Nine source mechanism families and four clock settings | Remaining stars/settings, original player/enemy behavior, complete RNG actor order |
 | TTC DS | Get a Hand: 5,628 controls stopped, 2,319 slow, 3,973 fast; red-coin mission stopped: 2,786. Each passes 8/8 seeded full-start replays. ROM jump/combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
 | Center course | Complete spawn-to-boundary traversal: 10,688 controls, 8/8 independent seeded replays, all five tractor beams, final launcher and stairs; native success with zero stars | Remaining original actor details and calibration. Original Bowser fight stays outside this work's scope |
-| Sunshine | All 20 files regenerated, 42 variants; 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors; 32 explicit dummy rails remain static. `rico_ex0` main/main_2: 43 controls; `coro_ex1` main/revisit: 1,651; `coro_ex4` main/revisit: 6,781; `dolpic_ex1` main: 9,350; `mam_ex0` main/revisit: 4,574/4,464. All nine variants pass 8/8 full-start replays | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
+| Sunshine | All 20 files regenerated, 42 variants; 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors; 32 explicit dummy rails remain static. `rico_ex0` main/main_2: 43 controls; `coro_ex1` main/revisit: 1,651; `coro_ex4` main/revisit: 6,781; `dolpic_ex1` main: 9,350; `mam_ex0` main/revisit: 4,845/4,490 after the no-wall-jump surface correction. All nine variants pass 8/8 full-start replays | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
 
 The Twisty and TTC results are searched control sequences, not learned policies
 or proof of transfer to a Nintendo game. Their controls are stored in
@@ -522,6 +522,33 @@ and Windows GNU (`44970382253`, `44970386712`).
 The full integrated suite passes **279 Python tests without skips**. After adding
 both Mam fixtures, all three course-regression tests pass, covering the 25 fixed
 recordings and eight individually planned random seeds.
+
+## Sunshine surfaces that prohibit wall jumps
+
+`TBGCheckData::isNoWallJump` explicitly recognizes BG types 0x0005 and 0x8005.
+`TMario::jumpingBasic` excludes them from entry into the wall-slide state. The
+native adapter now keeps their collision but prevents wall slide and wall kick.
+Properties are passed from the actual contacting shape, including moving and
+collapsing meshes, rather than a leftover triangle property. Other high-bit
+combinations are not inferred from their low bits. Original impact animations,
+reaction states and complete player motion are still not ported.
+
+This correction invalidated both earlier Mam recordings. Replacement searches
+complete main without FLUDD in **4,845 controls** and main_revisit in **4,490**.
+All **25 fixed combinations** again pass 8/8 raw full-start replay on
+`mario_rl-native-9a9c6be8893d5976.dll`. The eight separate random-clock plans also
+pass at their recorded terminal steps. Fingerprints and feedback fixtures have
+been refreshed only after actual native success.
+
+The local suite passes **279 Python tests without skips**, **189 Rust tests**,
+formatting and Clippy with warnings denied. Native tests cover normal and
+forbidden walls on static, moving and collapsing meshes, with snapshot replay.
+The Windows v8 SDK passes checksums and extracted-library simulation, snapshot
+and rendering. CI at `db873f1` passes all three verification platforms
+(`44971542179`); the newer native correction has its own follow-up checks.
+
+Source: [surface predicates](https://github.com/doldecomp/sms/blob/main/include/Map/MapData.hpp),
+[jump collision handling](https://github.com/doldecomp/sms/blob/main/src/Player/MarioJump.cpp).
 
 ## Primary sources
 
