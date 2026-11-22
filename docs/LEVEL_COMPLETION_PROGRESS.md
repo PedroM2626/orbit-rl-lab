@@ -14,7 +14,7 @@ No imitation or demonstration labels are supplied to RL learners.
 | TTC N64 | Cage: 3,321 controls stopped, 1,506 slow, 2,941 fast; Get a Hand: 1,467 stopped, 1,291 slow, 1,617 fast; red coins: 2,332 stopped, 2,980 slow, 4,900 fast. Each fixed recording passes 8/8 seeded full-start replays. Random Cage has eight separately planned and replayed seeds. Nine source mechanism families and four clock settings | Remaining stars/settings, original player/enemy behavior, complete RNG actor order |
 | TTC DS | Get a Hand: 5,628 controls stopped, 2,319 slow, 3,973 fast; red-coin mission stopped: 2,786. Each passes 8/8 seeded full-start replays. ROM jump/combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
 | Center course | Complete spawn-to-boundary traversal: 10,688 controls, 8/8 independent seeded replays, all five tractor beams, final launcher and stairs; native success with zero stars | Remaining original actor details and calibration. Original Bowser fight stays outside this work's scope |
-| Sunshine | All 20 files regenerated, 42 variants; 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors; 32 explicit dummy rails remain static. `rico_ex0` main/main_2: 43 controls; `coro_ex1` main/revisit: 1,651; `coro_ex4` main/revisit: 6,781; `dolpic_ex1` main: 9,350; `mam_ex0` main/revisit: 4,845/4,490; `mare_ex0` red coins: 4,094. All ten variants pass 8/8 full-start replays | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
+| Sunshine | All 20 files regenerated, 42 variants; 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors; 32 explicit dummy rails remain static. `rico_ex0` main/main_2: 43 controls; `coro_ex1` main/revisit: 1,651; `coro_ex4` main/revisit: 6,781; `dolpic_ex1` main: 9,350; `mam_ex0` main/revisit: 4,845/4,490; `mare_ex0` red coins: 4,094; `sirena_ex1` revisit: 4,841. All eleven variants pass 8/8 full-start replays | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
 
 The Twisty and TTC results are searched control sequences, not learned policies
 or proof of transfer to a Nintendo game. Their controls are stored in
@@ -592,6 +592,17 @@ and Sunshine feedback fixtures are refreshed. Native code remains the verified
 189-test `9a9c6be8893d5976` build, also shipped in the validated Windows v8 SDK.
 
 Source: [water-surface state checks](https://github.com/doldecomp/sms/blob/main/src/Player/MarioMove.cpp).
+
+## Sirena ex1 return visit
+
+A resumed native search completes `sirena_ex1` **main_revisit in 4,841 controls**,
+with **8/8 raw full-start replays** on the `9a9c6be8893d5976` library. The prefix
+is ordinary recorded input from the same original spawn; no snapshot or phase
+is injected into the controlled episode. The combined full-start recording,
+its prefix fingerprint, feedback fixture and replay evidence are stored.
+There are now **27 fixed course/mission combinations**, including eleven
+Sunshine visits. Reusing these controls on the first visit without FLUDD fails;
+that first visit is not counted.
 
 ## Primary sources
 

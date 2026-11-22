@@ -1,6 +1,6 @@
 {
   "kind": "searched_sequence_reachability_not_learned_policy",
-  "created_utc": "2026-11-22T05:08:34.032184+00:00",
+  "created_utc": "2026-11-22T05:18:08.078855+00:00",
   "full_start": true,
   "results": [
     {
@@ -1170,6 +1170,123 @@
             -0.5291802287101746
           ],
           "return": 28.836277360795066
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/sunshine_sirena_ex1_main_revisit.json",
+      "sequence_sha256": "c1ae9fd141896625de93545f5fce0f0a08e5f9bcf23332de069a588b09f3d320",
+      "sequence_semantic_sha256": "d79d8e3beb55d276718ed5658d622219498bd95b906c6d41f074870713988e8d",
+      "level": "levels/sms_sirena_ex1_original.json",
+      "level_sha256": "d23b9009aefc36e1a6282b575fbe7bc6da7067e07c2742d1b6afc1bb400ffd1c",
+      "level_semantic_sha256": "b75126c2f0fef35a440935668ea2e20d804b0c2617baf8128c29fc09a0d942bf",
+      "variant": "main_revisit",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 8,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-9a9c6be8893d5976.dll",
+      "native_sha256": "9a9c6be8893d59765baca3575405606e8ebc145745b530de55a60a6c8c7f7420",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 4841,
+          "stars": 1,
+          "position": [
+            1.2140028476715088,
+            45.42318344116211,
+            -169.93231201171875
+          ],
+          "return": 30.2558787871385
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 4841,
+          "stars": 1,
+          "position": [
+            1.2140028476715088,
+            45.42318344116211,
+            -169.93231201171875
+          ],
+          "return": 30.2558787871385
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 4841,
+          "stars": 1,
+          "position": [
+            1.2140028476715088,
+            45.42318344116211,
+            -169.93231201171875
+          ],
+          "return": 30.2558787871385
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 4841,
+          "stars": 1,
+          "position": [
+            1.2140028476715088,
+            45.42318344116211,
+            -169.93231201171875
+          ],
+          "return": 30.2558787871385
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 4841,
+          "stars": 1,
+          "position": [
+            1.2140028476715088,
+            45.42318344116211,
+            -169.93231201171875
+          ],
+          "return": 30.2558787871385
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 4841,
+          "stars": 1,
+          "position": [
+            1.2140028476715088,
+            45.42318344116211,
+            -169.93231201171875
+          ],
+          "return": 30.2558787871385
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 4841,
+          "stars": 1,
+          "position": [
+            1.2140028476715088,
+            45.42318344116211,
+            -169.93231201171875
+          ],
+          "return": 30.2558787871385
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 4841,
+          "stars": 1,
+          "position": [
+            1.2140028476715088,
+            45.42318344116211,
+            -169.93231201171875
+          ],
+          "return": 30.2558787871385
         }
       ]
     }

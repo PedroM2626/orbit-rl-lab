@@ -8,9 +8,9 @@ Sunshine and eight successful replays for each of Ricco `ex0`'s two main Shines.
 It also fixes auxiliary Galaxy collision categories and no-field gravity,
 implements Center's five tractor beams, and adds checkpointed route-guided
 validation with native jump-combo/spin candidates.
-These are simulator reachability results. The current ledger records 26 fixed
+These are simulator reachability results. The current ledger records 27 fixed
 course/mission combinations passing 8/8 full-start replays, including Center's
-full course and ten Sunshine visits. The other missions, robust learned policies
+full course and eleven Sunshine visits. The other missions, robust learned policies
 and transfer to the games remain open. Work is consolidated on the sole `main`
 branch.
 
