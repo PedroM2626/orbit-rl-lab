@@ -17,6 +17,8 @@ from mario_rl.env import _find_library
 from plan_guided_course import navigate, route_points
 from project_sequence_route import project
 from verify_sequences import saved_controls, verify
+from trace_sequence import trace
+from mario_rl.replay import ReplayController
 
 try:
     READY = _find_library(None).is_file()
@@ -45,6 +47,44 @@ class RouteData(unittest.TestCase):
 
 @unittest.skipUnless(READY, "needs the native library")
 class NativeRoute(unittest.TestCase):
+    def test_feedback_trace_recovers_real_input_drift_and_rejects_forged_success(self):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(
+            io.StringIO()
+        ):
+            root = Path(folder)
+            level, route, output = self.fixture(root)
+            navigate(level, "main", route, output, max_hops=2, horizon=90)
+            path = root / "trace.npz"
+            metadata = trace(output, path)
+            self.assertEqual(
+                metadata["kind"], "offline_feedback_regression_not_rl_data"
+            )
+            with BatchEnv(level, variant="main") as env:
+                controller = ReplayController(path)
+                try:
+                    for step in range(180):
+                        action = (
+                            np.array([0.2, 0.1, 0, 0, 0], np.float32)
+                            if step < 3
+                            else controller.action(step, env.observations[0], env=env)
+                        )
+                        env.step(action[None, :])
+                        if env.terminated[0] or env.truncated[0]:
+                            break
+                    self.assertTrue(env.state()["success"])
+                    self.assertIsNotNone(controller.planner)
+                finally:
+                    controller.close()
+            before = path.read_bytes()
+            forged = json.loads(output.read_text())
+            forged["controls"] = forged["controls"][:1]
+            output.write_text(json.dumps(forged))
+            with self.assertRaisesRegex(
+                ValueError, "Source recording must reach native success"
+            ):
+                trace(output, path)
+            self.assertEqual(before, path.read_bytes())
+
     def test_required_coin_cannot_be_skipped_and_survives_route_projection(self):
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(
             io.StringIO()
