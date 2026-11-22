@@ -223,6 +223,50 @@ fn descending_wall_slide_is_bounded_and_a_wall_jump_pushes_away() {
 }
 
 #[test]
+fn no_wall_jump_surfaces_keep_collision_without_wall_slide_or_kick() {
+    for dynamic in ["static", "moving", "collapse"] {
+        for (label, blocked) in [
+            ("SMS_BG_0x0000", false),
+            ("SMS_BG_0x0005", true),
+            ("SMS_BG_0x8005", true),
+            // The source checks two full values, not an arbitrary low-bit mask.
+            ("SMS_BG_0x4005", false),
+        ] {
+            let mut v = document();
+            let mut wall = json!({"id":"wall",
+                "vertices":[[2,-40,-10],[2,40,-10],[2,40,10],[2,-40,10]],
+                "triangles":[[0,1,2],[0,2,3]],"surfaces":[label,label]});
+            if dynamic == "moving" {
+                wall["motion"] =
+                    json!({"kind":"ping_pong","axis":[0,0,1],"amplitude":0.01,"speed":1});
+            } else if dynamic == "collapse" {
+                wall["collapse"] = json!({"seconds":10});
+            }
+            v["meshes"] = json!([wall]);
+            let c = compile(v);
+            let mut s = State::new(&c, 0);
+            s.position = Vec3::new(1.3, 20., 0.);
+            s.velocity = Vec3::new(5., -2., 0.);
+            s.grounded = false;
+            for _ in 0..20 {
+                s.step(&c, &[1., 0., 0., 0., 0.]);
+            }
+            assert!(s.position.x < 1.56, "wall collision: {dynamic} {label}");
+            assert_eq!(s.wall_sliding, !blocked, "{dynamic} {label}");
+            let mut snapshot = s.clone();
+            s.step(&c, &[1., 0., 1., 0., 0.]);
+            snapshot.step(&c, &[1., 0., 1., 0., 0.]);
+            assert_eq!(s.json(&c), snapshot.json(&c));
+            if blocked {
+                assert!(s.velocity.y < 0., "no wall kick: {dynamic} {label}");
+            } else {
+                assert!(s.velocity.y > 10. && s.velocity.x < 0., "{dynamic} {label}");
+            }
+        }
+    }
+}
+
+#[test]
 fn configured_rocket_charge_and_turbo_break_signal_are_applied() {
     let c = compile(document());
     let mut s = State::new(&c, 0);

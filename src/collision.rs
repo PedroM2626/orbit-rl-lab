@@ -50,6 +50,8 @@ pub enum Shape {
 pub struct SurfaceProps {
     /// 1: vanish/boo wall, 2: drillable, 4: visible/solid only with Bulb Yoshi.
     pub ability_mask: u8,
+    /// Sunshine BG types 0x0005 / 0x8005 cannot enter a wall slide or wall kick.
+    pub no_wall_jump: bool,
     /// Multiplies the ground acceleration and the braking (1 = normal, less = slippery).
     pub grip: f32,
     /// Multiplies the top ground speed (shallow quicksand).
@@ -61,6 +63,7 @@ impl Default for SurfaceProps {
     fn default() -> Self {
         Self {
             ability_mask: 0,
+            no_wall_jump: false,
             grip: 1.0,
             slow: 1.0,
             wind: Vec3::ZERO,
@@ -79,7 +82,15 @@ impl SurfaceProps {
         };
         let tokens: Vec<&str> = name.split('_').collect();
         let has = |t: &str| tokens.contains(&t);
-        let mut props = Self::default();
+        // TBGCheckData::isNoWallJump tests these two full types explicitly.
+        // Other high-bit combinations are not inferred from their low bits.
+        let mut props = Self {
+            no_wall_jump: name
+                .strip_prefix("SMS_BG_0x")
+                .and_then(|value| u16::from_str_radix(value, 16).ok())
+                .is_some_and(|kind| matches!(kind, 0x0005 | 0x8005)),
+            ..Self::default()
+        };
         if has("VANISH") || has("PHASE") {
             props.ability_mask |= 1;
         }
