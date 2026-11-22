@@ -30,16 +30,47 @@ class ActorCritic(nn.Module):
         super().__init__()
         self.shape = tuple(shape)
         self.encoder, features = encoder(shape, hidden, spectral=False)
+        self.feature_size = features
         self.actor = nn.Linear(features, actions)
         self.critic = nn.Linear(features, 1)
         nn.init.orthogonal_(self.actor.weight, 0.01)
         nn.init.zeros_(self.actor.bias)
 
     def forward(self, observation):
+        features = self.encode(observation)
+        return self.actor(features), self.critic(features).squeeze(-1)
+
+    def encode(self, observation):
         x = observation.float()
         x = x / 255 if len(self.shape) == 3 else x.clamp(-20, 20)
-        features = self.encoder(x)
-        return self.actor(features), self.critic(features).squeeze(-1)
+        return self.encoder(x)
+
+
+class RecurrentActorCritic(ActorCritic):
+    def __init__(self, shape, actions, hidden=256):
+        super().__init__(shape, actions, hidden)
+        self.memory = nn.GRUCell(self.feature_size, hidden)
+        self.actor = nn.Linear(hidden, actions)
+        self.critic = nn.Linear(hidden, 1)
+        nn.init.orthogonal_(self.actor.weight, 0.01)
+        nn.init.zeros_(self.actor.bias)
+
+    def forward(self, observation, hidden):
+        hidden = self.memory(self.encode(observation), hidden)
+        return self.actor(hidden), self.critic(hidden).squeeze(-1), hidden
+
+    def sequence(self, observations, hidden, reset):
+        """Truncated BPTT with an explicit memory boundary before each input."""
+        times, batch = observations.shape[:2]
+        features = self.encode(observations.reshape(-1, *self.shape)).reshape(
+            times, batch, -1
+        )
+        memories = []
+        for t in range(times):
+            hidden = self.memory(features[t], hidden * (~reset[t]).unsqueeze(-1))
+            memories.append(hidden)
+        memories = torch.stack(memories)
+        return self.actor(memories), self.critic(memories).squeeze(-1)
 
 
 @dataclass
@@ -53,27 +84,84 @@ class PolicyConfig:
     minibatch: int = 128
     clip: float = 0.2
     entropy: float = 0.01
+    recurrent: bool = False
+    sequence_length: int = 16
 
 
 class PolicyAgent:
     def __init__(self, shape, actions, config=None, device="cpu"):
         self.config = config or PolicyConfig()
+        if (
+            min(
+                self.config.hidden,
+                self.config.rollout,
+                self.config.epochs,
+                self.config.minibatch,
+                self.config.sequence_length,
+            )
+            < 1
+        ):
+            raise ValueError("PPO sizes must be positive")
         self.device, self.updates = torch.device(device), 0
-        self.model = ActorCritic(shape, actions, self.config.hidden).to(self.device)
+        model = RecurrentActorCritic if self.config.recurrent else ActorCritic
+        self.model = model(shape, actions, self.config.hidden).to(self.device)
         self.optimizer = torch.optim.Adam(
             self.model.parameters(), lr=self.config.lr, eps=1e-5
         )
         self.buffer = []
+        self.hidden = None
+
+    def reset_memory(self, mask=None):
+        if self.hidden is None:
+            return
+        if mask is None:
+            self.hidden.zero_()
+        else:
+            self.hidden[torch.as_tensor(mask, dtype=torch.bool, device=self.device)] = 0
 
     @torch.no_grad()
     def act(self, observations, deterministic=False):
-        logits, value = self.model(torch.as_tensor(observations, device=self.device))
+        inputs = torch.as_tensor(observations, device=self.device)
+        if self.config.recurrent:
+            if self.hidden is None or len(self.hidden) != len(inputs):
+                self.hidden = torch.zeros(
+                    (len(inputs), self.config.hidden), device=self.device
+                )
+            initial_hidden = self.hidden.cpu().numpy().copy()
+            logits, value, self.hidden = self.model(inputs, self.hidden)
+        else:
+            logits, value = self.model(inputs)
         dist = torch.distributions.Categorical(logits=logits)
         action = logits.argmax(-1) if deterministic else dist.sample()
         self.last = dist.log_prob(action).cpu().numpy(), value.cpu().numpy()
+        if self.config.recurrent:
+            self.last += (initial_hidden,)
         return action.cpu().numpy()
 
     def observe(self, state, action, reward, successor, terminated, truncated):
+        if self.config.recurrent:
+            with torch.no_grad():
+                next_value = (
+                    self.model(
+                        torch.as_tensor(successor, device=self.device), self.hidden
+                    )[1]
+                    .cpu()
+                    .numpy()
+                )
+            self.buffer.append(
+                (
+                    state,
+                    action.copy(),
+                    reward,
+                    successor,
+                    terminated,
+                    truncated,
+                    *self.last,
+                    next_value,
+                )
+            )
+            self.reset_memory(terminated | truncated)
+            return
         self.buffer.append(
             (state, action.copy(), reward, successor, terminated, truncated, *self.last)
         )
@@ -82,6 +170,8 @@ class PolicyAgent:
         c = self.config
         if not self.buffer or (not force and len(self.buffer) < c.rollout):
             return None
+        if c.recurrent:
+            return self._update_recurrent(rng)
         (
             states,
             actions,
@@ -154,6 +244,103 @@ class PolicyAgent:
                 kls.append(float((old_logp[index] - logp.detach()).mean()))
         self.buffer.clear()
         return {"loss": float(np.mean(losses)), "approx_kl": float(np.mean(kls))}
+
+    def _update_recurrent(self, rng):
+        c = self.config
+        (
+            states,
+            actions,
+            rewards,
+            _,
+            term,
+            trunc,
+            old_logp,
+            values,
+            hidden,
+            next_values,
+        ) = [np.stack(x) for x in zip(*self.buffer)]
+        adv = advantages(rewards, values, next_values, term, trunc, c.gamma, c.lam)
+        returns = adv + values
+        adv = (adv - adv.mean()) / (adv.std() + 1e-8)
+        times, envs = actions.shape
+        length = min(c.sequence_length, times)
+        chunks = [
+            (env, start, min(start + length, times))
+            for env in range(envs)
+            for start in range(0, times, length)
+        ]
+        per_batch = max(1, c.minibatch // length)
+        losses, kls = [], []
+        for _ in range(c.epochs):
+            order = rng.permutation(len(chunks))
+            for offset in range(0, len(chunks), per_batch):
+                selected = [chunks[i] for i in order[offset : offset + per_batch]]
+                n = len(selected)
+                observations = np.zeros(
+                    (length, n, *self.model.shape), dtype=states.dtype
+                )
+                labels = np.zeros((length, n), dtype=np.int64)
+                logps = np.zeros((length, n), dtype=np.float32)
+                advantages_batch = np.zeros_like(logps)
+                return_batch = np.zeros_like(logps)
+                valid = np.zeros((length, n), dtype=bool)
+                reset = np.ones((length, n), dtype=bool)
+                initial = np.empty((n, c.hidden), dtype=np.float32)
+                for i, (env, start, end) in enumerate(selected):
+                    count = end - start
+                    observations[:count, i] = states[start:end, env]
+                    labels[:count, i] = actions[start:end, env]
+                    logps[:count, i] = old_logp[start:end, env]
+                    advantages_batch[:count, i] = adv[start:end, env]
+                    return_batch[:count, i] = returns[start:end, env]
+                    valid[:count, i] = True
+                    initial[i] = hidden[start, env]
+                    reset[0, i] = False
+                    reset[1:count, i] = (term | trunc)[start : end - 1, env]
+                logits, predicted = self.model.sequence(
+                    torch.as_tensor(observations, device=self.device),
+                    torch.as_tensor(initial, device=self.device),
+                    torch.as_tensor(reset, device=self.device),
+                )
+                dist = torch.distributions.Categorical(logits=logits)
+                current = dist.log_prob(torch.as_tensor(labels, device=self.device))
+                old = torch.as_tensor(logps, device=self.device)
+                advantage = torch.as_tensor(advantages_batch, device=self.device)
+                ratio = (current - old).exp()
+                actor = torch.maximum(
+                    -advantage * ratio, -advantage * ratio.clamp(1 - c.clip, 1 + c.clip)
+                )
+                loss = (
+                    actor
+                    + 0.5
+                    * (
+                        predicted - torch.as_tensor(return_batch, device=self.device)
+                    ).square()
+                    - c.entropy * dist.entropy()
+                )[torch.as_tensor(valid, device=self.device)].mean()
+                if not torch.isfinite(loss):
+                    raise RuntimeError("Non-finite recurrent PPO loss")
+                self.optimizer.zero_grad()
+                loss.backward()
+                nn.utils.clip_grad_norm_(
+                    self.model.parameters(), 0.5, error_if_nonfinite=True
+                )
+                self.optimizer.step()
+                self.updates += 1
+                losses.append(float(loss.detach()))
+                kls.append(
+                    float(
+                        (old - current.detach())[
+                            torch.as_tensor(valid, device=self.device)
+                        ].mean()
+                    )
+                )
+        self.buffer.clear()
+        return {
+            "loss": float(np.mean(losses)),
+            "approx_kl": float(np.mean(kls)),
+            "sequence_length": length,
+        }
 
     def checkpoint(self):
         return {

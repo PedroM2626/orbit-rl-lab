@@ -746,6 +746,41 @@ the shorter 6,440-control recording remains the canonical regression.
 
 Source: [original pole-position ceiling clamp](https://github.com/n64decomp/sm64/blob/master/src/game/mario_actions_automatic.c).
 
+## Continuation: cloud actors, learner memory and rendering
+
+The expanded request includes the former optional improvements, except the
+original Bowser fight. The original 112-objective ledger still has 83 without
+canonical replay; broadening the scope does not turn those into completed work.
+
+The new `b6e5864a14452d0a` native build adds all 25 imported RideCloud actors,
+including eight moving rails and four spline rails, water growth, cushion and
+one-way rising collision. Scaled contact, support transport, inspection poses,
+snapshots and both renderer paths are integrated. The source water-particle
+manager, original player filtering/culling/animation and trajectory calibration
+remain incomplete. The route sampler now permits upward cloud crossings; a new
+Coro ex0 attempt reached its first cloud, then stopped before the Shine.
+
+All 28 fixed recordings still pass 8/8 raw full-start replays on this build;
+the eight separate random-clock Cage recordings preserve their success steps.
+Their combined fingerprinted reports were refreshed. No new mission completion
+is claimed from the failed cloud search.
+
+Learner work fixes avatar108 evaluation, adds seeded evaluation/action noise,
+per-episode pixel appearance perturbations and PPO with a GRU trained on
+sequences. Typed water/clone/reward editor panels were checked in native Play.
+An opt-in CUDA reference rasterizer passed local GPU tests, but its measured
+single-environment path is slower than native CPU rendering. These implementation
+checks do not establish robust learned course policies or game transfer.
+
+Local checks passed 202 Rust tests, Clippy with warnings denied, eight editor JS
+tests and a full 308-test Python run without skips. The subsequent one-way
+navigation correction passed all 30 focused navigation tests, and explicit native
+selection passed all six learner integration tests. The new three-seed matched
+PPO/BTR comparison remains running on frozen source/native inputs. The initial
+PPO [seed/noise evaluation](../benchmarks/twisty_ppo_seed0_robustness_20261122.json)
+has zero completions in all nine cells. See [remaining work](PENDENCIAS.md) and
+[current measurements](BENCHMARKS.md) for limits and unfinished work.
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

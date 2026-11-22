@@ -2,6 +2,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { TransformControls } from './vendor/TransformControls.js';
 import { collectibleVisible, runtimeEffects, RouteRecording, characterChoices, powerupItems, facingHeading, avatarPose, avatarStatus } from './runtime.mjs';
+import {waterBox, moveWater, waterRectangle} from './authoring.mjs';
 
 const $ = (id) => document.getElementById(id);
 const groups = ['platforms', 'meshes', 'collectibles', 'enemies', 'hazards', 'gravity_fields', 'waypoints', 'switches', 'breakables', 'poles', 'hearts', 'refills', 'launchers', 'gravity_roads'];
@@ -17,6 +18,7 @@ let meshXray = true;
 let avatarAnimation = true;
 let showAuxiliary = false;
 let recording = null, recordActive = false;
+const inspectorOpen = new Set();
 const keys = new Set();
 const renderObjects = [];
 const scene = new THREE.Scene();
@@ -392,6 +394,7 @@ function rebuildScene(keepSelection = true) {
     world.add(routeLine);
   }
   for (const body of level.water || []) {
+    if (!isActive(body)) continue;
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(body.vertices.flat(), 3));
     geometry.setIndex(body.triangles.flat());
@@ -506,8 +509,70 @@ function makeField(label, value, onChange, options = {}) {
   return wrap;
 }
 
+function environmentTools(panel) {
+  const section = title => {
+    const details=document.createElement('details'); details.className='json-panel';
+    details.dataset.tool=title;details.open=inspectorOpen.has(title);
+    const summary=document.createElement('summary'); summary.textContent=title;
+    details.append(summary); panel.append(details); return details;
+  };
+  const action = (panel,title,fn) => {
+    const button=document.createElement('button'); button.textContent=title; button.disabled=Boolean(sim);
+    button.addEventListener('click',()=>{try {fn(); markDirty(); rebuildScene();} catch(error) {notify(error.message,true);}});
+    panel.append(button);
+  };
+  const field = (panel,title,value,fn) => panel.append(makeField(title,value,next=>{
+    try {fn(next);markDirty();rebuildScene();} catch(error) {notify(error.message,true);updateInspector();}
+  }));
+  const water=section('Water surfaces');
+  for (const [index,body] of (level.water||[]).entries()) {
+    const heading=document.createElement('h3'); heading.textContent=body.id;water.append(heading);
+    try {
+      const box=waterBox(body);
+      field(water,`${body.id} · surface center`,box.center,next=>moveWater(body,next,box.size));
+      field(water,`${body.id} · width`,box.size[0],next=>moveWater(body,box.center,[next,box.size[1],box.size[2]]));
+      field(water,`${body.id} · length`,box.size[2],next=>moveWater(body,box.center,[box.size[0],box.size[1],next]));
+      field(water,`${body.id} · depth`,body.depth??40,next=>{if(next<=0)throw new Error('Depth must be positive');body.depth=next;});
+      field(water,`${body.id} · variants`,(body.variants||[]).join(', '),next=>{body.variants=next.split(',').map(s=>s.trim()).filter(Boolean);});
+    } catch(error) {const text=document.createElement('p');text.textContent=error.message;water.append(text);}
+    action(water,`Remove water ${body.id}`,()=>level.water.splice(index,1));
+  }
+  action(water,'Add water at view center',()=>{level.water||=[];level.water.push(waterRectangle(`water_${Date.now().toString(36)}`,controls.target.toArray()));});
+  const clones=section('Replay clones');
+  const note=document.createElement('p');note.textContent='Clones follow the player after a delay. Preview them with Play.';clones.append(note);
+  for (const [index,clone] of (level.clones||[]).entries()) {
+    field(clones,`${clone.id} · delay seconds`,clone.delay_seconds??2,next=>{if(next<=0)throw new Error('Delay must be positive');clone.delay_seconds=next;});
+    field(clones,`${clone.id} · radius`,clone.radius??.5,next=>{if(next<=0)throw new Error('Radius must be positive');clone.radius=next;});
+    field(clones,`${clone.id} · effect (damage/kill)`,clone.kind??'damage',next=>{if(!['damage','kill'].includes(next))throw new Error('Use damage or kill');clone.kind=next;});
+    field(clones,`${clone.id} · variants`,(clone.variants||[]).join(', '),next=>{clone.variants=next.split(',').map(s=>s.trim()).filter(Boolean);});
+    action(clones,`Remove clone ${clone.id}`,()=>level.clones.splice(index,1));
+  }
+  action(clones,'Add replay clone',()=>{level.clones||=[];level.clones.push({id:`clone_${Date.now().toString(36)}`,delay_seconds:2,radius:.5,kind:'damage',variants:[]});});
+  const rewards=section('Reward settings');
+  const target=currentVariant()||level;
+  const help=document.createElement('p');help.textContent=target===level?'Editing level reward defaults.':'Editing this variant’s reward overrides. Missing fields inherit level defaults.';rewards.append(help);
+  const rewardField=(label,value,fn)=>field(rewards,label,value,next=>{const edited=structuredClone(target.reward||{});fn(edited,next);target.reward=edited;});
+  rewardField('Waypoint multiplier',target.reward?.waypoint_scale??level.reward?.waypoint_scale??1,(r,v)=>{r.waypoint_scale=v;});
+  rewardField('Idle limit · actions (0 disables)',target.reward?.idle_steps??level.reward?.idle_steps??0,(r,v)=>{if(v<0||!Number.isInteger(v))throw new Error('Idle limit must be a nonnegative integer');r.idle_steps=v;});
+  const goal=target.reward?.goal_progress||level.reward?.goal_progress;
+  if (goal) {
+    rewardField('Goal progress · weight',goal.weight??.01,(r,v)=>{r.goal_progress={...goal,weight:v};});
+    rewardField('Goal progress · clamp',goal.clamp??2,(r,v)=>{if(v<=0)throw new Error('Clamp must be positive');r.goal_progress={...goal,clamp:v};});
+    rewardField('Goal progress · mode (best/delta)',goal.mode??'delta',(r,v)=>{if(!['best','delta'].includes(v))throw new Error('Use best or delta');r.goal_progress={...goal,mode:v};});
+  } else action(rewards,'Add goal progress reward',()=>{target.reward||={};target.reward.goal_progress={weight:.01,clamp:2,mode:'best'};});
+  const novelty=target.reward?.novelty||level.reward?.novelty;
+  if (novelty) {
+    for(const [key,title,fallback] of [['cell','Novelty · cell meters',2],['bonus','Novelty · bonus',.02],['budget','Novelty · episode budget (0 unlimited)',0],['revisit_decay','Novelty · revisit decay',0]])
+      rewardField(title,novelty[key]??fallback,(r,v)=>{if(key==='cell'&&v<=0||key==='budget'&&v<0||key==='revisit_decay'&&(v<0||v>1))throw new Error('Value outside allowed range');r.novelty={...novelty,[key]:v};});
+  } else action(rewards,'Add novelty reward',()=>{target.reward||={};target.reward.novelty={cell:2,bonus:.02,budget:1,revisit_decay:0};});
+}
+
 function updateInspector() {
-  const panel = $('inspector-content'); panel.replaceChildren();
+  const panel = $('inspector-content');
+  for(const details of panel.querySelectorAll('details[data-tool]')) {
+    if(details.open)inspectorOpen.add(details.dataset.tool);else inspectorOpen.delete(details.dataset.tool);
+  }
+  panel.replaceChildren();
   const object = selectedObject();
   $('selected-type').textContent = selected ? labels[selected.group] : 'LEVEL';
   $('duplicate-button').disabled = !object || Boolean(sim);
@@ -567,6 +632,7 @@ function updateInspector() {
     characterSelect.addEventListener('change', () => { const v = currentVariant(); if (v) v.character = characterSelect.value; else level.character = characterSelect.value; markDirty(); });
     characterRow.append(characterSelect); panel.append(characterRow);
     const help = document.createElement('p'); help.className = 'empty'; help.textContent = 'Select an object in the scene or in the list to edit position, rotation and properties. The JSON keeps every level field.'; panel.append(help);
+    environmentTools(panel);
     for (const key of ['reward', 'water', 'clones', 'fludd', 'cloud', 'yoshi', 'player_physics', 'powerups']) {
       const details = document.createElement('details'); details.className = 'json-panel';
       const title = document.createElement('summary'); title.textContent = `${key} JSON`;
@@ -747,6 +813,7 @@ function animateObjects(time) {
       // Simulation state wins: triggered, tilting and falling meshes are posed by the simulator.
       const signals = new Set(sim.active_signals || []);
       if ((sim.collapsed_meshes || []).includes(object.id) || (sim.hidden_meshes || []).includes(object.id) || (object.require_signal && !signals.has(object.require_signal)) || (object.block_signal && signals.has(object.block_signal))) node.visible = false;
+      node.scale.set(...(pose?.scale ?? [1, 1, 1]));
       if (pose) { node.position.copy(vec(pose.position)); node.quaternion.set(...pose.rotation); }
     }
     if (group === 'platforms' && pose) { node.position.copy(vec(pose.position)); node.quaternion.set(...pose.rotation); }

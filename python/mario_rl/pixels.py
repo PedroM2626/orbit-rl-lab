@@ -168,10 +168,15 @@ class PixelRenderer:
         self.width, self.height_px = int(size[1]), int(size[0])
         self.focal = 1.0 / math.tan(math.radians(fov) / 2)
         self.distance, self.height, self.far = distance, height, far
-        if backend not in ("auto", "native", "numpy"):
+        if backend not in ("auto", "native", "numpy", "cuda"):
             raise ValueError("Unknown pixel backend")
+        self._gpu = None
+        if backend == "cuda":
+            from .gpu_raster import TorchRasterizer
+
+            self._gpu = TorchRasterizer()
         self._native = None
-        if backend != "numpy":
+        if backend not in ("numpy", "cuda"):
             try:
                 from .env import _find_library
 
@@ -193,7 +198,11 @@ class PixelRenderer:
                     raise RuntimeError(
                         "Rebuild the native library for pixel rasterization"
                     )
-        self.backend = "native" if self._native is not None else "numpy"
+        self.backend = (
+            "cuda"
+            if self._gpu is not None
+            else "native" if self._native is not None else "numpy"
+        )
         self._build()
         self._segment_cache = {}
 
@@ -226,7 +235,13 @@ class PixelRenderer:
                             k in (surfaces[i] if i < len(surfaces) else "")
                             for k in ("DEATH", "BURNING", "DAMAGE")
                         )
-                        else COLORS["moving" if (mesh.get("motion") or mesh.get("assembly")) else "mesh"]
+                        else COLORS[
+                            (
+                                "moving"
+                                if (mesh.get("motion") or mesh.get("assembly"))
+                                else "mesh"
+                            )
+                        ]
                     )
                     for i in range(len(triangles))
                 ]
@@ -399,8 +414,10 @@ class PixelRenderer:
                 tris.append(s["tri"][keep])
                 colors.append(s["colors"][keep])
         for body in self.dynamic:
-            if body["id"] in hidden or (body["require"] and body["require"] not in signals) or (
-                body["block"] and body["block"] in signals
+            if (
+                body["id"] in hidden
+                or (body["require"] and body["require"] not in signals)
+                or (body["block"] and body["block"] in signals)
             ):
                 continue
             pose = poses.get(body["id"])
@@ -410,7 +427,10 @@ class PixelRenderer:
                 )
             else:
                 matrix, position = body["matrix"], body["position"]
-            world = (body["vertices"] @ matrix.T + position)[body["triangles"]]
+            scale = pose.get("scale", [1, 1, 1]) if pose else [1, 1, 1]
+            world = ((body["vertices"] * scale) @ matrix.T + position)[
+                body["triangles"]
+            ]
             if np.linalg.norm(world.mean(axis=(0, 1)) - centre) < self.far + 25:
                 tris.append(world)
                 colors.append(body["colors"])
@@ -523,6 +543,16 @@ class PixelRenderer:
         shade = 0.45 + 0.55 * np.abs(
             (normals / np.maximum(length, 1e-9)[:, None]) @ LIGHT
         )
+        if self._gpu is not None:
+            valid = length > 1e-9
+            return self._gpu.render(
+                cam[valid],
+                colors[valid] * shade[valid, None],
+                self.width,
+                self.height_px,
+                self.focal,
+                self.far,
+            )
         if self._native is not None:
             image = np.empty((self.height_px, self.width, 3), dtype=np.uint8)
             valid = length > 1e-9
@@ -637,21 +667,34 @@ try:
             grayscale=False,
             keep_vector=False,
             batch_render=None,
+            visual_randomization=None,
             **renderer_options,
         ):
             super().__init__(env)
             native = env.unwrapped.native
             self.size = size
-            self.camera = {"fov": renderer_options.get("fov", 75.0), "distance": renderer_options.get("distance", 5.0),
-                           "lift": renderer_options.get("height", 2.2), "far": renderer_options.get("far", 60.0)}
+            self.camera = {
+                "fov": renderer_options.get("fov", 75.0),
+                "distance": renderer_options.get("distance", 5.0),
+                "lift": renderer_options.get("height", 2.2),
+                "far": renderer_options.get("far", 60.0),
+            }
             available = hasattr(native._lib, "mrl_render")
-            if batch_render is None:  # an explicit Python backend keeps the per-frame PixelRenderer
-                batch_render = available and renderer_options.get("backend", "auto") == "auto"
+            if (
+                batch_render is None
+            ):  # an explicit Python backend keeps the per-frame PixelRenderer
+                batch_render = (
+                    available and renderer_options.get("backend", "auto") == "auto"
+                )
             self.batch_render = bool(batch_render)
             if self.batch_render and not available:
                 raise RuntimeError("Rebuild the native library: mrl_render is missing")
-            self.renderer = None if self.batch_render else PixelRenderer(
-                native.level, native.variant, size=size, **renderer_options
+            self.renderer = (
+                None
+                if self.batch_render
+                else PixelRenderer(
+                    native.level, native.variant, size=size, **renderer_options
+                )
             )
             self._buffer = None
             self.stack, self.grayscale, self.keep_vector = stack, grayscale, keep_vector
@@ -665,18 +708,41 @@ try:
                 else pixels
             )
             self._frames = []
+            self.pixel_randomizer = None
+            from .observation_randomization import VisualRandomization
+
+            self.visual_randomization = (
+                VisualRandomization()
+                if visual_randomization is True
+                else visual_randomization
+            )
+            if self.visual_randomization is not None and not isinstance(
+                self.visual_randomization, VisualRandomization
+            ):
+                raise ValueError("Use a VisualRandomization configuration or None")
 
         def _frame(self):
             if self.batch_render:
                 self._buffer = self.env.unwrapped.native.render(
-                    self.size[1], self.size[0], 1 if self.grayscale else 3, out=self._buffer, **self.camera)
-                return self._buffer[0].transpose(2, 0, 1).copy()
-            image = self.renderer.render(self.env.unwrapped.native.state(0))
-            if self.grayscale:
-                image = (image @ np.array([0.299, 0.587, 0.114])).astype(np.uint8)[
-                    ..., None
-                ]
-            return image.transpose(2, 0, 1)
+                    self.size[1],
+                    self.size[0],
+                    1 if self.grayscale else 3,
+                    out=self._buffer,
+                    **self.camera,
+                )
+                frame = self._buffer[0].transpose(2, 0, 1).copy()
+            else:
+                image = self.renderer.render(self.env.unwrapped.native.state(0))
+                if self.grayscale:
+                    image = (image @ np.array([0.299, 0.587, 0.114])).astype(np.uint8)[
+                        ..., None
+                    ]
+                frame = image.transpose(2, 0, 1)
+            return (
+                self.pixel_randomizer.apply(frame[None])[0]
+                if self.pixel_randomizer
+                else frame
+            )
 
         def _observation(self, vector):
             pixels = np.concatenate(self._frames, axis=0)
@@ -684,6 +750,24 @@ try:
 
         def reset(self, **kwargs):
             vector, info = self.env.reset(**kwargs)
+            if self.visual_randomization is not None:
+                from .observation_randomization import PixelRandomizer
+
+                seed = kwargs.get("seed")
+                if seed is not None or self.pixel_randomizer is None:
+                    seed = (
+                        seed
+                        if seed is not None
+                        else int(self.np_random.integers(2**63))
+                    )
+                    self.pixel_randomizer = PixelRandomizer(
+                        1,
+                        1 if self.grayscale else 3,
+                        self.visual_randomization,
+                        seed=seed,
+                    )
+                else:
+                    self.pixel_randomizer.reset()
             self._frames = [self._frame()] * self.stack
             return self._observation(vector), info
 

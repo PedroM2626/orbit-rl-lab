@@ -40,6 +40,26 @@ level. A browser with WebGL 2 is required.
   **Export** downloads a copy and **Open JSON** imports a file. Unsaved changes
   are indicated by the dot on the Save button.
 
+### Water, clones and rewards
+
+With no object selected, the inspector has **Water surfaces**, **Replay clones**
+and **Reward settings** panels. They remain open while values change and are
+disabled during Play. Changes use the normal Save/Export flow.
+
+Water can be added at the view center, translated, resized in X/Z, assigned a
+depth or limited to variants. Resizing preserves existing triangles, slopes and
+source metadata; it does not replace an imported surface with a rectangle.
+New surfaces are horizontal rectangles. Inactive variants hide the water preview.
+
+Replay clones expose delay, radius, damage/kill effect and variants. Their actual
+position follows the player's history and appears in Play. These are the
+simulator's reference clones, not faithful original-game AI.
+
+Reward controls edit the selected variant's overrides, or level defaults when
+there is no variant. They expose waypoint scaling, the idle limit, goal-progress
+weight/clamp/mode and novelty cell/bonus/budget/decay. Missing override keys inherit
+level defaults. Additional fields and complete removal remain available in JSON.
+
 ### Waypoints
 
 Choose **Waypoint** in the selector and click **+** to add a point at the

@@ -48,10 +48,13 @@ def main():
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--library", type=Path)
     parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--visual-randomization", action="store_true")
     parser.add_argument("--learning-starts", type=int, default=2048)
     parser.add_argument("--eval-episodes", type=int, default=16)
     parser.add_argument("--eval-cap", type=int, default=3000)
     args = parser.parse_args()
+    if args.visual_randomization and args.obs != "pixels":
+        parser.error("--visual-randomization requires --obs pixels")
     if (
         args.num_envs < 1
         or args.transitions < 1
@@ -102,6 +105,8 @@ def main():
             ]
             if args.library:
                 command += ["--library", str(args.library.resolve())]
+            if args.visual_randomization:
+                command += ["--visual-randomization"]
             commands.append(
                 {
                     "seed": seed,

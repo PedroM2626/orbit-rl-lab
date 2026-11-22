@@ -26,6 +26,29 @@ python tools/import_sunshine.py --image IMAGE --scene dolpic_ex0 --output levels
 
 ## Rails, lifts, enemies and 1-ups
 
+All **25 `TRideCloud` actors** now have a 30 Hz reference adapter: four in
+`coro_ex0`, fifteen in `coro_ex6` and six in `mam_ex1`. Eight move on real graphs,
+including four `S_` natural cubic spline rails; the remaining graphs are dummy
+rails. Boarding depresses the collision mesh by a smooth cushion up to 0.8 m.
+Water contact adds ten wet frames, capped at 600; wet frames expand X/Z by 0.005
+per actor tick, otherwise the cloud shrinks, within factors 1–3. Rising Mario
+passes through; descending Mario collides with the current scaled mesh.
+Linear/spline motion preserves destination speeds, waits, stops, recycling,
+connection order and directional graph filters. Exact snapshots include these
+states. Native rendering, Python rendering and the editor use the same pose scale.
+
+The reference spray ray tests the source actor's vertical cylindrical water
+sensor before the nearest solid occluder. This is not the original water-particle
+manager. Player status/contact filtering, animation, culling, global blink phase
+and original-game trajectory calibration remain incomplete. Sources:
+[cloud control](https://github.com/doldecomp/sms/blob/main/src/MoveBG/MapObjCloud.cpp),
+[graph tracing](https://github.com/doldecomp/sms/blob/main/src/Enemy/graph.cpp) and
+[spline implementation](https://github.com/doldecomp/sms/blob/main/src/Enemy/spline.cpp).
+
+The offline route sampler also tags cloud triangles as passable during upward
+segments, while retaining descending collision and scaled standing surfaces.
+This changes proposals only; the native controller still verifies every crossing.
+
 `scene.ral` has 12-byte graph descriptors and 0x44-byte nodes. The parser reads
 the three s16 coordinates, connection count/indices, flags and all four u16
 parameters: `mPitch` at 0xC, `mYaw` at 0xE, `mRoll` at 0x10 and `mSpeed` at 0x12.
@@ -48,7 +71,8 @@ paused. Hidden drawing and collision solidity have separate inspection fields.
 
 Connections of degree at most two preserve endpoints and loops. Initial
 degree-two selection uses stable shortest distance; arbitrary branches and
-spline rails are rejected. Exact Mario status filtering, model animation,
+spline rails are rejected for this lift family. RideCloud has a separate spline
+adapter described above. Exact Mario status filtering, model animation,
 original culling and player/transform calibration remain approximations.
 Primary references: [actor implementation](https://github.com/doldecomp/sms/blob/main/src/MoveBG/MapObjRailBlock.cpp),
 [actor layout](https://github.com/doldecomp/sms/blob/main/include/MoveBG/MapObjRailBlock.hpp)

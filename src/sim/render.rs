@@ -371,11 +371,12 @@ fn dynamic(c: &CompiledLevel, scene: &RenderScene, s: &State, view: &mut View) {
             continue;
         }
         let (p, q) = s.mesh_pose(c, j);
-        if !view.sees(p, scene.moving_radius[j]) {
+        let scale = s.mesh_scale(c, j);
+        if !view.sees(p, scene.moving_radius[j] * scale.max_element()) {
             continue;
         }
         for (t, &color) in tris.iter().zip(colors) {
-            view.push_shaded(&t.map(|v| p + q * v), color);
+            view.push_shaded(&t.map(|v| p + q * (v * scale)), color);
         }
     }
     for (index, tris) in &scene.platforms {

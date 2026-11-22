@@ -964,7 +964,9 @@ def plan(
                 while True:
                     state = source.state()
                     last_state = state
-                    tri, safe = world_geometry(document, variant, state)
+                    tri, safe, one_way = world_geometry(
+                        document, variant, state, include_one_way=True
+                    )
                     parameters = (
                         source.physics_parameters()
                         if hasattr(source._lib, "mrl_physics_parameters_json")
@@ -986,6 +988,7 @@ def plan(
                     graph = graph_type(
                         tri,
                         safe,
+                        one_way=one_way,
                         cell=cell,
                         radius=parameters.get("body_radius", 0.45),
                         max_drop=max_drop,

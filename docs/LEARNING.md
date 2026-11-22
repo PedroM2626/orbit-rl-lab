@@ -28,6 +28,25 @@ Moving poses, collapsed meshes, signal gates, dormant/expired and moving collect
 
 Use `tools/benchmark_observations.py --pixels-only --pixel-backends numpy native --steps-per-row 100 --blas-threads 1` for matching seeded controls and equal frame counts. The BLAS limit requires the optional `threadpoolctl` package. End-to-end measurements include simulation, state JSON, geometry preparation, rasterization and stacking. A raster-only or fixed-scene measurement must not be compared with end-to-end throughput.
 
+### Optional CUDA rasterization
+
+`PixelRenderer(level, backend="cuda")` uses the optional PyTorch CUDA rasterizer;
+`PixelObservation(env, backend="cuda", batch_render=False)` selects it in Gym.
+It fails explicitly when CUDA is unavailable. Scene extraction, camera, lighting
+and near clipping still run on the host. GPU work handles coverage, perspective
+depth, z-buffer selection and fog in bounded triangle chunks, then copies the
+uint8 image back. It uses the same reference colors and fixed chase camera,
+without original textures, shadows or camera behavior.
+
+This is a correctness/reference backend, not the default or a faster batched
+renderer. The [new single-environment measurement](../benchmarks/tutorial_cuda_reference_20261122.json)
+includes host preparation and transfers and is slower than native CPU rendering
+for its small tutorial workload. Concurrent training remained active. The
+controlled PPO/BTR pixel collector continues to use native CPU batch rendering.
+Use `--pixel-backends native cuda` in the observation benchmark to compare this
+specific path. Tests cover near clipping, depth/order/chunk behavior and actual
+local CUDA parity. GPU tests are conditional elsewhere.
+
 ## Native batch rendering and pixel training
 
 `BatchEnv.render(width, height, channels=1, fov=75, distance=5, lift=2.2, far=60)` draws the chase-camera image of every environment of the batch inside the native library (`mrl_render`, `src/sim/render.rs`). There is no state JSON and no Python work per frame. The static scene (level triangles, platforms, hazard boxes and poles, with the same colors and lighting as `PixelRenderer`) is built once per batch and grouped into 8 m clusters. Each frame culls clusters and triangles against the view frustum and fog distance, adds the runtime objects (moving and assembly meshes, collectibles, enemies, hearts, clouds, clones, active flame/electric segments, the character) and rasterizes environments in parallel with Rayon. The result is a uint8 array `(n, height, width, channels)`; pass `out=` to reuse a buffer. A test checks that frames match `PixelRenderer` within a mean absolute difference of 1 gray level (measured about 0.04).
@@ -46,7 +65,7 @@ Throughput on Sweet Sweet Galaxy (14,716 triangles, six electric rails): `tools/
 | `PixelObservation`, 1 environment: 64x64 gray x4 / 84x84 RGB x4 / 128x128 RGB x1 | 1,619 / 1,149 / 647 |
 | Per-frame `PixelRenderer` (JSON + Python scene, Rust raster), 64x64 gray x4 (earlier run) | 77 |
 
-So pixels went from about 77 steps per second to about 10,500 with a batch of 256 (about 136 times faster), while the vector observation remains about 10 times faster still. Rendering itself costs about 0.66 ms per 64x64 frame of Sweet Sweet on one thread (0.16 ms on the tutorial). Rendering is CPU-only: there are no textures, shadows or GPU rasterization, and the camera is a fixed chase camera, not the games' camera.
+Those historical CPU measurements increased from about 77 steps/s to about 10,500 with a batch of 256 (about 136 times), while vector observations remained about ten times faster. Historical rendering cost was about 0.66 ms per 64x64 Sweet Sweet frame on one thread (0.16 ms on the tutorial). The native batch path remains on the CPU; the separate optional CUDA path above is a new reference implementation. Neither uses original textures, shadows or game cameras.
 
 `examples/train_ppo_pixels.py` trains PPO on these frames with a CNN on the GPU (PyTorch with CUDA; it falls back to the CPU):
 

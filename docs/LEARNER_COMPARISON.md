@@ -88,6 +88,40 @@ policy and optimizer state, but **do not support resuming**: replay and native
 environment state are not persisted. Pixel replay stores both uint8 observations
 and actual successors; its complete NumPy array budget is checked before allocation.
 
+## Memory and visual perturbations
+
+`--obs avatar` uses the same native 108-value layout during training and
+evaluation (`vector` = 64, `features` = 76). This fixes the previous evaluation
+path that could provide only 64 values to a 108-input policy.
+
+For recurrent PPO, use `--algorithm ppo --recurrent --sequence-length 16` with
+the trainer. A GRU follows the shared encoder. Rollouts retain the initial hidden
+state for each sequence; gradients propagate within each chunk. Terminal and
+truncated episodes reset memory, with truncations bootstrapping the actual
+successor before that reset. Padding does not contribute to loss. Hidden states
+and environments are not saved for training resumption.
+
+For pixel policies, `--visual-randomization` draws brightness, contrast and color
+bias per episode and adds per-frame noise. Only new frames are transformed;
+already stacked history is retained. Physics, rewards and geometry are unchanged.
+Evaluation is nominal unless `--eval-randomized` is selected. These features
+have integration tests; they do not yet establish improved full-course learning.
+
+Frozen evaluations seed policy sampling and preserve the caller's Torch random
+state. `--eval-action-noise 0.01` uniformly replaces action labels with probability
+1%; replacement can select the original label. Reports distinguish replacement
+draws from changed labels. A reproducible action digest is included.
+
+```powershell
+python tools/evaluate_robustness.py runs/comparison-3seeds/seed-0/ppo/checkpoint.pt --output runs/robustness.json --seeds 0 1 2 --noise 0 0.01 0.05 --episodes 16 --cap 6000
+```
+
+Use `--sample` for PPO sampling, or `--appearance both` for nominal and randomized
+pixel observations. The tool never trains or uses archive starts, checks that
+the checkpoint did not change, and records hashes, machine and evaluation inputs.
+Seeds need not change a deterministic level's start. These perturbations do not
+test game transfer, camera calibration or altered physics.
+
 ## Audit the existing live jobs
 
 The following command copies live checkpoints and their currently declared level
@@ -119,4 +153,13 @@ matched exactly on CPU.
   PER sampling/duplicate priorities, memory guards, the Munchausen formula,
   synthetic reward learning, native success and immutable evaluation inputs.
 
-No long third training job was started alongside the two live experiments.
+The original integration audit launched only smoke tests. In the continuation
+of 22 November 2026, a new matched Twisty comparison was launched: PPO/BTR,
+three seeds, 1,000,000 transitions per learner/seed, avatar108 observations,
+platformer54 actions, 16 environments and CPU execution. Source and the native
+library are frozen in a separate ignored experiment directory, without creating
+a branch. Results will remain distinct from the historical Sweet Sweet jobs.
+The six-run comparison is still in progress; its initial PPO checkpoint produced
+0/16 successes in each of nine frozen evaluations (three seeds × action noise
+0%, 1%, 5%). This does not establish learned course completion or an algorithm
+ranking. Unrelated user training jobs were left running.

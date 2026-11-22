@@ -7,9 +7,10 @@ exploração não contam como missão concluída nem como política de RL aprend
 
 O escopo principal segue o [registro de conclusão](LEVEL_COMPLETION_PROGRESS.md):
 Twisty Trials, TTC N64/DS, Center até a entrada de Bowser e os segredos de Sunshine.
-A luta original de Bowser continua fora desse escopo. Outros níveis importados
-e melhorias opcionais aparecem separados abaixo, para não ampliar silenciosamente
-a entrega acordada.
+A solicitação de 22 de novembro de 2026 inclui também as melhorias antes
+opcionais e a expansão de níveis descrita abaixo. A luta original de Bowser
+continua excluída. O inventário de 112 objetivos mantém o recorte original para
+comparabilidade; ele não representa toda essa expansão autorizada.
 
 ## 1. Objetivos e evidências que ainda faltam
 
@@ -169,9 +170,12 @@ em `runs/verification/`; não são gravações aceitas de missão concluída.
 
 ## 4. Sunshine
 
-- Portar lamp traps, RideCloud, objetos de onda e os demais atores de jogabilidade
+- Portar lamp traps, objetos de onda e os demais atores de jogabilidade
   ainda não implementados, conforme os diagnósticos de cada cena.
-- Completar ramificações arbitrárias e splines dos trilhos, filtragem de contato,
+- Calibrar RideCloud no jogo original: o adaptador implementa crescimento por
+  água, afundamento, colisão durante a descida e trilhos lineares/curvos; ainda
+  usa o raio de spray de referência e o suporte do jogador do simulador.
+- Completar ramificações e splines das outras famílias de trilhos, filtragem de contato,
   culling, animações e transformação exata dos atores móveis.
 - Completar IA dos inimigos, reações à água e estados restantes do jogador.
 - Completar nado, braçadas, consumo de ar e afogamento.
@@ -264,15 +268,24 @@ lista de atores de jogabilidade que ainda precisam ser implementados.
 - Atualizar este inventário, o roadmap e os fingerprints a cada nova conclusão.
   Não retirar pendências apenas porque uma tentativa foi executada.
 
-## 9. Melhorias opcionais, não bloqueios da entrega atual
+## 9. Melhorias adicionais agora solicitadas
 
-- Rasterização na GPU, texturas, sombras e câmeras dos jogos.
-- Políticas recorrentes, novos sensores e randomização de domínio.
-- Ferramentas visuais específicas no editor para água, clones e recompensas.
+- Otimizar e medir rasterização na GPU em lote; texturas, sombras e câmeras
+  originais continuam abertas. O backend CUDA de referência funciona via
+  `PixelRenderer(backend="cuda")`, com testes executados na GPU local, mas ainda
+  extrai a cena e prepara a câmera na CPU.
+- Medir políticas recorrentes e randomização visual em cursos completos. PPO
+  com GRU, resets de memória e treino por sequências está implementado e tem
+  testes de integração; a randomização visual por episódio também. Ainda faltam
+  resultados de aprendizado em cursos completos, sensores adicionais e outras
+  perturbações de domínio.
+- As ferramentas visuais de água, clones e recompensas foram implementadas e
+  verificadas em Play. Modelagem e visuais originais continuam separados abaixo.
 - Modelagem de malhas e modelos/animações originais no editor.
 - Cursos principais completos de Sunshine e expansão para todos os estágios DS.
 - Releases públicas versionadas e estudo de desempenho dos caches de CI.
-- Luta original de Bowser, se o escopo for alterado explicitamente.
+
+A luta original de Bowser permanece fora da solicitação.
 
 Código concluído, testes aprovados e documentação atualizada não tornam esses
 experimentos e reproduções automaticamente concluídos. A lista acima reúne as

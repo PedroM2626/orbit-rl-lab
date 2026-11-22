@@ -59,7 +59,7 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument(
         "--pixel-backends",
-        choices=("batch", "auto", "native", "numpy"),
+        choices=("batch", "auto", "native", "numpy", "cuda"),
         nargs="+",
         default=["batch"],
         help="batch: frames drawn natively by BatchEnv.render; native/numpy: the per-frame PixelRenderer (JSON + Python)",
@@ -228,6 +228,13 @@ def main():
         "renderer_sha256": hashlib.sha256(
             (ROOT / "python/mario_rl/pixels.py").read_bytes()
         ).hexdigest(),
+        "gpu_raster_sha256": (
+            hashlib.sha256(
+                (ROOT / "python/mario_rl/gpu_raster.py").read_bytes()
+            ).hexdigest()
+            if "cuda" in args.pixel_backends
+            else None
+        ),
         "steps_per_row": args.steps_per_row,
         "blas_threads": args.blas_threads,
         "rows": rows,

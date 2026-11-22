@@ -21,7 +21,8 @@ sys.path.insert(0, str(ROOT / "python"))
 from mario_rl import BatchEnv
 from mario_rl.env import _find_library
 from mario_rl.policy_baseline import PolicyAgent, PolicyConfig
-from mario_rl.rl_task import RLTask, TaskConfig
+from mario_rl.observation_randomization import PixelRandomizer
+from mario_rl.rl_task import RLTask, TaskConfig, native_vector_observation
 from mario_rl.value_learning import NStep, Replay, ValueAgent, ValueConfig
 from mario_rl.wrappers import action_table
 
@@ -74,7 +75,45 @@ def load_agent(path, device):
     return agent, saved
 
 
-def evaluate(path, episodes=16, cap=3000, device="cpu", seed=0, sample=False):
+def evaluate(
+    path,
+    episodes=16,
+    cap=3000,
+    device="cpu",
+    seed=0,
+    sample=False,
+    *,
+    randomize=False,
+    action_noise=0.0,
+    library=None,
+):
+    """A seeded frozen-policy evaluation that leaves the caller's RNG intact."""
+    target = torch.device(device)
+    devices = (
+        [target.index if target.index is not None else torch.cuda.current_device()]
+        if target.type == "cuda"
+        else []
+    )
+    with torch.random.fork_rng(devices=devices):
+        torch.default_generator.manual_seed(seed)
+        if devices:
+            with torch.cuda.device(devices[0]):
+                torch.cuda.manual_seed(seed)
+        return _evaluate(
+            path, episodes, cap, device, seed, sample, randomize, action_noise, library
+        )
+
+
+def _evaluate(
+    path, episodes, cap, device, seed, sample, randomize, action_noise, library
+):
+    if (
+        episodes < 1
+        or cap < 1
+        or not np.isfinite(action_noise)
+        or not 0 <= action_noise <= 1
+    ):
+        raise ValueError("Use positive evaluation counts and action noise in [0,1]")
     agent, saved = load_agent(path, device)
     if sample and saved["algorithm"] != "ppo":
         raise ValueError(
@@ -87,24 +126,43 @@ def evaluate(path, episodes=16, cap=3000, device="cpu", seed=0, sample=False):
     ):
         raise ValueError("The frozen evaluation level has changed")
     config = saved["task_signature"]["task"]
+    if randomize and config["observation"] != "pixels":
+        raise ValueError("Visual randomization is defined for pixel policies")
+    randomizer = (
+        PixelRandomizer(episodes, 1, seed=np.random.SeedSequence([seed, 0xCAFE]))
+        if randomize
+        else None
+    )
+    action_rng = np.random.default_rng(np.random.SeedSequence([seed, 0xA710]))
+    random_draws = changed_labels = 0
     table = action_table(saved["task_signature"].get("action_preset", "compact21"))
     with BatchEnv(
-        level, variant=config["variant"], num_envs=episodes, seed=seed
+        level, variant=config["variant"], num_envs=episodes, seed=seed, library=library
     ) as env:
         stack = None
         if config["observation"] == "pixels":
             image = env.render(config["size"], config["size"], 1).transpose(0, 3, 1, 2)
+            if randomizer:
+                image = randomizer.apply(image)
             stack = np.repeat(image, config["stack"], axis=1)
         done = np.zeros(episodes, dtype=bool)
         length = np.zeros(episodes, dtype=int)
         wins = np.zeros(episodes, dtype=bool)
+        action_digest = hashlib.sha256()
         for _ in range(cap):
-            observation = stack if stack is not None else env.observations
-            if config["observation"] == "features":
-                observation = np.concatenate(
-                    [env.observations, env.state_features()], axis=1
-                )
+            observation = (
+                stack
+                if stack is not None
+                else native_vector_observation(env, config["observation"])
+            )
             action = agent.act(observation, deterministic=not sample)
+            if action_noise:
+                noisy = (action_rng.random(episodes) < action_noise) & ~done
+                replacement = action_rng.integers(len(table), size=int(noisy.sum()))
+                changed_labels += int((action[noisy] != replacement).sum())
+                random_draws += int(noisy.sum())
+                action[noisy] = replacement
+            action_digest.update(action.astype("<i8", copy=False).tobytes())
             _, _, terminated, truncated, _ = env.step(table[action])
             length += ~done
             newly = ~done & (terminated | truncated)
@@ -117,6 +175,8 @@ def evaluate(path, episodes=16, cap=3000, device="cpu", seed=0, sample=False):
                 frame = env.render(config["size"], config["size"], 1).transpose(
                     0, 3, 1, 2
                 )
+                if randomizer:
+                    frame = randomizer.apply(frame)
                 stack = np.concatenate([stack[:, 1:], frame], axis=1)
         return {
             "algorithm": saved["algorithm"],
@@ -132,6 +192,17 @@ def evaluate(path, episodes=16, cap=3000, device="cpu", seed=0, sample=False):
             "seed": seed,
             "level_sha256": saved["task_signature"]["level_sha256"],
             "checkpoint_sha256": hashlib.sha256(Path(path).read_bytes()).hexdigest(),
+            "action_sha256": action_digest.hexdigest(),
+            "native_library_sha256": hashlib.sha256(
+                env.library_path.read_bytes()
+            ).hexdigest(),
+            "training_native_library_sha256": saved.get("metadata", {}).get(
+                "native_library_sha256"
+            ),
+            "visual_randomization": randomize,
+            "action_noise": action_noise,
+            "random_action_draws": random_draws,
+            "changed_action_labels": changed_labels,
         }
 
 
@@ -151,6 +222,7 @@ def train(args):
         death_penalty=args.death_penalty,
         damage_penalty=args.damage_penalty,
         success_bonus=args.success_bonus,
+        visual_randomization=args.visual_randomization,
     )
     rng = np.random.default_rng(args.seed)
     torch.manual_seed(args.seed)
@@ -166,7 +238,7 @@ def train(args):
             "algorithm_label": (
                 "btr_style_" + args.obs
                 if args.algorithm == "btr"
-                else "ppo_control_" + args.obs
+                else ("ppo_recurrent_" if args.recurrent else "ppo_control_") + args.obs
             ),
             "task_signature": task.signature,
             "native_library_sha256": hashlib.sha256(
@@ -180,7 +252,11 @@ def train(args):
                 name: hashlib.sha256(
                     (ROOT / "python/mario_rl" / name).read_bytes()
                 ).hexdigest()
-                for name in ["value_learning.py", "policy_baseline.py"]
+                for name in [
+                    "value_learning.py",
+                    "policy_baseline.py",
+                    "observation_randomization.py",
+                ]
             },
             "device": args.device,
             "torch_threads": args.torch_threads,
@@ -225,6 +301,8 @@ def train(args):
                 gamma=args.gamma,
                 rollout=args.ppo_rollout,
                 minibatch=args.batch_size,
+                recurrent=args.recurrent,
+                sequence_length=args.sequence_length,
             )
             agent = PolicyAgent(shape, actions, config, args.device)
             metadata["learner"] = asdict(config)
@@ -325,7 +403,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--algorithm", choices=("ppo", "btr"), default="btr")
     parser.add_argument(
-        "--obs", choices=("vector", "pixels", "features"), default="vector"
+        "--obs", choices=("vector", "pixels", "features", "avatar"), default="vector"
     )
     parser.add_argument(
         "--actions",
@@ -353,6 +431,12 @@ def main():
     parser.add_argument("--damage-penalty", type=float, default=1)
     parser.add_argument("--success-bonus", type=float, default=0)
     parser.add_argument("--ppo-rollout", type=int, default=128)
+    parser.add_argument(
+        "--recurrent",
+        action="store_true",
+        help="PPO with GRU memory and truncated sequence training",
+    )
+    parser.add_argument("--sequence-length", type=int, default=16)
     parser.add_argument("--replay-size", type=int)
     parser.add_argument("--replay-max-mib", type=int, default=1024)
     parser.add_argument("--learning-starts", type=int, default=2048)
@@ -368,9 +452,26 @@ def main():
     parser.add_argument("--library", type=Path)
     parser.add_argument("--evaluate", type=Path)
     parser.add_argument("--sample", action="store_true")
+    parser.add_argument(
+        "--visual-randomization",
+        action="store_true",
+        help="Seeded per-episode pixel appearance during training",
+    )
+    parser.add_argument(
+        "--eval-randomized",
+        action="store_true",
+        help="Evaluate a pixel policy with seeded appearance shifts",
+    )
+    parser.add_argument("--eval-action-noise", type=float, default=0)
     parser.add_argument("--eval-episodes", type=int, default=16)
     parser.add_argument("--eval-cap", type=int, default=3000)
     args = parser.parse_args()
+    if args.recurrent and args.algorithm != "ppo":
+        parser.error("--recurrent selects the PPO control")
+    if args.visual_randomization and args.obs != "pixels":
+        parser.error("--visual-randomization requires --obs pixels")
+    if not np.isfinite(args.eval_action_noise) or not 0 <= args.eval_action_noise <= 1:
+        parser.error("--eval-action-noise must be in [0,1]")
     for name in (
         "transitions",
         "num_envs",
@@ -381,6 +482,7 @@ def main():
         "segment",
         "archive_interval",
         "ppo_rollout",
+        "sequence_length",
         "learning_starts",
         "n_step",
         "epsilon_decay",
@@ -413,6 +515,8 @@ def main():
                     args.device,
                     args.seed,
                     args.sample,
+                    randomize=args.eval_randomized,
+                    action_noise=args.eval_action_noise,
                 )
             )
         )

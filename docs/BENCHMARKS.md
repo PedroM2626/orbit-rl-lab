@@ -80,13 +80,29 @@ The batched 64x64 row renders one grayscale frame per environment per action;
 the x4 wrapper keeps a frame stack for one environment, not four new frames
 rendered per action. No neural policy or GPU learner is included.
 
-The simulator and native rasterizer use the **CPU**. The RTX 4070 only helps a
-CUDA policy/learner when explicitly selected; its end-to-end training speed was
-not measured here. Simulation transitions/s, rendered frames/s, physics substeps
+The simulator and native rasterizer use the **CPU**. These measurements do not
+include the separate opt-in CUDA reference rasterizer or a CUDA policy/learner;
+end-to-end learner speed was not measured here. Simulation transitions/s, rendered frames/s, physics substeps
 and original-game emulator decisions/s are different workloads/units. No speed
 advantage over an emulator or a JAX implementation is established by these data.
 
 ## Reproduce without overwriting history
+
+### Continuation build measurements
+
+The [cloud-build sample](../benchmarks/native_cloud_build_20261122.json) used
+256 Sweet Sweet environments, 1,000 batch actions and three processes per
+configuration: median 29,338 transitions/s on one thread and 83,324 on eight.
+Concurrent user GPU training and the new CPU learners remained active. This
+short sample does not isolate a code regression or hardware change from load.
+
+The [CUDA reference comparison](../benchmarks/tutorial_cuda_reference_20261122.json)
+measures the tutorial's single-environment wrapper: native CPU versus host
+preparation plus CUDA rasterization and transfers. At 64×64 grayscale x4 it
+measured about 835 versus 129 steps/s; 84×84 RGB x4, 706 versus 130; 128×128 RGB,
+687 versus 90. Each row had three measured seconds after warm-up. This backend
+is opt-in; these results do not establish GPU training throughput or compare
+against native batch rendering. Original cameras/textures/shadows remain absent.
 
 ```powershell
 # Builds on the local SSD and publishes the DLL into this checkout.

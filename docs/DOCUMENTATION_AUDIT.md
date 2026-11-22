@@ -77,6 +77,14 @@ and bounded feedback fixtures where documented in [CI](CI.md).
 
 ## Work that remains
 
+The later implementation continuation adds RideCloud/splines, learner memory,
+visual perturbations, typed editor tools and an opt-in CUDA reference rasterizer.
+The [ledger](LEVEL_COMPLETION_PROGRESS.md#continuation-cloud-actors-learner-memory-and-rendering)
+records its separate validation and new measurements. The 28 fixed recordings
+and eight individual random plans were rechecked on the cloud build. New matched
+RL experiments are running; the initial PPO robustness report has no successes.
+Earlier audit counts and the pre-cloud SDK remain historical snapshots.
+
 The [prioritized roadmap](ROADMAP.md#priority-order) covers remaining missions,
 unported actors and movement, original-game calibration, robust pure-RL policy
 evaluation, emulator adapters and controlled performance comparisons. The

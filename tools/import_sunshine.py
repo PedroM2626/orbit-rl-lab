@@ -185,6 +185,27 @@ def rail_block_motion(nodes):
                  "position": scaled(node["position"])} for node in nodes]}}
 
 
+def ride_cloud_motion(nodes=None, *, spline=False, water_radius=3.0):
+    """Source TRideCloud: graph, cushion and water growth, including S_ splines."""
+    spec = {"unit_scale": SCALE, "water_radius": water_radius}
+    if nodes is not None:
+        if not nodes or any(len(n["connections"]) > 8 or any(i < 0 or i >= len(nodes) for i in n["connections"]) for n in nodes):
+            raise ImportFailure("RideCloud has an invalid graph")
+        result = []
+        for index, node in enumerate(nodes):
+            connections = list(node["connections"])
+            if node["flags"] & 0x8:
+                connections = [i for i in connections if not nodes[i]["flags"] & 0x4]
+            if node["flags"] & 0x200:
+                connections = [i for i in connections if i >= index]
+            result.append({**{key: node[key] for key in ("flags", "pitch", "yaw", "roll")},
+                           "connections": connections, "position": scaled(node["position"])})
+        spec["rail"] = {"unit_scale": SCALE, "nodes": result}
+        if spline:
+            spec["spline"] = True
+    return {"kind": "ping_pong", "axis": [0, 1, 0], "speed": 0.0, "ride_cloud": spec}
+
+
 def roll_motion(obj):
     """TRollBlock::load/control/calcRootMatrix: base rotation times local Rz.
 
@@ -522,6 +543,19 @@ def build_level(scene_name, szs_bytes, source_info):
                                "source":{"class":"TurboNozzleDoor","notice":"Reference box for the original radius-100/height-300 attack sensor. Turbo removes the mesh and collision; door animation/effects are not ported."}})
             mesh["block_signal"] = signal
             report["turbo_doors"] = report.get("turbo_doors",0)+1
+        if obj["type"] == "RideCloud":
+            cloud_rail = rail_name(obj)
+            if cloud_rail in rails or cloud_rail is None and b"(null)" in obj["rest"]:
+                mesh["motion"] = ride_cloud_motion(rails.get(cloud_rail), spline=bool(cloud_rail and cloud_rail.startswith("S_")), water_radius=3 * abs(sx))
+                mesh["source"]["ride_cloud"] = {"rail": cloud_rail, "source": "doldecomp/sms src/MoveBG/MapObjCloud.cpp and src/Enemy/graph.cpp/spline.cpp",
+                    "notice": "30 Hz source rail/cushion/growth states; S_ uses the natural cubic spline. A source-sized cylinder receives one event per unobstructed nominal spray ray, not the original particle manager. Culling, animations, source matrix/player calibration and complete water-particle behavior remain unverified."}
+                report["ride_cloud_actors"] = report.get("ride_cloud_actors", 0) + 1
+                if cloud_rail:
+                    report["moving_ride_cloud_actors"] = report.get("moving_ride_cloud_actors", 0) + 1
+                if cloud_rail and cloud_rail.startswith("S_"):
+                    report["spline_ride_cloud_actors"] = report.get("spline_ride_cloud_actors", 0) + 1
+            else:
+                report["warnings"].append(f"RideCloud {obj['id']}: missing or undecoded graph; motion remains unsupported")
         name = rail_name(obj) if obj["type"] in RAIL_OBJECTS else None
         if name and name in rails:
             motion = normal_lift_motion(rails[name]) if obj["type"] in NORMAL_LIFT_OBJECTS else rail_block_motion(rails[name])
@@ -548,6 +582,8 @@ def build_level(scene_name, szs_bytes, source_info):
                for i, o in enumerate(by_type.get("WaterRecoverObj", []))]
     report["fludd"] = fludd_note
     ported_roll_types = {m["source"]["class"] for m in meshes if m.get("source", {}).get("roll")}
+    if report.get("ride_cloud_actors", 0) == len(by_type.get("RideCloud", [])):
+        ported_roll_types.add("RideCloud")
     for actor_type in RAIL_OBJECTS:
         if sum(1 for m in meshes if m.get("source", {}).get("class") == actor_type and (
             m.get("motion", {}).get("normal_lift") or m.get("motion", {}).get("rail_block") or m["source"].get("rail", {}).get("static_dummy_graph")
@@ -562,6 +598,13 @@ def build_level(scene_name, szs_bytes, source_info):
             points.append(node["position"])
         for node in mesh.get("motion", {}).get("rail_block", {}).get("nodes", []):
             points.append(node["position"])
+        cloud = mesh.get("motion", {}).get("ride_cloud")
+        if cloud:
+            points.extend(world_vertices({**mesh, "vertices": [[3*x,y,3*z] for x,y,z in mesh["vertices"]]}))
+            radius = max(math.sqrt(x*x+y*y+z*z) for x,y,z in mesh["vertices"]) * 3 + .8
+            for node in cloud.get("rail", {}).get("nodes", []):
+                for sign in (-1,1):
+                    points.append([value + sign * radius for value in node["position"]])
     bounds = {"min": [min(p[i] for p in points) - 30 for i in range(3)], "max": [max(p[i] for p in points) + 30 for i in range(3)]}
     prefix = scene_name.split("_ex")[0]
     world = WORLDS.get(prefix, prefix)

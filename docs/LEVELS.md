@@ -593,6 +593,13 @@ The Galaxy importer samples original cubic path handles, preserves the post-supp
   old authored levels. Imported home links are retained in source metadata.
 - `motion.ttc`: `actor`, `clock`, `scale`, `parameter`, `sides` select source-frame
   TTC mechanisms. See [IMPORT_SM64_DYNAMIC](IMPORT_SM64_DYNAMIC.md).
+- Mesh-only `motion.ride_cloud`: `unit_scale` and `water_radius` in metres,
+  optional `rail: {unit_scale, nodes}` and `spline: true`. Each node has metre
+  `position`, `connections`, `flags`, `pitch`, `yaw` and `roll`. Use
+  `kind: "ping_pong"`, `speed: 0`; other rail/trigger/rotation mechanisms cannot
+  coexist with this actor. It supplies source-frame cloud growth/cushion and
+  one-way rising contact. State JSON adds `ride_clouds` counters and
+  `mesh_poses[id].scale` (X/Z growth, Y=1). See [Sunshine](IMPORT_SUNSHINE.md).
 
 The legacy action ABI remains five columns. Optional eight-column actions are
 `[move_x, move_z, jump, crouch, spin_or_spray, dive, nozzle_switch, spray_pitch]`.

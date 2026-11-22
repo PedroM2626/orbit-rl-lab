@@ -16,7 +16,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "python")]
 from ds_player_params import from_overlay
-from surface_navigation import SurfaceGraph, world_geometry
+from surface_navigation import SurfaceGraph, TriangleQuery, world_geometry
 from verify_sequences import saved_controls
 from sm64_player_params import from_source
 from plan_course import goal_route, HopSearch, geometry_changed, mission_targets, plan
@@ -27,6 +27,39 @@ try:
     NATIVE_READY = _find_library(None).is_file()
 except FileNotFoundError:
     NATIVE_READY = False
+
+
+class CloudNavigation(unittest.TestCase):
+    def test_cloud_proposals_pass_upward_but_keep_descending_obstacles_and_scale(self):
+        document = {
+            "meshes": [
+                {
+                    "id": "cloud",
+                    "vertices": [[-1, 1, -1], [1, 1, -1], [1, 1, 1], [-1, 1, 1]],
+                    "triangles": [[0, 2, 1], [0, 3, 2]],
+                    "motion": {"ride_cloud": {"unit_scale": 0.01, "water_radius": 3}},
+                }
+            ]
+        }
+        state = {
+            "mesh_poses": {
+                "cloud": {
+                    "position": [0, 0, 0],
+                    "rotation": [0, 0, 0, 1],
+                    "scale": [3, 1, 3],
+                }
+            }
+        }
+        triangles, safe, one_way = world_geometry(
+            document, "", state, include_one_way=True
+        )
+        self.assertTrue(safe.all() and one_way.all())
+        np.testing.assert_allclose(triangles.max(axis=(0, 1)), [3, 1, 3])
+        path = np.array([[2.1, 0, 0.1], [2.1, 2, 0.1]])
+        query = TriangleQuery(triangles, one_way=one_way)
+        self.assertTrue(query.path_clear(path))
+        self.assertFalse(query.path_clear(path[::-1]))
+        self.assertFalse(TriangleQuery(triangles).path_clear(path))
 
 
 class PlayerParameters(unittest.TestCase):

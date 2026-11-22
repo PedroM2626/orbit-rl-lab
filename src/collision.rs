@@ -130,6 +130,33 @@ impl SurfaceProps {
     }
 }
 impl Shape {
+    /// Exact sphere contact with a nonuniformly scaled mesh triangle.
+    pub(crate) fn scaled_triangle_contact(
+        &self,
+        pos: Vec3,
+        radius: f32,
+        scale: Vec3,
+    ) -> Option<(Vec3, f32)> {
+        if let Self::Triangle {
+            vertices,
+            lethal,
+            damage,
+            surface_velocity,
+            props,
+        } = self
+        {
+            Self::Triangle {
+                vertices: vertices.map(|v| v * scale),
+                lethal: *lethal,
+                damage: *damage,
+                surface_velocity: *surface_velocity,
+                props: *props,
+            }
+            .contact(pos, radius)
+        } else {
+            self.contact(pos, radius)
+        }
+    }
     pub fn platform(p: &Platform, time: f32) -> Self {
         let (center, rotation) = p.pose(time);
         if p.shape == "sphere" {

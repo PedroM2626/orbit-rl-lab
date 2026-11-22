@@ -6,6 +6,11 @@ Windows MSVC. A third job uses Rust 1.100.0 / Windows GNU and executes the saved
 full-course open-loop recordings, including Center and Sunshine Coro ex1. `MARIO_RL_REQUIRE_REPLAYS=1` makes a wrong
 native build fail that job rather than silently skipping its recordings.
 
+The Linux job also installs CPU PyTorch 2.5.1, so the learner, recurrent-memory
+and visual-randomization tests run there. CUDA parity is conditional on an actual
+GPU; the local RTX 4070 run is separate evidence. Both editor runtime and water
+authoring helper tests run in all three verification jobs.
+
 Raw searched recordings use target/build qualification in the replay tests;
 some also declare `recording_target` in their JSON.
 Two were fragile even across GNU Windows runtimes. The three Galaxy regression

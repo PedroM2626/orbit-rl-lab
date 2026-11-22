@@ -553,6 +553,9 @@ pub struct Motion {
     /// Sunshine TRailBlock graph, including per-edge speed and compound rotation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rail_block: Option<NormalLiftRail>,
+    /// Sunshine cloud: source rail, rider cushion and water-driven XZ growth.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ride_cloud: Option<RideCloudMotion>,
     #[serde(skip)]
     cumulative: Vec<f32>,
     /// Legs from the start phase to the first end arrival, then one full cycle.
@@ -566,6 +569,9 @@ impl Motion {
         self.normal_lift.as_ref().or(self.rail_block.as_ref())
     }
     pub fn prepare(&mut self) {
+        if let Some(cloud) = &mut self.ride_cloud {
+            cloud.prepare();
+        }
         self.cumulative.clear();
         if !self.path.is_empty() {
             self.cumulative.push(0.0);
@@ -790,6 +796,15 @@ impl Motion {
                             })
                     })
             })
+            && self.ride_cloud.as_ref().is_none_or(|cloud| {
+                cloud.validate()
+                    && self.normal_lift.is_none()
+                    && self.rail_block.is_none()
+                    && self.ttc.is_none()
+                    && self.path.is_empty()
+                    && self.trigger_delay.is_none()
+                    && self.kind == "ping_pong"
+            })
             && (self.kind != "seesaw" || (self.path.is_empty() && self.trigger_delay.is_none()))
     }
     fn angle(&self, time: f32) -> f32 {
@@ -825,6 +840,57 @@ pub struct NormalLiftRail {
     pub nodes: Vec<NormalLiftNode>,
     /// Metres per original actor unit; speeds are units per 30 Hz frame.
     pub unit_scale: f32,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct RideCloudMotion {
+    pub unit_scale: f32,
+    pub water_radius: f32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rail: Option<NormalLiftRail>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub spline: bool,
+    #[serde(skip)]
+    pub(crate) curve: Option<crate::spline::SplinePath>,
+}
+impl RideCloudMotion {
+    fn prepare(&mut self) {
+        self.curve = self.make_curve();
+    }
+    fn make_curve(&self) -> Option<crate::spline::SplinePath> {
+        self.rail.as_ref().filter(|_| self.spline).and_then(|rail| {
+            let closed = rail
+                .nodes
+                .first()
+                .zip(rail.nodes.last())
+                .is_some_and(|(a, b)| {
+                    a.connections.len() <= 2
+                        && b.connections.len() <= 2
+                        && a.connections.contains(&(rail.nodes.len() - 1))
+                        && b.connections.contains(&0)
+                });
+            crate::spline::SplinePath::new(
+                &rail.nodes.iter().map(|n| n.position).collect::<Vec<_>>(),
+                closed,
+            )
+        })
+    }
+    fn validate(&self) -> bool {
+        self.unit_scale.is_finite()
+            && self.unit_scale > 0.0
+            && self.water_radius.is_finite()
+            && self.water_radius > 0.0
+            && self.rail.as_ref().is_none_or(|rail| {
+                (1..=4096).contains(&rail.nodes.len())
+                    && rail.unit_scale == self.unit_scale
+                    && rail.nodes.iter().all(|node| {
+                        node.position.is_finite()
+                            && node.connections.len() <= 8
+                            && node.connections.iter().all(|&next| next < rail.nodes.len())
+                    })
+            })
+            && (!self.spline || self.make_curve().is_some())
+    }
 }
 impl NormalLiftRail {
     fn validate(&self) -> bool {
@@ -1941,7 +2007,7 @@ impl Level {
             if let Some(m) = &p.motion {
                 check(m.validate(), "invalid motion/path")?;
                 check(
-                    m.sunshine_rail().is_none(),
+                    m.sunshine_rail().is_none() && m.ride_cloud.is_none(),
                     "Sunshine rail motion requires a triangle mesh",
                 )?;
                 check(

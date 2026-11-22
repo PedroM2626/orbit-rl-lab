@@ -4,6 +4,37 @@ use super::{CompiledLevel, State, BODY_RADIUS, CONTROL_DT};
 use crate::collision::{Aabb, Shape};
 use glam::Vec3;
 
+fn cylinder_hit(origin: Vec3, delta: Vec3, base: Vec3, radius: f32, height: f32) -> Option<f32> {
+    let offset = origin - base;
+    let a = delta.x * delta.x + delta.z * delta.z;
+    let b = offset.x * delta.x + offset.z * delta.z;
+    let c = offset.x * offset.x + offset.z * offset.z - radius * radius;
+    let (mut low, mut high) = (0.0_f32, 1.0_f32);
+    if a < 1e-10 {
+        if c > 0.0 {
+            return None;
+        }
+    } else {
+        let discriminant = b * b - a * c;
+        if discriminant < 0.0 {
+            return None;
+        }
+        low = low.max((-b - discriminant.sqrt()) / a);
+        high = high.min((-b + discriminant.sqrt()) / a);
+    }
+    if delta.y.abs() < 1e-10 {
+        if offset.y < 0.0 || offset.y > height {
+            return None;
+        }
+    } else {
+        let first = -offset.y / delta.y;
+        let last = (height - offset.y) / delta.y;
+        low = low.max(first.min(last));
+        high = high.min(first.max(last));
+    }
+    (low <= high).then_some(low)
+}
+
 pub(super) fn ray_hit(shape: &Shape, origin: Vec3, delta: Vec3) -> Option<f32> {
     match shape {
         Shape::Triangle { vertices, .. } => {
@@ -172,8 +203,9 @@ impl State {
                 continue;
             }
             let (p, q) = self.mesh_pose(c, j);
-            let local = q.conjugate() * (origin - p);
-            let ray = q.conjugate() * delta;
+            let scale = self.mesh_scale(c, j);
+            let local = (q.conjugate() * (origin - p)) / scale;
+            let ray = (q.conjugate() * delta) / scale;
             let box_ = Aabb {
                 min: local.min(local + ray),
                 max: local.max(local + ray),
@@ -195,6 +227,27 @@ impl State {
         }
         self.spray_origin = origin;
         self.spray_end = origin + delta * fraction;
+        for (j, moving) in c.moving_meshes.iter().enumerate() {
+            let Some(spec) = c.level.meshes[moving.mesh]
+                .motion
+                .as_ref()
+                .and_then(|m| m.ride_cloud.as_ref())
+            else {
+                continue;
+            };
+            let cloud = &mut self.mesh_dyn[j].ride_cloud;
+            if cylinder_hit(
+                origin,
+                delta,
+                cloud.position,
+                spec.water_radius * cloud.scale,
+                50.0 * spec.unit_scale,
+            )
+            .is_some_and(|t| t <= fraction + 1e-4)
+            {
+                cloud.touch_water();
+            }
+        }
         for &i in &c.enemies {
             if self.enemy_health[i] == 0 {
                 continue;

@@ -10,6 +10,7 @@ mod gravity_road;
 mod launch;
 mod normal_lift;
 mod render;
+mod ride_cloud;
 mod sunshine;
 mod ttc;
 pub use render::{Camera, RenderScene};
@@ -98,6 +99,7 @@ pub struct MovingMesh {
 struct MeshDyn {
     ttc: ttc::Mechanism,
     normal_lift: normal_lift::Lift,
+    ride_cloud: ride_cloud::Cloud,
     /// Seconds of motion played (the level clock for free-running meshes).
     clock: f32,
     /// Triggered meshes: 0 waiting, 1 travelling, 2 parked, 3 returning, 4 falling, 5 re-arming, 6 finished.
@@ -1090,6 +1092,11 @@ fn seesaw_frame(
     }
 }
 fn motion_bounds(position: Vec3, radius: f32, motion: &crate::level::Motion) -> Aabb {
+    let radius = if let Some(cloud) = &motion.ride_cloud {
+        radius * 3.0 + 80.0 * cloud.unit_scale
+    } else {
+        radius
+    };
     let mut bounds = Aabb::sphere(position, radius);
     for &point in &motion.path {
         bounds = bounds.union(Aabb::sphere(point + motion.path_offset, radius));
@@ -1103,6 +1110,20 @@ fn motion_bounds(position: Vec3, radius: f32, motion: &crate::level::Motion) -> 
         // A falling carpet stops at -12,000 game units (about 120 m).
         let low = bounds.min - Vec3::new(0.0, 125.0, 0.0);
         bounds = bounds.union(Aabb::sphere(low, radius));
+    }
+    if let Some(cloud) = &motion.ride_cloud {
+        if let Some(rail) = &cloud.rail {
+            for node in &rail.nodes {
+                bounds = bounds.union(Aabb::sphere(node.position, radius));
+            }
+        }
+        if let Some(curve) = &cloud.curve {
+            let (low, high) = curve.bounds();
+            bounds = bounds.union(Aabb {
+                min: low - Vec3::splat(radius),
+                max: high + Vec3::splat(radius),
+            });
+        }
     }
     bounds
 }
@@ -1451,6 +1472,23 @@ impl State {
                 .iter()
                 .map(|mesh| {
                     let mut d = MeshDyn::default();
+                    if let Some(spec) = c.level.meshes[mesh.mesh]
+                        .motion
+                        .as_ref()
+                        .and_then(|m| m.ride_cloud.as_ref())
+                    {
+                        let original = &c.level.meshes[mesh.mesh];
+                        d.ride_cloud.init(
+                            spec,
+                            original.position,
+                            Quat::from_euler(
+                                EulerRot::XYZ,
+                                original.rotation.x,
+                                original.rotation.y,
+                                original.rotation.z,
+                            ),
+                        );
+                    }
                     if let Some(spec) = c.level.meshes[mesh.mesh]
                         .motion
                         .as_ref()
@@ -2284,6 +2322,10 @@ impl State {
                 Some(Support::Mesh(i)) => Some(self.mesh_pose(c, i)),
                 _ => None,
             };
+            let old_scale = match self.support {
+                Some(Support::Mesh(j)) => self.mesh_scale(c, j),
+                _ => Vec3::ONE,
+            };
             self.update_mesh_dynamics(c);
             if let (Some(support), Some((oldp, oldq))) = (self.support, old_pose) {
                 let (newp, newq) = match support {
@@ -2294,7 +2336,15 @@ impl State {
                     Support::Collapse(_) => (Vec3::ZERO, Quat::IDENTITY),
                 };
                 let local = oldq.conjugate() * (self.position - oldp);
-                self.position = newp + newq * local;
+                let new_scale = match support {
+                    Support::Mesh(j) => self.mesh_scale(c, j),
+                    _ => Vec3::ONE,
+                };
+                self.position = if old_scale == Vec3::ONE && new_scale == Vec3::ONE {
+                    newp + newq * local
+                } else {
+                    newp + newq * (local / old_scale * new_scale)
+                };
             }
             let (pole_velocity, pole_blocks_jump) =
                 self.update_pole(c, &action, jump && sub == 0, crouch);
@@ -2851,8 +2901,14 @@ impl State {
                         continue;
                     }
                     let mesh = &c.level.meshes[moving.mesh];
+                    if self.velocity.y > 0.0
+                        && mesh.motion.as_ref().is_some_and(|m| m.ride_cloud.is_some())
+                    {
+                        continue;
+                    }
                     let (position, rotation) = self.mesh_pose(c, j);
-                    let local_position = rotation.conjugate() * (self.position - position);
+                    let scale = self.mesh_scale(c, j);
+                    let local_position = rotation.conjugate() * (self.position - position) / scale;
                     moving.local_bvh.query(
                         Aabb::sphere(local_position, body_radius + 0.6),
                         |shape| {
@@ -2862,7 +2918,12 @@ impl State {
                                 }
                             }
                             let local = rotation.conjugate() * (self.position - position);
-                            if let Some((normal, depth)) = shape.contact(local, body_radius) {
+                            let contact = if scale == Vec3::ONE {
+                                shape.contact(local, body_radius)
+                            } else {
+                                shape.scaled_triangle_contact(local, body_radius, scale)
+                            };
+                            if let Some((normal, depth)) = contact {
                                 if matches!(shape, Shape::Triangle { lethal: true, .. }) {
                                     self.terminated = true;
                                 }
@@ -3290,6 +3351,9 @@ impl State {
                 (
                     self.mesh_pose(c, j).0,
                     p.motion.as_ref().map_or(0.0, |m| {
+                        if let Some(spec) = &m.ride_cloud {
+                            return self.mesh_dyn[j].ride_cloud.observation_rate(spec);
+                        }
                         if let Some(rail) = m.sunshine_rail() {
                             return self.mesh_dyn[j].normal_lift.observation_rate(rail);
                         }
@@ -3314,11 +3378,29 @@ impl State {
             row[3..].copy_from_slice(&rotation.to_array());
         }
     }
+    fn mesh_scale(&self, c: &CompiledLevel, j: usize) -> Vec3 {
+        if c.level.meshes[c.moving_meshes[j].mesh]
+            .motion
+            .as_ref()
+            .is_some_and(|m| m.ride_cloud.is_some())
+        {
+            let scale = self.mesh_dyn[j].ride_cloud.scale;
+            Vec3::new(scale, 1.0, scale)
+        } else {
+            Vec3::ONE
+        }
+    }
     /// Current pose of moving mesh `j`: its motion at the mesh clock, plus the seesaw tilt and the fall.
     fn mesh_pose(&self, c: &CompiledLevel, j: usize) -> (Vec3, Quat) {
         let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
         let d = &self.mesh_dyn[j];
         if let Some(motion) = &mesh.motion {
+            if let Some(spec) = &motion.ride_cloud {
+                return (
+                    d.ride_cloud.position + Vec3::Y * d.ride_cloud.displacement(spec),
+                    d.ride_cloud.rotation,
+                );
+            }
             if motion.rail_block.is_some() {
                 return (
                     d.normal_lift.collision_position,
@@ -3411,6 +3493,9 @@ impl State {
     /// Whether moving mesh `j` is drawn (assembly parts are hidden when asleep or vanished).
     pub(crate) fn mesh_visible(&self, c: &CompiledLevel, j: usize) -> bool {
         let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
+        if mesh.motion.as_ref().is_some_and(|m| m.ride_cloud.is_some()) {
+            return self.mesh_dyn[j].ride_cloud.draw;
+        }
         if mesh
             .motion
             .as_ref()
@@ -3494,6 +3579,17 @@ impl State {
                 continue;
             }
             let Some(motion) = &mesh.motion else { continue };
+            if let Some(spec) = &motion.ride_cloud {
+                let standing =
+                    self.grounded && matches!(self.support,Some(Support::Mesh(k)) if k==j);
+                let d = &mut self.mesh_dyn[j];
+                d.acc += DT * c.time_scale;
+                while d.acc >= CONTROL_DT - 1e-6 {
+                    d.acc -= CONTROL_DT;
+                    d.ride_cloud.tick(spec, mesh.position, standing);
+                }
+                continue;
+            }
             if let Some(rail) = motion.sunshine_rail() {
                 let standing =
                     self.grounded && matches!(self.support, Some(Support::Mesh(k)) if k == j);
@@ -3939,12 +4035,27 @@ impl State {
             (0..c.moving_meshes.len())
                 .map(|j| {
                     let (p, q) = self.mesh_pose(c, j);
-                    (
-                        c.level.meshes[c.moving_meshes[j].mesh].id.clone(),
-                        serde_json::json!({"position": p, "rotation": q}),
-                    )
+                    (c.level.meshes[c.moving_meshes[j].mesh].id.clone(), {
+                        let mut pose = serde_json::json!({"position":p,"rotation":q});
+                        if c.level.meshes[c.moving_meshes[j].mesh]
+                            .motion
+                            .as_ref()
+                            .is_some_and(|m| m.ride_cloud.is_some())
+                        {
+                            pose["scale"] = serde_json::json!(self.mesh_scale(c, j));
+                        }
+                        pose
+                    })
                 })
                 .collect();
+        let clouds:std::collections::BTreeMap<_,_>=c.moving_meshes.iter().enumerate().filter_map(|(j,moving)|{
+            c.level.meshes[moving.mesh].motion.as_ref()?.ride_cloud.as_ref()?;
+            let cloud=&self.mesh_dyn[j].ride_cloud;
+            Some((c.level.meshes[moving.mesh].id.clone(),serde_json::json!({"wet_frames":cloud.wet,"cushion":cloud.cushion,"scale":cloud.scale})))
+        }).collect();
+        if !clouds.is_empty() {
+            json["ride_clouds"] = serde_json::json!(clouds);
+        }
         for &i in &c.moving {
             let platform = &c.level.platforms[i];
             let (p, q) = platform.pose(self.time * c.time_scale);

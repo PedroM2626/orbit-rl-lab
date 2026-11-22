@@ -43,6 +43,63 @@ FLAT = {
 
 @unittest.skipUnless(READY, "needs PyTorch and the native library")
 class LearnerComparisonTests(unittest.TestCase):
+    def test_avatar_checkpoint_evaluates_the_same_108_values_as_training(self):
+        sys.path.insert(0, str(ROOT / "examples"))
+        import train_learner_comparison as trainer
+        from mario_rl.policy_baseline import PolicyAgent, PolicyConfig
+        from mario_rl.value_learning import ValueAgent, ValueConfig
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "source.json"
+            source.write_text(json.dumps(FLAT))
+            with RLTask(
+                source,
+                root / "task",
+                TaskConfig(num_envs=2, observation="avatar", start_fraction=1),
+            ) as task:
+                self.assertEqual(task.observation.shape, (2, 108))
+                for algorithm in ("ppo", "btr"):
+                    agent = (
+                        PolicyAgent((108,), len(task.table), PolicyConfig(hidden=8))
+                        if algorithm == "ppo"
+                        else ValueAgent(
+                            (108,), len(task.table), ValueConfig(hidden=8, quantiles=2)
+                        )
+                    )
+                    path = root / f"{algorithm}.pt"
+                    trainer.checkpoint(path, algorithm, agent, task, {})
+                    result = trainer.evaluate(path, episodes=2, cap=4)
+                    self.assertEqual(result["episodes"], 2)
+                    self.assertEqual(result["mean_steps"], 4)
+                import torch
+
+                before = torch.random.get_rng_state().clone()
+                first = trainer.evaluate(
+                    root / "ppo.pt", episodes=2, cap=8, seed=11, sample=True
+                )
+                second = trainer.evaluate(
+                    root / "ppo.pt", episodes=2, cap=8, seed=11, sample=True
+                )
+                other = trainer.evaluate(
+                    root / "ppo.pt", episodes=2, cap=8, seed=12, sample=True
+                )
+                self.assertEqual(first["action_sha256"], second["action_sha256"])
+                self.assertNotEqual(first["action_sha256"], other["action_sha256"])
+                self.assertTrue(torch.equal(before, torch.random.get_rng_state()))
+                noisy = trainer.evaluate(
+                    root / "ppo.pt",
+                    episodes=2,
+                    cap=8,
+                    seed=11,
+                    sample=True,
+                    action_noise=1,
+                )
+                self.assertEqual(noisy["random_action_draws"], 16)
+                self.assertGreater(noisy["changed_action_labels"], 0)
+                with self.assertRaises(ValueError):
+                    trainer.evaluate(root / "ppo.pt", episodes=2, cap=8, randomize=True)
+
     def test_native_pixels_train_both_algorithms_with_uint8_replay(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -57,6 +114,7 @@ class LearnerComparisonTests(unittest.TestCase):
                     algorithm,
                     "--obs",
                     "pixels",
+                    "--visual-randomization",
                     "--size",
                     "48",
                     "--stack",
@@ -104,6 +162,20 @@ class LearnerComparisonTests(unittest.TestCase):
                 self.assertEqual(
                     result["task_signature"]["observation_shape"], [2, 48, 48]
                 )
+                self.assertTrue(
+                    result["task_signature"]["task"]["visual_randomization"]
+                )
+                sys.path.insert(0, str(ROOT / "examples"))
+                from train_learner_comparison import evaluate as frozen_evaluate
+
+                evaluated = frozen_evaluate(
+                    directory / "checkpoint.pt",
+                    episodes=2,
+                    cap=3,
+                    randomize=True,
+                    action_noise=0.05,
+                )
+                self.assertTrue(evaluated["visual_randomization"])
 
     def test_collector_returns_truncated_successor_before_the_reset(self):
         with tempfile.TemporaryDirectory() as folder:

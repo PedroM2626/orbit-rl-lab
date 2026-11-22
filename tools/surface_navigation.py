@@ -121,7 +121,9 @@ def sphere_geometry(radius, subdivisions=2):
     return np.asarray(vertices) * radius, np.asarray(faces)
 
 
-def world_geometry(document, variant, state=None, *, assembly_targets=False):
+def world_geometry(
+    document, variant, state=None, *, assembly_targets=False, include_one_way=False
+):
     """Current triangles; optional assembly destinations are search heuristics.
 
     Assembly targets propose future floors without altering native geometry or
@@ -137,6 +139,7 @@ def world_geometry(document, variant, state=None, *, assembly_targets=False):
     )
     triangles = []
     safe = []
+    one_way = []
     for mesh in document.get("meshes", []):
         if mesh.get("variants") and variant not in mesh["variants"]:
             continue
@@ -154,7 +157,8 @@ def world_geometry(document, variant, state=None, *, assembly_targets=False):
             else rotation_xyz(mesh.get("rotation", [0, 0, 0]))
         )
         position = pose["position"] if pose else mesh.get("position", [0, 0, 0])
-        vertices = np.asarray(mesh["vertices"]) @ matrix.T + position
+        scale = pose.get("scale", [1, 1, 1]) if pose else [1, 1, 1]
+        vertices = (np.asarray(mesh["vertices"]) * scale) @ matrix.T + position
         labels = mesh.get("surfaces", [])
         for i, t in enumerate(mesh["triangles"]):
             label = labels[i] if i < len(labels) else ""
@@ -170,6 +174,7 @@ def world_geometry(document, variant, state=None, *, assembly_targets=False):
             ):
                 continue
             triangles.append(vertices[t])
+            one_way.append(bool(mesh.get("motion", {}).get("ride_cloud")))
             safe.append(
                 not any(
                     k in label
@@ -213,15 +218,17 @@ def world_geometry(document, variant, state=None, *, assembly_targets=False):
         vertices = local @ matrix.T + position
         triangles.extend(vertices[indices])
         safe.extend([True] * len(indices))
+        one_way.extend([False] * len(indices))
     if not triangles:
         raise ValueError("No collision triangles to navigate")
-    return np.asarray(triangles, dtype=np.float64), np.asarray(safe, dtype=bool)
+    result = np.asarray(triangles, dtype=np.float64), np.asarray(safe, dtype=bool)
+    return (*result, np.asarray(one_way, dtype=bool)) if include_one_way else result
 
 
 class TriangleQuery:
     """Reusable body-clearance and swept-ray queries, independent of gravity."""
 
-    def __init__(self, triangles, radius=0.45):
+    def __init__(self, triangles, radius=0.45, one_way=None):
         self.triangles = np.asarray(triangles, dtype=np.float64)
         if (
             self.triangles.ndim != 3
@@ -233,6 +240,13 @@ class TriangleQuery:
         if not math.isfinite(radius) or radius <= 0:
             raise ValueError("Body radius must be positive and finite")
         self.radius = radius
+        self.one_way = (
+            np.zeros(len(self.triangles), dtype=bool)
+            if one_way is None
+            else np.asarray(one_way, dtype=bool)
+        )
+        if self.one_way.shape != (len(self.triangles),):
+            raise ValueError("One-way flags must match collision triangles")
         self.lo = self.triangles.min(axis=1)
         self.hi = self.triangles.max(axis=1)
         self.edge1 = self.triangles[:, 1] - self.triangles[:, 0]
@@ -331,6 +345,7 @@ class TriangleQuery:
             & (u + v <= 1)
             & (at > 1e-4)
             & (at < 1 - 1e-4)
+            & ~(self.one_way[mask][None, :] & (deltas[:, 1, None] > 0))
         ).any()
 
 
@@ -349,13 +364,14 @@ class SurfaceGraph(TriangleQuery):
         sample_bounds=None,
         max_flight_seconds=6,
         portal_candidates=96,
+        one_way=None,
     ):
         if not all(
             math.isfinite(x) and x > 0
             for x in (cell, gravity, jump_speed, radius, max_drop, max_flight_seconds)
         ):
             raise ValueError("Navigation scales must be positive")
-        super().__init__(triangles, radius)
+        super().__init__(triangles, radius, one_way)
         self.cell = cell
         self.max_drop = max_drop
         self.max_flight_seconds = max_flight_seconds

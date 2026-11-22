@@ -68,3 +68,9 @@ The `sm64` backend has one global world per process and requires `--num-envs 1`.
 `BatchEnv.snapshot(index)` creates an immutable exact native checkpoint. Use `with env.snapshot() as saved: branches.restore(saved)` to broadcast into an independent batch with an identical level and variant; an optional mask selects slots. Snapshots retain hidden timers and reward state, unlike inspection JSON, and remain valid after the source environment closes. They are process-local handles, not disk files. `mario_rl.planning` provides a re-planning expert; `mario_rl.anchors` provides exact-state reverse curricula. See [LEARNING](../docs/LEARNING.md).
 
 Pixel rendering automatically uses `mrl_rasterize` from a rebuilt library, with a NumPy fallback; scene preparation still runs in Python. `StateFeatures(include_cloud=True)` adds three power-up values while preserving the existing default feature layout. State JSON includes `cloud_form`, `cloud_charges`, `cloud_platforms` and `hazard_segments`.
+
+`PixelRenderer(level, backend="cuda")` selects optional PyTorch CUDA rasterization,
+with CPU scene/camera preparation and image transfers. It is a reference backend,
+not an automatic acceleration of `BatchEnv.render`. Gym can select it with
+`PixelObservation(env, backend="cuda", batch_render=False)`. Native batch
+rendering remains the default. See [pixel paths and measurements](../docs/LEARNING.md#optional-cuda-rasterization).

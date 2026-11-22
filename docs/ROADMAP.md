@@ -1,6 +1,9 @@
 # Pending work and possible additions
 
 Reviewed on 22 November 2026. All work stays on the sole `main` branch.
+The user now requests the former optional additions as well, except the original
+Bowser fight. The original course counts below remain a separate evidence scope;
+they do not cover the expanded imports, renderer or editor work.
 The [completion ledger](LEVEL_COMPLETION_PROGRESS.md) records **28 fixed
 course/mission recordings**, each passing 8/8 full-start native replays, plus
 eight independently planned random-clock Cage seeds. This is offline simulator
@@ -41,7 +44,7 @@ they all represent unimplemented gameplay requirements.
 | TTC DS | Five objective/clock combinations are verified; 37 remain unverified. Amps, Flame Chomp, Heave-Ho, signs, pole headstands, full cap/block states, remaining CLPS effects, random clock, enemy AI and the complete movement machine are missing. Source character ratios, reference powers, valid Wario caps, Power Flower/1-up blocks, Wario brick, poles and heart healing exist. |
 | TTC N64 | Nine fixed objective/clock combinations and eight separately planned random Cage seeds are verified. Remaining objectives/settings, complete RNG actor ordering/culling, original player state and enemy behavior remain open. |
 | Other N64/DS courses | Rainbow Ride has reference platforms/poles/flames/hearts but missing actors and unverified full star routes. Other courses have generic objects rather than complete machinery, doors, warps and AI. Slide movement is approximate; DS Princess's Secret Slide has an inferred spawn and no coins. Generalizing DS overlay/stage decoding and importing Rainbow Cruise moving platforms remain future work. |
-| Editor | It is not a mesh modeler. Original models/textures and matching animation are outside the reference visuals. Character selection, gravity-facing HUD, optional browser animation, runtime helpers and recording work. Specialized tools for water, clone settings and rewards could improve the current JSON panels. |
+| Editor | Mesh modeling and original models/textures/animations remain requested work. Character selection, gravity-facing HUD, browser animation, runtime helpers and recording work. Typed water, clone and reward tools are implemented and checked in Play, alongside JSON editing. |
 
 ## Learning evidence and remaining experiments
 
@@ -64,8 +67,9 @@ Checkpoints have not been reevaluated or retrained on the replacement computer.
   wrapper instead adds 10, optionally three cloud and two Yoshi values.
 - Native batched CPU rendering exists. Historical pixel PPO solved only the
   short tutorial variant (32/32 sampled, 0/32 greedy), not a full course.
-  GPU rasterization, game cameras/textures, recurrent policies and full-course
-  pixel experiments remain possible additions.
+  Optimizing the reference CUDA rasterizer for batches, game cameras/textures
+  and full-course pixel experiments remain requested work. Recurrent PPO and per-episode visual randomization now
+  have implementation tests, without full-course learning results.
 - Evaluate frozen policies over several seeds and perturbations, report sampled
   and greedy action modes, and keep simulator snapshots/exploration statistics
   separate from original-game evidence. No new long training run was launched
@@ -84,4 +88,4 @@ Checkpoints have not been reevaluated or retrained on the replacement computer.
   not prove every sentence, external website or original-game equivalence.
 - Linux, Windows MSVC and Windows GNU verification and Linux/Windows SDK delivery
   have passed hosted CI; manual SDK verification also passed on macOS.
-  A public versioned release remains optional. See [CI](CI.md).
+  A public versioned release is now requested work. See [CI](CI.md).

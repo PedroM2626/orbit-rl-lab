@@ -3,6 +3,7 @@ pub mod collision;
 pub mod level;
 pub mod raster;
 pub mod sim;
+mod spline;
 
 /// Target triple used to qualify compiler-dependent open-loop recordings.
 #[no_mangle]

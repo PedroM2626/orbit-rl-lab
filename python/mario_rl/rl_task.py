@@ -13,8 +13,8 @@ from pathlib import Path
 import numpy as np
 
 from .env import BatchEnv
+from .observation_randomization import PixelRandomizer
 from .wrappers import action_table
-
 
 DEFAULT_REWARD = {
     "goal_progress": {"mode": "best", "weight": 0.0001, "clamp": 2},
@@ -27,6 +27,18 @@ DEFAULT_REWARD = {
     },
     "idle_steps": 300,
 }
+
+
+def native_vector_observation(env, mode):
+    """The identical native feature layout for collection and frozen evaluation."""
+    if mode == "vector":
+        return env.observations.copy()
+    if mode not in ("features", "avatar"):
+        raise ValueError("Choose vector, features or avatar observations")
+    parts = [env.observations, env.state_features()]
+    if mode == "avatar":
+        parts.append(env.avatar_features())
+    return np.concatenate(parts, axis=1)
 
 
 @dataclass
@@ -48,6 +60,7 @@ class TaskConfig:
     damage_penalty: float = 1.0
     idle_penalty: float = 1.0
     success_bonus: float = 0.0
+    visual_randomization: bool = False
 
 
 def freeze_level(source, output, config, reward=None):
@@ -105,6 +118,8 @@ class RLTask:
             or not 0 <= c.start_fraction <= 1
         ):
             raise ValueError("Invalid task configuration")
+        if c.visual_randomization and c.observation != "pixels":
+            raise ValueError("Visual domain randomization requires pixel observations")
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=False)
         self.level = self.directory / "level.json"
@@ -122,6 +137,11 @@ class RLTask:
             self.level, variant=self.variant, num_envs=c.num_envs, seed=c.seed
         )
         self.frames = None
+        self.pixel_randomizer = (
+            PixelRandomizer(c.num_envs, 1, seed=c.seed)
+            if c.visual_randomization
+            else None
+        )
         self.from_archive = np.zeros(c.num_envs, dtype=bool)
         self.lengths = np.zeros(c.num_envs, dtype=np.int64)
         self.returns = np.zeros(c.num_envs, dtype=np.float64)
@@ -162,16 +182,11 @@ class RLTask:
         self.frames = self.env.render(
             self.config.size, self.config.size, 1, out=self.frames
         )
-        return self.frames.transpose(0, 3, 1, 2)
+        frames = self.frames.transpose(0, 3, 1, 2)
+        return self.pixel_randomizer.apply(frames) if self.pixel_randomizer else frames
 
     def _vector_observation(self):
-        if self.config.observation == "avatar":
-            return np.concatenate([self.env.observations, self.env.state_features(), self.env.avatar_features()], axis=1)
-        return (
-            np.concatenate([self.env.observations, self.env.state_features()], axis=1)
-            if self.config.observation == "features"
-            else self.env.observations.copy()
-        )
+        return native_vector_observation(self.env, self.config.observation)
 
     def _offer(self, index, position, distance):
         c = self.config
@@ -275,6 +290,8 @@ class RLTask:
             self.best[i] = np.linalg.norm(self.env.observations[i, :3] * 50 - self.goal)
             self.health[i] = self.env.observations[i, 13]
         if self.stack is not None and (term | trunc).any():
+            if self.pixel_randomizer:
+                self.pixel_randomizer.reset(term | trunc)
             images = self._render()
             self.stack[term | trunc] = np.repeat(images[term | trunc], c.stack, axis=1)
         self.observation = (

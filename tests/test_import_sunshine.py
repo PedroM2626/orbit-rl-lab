@@ -55,6 +55,20 @@ def obj_payload(position, rotation=(0, 0, 0), scale=(1, 1, 1), label="キャラ"
 
 
 class RailTests(unittest.TestCase):
+    def test_cloud_graph_filters_directed_links_and_preserves_spline_flag(self):
+        nodes = [{"position": [i * 100, 200, 0], "flags": flags, "connections": links,
+                  "pitch": 60, "yaw": 350, "roll": 0xFFFF}
+                 for i, (flags, links) in enumerate([(0x8, [2, 1]), (0x4, [0]), (0x200, [0, 3]), (0, [2])])]
+        spec = sms.ride_cloud_motion(nodes, spline=True, water_radius=6)["ride_cloud"]
+        self.assertTrue(spec["spline"])
+        self.assertEqual(spec["water_radius"], 6)
+        self.assertEqual([n["connections"] for n in spec["rail"]["nodes"]], [[2], [0], [3], [2]])
+        self.assertEqual(spec["rail"]["nodes"][2]["position"], [2, 2, 0])
+        self.assertNotIn("rail", sms.ride_cloud_motion()["ride_cloud"])
+        for invalid in [[], [{**nodes[0], "connections": [99]}], [{**nodes[0], "connections": [0] * 9}]]:
+            with self.assertRaises(sms.ImportFailure):
+                sms.ride_cloud_motion(invalid)
+
     @staticmethod
     def ral(nodes_by_name):
         """Build a scene.ral: 12-byte table entries, a zero entry, the names, then 0x44-byte nodes."""
@@ -339,9 +353,16 @@ class LocalDiscTests(unittest.TestCase):
             lift_counts = {}
             block_counts = {}
             static_count = 0
+            cloud_counts = {}
+            moving_clouds = spline_clouds = 0
             for name in scenes:
                 level = sms.build_level(name, fs.read(f"data/scene/{name}.szs"), {})
                 static_count += level["import_report"].get("static_rail_actors",0)
+                if level["import_report"].get("ride_cloud_actors"):
+                    cloud_counts[name] = level["import_report"]["ride_cloud_actors"]
+                    self.assertNotIn("RideCloud",level["import_report"]["movement_not_ported"])
+                moving_clouds += level["import_report"].get("moving_ride_cloud_actors",0)
+                spline_clouds += level["import_report"].get("spline_ride_cloud_actors",0)
                 if level["import_report"].get("normal_lift_actors"):
                     lift_counts[name] = level["import_report"]["normal_lift_actors"]
                 if level["import_report"].get("rail_block_actors"):
@@ -364,6 +385,8 @@ class LocalDiscTests(unittest.TestCase):
             self.assertEqual(lift_counts, {"coro_ex1": 21, "rico_ex0": 4, "rico_ex1":3, "sirena_ex0":4, "sirena_ex1": 3})
             self.assertEqual(block_counts, {"coro_ex0":19, "coro_ex1":4, "coro_ex2":3, "coro_ex5":1, "sirena_ex0":11})
             self.assertEqual(static_count,32)
+            self.assertEqual(cloud_counts,{"coro_ex0":4,"coro_ex6":15,"mam_ex1":6})
+            self.assertEqual((moving_clouds,spline_clouds),(8,4))
 
 
 if __name__ == "__main__":
