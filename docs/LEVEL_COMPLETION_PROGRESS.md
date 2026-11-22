@@ -431,6 +431,29 @@ recordings passes **272 tests without local optional-data skips**. All 22 fixed
 recordings pass raw 8/8 replay on the fingerprinted local library; the separate
 feedback fixtures are exercised by cross-target CI.
 
+## FLUDD-aware search and downward routes
+
+Sunshine native candidates can now switch to hover and execute a bounded hover
+after an ordinary/combo/backflip/long-jump launch. Water and nozzle state remain
+native. The graph proposes longer flight and larger downward transitions; the
+new 60 m Sunshine drop default is a search limit, not a physics change. The
+default waypoint tolerance stays 0.65 m and can be configured explicitly.
+Mixed legacy/extended controls retain neutral trailing inputs when saved.
+
+Dolpic ex1 main now completes in **9,350 controls**, with 8/8 independent raw
+replays. The total is **23 fixed course/mission combinations**, plus the eight
+individually planned random-clock seeds. Bia ex1 has a live 7,280-control prefix
+near its final gap but no native success; it is not counted. The broad bounded
+Sunshine sweep's unsuccessful searches do not establish impossibility.
+
+Verification after these planner additions: **274 integrated Python tests
+without local optional-data skips**. Synthetic tests require real hover input,
+water expenditure and full-start replay across a wide gap, and real landing
+after a long downward transition. At `2c7aade`, both verification runs
+(`44966486190`, `44966489215`) pass Linux, Windows MSVC and Windows GNU; SDK
+workflow `44966486478` passes Linux, Windows and macOS. The newer planner changes
+have their own follow-up CI.
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

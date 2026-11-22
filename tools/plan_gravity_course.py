@@ -18,7 +18,7 @@ from mario_rl import BatchEnv
 from mario_rl.kinematics import NativeKinematics
 from gravity_navigation import GravitySurfaceGraph
 from surface_navigation import world_geometry
-from plan_course import HopSearch, goal_route, jump_modes
+from plan_course import HopSearch, goal_route, jump_modes, packed_controls
 from verify_sequences import saved_controls
 
 
@@ -401,7 +401,7 @@ def navigate(
                     "variant": variant,
                     "character": character,
                     "hold": 1,
-                    "controls": controls,
+                    "controls": packed_controls(controls),
                     "steps": len(controls),
                     "validated_native_success": bool(last_state.get("success", False)),
                     "status": (

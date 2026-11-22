@@ -21,6 +21,8 @@ def avatar_geometry(state):
         avatar.get("vanish_seconds", 0) != 0
         or avatar.get("power") in ("vanish", "boo"),
         avatar.get("ability_seconds", 0) > 0,
+        state.get("secondary_nozzle"),
+        state.get("water", 0) > 0,
     )
 
 
@@ -332,13 +334,16 @@ class SurfaceGraph(TriangleQuery):
         jump_speed=16.0,
         radius=0.45,
         jump_modes=None,
+        max_drop=10,
     ):
         if not all(
-            math.isfinite(x) and x > 0 for x in (cell, gravity, jump_speed, radius)
+            math.isfinite(x) and x > 0
+            for x in (cell, gravity, jump_speed, radius, max_drop)
         ):
             raise ValueError("Navigation scales must be positive")
         super().__init__(triangles, radius)
         self.cell = cell
+        self.max_drop = max_drop
         self.gravity = gravity
         self.jump_speed = jump_speed
         # (vertical launch speed, downward acceleration, maximum planar speed).
@@ -449,7 +454,7 @@ class SurfaceGraph(TriangleQuery):
     def arcs(self, a, b, *, intercept=False):
         delta = b - a
         horizontal = np.linalg.norm(delta[[0, 2]])
-        if delta[1] < -10 or delta[1] > self.max_rise:
+        if delta[1] < -self.max_drop or delta[1] > self.max_rise:
             return
         modes = self.jump_modes
         if delta[1] < -1:
@@ -516,7 +521,7 @@ class SurfaceGraph(TriangleQuery):
             if (
                 np.linalg.norm(gap[[0, 2]]) > self.max_range + 10
                 or other_lo[1] - hi[1] > self.max_rise
-                or other_hi[1] - lo[1] < -10
+                or other_hi[1] - lo[1] < -self.max_drop
             ):
                 return []
             a = self.groups[source]
@@ -534,7 +539,7 @@ class SurfaceGraph(TriangleQuery):
             allowed = (
                 ((delta[:, :, [0, 2]] ** 2).sum(axis=2) <= (self.max_range + 10) ** 2)
                 & (delta[:, :, 1] <= self.max_rise)
-                & (delta[:, :, 1] >= -10)
+                & (delta[:, :, 1] >= -self.max_drop)
             )
             pairs = np.flatnonzero(allowed)
             if not len(pairs):
