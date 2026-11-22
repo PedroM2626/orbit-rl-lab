@@ -38,3 +38,9 @@ as private workflow artifacts. No ROMs or extracted game assets are packaged.
 Packaging can also be launched manually; `include_macos` adds the macOS SDK.
 Automatic delivery does not wait for the hosted macOS runner queue. A failed verification prevents delivery;
 missing archives fail the upload instead of producing an empty successful job.
+
+Verification and packaging cache Cargo dependencies with a pinned `rust-cache`
+action. Keys separate operating systems and toolchains; the stable-toolchain
+verification and SDK jobs share dependency caches. Python's pip download cache
+is keyed by the package manifest. Every run executes the verification checks
+and SDK validation; cache performance has not been benchmarked.
