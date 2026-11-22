@@ -14,7 +14,7 @@ No imitation or demonstration labels are supplied to RL learners.
 | TTC N64 | Cage: 3,321 controls stopped, 1,506 slow, 2,941 fast; Get a Hand: 1,467 stopped, 1,291 slow, 1,617 fast; red coins: 2,332 stopped, 2,980 slow, 4,900 fast. Each fixed recording passes 8/8 seeded full-start replays. Random Cage has eight separately planned and replayed seeds. Nine source mechanism families and four clock settings | Remaining stars/settings, original player/enemy behavior, complete RNG actor order |
 | TTC DS | Get a Hand: 5,628 controls stopped, 2,319 slow, 3,973 fast; red-coin mission stopped: 2,786. Each passes 8/8 seeded full-start replays. ROM jump/combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
 | Center course | Complete spawn-to-boundary traversal: 10,688 controls, 8/8 independent seeded replays, all five tractor beams, final launcher and stairs; native success with zero stars | Remaining original actor details and calibration. Original Bowser fight stays outside this work's scope |
-| Sunshine | All 20 files regenerated, 42 variants; 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors; 32 explicit dummy rails remain static. `rico_ex0` main/main_2: 43 controls; `coro_ex1` main/revisit: 1,651; `coro_ex4` main/revisit: 6,781; `dolpic_ex1` main: 9,350; `mam_ex0` main/revisit: 4,845/4,490 after the no-wall-jump surface correction. All nine variants pass 8/8 full-start replays | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
+| Sunshine | All 20 files regenerated, 42 variants; 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors; 32 explicit dummy rails remain static. `rico_ex0` main/main_2: 43 controls; `coro_ex1` main/revisit: 1,651; `coro_ex4` main/revisit: 6,781; `dolpic_ex1` main: 9,350; `mam_ex0` main/revisit: 4,845/4,490; `mare_ex0` red coins: 4,094. All ten variants pass 8/8 full-start replays | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
 
 The Twisty and TTC results are searched control sequences, not learned policies
 or proof of transfer to a Nintendo game. Their controls are stored in
@@ -549,6 +549,49 @@ and rendering. CI at `db873f1` passes all three verification platforms
 
 Source: [surface predicates](https://github.com/doldecomp/sms/blob/main/include/Map/MapData.hpp),
 [jump collision handling](https://github.com/doldecomp/sms/blob/main/src/Player/MarioJump.cpp).
+
+## Deep water and complete placement bounds — 22 November 2026
+
+The former fixed 40 m water extrusion made much of Mare ex0's deep chamber dry.
+The adapter now extends the original surface triangles through the simulation's
+lower bound. This is a volume representation, not an original physical water
+bottom; `thinkWaterSurface` checks the player against a surface height. Bounds
+now include every placed vertex with its rotation, rather than every seventh
+unrotated vertex. All twenty scenes retain identical real mesh data, item
+placements and mission variants.
+
+`tools/plan_water_course.py` proposes collision-clear three-dimensional swim
+paths for static Sunshine red-coin courses. It considers multiple body-clear
+pickup approaches so a nearby sealed pocket does not rule out an accessible
+approach. The native episode executes only ordinary stick/jump/crouch controls
+from its original spawn. A voxel path alone never counts as collection or
+completion.
+
+Mare ex0's eight red coins and original Shine now complete in **4,094 controls**,
+with **8/8 raw full-start replays**. There are **26 fixed course/mission
+combinations**, plus eight individually planned random-clock Cage seeds. Original
+air depletion, drowning, strokes and complete water/player behavior remain
+unported; this establishes reachability in the reference simulator.
+
+```powershell
+python tools/plan_water_course.py --level levels/sms_mare_ex0_original.json --variant red_coins --output runs/mare-water.json
+python tools/verify_sequences.py examples/sequences/sunshine_mare_ex0_red_coins.json --episodes 8 --report runs/mare-replay.json
+```
+
+All work is consolidated on **main**, the sole local and remote branch. Original
+learner history is retained, the previous continuation PR is merged, and legacy
+worktree files are preserved with detached heads. Verification at `f94914a`
+passes Linux, Windows MSVC and Windows GNU (`44972406340`, `44972401608`); SDK
+packaging passes Linux, Windows and macOS (`44972401923`).
+
+After the water/bounds correction and new swim planner, **282 integrated Python
+tests pass without skips**. The synthetic swim test requires a real detour
+around a wall, both native red-coin pickups and eight independent replays. All
+26 fixed recordings pass 8/8 on the current native library; level fingerprints
+and Sunshine feedback fixtures are refreshed. Native code remains the verified
+189-test `9a9c6be8893d5976` build, also shipped in the validated Windows v8 SDK.
+
+Source: [water-surface state checks](https://github.com/doldecomp/sms/blob/main/src/Player/MarioMove.cpp).
 
 ## Primary sources
 

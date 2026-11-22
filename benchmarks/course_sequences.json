@@ -1,6 +1,6 @@
 {
   "kind": "searched_sequence_reachability_not_learned_policy",
-  "created_utc": "2026-11-22T01:34:47.897959+00:00",
+  "created_utc": "2026-11-22T05:08:34.005999+00:00",
   "full_start": true,
   "results": [
     {
@@ -8,7 +8,7 @@
       "sequence_sha256": "b43f4bf72e7dd7c285255cb7c7b68f2e402674f56e3facc4729d51a7e16a2d1a",
       "sequence_semantic_sha256": "6c204036e7df83b601c8b8d8173ea9972d68987781a8f6e4b962e75afb88d347",
       "level": "levels/twisty_trials_original.json",
-      "level_sha256": "1cfd429bd2f9d5f91a79a62978d606a2e8a161df90fe8068b5683a09a913cbf1",
+      "level_sha256": "b2ab6b1665bb1ec75178d580016c9fbd1a6b3341bb964145d10fbeac8ed7517e",
       "level_semantic_sha256": "fca9529a793d8e699612742cc104ce2544a502d5a603b25b9f7f0e48fb8e4df4",
       "variant": "spinning_spinning",
       "character": null,
@@ -125,7 +125,7 @@
       "sequence_sha256": "2988768faa2df8b4948f3ddf14b2801352860edf64b4f2f31c8d43f85059be87",
       "sequence_semantic_sha256": "01c63548eb0043395ab7ea619eaefc43208d530834e20f0e7badfa583a8276d2",
       "level": "levels/twisty_trials_original.json",
-      "level_sha256": "1cfd429bd2f9d5f91a79a62978d606a2e8a161df90fe8068b5683a09a913cbf1",
+      "level_sha256": "b2ab6b1665bb1ec75178d580016c9fbd1a6b3341bb964145d10fbeac8ed7517e",
       "level_semantic_sha256": "fca9529a793d8e699612742cc104ce2544a502d5a603b25b9f7f0e48fb8e4df4",
       "variant": "double_time",
       "character": null,
@@ -476,7 +476,7 @@
       "sequence_sha256": "c812908dfab8a1ec4064855797458de9e01a359fac1281916029054f29cb8243",
       "sequence_semantic_sha256": "7698b130fd5b68af013335cef3b4522d8300aeab495038d9def354d8d2b2035e",
       "level": "levels/center_of_the_universe_original.json",
-      "level_sha256": "b38cccdb3fa9eb222b7b99849f0630aadd2e617e9bdc32a06f1cb2709d1eef60",
+      "level_sha256": "8ea406c27bfd33327379aba792313edd730aa3074ec86a78715bfcffd2183cfd",
       "level_semantic_sha256": "1c7bb56ea0ead695d775f77559d4551fc56146aa3d13c552b9f93eb84f58c04b",
       "variant": "course_before_bowser",
       "character": null,
@@ -1880,8 +1880,8 @@
       "sequence_sha256": "b444edbc99e2a3c1c75135062278c64482022dc76e24e4cf8a5990cf0200fc81",
       "sequence_semantic_sha256": "8a323a24aabc06a949df074accc494cd5528e7d8069f6ef2c06d25634daa6b7f",
       "level": "levels/sms_coro_ex1_original.json",
-      "level_sha256": "c925e9dd4f881dda9bc908f8a24f9db3a606c60df9fe4cf4397d61bcab1e1293",
-      "level_semantic_sha256": "82505f5678a82f058dfb52c1b35b659b4d45377828f4e4dc38926a5023c4b86d",
+      "level_sha256": "cb4918f89b1d5384d68883d757613d977e2a7820246b24ed724dd5e1c72d967c",
+      "level_semantic_sha256": "303d5389f07556378048d5da190a897fc3970e9f6b35b7a04e541e0e768e9fa0",
       "variant": "main_revisit",
       "character": null,
       "secondary_nozzle": null,
@@ -1997,8 +1997,8 @@
       "sequence_sha256": "d241da365ffba59d15b7696582674876924f82f3752abb38ccbb7e18eeeaa81a",
       "sequence_semantic_sha256": "3d5272f0c9be97eccf1a807c81a18424aaf1749c7db5aa75bef6e83505dcb8f6",
       "level": "levels/sms_coro_ex4_original.json",
-      "level_sha256": "d66104bc472845259c4f67af847eea7927eb09a141ede54cc9d385618c5c8767",
-      "level_semantic_sha256": "e9a27cdf18fec44324c0039cb9302c71b4ab4ba6fe0306a322b6c155b67f1a35",
+      "level_sha256": "9a5b6dd9556a6caa9b3f1b57f0450de7358134607a68c8bcb774bb7a464eb557",
+      "level_semantic_sha256": "fb3072017cdc65c0895db3c0d10477b13e852f54997621c975a17876bc3412ac",
       "variant": "main",
       "character": null,
       "secondary_nozzle": null,
@@ -2114,8 +2114,8 @@
       "sequence_sha256": "9d454d9b5d5285b363960da9b56f2af3a606eb8ddb8e555b70b7aa9ea95f5d44",
       "sequence_semantic_sha256": "2c602aad9fd4602167230afd67727fbd1775184a4340e36d01c3be301117f200",
       "level": "levels/sms_coro_ex4_original.json",
-      "level_sha256": "d66104bc472845259c4f67af847eea7927eb09a141ede54cc9d385618c5c8767",
-      "level_semantic_sha256": "e9a27cdf18fec44324c0039cb9302c71b4ab4ba6fe0306a322b6c155b67f1a35",
+      "level_sha256": "9a5b6dd9556a6caa9b3f1b57f0450de7358134607a68c8bcb774bb7a464eb557",
+      "level_semantic_sha256": "fb3072017cdc65c0895db3c0d10477b13e852f54997621c975a17876bc3412ac",
       "variant": "main_revisit",
       "character": null,
       "secondary_nozzle": null,
@@ -2231,8 +2231,8 @@
       "sequence_sha256": "9453b6e6cbee751b72f838719ebe5f5dbd9a2c7a1f59ee6edf8f09210d876817",
       "sequence_semantic_sha256": "8f52ad2ed4a2d9c935c293025ff5a6e9578771e78e53859e78d5d492cecdf56a",
       "level": "levels/sms_rico_ex0_original.json",
-      "level_sha256": "1b5b1b1aa6173dec874b6562dfd7a04344956671cd6810e771ef9462bcd5658d",
-      "level_semantic_sha256": "a240a109d8a1921e384977bccd52d612bc760628e293aae1353b4b387365f9bf",
+      "level_sha256": "e806cc2af90be1550ca5ef628290147582aab50ecf3aafae03e21dc9f798b4ee",
+      "level_semantic_sha256": "b03acadfa8debf38252c960a67ddb15abd611cc7109243f3fb4633620d0aa55a",
       "variant": "main",
       "character": null,
       "secondary_nozzle": null,
@@ -2348,8 +2348,8 @@
       "sequence_sha256": "b798aa3bbace9cd08be61e44bd145beb2062e25a231f6559995989ad7d3050ee",
       "sequence_semantic_sha256": "1fd62d4412975a11c34450e6d891a35da2fc1861a7c0d24a327cf46ca27ff91d",
       "level": "levels/sms_rico_ex0_original.json",
-      "level_sha256": "1b5b1b1aa6173dec874b6562dfd7a04344956671cd6810e771ef9462bcd5658d",
-      "level_semantic_sha256": "a240a109d8a1921e384977bccd52d612bc760628e293aae1353b4b387365f9bf",
+      "level_sha256": "e806cc2af90be1550ca5ef628290147582aab50ecf3aafae03e21dc9f798b4ee",
+      "level_semantic_sha256": "b03acadfa8debf38252c960a67ddb15abd611cc7109243f3fb4633620d0aa55a",
       "variant": "main_2",
       "character": null,
       "secondary_nozzle": null,
@@ -2465,8 +2465,8 @@
       "sequence_sha256": "cff233bad5686ba38f5dc206894bdad1ae02ef4579178d9de3b24e7772e6d4ec",
       "sequence_semantic_sha256": "865a0d654ecb3b2e8d2682066742dff010e967ba3b392d57679e83c83f5a8e77",
       "level": "levels/sms_coro_ex1_original.json",
-      "level_sha256": "c925e9dd4f881dda9bc908f8a24f9db3a606c60df9fe4cf4397d61bcab1e1293",
-      "level_semantic_sha256": "82505f5678a82f058dfb52c1b35b659b4d45377828f4e4dc38926a5023c4b86d",
+      "level_sha256": "cb4918f89b1d5384d68883d757613d977e2a7820246b24ed724dd5e1c72d967c",
+      "level_semantic_sha256": "303d5389f07556378048d5da190a897fc3970e9f6b35b7a04e541e0e768e9fa0",
       "variant": "main",
       "character": null,
       "secondary_nozzle": null,
@@ -2582,8 +2582,8 @@
       "sequence_sha256": "0eabd4167aec1b40c7dc719a4773fa94fe037d186c855997e5b67001791016d6",
       "sequence_semantic_sha256": "7b08aec5c5356ed4575648cfcce9d9c7984741281ca68bd6bf242666ec9df2d2",
       "level": "levels/sms_dolpic_ex1_original.json",
-      "level_sha256": "eb43a93d9603b4bdc3a6b89efaa0a4f77d5080f8efc06e5b3d035c3127688713",
-      "level_semantic_sha256": "7532c30fa1eaf878ce467ae282aef390c1619ba2d8ab746a0abf185d7e87fd9c",
+      "level_sha256": "4f522f4ac7509fdd0d1746c725b914c25cddd2d9c0347e52189d59c344d36279",
+      "level_semantic_sha256": "994d2645832e9ae670f741942c66f201253a4b5718028ec660ca902cacb0f985",
       "variant": "main",
       "character": null,
       "secondary_nozzle": null,
@@ -2699,8 +2699,8 @@
       "sequence_sha256": "6cde9db045353d2a64cc6a97b58287ce0c94a05bbdddb3e1a069993ca2ef5ff8",
       "sequence_semantic_sha256": "03746c73def1957db06caa9c2561158b46175ea623ac3d1917ef782d899796f8",
       "level": "levels/sms_mam_ex0_original.json",
-      "level_sha256": "d1255f940a8c4f1727f07af0bd28db756cdc21ec2cfde1af562a7e832433fb78",
-      "level_semantic_sha256": "3929195d1480fb40f28bf3a7780ac21172a3f9db178946108cc5affdd6b9f409",
+      "level_sha256": "cf7fc6be33b6c903d8d9c3b0c0971020b74d67f4912c5c486cd443cbc256ab57",
+      "level_semantic_sha256": "8eb26a6696cc4406fefee29a5e60dea815329adab458f25130d23f71299c876b",
       "variant": "main_revisit",
       "character": null,
       "secondary_nozzle": null,
@@ -2816,8 +2816,8 @@
       "sequence_sha256": "f07f9799a61adbd54bc29381a670778ed45cd28b04250d49bd870714946c80e1",
       "sequence_semantic_sha256": "26a664f8b38c8b8a009a273654f85649d454fc16bdecf16d320c6022c635ac57",
       "level": "levels/sms_mam_ex0_original.json",
-      "level_sha256": "d1255f940a8c4f1727f07af0bd28db756cdc21ec2cfde1af562a7e832433fb78",
-      "level_semantic_sha256": "3929195d1480fb40f28bf3a7780ac21172a3f9db178946108cc5affdd6b9f409",
+      "level_sha256": "cf7fc6be33b6c903d8d9c3b0c0971020b74d67f4912c5c486cd443cbc256ab57",
+      "level_semantic_sha256": "8eb26a6696cc4406fefee29a5e60dea815329adab458f25130d23f71299c876b",
       "variant": "main",
       "character": null,
       "secondary_nozzle": null,
@@ -2925,6 +2925,123 @@
             3.9643585681915283
           ],
           "return": 29.454356144648045
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/sunshine_mare_ex0_red_coins.json",
+      "sequence_sha256": "f3ae3375d80268845834d79aeb46327252af38d9a97067cf0ee738dc5e017782",
+      "sequence_semantic_sha256": "334c5b4a5f2cbcb059e69e3d8df355549e15a49bf5aea8497346ca8b36d49ad5",
+      "level": "levels/sms_mare_ex0_original.json",
+      "level_sha256": "498e6072839613fe92da4aa9f135835924ff2ec4a556c7d6afe0e1d1df3de86c",
+      "level_semantic_sha256": "5fccbc4ef3f9fb4f90dd4a1c868ec3474b9ff9c95b6933473b820a19e6cf520c",
+      "variant": "red_coins",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 8,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-9a9c6be8893d5976.dll",
+      "native_sha256": "9a9c6be8893d59765baca3575405606e8ebc145745b530de55a60a6c8c7f7420",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 4094,
+          "stars": 1,
+          "position": [
+            1.8496897220611572,
+            -98.01136016845703,
+            -0.5291802287101746
+          ],
+          "return": 28.836277360795066
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 4094,
+          "stars": 1,
+          "position": [
+            1.8496897220611572,
+            -98.01136016845703,
+            -0.5291802287101746
+          ],
+          "return": 28.836277360795066
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 4094,
+          "stars": 1,
+          "position": [
+            1.8496897220611572,
+            -98.01136016845703,
+            -0.5291802287101746
+          ],
+          "return": 28.836277360795066
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 4094,
+          "stars": 1,
+          "position": [
+            1.8496897220611572,
+            -98.01136016845703,
+            -0.5291802287101746
+          ],
+          "return": 28.836277360795066
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 4094,
+          "stars": 1,
+          "position": [
+            1.8496897220611572,
+            -98.01136016845703,
+            -0.5291802287101746
+          ],
+          "return": 28.836277360795066
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 4094,
+          "stars": 1,
+          "position": [
+            1.8496897220611572,
+            -98.01136016845703,
+            -0.5291802287101746
+          ],
+          "return": 28.836277360795066
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 4094,
+          "stars": 1,
+          "position": [
+            1.8496897220611572,
+            -98.01136016845703,
+            -0.5291802287101746
+          ],
+          "return": 28.836277360795066
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 4094,
+          "stars": 1,
+          "position": [
+            1.8496897220611572,
+            -98.01136016845703,
+            -0.5291802287101746
+          ],
+          "return": 28.836277360795066
         }
       ]
     }

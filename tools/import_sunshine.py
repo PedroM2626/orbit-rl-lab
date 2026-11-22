@@ -36,7 +36,6 @@ WORLDS = {"bia": "Bianco Hills", "rico": "Ricco Harbor", "mam": "Gelato Beach", 
 WATER_TYPES = {0x100, 0x101, 0x102, 0x103}  # water surfaces: imported as `water` (swimming approximated), not as collision
 PHASE_THROUGH = {0x400, 0x201, 0x203}       # only Mario / warps phase through
 DEATH_TYPES = {0x800, 0x801}
-WATER_DEPTH_M = 40.0
 # jump.prm mGravity (1.0 unit per update) at 0.3 m/s per unit and 120 updates per second; see docs/IMPORT_SUNSHINE.md.
 SUNSHINE_GRAVITY = 36.0
 # Objects that only make sense with FLUDD: their presence means Mario carries it in this course.
@@ -298,6 +297,18 @@ def scaled(values):
     return [v * SCALE for v in values]
 
 
+def world_vertices(mesh):
+    """All placed vertices, using the native mesh's Rx * Ry * Rz rotation."""
+    rx, ry, rz = mesh["rotation"]
+    sx, cx, sy, cy, sz, cz = math.sin(rx), math.cos(rx), math.sin(ry), math.cos(ry), math.sin(rz), math.cos(rz)
+    px, py, pz = mesh["position"]
+    for x, y, z in mesh["vertices"]:
+        x, y = cz * x - sz * y, sz * x + cz * y
+        x, z = cy * x + sy * z, -sy * x + cy * z
+        y, z = cx * y - sx * z, sx * y + cx * z
+        yield [px + x, py + y, pz + z]
+
+
 def classify_shine(name):
     if "赤コイン" in name:
         return "red_coins"
@@ -546,7 +557,7 @@ def build_level(scene_name, szs_bytes, source_info):
 
     points = [spawn["position"]] + [c["position"] for c in collectibles] + [m_["position"] for m_ in meshes[1:]]
     for mesh in meshes:
-        points.extend([[mesh["position"][i] + vtx[i] for i in range(3)] for vtx in mesh["vertices"][::7]])
+        points.extend(world_vertices(mesh))
         for node in mesh.get("motion", {}).get("normal_lift", {}).get("nodes", []):
             points.append(node["position"])
         for node in mesh.get("motion", {}).get("rail_block", {}).get("nodes", []):
@@ -582,11 +593,16 @@ def build_level(scene_name, szs_bytes, source_info):
     sms_equipment.apply_visits(document, equipment, contexts)
     if water_triangles:
         flat = [vertex for triangle in water_triangles for vertex in triangle]
-        document["water"] = [{"id": f"{scene_name}_water", "vertices": flat, "depth": WATER_DEPTH_M,
+        # thinkWaterSurface tests Mario against the water plane, not an
+        # arbitrary distance below it. Extrude through the simulation bounds;
+        # a fixed 40 m column incorrectly made Mare's deep chamber dry.
+        depth = max(vertex[1] for vertex in flat) - bounds["min"][1]
+        document["water"] = [{"id": f"{scene_name}_water", "vertices": flat, "depth": depth,
                               "triangles": [[3 * i, 3 * i + 1, 3 * i + 2] for i in range(len(water_triangles))]}]
         report["water_triangles"] = len(water_triangles)
+        report["water_depth_basis"] = "surface extrusion through the simulation lower bound; not an original water bottom"
         report["warnings"].append(f"water: {len(water_triangles)} surface triangles imported as swimmable water "
-                                  f"({WATER_DEPTH_M:.0f} m deep); the original air meter and drowning are not ported")
+                                  f"({depth:.3f} m, through world bounds); the original air meter and drowning are not ported")
     return document
 
 

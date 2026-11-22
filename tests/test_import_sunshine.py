@@ -142,6 +142,18 @@ class ColTests(unittest.TestCase):
 
 
 class SceneTests(unittest.TestCase):
+    def test_water_extends_through_a_deep_chamber_instead_of_ending_after_40_metres(self):
+        from unittest.mock import patch
+        vertices=[(-1000,0,-1000),(1000,0,-1000),(0,0,1000),
+                  (-1000,-10000,-1000),(1000,-10000,-1000),(0,-10000,1000)]
+        files={"map/scene.bin":node("Mario","Mario",obj_payload((0,-2000,0),tail=struct.pack(">2I",100,0))),
+               "map/map.col":build_col([(0x100,[(0,2,1)]),(0,[(3,5,4)])],vertices)}
+        with patch.object(sms,"decompress",return_value=b""),patch.object(sms,"rarc_files",return_value=files):
+            level=sms.build_level("deep_test",b"",{})
+        water=level["water"][0]
+        self.assertAlmostEqual(water["depth"],130)
+        self.assertLessEqual(min(v[1] for v in water["vertices"])-water["depth"],level["bounds"]["min"][1])
+
     def test_group_nodes_keep_children_without_manufacturing_parent_collision(self):
         from unittest.mock import patch
         child=node("NormalBlock","real block",obj_payload((100,200,300),key="normalblock"))
@@ -341,6 +353,10 @@ class LocalDiscTests(unittest.TestCase):
                 if name == "mam_ex0":
                     self.assertEqual(len(level["meshes"]),219)
                     self.assertLess(max(abs(value) for side in level["bounds"].values() for value in side),1000)
+                if name == "mare_ex0":
+                    water=level["water"][0]
+                    self.assertGreater(water["depth"],100)
+                    self.assertLessEqual(max(v[1] for v in water["vertices"])-water["depth"],level["bounds"]["min"][1])
                 for variant in level["variants"]:
                     if "goal_star" not in variant:
                         self.assertTrue(any("no Shine" in w for w in level["import_report"]["warnings"]), name)

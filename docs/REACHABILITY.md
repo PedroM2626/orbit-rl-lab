@@ -83,7 +83,7 @@ The verifier accepts discrete preset labels or normalized continuous five/eight
 column controls, validates their shape/range/timing, and checks native success
 and the recorded terminal step. Failed planner prefixes are not completion evidence.
 
-The current consolidated evidence contains 25 fixed course/mission recordings
+The current consolidated evidence contains 26 fixed course/mission recordings
 and eight separate random-clock Cage plans. Mam ex0 `main_revisit` finishes in
 4,490 controls, and a separately searched first visit without FLUDD finishes in
 4,845 after respecting Sunshine's no-wall-jump surfaces. Both pass 8/8 raw full-start replays. See
@@ -94,3 +94,8 @@ For large worlds, `--bounds MIN_X MIN_Y MIN_Z MAX_X MAX_Y MAX_Z` limits standing
 proposals while preserving all world collision. `--portal-candidates` defaults
 to 96; smaller budgets trade search coverage for time. These are offline search
 limits, not level modifications or physics changes.
+
+Mare ex0's red-coin mission completes in 4,094 controls, with 8/8 full-start
+replays after correcting the imported water depth. `tools/plan_water_course.py`
+uses free-space voxel proposals and actual native swim inputs. The original air
+meter and drowning are not implemented, so this remains simulator reachability.

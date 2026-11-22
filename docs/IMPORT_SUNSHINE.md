@@ -162,7 +162,13 @@ that is not imported.
 
 ## Water
 
-Five secret courses have water surfaces in their collision (`coro_ex6`, `dolpic_ex0`, `dolpic_ex4`, `mare_ex0` and `rico_ex0`). Their triangles become a `water` body of the level (40 m deep, an assumption: the game gives only the surface), so the character floats, sinks gently and can swim and stroke upwards ([LEVELS](LEVELS.md#water)). Scenes that start above the water (`mare_ex0`) settle by falling into it. There is no air meter, drowning, currents or FLUDD.
+Five secret courses have water surfaces in their collision (`coro_ex6`, `dolpic_ex0`, `dolpic_ex4`, `mare_ex0` and `rico_ex0`). Their triangles become a `water` body extending through the simulation's lower bound. The former fixed 40 m extrusion incorrectly left Mare's deep chamber dry. This depth represents the surface test within the playable world, not a physical bottom read from the game. Bounds include all placed vertices with their rotations. The character can float, sink and swim ([LEVELS](LEVELS.md#water)); Mare starts below its water surface. The original air meter, drowning, currents and complete swim controller remain unported. FLUDD follows the separate visit/equipment rules above.
+
+The static-water planner verifies Mare ex0's eight red coins and Shine from the
+original spawn in 4,094 controls, with 8/8 independent native replays. Its
+collision-clear voxel paths and body-clear pickup alternatives are only search
+proposals; actual native collection is required. This is simulator reachability,
+not a learned policy or proof of original-game behavior.
 
 ## Movement and FLUDD
 

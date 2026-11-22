@@ -47,7 +47,7 @@ Original data available on this machine:
 | `levels/ttc_ds_original.json` | DS Tick Tock Clock with entrance, objects, CLPS and clock mechanisms (collision and motion read from the ROM; some approximated), 21 star × clock variants |
 | `levels/twisty_trials_original.json` | Both missions with their own placements, rotations and rails; 2,290 triangles |
 | `levels/sweet_sweet_original.json` | Collision, placement, rails, coins and star; 14,716 triangles |
-| `levels/center_of_the_universe_original.json` | 16,823 triangles, 32 gravity fields, objects, enemies and Grand Star; Bowser scripts incomplete |
+| `levels/center_of_the_universe_original.json` | 16,995 triangles, 32 gravity fields, objects, enemies and Grand Star; Bowser scripts incomplete |
 | `levels/luigis_purple_coins_original.json` | Toy Time Galaxy, scenario 5: 150 purple coins (100 open the star) and a 180 s limit (a wiki value, not from the disc) |
 | `levels/luigis_purple_coin_chaos_original.json` | Mario Squared Galaxy, scenario 2: 100 purple coins and a 120 s limit read from the disc; vanishing planes and a lethal mud floor, an approximated chasing clone; `InstantInferno`, `SuperDreamer` and `LuigiOnMarioParts` not ported |
 | `levels/sm64_{ccm_slide,princess_secret_slide,ttm_slide}_original.json`, `levels/sm64ds_{ccm,ttm,pss}_slide_original.json` | Slide courses (original collision and coins, slide terrain, finish star; the DS Princess's Secret Slide has an inferred spawn and no coins); see [IMPORT_SLIDES](docs/IMPORT_SLIDES.md) |
