@@ -29,6 +29,22 @@ class DocumentationAudit(unittest.TestCase):
             self.assertEqual(len(errors), 2)
             self.assertEqual(len(optional), 1)
             self.assertEqual(external, 1)
+            (root / "nested").mkdir()
+            alias = root / "nested/../index.md"
+            if sys.platform == "win32":
+                # Match GitHub's short TEMP spelling when 8.3 names exist.
+                import ctypes
+
+                buffer = ctypes.create_unicode_buffer(32768)
+                length = ctypes.windll.kernel32.GetShortPathNameW(
+                    str(root), buffer, len(buffer)
+                )
+                if 0 < length < len(buffer):
+                    alias = Path(buffer.value) / "index.md"
+            errors, optional, _ = check_links(root.resolve(), [alias])
+            self.assertTrue(
+                all(row["document"] == "index.md" for row in errors + optional)
+            )
 
     def test_stale_or_failed_replay_cannot_support_current_summary(self):
         with tempfile.TemporaryDirectory() as folder:

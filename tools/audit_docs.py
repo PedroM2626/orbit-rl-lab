@@ -54,6 +54,9 @@ def check_links(root, paths):
     root = Path(root).resolve()
     problems, optional, external = [], [], 0
     for path in paths:
+        # Canonicalize both sides: Windows TEMP can use RUNNER~1 while resolve()
+        # expands the root to runneradmin; aliases must not break relative_to().
+        path = Path(path).resolve()
         text = without_fences(path.read_text(encoding="utf-8-sig"))
         for raw in re.findall(r"!?\[[^\]]*\]\(([^\n)]+)\)", text):
             target = raw.strip().split(' "', 1)[0].strip("<>")
