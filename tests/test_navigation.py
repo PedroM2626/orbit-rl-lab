@@ -260,6 +260,146 @@ class SavedControls(unittest.TestCase):
 
 @unittest.skipUnless(NATIVE_READY, "needs a built native library")
 class NativeHop(unittest.TestCase):
+    def test_sunshine_long_drop_is_a_search_proposal_and_requires_native_landing(self):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(
+            io.StringIO()
+        ):
+            root = Path(folder)
+            level, output = root / "drop.json", root / "controls.json"
+            level.write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "id": "drop_search",
+                        "name": "Long downward route",
+                        "physics_profile": "sunshine",
+                        "gravity": {"mode": "uniform", "vector": [0, -36, 0]},
+                        "spawn": {"position": [0, 20.45, 0]},
+                        "bounds": {"min": [-30, -20, -30], "max": [40, 50, 30]},
+                        "platforms": [
+                            {
+                                "id": "ledge",
+                                "position": [0, 19.5, 0],
+                                "size": [4, 1, 6],
+                            },
+                            {
+                                "id": "landing",
+                                "position": [10, -0.5, 0],
+                                "size": [10, 1, 8],
+                            },
+                        ],
+                        "collectibles": [
+                            {"id": "goal", "kind": "star", "position": [9, 0.5, 0]}
+                        ],
+                        "variants": [{"id": "main", "goal_star": "goal"}],
+                    }
+                )
+            )
+            with self.assertRaisesRegex(ValueError, "No collision-clear route"):
+                plan(
+                    level,
+                    "main",
+                    root / "limited.json",
+                    cell=1,
+                    max_drop=10,
+                    max_replans=0,
+                )
+            self.assertTrue(plan(level, "main", output, cell=1, max_hops=20)["success"])
+            record = json.loads(output.read_text())
+            self.assertEqual(record["max_proposed_drop"], 60)
+            with BatchEnv(level, variant="main") as env:
+                for action in saved_controls(record):
+                    env.step(action[None, :])
+                self.assertTrue(env.state()["success"])
+
+    def test_sunshine_search_switches_to_hover_spends_water_and_crosses_a_wide_gap(
+        self,
+    ):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(
+            io.StringIO()
+        ):
+            root = Path(folder)
+            level, output = root / "hover.json", root / "controls.json"
+            level.write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "id": "hover_search",
+                        "name": "Hover gap",
+                        "physics_profile": "sunshine",
+                        "gravity": {"mode": "uniform", "vector": [0, -36, 0]},
+                        "spawn": {"position": [2, 0.45, 0]},
+                        "bounds": {"min": [-30, -20, -30], "max": [60, 40, 30]},
+                        "platforms": [
+                            {"id": "left", "position": [0, -0.5, 0], "size": [8, 1, 8]},
+                            {
+                                "id": "right",
+                                "position": [24, -0.5, 0],
+                                "size": [8, 1, 8],
+                            },
+                        ],
+                        "fludd": {
+                            "nozzle": "hover",
+                            "switchable": True,
+                            "start_with_spray": True,
+                            "water_max": 100,
+                            "nozzles": {
+                                "hover": {
+                                    "max_active_seconds": 3,
+                                    "drain_fraction_per_second": 0.012,
+                                }
+                            },
+                        },
+                        "collectibles": [
+                            {
+                                "id": "goal",
+                                "kind": "star",
+                                "position": [22, 0.5, 0],
+                                "radius": 0.4,
+                            }
+                        ],
+                        "variants": [{"id": "main", "goal_star": "goal"}],
+                    }
+                )
+            )
+            with BatchEnv(level, variant="main") as source:
+                source.step(np.zeros((1, 5), np.float32))
+                before = source.state()
+                search = HopSearch(
+                    level, "main", modes=["single", "triple", "backflip", "long"]
+                )
+                try:
+                    with source.snapshot() as snapshot:
+                        self.assertIsNone(
+                            search.choose(
+                                snapshot,
+                                [22, 0.5, 0],
+                                horizon=240,
+                                collectible_id="goal",
+                            )
+                        )
+                    self.assertEqual(source.state(), before)
+                finally:
+                    search.close()
+            state = plan(level, "main", output, cell=1, max_hops=30)
+            self.assertTrue(state["success"])
+            self.assertEqual(state["nozzle"], "hover")
+            self.assertGreater(state["water"], 90)
+            self.assertLess(state["water"], 99)
+            recording = json.loads(output.read_text())
+            controls = saved_controls(recording)
+            self.assertEqual(controls.shape[1], 8)
+            self.assertTrue((controls[:, 6] > 0.5).any())
+            self.assertTrue((controls[:, 4] > 0.5).any())
+            with BatchEnv(level, variant="main", num_envs=2, seed=23) as env:
+                for action in controls:
+                    env.step(np.repeat(action[None, :], 2, axis=0))
+                for index in range(2):
+                    self.assertTrue(env.state(index)["success"])
+                    self.assertAlmostEqual(
+                        env.state(index)["water"], state["water"], places=4
+                    )
+
     def test_luigi_collects_a_linked_flower_then_phases_through_its_tagged_wall(self):
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(
             io.StringIO()

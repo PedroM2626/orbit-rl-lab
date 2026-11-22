@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 from mario_rl import BatchEnv
 from mario_rl.kinematics import NativeKinematics
-from plan_course import HopSearch
+from plan_course import HopSearch, packed_controls
 from gravity_navigation import GravitySurfaceGraph
 from surface_navigation import world_geometry
 from verify_sequences import saved_controls
@@ -182,7 +182,7 @@ def navigate(
             "hold": 1,
             "simulation_seed": seed,
             "character": character,
-            "controls": controls,
+            "controls": packed_controls(controls),
             "steps": len(controls),
             "route_cursor": cursor,
             "validated_native_success": bool(last_state.get("success", False)),
@@ -568,6 +568,10 @@ def main():
             "spin_wall",
             "wall_backflip",
             "spin_wall_backflip",
+            "hover_single",
+            "hover_backflip",
+            "hover_triple",
+            "hover_long",
         ),
     )
     parser.add_argument("--library", type=Path)

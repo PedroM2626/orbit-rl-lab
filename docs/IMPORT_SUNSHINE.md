@@ -81,6 +81,21 @@ Factory mappings are checked against
 
 ## Scenes
 
+The offline native controller search supports `hover_single`, `hover_backflip`,
+`hover_triple` and `hover_long` when FLUDD is available. It switches from spray
+to the equipped hover nozzle using the real input edge, delays activation until
+the chosen ascent phase, holds it through the native time limit and expends
+water. The collision graph uses an optimistic longer-flight envelope; only
+actual native execution establishes a crossing. Legacy five-column prefixes
+are padded with neutral extended controls when needed.
+
+Uniform navigation defaults to a 60 m maximum fall proposal for Sunshine
+(10 m for other profiles), configurable with `--max-drop`. This is a search
+limit; gravity, fall-speed limits and collision remain native. Synthetic tests
+cover a 16 m gap with nozzle switching/water use and a 20 m downward route,
+including independent replay. Dolpic ex1 main completes in 9,350 controls and
+passes 8/8 raw full-start replays with the current library.
+
 The secret courses are the 20 `*_ex*.szs` scenes (Yaz0 + RARC): `bia_ex1`,
 `coro_ex0/1/2/4/5/6`, `dolpic_ex0…4`, `mam_ex0/1`, `mare_ex0`, `monte_ex0`,
 `rico_ex0/1`, `sirena_ex0/1`. Each produces `levels/sms_<scene>_original.json`.

@@ -22,7 +22,7 @@ from surface_navigation import SurfaceGraph, world_geometry, avatar_geometry
 from gravity_navigation import tangent_frames
 
 
-def jump_modes(document, physics=None):
+def jump_modes(document, physics=None, *, hover_seconds=0):
     p = document.get("player_physics", {}) if physics is None else physics
     g = -document["gravity"]["vector"][1]
     speed = p.get("run_speed", 10)
@@ -52,7 +52,34 @@ def jump_modes(document, physics=None):
     modes.append(
         (p.get("long_jump_speed", 8), g * p.get("long_jump_gravity_scale", 1), forward)
     )
+    if hover_seconds > 0 and document.get("physics_profile") == "sunshine":
+        # Optimistic envelope only: extend flight time without increasing apex
+        # height. Native candidates must switch nozzle, expend water and land.
+        for vertical, acceleration, planar in list(modes):
+            flight = 2 * vertical / acceleration
+            factor = (flight / (flight + hover_seconds)) ** 2
+            modes.append((vertical * math.sqrt(factor), acceleration * factor, planar))
     return modes
+
+
+def packed_controls(controls):
+    """Preserve legacy prefixes when extended Sunshine input is introduced."""
+    if not controls:
+        return []
+    columns = max(len(action) for action in controls)
+    return [list(action) + [0.0] * (columns - len(action)) for action in controls]
+
+
+def hover_duration(document, state):
+    if state.get("water", 0) <= 0 or state.get("secondary_nozzle") != "hover":
+        return 0
+    limit = (
+        document.get("fludd", {})
+        .get("nozzles", {})
+        .get("hover", {})
+        .get("max_active_seconds")
+    )
+    return 3 if limit is None else limit
 
 
 class HopSearch:
@@ -86,6 +113,19 @@ class HopSearch:
                 "spin_wall",
                 "spin_wall_backflip",
             )
+        fludd = document.get("fludd", {})
+        self.hover_available = (
+            document.get("physics_profile") == "sunshine"
+            and bool(fludd)
+            and (not fludd.get("variants") or variant in fludd["variants"])
+        )
+        if self.hover_available:
+            available += (
+                "hover_single",
+                "hover_backflip",
+                "hover_triple",
+                "hover_long",
+            )
         modes = available if modes is None else tuple(modes)
         if not modes or any(mode not in available for mode in modes):
             raise ValueError("Choose at least one supported native control mode")
@@ -94,14 +134,16 @@ class HopSearch:
             for mode in modes
             for wait in (
                 (0, 1, 2, 4, 7, 12)
-                if mode.removeprefix("spin_") == "long"
+                if mode.removeprefix("spin_").removeprefix("hover_") == "long"
                 else (0, 4, 7, 12)
             )
             for gain in (1.6, 2.8, 4.5)
             for offset in ((-2.0, 0.0, 2.0) if "wall" in mode else (-0.25, 0.0, 0.25))
             for preparation in (
                 ("retreat", "forward")
-                if mode.removeprefix("spin_").removeprefix("pound_")
+                if mode.removeprefix("spin_")
+                .removeprefix("hover_")
+                .removeprefix("pound_")
                 in ("double", "triple")
                 else ("retreat",)
             )
@@ -115,11 +157,17 @@ class HopSearch:
         )
         self.mode = np.array(
             [
-                s[0].removeprefix("spin_").removeprefix("rise_").removeprefix("pound_")
+                s[0]
+                .removeprefix("spin_")
+                .removeprefix("hover_")
+                .removeprefix("rise_")
+                .removeprefix("pound_")
                 for s in self.specs
             ]
         )
         self.spin_boost = np.array([s[0].startswith("spin_") for s in self.specs])
+        self.hover = np.array([s[0].startswith("hover_") for s in self.specs])
+        self.action_dim = 8 if self.hover_available else 5
         self.rise_first = np.array(["rise_" in s[0] for s in self.specs])
         self.wall_jumps = np.array(["wall" in s[0] for s in self.specs])
         self.pounding = np.array([s[0].startswith("pound") for s in self.specs])
@@ -172,6 +220,15 @@ class HopSearch:
         ):
             raise ValueError("Arrival radius must be finite and positive")
         obs = self.env.restore(source)[0]
+        nozzle_switch = False
+        hover_enabled = False
+        if self.hover_available:
+            state = self.env.state()
+            hover_enabled = state.get("water", 0) > 0 and (
+                state.get("nozzle") == "hover"
+                or state.get("secondary_nozzle") == "hover"
+            )
+            nozzle_switch = hover_enabled and state.get("nozzle") == "spray"
         if hasattr(self.env._lib, "mrl_physics_parameters_json"):
             parameters = self.env.physics_parameters()
             physics = parameters["player_physics"]
@@ -209,6 +266,7 @@ class HopSearch:
         scores, distances, ground_flags = [], [], []
         done = np.zeros(n, bool)
         collected = np.zeros(n, bool)
+        hover_started = np.zeros(n, bool)
         best = None
         best_score = math.inf
         for t in range(horizon):
@@ -275,7 +333,7 @@ class HopSearch:
             stick[back] = -direction * 0.18
             length = np.linalg.norm(stick, axis=1)
             stick /= np.maximum(1, length)[:, None]
-            actions = np.zeros((n, 5), np.float32)
+            actions = np.zeros((n, self.action_dim), np.float32)
             actions[:, :2] = np.column_stack(
                 [np.sum(stick * right, axis=1), np.sum(stick * forward, axis=1)]
             )
@@ -332,6 +390,21 @@ class HopSearch:
                 & (air_age == 1)
                 & (np.sum(velocity * up, axis=1) > 0)
             ).astype(np.float32)
+            if self.hover_available:
+                # Release a possibly held switch edge before selecting hover.
+                actions[:, 6] = self.hover * float(nozzle_switch and t == 1)
+                hover_started &= ~grounded
+                hover_started |= (
+                    self.hover
+                    & hover_enabled
+                    & ~grounded
+                    & (count >= required)
+                    & (np.sum(velocity * up, axis=1) <= 12 - self.wait)
+                )
+                actions[:, 4] = np.maximum(
+                    actions[:, 4],
+                    hover_started.astype(np.float32),
+                )
             landed[ready] = False
             cooldown = np.maximum(0, cooldown - 1)
             history.append(actions)
@@ -581,12 +654,17 @@ def mission_targets(document, variant, goal, state):
 
 
 def mission_route(graph, document, variant, goal, state):
+    failures = []
     for target in mission_targets(document, variant, goal, state):
         try:
             return goal_route(graph, state["position"], target["position"]), target
-        except ValueError:
+        except ValueError as error:
+            failures.append(f"{target['id']}: {error}")
             continue
-    raise ValueError("No collision-clear route to a pending mission collectible")
+    raise ValueError(
+        "No collision-clear route to a pending mission collectible; "
+        + "; ".join(failures[-3:])
+    )
 
 
 def plan(
@@ -602,10 +680,26 @@ def plan(
     wait_frames=30,
     character=None,
     via_collectibles=(),
+    max_drop=None,
+    tolerance=0.65,
 ):
-    if cell <= 0 or max_hops < 1 or max_replans < 0 or wait_frames < 1:
+    if (
+        cell <= 0
+        or max_hops < 1
+        or max_replans < 0
+        or wait_frames < 1
+        or not math.isfinite(tolerance)
+        or tolerance <= 0
+    ):
         raise ValueError("Navigation budgets and cell size must be positive")
     document = json.loads(Path(level).read_text(encoding="utf-8-sig"))
+    max_drop = (
+        (60 if document.get("physics_profile") == "sunshine" else 10)
+        if max_drop is None
+        else max_drop
+    )
+    if not math.isfinite(max_drop) or max_drop <= 0:
+        raise ValueError("Maximum proposed drop must be finite and positive")
     gravity = document.get("gravity", {})
     if (
         gravity.get("mode") != "uniform"
@@ -695,11 +789,17 @@ def plan(
                         safe,
                         cell=cell,
                         radius=parameters.get("body_radius", 0.45),
+                        max_drop=max_drop,
                         gravity=-gravity["vector"][1],
                         jump_modes=jump_modes(
                             document,
                             parameters.get("player_physics"),
+                            hover_seconds=hover_duration(document, state),
                         ),
+                    )
+                    print(
+                        f"Navigation: {len(graph.points)} samples, {len(graph.groups)} platforms",
+                        flush=True,
                     )
                     try:
                         route, active_goal = mission_route(
@@ -727,10 +827,6 @@ def plan(
                     if reason != "initial":
                         replans.append({"reason": reason, "steps": len(controls)})
                         print(json.dumps(replans[-1]), flush=True)
-                    print(
-                        f"Navigation: {len(graph.points)} samples, {len(graph.groups)} platforms",
-                        flush=True,
-                    )
                     return graph, route, state
 
             graph, route, graph_state = rebuild("initial")
@@ -794,7 +890,7 @@ def plan(
                         minimum_survival=12 if cursor >= len(route) else 0,
                     )
                     if result is None or (
-                        result[1]["distance"] > 0.65
+                        result[1]["distance"] > tolerance
                         and not result[1]["success"]
                         and not result[1].get("collected_target")
                         and not result[1].get("interacted_target")
@@ -868,8 +964,10 @@ def plan(
                     "variant": variant,
                     "character": character,
                     "via_collectibles": list(via_collectibles),
+                    "max_proposed_drop": max_drop,
+                    "waypoint_tolerance": tolerance,
                     "hold": 1,
-                    "controls": controls,
+                    "controls": packed_controls(controls),
                     "steps": len(controls),
                     "validated_native_success": bool(last_state.get("success", False)),
                     "last_state": {
@@ -903,6 +1001,12 @@ def main():
     parser.add_argument("--library", type=Path)
     parser.add_argument("--cell", type=float, default=0.75)
     parser.add_argument("--max-hops", type=int, default=400)
+    parser.add_argument("--tolerance", type=float, default=0.65)
+    parser.add_argument(
+        "--max-drop",
+        type=float,
+        help="Maximum optimistic fall proposal in metres (Sunshine 60, other profiles 10)",
+    )
     parser.add_argument("--max-replans", type=int, default=24)
     parser.add_argument("--wait-frames", type=int, default=30)
     parser.add_argument("--character", choices=("mario", "luigi", "wario", "yoshi"))
@@ -930,6 +1034,8 @@ def main():
         wait_frames=args.wait_frames,
         character=args.character,
         via_collectibles=args.via_collectible,
+        max_drop=args.max_drop,
+        tolerance=args.tolerance,
     )
 
 
