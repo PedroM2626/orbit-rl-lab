@@ -134,7 +134,7 @@ pub unsafe extern "C" fn mrl_create(
     count: usize,
     seed: u64,
 ) -> *mut Batch {
-    create_with_character(path, variant, count, seed, None)
+    create_with_loadout(path, variant, count, seed, None, None)
 }
 /// # Safety
 /// Same contract as mrl_create. Character IDs: Mario=0, Luigi=1, Wario=2, Yoshi=3.
@@ -156,30 +156,79 @@ pub unsafe extern "C" fn mrl_create_character(
             return ptr::null_mut();
         }
     };
-    create_with_character(path, variant, count, seed, Some(ch))
+    create_with_loadout(path, variant, count, seed, Some(ch), None)
 }
-unsafe fn create_with_character(
+/// # Safety
+/// Same contract as mrl_create. Character IDs 0..3, or u32::MAX for the level
+/// default. Secondary nozzle IDs: hover=0, rocket=1, turbo=2. Does not grant FLUDD
+/// to a profile/variant where the level removes it.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_create_loadout(
+    path: *const c_char,
+    variant: *const c_char,
+    count: usize,
+    seed: u64,
+    character: u32,
+    secondary_nozzle: u32,
+) -> *mut Batch {
+    let character = match character {
+        0 => Some(avatar::Character::Mario),
+        1 => Some(avatar::Character::Luigi),
+        2 => Some(avatar::Character::Wario),
+        3 => Some(avatar::Character::Yoshi),
+        u32::MAX => None,
+        _ => {
+            error("unknown character ID");
+            return ptr::null_mut();
+        }
+    };
+    let nozzle = match secondary_nozzle {
+        0 => "hover",
+        1 => "rocket",
+        2 => "turbo",
+        _ => {
+            error("unknown secondary nozzle ID");
+            return ptr::null_mut();
+        }
+    };
+    create_with_loadout(path, variant, count, seed, character, Some(nozzle))
+}
+unsafe fn create_with_loadout(
     path: *const c_char,
     variant: *const c_char,
     count: usize,
     seed: u64,
     character: Option<avatar::Character>,
+    secondary_nozzle: Option<&str>,
 ) -> *mut Batch {
-    let result = catch_unwind(AssertUnwindSafe(|| {
-        let mut level = level::Level::load(string(path)?)?;
-        if let Some(ch) = character {
-            level.character = ch;
-            for v in &mut level.variants {
-                v.character = None;
+    let result =
+        catch_unwind(AssertUnwindSafe(|| {
+            let mut level = level::Level::load(string(path)?)?;
+            if let Some(ch) = character {
+                level.character = ch;
+                for v in &mut level.variants {
+                    v.character = None;
+                }
             }
-        }
-        let variant = if variant.is_null() {
-            ""
-        } else {
-            string(variant)?
-        };
-        Batch::new(level, variant, count, seed).map(|b| Box::into_raw(Box::new(b)))
-    }));
+            let variant = if variant.is_null() {
+                ""
+            } else {
+                string(variant)?
+            };
+            if let Some(nozzle) = secondary_nozzle {
+                let selected = if variant.is_empty() {
+                    level.default_variant.as_str()
+                } else {
+                    variant
+                };
+                let fludd = level.fludd.as_mut().filter(|f| {
+                level.physics_profile == "sunshine"
+                    && (f.variants.is_empty() || f.variants.iter().any(|v| v == selected))
+            }).ok_or("Secondary nozzle selection requires FLUDD in the selected Sunshine variant")?;
+                fludd.nozzle = nozzle.to_owned();
+            }
+            Batch::new(level, variant, count, seed).map(|b| Box::into_raw(Box::new(b)))
+        }));
     match result {
         Ok(Ok(p)) => p,
         Ok(Err(e)) => {

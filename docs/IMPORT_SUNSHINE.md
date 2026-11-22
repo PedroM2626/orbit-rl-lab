@@ -81,6 +81,18 @@ Factory mappings are checked against
 
 ## Scenes
 
+`BatchEnv(..., secondary_nozzle="hover"|"rocket"|"turbo")` can select a saved
+secondary-nozzle entry state. The source's default `TMarDirector::setMario`
+branch reads `MSF_SECONDARY_NOZZLE`, selects it, then starts on spray. This cold
+constructor option preserves authored geometry and goal requirements and refuses
+to grant FLUDD in a variant where it is absent. Default construction keeps the
+level's existing fresh-equipment choice. Native reset/snapshot, all three
+planners (`--secondary-nozzle`), recordings, route projections, traces and
+feedback replay preserve the selected loadout; mismatched prefixes are rejected.
+Original save-file progression and automatic inference of the player's prior
+equipment are still outside the adapter. Source:
+[setMario](https://github.com/doldecomp/sms/blob/main/src/System/MarDirectorDirect.cpp).
+
 The offline native controller search supports `hover_single`, `hover_backflip`,
 `hover_triple` and `hover_long` when FLUDD is available. It switches from spray
 to the equipped hover nozzle using the real input edge, delays activation until

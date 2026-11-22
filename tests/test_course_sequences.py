@@ -87,6 +87,7 @@ class CourseSequences(unittest.TestCase):
             num_envs=episodes,
             seed=seed,
             character=sequence.get("character"),
+            secondary_nozzle=sequence.get("secondary_nozzle"),
         ) as env:
             for step in range(len(controls) + (90 if controller is not None else 0)):
                 control = controls[min(step, len(controls) - 1)]

@@ -454,6 +454,25 @@ after a long downward transition. At `2c7aade`, both verification runs
 workflow `44966486478` passes Linux, Windows and macOS. The newer planner changes
 have their own follow-up CI.
 
+## Saved secondary-nozzle entry state
+
+The optional `mrl_create_loadout` / `BatchEnv.secondary_nozzle` constructor
+models an explicit saved secondary nozzle. The source default stage-entry
+branch loads that flag rather than always choosing hover. The option does not
+grant missing FLUDD or alter geometry/goals. Planner inputs, prefix validation,
+verification, projection, feedback clones and trace metadata preserve it.
+Tests exercise all three nozzles, switching, reset/snapshot and rejection of
+locked/non-Sunshine variants, plus search-to-feedback continuation with a saved
+rocket nozzle. Original save progression and full movement calibration remain
+separate acceptance work.
+
+Local verification: **276 integrated Python tests without skips**, **188 Rust
+tests**, formatting and Clippy pass. All 23 fixed recordings remain 8/8 on
+`mario_rl-native-0cc69c6bab22b3ee.dll`; eight individually seeded random plans
+also replay. The Windows v7 SDK passes extracted checksums, simulation, snapshot
+and rendering. At `c09d50d`, verification runs `44968098677` and `44968103289`
+pass Linux, Windows MSVC and Windows GNU. This new constructor has follow-up CI.
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete
