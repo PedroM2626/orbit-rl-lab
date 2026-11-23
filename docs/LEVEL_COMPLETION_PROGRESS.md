@@ -80,7 +80,9 @@ rocket cost and recoil settings. The existing 120 Hz unit conversion is still
 inferred; particle emission/clipping, the water manager and rocket thrust are
 not a matching port. Saved secondary-nozzle unlocks, thrown items, box regeneration,
 paint progress, door animations, rail connections/flags/stops,
-original enemy AI, other player states and drowning remain pending. Three scenes
+original enemy AI and other player states remain pending. Air loss/recovery and
+drowning termination/respawn were added on 23 November as a reference adapter;
+the original helmet/head test and drowning animation remain absent. Three scenes
 have collection-only variants because no Shine is placed in their scene data.
 
 Sunshine equipment is read after Mario's light map, then filtered by the stage
@@ -837,6 +839,29 @@ has the same 38-file payload set as the hosted SDKs and passes extracted native
 verification. The owner selected private distribution: the versioned
 `v0.1.0-preview.1` SDK release was published in the existing private repository,
 with source and tag CI passing and all uploaded SHA-256 digests verified.
+
+## Sunshine air validation — 23 November 2026
+
+The native Sunshine profile now consumes and recovers air, redirects underwater
+damage/coin/heart recovery to air, and terminates or uses checkpoint respawn on
+exhaustion. The European disc parameters are checked: loss 0.002, recovery 0.03,
+and breathing depth 50 game units. The adapter ticks once per 30 Hz native
+control and uses the collision sphere top; original helmet modes, animated
+head-depth tests, drowning animation and complete swim/stroke states remain
+open. Original gameplay timing and trajectories have not been matched.
+
+With native SHA-256 `aa94b3bf351790a9a82d3b76927c5df50ecb9994603af499c304e495876969bb`,
+all 214 Rust tests (six new air regressions), 315 local Python tests with no
+skips, 14 JS tests and Clippy with warnings denied pass. The Python API confirms
+air loss/recovery and exact snapshots. The extracted 38-payload-file Windows
+SDK passes native rendering/raycast/snapshot checks. Browser QA confirms the
+air HUD underwater and its removal after full recovery. All 28 existing fixed
+recordings still succeed in 8/8 episodes each; the eight separately planned
+random-clock seeds also succeed. These reruns add no new mission proof or
+learned-policy success. Details and source references are recorded in the
+[air validation](../benchmarks/sunshine_air_20261123.json).
+The private `v0.1.0-preview.1` release remains an earlier, explicitly pinned
+snapshot; the air change does not alter its published bytes.
 
 ## Primary sources
 

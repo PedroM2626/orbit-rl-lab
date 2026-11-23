@@ -1036,6 +1036,9 @@ function updateSimulationView() {
   const visitedCount = activeWaypoints.filter(object => visitedWaypoints.has(object.id)).length;
   const waypointHud = level?.waypoints?.length ? `\n◆ Waypoints ${visitedCount}/${activeWaypoints.length}   Next: ${sim.next_waypoint || '—'}   Checkpoint: ${sim.respawn_waypoint || '—'}   Deaths: ${sim.deaths ?? 0}` : '';
   $('sim-hud').textContent = `${sim.avatar?.character || level.character || 'mario'} · facing ${facingHeading(sim).toFixed(0)}° · (${(sim.facing || [0,0,1]).map(x => x.toFixed(2)).join(', ')})${avatarStatus(sim) ? ` · ${avatarStatus(sim)}` : ''}\n♥ ${sim.health ?? 8}   ● ${sim.coins ?? 0}${level?.collectibles?.some(c => c.kind === 'purple_coin') ? `   ◈ ${sim.purple_coins ?? 0}` : ''}${level?.collectibles?.some(c => c.kind === 'blue_coin') ? `   ◇ ${sim.blue_coins ?? 0}` : ''}   ★ ${sim.stars ?? 0}   ${(sim.time || 0).toFixed(1)}s${sim.success ? '   LEVEL COMPLETE' : sim.terminated ? '   GAME OVER' : sim.truncated ? '   TIME LIMIT' : ''}${waypointHud}${sim.riding_yoshi ? '\nYoshi · hold jump to flutter · crouch + jump to dismount' : ''}${sim.launcher ? '\nLaunch star flight' : ''}${sim.diving ? ' · Dive' : sim.wall_sliding ? ' · Wall slide' : ''}${sim.cloud_form ? `\n☁ Cloud Mario · ${sim.cloud_charges} clouds left` : ''}${level.fludd && isActive(level.fludd) ? `\nFLUDD ${sim.nozzle || level.fludd.nozzle} · ${Math.round(100 * sim.water / (level.fludd.water_max ?? 100))}% water${sim.in_water ? ' · Swimming' : ''}` : ''}`;
+  if (sim.air && (sim.air.underwater || sim.air.fraction < 1)) {
+    $('sim-hud').textContent += `\nAir ${Math.round(100 * sim.air.fraction)}% · ${sim.air.underwater ? 'Underwater' : 'Recovering'}`;
+  }
   const target = vec(sim.position);
   const delta = target.clone().sub(controls.target);
   controls.target.addScaledVector(delta, .2); camera.position.addScaledVector(delta, .2);

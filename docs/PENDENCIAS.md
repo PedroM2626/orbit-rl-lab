@@ -189,7 +189,11 @@ alcançaram a estrela. A estrela incidental da Cage não foi contada como a miss
 - Completar ramificações e splines das outras famílias de trilhos, filtragem de contato,
   culling, animações e transformação exata dos atores móveis.
 - Completar IA dos inimigos, reações à água e estados restantes do jogador.
-- Completar nado, braçadas, consumo de ar e afogamento.
+- Completar nado e braçadas, os modos de capacete e a animação de afogamento;
+  calibrar a profundidade da cabeça e a temporização com o jogo original.
+  O [adaptador de ar](../benchmarks/sunshine_air_20261123.json) já implementa
+  consumo/recuperação, dano/coleta submersos e morte/respawn, usando o topo da
+  esfera de colisão e os controles nativos de 30 Hz.
 - Reproduzir o gerenciador/partículas de água: emissão, quantidade de emissores,
   recorte, colisão e integração com os atores.
 - Calibrar a conversão para 120 Hz, rocket, impulso/recuo, recarga, sequência de

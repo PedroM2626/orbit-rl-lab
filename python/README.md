@@ -69,6 +69,14 @@ The `sm64` backend has one global world per process and requires `--num-envs 1`.
 
 Pixel rendering automatically uses `mrl_rasterize` from a rebuilt library, with a NumPy fallback; scene preparation still runs in Python. `StateFeatures(include_cloud=True)` adds three power-up values while preserving the existing default feature layout. State JSON includes `cloud_form`, `cloud_charges`, `cloud_platforms` and `hazard_segments`.
 
+For the native `sunshine` profile, inspection JSON also includes
+`air: {remaining, capacity, fraction, underwater}`. The meter consumes air
+submerged, recovers near/above the surface, and causes death or checkpoint
+respawn on exhaustion. Exact snapshots preserve it. It is a debug field,
+not an added policy feature; the 64-value observation and existing wrapper
+layouts are unchanged. The head test uses the collision sphere top, and
+original helmet modes/animation are absent. See [water rules](../docs/LEVELS.md#water).
+
 `PixelRenderer(level, backend="cuda")` selects optional PyTorch CUDA rasterization,
 with CPU scene/camera preparation and image transfers. It is a reference backend,
 not an automatic acceleration of `BatchEnv.render`. Gym can select it with

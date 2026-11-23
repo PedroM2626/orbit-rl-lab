@@ -1,0 +1,167 @@
+{
+  "kind": "native_sunshine_air_adapter_validation",
+  "created_utc": "2026-11-23T10:46:34.739658+00:00",
+  "native_library": "mario_rl-native-aa94b3bf351790a9.dll",
+  "native_sha256": "aa94b3bf351790a9a82d3b76927c5df50ecb9994603af499c304e495876969bb",
+  "source_sha256": {
+    "src/sim.rs": "7d2e19401d3cbc8bf88f1307babf02dd02398d40c4ce418276f4ad2215dc312c",
+    "src/sim/sunshine_air.rs": "63a115c9485bcc651506316108c99b90c63728161c3e57d8461780bb7d2fe239",
+    "tests/sunshine_air.rs": "ce68261d2f09d55b6c9bd62be2376f2269df89ddce9e16baa0061b8c29d4ff7e",
+    "tools/sms_params.py": "61bd53c2a74b4a898fd88a541d7e33a48112bc332fe0c784d858dcd232c155cc",
+    "editor/app.js": "15465dd9a2b0137b13800074303ed681f73a7841906f16774f0d3626e04b0755"
+  },
+  "sources": [
+    {
+      "url": "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/Player/MarioMove.cpp",
+      "git_blob_sha1": "1250b003ca7be90ec6c055b7bde9e8b335d20e19"
+    },
+    {
+      "url": "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/Player/MarioCollision.cpp",
+      "git_blob_sha1": "7a2483d2ecc928b9a3caba630fd9acaae54e78ef"
+    },
+    {
+      "url": "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/Player/MarioInit.cpp",
+      "git_blob_sha1": "87fcb74af0a210aa90cbd8fc95be8611d057a4c2"
+    }
+  ],
+  "disc_parameters": {
+    "region": "European owned local image",
+    "file": "mario/swim.prm",
+    "mAirDec": 0.002,
+    "mAirInc": 0.03,
+    "mCanBreathDepth_game_units": 50,
+    "all_calibration_entries_checked": 26,
+    "mismatches": []
+  },
+  "adapter": {
+    "controls_per_second": 30,
+    "capacity": "8 + 1 - 1e-5",
+    "death_threshold": "remaining < 1",
+    "head_proxy": "position + up * body_radius",
+    "head_depth_metres": 0.5,
+    "usable_fraction": "clamp((remaining - 1) / (capacity - 1), 0, 1)",
+    "underwater_damage_and_recovery": "existing reference damage/coin/heart amounts are applied to air instead of HP",
+    "death": "native episode termination or existing checkpoint respawn; no original animation",
+    "unchanged_policy_layouts": [
+      64,
+      76,
+      108,
+      120
+    ]
+  },
+  "validation": {
+    "rust": {
+      "passed": 214,
+      "new_air_regressions": 6,
+      "log": {
+        "path": "runs/verification/sunshine-air-full-build-tests-20261123.log",
+        "sha256": "937b7e967292d99462e387135ab31d1c3bf02a5cb506aba12301796131687a6e"
+      }
+    },
+    "python": {
+      "passed": 315,
+      "seconds": 293.235,
+      "skipped": 0,
+      "log": {
+        "path": "runs/verification/sunshine-air-python-full-20261123.log",
+        "sha256": "2c59f942bd3a4f870895e427fbf44eff0c3000642c4de216e271439930e685a5"
+      }
+    },
+    "javascript": {
+      "passed": 14,
+      "log": {
+        "path": "runs/verification/sunshine-air-js-20261123.log",
+        "sha256": "0a1847e6e66b663ffa3370e41cc9c71594d222d6b5cb6d05faead90f76637025"
+      }
+    },
+    "clippy": {
+      "all_targets_warnings_denied": true,
+      "log": {
+        "path": "runs/verification/sunshine-air-clippy-20261123.log",
+        "sha256": "2559726fa556eb8bb25740d12787859467bd35023d0919c30f09a8322bb48d0d"
+      }
+    },
+    "source_parameters": {
+      "passed": 5,
+      "local_disc_included": true,
+      "log": {
+        "path": "runs/verification/sunshine-air-source-params-20261123.log",
+        "sha256": "a30fe74a1bc5944b01d8068680d2ee756eb53a0234ef1d7d9f040a9fc1f5620b"
+      }
+    },
+    "python_api": {
+      "library_sha256": "aa94b3bf351790a9a82d3b76927c5df50ecb9994603af499c304e495876969bb",
+      "initial_air": {
+        "capacity": 8.999990463256836,
+        "fraction": 1.0,
+        "remaining": 8.999990463256836,
+        "underwater": false
+      },
+      "after_600_controls": {
+        "capacity": 8.999990463256836,
+        "fraction": 0.8500106930732727,
+        "remaining": 7.800077438354492,
+        "underwater": true
+      },
+      "after_resurfacing": {
+        "capacity": 8.999990463256836,
+        "fraction": 1.0,
+        "remaining": 8.999990463256836,
+        "underwater": false
+      },
+      "snapshot_exact": true,
+      "other_jobs_untouched": true
+    },
+    "sdk": {
+      "archive": "E:\\3D-obstacles-env\\runs\\verification\\mario-rl-sdk-windows-v17.zip",
+      "files": 38,
+      "checksums_verified": true,
+      "native_verified": true,
+      "native": {
+        "library": "mario_rl.dll",
+        "render_shape": [
+          4,
+          48,
+          48,
+          1
+        ],
+        "raycast_shape": [
+          4,
+          12
+        ]
+      },
+      "archive_sha256": "4563fc6738e6a30ca971a7457dde09a1c47a671b2f21c7305257be71fc455bf0"
+    },
+    "canonical_replays": {
+      "course_sequences": {
+        "recordings": 28,
+        "episodes": 224,
+        "successes": 224
+      },
+      "ttc_random_clock_plans": {
+        "recordings": 8,
+        "episodes": 8,
+        "successes": 8
+      }
+    },
+    "editor": {
+      "isolated_fixture": "runs/editor-air-qa/sunshine_air_lab.json",
+      "observed": [
+        "Air 93% Underwater at 9.5 s",
+        "Air 90% Underwater in screenshot",
+        "return to surface at y=-0.4; full meter hidden"
+      ],
+      "screenshot": "runs/verification/sunshine-air-hud-20261123.jpg",
+      "screenshot_sha256": "258dbf44c579c3adc41bfbfc60c1d356db1b8c0ea3b1ab4c236b150a8c8cf7fa"
+    }
+  },
+  "limits": [
+    "This is simulator behavior, not proof of original-game equivalence.",
+    "Original animated head, helmet air/camera modes, drowning animation, currents and full swim/stroke states are not ported.",
+    "Original gameplay trajectory and timing calibration remains open.",
+    "Air is inspection JSON and exact native snapshot state, not a new learner observation.",
+    "Offline controller replays do not demonstrate a learned policy or new mission completion.",
+    "The private v0.1.0-preview.1 release remains pinned to its earlier source commit; this change is newer.",
+    "Local logs, DLLs and screenshots under runs/target are not distributed game assets."
+  ]
+}

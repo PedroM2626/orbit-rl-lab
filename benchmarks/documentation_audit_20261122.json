@@ -1,12 +1,12 @@
 {
-  "created_utc": "2026-11-23T10:21:14.639855+00:00",
+  "created_utc": "2026-11-23T10:46:36.849667+00:00",
   "facts": {
     "fixed_recordings": 28,
     "episodes_per_fixed_recording": [
       8
     ],
     "native_hashes_in_recorded_evidence": [
-      "290c62ef4c7f5f8d4abdece955f55fa9681aba85332c4b1cede78cec293a6419"
+      "aa94b3bf351790a9a82d3b76927c5df50ecb9994603af499c304e495876969bb"
     ],
     "separately_planned_random_clock_seeds": 8,
     "sunshine_scenes": 20,
@@ -67,7 +67,7 @@
   ],
   "document_sha256": {
     "README.md": "6a6018d133a5939af20316cb5a623e5cc7926cfff5b5af6cb165910d99b41351",
-    "python/README.md": "09cbeb2c3ea176532a328aa256eeea59b35ba427e89689ed323ca28ed49e9fe9",
+    "python/README.md": "a4ac434c697ae7c702b7842f6cfbb47b51924cefa29759259749d1c7286eabea",
     "benchmarks/README.md": "86eccb781b1a4234c88457177a693b0b96d69bba3d2bbe40c95e224a02db53f5",
     "docs/AVATARS.md": "0f6d7af03189b8ca126b00b51f8ab1c7d59cbe34cea79835c1e65d12d3209fe4",
     "docs/BENCHMARKS.md": "1616f9248e866982105314ddbfaeb8f2c69f953734d167d264405069b30a3650",
@@ -82,13 +82,13 @@
     "docs/IMPORT_RAINBOW_RIDE.md": "74b45ff4504bf928f719f53fc8278e76c996bc0492bae38ed507b96554295039",
     "docs/IMPORT_SLIDES.md": "30f99058fb30bd8549d7945c252ada74e7471a88019d4db413d355eb0a1ffec6",
     "docs/IMPORT_SM64_DYNAMIC.md": "10974b26ab9907c1fd273f212c6e45f42e80fcaf47e1bd902db160ebc7dc0239",
-    "docs/IMPORT_SUNSHINE.md": "7cd698f2bec1e094c10af0a5cfa7077252057875d9a14518bc37499935047c1e",
+    "docs/IMPORT_SUNSHINE.md": "e7799c76344ed9fd86443912222e25bb2e703eff5598da6041729122b780c13c",
     "docs/INDEPENDENT_RL_AUDIT.md": "82af413f20808fffa7a8d0dc578d9434b1e190490364685ae4ac3b7b1cfd2d28",
     "docs/LEARNER_COMPARISON.md": "0c6b632e0b56c6c271d68a7d3405c8839e8b7ed9b96fcf418e380fd6189b8368",
     "docs/LEARNING.md": "f3e6606bf4924999f370b992a9263e099bf5fb53e107a6e9a1e79c79249539a9",
-    "docs/LEVEL_COMPLETION_PROGRESS.md": "bfca00e3580e1ea79d4eb10a97480fc994a3f478dcc11a4c5683ae8d7ab2beb6",
-    "docs/LEVELS.md": "846020c4b50529cae94bfc108ae07ef8485eee02440e7926233b30713dd2d684",
-    "docs/PENDENCIAS.md": "53fd3599de40672d379de9085265139382343d448cfe9925d2b41ea99346d2f9",
+    "docs/LEVEL_COMPLETION_PROGRESS.md": "43c0f54965d772a05564e64b70a4d0d0a939b2f65f6e007ba38735adbaef2bcd",
+    "docs/LEVELS.md": "9debdc597b47c0a3cd1cd11a1414d565875043c3ac5cb9dfde3f86914b6937fa",
+    "docs/PENDENCIAS.md": "abf686c92806d6e8377fac21a580f5ccd1e1b2d483562be9d114f5a053ee4472",
     "docs/REACHABILITY.md": "820cd53aa524ec854739b126d2e41ef5ebfca692adb95da48c5bbaa3beb5b3b3",
     "docs/REFERENCES.md": "267a12d8c3a9a6559d6c9a6ce78b7d78f774820dc3d919644f65fa40857d4332",
     "docs/ROADMAP.md": "f13b4098c499c4375a8b70b4d43cb6ac06e1256c48411f25baac0a14e9663ae6",
@@ -97,7 +97,7 @@
     "docs/SDK_PREVIEW_0_1_0.md": "583470b00750512769103b78eab6f875097ec9b173dd4cb16c6b1de6f66c7f5b",
     "docs/SIMULATION.md": "27fec9feab26f27d686b9b53126be3d74e2df1b7fe635958a5476a9451aecc28",
     "docs/SM64_REFERENCE.md": "72d7f51be68db0605143fab1e8bdfdd5841ee35ca7b4695b2c8913d011aa6e5a",
-    "docs/STATUS.md": "4476da502472f00656188dc8d09509bbb20aaca8b44bbf43feb1cf6ffc03a020",
+    "docs/STATUS.md": "f7a825a82bd759060277820acd6a466c80c983abb2219bd70e725e9b301046db",
     "docs/SWEET_SWEET_AGENT.md": "69b38fa89dd3edeb6a4bc7923c57b63aeec5deb005a465d5245cd2fa9dd70c8e"
   },
   "repository_link_errors": [],

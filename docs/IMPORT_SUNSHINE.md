@@ -188,7 +188,7 @@ that is not imported.
 
 ## Water
 
-Five secret courses have water surfaces in their collision (`coro_ex6`, `dolpic_ex0`, `dolpic_ex4`, `mare_ex0` and `rico_ex0`). Their triangles become a `water` body extending through the simulation's lower bound. The former fixed 40 m extrusion incorrectly left Mare's deep chamber dry. This depth represents the surface test within the playable world, not a physical bottom read from the game. Bounds include all placed vertices with their rotations. The character can float, sink and swim ([LEVELS](LEVELS.md#water)); Mare starts below its water surface. The original air meter, drowning, currents and complete swim controller remain unported. FLUDD follows the separate visit/equipment rules above.
+Five secret courses have water surfaces in their collision (`coro_ex6`, `dolpic_ex0`, `dolpic_ex4`, `mare_ex0` and `rico_ex0`). Their triangles become a `water` body extending through the simulation's lower bound. The former fixed 40 m extrusion incorrectly left Mare's deep chamber dry. This depth represents the surface test within the playable world, not a physical bottom read from the game. Bounds include all placed vertices with their rotations. The character can float, sink and swim ([LEVELS](LEVELS.md#water)); Mare starts below its water surface. A source-based air adapter now consumes/recovers air and terminates or respawns on drowning. It uses the native 30 Hz control rate and collision sphere top, not the original animated head. Helmet modes, drowning animation, currents and the complete swim controller remain unported. FLUDD follows the separate visit/equipment rules above.
 
 The static-water planner verifies Mare ex0's eight red coins and Shine from the
 original spawn in 4,094 controls, with 8/8 independent native replays. Its
@@ -198,7 +198,7 @@ not a learned policy or proof of original-game behavior.
 
 ## Movement and FLUDD
 
-The courses use the `sunshine` physics profile, calibrated against the game's own parameter tables. `data/params.szs` on the disc holds them as `.prm` files with the parameter names stored inline; `tools/sms_params.py` reads them (`python tools/sms_params.py IMAGE mario/run.prm`), and the importer copies the main tables into each level's `provenance.movement_parameters` and checks that the constants the simulator uses match the disc (`mismatches`, empty on the tested European disc: 23 of 23).
+The courses use the `sunshine` physics profile, with constants checked against the game's own parameter tables. `data/params.szs` on the disc holds them as `.prm` files with the parameter names stored inline; `tools/sms_params.py` reads them (`python tools/sms_params.py IMAGE mario/run.prm`), and the importer copies the main tables into each level's `provenance.movement_parameters` and checks that the constants the simulator uses match the disc (`mismatches`, empty on the tested European disc: 26 of 26, including the three air constants). Matching parameter values does not establish matching player trajectories.
 
 **What is taken from the game** (parameter and formula from the decompilation, [doldecomp/sms](https://github.com/doldecomp/sms): `MarioRun.cpp`, `MarioPhysics.cpp`, `MarioMove.cpp`, `MarioSwim.cpp`, `MarioJump.cpp`):
 
@@ -208,6 +208,7 @@ The courses use the `sunshine` physics profile, calibrated against the game's ow
 | Gravity and falling | 1.0 unit per update², terminal speed 75 | `jump.prm` `mGravity`; `fallProcess()` |
 | Jumps | first `0.25·v + 42`, second `0.25·v + 52`, triple `0.15·v + 75` (needs run speed 25); horizontal speed ×0.8, ×0.8, ×1 | `setStatusToJumping()`; `jump.prm` `mSecJumpForce`, `mUltraJumpForce`, `mTriJumpEnableSp` and the multipliers |
 | Swimming | forward `v = (v + 0.3·32·stick²/32)·0.97`; vertical: gravity 0.05, buoyancy `clamp(depth/80)·2.0` (still) or `·1.8` (moving), brake 0.6, then the jump gravity; the feet stay at least 0.8 m below the surface; holding jump adds 8 per update, crouching subtracts 8 | `swim.prm`; `doSwimming()`, `swimMain()` |
+| Air | full `HP + 1 - 1e-5`; loss 0.002/control when head-depth proxy exceeds 0.5 m, recovery 0.03/control; air below 1 causes death; underwater damage/recovery uses air | European `swim.prm`; `thinkWaterSurface()`, `isUnderWater()`, `incHP()`, `decHP()`; [validation and pinned sources](../benchmarks/sunshine_air_20261123.json) |
 | Hover | the target is 2.3 m above where the hover started (`mHHoverHeight` 230); `vy = 0.02·(target − y)`; forward speed ×0.985 per update plus stick steering; entry kick 10 | `watergun.prm`, `hhover.prm`, `diving.prm`; `rocketing()`, `setStatusToJumping()` |
 | Turbo | forward speed pinned to 80 while it sprays | `mario.prm` `mDashMax`; `running()` |
 
@@ -274,8 +275,10 @@ normal/hover/rocket/turbo nominal settings are editable under `fludd.nozzles`.
 The `sunshine` profile is a reference controller with imported formulas and
 parameters; original player trajectories have not been matched. Original enemy
 AI, lamp traps, many moving objects and spline rails,
-water-particle state, cameras, animations, save unlocks and drowning remain
-incomplete. Linear NormalLift and RailBlock graph states are ported.
+water-particle state, cameras, animations, save unlocks and complete swim/helmet
+states remain incomplete. Drowning uses immediate native termination or
+checkpoint respawn, without the original animation. Linear NormalLift and
+RailBlock graph states are ported.
 `movement_not_ported` and `unmapped_actor_counts` preserve other missing actors.
 
 All 20 course files can be regenerated and their starts are checked against the

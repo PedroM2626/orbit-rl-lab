@@ -44,6 +44,9 @@ CALIBRATION = [
     ("mario/swim.prm", "mFloatHeight", 80.0),
     ("mario/swim.prm", "mFloatUp", 8.0),
     ("mario/swim.prm", "mWaitSinkSpeed", 8.0),
+    ("mario/swim.prm", "mCanBreathDepth", 50.0),
+    ("mario/swim.prm", "mAirDec", 0.002),
+    ("mario/swim.prm", "mAirInc", 0.03),
 ]
 # Files copied into each level's provenance, for reference.
 REFERENCE_FILES = [

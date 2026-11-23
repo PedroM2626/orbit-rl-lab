@@ -422,7 +422,24 @@ The snapshot exposes `route_progress` (fraction of the route covered) and `novel
             "vertices": [[-50, 0, -50], [50, 0, -50], [0, 0, 50]], "triangles": [[0, 1, 2]]}]}
 ```
 
-A water body is a set of surface triangles. The character is in water while its center is below the surface at its horizontal position and no deeper than `depth` meters under it (default 40). In water, with the `mario64`, `mario64_ds` and `galaxy` profiles: the character sinks gently (gravity scaled to 0.15 and vertical drag), swims at up to 6 m/s horizontally, a jump press is a swim stroke (6.5 m/s upwards, repeatable in the air or water), crouch dives, and a ground pound is cancelled. With the `sunshine` profile the swimming rules come from Sunshine's `swim.prm` (buoyancy that floats Mario with the feet 0.8 m below the surface, about 2.9 m/s swimming, holding jump swims up). There is no air meter, no drowning and no currents. `variants` limits a body to some variants. The snapshot has `in_water`. Water is not solid: it never stops the character, and the reference `sm64` backend ignores it.
+A water body is a set of surface triangles. The character is in water while its center is below the surface at its horizontal position and no deeper than `depth` meters under it (default 40). In water, with the `mario64`, `mario64_ds` and `galaxy` profiles: the character sinks gently (gravity scaled to 0.15 and vertical drag), swims at up to 6 m/s horizontally, a jump press is a swim stroke (6.5 m/s upwards, repeatable in the air or water), crouch dives, and a ground pound is cancelled. With the `sunshine` profile the swimming rules come from Sunshine's `swim.prm` (buoyancy that floats Mario with the feet 0.8 m below the surface, about 2.9 m/s swimming, holding jump swims up). `variants` limits a body to some variants. The snapshot has `in_water`. Water is not solid: it never stops the character, and the reference `sm64` backend ignores it. Currents and the complete original swim state machines remain absent.
+
+Only the native `sunshine` profile has an air meter. Once per 30 Hz control,
+air decreases by 0.002 when the sphere top (`position + up * body_radius`)
+is more than 0.5 m below the water surface; otherwise it recovers by 0.03.
+These values are checked against the European disc's `mario/swim.prm`.
+Air starts at `8 + 1 - 1e-5`; below 1 the episode ends as a death, or uses
+the existing checkpoint respawn and refills air. Underwater damage consumes
+air and coin/heart recovery restores air instead of HP. The existing reference
+damage amounts and invulnerability rules still apply.
+Inspection JSON adds `air: {remaining, capacity, fraction, underwater}`; the
+fraction measures usable air above the death threshold, clamped to `[0, 1]`.
+Submersion is refreshed during stepping; reset starts with a full meter.
+Exact native snapshots retain the meter. The editor displays its percentage
+while submerged or recovering. Other profiles and the 64-value policy
+observation layout are unchanged. Helmet modes, the original animated head
+test and drowning animation are not reproduced; timing/trajectories have not
+been calibrated against original gameplay. See the [air validation](../benchmarks/sunshine_air_20261123.json).
 
 ## Physics profiles
 

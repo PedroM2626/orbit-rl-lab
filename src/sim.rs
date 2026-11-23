@@ -13,6 +13,7 @@ mod render;
 mod ride_cloud;
 mod sensors;
 mod sunshine;
+mod sunshine_air;
 mod ttc;
 pub use render::{Camera, RenderScene};
 use serde::Serialize;
@@ -1211,6 +1212,8 @@ pub struct State {
     /// FLUDD tank (0 when the level has no FLUDD).
     pub water: f32,
     #[serde(skip)]
+    sunshine_air: Option<sunshine_air::SunshineAir>,
+    #[serde(skip)]
     rocket_charge: f32,
     /// Height the hover nozzle is rising to (NaN when not hovering).
     #[serde(skip)]
@@ -1464,6 +1467,7 @@ impl State {
             novelty_cells: 0,
             in_water: false,
             water: c.level.fludd.as_ref().map_or(0.0, |f| f.water_max),
+            sunshine_air: c.sunshine.then(|| sunshine_air::SunshineAir::new(8)),
             rocket_charge: 0.0,
             hover_target: f32::NAN,
             collapse_timer: vec![-1.0; c.collapse_meshes.len()],
@@ -1659,6 +1663,7 @@ impl State {
         let (_, forward) = tangent(self.up);
         self.facing = Quat::from_axis_angle(self.up, spawn.yaw) * forward;
         self.health = 8;
+        self.sunshine_air = c.sunshine.then(|| sunshine_air::SunshineAir::new(8));
         if self.riding_yoshi {
             self.leave_yoshi();
         }
@@ -1780,6 +1785,13 @@ impl State {
             self.collectible_positions[i] = self.position;
         }
     }
+    fn recover_hp(&mut self, amount: u32) {
+        if let Some(air) = self.sunshine_air.as_mut().filter(|air| air.underwater) {
+            air.recover(amount);
+        } else {
+            self.health = self.health.saturating_add(amount).min(8);
+        }
+    }
     fn damage(&mut self, direction: Vec3) {
         if self.invulnerable > 0.0 || self.avatar.invincible() {
             return;
@@ -1789,6 +1801,8 @@ impl State {
         self.long_jump = false;
         if self.riding_yoshi {
             self.leave_yoshi();
+        } else if let Some(air) = self.sunshine_air.as_mut().filter(|air| air.underwater) {
+            air.damage(2);
         } else {
             self.health = self.health.saturating_sub(2);
         }
@@ -1796,7 +1810,7 @@ impl State {
         self.cloud_charges = 0;
         self.invulnerable = 1.0;
         self.velocity += direction.normalize_or_zero() * 5.0 + self.up * 5.0;
-        if self.health == 0 {
+        if self.health == 0 || self.sunshine_air.as_ref().is_some_and(|air| air.depleted()) {
             self.terminated = true;
         }
     }
@@ -1978,7 +1992,7 @@ impl State {
             "red_coin" => {
                 self.red_coins += 1;
                 self.coins += item.value;
-                self.health = (self.health + 1).min(8);
+                self.recover_hp(1);
                 *reward += 0.2;
             }
             "blue_coin" => {
@@ -1993,7 +2007,7 @@ impl State {
             }
             "coin" => {
                 self.coins += item.value;
-                self.health = (self.health + 1).min(8);
+                self.recover_hp(1);
                 *reward += 0.1;
             }
             "one_up" => {
@@ -2214,6 +2228,7 @@ impl State {
         let physics = self.current_player_physics(c);
         let body_radius = self.body_radius();
         self.sunshine_controls(c, action);
+        self.update_sunshine_submersion(c);
         self.yoshi_remount_delay = (self.yoshi_remount_delay - CONTROL_DT).max(0.0);
         let before = self.goal_distance(c);
         let items_before =
@@ -3008,6 +3023,7 @@ impl State {
             self.update_flame_jets(c);
             self.update_electric_rails(c, action[3] > 0.5 && self.grounded);
             self.try_grab_pole(c);
+            self.update_sunshine_submersion(c);
             self.update_hearts(c);
             for (index, shape) in c.hazards.iter().enumerate() {
                 if (c.hazard_void[index] || !self.avatar.invincible())
@@ -3122,6 +3138,9 @@ impl State {
                 }
                 break;
             }
+        }
+        if self.advance_sunshine_air(c) {
+            reward -= 5.0;
         }
         self.steps += 1;
         self.spray_water(c);
@@ -3905,7 +3924,7 @@ impl State {
                             ((self.velocity - self.up * self.velocity.dot(self.up)).length() / 0.3)
                                 .floor() as u32;
                         let amount = if units >= 8 { (units - 8) / 4 + 1 } else { 1 };
-                        self.health = (self.health + amount).min(8);
+                        self.recover_hp(amount);
                         self.heart_cooldown[i] = 3.0;
                     }
                 }
@@ -3919,7 +3938,7 @@ impl State {
         }
         while self.heal_acc >= 1.0 {
             self.heal_acc -= 1.0;
-            self.health = (self.health + 1).min(8);
+            self.recover_hp(1);
         }
     }
     /// The active damaging segments of flame jets, fire bars and electric rails, per hazard index:
@@ -3998,6 +4017,12 @@ impl State {
     }
     pub fn json(&self, c: &CompiledLevel) -> serde_json::Value {
         let mut json = serde_json::to_value(self).unwrap();
+        if let Some(air) = &self.sunshine_air {
+            json["air"] = serde_json::json!({
+                "remaining": air.remaining, "capacity": air.capacity,
+                "fraction": air.fraction(), "underwater": air.underwater,
+            });
+        }
         json["launcher"] = serde_json::json!(self
             .launcher
             .map(|i| &c.level.launchers[c.launchers[i].index].id));
