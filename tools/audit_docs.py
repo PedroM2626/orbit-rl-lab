@@ -13,7 +13,8 @@ from pathlib import Path
 import re
 from urllib.parse import unquote, urlsplit
 from verify_collections import evidence_errors as collection_errors
-from tutorial_evidence import tutorial_errors
+from tutorial_evidence import tutorial_errors, goal_contract_errors
+import sms_timing
 
 START = "<!-- verified-summary:start -->"
 END = "<!-- verified-summary:end -->"
@@ -141,13 +142,30 @@ def evidence_facts(root):
         errors.extend(collection_errors(root, row))
     tutorial = json.loads((root / "benchmarks/tutorial_pure_rl_20261123.json").read_text(encoding="utf8"))
     errors.extend(tutorial_errors(root, tutorial))
+    goal_contract = json.loads((root / "benchmarks/tutorial_goal_contract_20261123.json").read_text(encoding="utf8"))
+    errors.extend(goal_contract_errors(root, goal_contract))
     scenes = [
         json.loads(p.read_text(encoding="utf8"))
         for p in sorted((root / "levels").glob("sms_*_original.json"))
     ]
     motion = Counter()
-    enabled = variants = 0
+    enabled = variants = timer_count = 0
     for scene in scenes:
+        for switch in scene.get("switches", []):
+            source = switch.get("source", {})
+            if source.get("class") != "RedCoinSwitch":
+                continue
+            timer_count += 1
+            timing = sms_timing.red_coin_timing(source["timer_raw"])
+            if (source.get("timer_seconds") != timing["seconds"]
+                or source.get("timer_internal_units") != timing["internal_units"]
+                or source.get("timer_defaulted") != timing["defaulted"]
+                or source.get("timer_rules") != sms_timing.RED_COIN_SOURCES):
+                errors.append(f"Stale source-backed red-coin timer: {scene['id']}:{switch['id']}")
+            for item in scene.get("collectibles", []):
+                spawn = item.get("spawn") or {}
+                if item["kind"] == "red_coin" and spawn.get("source") == switch["id"] and spawn.get("lifetime_steps") != timing["lifetime_steps"]:
+                    errors.append(f"Red-coin lifetime does not match source timer: {scene['id']}:{item['id']}")
         for mesh in scene["meshes"]:
             value = mesh.get("motion") or {}
             for family in ("normal_lift", "rail_block"):
@@ -173,11 +191,13 @@ def evidence_facts(root):
         "nonterminal_collection_recordings": len(collection_report["results"]),
         "nonterminal_collection_episodes": sum(r["episodes"] for r in collection_report["results"]),
         "tutorial_nominal_greedy": {r["variant"]: next(n for n in r["original_nominal"] if n["policy"] == "greedy") for r in tutorial["results"]},
+        "tutorial_goal_nominal_greedy": {r["variant"]: {key: r[key] for key in ("episodes", "successes", "clean_successes", "mean_steps")} for r in goal_contract["results"] if r["target_mode"] == "frozen_goal" and r["policy"] == "greedy" and r["seed"] == 0 and r["action_noise"] == 0},
         "sunshine_scenes": len(scenes),
         "sunshine_variants": variants,
         "sunshine_fludd_enabled_variants": enabled,
         "sunshine_normal_lifts": motion["normal_lift"],
         "sunshine_rail_blocks": motion["rail_block"],
+        "sunshine_source_backed_nominal_red_coin_timers": timer_count,
         "ds_variants": len(ds["variants"]),
         "ds_collectibles": len(ds["collectibles"]),
         "ds_import_counts": ds["metadata"]["import_report"]["counts"],
@@ -195,9 +215,10 @@ def summary(facts):
         f"{facts['nonterminal_collection_episodes']} accepted full-start episodes; no Shine or terminal success asserted.\n"
         f"- Sunshine: **{facts['sunshine_scenes']} scenes / {facts['sunshine_variants']} variants**, "
         f"FLUDD enabled in {facts['sunshine_fludd_enabled_variants']} variants, "
-        f"{facts['sunshine_normal_lifts']} moving NormalLift and {facts['sunshine_rail_blocks']} RailBlock adapters.\n"
+        f"{facts['sunshine_normal_lifts']} moving NormalLift and {facts['sunshine_rail_blocks']} RailBlock adapters; {facts['sunshine_source_backed_nominal_red_coin_timers']} source-backed nominal red-coin timers.\n"
         f"- TTC DS: **{facts['ds_variants']} objective/clock variants and {facts['ds_collectibles']} collectibles**.\n"
-        f"- Authored tutorial pure-RL pilot: `main` {facts['tutorial_nominal_greedy']['main']['successes']}/16 nominal greedy completions ({facts['tutorial_nominal_greedy']['main']['clean_successes']} without deaths); `coin_route` {facts['tutorial_nominal_greedy']['coin_route']['successes']}/16 ({facts['tutorial_nominal_greedy']['coin_route']['clean_successes']} without deaths). One training seed per task.\n"
+        f"- Authored tutorial pure-RL pilot, default waypoint targets: `main` {facts['tutorial_nominal_greedy']['main']['successes']}/16 nominal greedy completions ({facts['tutorial_nominal_greedy']['main']['clean_successes']} without deaths); `coin_route` {facts['tutorial_nominal_greedy']['coin_route']['successes']}/16 ({facts['tutorial_nominal_greedy']['coin_route']['clean_successes']} without deaths). One training seed per task.\n"
+        f"- Explicit final-goal target adapter, same frozen tutorial policies: `main` {facts['tutorial_goal_nominal_greedy']['main']['successes']}/16 nominal greedy completions ({facts['tutorial_goal_nominal_greedy']['main']['clean_successes']} without deaths); `coin_route` {facts['tutorial_goal_nominal_greedy']['coin_route']['successes']}/16 ({facts['tutorial_goal_nominal_greedy']['coin_route']['clean_successes']} without deaths). Perturbation failures remain.\n"
         "- Full original-game equivalence, robust pure-RL policies for the imported game courses and transfer to the games remain unverified.\n"
     )
 

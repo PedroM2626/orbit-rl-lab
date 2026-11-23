@@ -6,7 +6,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from tutorial_evidence import tutorial_errors
+from tutorial_evidence import tutorial_errors, goal_contract_errors
 
 
 class TutorialEvidence(unittest.TestCase):
@@ -36,3 +36,30 @@ class TutorialEvidence(unittest.TestCase):
             else:
                 broken["results"][0]["manifest"]["demonstrations"] = True
             self.assertTrue(tutorial_errors(ROOT, broken))
+
+
+class GoalContractEvidence(unittest.TestCase):
+    def report(self):
+        return json.loads((ROOT / "benchmarks/tutorial_goal_contract_20261123.json").read_text())
+
+    def test_measured_pair_passes_and_wrong_counts_or_raw_actions_fail(self):
+        report = self.report()
+        self.assertEqual(goal_contract_errors(ROOT, report), [])
+        for field, value in (("clean_successes", 0), ("action_sha256", "different-actions"), ("checkpoint_sha256", "different-policy")):
+            broken = copy.deepcopy(report)
+            broken["results"][0][field] = value
+            self.assertTrue(goal_contract_errors(ROOT, broken))
+        broken = self.report()
+        next(row for row in broken["results"] if row["target_mode"] == "frozen_goal")["mean_steps"] = 0
+        self.assertTrue(goal_contract_errors(ROOT, broken))
+
+    def test_missing_cells_changed_goal_and_retraining_cannot_pass_as_a_pair(self):
+        for kind in ("grid", "goal", "training"):
+            broken = self.report()
+            if kind == "grid":
+                broken["results"].pop()
+            elif kind == "goal":
+                broken["contracts"][0]["goal_metres"] = [99, 99, 99]
+            else:
+                broken["training_performed"] = True
+            self.assertTrue(goal_contract_errors(ROOT, broken))

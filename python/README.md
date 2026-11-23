@@ -102,3 +102,17 @@ distances to a vector Gym observation. Its 76-value layout differs from the
 other 76-value mechanics layout. The controlled learner's `--obs lidar` combines
 base64 + mechanics12 + avatar32 + distances12 = **120 values**; `--sensor-range`
 is saved in the task signature and restored by evaluation.
+
+`mario_rl.observations.with_goal_target(observations, goal_world_metres)`
+copies Rust-native float32 vector batches and replaces only fields 18:22 with
+an explicit target. Targets have shape `(3,)` or `(N,3)` in metres. Position,
+gravity, all other vector fields and appended features stay unchanged. The
+projection follows the native action frame, including non-Y gravity. Input
+arrays are not modified, and no simulation step or random draw occurs.
+
+This opt-in adapter is useful when a frozen policy was trained with the final
+goal but an authored level's native observation targets intermediate waypoints.
+Use the target contract and availability established by the saved training
+input. It does not select moving/dormant goals or adapt the separate `sm64`
+backend's observation layout. Policy decisions can change as the supplied
+target changes. See the [paired frozen-policy audit](../benchmarks/tutorial_goal_contract_20261123.json).

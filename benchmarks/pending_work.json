@@ -3,9 +3,9 @@
   "scope": "Current course ledger: Twisty, TTC N64/DS, Center before Bowser, Sunshine secrets",
   "limits": "Coverage means existence of replay evidence for the recorded character/build, not every character, a learned policy, original-game equivalence or impossibility of missing routes. Raw importer diagnostics can overlap later adapters and include visuals/metadata; they are not automatically unimplemented gameplay requirements.",
   "report_semantic_sha256": {
-    "benchmarks/course_sequences.json": "b836db4b9a64339d28309e4c5a257b42191dca7be40912233a77055590cc4c07",
-    "benchmarks/ttc_random_clock_plans.json": "e09a1dfef79fd0d39bef9032c58cb518931d129b7ba4b7c38612a72bc5ffa5d4",
-    "benchmarks/nonterminal_collections.json": "019b7fa3ec0f0fe27d874d2c2c1d074bca36ffce1408d69e31cf8be0f50bf5b5"
+    "benchmarks/course_sequences.json": "0929c48f8331239e752cdb8a2b6bc7a453c59f96fafb8b0cd6945e316c85cf93",
+    "benchmarks/ttc_random_clock_plans.json": "8b97c22cc80b7b584ac3c87c4516400808afd0f2392b7b15d5a23f96130094cf",
+    "benchmarks/nonterminal_collections.json": "1f905e0a67dd5478af88d7994176fbfd9f0b7cb7e3af25e32305aad4bb197f65"
   },
   "summary": {
     "level_files_inventoried": 68,
@@ -5753,7 +5753,7 @@
     },
     {
       "level": "levels/sms_coro_ex0_original.json",
-      "level_semantic_sha256": "daf73c5c90bbba994311decf30ec507fce1a97c343e269b22ce90b787ae9dbad",
+      "level_semantic_sha256": "bd9733187c1a15d41e89e1625f32444c0cccc7f63840ffcbff694de544c624e1",
       "variants": [
         {
           "level": "levels/sms_coro_ex0_original.json",
@@ -5802,7 +5802,7 @@
     },
     {
       "level": "levels/sms_coro_ex1_original.json",
-      "level_semantic_sha256": "303d5389f07556378048d5da190a897fc3970e9f6b35b7a04e541e0e768e9fa0",
+      "level_semantic_sha256": "a4ad2683691ad931135908a2d662c62aa554604aba29fd7b2d8f75d54bbc2187",
       "variants": [
         {
           "level": "levels/sms_coro_ex1_original.json",
@@ -5886,7 +5886,7 @@
     },
     {
       "level": "levels/sms_coro_ex2_original.json",
-      "level_semantic_sha256": "1a61400695a4893c9237fb4bfec11f709eae38541be74eaa88bdd30f1a9e6f56",
+      "level_semantic_sha256": "2451bcd1d6dfbc150fc8451a89d1155ea32ac9fa6d23482da9af37d8e0ae6e8b",
       "variants": [
         {
           "level": "levels/sms_coro_ex2_original.json",
@@ -5932,7 +5932,7 @@
     },
     {
       "level": "levels/sms_coro_ex4_original.json",
-      "level_semantic_sha256": "fb3072017cdc65c0895db3c0d10477b13e852f54997621c975a17876bc3412ac",
+      "level_semantic_sha256": "58c061df3ac2eed216539d08ad5e654f671fe50ebf96df8493efd9127146e6de",
       "variants": [
         {
           "level": "levels/sms_coro_ex4_original.json",
@@ -6016,7 +6016,7 @@
     },
     {
       "level": "levels/sms_coro_ex5_original.json",
-      "level_semantic_sha256": "20a1d5b14f3fb4146c73342a0d805a9ca73af7eb4a41250a5a048ffc26986d54",
+      "level_semantic_sha256": "d557f14f5ddf4e0cc6663db2ff7575d74265679c212ffa89c1544a8be4a88df4",
       "variants": [
         {
           "level": "levels/sms_coro_ex5_original.json",
@@ -6102,7 +6102,7 @@
     },
     {
       "level": "levels/sms_dolpic_ex0_original.json",
-      "level_semantic_sha256": "285908ea28b2ebd22f1427013da8eeb10aef86c06708c2a0e4a485e2e8bee0c2",
+      "level_semantic_sha256": "821b88b15c7cebbd594899b5072a7632435bb90f47c7df7662446538b076733c",
       "variants": [
         {
           "level": "levels/sms_dolpic_ex0_original.json",
@@ -6320,7 +6320,7 @@
     },
     {
       "level": "levels/sms_mam_ex0_original.json",
-      "level_semantic_sha256": "8eb26a6696cc4406fefee29a5e60dea815329adab458f25130d23f71299c876b",
+      "level_semantic_sha256": "d7928a48af3010742972605bf230d308747894ac3b96ef06a09e84bf1456e1e2",
       "variants": [
         {
           "level": "levels/sms_mam_ex0_original.json",
@@ -6489,7 +6489,7 @@
     },
     {
       "level": "levels/sms_monte_ex0_original.json",
-      "level_semantic_sha256": "099228563bcacee8aced94ffa83d63c08917bafae1040d624ef9dacfd1f78238",
+      "level_semantic_sha256": "56d2dc1157bb5d2fc7a9b13819783c8e468ca197dd67532d9c1223dad747c981",
       "variants": [
         {
           "level": "levels/sms_monte_ex0_original.json",
@@ -6618,7 +6618,7 @@
     },
     {
       "level": "levels/sms_rico_ex1_original.json",
-      "level_semantic_sha256": "0f26679a5c369f8f7abc37135fe33efd7475a86e9784e4d2dd026663fb36fbca",
+      "level_semantic_sha256": "e308e93b7e1dc0ea2e960affba3a5281d7e64d643a8eb6cb845be649aa0c6f3d",
       "variants": [
         {
           "level": "levels/sms_rico_ex1_original.json",
@@ -6668,7 +6668,7 @@
     },
     {
       "level": "levels/sms_sirena_ex0_original.json",
-      "level_semantic_sha256": "bd496cc841d70e6208e059614a277069bc8ca5814430c8829fda3854107da7e0",
+      "level_semantic_sha256": "49a1f825838d95f46592e636d6c5e4abb59b96667c9c9627b86d0d62c6bf7620",
       "variants": [
         {
           "level": "levels/sms_sirena_ex0_original.json",
@@ -6717,7 +6717,7 @@
     },
     {
       "level": "levels/sms_sirena_ex1_original.json",
-      "level_semantic_sha256": "b75126c2f0fef35a440935668ea2e20d804b0c2617baf8128c29fc09a0d942bf",
+      "level_semantic_sha256": "f67d6a810ba803a4bbda6b122b4f44819b8682c0ae9326a7d25d05075cf1b4e7",
       "variants": [
         {
           "level": "levels/sms_sirena_ex1_original.json",

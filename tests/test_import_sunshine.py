@@ -211,13 +211,13 @@ class SceneTests(unittest.TestCase):
         self.assertNotIn("WaterHitHideObj",level["import_report"]["unmapped_actor_counts"])
         self.assertNotIn("goal_star",level["variants"][0])
 
-    def scene(self):
+    def scene(self, timer=900):
         parts = [
             node("Mario", "マリオ", obj_payload((1000, 200, -300), (0, 90, 0), tail=struct.pack(">2I", 100, 1))),
             node("Coin", "コイン", obj_payload((500, 100, 0))),
             node("CoinRed", "赤コイン", obj_payload((600, 100, 0))),
             node("CoinBlue", "青コイン", obj_payload((700, 100, 0))),
-            node("RedCoinSwitch", "スイッチ", obj_payload((0, 0, 0), key="RedCoinSwitch", tail=struct.pack(">I", 900))),
+            node("RedCoinSwitch", "スイッチ", obj_payload((0, 0, 0), key="RedCoinSwitch", tail=struct.pack(">I", timer))),
             node("Shine", "シャイン（赤コイン用）", obj_payload((0, 500, 0))),
             node("Shine", "シャイン（１００枚コイン用）", obj_payload((0, 600, 0))),
             node("Shine", "シャイン", obj_payload((0, 700, 0))),
@@ -254,6 +254,8 @@ class SceneTests(unittest.TestCase):
         self.assertEqual(red["spawn"]["lifetime_steps"], 2250)  # 900 units at 12/s = 75 s = 2250 steps
         self.assertEqual(level["switches"][0]["source"]["timer_seconds"], 75)
         self.assertEqual(sms.timer_steps(720), 1800)  # the 1:00 course limit
+        self.assertEqual(level["switches"][0]["source"]["timer_internal_units"], 9000)
+        self.assertEqual(len(level["switches"][0]["source"]["timer_rules"]), 3)
         self.assertEqual(level["switches"][0]["kind"], "ground_pound")
         self.assertEqual([v["id"] for v in level["variants"]], ["main"])
         warnings = " ".join(level["import_report"]["warnings"])
@@ -261,6 +263,20 @@ class SceneTests(unittest.TestCase):
         self.assertEqual(level["spawn"]["yaw"], 0.5 * 3.141592653589793)
         self.assertAlmostEqual(level["spawn"]["position"][1], 2.55)
         self.assertIn("red-coin Shine omitted", warnings)
+
+    def test_zero_red_coin_timer_imports_the_source_default_instead_of_unlimited_coins(self):
+        from unittest.mock import patch
+        col = build_col([(0, [(0, 1, 2)])], [(-5000, 0, -5000), (5000, 0, -5000), (0, 0, 5000)])
+        files = {"map/map.col": col, "map/scene.bin": self.scene(timer=0)}
+        with patch.object(sms, "rarc_files", return_value=files), patch.object(sms, "decompress", side_effect=lambda value: value):
+            level = sms.build_level("test_ex0", b"x", {})
+        source = level["switches"][0]["source"]
+        self.assertEqual(source["timer_raw"], 0)
+        self.assertEqual(source["timer_seconds"], 10)
+        self.assertEqual(source["timer_internal_units"], 1200)
+        self.assertTrue(source["timer_defaulted"])
+        red = next(item for item in level["collectibles"] if item["kind"] == "red_coin")
+        self.assertEqual(red["spawn"]["lifetime_steps"], 300)
 
 
 def iso_image(files):

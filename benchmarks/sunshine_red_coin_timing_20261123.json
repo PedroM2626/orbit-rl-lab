@@ -1,0 +1,434 @@
+{
+  "kind": "primary_source_sunshine_nominal_red_coin_timer",
+  "created_utc": "2026-11-23T21:51:25.459865+00:00",
+  "sources": [
+    {
+      "url": "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/MoveBG/MapObjTown.cpp",
+      "git_blob_sha1": "113a6caf6a1fa64f2ce9f6048ca1e72a7890269b"
+    },
+    {
+      "url": "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/System/EventWatcher.cpp",
+      "git_blob_sha1": "6be5c55b487c6ffa9381ab13f4e2283c060f1fc3"
+    },
+    {
+      "url": "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/GC2D/GCConsole2.cpp",
+      "git_blob_sha1": "bd35b9321efbe582af5ab2f8d6cccad89cc5fc5f"
+    }
+  ],
+  "source_archive": "benchmarks/sources/sunshine_red_coin_timing_20261123.zip",
+  "source_archive_sha256": "132192cff2c99db69e051aae14a405c2122de329579195619ed70c898abab62e",
+  "source_sha256": {
+    "tools/sms_timing.py": "4f863c093b237694ae44909c3d4901e6e1a05995e0d75859a43b78239f670392",
+    "tools/import_sunshine.py": "5360dcf7e7ec2f3a1b0691e6d7fc9e40bce4da8ee002841160db21fafec778af",
+    "tests/test_sms_timing.py": "0ae48ae81b9612b54b57dcb2fa65a80268a774fa179f4b0dde51893da996ae7e",
+    "tests/test_import_sunshine.py": "a570389e591fbcbfc4dcdd0f7bb1ee034da414e980a250673ee2238363de6490",
+    "runs/verification/apply_source_timer_metadata.py": "775be1ea24a642c25e0aca43ad612be5b5bd346be563fb30b72b3b3d193ede50",
+    "runs/verification/source-red-coin-timer-level-diff-20261123.json": "7fe09b316cebf8ab235380ace927390f00906a6213b7ce52496f5dbcfdd04867"
+  },
+  "nominal_rule": {
+    "positive_signed_raw_multiplier": 10,
+    "nonpositive_signed_default_units": 1200,
+    "hud_units_per_second": 120,
+    "native_controls_per_second": 30,
+    "native_quantization": "ceil(units * controls_per_second / 120)"
+  },
+  "cases": [
+    {
+      "raw": 0,
+      "internal_units": 1200,
+      "seconds": 10.0,
+      "defaulted": true,
+      "lifetime_steps": 300
+    },
+    {
+      "raw": 1,
+      "internal_units": 10,
+      "seconds": 0.08333333333333333,
+      "defaulted": false,
+      "lifetime_steps": 3
+    },
+    {
+      "raw": 3,
+      "internal_units": 30,
+      "seconds": 0.25,
+      "defaulted": false,
+      "lifetime_steps": 8
+    },
+    {
+      "raw": 720,
+      "internal_units": 7200,
+      "seconds": 60.0,
+      "defaulted": false,
+      "lifetime_steps": 1800
+    },
+    {
+      "raw": 900,
+      "internal_units": 9000,
+      "seconds": 75.0,
+      "defaulted": false,
+      "lifetime_steps": 2250
+    },
+    {
+      "raw": 1080,
+      "internal_units": 10800,
+      "seconds": 90.0,
+      "defaulted": false,
+      "lifetime_steps": 2700
+    },
+    {
+      "raw": 1440,
+      "internal_units": 14400,
+      "seconds": 120.0,
+      "defaulted": false,
+      "lifetime_steps": 3600
+    },
+    {
+      "raw": 2147483648,
+      "internal_units": 1200,
+      "seconds": 10.0,
+      "defaulted": true,
+      "lifetime_steps": 300
+    },
+    {
+      "raw": 4294967295,
+      "internal_units": 1200,
+      "seconds": 10.0,
+      "defaulted": true,
+      "lifetime_steps": 300
+    }
+  ],
+  "regression": {
+    "pre_fix_commit": "8c9444a82764a54c79c20f06c5ce802f746b6b47",
+    "before_failed": true,
+    "before_traceback": "Traceback (most recent call last):\n  File \"E:\\3D-obstacles-env\\tests\\test_import_sunshine.py\", line 275, in test_zero_red_coin_timer_imports_the_source_default_instead_of_unlimited_coins\n    self.assertEqual(source[\"timer_seconds\"], 10)\nAssertionError: 0.0 != 10\n",
+    "after_passed": true,
+    "bug": "Scene raw=0 previously imported lifetime_steps=0 (unlimited); the source default now yields 300 controls / 10 seconds."
+  },
+  "disc_reimport": {
+    "scenes_reimported": 20,
+    "timer_metadata_changed_levels": 11,
+    "geometry_goals_lifetimes_and_variants_unchanged": true,
+    "changes": [
+      {
+        "level": "sms_coro_ex0_original.json",
+        "previous_sha256": "fb04708c8268927daed4de5786cb77fd665e062a413a7b7a785616268ac34b90"
+      },
+      {
+        "level": "sms_coro_ex1_original.json",
+        "previous_sha256": "cb4918f89b1d5384d68883d757613d977e2a7820246b24ed724dd5e1c72d967c"
+      },
+      {
+        "level": "sms_coro_ex2_original.json",
+        "previous_sha256": "e3b001e8a5520f98d1e6c7d906b7589637c1d345cdd4af500546c4daa96e37a2"
+      },
+      {
+        "level": "sms_coro_ex4_original.json",
+        "previous_sha256": "9a5b6dd9556a6caa9b3f1b57f0450de7358134607a68c8bcb774bb7a464eb557"
+      },
+      {
+        "level": "sms_coro_ex5_original.json",
+        "previous_sha256": "97753a7ff6df742f8562e6219d981bed9e0c980ac3a7bbbbcedfcd5dde6398a7"
+      },
+      {
+        "level": "sms_dolpic_ex0_original.json",
+        "previous_sha256": "dee970aa19d8a6329a39acde083fc33e2ecfd3d8112635271a9aafdc5b0242a2"
+      },
+      {
+        "level": "sms_mam_ex0_original.json",
+        "previous_sha256": "cf7fc6be33b6c903d8d9c3b0c0971020b74d67f4912c5c486cd443cbc256ab57"
+      },
+      {
+        "level": "sms_monte_ex0_original.json",
+        "previous_sha256": "5f0694ffb10f566768956acf8e6aeeacc974ccf03d836cd697a1af41fb2245a8"
+      },
+      {
+        "level": "sms_rico_ex1_original.json",
+        "previous_sha256": "f7b0decdb143b030e8dac4bc713c185a29c4fa37f213efe2de5e9a85b98c2ecc"
+      },
+      {
+        "level": "sms_sirena_ex0_original.json",
+        "previous_sha256": "73e67e1c03b47f64005a058530e635b87a04b653635a98a389b74e9efe557b96"
+      },
+      {
+        "level": "sms_sirena_ex1_original.json",
+        "previous_sha256": "d23b9009aefc36e1a6282b575fbe7bc6da7067e07c2742d1b6afc1bb400ffd1c"
+      }
+    ],
+    "scenes": [
+      {
+        "level": "sms_bia_ex1_original.json",
+        "timers": []
+      },
+      {
+        "level": "sms_coro_ex0_original.json",
+        "timers": [
+          {
+            "switch": "redcoinswitch_4677",
+            "class": "RedCoinSwitch",
+            "timer_raw": 1080,
+            "timer_seconds": 90.0,
+            "timer_internal_units": 10800,
+            "timer_defaulted": false,
+            "timer_rules": [
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/MoveBG/MapObjTown.cpp",
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/System/EventWatcher.cpp",
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/GC2D/GCConsole2.cpp"
+            ],
+            "notice": "Reference trigger region. Nominal duration follows TRedCoinSwitch::load (positive raw x10, otherwise 1200) and EventWatcher's HUD conversion /120. Native lifetime rounds upward to a control boundary. Original switch animation/event delays and pickup-immunity timing are not reproduced."
+          }
+        ]
+      },
+      {
+        "level": "sms_coro_ex1_original.json",
+        "timers": [
+          {
+            "switch": "redcoinswitch_3971",
+            "class": "RedCoinSwitch",
+            "timer_raw": 720,
+            "timer_seconds": 60.0,
+            "timer_internal_units": 7200,
+            "timer_defaulted": false,
+            "timer_rules": [
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/MoveBG/MapObjTown.cpp",
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/System/EventWatcher.cpp",
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/GC2D/GCConsole2.cpp"
+            ],
+            "notice": "Reference trigger region. Nominal duration follows TRedCoinSwitch::load (positive raw x10, otherwise 1200) and EventWatcher's HUD conversion /120. Native lifetime rounds upward to a control boundary. Original switch animation/event delays and pickup-immunity timing are not reproduced."
+          }
+        ]
+      },
+      {
+        "level": "sms_coro_ex2_original.json",
+        "timers": [
+          {
+            "switch": "redcoinswitch_3794",
+            "class": "RedCoinSwitch",
+            "timer_raw": 1080,
+            "timer_seconds": 90.0,
+            "timer_internal_units": 10800,
+            "timer_defaulted": false,
+            "timer_rules": [
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/MoveBG/MapObjTown.cpp",
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/System/EventWatcher.cpp",
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/GC2D/GCConsole2.cpp"
+            ],
+            "notice": "Reference trigger region. Nominal duration follows TRedCoinSwitch::load (positive raw x10, otherwise 1200) and EventWatcher's HUD conversion /120. Native lifetime rounds upward to a control boundary. Original switch animation/event delays and pickup-immunity timing are not reproduced."
+          }
+        ]
+      },
+      {
+        "level": "sms_coro_ex4_original.json",
+        "timers": [
+          {
+            "switch": "redcoinswitch_4493",
+            "class": "RedCoinSwitch",
+            "timer_raw": 720,
+            "timer_seconds": 60.0,
+            "timer_internal_units": 7200,
+            "timer_defaulted": false,
+            "timer_rules": [
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/MoveBG/MapObjTown.cpp",
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/System/EventWatcher.cpp",
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/GC2D/GCConsole2.cpp"
+            ],
+            "notice": "Reference trigger region. Nominal duration follows TRedCoinSwitch::load (positive raw x10, otherwise 1200) and EventWatcher's HUD conversion /120. Native lifetime rounds upward to a control boundary. Original switch animation/event delays and pickup-immunity timing are not reproduced."
+          }
+        ]
+      },
+      {
+        "level": "sms_coro_ex5_original.json",
+        "timers": [
+          {
+            "switch": "redcoinswitch_3974",
+            "class": "RedCoinSwitch",
+            "timer_raw": 1080,
+            "timer_seconds": 90.0,
+            "timer_internal_units": 10800,
+            "timer_defaulted": false,
+            "timer_rules": [
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/MoveBG/MapObjTown.cpp",
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/System/EventWatcher.cpp",
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/GC2D/GCConsole2.cpp"
+            ],
+            "notice": "Reference trigger region. Nominal duration follows TRedCoinSwitch::load (positive raw x10, otherwise 1200) and EventWatcher's HUD conversion /120. Native lifetime rounds upward to a control boundary. Original switch animation/event delays and pickup-immunity timing are not reproduced."
+          }
+        ]
+      },
+      {
+        "level": "sms_coro_ex6_original.json",
+        "timers": []
+      },
+      {
+        "level": "sms_dolpic_ex0_original.json",
+        "timers": [
+          {
+            "switch": "redcoinswitch_5812",
+            "class": "RedCoinSwitch",
+            "timer_raw": 1440,
+            "timer_seconds": 120.0,
+            "timer_internal_units": 14400,
+            "timer_defaulted": false,
+            "timer_rules": [
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/MoveBG/MapObjTown.cpp",
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/System/EventWatcher.cpp",
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/GC2D/GCConsole2.cpp"
+            ],
+            "notice": "Reference trigger region. Nominal duration follows TRedCoinSwitch::load (positive raw x10, otherwise 1200) and EventWatcher's HUD conversion /120. Native lifetime rounds upward to a control boundary. Original switch animation/event delays and pickup-immunity timing are not reproduced."
+          }
+        ]
+      },
+      {
+        "level": "sms_dolpic_ex1_original.json",
+        "timers": []
+      },
+      {
+        "level": "sms_dolpic_ex2_original.json",
+        "timers": []
+      },
+      {
+        "level": "sms_dolpic_ex3_original.json",
+        "timers": []
+      },
+      {
+        "level": "sms_dolpic_ex4_original.json",
+        "timers": []
+      },
+      {
+        "level": "sms_mam_ex0_original.json",
+        "timers": [
+          {
+            "switch": "redcoinswitch_4002",
+            "class": "RedCoinSwitch",
+            "timer_raw": 720,
+            "timer_seconds": 60.0,
+            "timer_internal_units": 7200,
+            "timer_defaulted": false,
+            "timer_rules": [
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/MoveBG/MapObjTown.cpp",
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/System/EventWatcher.cpp",
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/GC2D/GCConsole2.cpp"
+            ],
+            "notice": "Reference trigger region. Nominal duration follows TRedCoinSwitch::load (positive raw x10, otherwise 1200) and EventWatcher's HUD conversion /120. Native lifetime rounds upward to a control boundary. Original switch animation/event delays and pickup-immunity timing are not reproduced."
+          }
+        ]
+      },
+      {
+        "level": "sms_mam_ex1_original.json",
+        "timers": []
+      },
+      {
+        "level": "sms_mare_ex0_original.json",
+        "timers": []
+      },
+      {
+        "level": "sms_monte_ex0_original.json",
+        "timers": [
+          {
+            "switch": "redcoinswitch_5583",
+            "class": "RedCoinSwitch",
+            "timer_raw": 1080,
+            "timer_seconds": 90.0,
+            "timer_internal_units": 10800,
+            "timer_defaulted": false,
+            "timer_rules": [
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/MoveBG/MapObjTown.cpp",
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/System/EventWatcher.cpp",
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/GC2D/GCConsole2.cpp"
+            ],
+            "notice": "Reference trigger region. Nominal duration follows TRedCoinSwitch::load (positive raw x10, otherwise 1200) and EventWatcher's HUD conversion /120. Native lifetime rounds upward to a control boundary. Original switch animation/event delays and pickup-immunity timing are not reproduced."
+          }
+        ]
+      },
+      {
+        "level": "sms_rico_ex0_original.json",
+        "timers": []
+      },
+      {
+        "level": "sms_rico_ex1_original.json",
+        "timers": [
+          {
+            "switch": "redcoinswitch_4145",
+            "class": "RedCoinSwitch",
+            "timer_raw": 1080,
+            "timer_seconds": 90.0,
+            "timer_internal_units": 10800,
+            "timer_defaulted": false,
+            "timer_rules": [
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/MoveBG/MapObjTown.cpp",
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/System/EventWatcher.cpp",
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/GC2D/GCConsole2.cpp"
+            ],
+            "notice": "Reference trigger region. Nominal duration follows TRedCoinSwitch::load (positive raw x10, otherwise 1200) and EventWatcher's HUD conversion /120. Native lifetime rounds upward to a control boundary. Original switch animation/event delays and pickup-immunity timing are not reproduced."
+          }
+        ]
+      },
+      {
+        "level": "sms_sirena_ex0_original.json",
+        "timers": [
+          {
+            "switch": "redcoinswitch_4049",
+            "class": "RedCoinSwitch",
+            "timer_raw": 720,
+            "timer_seconds": 60.0,
+            "timer_internal_units": 7200,
+            "timer_defaulted": false,
+            "timer_rules": [
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/MoveBG/MapObjTown.cpp",
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/System/EventWatcher.cpp",
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/GC2D/GCConsole2.cpp"
+            ],
+            "notice": "Reference trigger region. Nominal duration follows TRedCoinSwitch::load (positive raw x10, otherwise 1200) and EventWatcher's HUD conversion /120. Native lifetime rounds upward to a control boundary. Original switch animation/event delays and pickup-immunity timing are not reproduced."
+          }
+        ]
+      },
+      {
+        "level": "sms_sirena_ex1_original.json",
+        "timers": [
+          {
+            "switch": "redcoinswitch_3996",
+            "class": "RedCoinSwitch",
+            "timer_raw": 1440,
+            "timer_seconds": 120.0,
+            "timer_internal_units": 14400,
+            "timer_defaulted": false,
+            "timer_rules": [
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/MoveBG/MapObjTown.cpp",
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/System/EventWatcher.cpp",
+              "https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/GC2D/GCConsole2.cpp"
+            ],
+            "notice": "Reference trigger region. Nominal duration follows TRedCoinSwitch::load (positive raw x10, otherwise 1200) and EventWatcher's HUD conversion /120. Native lifetime rounds upward to a control boundary. Original switch animation/event delays and pickup-immunity timing are not reproduced."
+          }
+        ]
+      }
+    ]
+  },
+  "canonical_replays": {
+    "course_sequences": {
+      "recordings": 28,
+      "accepted_episodes": 224,
+      "native_sha256": [
+        "aa94b3bf351790a9a82d3b76927c5df50ecb9994603af499c304e495876969bb"
+      ]
+    },
+    "ttc_random_clock_plans": {
+      "recordings": 8,
+      "accepted_episodes": 8,
+      "native_sha256": [
+        "aa94b3bf351790a9a82d3b76927c5df50ecb9994603af499c304e495876969bb"
+      ]
+    },
+    "nonterminal_collections": {
+      "recordings": 1,
+      "accepted_episodes": 8,
+      "native_sha256": [
+        "aa94b3bf351790a9a82d3b76927c5df50ecb9994603af499c304e495876969bb"
+      ]
+    }
+  },
+  "limits": [
+    "The primary chain establishes nominal counter duration independently of the inferred Mario integration rate. The HUD converts floating-point seconds to an integer before formatting; synthetic fractional cases do not establish a fractional HUD display. Retail values and the default are whole seconds.",
+    "Original button animation/event-script delays and coin pickup-immunity/lifetime offsets remain unported; the native trigger activates its reference timer immediately.",
+    "Fractional durations are rounded upward to a native control boundary. Unsupported positive signed-counter multiplication overflow is rejected.",
+    "No new mission completion, learned policy or original-game equivalence is claimed."
+  ]
+}

@@ -200,8 +200,10 @@ alcançaram a estrela. A estrela incidental da Cage não foi contada como a miss
   saltos, mergulho e deslizamento na parede com trajetórias do jogo.
 - Completar desbloqueios dependentes do save, lançamento de itens, regeneração
   de caixas, animações de portas e estados de equipamento.
-- Confirmar o temporizador de moedas vermelhas com evidência original; o valor
-  atual permanece derivado de wiki.
+- Completar a sequência original de ativação das moedas vermelhas: animação do
+  botão, atraso do evento e regras de imunidade/expiração dos itens. A
+  [duração nominal](../benchmarks/sunshine_red_coin_timing_20261123.json) já está
+  confirmada por fonte primária, incluindo o padrão de 10 s para valor zero.
 - Verificar a coleta de todas as moedas ativas desde o spawn em `coro_ex6` e
   `mam_ex1`, sem morte/respawn; 1-ups e equipamentos opcionais ficam fora desse
   critério. `dolpic_ex3` já tem [coleta verificada](../benchmarks/nonterminal_collections.json)
@@ -264,13 +266,18 @@ de hardware ou demonstração de superioridade de um algoritmo.
   Os experimentos históricos de RL puro relatados tiveram 0/64 conclusões desde
   o spawn; encontrar a estrela a partir do arquivo de exploração é outro critério.
   Veja o [histórico de aprendizado](SWEET_SWEET_AGENT.md).
-- Ampliar as sementes de treino do tutorial e melhorar `coin_route` sem mortes
-  e sob perturbações. O [novo piloto de RL puro](../benchmarks/tutorial_pure_rl_20261123.json)
+- Ampliar as sementes de treino do tutorial e obter conclusões sem mortes de
+  forma estável sob perturbações. O [novo piloto de RL puro](../benchmarks/tutorial_pure_rl_20261123.json)
   conclui `main` em 16/16 avaliações gulosas nominais sem mortes; `coin_route`
   também faz 16/16, com três respawns por episódio no arquivo original.
   A grade original soma 288/288 em `main` e 195/288 em `coin_route`, incluindo
   decisões amostradas e ruído de ações. Há uma semente de treino por tarefa;
   isso não resolve os cursos importados dos jogos nem estabelece robustez geral.
+  A [comparação do campo de alvo](../benchmarks/tutorial_goal_contract_20261123.json)
+  preserva essa avaliação padrão e verifica uma opção que fornece o destino final
+  usado no treino: os mesmos checkpoints fazem 16/16 nominais gulosos, sem mortes,
+  em ambas as tarefas. As falhas amostradas/com ruído permanecem; o adaptador
+  depende de um alvo explícito conhecido, e não é percepção apenas por pixels.
 - A reavaliação dos checkpoints históricos selecionados está registrada no
   [relatório](LEARNER_COMPARISON.md#historical-checkpoint-reevaluation): três
   vetoriais e três de pixels legíveis, todos sem conclusões desde o spawn. O

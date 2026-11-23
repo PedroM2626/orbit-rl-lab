@@ -216,3 +216,34 @@ both algorithms. Source hashes and these settings are recorded in the manifest.
 The collector returns actual successor mechanics before autoreset. The Twisty
 sequences are reachability regressions and are not supplied to these RL runs.
 No full-course learned-policy success is claimed by adding these controls.
+
+### Matching a frozen vector policy's target field
+
+Rust-native vector fields 18:22 describe the next authored waypoint when one is
+pending. A frozen task without waypoints instead supplies its final goal there.
+For deployment on an authored map, an explicit saved-goal adapter is available:
+
+```python
+from mario_rl.observations import with_goal_target
+from mario_rl.rl_task import native_vector_observation
+from mario_rl.wrappers import action_table
+
+task = saved["task_signature"]["task"]
+observation = native_vector_observation(
+    env, task["observation"], sensor_range=task.get("sensor_range", 20)
+)
+observation = with_goal_target(observation, saved_goal_world_metres)
+labels = agent.act(observation, deterministic=True)
+table = action_table(saved["task_signature"]["action_preset"])
+env.step(table[labels])
+```
+
+Here `agent` and `saved` are the loaded controlled policy and checkpoint metadata;
+`env` is the original-level `BatchEnv`. Validate the goal against the saved frozen
+input and its fingerprint. The helper
+copies the vector and preserves its other fields, including mechanics, avatar
+and ray features. It changes no environment rules or weights; the policy still
+chooses every action. It expects the Rust layout and an applicable explicit
+target. Moving/dormant targets require their own availability/position handling.
+The [paired tutorial audit](../benchmarks/tutorial_goal_contract_20261123.json)
+records the default and explicit-goal conditions separately, including failures.

@@ -912,6 +912,37 @@ death-free counts, missing grid cells, changed checkpoints or archived inputs,
 and training provenance with demonstrations. It validates saved evidence without
 rerunning the training jobs.
 
+## Source timers and explicit-goal inference — 23 November 2026
+
+The nominal red-coin timer now follows pinned primary source:
+`TRedCoinSwitch::load`, EventWatcher's appearance event, and the HUD seconds/
+centiseconds conversion. Positive signed raw values are multiplied by ten;
+nonpositive values use 1200, giving a 10-second default. Nominal duration is
+the internal value / 120, and native expiry rounds upward to a 30 Hz control
+boundary. The new zero-timer regression fails on the preceding importer and
+passes after the fix. Twenty owned-disc secrets were reimported: eleven switch
+provenance records change, while geometry, goals, variants and retail coin
+lifetimes remain identical. All 28 fixed recordings, eight separate random-clock
+plans and the eight-seed Dolpic collection pass again. The
+[timer record](../benchmarks/sunshine_red_coin_timing_20261123.json) retains the
+source blob identities, inputs and limits. Original activation animations/event
+delays and pickup-immunity offsets remain open.
+
+The opt-in vector adapter `with_goal_target` changes only fields 18:22 so a
+policy trained with a final-goal vector can retain that target contract on a
+map containing intermediate waypoints. Four tests check gravity projection,
+rollouts, immutable inputs and rejected invalid vectors. A
+[paired fixed-policy audit](../benchmarks/tutorial_goal_contract_20261123.json)
+adds 72 cells / 1,152 episodes without training or changing weights. Every raw
+baseline action hash and final state matches the preceding tutorial report.
+With explicit trained-goal inputs, both nominal greedy tasks finish in 98
+controls without deaths; raw `coin_route` used 327 controls and three respawns.
+Under perturbations, `coin_route` greedy native completions change from 133/144
+to 131/144 while death-free completions increase from 40 to 120. Sampled failures
+also remain. This establishes a limited input-contract result for two frozen
+policies, with one training seed each; it does not establish general robustness
+or Nintendo-game transfer. Existing native waypoint behavior is preserved.
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

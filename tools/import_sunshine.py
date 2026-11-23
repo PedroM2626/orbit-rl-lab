@@ -26,6 +26,7 @@ from galaxy_formats import decompress, rarc_files  # noqa: E402
 from gc_image import FileSystem, Image  # noqa: E402
 import sms_params  # noqa: E402
 import sms_equipment  # noqa: E402
+import sms_timing  # noqa: E402
 
 SCALE = 0.01  # game units -> meters (Mario is ~160 units tall)
 CONTROL_HZ = 30
@@ -338,24 +339,22 @@ def classify_shine(name):
     return "main"
 
 
-# The scene stores the red-coin timer as a raw u32. On the European disc the only values are 720, 1080
-# and 1440, which match exactly the 1:00, 1:30 and 2:00 limits that the Super Mario Wiki lists for the
-# secret red-coin courses, i.e. 12 units per second. This is a calibration against the wiki, not a value
-# read from decompiled code.
-TIMER_UNITS_PER_SECOND = 12
+# Positive raw values are multiplied by ten, then divided by 120 for the HUD.
+# The retained raw-units alias applies to positive values; zero uses the source
+# default. See sms_timing for the primary-source chain and quantization.
+TIMER_UNITS_PER_SECOND = sms_timing.HUD_TIMER_UNITS_PER_SECOND // sms_timing.RED_COIN_RAW_MULTIPLIER
 
 
 def timer_steps(raw):
-    return round(raw * CONTROL_HZ / TIMER_UNITS_PER_SECOND)
+    return sms_timing.red_coin_timing(raw, CONTROL_HZ)["lifetime_steps"]
 
 
 def timer_frames(obj):
-    """Raw timer: first u32 after the RedCoinSwitch model key (12 units per second, see TIMER_UNITS_PER_SECOND)."""
+    """Legacy name: return the raw scene u32, not a number of frames."""
     data = obj["after_key"]
     if len(data) >= 4:
         (value,) = struct.unpack_from(">I", data, 0)
-        if 0 < value <= 30 * 60 * 10:
-            return value
+        return value
     return 0
 
 
@@ -423,11 +422,15 @@ def build_level(scene_name, szs_bytes, source_info):
                              "spawn": {"trigger": "breakable", "source": obj["id"], "at": "authored"}})
     for obj in by_type.get("RedCoinSwitch", []):
         frames = timer_frames(obj)
+        timing = sms_timing.red_coin_timing(frames, CONTROL_HZ)
         p = scaled(obj["position"])
         switches.append({"id": f"redcoinswitch_{obj['offset']}", "kind": "ground_pound", "position": [p[0], p[1] + 0.3, p[2]],
                          "radius": 0.9, "source": {"class": "RedCoinSwitch", "timer_raw": frames,
-                                                   "timer_seconds": frames / TIMER_UNITS_PER_SECOND,
-                                                   "notice": "Trigger region approximating the switch plate. The timer is the first u32 after the model key; 12 units per second is calibrated against the time limits listed on the Super Mario Wiki (720/1080/1440 = 1:00/1:30/2:00), not read from game code."}})
+                                                   "timer_seconds": timing["seconds"],
+                                                   "timer_internal_units": timing["internal_units"],
+                                                   "timer_defaulted": timing["defaulted"],
+                                                   "timer_rules": sms_timing.RED_COIN_SOURCES,
+                                                   "notice": "Reference trigger region. Nominal duration follows TRedCoinSwitch::load (positive raw x10, otherwise 1200) and EventWatcher's HUD conversion /120. Native lifetime rounds upward to a control boundary. Original switch animation/event delays and pickup-immunity timing are not reproduced."}})
     switch = switches[0] if switches else None
     if len(switches) > 1:
         report["warnings"].append("several RedCoinSwitch objects: red coins are linked to the first one")

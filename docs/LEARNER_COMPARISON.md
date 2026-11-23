@@ -255,3 +255,32 @@ private local copy on `C:`. The [report](../benchmarks/tutorial_pure_rl_20261123
 contains source/input/checkpoint fingerprints, every evaluation outcome and
 the separate derived/original results. CI checks their consistency and archived
 inputs; it does not rerun training.
+
+## Explicit target contract on the original tutorial
+
+The native target vector can point to an intermediate authored waypoint. The
+two frozen policies above were trained on copies without waypoints, where the
+same fields represent the final goal. The opt-in
+`mario_rl.observations.with_goal_target` adapter supplies that saved static goal
+in the original map, changing only observation fields 18:22. Policy weights,
+original geometry, reward rules, checkpoints and terminal criteria are retained.
+The paired [contract audit](../benchmarks/tutorial_goal_contract_20261123.json)
+has 72 cells and 1,152 episodes. All 36 raw baseline cells reproduce the earlier
+action hashes and final states exactly; no training was performed.
+
+Nominal greedy `main` remains 16/16 without deaths in 98 controls. `coin_route`
+changes from 16/16 with three respawns and 327 controls to 16/16 without deaths
+in 98 controls. The full grids retain failures and mixed tradeoffs:
+
+| Mission / decisions | Default target successes; death-free | Explicit trained goal successes; death-free |
+| --- | --- | --- |
+| `main`, greedy | 144/144; 131 | 144/144; 127 |
+| `main`, sampled | 144/144; 125 | 144/144; 123 |
+| `coin_route`, greedy | 133/144; 40 | 131/144; 120 |
+| `coin_route`, sampled | 62/144; 5 | 73/144; 13 |
+
+This is observation-contract compatibility for these two fixed vector policies.
+The target is known mission metadata already used in training. It does not
+demonstrate pixel-only perception, general robustness, a training-method benefit
+or transfer to Nintendo games. Existing native waypoint observations and the
+earlier report remain available unchanged.
