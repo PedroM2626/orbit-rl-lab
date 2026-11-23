@@ -943,6 +943,29 @@ also remain. This establishes a limited input-contract result for two frozen
 policies, with one training seed each; it does not establish general robustness
 or Nintendo-game transfer. Existing native waypoint behavior is preserved.
 
+## Tutorial training-seed extension — 23 November 2026
+
+Four additional demonstration-free PPO jobs extend each tutorial task to
+training seeds 0, 1 and 2. Each new job consumes 1,048,576 transitions with the
+same frozen source, derived level, lidar120 observations, compact21 actions and
+spawn-only starts as seed zero. All final checkpoints are included. Their
+original-map evaluations add 144 cells / 2,304 episodes; with the referenced
+seed-zero pair, the finite study contains 216 cells / 3,456 episodes.
+
+With explicit-goal inputs, nominal greedy `coin_route` is 16/16 without deaths
+in 98 controls for every training seed. `main` seed 2 instead needs nine respawns
+and 1,015 controls on the original map, while its derived-task greedy evaluation
+is 0/16. The original respawn checkpoints remain active. Across all three seeds,
+explicit-goal `main` has 432/432 greedy successes but only 321 death-free;
+`coin_route` has 406/432, with 375 death-free. Sampled and noisy failures remain.
+These results establish seed sensitivity, not general robustness or imported-game
+learning. The [complete report](../benchmarks/tutorial_training_seeds_20261123.json)
+retains outcomes, protocol, source/input hashes and training summaries; the
+[comparison table](LEARNER_COMPARISON.md#training-seed-extension--23-november-2026)
+includes the default-target condition and all seeds. Twenty-two files have
+verified copies in another private local location. No full environment/replay
+resume or isolated hardware speed comparison is claimed.
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

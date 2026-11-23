@@ -266,8 +266,8 @@ de hardware ou demonstração de superioridade de um algoritmo.
   Os experimentos históricos de RL puro relatados tiveram 0/64 conclusões desde
   o spawn; encontrar a estrela a partir do arquivo de exploração é outro critério.
   Veja o [histórico de aprendizado](SWEET_SWEET_AGENT.md).
-- Ampliar as sementes de treino do tutorial e obter conclusões sem mortes de
-  forma estável sob perturbações. O [novo piloto de RL puro](../benchmarks/tutorial_pure_rl_20261123.json)
+- Obter conclusões do tutorial sem mortes de forma estável entre treinos e sob
+  perturbações. O [novo piloto de RL puro](../benchmarks/tutorial_pure_rl_20261123.json)
   conclui `main` em 16/16 avaliações gulosas nominais sem mortes; `coin_route`
   também faz 16/16, com três respawns por episódio no arquivo original.
   A grade original soma 288/288 em `main` e 195/288 em `coin_route`, incluindo
@@ -278,6 +278,13 @@ de hardware ou demonstração de superioridade de um algoritmo.
   usado no treino: os mesmos checkpoints fazem 16/16 nominais gulosos, sem mortes,
   em ambas as tarefas. As falhas amostradas/com ruído permanecem; o adaptador
   depende de um alvo explícito conhecido, e não é percepção apenas por pixels.
+  A [extensão para três sementes de treino por tarefa](../benchmarks/tutorial_training_seeds_20261123.json)
+  foi concluída: todos os quatro novos checkpoints finais foram avaliados em
+  144 células / 2.304 episódios, sem seleção da melhor semente. `coin_route`
+  tem 16/16 nominais gulosos sem mortes nas três sementes com o alvo explícito,
+  mas `main` na semente 2 usa nove respawns nessa condição; falhas com ruído e
+  decisões amostradas continuam. Isso demonstra dependência da semente e não
+  encerra a pendência de robustez.
 - A reavaliação dos checkpoints históricos selecionados está registrada no
   [relatório](LEARNER_COMPARISON.md#historical-checkpoint-reevaluation): três
   vetoriais e três de pixels legíveis, todos sem conclusões desde o spawn. O

@@ -1,5 +1,5 @@
 {
-  "created_utc": "2026-11-23T22:05:01.069461+00:00",
+  "created_utc": "2026-11-23T22:24:13.126840+00:00",
   "facts": {
     "fixed_recordings": 28,
     "episodes_per_fixed_recording": [
@@ -40,6 +40,15 @@
         "clean_successes": 16,
         "mean_steps": 98.0
       }
+    },
+    "tutorial_training_seed_extension": {
+      "training_seeds_per_task": [
+        0,
+        1,
+        2
+      ],
+      "new_cells": 144,
+      "new_episodes": 2304
     },
     "sunshine_scenes": 20,
     "sunshine_variants": 42,
@@ -99,14 +108,14 @@
     "docs/SWEET_SWEET_AGENT.md"
   ],
   "document_sha256": {
-    "README.md": "ba4d635e1f9adec6b826b8c5b0d6832f7442eb06953be4f2b6a630496e8309d1",
+    "README.md": "084005a57e26651c2699682275a66b1d4806d54c847e4ac900e9158000f221ba",
     "python/README.md": "712a03ea2f931311014a627f95bb03e71cd661d3f70c9dcdbff2fb2e4de0ea88",
-    "benchmarks/README.md": "86eccb781b1a4234c88457177a693b0b96d69bba3d2bbe40c95e224a02db53f5",
+    "benchmarks/README.md": "9135fe140cd2ddd9d16564627043263ae88eccf1998ea4c425ffa2751ef769fb",
     "docs/AVATARS.md": "0f6d7af03189b8ca126b00b51f8ab1c7d59cbe34cea79835c1e65d12d3209fe4",
     "docs/BENCHMARKS.md": "1616f9248e866982105314ddbfaeb8f2c69f953734d167d264405069b30a3650",
     "docs/CI.md": "c341d6457ad7fa1bc4a4c0b3f679262eb84bdfe646e0188d9fe2ef71abe72a9f",
     "docs/CONTINUATION_2026-11-17.md": "a224bd583c201c75245baa8bfa8c6715b10d013324e996048fcc734254b8ac4c",
-    "docs/DOCUMENTATION_AUDIT.md": "84d7738b30c29d8899cca484bd6fd4d3455eb8de4a4c4cd94e2980c02cc4e982",
+    "docs/DOCUMENTATION_AUDIT.md": "11893f222cac728b9fe3f4ff19b8ae7cc7021f182d5ab6d009006aaf072dc871",
     "docs/EDITOR.md": "5fbcf22d82764b9499b8ab3b6a7e483299077c3d210fefad6f4679804ccf3ce1",
     "docs/IMPORT.md": "e932d74dd23edb89b58490543522e4500efeecb9dff34a175b3bd527d1d58862",
     "docs/IMPORT_COURSES.md": "cf5555320995f825b2a2de3adb296fcb0813dbeef1edeecea6794c6538916ca4",
@@ -117,20 +126,20 @@
     "docs/IMPORT_SM64_DYNAMIC.md": "10974b26ab9907c1fd273f212c6e45f42e80fcaf47e1bd902db160ebc7dc0239",
     "docs/IMPORT_SUNSHINE.md": "b746b072bc0c17f96b32835b27a68e5a8da97c17de999d0d203286e1d98816bb",
     "docs/INDEPENDENT_RL_AUDIT.md": "82af413f20808fffa7a8d0dc578d9434b1e190490364685ae4ac3b7b1cfd2d28",
-    "docs/LEARNER_COMPARISON.md": "9f99ea4d60f752cae7d1a229abed389c9fb9815a7a1fe795f4d8894d69c81331",
-    "docs/LEARNING.md": "cd99622370f22a46187f038581c43f3f18530cf0cfe4d399338c0e7bb43a36bf",
-    "docs/LEVEL_COMPLETION_PROGRESS.md": "686b19709faf46f8be1f9ffb6c24fee36ff2d1fa3a5c9a17c881cd0a261f6862",
+    "docs/LEARNER_COMPARISON.md": "801e765e4521c66da55b090a733663be3454692f8b36a864fe12763d9f16707a",
+    "docs/LEARNING.md": "ca474f8a0190d1e4a67a36e506d87a4bbebce142160b655cc9fc7e8703437f30",
+    "docs/LEVEL_COMPLETION_PROGRESS.md": "ddbc6aed200b4701a0166737c7a4f4ef5e9f7867e06e889fe381e6da66273c2b",
     "docs/LEVELS.md": "9debdc597b47c0a3cd1cd11a1414d565875043c3ac5cb9dfde3f86914b6937fa",
-    "docs/PENDENCIAS.md": "7cd323f70f492a4dcb7e85cc11290abef3ac2ca7661d68ada47349c9f2b9d8f9",
+    "docs/PENDENCIAS.md": "949151fe31c319f1f6435ad89a7386167496f145e56e80bba95ea1129568c22f",
     "docs/REACHABILITY.md": "820cd53aa524ec854739b126d2e41ef5ebfca692adb95da48c5bbaa3beb5b3b3",
     "docs/REFERENCES.md": "267a12d8c3a9a6559d6c9a6ce78b7d78f774820dc3d919644f65fa40857d4332",
-    "docs/ROADMAP.md": "456ad074875da90f7daa9c315a5c96da517c81eaa338f693330036672c9c7e53",
+    "docs/ROADMAP.md": "151b53f3ff1cb8c85a732089688235fa7896295517011c80b3b3fb51e12676a6",
     "docs/ROUTES.md": "77c5fbaefbf63deec617f193c948c2c21462f9aa9762da9ed05e0eb1e67d8a37",
     "docs/SDK_PACKAGING.md": "d47d264218c8e2b40010e03d032aed0b6569c96953afcebe98c8ae8c5572e283",
     "docs/SDK_PREVIEW_0_1_0.md": "583470b00750512769103b78eab6f875097ec9b173dd4cb16c6b1de6f66c7f5b",
     "docs/SIMULATION.md": "27fec9feab26f27d686b9b53126be3d74e2df1b7fe635958a5476a9451aecc28",
     "docs/SM64_REFERENCE.md": "72d7f51be68db0605143fab1e8bdfdd5841ee35ca7b4695b2c8913d011aa6e5a",
-    "docs/STATUS.md": "fca442dddc09099f8958599f6d3f94ff675b1dbf812be270b91acead44d279ce",
+    "docs/STATUS.md": "0d7ac308e95c7204616abeb0db955c4da6bc91051eac18245931c7a8e591bf39",
     "docs/SWEET_SWEET_AGENT.md": "69b38fa89dd3edeb6a4bc7923c57b63aeec5deb005a465d5245cd2fa9dd70c8e"
   },
   "repository_link_errors": [],

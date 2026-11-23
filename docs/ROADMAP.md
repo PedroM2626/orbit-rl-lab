@@ -58,6 +58,13 @@ explicitly. The older training numbers below remain historical, not new training
 
 The [23 November tutorial pilots](../benchmarks/tutorial_pure_rl_20261123.json) add pure-RL PPO completions from spawn: nominal greedy `main` is 16/16 without deaths, and `coin_route` is 16/16 with three native checkpoint respawns each. The original-level grid has 288/288 and 195/288 completions. One training seed per task, repeated nominal conditions and finite perturbations limit the conclusion; imported-game policies and stable death-free behavior under perturbations remain open. A [paired goal-field audit](../benchmarks/tutorial_goal_contract_20261123.json) reproduces that raw baseline and supplies the final-goal target expected by the frozen policies: both nominal greedy missions then finish in 98 controls without deaths. This opt-in adapter changes only target fields; stochastic/noisy failures remain.
 
+The [training-seed extension](../benchmarks/tutorial_training_seeds_20261123.json)
+now includes three seeds per tutorial task, with all four additional final
+checkpoints evaluated in 144 new cells. Explicit-goal nominal `coin_route`
+completions are death-free in all three seeds, while `main` seed 2 requires nine
+respawns per episode in that condition. The finite seed extension is complete;
+stable death-free behavior across seeds/perturbations remains open.
+
 - PPO reported 50/50 deterministic evaluations on tutorial `segment_landing`;
   full `main` and `coin_route` tutorial policies remain unsolved by those runs.
   Repeated deterministic episodes do not measure generalization.

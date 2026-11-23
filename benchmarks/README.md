@@ -1,6 +1,6 @@
 # Evidence and measurement index
 
-Reviewed on 22 November 2026. Filenames such as `latest.json` are historical;
+Updated on 23 November 2026. Filenames such as `latest.json` are historical;
 they are not automatically replaced when the hardware or native build changes.
 
 ## Current replacement-computer performance
@@ -37,6 +37,11 @@ they are not automatically replaced when the hardware or native build changes.
 - [Cloud support diagnostic](cloud_support_probe_20261122.json): 24 offline
   controllers after a full-start prefix; selected support/growth succeeds, but
   no controller completes the mission. Sources and prefixes are archived.
+- [Sunshine air adapter](sunshine_air_20261123.json): source-based air rules,
+  native tests and a separate return-to-surface/drowning diagnostic.
+- [Sunshine red-coin timer](sunshine_red_coin_timing_20261123.json): pinned
+  primary-source conversion, zero-value regression, twenty-scene reimport and
+  unchanged retail lifetimes. Activation animation/event offsets remain open.
 
 These are privileged offline simulator searches, not RL training labels,
 learned-policy completion or original-game equivalence. Raw SHA-256 fingerprints
@@ -45,12 +50,26 @@ fingerprints for semantic comparison.
 
 ## New pure-RL continuation
 
+[Authored tutorial PPO pilots](tutorial_pure_rl_20261123.json) record two
+demonstration-free, spawn-only training runs and separate evaluation on the
+original file. The [paired target-field audit](tutorial_goal_contract_20261123.json)
+uses the same frozen weights, with default waypoint targets and an opt-in
+explicit final goal. Nominal greedy completions are death-free with the adapter;
+sampled/noisy failures remain. These studies do not establish imported-course
+learning or original-game transfer.
+
+[Three-training-seed tutorial follow-up](tutorial_training_seeds_20261123.json)
+adds four runs and 144 evaluation cells / 2,304 episodes. It retains all final
+checkpoints, including a `main` policy that fails the derived-task greedy check
+and requires respawns in the original map. Its summaries include the earlier
+seed-zero pair; no best-seed filtering or general-robustness claim is made.
+
 [Matched Twisty PPO/BTR](twisty_matched_20261122.json) completed six million
 transitions across three seeds per learner. All six checkpoints had 0/16 greedy
 full-start successes. The [expanded robustness grids](twisty_robustness_20261122.json)
 contain 81 cells / 1,296 episodes, also without a success. Their native library
 stays frozen on the pre-cloud build; the replay reports above use the later
-sensor build. The [initial PPO-only report](twisty_ppo_seed0_robustness_20261122.json)
+air build. The [initial PPO-only report](twisty_ppo_seed0_robustness_20261122.json)
 is retained as an earlier evaluation.
 [Recurrent/range and randomized-pixel pilots](recurrent_pixel_pilots_20261122.json)
 add two small full-spawn training runs and 27 frozen evaluation cells / 432
@@ -77,8 +96,9 @@ checkpoint weights and game data are excluded.
 `pixels_electric.json`, learner comparison results and other dated research
 reports retain their original code/hardware context. Their native/library/source
 hashes, where recorded, identify those experiments; they are not substituted
-with the new hardware's numbers. Historical PPO/BTR/imitation policies were not
-retrained or reevaluated in the documentation audit. See
+with the new hardware's numbers. The initial documentation audit did not repeat
+historical training; the later checkpoint inference audits above are separate
+experiments. See
 [learning history](../docs/LEARNING.md) and [Sweet Sweet experiments](../docs/SWEET_SWEET_AGENT.md).
 
 ## Documentation audit

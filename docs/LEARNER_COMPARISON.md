@@ -284,3 +284,52 @@ The target is known mission metadata already used in training. It does not
 demonstrate pixel-only perception, general robustness, a training-method benefit
 or transfer to Nintendo games. Existing native waypoint observations and the
 earlier report remain available unchanged.
+
+## Training-seed extension — 23 November 2026
+
+The [predeclared seed extension](../benchmarks/tutorial_training_seeds_20261123.json)
+adds training seeds 1 and 2 for each task, retaining seed 0 above. All four new
+PPO runs use the same source, derived task, lidar120/compact21 contract,
+spawn-only starts and 1,048,576-transition budget. There are no demonstrations,
+searched controls, best-seed selection or outcome-driven configuration changes.
+The additional evaluation contains 144 cells / 2,304 episodes on the original
+map, with both target modes and the same decision/noise/seed grid. Combined with
+the referenced seed-zero evaluation, this is 216 cells / 3,456 episodes.
+
+Nominal greedy results below are completions; death-free completions. Every
+entry contains sixteen repeated native starts, not sixteen training seeds.
+
+| Mission / training seed | Default target | Explicit trained goal |
+| --- | --- | --- |
+| `main`, 0 | 16/16; 16 | 16/16; 16 |
+| `main`, 1 | 16/16; 16 | 16/16; 16 |
+| `main`, 2 | 16/16; 0 | 16/16; 0 |
+| `coin_route`, 0 | 16/16; 0 | 16/16; 16 |
+| `coin_route`, 1 | 16/16; 16 | 16/16; 16 |
+| `coin_route`, 2 | 16/16; 16 | 16/16; 16 |
+
+All three explicit-goal `coin_route` policies finish the nominal greedy condition
+in 98 controls without deaths. `main` seed 2 instead takes 826 controls with five
+respawns using native targets, or 1,015 with nine respawns using the explicit
+goal. Its derived-task greedy evaluation is 0/16; the original map retains
+authored respawn checkpoints. Those original-level completions do not imply a
+death-free route or successful deployment on the derived map.
+
+The combined perturbation grids retain failures and opposing tradeoffs:
+
+| Mission / decisions | Default target completions; death-free | Explicit trained goal completions; death-free |
+| --- | --- | --- |
+| `main`, greedy | 405/432; 242 | 432/432; 321 |
+| `main`, sampled | 376/432; 268 | 430/432; 378 |
+| `coin_route`, greedy | 408/432; 295 | 406/432; 375 |
+| `coin_route`, sampled | 342/432; 260 | 356/432; 260 |
+
+This finite study establishes training-seed sensitivity, rather than general
+robustness or a universal benefit of the target adapter. Nominal starts repeat,
+and evaluation-seed ranges overlap; episode totals are not independent-trial
+confidence estimates. The four jobs ran concurrently on the occupied host, so
+their durations do not isolate hardware performance. Twenty-two checkpoint,
+input, source and evidence files have verified copies in a second private local
+location. They do not provide full environment/replay resume. CI validates the
+archived records, complete seed/grid coverage, outcomes and derived summaries;
+it does not rerun these training jobs.

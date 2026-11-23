@@ -1,7 +1,8 @@
 # Documentation and replacement-computer audit
 
-Reviewed on **22 November 2026** against the repository code, committed level
-data, replay reports and recorded CI results. The documentation was not fully
+Initially reviewed on **22 November 2026**, with follow-up corrections on
+**23 November 2026**, against repository code, committed level data, replay
+reports and recorded CI results. The documentation was not fully
 current before this audit. Concrete contradictions were corrected; completeness
 of the original games and freedom from every possible error are not established.
 
@@ -17,7 +18,9 @@ of the original games and freedom from every possible error are not established.
 | DS importer maps 105 and leaves 37 records unsupported | 114 mapped and 28 unsupported out of 142. Power Flower/1-up blocks, valid Wario caps, Wario brick, poles and heart have reference interactions. |
 | Hosted SDK workflow never ran | Linux/Windows automatic verification/packaging passed; manual packaging also passed on macOS at the recorded commit. These are artifacts, not a public release. |
 | Seeds unused; Vanish walls only metadata | N64 TTC mechanism RNG is seeded; power-dependent Vanish/Drill/Bulb collision rules exist. Full-game RNG ordering remains unported. |
-| Old throughput and learned-policy results presented as current | Historical measurements/checkpoints retain their build/hardware context. New CPU/render measurements have separate reports; neural training was not rerun. |
+| Old throughput and learned-policy results presented as current | Historical measurements/checkpoints retain their build/hardware context. New CPU/render measurements have separate reports. Later checkpoint reevaluations and new training studies are recorded separately; they do not reproduce historical training speeds. |
+| Red-coin timing described only as wiki calibration | The pinned source chain confirms the nominal duration and the 10-second default. Original activation/event and item-immunity offsets remain incomplete. |
+| No scene-object allocation in the native step loop | Level parsing/rendering are separate; player-created clouds can grow dynamic runtime storage. No general allocation-free guarantee is made. |
 
 The [status matrix](STATUS.md), [roadmap](ROADMAP.md), import guides,
 character/simulation contracts and historical experiment pages were reconciled
@@ -38,7 +41,10 @@ observations/CPU rendering, explicit binaries/libraries and hashes. The native
 matrix used 105 sequential measurements; observation runs used one short sample
 per row at one and eight Rayon threads. Another user training workload remained
 active; benchmark priority was lowered without changing that workload. Idle-host
-comparisons and end-to-end CUDA learner measurements remain future work.
+comparisons remain future work. A later
+[end-to-end CPU/CUDA learner sample](../benchmarks/learner_device_workload_20261122.json)
+includes collection, transfers, inference and updates, with concurrent workloads;
+it does not isolate the hardware's contribution.
 
 The audit found an outdated root CLI while setup had published a current DLL
 from a separate SSD build directory. The benchmark now supports an explicit
@@ -56,7 +62,9 @@ python tools/audit_docs.py --update-summary --report runs/verification/docs-new.
 The [audit snapshot](../benchmarks/documentation_audit_20261122.json) inventories
 the checked Markdown files and their hashes. CI checks local inline Markdown
 targets/heading anchors, selected current corpus counts and the semantic hashes
-and success fields of both replay reports. Its generated summary in
+and acceptance fields of fixed, random-clock and nonterminal collection reports.
+It also checks the selected tutorial policy grids and archived source/input
+records. Its generated summary in
 [STATUS](STATUS.md#verified-evidence-summary) must agree with those inputs.
 Focused tests reject stale/failed replay evidence and broken local links.
 
@@ -80,10 +88,25 @@ and bounded feedback fixtures where documented in [CI](CI.md).
 The later implementation continuation adds RideCloud/splines, learner memory,
 visual perturbations, typed editor tools and an opt-in CUDA reference rasterizer.
 The [ledger](LEVEL_COMPLETION_PROGRESS.md#continuation-cloud-actors-learner-memory-and-rendering)
-records its separate validation and new measurements. The 28 fixed recordings
-and eight individual random plans were rechecked on the cloud build. New matched
-RL experiments are running; the initial PPO robustness report has no successes.
-Earlier audit counts and the pre-cloud SDK remain historical snapshots.
+records its separate validation and new measurements. The 28 fixed recordings,
+eight individual random plans and eight-seed nonterminal collection were
+rechecked on the air build after the timer provenance update. The
+[matched Twisty study](../benchmarks/twisty_matched_20261122.json) and its
+[expanded evaluation](../benchmarks/twisty_robustness_20261122.json) are complete,
+without a success. The [new tutorial pilots](../benchmarks/tutorial_pure_rl_20261123.json)
+and [explicit-goal observation check](../benchmarks/tutorial_goal_contract_20261123.json)
+have separate successes and limits. The timer/goal changes passed 332 local
+Python tests, and the current structural audit checks 33 documents. Earlier
+test counts and the pre-cloud SDK remain historical snapshots.
+
+The [three-training-seed tutorial follow-up](../benchmarks/tutorial_training_seeds_20261123.json)
+adds four runs and 144 evaluation cells / 2,304 episodes, including all final
+checkpoints. It includes failed derived-task evaluation and respawn-dependent
+original-map completions. These outcomes limit the learning claims; they are
+not removed from the documentation in favor of the best seed.
+The follow-up passed **334 local Python tests**. Focused evidence regressions
+reject missing seeds/cells, altered checkpoints, fabricated counts, changed
+protocol/source records and inconsistent all-seed summaries.
 
 The [prioritized roadmap](ROADMAP.md#priority-order) covers remaining missions,
 unported actors and movement, original-game calibration, robust pure-RL policy

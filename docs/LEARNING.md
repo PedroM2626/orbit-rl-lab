@@ -247,3 +247,9 @@ chooses every action. It expects the Rust layout and an applicable explicit
 target. Moving/dormant targets require their own availability/position handling.
 The [paired tutorial audit](../benchmarks/tutorial_goal_contract_20261123.json)
 records the default and explicit-goal conditions separately, including failures.
+
+The [training-seed extension](LEARNER_COMPARISON.md#training-seed-extension--23-november-2026)
+evaluates seeds 0, 1 and 2 per task, with all final checkpoints retained. It
+includes a `main` policy that fails its derived-task greedy evaluation and needs
+respawns on the original map. Matching the target field alone does not ensure
+death-free completion or general robustness.

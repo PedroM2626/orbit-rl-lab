@@ -65,6 +65,109 @@ def tutorial_errors(root, report):
     return errors
 
 
+def seed_summaries(rows):
+    """Summarize every training seed without selecting a winning checkpoint."""
+    groups = {}
+    for row in rows:
+        key = tuple(row[k] for k in ("variant", "training_seed", "target_mode", "policy"))
+        groups.setdefault(key, []).append(row)
+    result = []
+    for key, cells in sorted(groups.items()):
+        nominal = next(row for row in cells if row["seed"] == 0 and row["action_noise"] == 0)
+        result.append({
+            **dict(zip(("variant", "training_seed", "target_mode", "policy"), key)),
+            **{name: sum(row[name] for row in cells) for name in ("episodes", "successes", "clean_successes")},
+            "nominal": {name: nominal[name] for name in ("episodes", "successes", "clean_successes", "mean_steps")},
+        })
+    return result
+
+
+def seed_extension_errors(root, report):
+    """Check final-checkpoint provenance, the full grid and all-seed summaries."""
+    root = Path(root)
+    errors = []
+    prior_path = root / report["prior_goal_report"]
+    prior = json.loads(prior_path.read_text(encoding="utf8"))
+    prior_hash = hashlib.sha256(json.dumps(prior, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf8")).hexdigest()
+    if prior_hash != report["prior_goal_report_semantic_sha256"]:
+        errors.append("Seed-extension prior goal report changed")
+    old = json.loads((root / "benchmarks/tutorial_pure_rl_20261123.json").read_text(encoding="utf8"))
+    protocol = report["protocol"]
+    if (protocol["training_seeds"] != [1, 2] or protocol["prior_training_seed"] != 0
+        or protocol["transitions_per_run"] != 1048576 or protocol["start_fraction"] != 1
+        or protocol["original_level_sha256"] != prior["original_level_sha256"]
+        or protocol["native_sha256"] != prior["native_sha256"]):
+        errors.append("Seed-extension protocol differs from the fixed pilot")
+    archive_path = root / report["source_archive"]
+    if hashlib.sha256(archive_path.read_bytes()).hexdigest() != report["source_archive_sha256"]:
+        errors.append("Seed-extension source archive changed")
+    with zipfile.ZipFile(archive_path) as archive:
+        if archive.testzip() is not None:
+            errors.append("Seed-extension archive is corrupt")
+        for name, expected in report["archive_sha256"].items():
+            if hashlib.sha256(archive.read(name)).hexdigest() != expected:
+                errors.append(f"Seed-extension archived input changed: {name}")
+        if json.loads(archive.read("protocol.json")) != protocol:
+            errors.append("Seed-extension protocol no longer matches its archive")
+        if json.loads(archive.read("inputs/tutorial-original.json")) != json.loads((root / "levels/tutorial.json").read_text(encoding="utf-8-sig")):
+            errors.append("Seed-extension original level is stale")
+        for name, expected in protocol["source_sha256"].items():
+            if hashlib.sha256(archive.read(name)).hexdigest() != expected:
+                errors.append("Seed-extension frozen source changed")
+        for name, expected in old["study"]["source_sha256"].items():
+            if protocol["source_sha256"].get(name) != expected:
+                errors.append("Seed-extension trainer no longer matches seed zero")
+        runs = {(r["variant"], r["training_seed"]): r for r in report["runs"]}
+        if len(report["runs"]) != 4 or set(runs) != set(itertools.product(("main", "coin_route"), (1, 2))):
+            return [*errors, "Seed-extension final checkpoints are incomplete"]
+        old_runs = {r["variant"]: r for r in old["results"]}
+        for (variant, seed), run in runs.items():
+            prefix = f"runs/{variant}-seed-{seed}/"
+            manifest, summary = run["manifest"], run["training_summary"]
+            if json.loads(archive.read(prefix + "manifest.json")) != manifest or json.loads(archive.read(prefix + "training_summary.json")) != summary:
+                errors.append("Seed-extension training records no longer match their archive")
+            config = manifest["task_signature"]["task"]
+            previous = old_runs[variant]["manifest"]
+            if (manifest["seed"] != seed or config["seed"] != seed
+                or {**config, "seed": 0} != previous["task_signature"]["task"]
+                or manifest["learner"] != previous["learner"]
+                or manifest["trainer_sha256"] != previous["trainer_sha256"]
+                or manifest["collector_sha256"] != previous["collector_sha256"]
+                or not manifest["pure_reinforcement_learning"] or manifest["demonstrations"]
+                or manifest["native_library_sha256"] != protocol["native_sha256"]
+                or summary["transitions"] != protocol["transitions_per_run"]
+                or summary["archive_episodes"] != 0 or summary["archive_cells"] != 0
+                or summary["stop_reason"] != "transition_budget"
+                or summary["evaluation"]["checkpoint_sha256"] != run["checkpoint_sha256"]
+                or hashlib.sha256(archive.read(prefix + "level.json")).hexdigest() != manifest["task_signature"]["level_sha256"]
+                or manifest["task_signature"]["level_sha256"] != previous["task_signature"]["level_sha256"]):
+                errors.append(f"Seed-extension training contract mismatch: {variant}:{seed}")
+    rows = report["results"]
+    keys = [tuple(r[k] for k in ("variant", "training_seed", "target_mode", "policy", "seed", "action_noise")) for r in rows]
+    expected = set(itertools.product(("main", "coin_route"), (1, 2), ("native", "frozen_goal"), ("greedy", "sampled"), (0, 1, 2), (0.0, 0.05, 0.1)))
+    if not report.get("complete") or len(keys) != 144 or set(keys) != expected:
+        return [*errors, "Seed-extension evaluation grid is incomplete"]
+    if report["cells"] != len(rows) or report["episodes"] != sum(r["episodes"] for r in rows):
+        errors.append("Seed-extension aggregate counts mismatch")
+    goals = {r["variant"]: r["goal_metres"] for r in prior["contracts"]}
+    for row in rows:
+        states = row["results"]
+        if (row["episodes"] != 16 or len(states) != 16
+            or row["checkpoint_sha256"] != runs[(row["variant"], row["training_seed"])]["checkpoint_sha256"]
+            or row["goal_metres"] != goals[row["variant"]]
+            or row["mean_steps"] != sum(s["steps"] for s in states) / 16
+            or row["successes"] != sum(s["success"] for s in states)
+            or row["clean_successes"] != sum(s["success"] and s["deaths"] == 0 for s in states)
+            or row["externally_capped"] != sum(not (s["terminated"] or s["truncated"]) for s in states)
+            or [s["seed"] for s in states] != list(range(row["seed"], row["seed"] + 16))
+            or any(s["success"] and (s["stars"] < 1 or not s["terminated"] or s["health"] <= 0 or (row["variant"] == "coin_route" and s["coins"] < 10)) for s in states)):
+            errors.append("Seed-extension cell counts, states or checkpoint mismatch")
+    all_rows = [{**row, "training_seed": 0} for row in prior["results"]] + rows
+    if report["combined_summary"] != seed_summaries(all_rows):
+        errors.append("Seed-extension all-seed summary mismatch")
+    return errors
+
+
 def goal_contract_errors(root, report):
     """Validate the paired observation probe and its unchanged raw baseline."""
     root = Path(root)
