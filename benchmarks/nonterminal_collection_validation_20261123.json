@@ -1,0 +1,79 @@
+{
+  "kind": "nonterminal_collection_and_editor_validation",
+  "created_utc": "2026-11-23T11:01:56.222140+00:00",
+  "native_implementation_commit": "24e91cc980d0a7041c9746e002174cfa2d411b60",
+  "native_sha256": "aa94b3bf351790a9a82d3b76927c5df50ecb9994603af499c304e495876969bb",
+  "native_commit_ci": {
+    "url": "https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45159237447",
+    "test_jobs": 3,
+    "sdk_jobs": 2,
+    "all_succeeded": true
+  },
+  "source_sha256": {
+    "tools/verify_collections.py": "f65ed59c9e034419d3a0d81888afda0b32b2a11bbf31b68d2c6ec5b574c1c023",
+    "tools/pending_work.py": "d9542457b1ddc74bb16b9391fdd39591674fba3b6934aaf929430f111c5d23c0",
+    "tools/audit_docs.py": "e9d07cadef1cd273fb3c800bbf3e7898fe305b40506916b324f27ec013b46cf9",
+    "tests/test_collection_evidence.py": "d150c1849b54941a898b97e51c678c1e9bf63004098f539c4c5ca15466009068",
+    "editor/app.js": "411e87acf594efedad81b145ebe5a1ab31fcb4d70574acce3adb651b1c5f6e96"
+  },
+  "validation": {
+    "python": {
+      "passed": 320,
+      "skipped": 0,
+      "seconds": 270.946,
+      "log": "runs/verification/nonterminal-collection-python-full-20261123.log",
+      "log_sha256": "abb85a0bad82953a7ceef2d4a34681c5bdbca8c4128a7b7116cf860a87c7a0ca"
+    },
+    "javascript": {
+      "passed": 14,
+      "log": "runs/verification/nonterminal-collection-js-20261123.log",
+      "log_sha256": "c4576d643baa628c9b91e0928ab7f4b00e8fb41babdaa8ac755ba9172a8acfda"
+    },
+    "collection": {
+      "report": "benchmarks/nonterminal_collections.json",
+      "report_sha256": "bde4978928623d0b21a830e51c6fd5822d1921f162d2e63071c1da81ca3f835f",
+      "accepted_episodes": 8,
+      "steps_per_episode": 506,
+      "required_coins": [
+        "coinred_4730",
+        "coinred_4826"
+      ],
+      "native_successes": 0,
+      "deaths": 0
+    },
+    "finite_probes": "benchmarks/nonterminal_probes_20261123.json",
+    "sdk": {
+      "archive": "E:\\3D-obstacles-env\\runs\\verification\\mario-rl-sdk-windows-v18.zip",
+      "files": 38,
+      "checksums_verified": true,
+      "native_verified": true,
+      "native": {
+        "library": "mario_rl.dll",
+        "render_shape": [
+          4,
+          48,
+          48,
+          1
+        ],
+        "raycast_shape": [
+          4,
+          12
+        ]
+      },
+      "archive_sha256": "021b1fb26dab2879e5be4af41dd34b246c38492070823c65184cda87af943b80"
+    },
+    "editor": {
+      "before": "Play on a valid scene with no variants failed with unknown variant: default",
+      "after": "Default sends the native empty variant ID; Play advances native state and displays the air HUD",
+      "browser_verified": true,
+      "fixture": "runs/editor-air-qa/air_no_variants.json"
+    }
+  },
+  "limits": [
+    "No new terminal mission proof or learned-policy success is claimed.",
+    "The native implementation is unchanged after the air commit; this validation adds tooling, offline collection evidence, documentation and an editor fix.",
+    "Coro Ex6 and Mam Ex1 collection and four TTC inspection variants remain open.",
+    "The CI link above validates the air implementation commit, not later Python/editor changes.",
+    "The 320-test local result includes local disc assets and optional dependencies; hosted CI may skip unavailable assets/dependencies."
+  ]
+}

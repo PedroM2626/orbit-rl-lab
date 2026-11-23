@@ -12,6 +12,7 @@ from pathlib import Path
 import re
 
 from audit_docs import replay_errors, semantic_hash
+from verify_collections import evidence_errors as collection_errors
 
 START = "<!-- pending-objectives:start -->"
 END = "<!-- pending-objectives:end -->"
@@ -119,6 +120,24 @@ def inventory(root):
         ),
     )
     levels, objectives, nonterminal = [], [], []
+    collection_path = root / "benchmarks/nonterminal_collections.json"
+    if collection_path.is_file():
+        collection_report = json.loads(collection_path.read_text(encoding="utf8"))
+        inputs["benchmarks/nonterminal_collections.json"] = semantic_hash(collection_report)
+        if collection_report.get("full_start") is not True:
+            errors.append("Collection report does not attest full-start replay")
+        else:
+            for row in collection_report["results"]:
+                failures = collection_errors(root, row)
+                errors.extend(failures)
+                if not failures:
+                    key = (row["level"].replace("\\", "/"), row["variant"])
+                    evidence.setdefault(key, []).append({
+                        "kind": "nonterminal_coin_collection",
+                        "sequence": row["sequence"], "episodes": row["episodes"],
+                        "seeds": [r["seed"] for r in row["results"]],
+                        "character": row.get("character"), "native_sha256": row["native_sha256"],
+                    })
     seen = set()
     for path in sorted((root / "levels").glob("*.json")):
         document = json.loads(path.read_text(encoding="utf-8-sig"))
@@ -134,9 +153,9 @@ def inventory(root):
                 "fixed_recording_verified"
                 if any(e["kind"] == "fixed_recording" for e in found)
                 else (
-                    "separate_seed_plans_only"
-                    if found
-                    else "no_current_canonical_replay"
+                    "nonterminal_collection_verified"
+                    if any(e["kind"] == "nonterminal_coin_collection" for e in found)
+                    else ("separate_seed_plans_only" if found else "no_current_canonical_replay")
                 )
             )
             row = {
@@ -187,6 +206,7 @@ def inventory(root):
             ],
             "unverified_terminal_objectives": counts["no_current_canonical_replay"],
             "nonterminal_requested_variants": len(nonterminal),
+            "nonterminal_collections_verified": sum(r["evidence_status"] == "nonterminal_collection_verified" for r in nonterminal),
         },
         "requested_objectives": objectives,
         "nonterminal_requested_variants": nonterminal,
@@ -219,10 +239,10 @@ def markdown(report):
         "",
         "### Variantes sem objetivo terminal",
         "",
-        "Estas variantes não contam como missões com estrela concluível. Precisam de critérios próprios de inspeção/coleta.",
+        "Estas variantes não contam como missões com estrela concluível. A coleta exige todas as moedas ativas desde o spawn, sem morte/respawn ou sucesso terminal; itens opcionais ficam fora desse critério.",
         "",
-        "| Arquivo | Variante | Tipo |",
-        "| --- | --- | --- |",
+        "| Arquivo | Variante | Tipo | Evidência |",
+        "| --- | --- | --- | --- |",
     ]
     for row in report["nonterminal_requested_variants"]:
         label = (
@@ -230,7 +250,8 @@ def markdown(report):
             if row["scope"] == "collection_without_terminal_goal"
             else "Inspeção de colisão"
         )
-        lines.append(f"| `{Path(row['level']).name}` | `{row['variant']}` | {label} |")
+        proof = "Coleta verificada em 8 sementes" if row["evidence_status"] == "nonterminal_collection_verified" else "Pendente"
+        lines.append(f"| `{Path(row['level']).name}` | `{row['variant']}` | {label} | {proof} |")
     return "\n".join(lines + [END])
 
 

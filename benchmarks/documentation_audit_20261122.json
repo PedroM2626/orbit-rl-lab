@@ -1,5 +1,5 @@
 {
-  "created_utc": "2026-11-23T10:46:36.849667+00:00",
+  "created_utc": "2026-11-23T11:01:58.480681+00:00",
   "facts": {
     "fixed_recordings": 28,
     "episodes_per_fixed_recording": [
@@ -9,6 +9,8 @@
       "aa94b3bf351790a9a82d3b76927c5df50ecb9994603af499c304e495876969bb"
     ],
     "separately_planned_random_clock_seeds": 8,
+    "nonterminal_collection_recordings": 1,
+    "nonterminal_collection_episodes": 8,
     "sunshine_scenes": 20,
     "sunshine_variants": 42,
     "sunshine_fludd_enabled_variants": 32,
@@ -74,7 +76,7 @@
     "docs/CI.md": "c341d6457ad7fa1bc4a4c0b3f679262eb84bdfe646e0188d9fe2ef71abe72a9f",
     "docs/CONTINUATION_2026-11-17.md": "a224bd583c201c75245baa8bfa8c6715b10d013324e996048fcc734254b8ac4c",
     "docs/DOCUMENTATION_AUDIT.md": "84d7738b30c29d8899cca484bd6fd4d3455eb8de4a4c4cd94e2980c02cc4e982",
-    "docs/EDITOR.md": "3fd3cb8ec0c14cedd8b9cc87f428d1618fb6673fe16b746809db711a2785e444",
+    "docs/EDITOR.md": "5fbcf22d82764b9499b8ab3b6a7e483299077c3d210fefad6f4679804ccf3ce1",
     "docs/IMPORT.md": "e932d74dd23edb89b58490543522e4500efeecb9dff34a175b3bd527d1d58862",
     "docs/IMPORT_COURSES.md": "cf5555320995f825b2a2de3adb296fcb0813dbeef1edeecea6794c6538916ca4",
     "docs/IMPORT_DS.md": "2d21181c0b2688e13524ccc3e5392997a85d18ab85102a016e73bc740f635f04",
@@ -82,13 +84,13 @@
     "docs/IMPORT_RAINBOW_RIDE.md": "74b45ff4504bf928f719f53fc8278e76c996bc0492bae38ed507b96554295039",
     "docs/IMPORT_SLIDES.md": "30f99058fb30bd8549d7945c252ada74e7471a88019d4db413d355eb0a1ffec6",
     "docs/IMPORT_SM64_DYNAMIC.md": "10974b26ab9907c1fd273f212c6e45f42e80fcaf47e1bd902db160ebc7dc0239",
-    "docs/IMPORT_SUNSHINE.md": "e7799c76344ed9fd86443912222e25bb2e703eff5598da6041729122b780c13c",
+    "docs/IMPORT_SUNSHINE.md": "ad09115a415459ecf36241e716783b8ffd311bb17069ddaeac8d850ef1fe681c",
     "docs/INDEPENDENT_RL_AUDIT.md": "82af413f20808fffa7a8d0dc578d9434b1e190490364685ae4ac3b7b1cfd2d28",
     "docs/LEARNER_COMPARISON.md": "0c6b632e0b56c6c271d68a7d3405c8839e8b7ed9b96fcf418e380fd6189b8368",
     "docs/LEARNING.md": "f3e6606bf4924999f370b992a9263e099bf5fb53e107a6e9a1e79c79249539a9",
-    "docs/LEVEL_COMPLETION_PROGRESS.md": "43c0f54965d772a05564e64b70a4d0d0a939b2f65f6e007ba38735adbaef2bcd",
+    "docs/LEVEL_COMPLETION_PROGRESS.md": "2cd35f5a82df2847ef1ed25c043dce0668c1875ce5cb511811ecf23e760a27fc",
     "docs/LEVELS.md": "9debdc597b47c0a3cd1cd11a1414d565875043c3ac5cb9dfde3f86914b6937fa",
-    "docs/PENDENCIAS.md": "abf686c92806d6e8377fac21a580f5ccd1e1b2d483562be9d114f5a053ee4472",
+    "docs/PENDENCIAS.md": "5828c13bf7baf524ed1e9a14d9b32bbfd4589171b5c165026e3077cdd9d0c9d9",
     "docs/REACHABILITY.md": "820cd53aa524ec854739b126d2e41ef5ebfca692adb95da48c5bbaa3beb5b3b3",
     "docs/REFERENCES.md": "267a12d8c3a9a6559d6c9a6ce78b7d78f774820dc3d919644f65fa40857d4332",
     "docs/ROADMAP.md": "f13b4098c499c4375a8b70b4d43cb6ac06e1256c48411f25baac0a14e9663ae6",
@@ -97,7 +99,7 @@
     "docs/SDK_PREVIEW_0_1_0.md": "583470b00750512769103b78eab6f875097ec9b173dd4cb16c6b1de6f66c7f5b",
     "docs/SIMULATION.md": "27fec9feab26f27d686b9b53126be3d74e2df1b7fe635958a5476a9451aecc28",
     "docs/SM64_REFERENCE.md": "72d7f51be68db0605143fab1e8bdfdd5841ee35ca7b4695b2c8913d011aa6e5a",
-    "docs/STATUS.md": "f7a825a82bd759060277820acd6a466c80c983abb2219bd70e725e9b301046db",
+    "docs/STATUS.md": "967df6e79e01e47ad8b16328a80215272608c25266a710efb27b9764e562bbc7",
     "docs/SWEET_SWEET_AGENT.md": "69b38fa89dd3edeb6a4bc7923c57b63aeec5deb005a465d5245cd2fa9dd70c8e"
   },
   "repository_link_errors": [],

@@ -826,9 +826,9 @@ function useLevel() {
   $('play-button').disabled = false;
   $('coordinates').textContent = 'Y ↑';
   $('save-button').textContent = 'Save level';
-  variant = level.default_variant || level.variants?.[0]?.id || 'default';
+  variant = level.default_variant || level.variants?.[0]?.id || '';
   $('variant-select').replaceChildren();
-  for (const v of level.variants?.length ? level.variants : [{ id: 'default', name: 'Default' }]) {
+  for (const v of level.variants?.length ? level.variants : [{ id: '', name: 'Default' }]) {
     const option = document.createElement('option'); option.value = v.id; option.textContent = v.name || v.id; $('variant-select').append(option);
   }
   $('variant-select').value = variant;

@@ -159,12 +159,21 @@ segment end together; the numeric fields can edit them separately.
 to a temporary file for this preview; the original level is only changed by using
 **Save level**. There is no alternative JavaScript physics.
 
+Levels without a `variants` list use the native empty variant ID, displayed as
+**Default**. The editor does not add a synthetic variant to the saved document.
+The native Sunshine profile also displays air percentage while submerged or
+recovering; the indicator disappears at full air above water. Its head test and
+remaining limitations are described in [water rules](LEVELS.md#water).
+
 | Control | Action |
 | --- | --- |
 | W/A/S/D | Movement on the tangent axes used by the simulator |
 | Space | Jump; releasing reduces the height |
 | Shift | Crouch / the profile's corresponding air action |
-| E | Spin |
+| E | Spin; Sunshine spray |
+| Q | Sunshine dive |
+| X | Sunshine spray/secondary nozzle switch |
+| R / F | Sunshine aim up / down |
 | Escape or Stop | End the preview |
 
 The camera follows the agent and the visual model aligns with the gravity vector.
@@ -175,9 +184,11 @@ and reward. The editor is an interactive tool at 30 actions per second, separate
 from render-free training. The HTTP interface must not be used to measure
 throughput.
 
-On Windows, stop the server with **Ctrl+C** before rebuilding the library after
-using **Play**: the process keeps the DLL loaded even after the preview stops.
-Restart the server after `cargo build --release`.
+On Windows, a DLL loaded by Play remains loaded after the preview stops. Stop
+the server before replacing that same DLL path. Alternatively,
+`tools/publish_native.py` publishes a content-addressed library without replacing
+the loaded file; existing servers retain their earlier build. Restart the
+server to select the new library, and check `MARIO_RL_LIBRARY` if it pins a path.
 
 ## Server and files
 

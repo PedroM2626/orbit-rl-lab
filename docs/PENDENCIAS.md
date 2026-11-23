@@ -114,17 +114,17 @@ Há **112 objetivos com término definido** no escopo principal: **28** com grav
 
 ### Variantes sem objetivo terminal
 
-Estas variantes não contam como missões com estrela concluível. Precisam de critérios próprios de inspeção/coleta.
+Estas variantes não contam como missões com estrela concluível. A coleta exige todas as moedas ativas desde o spawn, sem morte/respawn ou sucesso terminal; itens opcionais ficam fora desse critério.
 
-| Arquivo | Variante | Tipo |
-| --- | --- | --- |
-| `sms_coro_ex6_original.json` | `collect` | Coleta sem Shine |
-| `sms_dolpic_ex3_original.json` | `collect` | Coleta sem Shine |
-| `sms_mam_ex1_original.json` | `collect` | Coleta sem Shine |
-| `tick_tock_clock_original.json` | `static_slow` | Inspeção de colisão |
-| `tick_tock_clock_original.json` | `static_fast` | Inspeção de colisão |
-| `tick_tock_clock_original.json` | `static_stopped` | Inspeção de colisão |
-| `tick_tock_clock_original.json` | `static_random` | Inspeção de colisão |
+| Arquivo | Variante | Tipo | Evidência |
+| --- | --- | --- | --- |
+| `sms_coro_ex6_original.json` | `collect` | Coleta sem Shine | Pendente |
+| `sms_dolpic_ex3_original.json` | `collect` | Coleta sem Shine | Coleta verificada em 8 sementes |
+| `sms_mam_ex1_original.json` | `collect` | Coleta sem Shine | Pendente |
+| `tick_tock_clock_original.json` | `static_slow` | Inspeção de colisão | Pendente |
+| `tick_tock_clock_original.json` | `static_fast` | Inspeção de colisão | Pendente |
+| `tick_tock_clock_original.json` | `static_stopped` | Inspeção de colisão | Pendente |
+| `tick_tock_clock_original.json` | `static_random` | Inspeção de colisão | Pendente |
 <!-- pending-objectives:end -->
 
 Ainda falta demonstrar robustez de uma única estratégia nos relógios aleatórios:
@@ -202,8 +202,11 @@ alcançaram a estrela. A estrela incidental da Cage não foi contada como a miss
   de caixas, animações de portas e estados de equipamento.
 - Confirmar o temporizador de moedas vermelhas com evidência original; o valor
   atual permanece derivado de wiki.
-- Definir e verificar a aceitação das três cenas de coleta sem Shine, sem
-  inventar uma estrela ou declarar sucesso terminal que o nível não contém.
+- Verificar a coleta de todas as moedas ativas desde o spawn em `coro_ex6` e
+  `mam_ex1`, sem morte/respawn; 1-ups e equipamentos opcionais ficam fora desse
+  critério. `dolpic_ex3` já tem [coleta verificada](../benchmarks/nonterminal_collections.json)
+  das duas moedas em oito sementes, sem inventar Shine ou sucesso terminal.
+  As buscas diretas finitas nas outras duas cenas não coletaram todas as moedas.
 
 ## 5. TTC do Nintendo DS
 

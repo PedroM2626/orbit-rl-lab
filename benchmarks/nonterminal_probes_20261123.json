@@ -1,0 +1,128 @@
+{
+  "kind": "finite_offline_collection_probes_not_learned_policies",
+  "source_archive": "benchmarks/sources/nonterminal_probes_20261123.zip",
+  "source_archive_sha256": "652df07d34c3d14f46206296e5d46adc293444043c4d3ad5c89ff6e1a5bba581",
+  "source_files": 24,
+  "results": [
+    {
+      "level": "levels/sms_dolpic_ex3_original.json",
+      "level_sha256": "5b55d67c9fcddf3021085e0797ebadfa96606bf22b593d7593d72370d11a8a5a",
+      "variant": "collect",
+      "native_sha256": "aa94b3bf351790a9a82d3b76927c5df50ecb9994603af499c304e495876969bb",
+      "controls": 506,
+      "all_required_coins_collected": true,
+      "required_coins": [
+        "coinred_4730",
+        "coinred_4826"
+      ],
+      "collected": [
+        "coinred_4730",
+        "coinred_4826"
+      ],
+      "position": [
+        -48.9102668762207,
+        -5.833591938018799,
+        -42.991172790527344
+      ],
+      "health": 8,
+      "deaths": 0,
+      "native_success": false,
+      "terminated": false,
+      "last_probe_event": {
+        "hop": 2,
+        "target": "coinred_4826",
+        "position": [
+          -48.9102668762207,
+          -5.833591938018799,
+          -42.991172790527344
+        ],
+        "steps": 506,
+        "collected": [
+          "coinred_4730",
+          "coinred_4826"
+        ],
+        "health": 8,
+        "terminated": false,
+        "success": false
+      },
+      "raw_report": "runs/verification/nonterminal-dolpic-ex3-20261123.json",
+      "raw_report_sha256": "e63d6dc4e15137f72119368234300d501d0fd96a7da58f08406633c76b42f6cb"
+    },
+    {
+      "level": "levels/sms_coro_ex6_original.json",
+      "level_sha256": "2494a3133e46981c9ad2469daa18a64dbc462ad84258ad08bf9efe743e4f290e",
+      "variant": "collect",
+      "native_sha256": "aa94b3bf351790a9a82d3b76927c5df50ecb9994603af499c304e495876969bb",
+      "controls": 1061,
+      "all_required_coins_collected": false,
+      "required_coins": [
+        "coinblue_9149",
+        "coinblue_9251",
+        "coinblue_9353",
+        "coinblue_9455",
+        "coinblue_9557",
+        "coinblue_9659",
+        "coinblue_9761",
+        "coinblue_9863",
+        "coinblue_9965",
+        "coinblue_10067"
+      ],
+      "collected": [],
+      "position": [
+        -9.082097053527832,
+        -0.3500000238418579,
+        95.16130065917969
+      ],
+      "health": 8,
+      "deaths": 0,
+      "native_success": false,
+      "terminated": false,
+      "last_probe_event": {
+        "hop": 5,
+        "target": "coinblue_9149",
+        "outcome": "no live candidate"
+      },
+      "raw_report": "runs/verification/nonterminal-sms_coro_ex6_original-20261123.json",
+      "raw_report_sha256": "1c1f67a5e285e680aa0193d86b9699d407c49de09f0e6dbc2efcd7b3adec84dc"
+    },
+    {
+      "level": "levels/sms_mam_ex1_original.json",
+      "level_sha256": "46c8f910a79e2d83cb272a7b9569d78fe5a267cb6f0dbecbea2afce5c175277f",
+      "variant": "collect",
+      "native_sha256": "aa94b3bf351790a9a82d3b76927c5df50ecb9994603af499c304e495876969bb",
+      "controls": 359,
+      "all_required_coins_collected": false,
+      "required_coins": [
+        "coinred_4731",
+        "coinblue_4825",
+        "coinblue_4927",
+        "coinblue_5029",
+        "coinblue_5131"
+      ],
+      "collected": [],
+      "position": [
+        47.96898651123047,
+        27.091283798217773,
+        5.937760353088379
+      ],
+      "health": 8,
+      "deaths": 0,
+      "native_success": false,
+      "terminated": false,
+      "last_probe_event": {
+        "hop": 5,
+        "target": "coinblue_4825",
+        "outcome": "no live candidate"
+      },
+      "raw_report": "runs/verification/nonterminal-sms_mam_ex1_original-20261123.json",
+      "raw_report_sha256": "838fc7304aa22b10c0a0345bcf274aeb55d286ae2d21f9acedfbe489a2123b53"
+    }
+  ],
+  "limits": [
+    "Candidate rollouts use privileged snapshots; no data is fed to RL.",
+    "Only the accepted Dolpic Ex3 recording was independently replayed in eight seeds; see nonterminal_collections.json.",
+    "Coro Ex6 and Mam Ex1 ended when the direct controller found no live pickup candidate; this is not an impossibility proof.",
+    "Optional 1-ups and nozzles are outside the all-active-coins criterion.",
+    "No new Shine or terminal objective completion is claimed."
+  ]
+}

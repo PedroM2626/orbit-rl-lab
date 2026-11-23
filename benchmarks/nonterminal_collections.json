@@ -1,0 +1,173 @@
+{
+  "kind": "nonterminal_coin_collection_not_policy_or_shine",
+  "created_utc": "2026-11-23T10:53:08.366127+00:00",
+  "full_start": true,
+  "acceptance": "all active coins; exact saved steps; positive HP; no death/respawn, native success, termination or truncation; optional items excluded",
+  "results": [
+    {
+      "sequence": "examples/sequences/sunshine_dolpic_ex3_collect.json",
+      "sequence_sha256": "26d57b0c7d1cd7781e866b6fc9a8c63953ea79313885d880c38b8dee92fd7fab",
+      "sequence_semantic_sha256": "43791f4b98b7d47e02b6f3d7f1fee839f3a5f4a1c2457415854044a5e266fda9",
+      "level": "levels/sms_dolpic_ex3_original.json",
+      "level_sha256": "5b55d67c9fcddf3021085e0797ebadfa96606bf22b593d7593d72370d11a8a5a",
+      "level_semantic_sha256": "165dff1c9d90a0eca96d828efa084e509dee54c542591ed15934fa6a2c7e7027",
+      "variant": "collect",
+      "character": null,
+      "secondary_nozzle": null,
+      "required_coins": [
+        "coinred_4730",
+        "coinred_4826"
+      ],
+      "episodes": 8,
+      "accepted_episodes": 8,
+      "native_library": "mario_rl-native-aa94b3bf351790a9.dll",
+      "native_sha256": "aa94b3bf351790a9a82d3b76927c5df50ecb9994603af499c304e495876969bb",
+      "results": [
+        {
+          "seed": 0,
+          "collected": [
+            "coinred_4730",
+            "coinred_4826"
+          ],
+          "steps": 506,
+          "health": 8,
+          "deaths": 0,
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "position": [
+            -48.9102668762207,
+            -5.833591938018799,
+            -42.991172790527344
+          ]
+        },
+        {
+          "seed": 1,
+          "collected": [
+            "coinred_4730",
+            "coinred_4826"
+          ],
+          "steps": 506,
+          "health": 8,
+          "deaths": 0,
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "position": [
+            -48.9102668762207,
+            -5.833591938018799,
+            -42.991172790527344
+          ]
+        },
+        {
+          "seed": 2,
+          "collected": [
+            "coinred_4730",
+            "coinred_4826"
+          ],
+          "steps": 506,
+          "health": 8,
+          "deaths": 0,
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "position": [
+            -48.9102668762207,
+            -5.833591938018799,
+            -42.991172790527344
+          ]
+        },
+        {
+          "seed": 3,
+          "collected": [
+            "coinred_4730",
+            "coinred_4826"
+          ],
+          "steps": 506,
+          "health": 8,
+          "deaths": 0,
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "position": [
+            -48.9102668762207,
+            -5.833591938018799,
+            -42.991172790527344
+          ]
+        },
+        {
+          "seed": 4,
+          "collected": [
+            "coinred_4730",
+            "coinred_4826"
+          ],
+          "steps": 506,
+          "health": 8,
+          "deaths": 0,
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "position": [
+            -48.9102668762207,
+            -5.833591938018799,
+            -42.991172790527344
+          ]
+        },
+        {
+          "seed": 5,
+          "collected": [
+            "coinred_4730",
+            "coinred_4826"
+          ],
+          "steps": 506,
+          "health": 8,
+          "deaths": 0,
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "position": [
+            -48.9102668762207,
+            -5.833591938018799,
+            -42.991172790527344
+          ]
+        },
+        {
+          "seed": 6,
+          "collected": [
+            "coinred_4730",
+            "coinred_4826"
+          ],
+          "steps": 506,
+          "health": 8,
+          "deaths": 0,
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "position": [
+            -48.9102668762207,
+            -5.833591938018799,
+            -42.991172790527344
+          ]
+        },
+        {
+          "seed": 7,
+          "collected": [
+            "coinred_4730",
+            "coinred_4826"
+          ],
+          "steps": 506,
+          "health": 8,
+          "deaths": 0,
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "position": [
+            -48.9102668762207,
+            -5.833591938018799,
+            -42.991172790527344
+          ]
+        }
+      ]
+    }
+  ]
+}

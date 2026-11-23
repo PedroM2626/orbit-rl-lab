@@ -4,7 +4,8 @@
   "limits": "Coverage means existence of replay evidence for the recorded character/build, not every character, a learned policy, original-game equivalence or impossibility of missing routes. Raw importer diagnostics can overlap later adapters and include visuals/metadata; they are not automatically unimplemented gameplay requirements.",
   "report_semantic_sha256": {
     "benchmarks/course_sequences.json": "b836db4b9a64339d28309e4c5a257b42191dca7be40912233a77055590cc4c07",
-    "benchmarks/ttc_random_clock_plans.json": "e09a1dfef79fd0d39bef9032c58cb518931d129b7ba4b7c38612a72bc5ffa5d4"
+    "benchmarks/ttc_random_clock_plans.json": "e09a1dfef79fd0d39bef9032c58cb518931d129b7ba4b7c38612a72bc5ffa5d4",
+    "benchmarks/nonterminal_collections.json": "019b7fa3ec0f0fe27d874d2c2c1d074bca36ffce1408d69e31cf8be0f50bf5b5"
   },
   "summary": {
     "level_files_inventoried": 68,
@@ -12,7 +13,8 @@
     "fixed_recording_verified_objectives": 28,
     "objectives_with_separate_seed_plans_only": 1,
     "unverified_terminal_objectives": 83,
-    "nonterminal_requested_variants": 7
+    "nonterminal_requested_variants": 7,
+    "nonterminal_collections_verified": 1
   },
   "requested_objectives": [
     {
@@ -1625,8 +1627,26 @@
       "name": "Coin collection (no Shine placed in this scene)",
       "scope": "collection_without_terminal_goal",
       "goal": null,
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "nonterminal_collection_verified",
+      "evidence": [
+        {
+          "kind": "nonterminal_coin_collection",
+          "sequence": "examples/sequences/sunshine_dolpic_ex3_collect.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "aa94b3bf351790a9a82d3b76927c5df50ecb9994603af499c304e495876969bb"
+        }
+      ]
     },
     {
       "level": "levels/sms_mam_ex1_original.json",
@@ -6220,8 +6240,26 @@
           "name": "Coin collection (no Shine placed in this scene)",
           "scope": "collection_without_terminal_goal",
           "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "nonterminal_collection_verified",
+          "evidence": [
+            {
+              "kind": "nonterminal_coin_collection",
+              "sequence": "examples/sequences/sunshine_dolpic_ex3_collect.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "aa94b3bf351790a9a82d3b76927c5df50ecb9994603af499c304e495876969bb"
+            }
+          ]
         }
       ],
       "importer_diagnostics": {

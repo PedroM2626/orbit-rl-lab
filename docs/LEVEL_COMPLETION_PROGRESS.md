@@ -863,6 +863,33 @@ learned-policy success. Details and source references are recorded in the
 The private `v0.1.0-preview.1` release remains an earlier, explicitly pinned
 snapshot; the air change does not alter its published bytes.
 
+## Nonterminal collection and editor correction — 23 November 2026
+
+`sms_dolpic_ex3_original.json:collect` now has an independently replayed
+506-control recording: both active red coins are collected from spawn in eight
+seeds, with HP preserved, no death/respawn and no native success. The
+[collection report](../benchmarks/nonterminal_collections.json) defines acceptance
+separately from Shine completion. It excludes optional items and cannot close a
+terminal objective. The 112 terminal objectives therefore retain the same
+28 fixed proofs, one separately planned random-clock objective and 83 gaps.
+Finite direct-controller probes in Coro Ex6 and Mam Ex1 did not collect every
+coin; those collection variants and the four TTC inspection variants remain open.
+Their [finite probe record](../benchmarks/nonterminal_probes_20261123.json)
+retains the outcomes and an archive of the exact probe/controller sources.
+
+The new collection verifier derives all active coin IDs from the level and
+rejects goal-star missions, partial pickups, deaths/respawns, terminal results,
+duplicate seeds and stale evidence. Five tests cover those contracts and the
+original eight-seed replay. The inventory and documentation checks validate
+collection fingerprints separately. The editor also starts valid levels with
+no variants using the native empty variant ID; browser Play was verified after
+the earlier `unknown variant: default` error. Its control table now includes
+Sunshine spray, dive, nozzle switching and aiming.
+The [local validation](../benchmarks/nonterminal_collection_validation_20261123.json)
+records 320 Python tests with no skips, 14 JS tests and an extracted 38-file SDK
+check. The air implementation's three hosted test jobs and both private SDK
+jobs also passed; that CI result precedes the collection/editor follow-up.
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

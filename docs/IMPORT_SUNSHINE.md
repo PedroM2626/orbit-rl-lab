@@ -285,3 +285,11 @@ All 20 course files can be regenerated and their starts are checked against the
 original collision. Those checks do not prove full-course Shine reachability.
 Three scenes have only an explicit collection variant because no Shine is placed
 in their scene data; no completion target is fabricated for them.
+
+The collection acceptance criterion is every active coin from spawn, with
+positive health, no death/respawn, and no terminal success or truncation. It
+excludes optional 1-ups and nozzle pickups. `dolpic_ex3` has a 506-control
+recording that collects both coins in eight seeded replays. `coro_ex6` and
+`mam_ex1` still lack accepted collection recordings. The separate
+[collection report](../benchmarks/nonterminal_collections.json) and
+`tools/verify_collections.py` keep this evidence outside the Shine counts.
