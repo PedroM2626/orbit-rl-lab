@@ -776,10 +776,43 @@ Local checks passed 202 Rust tests, Clippy with warnings denied, eight editor JS
 tests and a full 308-test Python run without skips. The subsequent one-way
 navigation correction passed all 30 focused navigation tests, and explicit native
 selection passed all six learner integration tests. The new three-seed matched
-PPO/BTR comparison remains running on frozen source/native inputs. The initial
-PPO [seed/noise evaluation](../benchmarks/twisty_ppo_seed0_robustness_20261122.json)
-has zero completions in all nine cells. See [remaining work](PENDENCIAS.md) and
+[PPO/BTR comparison](../benchmarks/twisty_matched_20261122.json) has since finished:
+six million transitions, with no greedy full-start completions. The expanded
+[81-cell evaluation](../benchmarks/twisty_robustness_20261122.json) has zero
+completions in 1,296 episodes. See [remaining work](PENDENCIAS.md) and
 [current measurements](BENCHMARKS.md) for limits and unfinished work.
+
+The later `ac4521b1ef7f2fa1` build adds native batched geometric range sensors.
+The `lidar` learner layout has 120 values, with the same layout and saved range
+in collection, actual successors and evaluation. Body-frame axes follow local
+gravity/facing; rays do not advance episode state. The C/Python interfaces check
+bounded shapes, finite inputs and output aliasing. Rays follow current moving,
+scaled and disappearing geometry; non-solid actors/volumes and player-specific
+pass-through behavior are outside their geometric contract.
+
+This build passed all 207 Rust tests and a 313-test Python suite without skips.
+The later legacy pixel success-counting fix has an additional native regression
+for misleading rewards and passes the nine pixel-training regressions. All 28
+fixed and eight separately seeded recordings retain their native success steps.
+The extracted Windows SDK also passed ray, snapshot and render checks. Selected
+historical vector/pixel checkpoints were reevaluated on this build; none
+completed the course. One older pixel checkpoint is truncated and was excluded
+with a separate integrity report, rather than scored as a failed policy.
+
+The subsequent `290c62ef4c7f5f8d` build fixes RideCloud support while walking
+uphill: tangential upward velocity is no longer treated as an airborne jump.
+The new slope regression failed before the fix and passes afterward; airborne
+upward pass-through still passes its existing test. All **208 Rust tests**,
+Clippy, **314 Python tests without skips**, eight editor JS tests, all 28 fixed
+recordings and eight separately seeded plans passed. The 41-file Windows v13
+SDK passed extracted checksums, simulation, snapshot, render and ray checks.
+
+The [bounded cloud probe](../benchmarks/cloud_support_probe_20261122.json)
+replayed the original 3,518-control prefix and tested 24 controllers. The selected
+candidate kept ground support and full health for another 420 controls while
+growing the first cloud to horizontal scale three. Its later route search ended
+without the Shine. This is diagnostic controller evidence, not a new completed
+mission, learned policy or original-game trajectory calibration.
 
 ## Primary sources
 

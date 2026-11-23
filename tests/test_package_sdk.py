@@ -65,6 +65,11 @@ class SDKPackageTests(unittest.TestCase):
             report = package_sdk.verify(output)
             self.assertTrue(report["native_verified"])
             self.assertEqual(report["native"]["render_shape"], [4, 48, 48, 1])
+            from mario_rl import BatchEnv
+
+            with BatchEnv(ROOT / "levels/tutorial.json", library=library) as probe:
+                expected = [4, 12] if hasattr(probe._lib, "mrl_raycast") else None
+            self.assertEqual(report["native"]["raycast_shape"], expected)
 
 
 if __name__ == "__main__":

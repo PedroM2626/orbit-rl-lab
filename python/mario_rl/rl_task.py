@@ -29,15 +29,17 @@ DEFAULT_REWARD = {
 }
 
 
-def native_vector_observation(env, mode):
+def native_vector_observation(env, mode, *, sensor_range=20.0):
     """The identical native feature layout for collection and frozen evaluation."""
     if mode == "vector":
         return env.observations.copy()
-    if mode not in ("features", "avatar"):
-        raise ValueError("Choose vector, features or avatar observations")
+    if mode not in ("features", "avatar", "lidar"):
+        raise ValueError("Choose vector, features, avatar or lidar observations")
     parts = [env.observations, env.state_features()]
-    if mode == "avatar":
+    if mode in ("avatar", "lidar"):
         parts.append(env.avatar_features())
+    if mode == "lidar":
+        parts.append(env.sense(max_distance=sensor_range) / sensor_range)
     return np.concatenate(parts, axis=1)
 
 
@@ -61,6 +63,7 @@ class TaskConfig:
     idle_penalty: float = 1.0
     success_bonus: float = 0.0
     visual_randomization: bool = False
+    sensor_range: float = 20.0
 
 
 def freeze_level(source, output, config, reward=None):
@@ -112,7 +115,7 @@ class RLTask:
             raise ValueError("Task rewards and limits must be finite and nonnegative")
         if (
             c.num_envs < 1
-            or c.observation not in ("vector", "pixels", "features", "avatar")
+            or c.observation not in ("vector", "pixels", "features", "avatar", "lidar")
             or min(c.size, c.stack, c.archive_interval, c.archive_limit, c.segment) < 1
             or c.archive_cell <= 0
             or not 0 <= c.start_fraction <= 1
@@ -120,6 +123,8 @@ class RLTask:
             raise ValueError("Invalid task configuration")
         if c.visual_randomization and c.observation != "pixels":
             raise ValueError("Visual domain randomization requires pixel observations")
+        if not np.isfinite(c.sensor_range) or not 0 < c.sensor_range <= 10000:
+            raise ValueError("Use finite sensor_range in (0,10000]")
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=False)
         self.level = self.directory / "level.json"
@@ -186,7 +191,9 @@ class RLTask:
         return self.pixel_randomizer.apply(frames) if self.pixel_randomizer else frames
 
     def _vector_observation(self):
-        return native_vector_observation(self.env, self.config.observation)
+        return native_vector_observation(
+            self.env, self.config.observation, sensor_range=self.config.sensor_range
+        )
 
     def _offer(self, index, position, distance):
         c = self.config
@@ -256,7 +263,7 @@ class RLTask:
         if self.stack is not None:
             self.stack = np.concatenate([self.stack[:, 1:], self._render()], axis=1)
         successor = self.stack.copy() if self.stack is not None else successor_vector
-        if c.observation in ("features", "avatar"):
+        if c.observation in ("features", "avatar", "lidar"):
             successor = self._vector_observation()
         ended = []
         for i in np.flatnonzero(term | trunc):

@@ -1,0 +1,172 @@
+//! Read-only geometry distance sensors; not a renderer or future-state oracle.
+use super::{Batch, CompiledLevel, State};
+use crate::collision::{Aabb, Shape};
+use glam::Vec3;
+use rayon::prelude::*;
+
+fn hit(shape: &Shape, origin: Vec3, delta: Vec3) -> Option<f32> {
+    match shape {
+        Shape::Triangle { vertices, .. } => {
+            let a = vertices[1] - vertices[0];
+            let b = vertices[2] - vertices[0];
+            let h = delta.cross(b);
+            let det = a.dot(h);
+            if det.abs() < 1e-9 {
+                return None;
+            }
+            let inv = det.recip();
+            let start = origin - vertices[0];
+            let u = inv * start.dot(h);
+            let q = start.cross(a);
+            let v = inv * delta.dot(q);
+            let t = inv * b.dot(q);
+            (u >= 0. && v >= 0. && u + v <= 1. && (0.0..=1.0).contains(&t)).then_some(t)
+        }
+        Shape::Box {
+            center,
+            half,
+            rotation,
+        } => {
+            let o = rotation.conjugate() * (origin - *center);
+            let d = rotation.conjugate() * delta;
+            let (mut lo, mut hi) = (0.0_f32, 1.0_f32);
+            for i in 0..3 {
+                if d[i].abs() < 1e-9 {
+                    if o[i].abs() > half[i] {
+                        return None;
+                    }
+                } else {
+                    let a = (-half[i] - o[i]) / d[i];
+                    let b = (half[i] - o[i]) / d[i];
+                    lo = lo.max(a.min(b));
+                    hi = hi.min(a.max(b));
+                }
+            }
+            (lo <= hi).then_some(lo)
+        }
+        Shape::Sphere { center, radius } => {
+            let o = origin - *center;
+            let a = delta.length_squared();
+            let c = o.length_squared() - radius * radius;
+            if c <= 0. {
+                return Some(0.);
+            }
+            let b = o.dot(delta);
+            let disc = b * b - a * c;
+            if disc < 0. || a < 1e-12 {
+                return None;
+            }
+            let t = (-b - disc.sqrt()) / a;
+            (0.0..=1.0).contains(&t).then_some(t)
+        }
+    }
+}
+impl State {
+    /// Geometric distance, ignoring player-specific pass-through material rules.
+    fn ray_distance(&self, c: &CompiledLevel, origin: Vec3, direction: Vec3, range: f32) -> f32 {
+        let delta = direction.normalize_or_zero() * range;
+        let bounds = Aabb {
+            min: origin.min(origin + delta),
+            max: origin.max(origin + delta),
+        };
+        let mut nearest = 1.0_f32;
+        let mut test = |shape: &Shape, o: Vec3, d: Vec3| {
+            if let Some(t) = hit(shape, o, d) {
+                nearest = nearest.min(t);
+            }
+        };
+        c.bvh.query(bounds, |shape| test(shape, origin, delta));
+        for (j, &i) in c.moving.iter().enumerate() {
+            if bounds.overlaps(c.moving_bounds[j]) {
+                test(
+                    &Shape::platform(&c.level.platforms[i], self.time * c.time_scale),
+                    origin,
+                    delta,
+                );
+            }
+        }
+        for (j, m) in c.collapse_meshes.iter().enumerate() {
+            if !self.collapsed[j]
+                && m.require.is_none_or(|s| self.signals[s])
+                && m.block.is_none_or(|s| !self.signals[s])
+                && bounds.overlaps(m.bounds)
+            {
+                m.bvh.query(bounds, |shape| test(shape, origin, delta));
+            }
+        }
+        for (j, m) in c.moving_meshes.iter().enumerate() {
+            if !self.mesh_solid(c, j) || !bounds.overlaps(m.bounds) {
+                continue;
+            }
+            let (p, q) = self.mesh_pose(c, j);
+            let scale = self.mesh_scale(c, j);
+            let local = (q.conjugate() * (origin - p)) / scale;
+            let ray = (q.conjugate() * delta) / scale;
+            m.local_bvh.query(
+                Aabb {
+                    min: local.min(local + ray),
+                    max: local.max(local + ray),
+                },
+                |shape| test(shape, local, ray),
+            );
+        }
+        if self.cloud_form {
+            for cloud in &self.cloud_platforms {
+                test(
+                    &Shape::Box {
+                        center: cloud.position,
+                        half: cloud.size * 0.5,
+                        rotation: cloud.rotation,
+                    },
+                    origin,
+                    delta,
+                );
+            }
+        }
+        nearest * range
+    }
+}
+impl Batch {
+    /// Inputs are world-space (origin xyz, direction xyz), six floats per ray.
+    pub fn ray_distances(
+        &self,
+        rays: &[f32],
+        count: usize,
+        range: f32,
+        out: &mut [f32],
+    ) -> Result<(), String> {
+        if count == 0 || count > 1024 || !range.is_finite() || range <= 0. || range > 10000. {
+            return Err("Use 1..1024 rays per environment and a finite range in (0,10000]".into());
+        }
+        let total = self
+            .states
+            .len()
+            .checked_mul(count)
+            .ok_or("Ray count overflow")?;
+        if out.len() != total || rays.len() != total * 6 || total > 4_194_304 {
+            return Err("Ray buffers do not match the bounded batch shape".into());
+        }
+        if rays.as_chunks::<6>().0.iter().any(|r| {
+            r.iter().any(|x| !x.is_finite())
+                || !Vec3::from_slice(&r[3..]).length_squared().is_finite()
+                || Vec3::from_slice(&r[3..]).length_squared() < 1e-12
+        }) {
+            return Err("Ray origins/directions must be finite and directions nonzero".into());
+        }
+        self.states
+            .par_iter()
+            .zip(rays.par_chunks(count * 6))
+            .zip(out.par_chunks_mut(count))
+            .for_each(|((state, input), output)| {
+                for (ray, result) in input.as_chunks::<6>().0.iter().zip(output) {
+                    *result = state.ray_distance(
+                        &self.compiled,
+                        Vec3::from_slice(ray),
+                        Vec3::from_slice(&ray[3..]),
+                        range,
+                    );
+                }
+            });
+        Ok(())
+    }
+}

@@ -165,3 +165,29 @@ fn imported_clouds_cover_linear_spline_and_dummy_graphs() {
     }
     assert_eq!(moving, 8);
 }
+
+#[test]
+fn walking_up_a_cloud_slope_keeps_ground_contact() {
+    let mut v = document();
+    v["spawn"]["position"] = json!([0, 5.577, 0]);
+    v["meshes"][0]["position"] = json!([0, 5, 0]);
+    v["meshes"][0]["vertices"] = json!([[-10, -8, -4], [10, 8, -4], [10, 8, 4], [-10, -8, 4]]);
+    let c = compile(v);
+    let mut s = State::new(&c, 0);
+    for _ in 0..80 {
+        s.step(&c, &[0.; 5]);
+    }
+    assert!(s.grounded);
+    let before = s.position;
+    let mut unsupported = 0;
+    for _ in 0..24 {
+        s.step(&c, &[0.9, 0., 0., 0., 0.]);
+        unsupported += usize::from(!s.grounded);
+    }
+    assert_eq!(
+        unsupported, 0,
+        "walking uphill lost support; before={before:?}, after={:?}",
+        s.position
+    );
+    assert!(s.position.y > before.y + 0.15);
+}

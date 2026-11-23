@@ -1,0 +1,187 @@
+{
+  "created_utc": "2026-11-23T00:35:03.273943+00:00",
+  "source_revision_at_measurement": "deba468a5e39ad0610fdf6447ebff42a4130afbe",
+  "source_worktree_dirty": true,
+  "rust_source_sha256": {
+    "Cargo.toml": "eae1c3cd6e38a85ddad8f3821966040e9e350dd7403f4c81f96441c5b387209d",
+    "Cargo.lock": "c4336e7d8dc77b8c9929ff6d6cd676105bce689eec71faa2c48107b720484f06",
+    "build.rs": "4d94d88582fe4154ffb829c4282812b76872a44e8e057fe8358565bc39b3e586",
+    "src/avatar.rs": "14750b268bed2dd06720851634fecc8cb82fc8cd18854d78d0286595adb3c33d",
+    "src/collision.rs": "46adc27fc3d571ad369ef1b3ad6f3a145096a496885ae0de69a4a97c5b332cce",
+    "src/level.rs": "f89655181fbb31c9a17198913318a3dd2e6e5b1caf794cf4d8aeae151076baec",
+    "src/lib.rs": "34155fd21fe327a4f83b79a73980f5c349c7bb94dc1e8d4457e0ca0cf44428f0",
+    "src/main.rs": "d716a8ac89f39a3a1284d93f42a21cbcb36baec5e19c4dd19f47e9534d323200",
+    "src/raster.rs": "923d3b9f85a100975f6003aeba7b5bc5cc2b811d6c39254a5eaa40d05aca9b69",
+    "src/sim/abilities.rs": "fde600ae2efcac9aa3af5da16b4505ee5144494ea723243e802c1597d7047224",
+    "src/sim/gravity_road.rs": "a9b615b50b4913d5ed3029b40a8362fc1db6e34fb2fbe07fdc1f68a424ea45c5",
+    "src/sim/launch.rs": "cf83de4aa431c53ff30a65f40ac65761f2ec4041a032ca89c8f96ced73b3b2b7",
+    "src/sim/normal_lift.rs": "2ee8958530bb2d5830b44982af95a92f123464e88b43bb6a6424462e783e02fd",
+    "src/sim/render.rs": "11b027890845c43a180e8e2f1781eb283f9eb5dbd764f4dafcae33fa0d9d5642",
+    "src/sim/ride_cloud.rs": "8f4daef3a00c624286ad7f25f4596ca58dfdd193b0c89e7b15c54b999810c011",
+    "src/sim/sensors.rs": "10c9507437dbdc0a4305c81ae3df47f93e1cb15bb95209bbc34f2fad7abdb266",
+    "src/sim/sunshine.rs": "f049999f00a53c4e809c42ec3403a3661956704eb4c0f697d3fed9027e409dbd",
+    "src/sim/ttc.rs": "1e8b709d8201a02a2a15462bf4025eeb7fe307a2006b6fb0da32e0d281f38023",
+    "src/sim.rs": "dc5de1c6b26bfaac7bc71e2a4c577fdf7e4c92095c07cfd4c5765cc99027a4f9",
+    "src/spline.rs": "fe1db2ae60a552543accd06507e606d61a888fb7c2ce605a1ea1a687cb65b7a0"
+  },
+  "packages": {
+    "numpy": "2.4.6",
+    "gymnasium": "1.4.0",
+    "torch": "2.5.1+cu121",
+    "Pillow": "13.0.0"
+  },
+  "identity_notice": "Source snapshot and artifact hashes are recorded separately; this is not an embedded binary/source attestation.",
+  "schema_version": 2,
+  "kind": "python_observation_and_rendering_benchmark",
+  "machine": {
+    "system": "Windows",
+    "platform": "Windows-10-10.0.26200-SP0",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "logical_cpus": 32,
+    "python": "3.11.9",
+    "usable_ram_bytes": 34049417216,
+    "physical_cores": 24,
+    "os_build": "26200",
+    "cpu_name": "Intel(R) Core(TM) i9-14900HX",
+    "logical_processors": 32,
+    "os_name": "Microsoft Windows 11 Home Single Language",
+    "nvidia_gpus": [
+      {
+        "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+        "driver": "556.29",
+        "memory_mib": "8188",
+        "utilization_percent_at_probe": "68"
+      }
+    ],
+    "rayon_num_threads": "4"
+  },
+  "conditions": {
+    "context": "Other user smg-rl training processes remained active; matched Twisty jobs and local test runs had completed. Short shared-host samples, not isolated hardware or learning comparisons.",
+    "low_priority_applied": true,
+    "policy_inference_or_training": false
+  },
+  "library": "E:\\3D-obstacles-env\\target\\release\\mario_rl-native-ac4521b1ef7f2fa1.dll",
+  "level": "levels\\sweet_sweet_original.json",
+  "variant": "",
+  "seconds_per_row": 1.0,
+  "level_sha256": "bf0066bd397e31a3e75d5a3bd827520ef7c11534ffbff32ba1f61476abc9824a",
+  "library_sha256": "ac4521b1ef7f2fa105643c73bc5f98ded37b54d433eb17a31ad52c2342eca423",
+  "renderer_sha256": "e7be2c963d091968ce04074c7f1b1a9a82685e2a62a6850c621b68101a884318",
+  "gpu_raster_sha256": null,
+  "sensor_source_sha256": "1b4f75386a871ba2fcf2940d1182d1e8d0e0984ce7fa5ce2b82c3a9fd04af457",
+  "steps_per_row": null,
+  "blas_threads": 1,
+  "rows": [
+    {
+      "observation": "vector (64 floats), BatchEnv, 1 env(s)",
+      "rate": 10607.944839501737,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector + native features (76 floats), BatchEnv, 1 env(s)",
+      "rate": 8649.449894825631,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector + native features (108 floats), BatchEnv, 1 env(s)",
+      "rate": 7772.5173266180645,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector + native features + range sensors (120 floats), BatchEnv, 1 env(s)",
+      "rate": 1777.6919261267817,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "JSON snapshot only (env.state), 1 env",
+      "rate": 743.1266033140236,
+      "unit": "calls/s"
+    },
+    {
+      "observation": "vector (64 floats), BatchEnv, 16 env(s)",
+      "rate": 20266.825877705018,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector + native features (76 floats), BatchEnv, 16 env(s)",
+      "rate": 20099.183800710336,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector + native features (108 floats), BatchEnv, 16 env(s)",
+      "rate": 19341.839945548396,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector + native features + range sensors (120 floats), BatchEnv, 16 env(s)",
+      "rate": 9565.66119584624,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector (64 floats), BatchEnv, 256 env(s)",
+      "rate": 43110.35899105192,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector + native features (76 floats), BatchEnv, 256 env(s)",
+      "rate": 38163.32252429695,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector + native features (108 floats), BatchEnv, 256 env(s)",
+      "rate": 22740.352871194398,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector + native features + range sensors (120 floats), BatchEnv, 256 env(s)",
+      "rate": 26080.669293269497,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector (64 floats), BatchEnv, 1024 env(s)",
+      "rate": 60156.12983061607,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector + native features (76 floats), BatchEnv, 1024 env(s)",
+      "rate": 60006.82695422321,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector + native features (108 floats), BatchEnv, 1024 env(s)",
+      "rate": 56578.2417848207,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector + native features + range sensors (120 floats), BatchEnv, 1024 env(s)",
+      "rate": 39864.40352906776,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector, Gymnasium MarioEnv (1 env)",
+      "rate": 10611.193549326064,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "vector + 10 state features (JSON each step)",
+      "rate": 631.8927677899692,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "pixels 64x64 gray x4 frames (native)",
+      "rate": 83.5159748155945,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "pixels 84x84 RGB x4 frames (native)",
+      "rate": 84.90483017273768,
+      "unit": "steps/s"
+    },
+    {
+      "observation": "pixels 128x128 RGB x1 frames (native)",
+      "rate": 134.1551845579419,
+      "unit": "steps/s"
+    }
+  ]
+}

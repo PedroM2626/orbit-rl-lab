@@ -12,8 +12,8 @@ No demonstrations, no start-state archive and no curriculum: every episode resta
 (`env.reset_done`), so a success has to come from the spawn by construction. The reward replaces the native
 per-action reward entirely with three terms, read from the 64-float observation (not from pixels, which the
 agent never sees labelled): `--coin-reward` once per coin picked up (observation index 14), `--star-reward`
-once when the episode succeeds (the native success bonus always exceeds `SUCCESS_REWARD`, used only to detect
-the event), and `--damage-penalty` each time health drops (index 13). There is no separate death penalty: dying
+once when the native terminal success flag is set, and `--damage-penalty` each
+time health drops (index 13). There is no separate death penalty: dying
 only costs whatever health it took to die. `--novelty-bonus` adds `PositionNovelty`, a count-based exploration
 bonus for newly entered world-space cells (off by default; still no demonstration, only the agent's own visited
 positions). `--idle-steps` configures a derived copy of the level so an episode that makes no native progress
@@ -40,6 +40,7 @@ adapted to vectorized parallel environments by partitioning the ring by environm
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -60,7 +61,7 @@ from mario_rl.wrappers import action_table  # noqa: E402
 from train_btr import NoisyLinear, Learner, quantile_huber, act  # noqa: E402
 from train_ppo_explore import derived_level  # noqa: E402
 
-SUCCESS_REWARD = 20.0  # the native success bonus (+25) always exceeds this; a star adds +10 on top
+from mario_rl.terminal import native_successes  # noqa: E402
 
 
 class PositionNovelty:
@@ -246,18 +247,45 @@ class FrameReplay:
                 self.action[index], self.reward[index], self.discount[index])
 
 
-def evaluate(checkpoint, episodes, seed, device, cap):
+def evaluate(checkpoint, episodes, seed, device, cap, *, level_override=None):
+    target = torch.device(device)
+    devices = (
+        [target.index if target.index is not None else torch.cuda.current_device()]
+        if target.type == "cuda"
+        else []
+    )
+    with torch.random.fork_rng(devices=devices):
+        torch.default_generator.manual_seed(seed)
+        if devices:
+            with torch.cuda.device(devices[0]):
+                torch.cuda.manual_seed(seed)
+        return _evaluate(checkpoint, episodes, seed, device, cap, level_override)
+
+
+def _evaluate(checkpoint, episodes, seed, device, cap, level_override):
     """Greedy (mean noisy weights) success rate and coin count from the spawn."""
-    saved = torch.load(checkpoint, map_location=device, weights_only=False)
+    if episodes < 1 or cap < 1:
+        raise ValueError("Use positive evaluation counts")
+    checkpoint = Path(checkpoint)
+    checkpoint_hash = hashlib.sha256(checkpoint.read_bytes()).hexdigest()
+    saved = torch.load(checkpoint, map_location=device, weights_only=True)
     a = saved["args"]
     table = action_table("compact21")
-    model = PixelIQN(a["channels"] * a["stack"], a["size"], len(table), a["hidden"]).to(device)
+    model = PixelIQN(a["channels"] * a["stack"], a["size"], len(table), a["hidden"]).to(
+        device
+    )
     model.load_state_dict(saved["model"])
     model.eval()
     model.set_noisy(False)
-    with BatchEnv(saved["level"], variant=saved["variant"], num_envs=episodes, seed=seed) as env:
+    level = Path(level_override or saved["level"])
+    if not level.is_absolute():
+        level = ROOT / level
+    level_hash = hashlib.sha256(level.read_bytes()).hexdigest()
+    with BatchEnv(level, variant=saved["variant"], num_envs=episodes, seed=seed) as env:
         env.reset(seed=seed)
-        frames = torch.as_tensor(env.render(a["size"], a["size"], a["channels"]), device=device).permute(0, 3, 1, 2)
+        frames = torch.as_tensor(
+            env.render(a["size"], a["size"], a["channels"]), device=device
+        ).permute(0, 3, 1, 2)
         stack = frames.repeat(1, a["stack"], 1, 1)
         done = np.zeros(episodes, dtype=bool)
         success = np.zeros(episodes, dtype=bool)
@@ -268,17 +296,46 @@ def evaluate(checkpoint, episodes, seed, device, cap):
             _, native_reward, terminated, truncated, _ = env.step(table[action])
             live = ~done
             steps[live] += 1
-            coins[live] = np.maximum(coins[live], np.rint(env.observations[live, 14] * 100).astype(np.int64))
+            coins[live] = np.maximum(
+                coins[live], np.rint(env.observations[live, 14] * 100).astype(np.int64)
+            )
             newly = live & (terminated | truncated)
-            success |= newly & (native_reward > SUCCESS_REWARD)
+            success |= native_successes(env, newly)
             done |= newly
             if done.all():
                 break
-            fresh = torch.as_tensor(env.render(a["size"], a["size"], a["channels"]), device=device).permute(0, 3, 1, 2)
-            stack = torch.cat([stack[:, a["channels"]:], fresh], dim=1)
-    return {"success_rate": float(success.mean()), "mean_success_steps": float(steps[success].mean()) if success.any() else None,
-            "mean_coins": float(coins.mean()), "max_coins": int(coins.max())}
-
+            fresh = torch.as_tensor(
+                env.render(a["size"], a["size"], a["channels"]), device=device
+            ).permute(0, 3, 1, 2)
+            stack = torch.cat([stack[:, a["channels"] :], fresh], dim=1)
+        native_hash = hashlib.sha256(env.library_path.read_bytes()).hexdigest()
+    if (
+        hashlib.sha256(checkpoint.read_bytes()).hexdigest() != checkpoint_hash
+        or hashlib.sha256(level.read_bytes()).hexdigest() != level_hash
+    ):
+        raise RuntimeError("Frozen evaluation inputs changed")
+    return {
+        "successes": int(success.sum()),
+        "episodes": episodes,
+        "success_rate": float(success.mean()),
+        "mean_success_steps": float(steps[success].mean()) if success.any() else None,
+        "mean_steps": float(steps.mean()),
+        "externally_capped": int((~done).sum()),
+        "step_cap": cap,
+        "mean_coins": float(coins.mean()),
+        "max_coins": int(coins.max()),
+        "seed": seed,
+        "policy": "greedy mean weights, seeded IQN quantiles",
+        "start": "full_spawn",
+        "archive_starts_used": False,
+        "checkpoint_sha256": checkpoint_hash,
+        "checkpoint_transitions": saved.get("transitions"),
+        "evaluation_level_sha256": level_hash,
+        "historical_training_level_hash_available": "level_sha256" in saved,
+        "training_level_sha256": saved.get("level_sha256"),
+        "level_overridden": level_override is not None,
+        "native_library_sha256": native_hash,
+    }
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -348,7 +405,7 @@ def main():
     online = PixelIQN(channels * args.stack, args.size, len(table), args.hidden).to(device)
     resumed_from = None
     if args.resume:
-        checkpoint = torch.load(args.resume, map_location=device, weights_only=False)
+        checkpoint = torch.load(args.resume, map_location=device, weights_only=True)
         online.load_state_dict(checkpoint["model"])
         resumed_from = int(checkpoint.get("transitions", 0))
     target = PixelIQN(channels * args.stack, args.size, len(table), args.hidden).to(device)
@@ -388,7 +445,7 @@ def main():
         done = terminated | truncated
         coins_now = np.rint(env.observations[:, 14] * 100).astype(np.int64)
         health_now = np.rint(env.observations[:, 13] * 8).astype(np.int64)
-        success = done & (native_reward > SUCCESS_REWARD)
+        success = native_successes(env, done)
         coin_gain = np.maximum(coins_now - prev_coins, 0)
         reward = (args.coin_reward * coin_gain + args.star_reward * success.astype(np.float32)
                   - args.damage_penalty * (health_now < prev_health).astype(np.float32))

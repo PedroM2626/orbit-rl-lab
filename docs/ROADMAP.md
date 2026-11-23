@@ -48,8 +48,13 @@ they all represent unimplemented gameplay requirements.
 
 ## Learning evidence and remaining experiments
 
-All training numbers below are historical reports on earlier builds/hardware.
-Checkpoints have not been reevaluated or retrained on the replacement computer.
+The [new Twisty comparison](../benchmarks/twisty_matched_20261122.json) completed
+six million pure-RL transitions across six runs, with no full-start completions.
+Its [81-cell robustness evaluation](../benchmarks/twisty_robustness_20261122.json)
+also has no successes. Selected historical vector/pixel checkpoints were
+[reevaluated on the new machine](LEARNER_COMPARISON.md#historical-checkpoint-reevaluation),
+with missing original-training hashes and one unreadable pixel checkpoint stated
+explicitly. The older training numbers below remain historical, not new training.
 
 - PPO reported 50/50 deterministic evaluations on tutorial `segment_landing`;
   full `main` and `coin_route` tutorial policies remain unsolved by those runs.
@@ -63,17 +68,17 @@ Checkpoints have not been reevaluated or retrained on the replacement computer.
   succeeded 0/8 under 1% random action replacement. It remains in
   [the experiment history](SWEET_SWEET_AGENT.md), outside the current pure-RL plan.
 - Default observations have 64 floats. Native mechanics add 12 (`features` = 76);
-  avatar features add another 32 (`avatar` = 108). The legacy JSON `StateFeatures`
+  avatar features add another 32 (`avatar` = 108); the twelve body-frame distance
+  sensors produce `lidar` = 120. The legacy JSON `StateFeatures`
   wrapper instead adds 10, optionally three cloud and two Yoshi values.
 - Native batched CPU rendering exists. Historical pixel PPO solved only the
   short tutorial variant (32/32 sampled, 0/32 greedy), not a full course.
   Optimizing the reference CUDA rasterizer for batches, game cameras/textures
   and full-course pixel experiments remain requested work. Recurrent PPO and per-episode visual randomization now
   have implementation tests, without full-course learning results.
-- Evaluate frozen policies over several seeds and perturbations, report sampled
-  and greedy action modes, and keep simulator snapshots/exploration statistics
-  separate from original-game evidence. No new long training run was launched
-  during the documentation/benchmark audit.
+- Larger-budget, recurrent, sensor and full-course pixel training experiments
+  remain open. The completed finite comparison and failed frozen evaluations
+  remain separate from exploration-archive statistics and original-game evidence.
 
 ## Engineering and verification limits
 

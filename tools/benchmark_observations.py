@@ -127,6 +127,18 @@ def main():
                     f"vector + native features ({count} floats), BatchEnv, {envs} env(s)",
                     rate(step_features, args.seconds, steps=args.steps_per_row) * envs,
                 )
+                if include_avatar and hasattr(env._lib, "mrl_raycast"):
+                    env.reset(seed=0)
+
+                    def step_ranges():
+                        vector = step_features()
+                        return np.concatenate([vector, env.sense() / 20.0], axis=1)
+
+                    add(
+                        f"vector + native features + range sensors (120 floats), BatchEnv, {envs} env(s)",
+                        rate(step_ranges, args.seconds, steps=args.steps_per_row)
+                        * envs,
+                    )
         if envs == 1:
             with BatchEnv(
                 args.level, variant=args.variant, library=args.library
@@ -235,6 +247,9 @@ def main():
             if "cuda" in args.pixel_backends
             else None
         ),
+        "sensor_source_sha256": hashlib.sha256(
+            (ROOT / "python/mario_rl/sensors.py").read_bytes()
+        ).hexdigest(),
         "steps_per_row": args.steps_per_row,
         "blas_threads": args.blas_threads,
         "rows": rows,

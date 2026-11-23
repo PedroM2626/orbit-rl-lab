@@ -35,6 +35,45 @@ class AvatarFeatures(gym.ObservationWrapper):
         features = self.env.unwrapped.native.avatar_features(self._avatar)[0]
         return np.concatenate([observation, features])
 
+class RaycastFeatures(gym.ObservationWrapper):
+    """Append normalized body-frame geometric distances without JSON."""
+
+    def __init__(self, env, directions=None, max_distance=20.0):
+        super().__init__(env)
+        from .sensors import DEFAULT_DIRECTIONS, body_rays
+
+        self.directions = np.array(
+            DEFAULT_DIRECTIONS if directions is None else directions,
+            dtype=np.float32,
+            copy=True,
+        )
+        self.range = float(max_distance)
+        if not np.isfinite(self.range) or not 0 < self.range <= 10000:
+            raise ValueError("Use max_distance in (0,10000]")
+        body_rays(env.unwrapped.native.observations, self.directions)
+        if not hasattr(env.unwrapped.native._lib, "mrl_raycast"):
+            raise ValueError("Rebuild the native library for raycast features")
+        original = env.observation_space
+        if len(original.shape) != 1:
+            raise ValueError("RaycastFeatures requires vector observations")
+        n = len(self.directions)
+        self._ranges = np.empty((1, n), dtype=np.float32)
+        self.observation_space = gym.spaces.Box(
+            np.concatenate([original.low, np.zeros(n, dtype=np.float32)]),
+            np.concatenate([original.high, np.ones(n, dtype=np.float32)]),
+            dtype=np.float32,
+        )
+
+    def observation(self, observation):
+        ranges = (
+            self.env.unwrapped.native.sense(self.directions, self.range, self._ranges)[
+                0
+            ]
+            / self.range
+        )
+        return np.concatenate([observation, ranges])
+
+
 DIRECTIONS = [
     (0.0, 1.0),
     (DIAGONAL, DIAGONAL),

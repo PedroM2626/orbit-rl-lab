@@ -11,6 +11,7 @@ mod launch;
 mod normal_lift;
 mod render;
 mod ride_cloud;
+mod sensors;
 mod sunshine;
 mod ttc;
 pub use render::{Camera, RenderScene};
@@ -2758,6 +2759,7 @@ impl State {
                     }
                 }
             }
+            let supported_before_collision = self.grounded;
             self.grounded = false;
             self.support = None;
             self.ground_velocity = Vec3::ZERO;
@@ -2902,8 +2904,13 @@ impl State {
                     }
                     let mesh = &c.level.meshes[moving.mesh];
                     if self.velocity.y > 0.0
+                        && !supported_before_collision
+                        && !self.grounded
                         && mesh.motion.as_ref().is_some_and(|m| m.ride_cloud.is_some())
                     {
+                        // The sphere adapter has uphill tangential Y velocity
+                        // even while walking. Only airborne ascent maps to the
+                        // source actor's rising-Mario pass-through condition.
                         continue;
                     }
                     let (position, rotation) = self.mesh_pose(c, j);

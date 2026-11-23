@@ -128,6 +128,9 @@ def _bind(path: Path):
             u8,
         ]
         lib.mrl_render.restype = ct.c_int
+    if hasattr(lib, "mrl_raycast"):
+        lib.mrl_raycast.argtypes = [ct.c_void_p, f32, ct.c_size_t, ct.c_float, f32]
+        lib.mrl_raycast.restype = ct.c_int
     return lib
 
 
@@ -398,6 +401,73 @@ class BatchEnv:
             )
         )
         return out
+
+    def raycast(self, rays, max_distance=20.0, out=None):
+        """Read-only world-space rays `(N,K,6)` -> distances `(N,K)` in metres.
+
+        Each ray is origin xyz + nonzero direction xyz. A miss returns the range;
+        active geometric surfaces are measured on both sides. Player-specific
+        pass-through rules, non-solid water, enemies/items/hazards are excluded.
+        """
+        self._ensure_open()
+        if not hasattr(self._lib, "mrl_raycast"):
+            raise NativeError("Rebuild the native library: mrl_raycast is missing")
+        rays = np.asarray(rays, dtype=np.float32)
+        if (
+            rays.ndim != 3
+            or rays.shape[0] != self.num_envs
+            or rays.shape[2] != 6
+            or not 1 <= rays.shape[1] <= 1024
+            or self.num_envs * rays.shape[1] > 4_194_304
+        ):
+            raise ValueError("Expected bounded ray shape (num_envs,1..1024,6)")
+        max_distance = float(max_distance)
+        if not np.isfinite(max_distance) or not 0 < max_distance <= 10000:
+            raise ValueError("Use finite max_distance in (0,10000]")
+        original_rays = rays
+        rays = np.ascontiguousarray(rays)
+        if not rays.flags.aligned:
+            rays = rays.copy()
+        shape = rays.shape[:2]
+        if out is None:
+            out = np.empty(shape, dtype=np.float32)
+        if (
+            not isinstance(out, np.ndarray)
+            or out.shape != shape
+            or out.dtype != np.float32
+            or not out.flags.c_contiguous
+            or not out.flags.writeable
+            or not out.flags.aligned
+        ):
+            raise ValueError(
+                f"Ray output must be writable aligned contiguous float32 {shape}"
+            )
+        for protected in (
+            original_rays,
+            rays,
+            self.observations,
+            self.rewards,
+            self._terminated,
+            self._truncated,
+        ):
+            if np.shares_memory(out, protected):
+                raise ValueError(
+                    "Ray output must not alias inputs or native step buffers"
+                )
+        self._check(
+            self._lib.mrl_raycast(self._handle, rays, shape[1], max_distance, out)
+        )
+        return out
+
+    def sense(self, directions=None, max_distance=20.0, out=None):
+        """Body-frame rays: local right/up/facing directions at the avatar center.
+
+        Default: eight horizontal headings, down, forward/down and left/right/down.
+        No state JSON, physics advance, RNG consumption or policy inference.
+        """
+        from .sensors import body_rays
+
+        return self.raycast(body_rays(self.observations, directions), max_distance, out)
 
     def state(self, index: int = 0) -> dict:
         """Debug snapshot; not part of the fast training path."""

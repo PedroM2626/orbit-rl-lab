@@ -1,6 +1,6 @@
 # Controlled PPO and BTR-style experiments
 
-Historical experiment/results below retain their recorded code and hardware context. They have not been retrained or reevaluated on the replacement computer/current native build. Current implementation and course evidence: [STATUS](STATUS.md) and [completion ledger](LEVEL_COMPLETION_PROGRESS.md); current performance: [BENCHMARKS](BENCHMARKS.md). Historical imitation experiments are not the current pure-RL plan.
+Historical training results retain their recorded code and hardware context. Selected Sweet Sweet checkpoints were reevaluated on the replacement computer; [current evaluations](LEARNER_COMPARISON.md#historical-checkpoint-reevaluation) record that separate evidence and its limits. Current implementation/course evidence: [STATUS](STATUS.md) and [completion ledger](LEVEL_COMPLETION_PROGRESS.md); performance: [BENCHMARKS](BENCHMARKS.md). Historical imitation remains outside the current pure-RL plan.
 
 The historical `train_ppo_explore.py` and `train_btr.py` runs are separate experiments.
 Their discovery archive can reach a goal without the neural policy being able to
@@ -94,6 +94,12 @@ and actual successors; its complete NumPy array budget is checked before allocat
 evaluation (`vector` = 64, `features` = 76). This fixes the previous evaluation
 path that could provide only 64 values to a 108-input policy.
 
+`--obs lidar --sensor-range 20` adds twelve normalized geometric distance rays
+to avatar108, producing 120 values in training, actual successors and evaluation.
+The range is part of the saved task signature. Rays follow the current local
+gravity/facing frame, without state JSON or advancing physics. They are reference
+geometry observations, not original-game sensors. See [the SDK contract](../python/README.md).
+
 For recurrent PPO, use `--algorithm ppo --recurrent --sequence-length 16` with
 the trainer. A GRU follows the shared encoder. Rollouts retain the initial hidden
 state for each sequence; gradients propagate within each chunk. Terminal and
@@ -142,6 +148,35 @@ causal algorithm ranking. The adapter was checked against the live PPO and BTR
 forward passes with saved weights and identical observations/quantiles: both
 matched exactly on CPU.
 
+## Historical checkpoint reevaluation
+
+On this replacement computer, the [legacy vector audit](../benchmarks/historical_vector_policy_audit_20261122.json)
+rechecked PPO `run6` (greedy and sampled) and the early BTR `btr1`: each had
+0/16 full-start successes on native build `ac4521b1ef7f2fa1`. The separate
+[final path-curriculum BTR checkpoint](../benchmarks/historical_final_btr_policy_audit_20261122.json)
+also had 0/16. That checkpoint records 59,669,504 historical transitions; these
+were not new training transitions on this computer.
+
+The [pixel audit](../benchmarks/historical_pixel_policy_audit_20261122.json)
+evaluated immutable copies of `btr_pixels_84`, `btr_pixels_84_novelty` and
+`btr_pixels_84_novelty_cont` with current native CPU frames and CUDA inference:
+each had 0/8 full-start successes. `btr_pixels_84_v2.pt` is an incomplete PyTorch
+archive lacking its central directory; it was preserved and reported as unreadable,
+not assigned a zero-success evaluation. Other user training remained active.
+
+Historical checkpoints lack their training-level/native fingerprints. The audits
+hash the copied weights, current evaluation level, native library and adapter;
+they do not recover the original training environment or prove cross-version
+equivalence. These unequal historical budgets/configurations cannot rank learners.
+
+The legacy pixel PPO/BTR success counting now reads native terminal flags instead
+of a reward threshold. A regression covers successful episodes with negative
+shaped reward and unsuccessful truncations with large positive reward. Pixel IQN
+evaluation is seeded, preserves caller RNG, checks immutable inputs and reports
+external caps/fingerprints. Old training logs retain their original contents.
+The pixel audit's source archive preserves the exact evaluated implementation,
+with hashes checked against the recorded evaluator and terminal adapter.
+
 ## Validation so far
 
 - A 128-transition, one-seed Sweet Sweet run completed training/checkpoint/reload/
@@ -159,7 +194,13 @@ three seeds, 1,000,000 transitions per learner/seed, avatar108 observations,
 platformer54 actions, 16 environments and CPU execution. Source and the native
 library are frozen in a separate ignored experiment directory, without creating
 a branch. Results will remain distinct from the historical Sweet Sweet jobs.
-The six-run comparison is still in progress; its initial PPO checkpoint produced
-0/16 successes in each of nine frozen evaluations (three seeds × action noise
-0%, 1%, 5%). This does not establish learned course completion or an algorithm
-ranking. Unrelated user training jobs were left running.
+The [six-run comparison](../benchmarks/twisty_matched_20261122.json) is complete:
+each job consumed exactly one million transitions, with 0/16 greedy full-start
+successes for all six checkpoints. The [expanded frozen evaluation](../benchmarks/twisty_robustness_20261122.json)
+also tested PPO sampled actions and 0%, 1%, 5% action replacement over three
+evaluation seeds: nine grids, 81 cells, 1,296 episodes, zero successes. Repeated
+deterministic starts are not independent trials. The result applies to this
+finite budget and adapted configuration; it establishes neither learned course
+completion nor a ranking of the algorithms. Training-loop CPU durations were
+recorded with concurrent workloads and exclude initialization/frozen evaluation.
+Unrelated user training jobs were left running.

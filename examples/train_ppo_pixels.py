@@ -35,7 +35,7 @@ sys.path.insert(0, str(ROOT / "python"))
 from mario_rl import BatchEnv  # noqa: E402
 from mario_rl.wrappers import action_table  # noqa: E402
 
-SUCCESS_REWARD = 20.0  # the native success bonus (+25) always exceeds this; a star adds +10 on top
+from mario_rl.terminal import native_successes  # noqa: E402
 
 
 class PixelPolicy(nn.Module):
@@ -193,7 +193,7 @@ def main():
             if args.shaped_reward:
                 coins_now = np.rint(env.observations[:, 14] * 100).astype(np.int64)
                 health_now = np.rint(env.observations[:, 13] * 8).astype(np.int64)
-                success_mask = done & (native_reward > SUCCESS_REWARD)
+                success_mask = native_successes(env,done)
                 reward = (args.coin_reward * np.maximum(coins_now - prev_coins, 0)
                           + args.star_reward * success_mask.astype(np.float32)
                           - args.damage_penalty * (health_now < prev_health).astype(np.float32))

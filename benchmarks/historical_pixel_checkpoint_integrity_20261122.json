@@ -1,0 +1,191 @@
+{
+  "created_utc": "2026-11-23T00:53:51.299747+00:00",
+  "kind": "read_only_truncated_checkpoint_diagnostic",
+  "path": "runs\\sweet\\rl\\btr_pixels_84_v2.pt",
+  "sha256": "6c30c541a228098b5cb61581a7846dbda849944d0554703f9b3496343be55d69",
+  "bytes": 4259840,
+  "pickle_executed": false,
+  "original_modified": false,
+  "local_zip_entries": [
+    {
+      "name": "btr_pixels_84_v2/data.pkl",
+      "offset": 0,
+      "data_offset": 64
+    },
+    {
+      "name": "btr_pixels_84_v2/byteorder",
+      "offset": 4269,
+      "data_offset": 4352
+    },
+    {
+      "name": "btr_pixels_84_v2/data/0",
+      "offset": 4374,
+      "data_offset": 4480
+    },
+    {
+      "name": "btr_pixels_84_v2/data/1",
+      "offset": 4752,
+      "data_offset": 4864
+    },
+    {
+      "name": "btr_pixels_84_v2/data/10",
+      "offset": 37648,
+      "data_offset": 37760
+    },
+    {
+      "name": "btr_pixels_84_v2/data/11",
+      "offset": 39824,
+      "data_offset": 39936
+    },
+    {
+      "name": "btr_pixels_84_v2/data/12",
+      "offset": 1088528,
+      "data_offset": 1088640
+    },
+    {
+      "name": "btr_pixels_84_v2/data/13",
+      "offset": 2137232,
+      "data_offset": 2137344
+    },
+    {
+      "name": "btr_pixels_84_v2/data/14",
+      "offset": 2139408,
+      "data_offset": 2139520
+    },
+    {
+      "name": "btr_pixels_84_v2/data/15",
+      "offset": 2141584,
+      "data_offset": 2141696
+    },
+    {
+      "name": "btr_pixels_84_v2/data/16",
+      "offset": 2143760,
+      "data_offset": 2143872
+    },
+    {
+      "name": "btr_pixels_84_v2/data/17",
+      "offset": 2145936,
+      "data_offset": 2146048
+    },
+    {
+      "name": "btr_pixels_84_v2/data/18",
+      "offset": 2148112,
+      "data_offset": 2148224
+    },
+    {
+      "name": "btr_pixels_84_v2/data/19",
+      "offset": 2150288,
+      "data_offset": 2150400
+    },
+    {
+      "name": "btr_pixels_84_v2/data/2",
+      "offset": 2150420,
+      "data_offset": 2150528
+    },
+    {
+      "name": "btr_pixels_84_v2/data/20",
+      "offset": 2150672,
+      "data_offset": 2150784
+    },
+    {
+      "name": "btr_pixels_84_v2/data/21",
+      "offset": 2150804,
+      "data_offset": 2150912
+    },
+    {
+      "name": "btr_pixels_84_v2/data/22",
+      "offset": 2152976,
+      "data_offset": 2153088
+    },
+    {
+      "name": "btr_pixels_84_v2/data/23",
+      "offset": 2153108,
+      "data_offset": 2153216
+    },
+    {
+      "name": "btr_pixels_84_v2/data/24",
+      "offset": 3201808,
+      "data_offset": 3201920
+    },
+    {
+      "name": "btr_pixels_84_v2/data/25",
+      "offset": 4250512,
+      "data_offset": 4250624
+    },
+    {
+      "name": "btr_pixels_84_v2/data/26",
+      "offset": 4252688,
+      "data_offset": 4252800
+    },
+    {
+      "name": "btr_pixels_84_v2/data/27",
+      "offset": 4254864,
+      "data_offset": 4254976
+    },
+    {
+      "name": "btr_pixels_84_v2/data/28",
+      "offset": 4257040,
+      "data_offset": 4257152
+    },
+    {
+      "name": "btr_pixels_84_v2/data/29",
+      "offset": 4259216,
+      "data_offset": 4259328
+    }
+  ],
+  "numeric_keys_in_pickle_metadata": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34
+  ],
+  "data_keys_without_local_headers": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    30,
+    31,
+    32,
+    33,
+    34
+  ],
+  "last_entry_payload_bytes_present": 512,
+  "inference": "The pickle metadata names storage keys whose local data headers are absent, and the archive has no central directory. Rebuilding only the ZIP directory cannot recover the missing tensor storage bytes. No replacement weights were invented.",
+  "backup_available": false,
+  "backup_status_source": "User confirmed there is no other copy on 22 November 2026 (America/Sao_Paulo)"
+}

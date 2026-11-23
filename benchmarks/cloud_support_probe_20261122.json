@@ -1,0 +1,819 @@
+{
+  "kind": "offline_probe_not_policy_or_completion",
+  "native": "mario_rl-native-290c62ef4c7f5f8d.dll",
+  "results": [
+    {
+      "gain": 0.0,
+      "pitch": 0.0,
+      "center": false,
+      "unsupported_frames": 84,
+      "position": [
+        -23.647319793701172,
+        50.45009994506836,
+        -24.45009994506836
+      ],
+      "grounded": true,
+      "steps": 3713,
+      "health": 8,
+      "success": false,
+      "cloud": {
+        "position": [
+          -17.0,
+          87.0,
+          -32.0
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.9649990797042847,
+          1.0,
+          1.9649990797042847
+        ]
+      }
+    },
+    {
+      "gain": 0.0,
+      "pitch": 0.0,
+      "center": true,
+      "unsupported_frames": 84,
+      "position": [
+        -23.647319793701172,
+        50.45009994506836,
+        -24.45009994506836
+      ],
+      "grounded": true,
+      "steps": 3713,
+      "health": 8,
+      "success": false,
+      "cloud": {
+        "position": [
+          -17.0,
+          87.0,
+          -32.0
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.9649990797042847,
+          1.0,
+          1.9649990797042847
+        ]
+      }
+    },
+    {
+      "gain": 0.0,
+      "pitch": -0.2,
+      "center": false,
+      "unsupported_frames": 171,
+      "position": [
+        -44.73960876464844,
+        50.45009994506836,
+        -5.071446418762207
+      ],
+      "grounded": true,
+      "steps": 3807,
+      "health": 8,
+      "success": false,
+      "cloud": {
+        "position": [
+          -17.0,
+          87.0,
+          -32.0
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.9599992036819458,
+          1.0,
+          1.9599992036819458
+        ]
+      }
+    },
+    {
+      "gain": 0.0,
+      "pitch": -0.2,
+      "center": true,
+      "unsupported_frames": 171,
+      "position": [
+        -44.73960876464844,
+        50.45009994506836,
+        -5.071446418762207
+      ],
+      "grounded": true,
+      "steps": 3807,
+      "health": 8,
+      "success": false,
+      "cloud": {
+        "position": [
+          -17.0,
+          87.0,
+          -32.0
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.9599992036819458,
+          1.0,
+          1.9599992036819458
+        ]
+      }
+    },
+    {
+      "gain": 0.0,
+      "pitch": -0.5,
+      "center": false,
+      "unsupported_frames": 0,
+      "position": [
+        -17.005624771118164,
+        86.76561737060547,
+        -33.67780303955078
+      ],
+      "grounded": true,
+      "steps": 3938,
+      "health": 8,
+      "success": false,
+      "cloud": {
+        "position": [
+          -17.0,
+          86.19999694824219,
+          -32.0
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.5049996376037598,
+          1.0,
+          1.5049996376037598
+        ]
+      }
+    },
+    {
+      "gain": 0.0,
+      "pitch": -0.5,
+      "center": true,
+      "unsupported_frames": 0,
+      "position": [
+        -17.005624771118164,
+        86.76561737060547,
+        -33.67780303955078
+      ],
+      "grounded": true,
+      "steps": 3938,
+      "health": 8,
+      "success": false,
+      "cloud": {
+        "position": [
+          -17.0,
+          86.19999694824219,
+          -32.0
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.5049996376037598,
+          1.0,
+          1.5049996376037598
+        ]
+      }
+    },
+    {
+      "gain": 0.15,
+      "pitch": 0.0,
+      "center": false,
+      "unsupported_frames": 61,
+      "position": [
+        -17.00764274597168,
+        50.45009994506836,
+        -34.469764709472656
+      ],
+      "grounded": true,
+      "steps": 3692,
+      "health": 8,
+      "success": false,
+      "cloud": {
+        "position": [
+          -17.0,
+          86.983642578125,
+          -32.0
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.859999179840088,
+          1.0,
+          1.859999179840088
+        ]
+      }
+    },
+    {
+      "gain": 0.15,
+      "pitch": 0.0,
+      "center": true,
+      "unsupported_frames": 63,
+      "position": [
+        -17.00494956970215,
+        50.45009994506836,
+        -34.025535583496094
+      ],
+      "grounded": true,
+      "steps": 3707,
+      "health": 8,
+      "success": false,
+      "cloud": {
+        "position": [
+          -17.0,
+          86.98878479003906,
+          -32.0
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.9349991083145142,
+          1.0,
+          1.9349991083145142
+        ]
+      }
+    },
+    {
+      "gain": 0.15,
+      "pitch": -0.2,
+      "center": false,
+      "unsupported_frames": 90,
+      "position": [
+        -17.007680892944336,
+        50.45009994506836,
+        -34.443382263183594
+      ],
+      "grounded": true,
+      "steps": 3727,
+      "health": 8,
+      "success": false,
+      "cloud": {
+        "position": [
+          -17.0,
+          87.0,
+          -32.0
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          2.0349998474121094,
+          1.0,
+          2.0349998474121094
+        ]
+      }
+    },
+    {
+      "gain": 0.15,
+      "pitch": -0.2,
+      "center": true,
+      "unsupported_frames": 113,
+      "position": [
+        -17.004236221313477,
+        50.45009994506836,
+        -33.93988037109375
+      ],
+      "grounded": true,
+      "steps": 3764,
+      "health": 8,
+      "success": false,
+      "cloud": {
+        "position": [
+          -17.0,
+          87.0,
+          -32.0
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          2.1800031661987305,
+          1.0,
+          2.1800031661987305
+        ]
+      }
+    },
+    {
+      "gain": 0.15,
+      "pitch": -0.5,
+      "center": false,
+      "unsupported_frames": 0,
+      "position": [
+        -17.005624771118164,
+        86.77175903320312,
+        -33.64283752441406
+      ],
+      "grounded": true,
+      "steps": 3938,
+      "health": 8,
+      "success": false,
+      "cloud": {
+        "position": [
+          -17.0,
+          86.19999694824219,
+          -32.0
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.5049996376037598,
+          1.0,
+          1.5049996376037598
+        ]
+      }
+    },
+    {
+      "gain": 0.15,
+      "pitch": -0.5,
+      "center": true,
+      "unsupported_frames": 0,
+      "position": [
+        -17.004579544067383,
+        86.79180908203125,
+        -33.62525177001953
+      ],
+      "grounded": true,
+      "steps": 3938,
+      "health": 8,
+      "success": false,
+      "cloud": {
+        "position": [
+          -17.0,
+          86.19999694824219,
+          -32.0
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.6049995422363281,
+          1.0,
+          1.6049995422363281
+        ]
+      }
+    },
+    {
+      "gain": 0.5,
+      "pitch": 0.0,
+      "center": false,
+      "unsupported_frames": 62,
+      "position": [
+        -17.005346298217773,
+        50.45009994506836,
+        -33.689762115478516
+      ],
+      "grounded": true,
+      "steps": 3708,
+      "health": 8,
+      "success": false,
+      "cloud": {
+        "position": [
+          -17.0,
+          86.99300384521484,
+          -32.0
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          1.944999098777771,
+          1.0,
+          1.944999098777771
+        ]
+      }
+    },
+    {
+      "gain": 0.5,
+      "pitch": 0.0,
+      "center": true,
+      "unsupported_frames": 0,
+      "position": [
+        -16.9981632232666,
+        86.87911987304688,
+        -32.937110900878906
+      ],
+      "grounded": true,
+      "steps": 3938,
+      "health": 8,
+      "success": false,
+      "cloud": {
+        "position": [
+          -17.0,
+          86.19999694824219,
+          -32.0
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          3.0,
+          1.0,
+          3.0
+        ]
+      }
+    },
+    {
+      "gain": 0.5,
+      "pitch": -0.2,
+      "center": false,
+      "unsupported_frames": 113,
+      "position": [
+        -17.00479507446289,
+        50.45009994506836,
+        -33.63204574584961
+      ],
+      "grounded": true,
+      "steps": 3765,
+      "health": 8,
+      "success": false,
+      "cloud": {
+        "position": [
+          -17.0,
+          87.0,
+          -32.0
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          2.1750030517578125,
+          1.0,
+          2.1750030517578125
+        ]
+      }
+    },
+    {
+      "gain": 0.5,
+      "pitch": -0.2,
+      "center": true,
+      "unsupported_frames": 0,
+      "position": [
+        -16.996967315673828,
+        86.87911987304688,
+        -32.91234588623047
+      ],
+      "grounded": true,
+      "steps": 3938,
+      "health": 8,
+      "success": false,
+      "cloud": {
+        "position": [
+          -17.0,
+          86.19999694824219,
+          -32.0
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          3.0,
+          1.0,
+          3.0
+        ]
+      }
+    },
+    {
+      "gain": 0.5,
+      "pitch": -0.5,
+      "center": false,
+      "unsupported_frames": 11,
+      "position": [
+        -17.006893157958984,
+        86.87911987304688,
+        -33.843685150146484
+      ],
+      "grounded": true,
+      "steps": 3938,
+      "health": 8,
+      "success": false,
+      "cloud": {
+        "position": [
+          -17.0,
+          86.19999694824219,
+          -32.0
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          3.0,
+          1.0,
+          3.0
+        ]
+      }
+    },
+    {
+      "gain": 0.5,
+      "pitch": -0.5,
+      "center": true,
+      "unsupported_frames": 24,
+      "position": [
+        -16.982765197753906,
+        86.87911987304688,
+        -32.78789520263672
+      ],
+      "grounded": true,
+      "steps": 3938,
+      "health": 8,
+      "success": false,
+      "cloud": {
+        "position": [
+          -17.0,
+          86.19999694824219,
+          -32.0
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          3.0,
+          1.0,
+          3.0
+        ]
+      }
+    },
+    {
+      "gain": 1.5,
+      "pitch": 0.0,
+      "center": false,
+      "unsupported_frames": 0,
+      "position": [
+        -17.004623413085938,
+        86.87911987304688,
+        -33.36076736450195
+      ],
+      "grounded": true,
+      "steps": 3938,
+      "health": 8,
+      "success": false,
+      "cloud": {
+        "position": [
+          -17.0,
+          86.19999694824219,
+          -32.0
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          3.0,
+          1.0,
+          3.0
+        ]
+      }
+    },
+    {
+      "gain": 1.5,
+      "pitch": 0.0,
+      "center": true,
+      "unsupported_frames": 0,
+      "position": [
+        -16.979942321777344,
+        86.87911987304688,
+        -32.22077178955078
+      ],
+      "grounded": true,
+      "steps": 3938,
+      "health": 8,
+      "success": false,
+      "cloud": {
+        "position": [
+          -17.0,
+          86.19999694824219,
+          -32.0
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          3.0,
+          1.0,
+          3.0
+        ]
+      }
+    },
+    {
+      "gain": 1.5,
+      "pitch": -0.2,
+      "center": false,
+      "unsupported_frames": 0,
+      "position": [
+        -17.00464630126953,
+        86.87911987304688,
+        -33.350738525390625
+      ],
+      "grounded": true,
+      "steps": 3938,
+      "health": 8,
+      "success": false,
+      "cloud": {
+        "position": [
+          -17.0,
+          86.19999694824219,
+          -32.0
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          3.0,
+          1.0,
+          3.0
+        ]
+      }
+    },
+    {
+      "gain": 1.5,
+      "pitch": -0.2,
+      "center": true,
+      "unsupported_frames": 0,
+      "position": [
+        -16.97934913635254,
+        86.87911987304688,
+        -32.21907043457031
+      ],
+      "grounded": true,
+      "steps": 3938,
+      "health": 8,
+      "success": false,
+      "cloud": {
+        "position": [
+          -17.0,
+          86.19999694824219,
+          -32.0
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          3.0,
+          1.0,
+          3.0
+        ]
+      }
+    },
+    {
+      "gain": 1.5,
+      "pitch": -0.5,
+      "center": false,
+      "unsupported_frames": 2,
+      "position": [
+        -17.004789352416992,
+        86.87911987304688,
+        -33.313438415527344
+      ],
+      "grounded": true,
+      "steps": 3938,
+      "health": 8,
+      "success": false,
+      "cloud": {
+        "position": [
+          -17.0,
+          86.19999694824219,
+          -32.0
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          3.0,
+          1.0,
+          3.0
+        ]
+      }
+    },
+    {
+      "gain": 1.5,
+      "pitch": -0.5,
+      "center": true,
+      "unsupported_frames": 7,
+      "position": [
+        -16.98374366760254,
+        86.87911987304688,
+        -32.20440673828125
+      ],
+      "grounded": true,
+      "steps": 3938,
+      "health": 8,
+      "success": false,
+      "cloud": {
+        "position": [
+          -17.0,
+          86.19999694824219,
+          -32.0
+        ],
+        "rotation": [
+          0.0,
+          -0.0,
+          0.0,
+          1.0
+        ],
+        "scale": [
+          3.0,
+          1.0,
+          3.0
+        ]
+      }
+    }
+  ],
+  "created_utc": "2026-11-23T01:15:58.247160+00:00",
+  "native_sha256": "290c62ef4c7f5f8d4abdece955f55fa9681aba85332c4b1cede78cec293a6419",
+  "level": "levels/sms_coro_ex0_original.json",
+  "level_sha256": "fb04708c8268927daed4de5786cb77fd665e062a413a7b7a785616268ac34b90",
+  "variant": "main_revisit",
+  "source_archive": "benchmarks/sources/cloud_support_probe_20261122.zip",
+  "source_archive_sha256": "771c4886b4df9ef6a6c0c9c6eb58ed8421128aef1060e4b9fa4322ab8a57abd9",
+  "source_hashes": {
+    "runs/verification/probe_cloud_support.py": "dafb4a960bc277cc7bda0e576b8dd03e81aaea54e9bdb2212be960a44d30a6e7",
+    "runs/verification/all-pending-coro-ex0-cloud-revisit.json": "98724e783b6a4fff6d58daa91f582c01657f7ae71738244621cb85ee438b2a8d",
+    "runs/verification/coro-cloud-grown-g1.5-p0.0-cTrue.json": "b11b826524279295c996087531447d9749b20adaf880b6dee7538337eeb90254"
+  },
+  "source_prefix_steps": 3518,
+  "additional_probe_steps": 420,
+  "candidate_controllers": 24,
+  "selected_controller": {
+    "gain": 1.5,
+    "pitch": 0.0,
+    "center": true
+  },
+  "notice": "This is a bounded offline controller search on the simulator, not a learned policy or original-game calibration. The selected candidate kept support for all 420 additional controls, retained health 8 and grew the first cloud to horizontal scale 3. No candidate completed the mission. The later navigation search ended without collecting the Shine."
+}

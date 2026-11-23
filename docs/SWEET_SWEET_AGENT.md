@@ -1,6 +1,6 @@
 # Sweet Sweet Galaxy: measured results and limits
 
-Historical experiment/results below retain their recorded code and hardware context. They have not been retrained or reevaluated on the replacement computer/current native build. Current implementation and course evidence: [STATUS](STATUS.md) and [completion ledger](LEVEL_COMPLETION_PROGRESS.md); current performance: [BENCHMARKS](BENCHMARKS.md). Historical imitation experiments are not the current pure-RL plan.
+Historical training results retain their recorded code and hardware context. Selected Sweet Sweet checkpoints were reevaluated on the replacement computer; [current evaluations](LEARNER_COMPARISON.md#historical-checkpoint-reevaluation) record that separate evidence and its limits. Current implementation/course evidence: [STATUS](STATUS.md) and [completion ledger](LEVEL_COMPLETION_PROGRESS.md); performance: [BENCHMARKS](BENCHMARKS.md). Historical imitation remains outside the current pure-RL plan.
 
 The current simulator contains all six original `ElectricRail` paths. A searched sequence and a neural imitation policy complete this version from the full start in **2,128 actions (about 70.9 s)**. The neural policy succeeds in 8/8 deterministic evaluations, but 0/8 with 1% random action replacement. These are deterministic simulator results, not a robust policy or a completion of the Wii game. With pure reinforcement learning (PPO and a BTR-style agent, no demonstrations), exploration from self-discovered snapshots reaches the star, but no policy has completed the course from the spawn yet ([details](#pure-reinforcement-learning)).
 
@@ -30,7 +30,7 @@ The archive keeps an exact snapshot of the healthiest, then earliest, grounded s
 
 | Run | Algorithm, reward | Steps | Archive: course covered / goal reached | From the spawn: best episode in training | Evaluation from the spawn (64 episodes) |
 | --- | --- | ---: | --- | --- | --- |
-| 1 | PPO; earliest-arrival archive; native death -5; approach paid in the air | 39.6 M | 39% / no | — | 0 successes, 1-2.5% of the course |
+| 1 | PPO; earliest-arrival archive; native death -5; approach paid in the air | 39.6 M | 39% / no | â€” | 0 successes, 1-2.5% of the course |
 | 2 | PPO; healthiest-arrival archive; death -5 | 17.0 M | 35% / no | 6% | stopped: the policy learned to stand still on the spawn platform |
 | 3 | PPO; death -1, idle -1, approach 0.1/m in the air | 30.0 M | 100% / 9,353 times | 9% | 0 successes, 1% |
 | 4 | PPO; **your proposed reward**: 2 per human-route waypoint, -1 per hit, no death penalty, star 50 | 53.1 M | 40% / no | 28% | 0 successes, 21% |

@@ -86,9 +86,7 @@ end-to-end learner speed was not measured here. Simulation transitions/s, render
 and original-game emulator decisions/s are different workloads/units. No speed
 advantage over an emulator or a JAX implementation is established by these data.
 
-## Reproduce without overwriting history
-
-### Continuation build measurements
+## Continuation build measurements
 
 The [cloud-build sample](../benchmarks/native_cloud_build_20261122.json) used
 256 Sweet Sweet environments, 1,000 batch actions and three processes per
@@ -104,14 +102,26 @@ measured about 835 versus 129 steps/s; 84×84 RGB x4, 706 versus 130; 128×128 R
 is opt-in; these results do not establish GPU training throughput or compare
 against native batch rendering. Original cameras/textures/shadows remain absent.
 
+The [range-sensor sample](../benchmarks/range_sensor_observations_20261122.json)
+uses build `ac4521b1ef7f2fa1`, four Rayon threads and one BLAS thread on Sweet
+Sweet. The 120-value collector measured about 1,778 / 9,566 / 26,081 / 39,864
+transitions/s at batches 1 / 16 / 256 / 1,024. Each row is one short one-second
+sample after warm-up. Other user training remained active; the matched Twisty
+runs had finished. Row differences do not isolate sensor overhead, and no neural
+inference or optimization is included.
+
+## Reproduce without overwriting history
+
 ```powershell
-# Builds on the local SSD and publishes the DLL into this checkout.
-.\tools\build.ps1 -TargetDir C:\Users\Acer\.cache\mario-rl-target
-$cli = 'C:\Users\Acer\.cache\mario-rl-target\release\mario-rl.exe'
+# Build on the local SSD, then explicitly publish the DLL into this checkout.
+$targetCache = Join-Path $env:USERPROFILE '.cache\mario-rl-target'
+.\tools\build.ps1 -TargetDir $targetCache
+$native = & .\.venv\Scripts\python.exe tools/publish_native.py --library (Join-Path $targetCache 'release\mario_rl.dll') --root .
+$cli = Join-Path $targetCache 'release\mario-rl.exe'
 .\.venv\Scripts\python.exe tools/benchmark.py --binary $cli --levels levels/sweet_sweet_original.json levels/center_of_the_universe_original.json --threads 1 4 8 16 32 --repeats 3 --low-priority --context 'Record actual background load here'
 $env:RAYON_NUM_THREADS = '8'
 .\.venv\Scripts\python.exe -m pip install threadpoolctl
-.\.venv\Scripts\python.exe tools/benchmark_observations.py --library target/release/mario_rl-native-5a0bb9f73a855e6c.dll --seconds 3 --blas-threads 1 --low-priority --output runs/benchmarks/observations-new.json
+.\.venv\Scripts\python.exe tools/benchmark_observations.py --library $native --seconds 3 --blas-threads 1 --low-priority --output runs/benchmarks/observations-new.json
 ```
 
 Adjust paths to the current build. An isolated `-TargetDir` does not update
@@ -143,4 +153,6 @@ The historical [latest.json](../benchmarks/latest.json) retains its original
 filename and contents; it is not the current machine's result. The
 [benchmark index](../benchmarks/README.md) separates current reachability,
 current performance and historical experiments. Historical checkpoints and
-PPO/BTR speeds have not been retrained or reevaluated on this machine/build.
+PPO/BTR training speeds remain historical. Selected weights have now been
+[reevaluated separately](LEARNER_COMPARISON.md#historical-checkpoint-reevaluation);
+inference on those checkpoints does not repeat their historical training speeds.

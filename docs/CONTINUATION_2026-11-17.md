@@ -1,6 +1,6 @@
-# Repository and Claude continuation audit — 2026-11-17
+# Repository and Claude continuation audit â€” 2026-11-17
 
-Historical experiment/results below retain their recorded code and hardware context. They have not been retrained or reevaluated on the replacement computer/current native build. Current implementation and course evidence: [STATUS](STATUS.md) and [completion ledger](LEVEL_COMPLETION_PROGRESS.md); current performance: [BENCHMARKS](BENCHMARKS.md). Historical imitation experiments are not the current pure-RL plan.
+Historical training results retain their recorded code and hardware context. Selected Sweet Sweet checkpoints were reevaluated on the replacement computer; [current evaluations](LEARNER_COMPARISON.md#historical-checkpoint-reevaluation) record that separate evidence and its limits. Current implementation/course evidence: [STATUS](STATUS.md) and [completion ledger](LEVEL_COMPLETION_PROGRESS.md); performance: [BENCHMARKS](BENCHMARKS.md). Historical imitation remains outside the current pure-RL plan.
 
 The starting tree was clean at `34d673afa391b729af154c0d5b0f0ac1d684c5b4`. The audit covered the tracked Rust/Python/editor sources, import reports, tests, README/status/roadmap, learning tools and the latest local Claude session (`0a896498-8f4c-4d71-9340-2d2bf20b8727.jsonl`) with its handoff notes. The active learning task was Sweet Sweet completion, comparison with the Wii game and observation throughput. Several roadmap statements described work that was either already implemented or blocked by missing exact-state APIs.
 

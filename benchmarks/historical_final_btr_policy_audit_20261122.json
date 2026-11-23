@@ -1,0 +1,66 @@
+{
+  "updated_at_utc": "2026-11-23T00:39:52.961613+00:00",
+  "logs": {
+    "btr_path": {
+      "path": "E:\\3D-obstacles-env\\runs\\sweet\\rl\\btr_path.jsonl",
+      "complete_records": 239,
+      "latest": {
+        "transitions": 59669504,
+        "grad_steps": 932024,
+        "minutes": 210.0,
+        "steps_per_second": 4736,
+        "replay": 1000000,
+        "loss": 0.0278,
+        "archive_cells": 2035,
+        "closest_goal_distance_m": 1.2,
+        "max_route_fraction_metric": 1.0,
+        "spawn_recent_closest_m": 168.76,
+        "spawn_best_closest_m": 128.13,
+        "spawn_recent_route_metric": 0.4779,
+        "spawn_best_route_metric": 0.6333,
+        "band": [
+          1327,
+          1477
+        ],
+        "band_moves": 5,
+        "path": [
+          1515,
+          1645
+        ],
+        "spawn_episodes": 44346,
+        "spawn_successes": 0,
+        "archive_episodes": 132007,
+        "archive_successes": 1183,
+        "paths": 18,
+        "band_episodes": 62055,
+        "band_successes": 404
+      },
+      "interpretation": "archive successes and farthest discovery are not full-start policy success"
+    }
+  },
+  "evaluations": [
+    {
+      "checkpoint": "E:\\3D-obstacles-env\\runs\\sweet\\rl\\btr_path.pt",
+      "algorithm": "btr",
+      "policy": "greedy mean IQN, seeded quantiles",
+      "seed": 42,
+      "episodes": 16,
+      "successes": 0,
+      "success_rate": 0.0,
+      "mean_steps": 1438.1875,
+      "external_caps": 0,
+      "step_cap": 6000,
+      "mean_best_goal_distance_m": 160.5409520366265,
+      "closest_goal_distance_m": 160.15289075733176,
+      "start": "full_spawn",
+      "archive_starts_used": false,
+      "checkpoint_transitions": 59669504,
+      "checkpoint_sha256": "d64ede96bcfdb62f66db486fbd3bec947b86ea256adf6eea3a0e306db2117900",
+      "evaluation_level_sha256": "ed075dfbecdc714961aa37d8089766f0b865ab2d70f532c6694077aea43f3251",
+      "historical_training_level_hash_available": false,
+      "native_library_sha256": "ac4521b1ef7f2fa105643c73bc5f98ded37b54d433eb17a31ad52c2342eca423",
+      "adapter_sha256": "64c0b242b6edb1c6393775bcb2b5cde61fc5204404f99dd37490c8292802126c"
+    }
+  ],
+  "ranking": "No causal algorithm ranking: active jobs differ in data budgets and configuration."
+}

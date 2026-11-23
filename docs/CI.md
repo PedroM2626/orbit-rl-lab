@@ -11,6 +11,13 @@ and visual-randomization tests run there. CUDA parity is conditional on an actua
 GPU; the local RTX 4070 run is separate evidence. Both editor runtime and water
 authoring helper tests run in all three verification jobs.
 
+The pinned CPU requirements file also participates in the pip cache key. In the
+first learner-enabled run, the old key was restored, the 174.6 MB Torch wheel
+was downloaded, and the already-matched primary key prevented saving the new
+wheel. Including the CPU requirements starts a distinct cache generation for
+these dependencies. Subsequent restore/download costs still require measurement;
+this key correction alone does not establish a speedup.
+
 Raw searched recordings use target/build qualification in the replay tests;
 some also declare `recording_target` in their JSON.
 Two were fragile even across GNU Windows runtimes. The three Galaxy regression
@@ -48,8 +55,44 @@ missing archives fail the upload instead of producing an empty successful job.
 Verification and packaging cache Cargo dependencies with a pinned `rust-cache`
 action. Keys separate operating systems and toolchains; the stable-toolchain
 verification and SDK jobs share dependency caches. Python's pip download cache
-is keyed by the package manifest. Every run executes the verification checks
-and SDK validation; cache performance has not been benchmarked.
+is keyed by the package manifest and CPU learner requirements. Every run executes the verification checks
+and SDK validation. The observational audit below does not measure a controlled
+cold-cache versus warm-cache speedup.
+
+## Observed cache costs
+
+The [read-only cache audit](../benchmarks/ci_cache_observations_20261122.json)
+covers 15 successful jobs from three completed main runs. Every job has explicit
+cache-hit lines; no explicit miss was found. Median cache restoration and
+subsequent release-build step times were:
+
+| Job | Rust restore | Release build |
+| --- | ---: | ---: |
+| Linux tests | 4 s | 76 s |
+| Windows GNU tests | 10 s | 125 s |
+| Windows MSVC tests | 6 s | 151 s |
+| Linux SDK | 4 s | 59 s |
+| Windows SDK | 11 s | 132 s |
+
+Each median uses three jobs. Build times include workspace compilation and
+linking after dependency restoration. Commits, runner machines and toolchains
+vary; these observations establish cache use and its observed restore cost,
+not time saved versus a cold build. No cache was removed and no job was
+dispatched by this audit. To repeat with fresh completed run IDs:
+
+```powershell
+python tools/audit_ci_cache.py --runs 45046339417 45042384438 45033092598 --output runs/cache-audit.json
+```
+
+The implementation continuation at `deba468` passed
+[all three verification targets and Linux/Windows SDK delivery](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45067317484),
+including Linux CPU learner tests. Later changes require their own verification.
+
+That run revealed a pip cache omission: the unchanged manifest key hit an older
+cache, the CPU PyTorch wheel was downloaded again, and the primary-key hit
+prevented saving it. CPU PyTorch is now pinned in
+`tools/requirements-ci-cpu.txt`, which is included in the pip cache key. A
+follow-up workflow must verify the new cache save; no speedup is claimed here.
 
 At commit `da1eb19`, [all three verification jobs and automatic Linux/Windows SDK delivery](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45033092598)
 passed. [Manual packaging](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45033092181)

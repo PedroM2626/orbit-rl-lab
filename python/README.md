@@ -74,3 +74,23 @@ with CPU scene/camera preparation and image transfers. It is a reference backend
 not an automatic acceleration of `BatchEnv.render`. Gym can select it with
 `PixelObservation(env, backend="cuda", batch_render=False)`. Native batch
 rendering remains the default. See [pixel paths and measurements](../docs/LEARNING.md#optional-cuda-rasterization).
+
+`BatchEnv.raycast(rays, max_distance=20, out=None)` accepts world-space float32
+`(num_envs, rays_per_env, 6)` arrays: origin xyz followed by direction xyz.
+It returns metre distances `(num_envs, rays_per_env)`; a miss returns the maximum
+range. Directions are normalized. `BatchEnv.sense()` constructs twelve rays in
+the avatar's right/up/facing frame: eight horizontal, down, forward/down and
+left/right/down. These queries do not advance physics or consume episode RNG.
+
+The geometric sensor covers active static/moving/scaled/collapsing meshes and
+platforms, including current cloud platforms. It measures both sides of surfaces,
+ignores player-specific pass-through rules, and excludes non-solid water,
+enemies, collectibles and damage volumes. It is a reference observation, not an
+original-game sensor or emulator depth adapter. Requires the optional
+`mrl_raycast` symbol in a newly built library.
+
+`RaycastFeatures(MarioEnv(...), max_distance=20)` appends twelve normalized
+distances to a vector Gym observation. Its 76-value layout differs from the
+other 76-value mechanics layout. The controlled learner's `--obs lidar` combines
+base64 + mechanics12 + avatar32 + distances12 = **120 values**; `--sensor-range`
+is saved in the task signature and restored by evaluation.

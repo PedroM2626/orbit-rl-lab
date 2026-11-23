@@ -6,6 +6,7 @@ Default seeds are 0,1,2. A small budget validates integration, not superiority.
 
 import argparse
 import json
+import math
 from pathlib import Path
 import subprocess
 import sys
@@ -34,7 +35,9 @@ def main():
     parser.add_argument("--variant", default="")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
-        "--obs", choices=("vector", "pixels", "features", "avatar"), default="vector"
+        "--obs",
+        choices=("vector", "pixels", "features", "avatar", "lidar"),
+        default="vector",
     )
     parser.add_argument(
         "--actions",
@@ -49,12 +52,15 @@ def main():
     parser.add_argument("--library", type=Path)
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--visual-randomization", action="store_true")
+    parser.add_argument("--sensor-range", type=float, default=20.0)
     parser.add_argument("--learning-starts", type=int, default=2048)
     parser.add_argument("--eval-episodes", type=int, default=16)
     parser.add_argument("--eval-cap", type=int, default=3000)
     args = parser.parse_args()
     if args.visual_randomization and args.obs != "pixels":
         parser.error("--visual-randomization requires --obs pixels")
+    if not math.isfinite(args.sensor_range) or not 0 < args.sensor_range <= 10000:
+        parser.error("--sensor-range must be in (0,10000]")
     if (
         args.num_envs < 1
         or args.transitions < 1
@@ -82,6 +88,8 @@ def main():
                 str(directory.resolve()),
                 "--obs",
                 args.obs,
+                "--sensor-range",
+                str(args.sensor_range),
                 "--actions",
                 args.actions,
                 "--seed",

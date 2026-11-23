@@ -1,12 +1,12 @@
 {
-  "created_utc": "2026-11-22T20:35:04.937263+00:00",
+  "created_utc": "2026-11-23T01:16:42.190335+00:00",
   "facts": {
     "fixed_recordings": 28,
     "episodes_per_fixed_recording": [
       8
     ],
     "native_hashes_in_recorded_evidence": [
-      "b6e5864a14452d0aae3c778b33c0be4d73eb8a420ed359859709d7e745cb0694"
+      "290c62ef4c7f5f8d4abdece955f55fa9681aba85332c4b1cede78cec293a6419"
     ],
     "separately_planned_random_clock_seeds": 8,
     "sunshine_scenes": 20,
@@ -66,12 +66,12 @@
   ],
   "document_sha256": {
     "README.md": "6a6018d133a5939af20316cb5a623e5cc7926cfff5b5af6cb165910d99b41351",
-    "python/README.md": "ed89860f306919fe6f863bc506e1380153dacd6339e95388d3a16ea35bf47edc",
-    "benchmarks/README.md": "053b895d6bf3848a3a2b2bf00b11f2f8652a76d0ef14ae1543bed3be74faf203",
+    "python/README.md": "09cbeb2c3ea176532a328aa256eeea59b35ba427e89689ed323ca28ed49e9fe9",
+    "benchmarks/README.md": "797ea581bd440b420a8ad6ea2da16f270dd4f9edb4cb58568d4fbb8255d5c011",
     "docs/AVATARS.md": "0f6d7af03189b8ca126b00b51f8ab1c7d59cbe34cea79835c1e65d12d3209fe4",
-    "docs/BENCHMARKS.md": "1efe5f3dd1af1f751df9f838cd5b7cc40290637682a64c01d63513a0a18a38ae",
-    "docs/CI.md": "676e772a9568e7e7cfe1b2e517d99bc83dfa35d2cda780229574522888888cb3",
-    "docs/CONTINUATION_2026-11-17.md": "ac1667d1447471b045b1c191dd6642595ef9ffdc7097f746ad7b696cf9e64b39",
+    "docs/BENCHMARKS.md": "392192da36121efbe2146253913c68741228c2a6f717e53d8d4f69f8adb3264a",
+    "docs/CI.md": "33f3d2e28b28da3b105428e4537cd5f0a10b85f56335a7a81b27405169bcaab1",
+    "docs/CONTINUATION_2026-11-17.md": "a224bd583c201c75245baa8bfa8c6715b10d013324e996048fcc734254b8ac4c",
     "docs/DOCUMENTATION_AUDIT.md": "84d7738b30c29d8899cca484bd6fd4d3455eb8de4a4c4cd94e2980c02cc4e982",
     "docs/EDITOR.md": "6a3e88b82cb479b1b820eba4c13da2989c0562cc6cc0b9266fc4f34ebc44e570",
     "docs/IMPORT.md": "e932d74dd23edb89b58490543522e4500efeecb9dff34a175b3bd527d1d58862",
@@ -82,25 +82,25 @@
     "docs/IMPORT_SLIDES.md": "30f99058fb30bd8549d7945c252ada74e7471a88019d4db413d355eb0a1ffec6",
     "docs/IMPORT_SM64_DYNAMIC.md": "10974b26ab9907c1fd273f212c6e45f42e80fcaf47e1bd902db160ebc7dc0239",
     "docs/IMPORT_SUNSHINE.md": "7cd698f2bec1e094c10af0a5cfa7077252057875d9a14518bc37499935047c1e",
-    "docs/INDEPENDENT_RL_AUDIT.md": "429f4f8f3b3e40f1db5420076e4c49cbedea884a154994f060ea29adaed4f50f",
-    "docs/LEARNER_COMPARISON.md": "378c646ecfad4ee8e604c40eb695e47358d0b1da70f28eb8dd557ac2b9118a24",
-    "docs/LEARNING.md": "83cf170033679ea476ae33961327ca102594dd038f30e39f0e927bc651547823",
-    "docs/LEVEL_COMPLETION_PROGRESS.md": "7b5df9181a3d25e5aa8740d3b8608c07101fc0b9581364884e1cc9546d56f919",
+    "docs/INDEPENDENT_RL_AUDIT.md": "82af413f20808fffa7a8d0dc578d9434b1e190490364685ae4ac3b7b1cfd2d28",
+    "docs/LEARNER_COMPARISON.md": "5b3c438efeb821ffa535b815c85fb0e53a5710845de9e5063f527a961a64e3da",
+    "docs/LEARNING.md": "f3e6606bf4924999f370b992a9263e099bf5fb53e107a6e9a1e79c79249539a9",
+    "docs/LEVEL_COMPLETION_PROGRESS.md": "12d79dad528f10823f760d10b92855c6e2eb0bb7c4b835aa75dea9669ca48116",
     "docs/LEVELS.md": "846020c4b50529cae94bfc108ae07ef8485eee02440e7926233b30713dd2d684",
-    "docs/PENDENCIAS.md": "4d82818b4a0ee3aa02bd66998201fe739df0ebfd1e2fca369df2ae300c95c164",
-    "docs/REACHABILITY.md": "8ed0048448682c56fa5b6b8c2133e193acdab6c8f3371885fa6ef332eed11a51",
+    "docs/PENDENCIAS.md": "dbf2b9230c4400755c50f28099f08ef13df38981ce9f85d596e37b96812ab865",
+    "docs/REACHABILITY.md": "820cd53aa524ec854739b126d2e41ef5ebfca692adb95da48c5bbaa3beb5b3b3",
     "docs/REFERENCES.md": "267a12d8c3a9a6559d6c9a6ce78b7d78f774820dc3d919644f65fa40857d4332",
-    "docs/ROADMAP.md": "62f2a77138ecff7680b2cd1e6b66f8cc26eb9ea420eb0b148f21bc6523d59a97",
-    "docs/ROUTES.md": "ee02e70ab3f9f3dc9e515d7bb46472dad9f3903417704a80eb9cc3c6d4fa02ac",
-    "docs/SDK_PACKAGING.md": "2b3203041d063e363d6b564b720c1ef439b3b85e4f73b88c9425a646ee57fb62",
+    "docs/ROADMAP.md": "927e3ff65ae80464145a4af82686c0c37c934c88942ace2733e5a3dde26a0977",
+    "docs/ROUTES.md": "77c5fbaefbf63deec617f193c948c2c21462f9aa9762da9ed05e0eb1e67d8a37",
+    "docs/SDK_PACKAGING.md": "7f4ebe595b3627ea265e5395b197011ff969157dd0896817debe7148ddfc565c",
     "docs/SIMULATION.md": "27fec9feab26f27d686b9b53126be3d74e2df1b7fe635958a5476a9451aecc28",
     "docs/SM64_REFERENCE.md": "72d7f51be68db0605143fab1e8bdfdd5841ee35ca7b4695b2c8913d011aa6e5a",
-    "docs/STATUS.md": "275716ac022c5068088375680ee029086453440189c37975ffc1dd1e73c92bb5",
-    "docs/SWEET_SWEET_AGENT.md": "495e5de5902c15089d4af7baf28c14c7209539164f6b905d3be97da8467b2b34"
+    "docs/STATUS.md": "4476da502472f00656188dc8d09509bbb20aaca8b44bbf43feb1cf6ffc03a020",
+    "docs/SWEET_SWEET_AGENT.md": "69b38fa89dd3edeb6a4bc7923c57b63aeec5deb005a465d5245cd2fa9dd70c8e"
   },
   "repository_link_errors": [],
   "optional_local_targets_not_present": [],
-  "external_links_not_checked": 96,
+  "external_links_not_checked": 97,
   "summary_out_of_date": false,
   "limits": "Checks local links/anchors, selected corpus counts and replay evidence fingerprints. It does not prove every prose claim, original-game equivalence or external website correctness; historical training experiments were not rerun."
 }

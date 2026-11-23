@@ -22,6 +22,12 @@ Default verification loads the **extracted library**, without `MARIO_RL_LIBRARY`
 rendering. NumPy must already be installed. `--checksums-only` checks archive
 integrity without trying to load a library for a different platform.
 
+For libraries exposing `mrl_raycast`, extracted verification also runs twelve
+body-frame rays in four environments, validates finite bounded distances and
+checks that vector observations are unchanged. Older libraries report the
+capability as absent. The local sensor-build archive passed checksums, snapshot,
+rendering and ray tests with its bundled library.
+
 After extracting on a matching host:
 
 ```powershell

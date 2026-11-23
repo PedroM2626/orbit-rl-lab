@@ -175,6 +175,9 @@ em `runs/verification/`; não são gravações aceitas de missão concluída.
 - Calibrar RideCloud no jogo original: o adaptador implementa crescimento por
   água, afundamento, colisão durante a descida e trilhos lineares/curvos; ainda
   usa o raio de spray de referência e o suporte do jogador do simulador.
+  A perda de apoio ao caminhar em subida foi corrigida; o
+  [diagnóstico de 24 controles candidatos](../benchmarks/cloud_support_probe_20261122.json)
+  conseguiu crescer a primeira nuvem mantendo apoio, mas não concluiu a missão.
 - Completar ramificações e splines das outras famílias de trilhos, filtragem de contato,
   culling, animações e transformação exata dos atores móveis.
 - Completar IA dos inimigos, reações à água e estados restantes do jogador.
@@ -231,6 +234,15 @@ lista de atores de jogabilidade que ainda precisam ser implementados.
 
 ## 7. Aprendizado por reforço e transferência
 
+A [comparação controlada de Twisty](../benchmarks/twisty_matched_20261122.json)
+foi concluída: PPO/BTR, três sementes, um milhão de transições por execução,
+mesmas tarefas/observações/ações/orçamentos e avaliação congelada. Todas as seis
+políticas tiveram 0/16 conclusões gulosas. A [avaliação ampliada](../benchmarks/twisty_robustness_20261122.json)
+teve zero conclusões nas 81 células testadas (1.296 episódios, incluindo PPO
+amostrado e ruído de ações). Isso encerra esse experimento, não o aprendizado do
+curso. Seus tempos de CPU incluem cargas concorrentes; não são comparação isolada
+de hardware ou demonstração de superioridade de um algoritmo.
+
 - Obter políticas de RL puro que concluam os cursos completos desde o spawn;
   os resultados históricos de exploração não estabelecem isso.
 - Sweet Sweet: resolver a conclusão desde o início por uma política robusta.
@@ -238,11 +250,13 @@ lista de atores de jogabilidade que ainda precisam ser implementados.
   o spawn; encontrar a estrela a partir do arquivo de exploração é outro critério.
   Veja o [histórico de aprendizado](SWEET_SWEET_AGENT.md).
 - Resolver `main` e `coin_route` completos do tutorial nos experimentos relatados.
-- Reavaliar checkpoints históricos na biblioteca atual e no computador novo.
-- Executar PPO/BTR com tarefas/recompensas, observações, ações e orçamentos
-  equivalentes, várias sementes e avaliação de políticas congeladas.
-- Medir sucesso desde o início, retorno, duração, cobertura e robustez com
-  perturbações; distinguir política amostrada, gulosa e arquivo de exploração.
+- A reavaliação dos checkpoints históricos selecionados está registrada no
+  [relatório](LEARNER_COMPARISON.md#historical-checkpoint-reevaluation): três
+  vetoriais e três de pixels legíveis, todos sem conclusões desde o spawn. O
+  arquivo antigo `btr_pixels_84_v2.pt` está truncado e não tem outra cópia,
+  conforme informado pelo usuário; seus pesos ausentes não foram inventados.
+- Ampliar os experimentos de aprendizado para currículos, recorrência, sensores
+  e pixels em cursos completos; a comparação finita acima não os resolveu.
 - Demonstrar utilidade dos currículos/recompensas ainda sem avaliação controlada.
   O currículo retroativo específico de BTR já foi experimentado; isso não valida
   automaticamente o wrapper genérico `AnchorCurriculum`.
@@ -277,13 +291,17 @@ lista de atores de jogabilidade que ainda precisam ser implementados.
 - Medir políticas recorrentes e randomização visual em cursos completos. PPO
   com GRU, resets de memória e treino por sequências está implementado e tem
   testes de integração; a randomização visual por episódio também. Ainda faltam
-  resultados de aprendizado em cursos completos, sensores adicionais e outras
+  resultados de aprendizado em cursos completos e outras
   perturbações de domínio.
+- Sensores geométricos por raios em lote foram implementados, com `--obs lidar`
+  de 120 valores nos controles PPO/BTR. Falta medir seu benefício no aprendizado
+  de cursos completos; não representam sensores dos jogos originais.
 - As ferramentas visuais de água, clones e recompensas foram implementadas e
   verificadas em Play. Modelagem e visuais originais continuam separados abaixo.
 - Modelagem de malhas e modelos/animações originais no editor.
 - Cursos principais completos de Sunshine e expansão para todos os estágios DS.
-- Releases públicas versionadas e estudo de desempenho dos caches de CI.
+- Releases públicas versionadas. O [estudo observacional dos caches](CI.md#observed-cache-costs)
+  foi concluído em 15 jobs; o benefício causal de cache frio/quente não foi medido.
 
 A luta original de Bowser permanece fora da solicitação.
 

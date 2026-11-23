@@ -1,6 +1,6 @@
 # External human routes
 
-Historical experiment/results below retain their recorded code and hardware context. They have not been retrained or reevaluated on the replacement computer/current native build. Current implementation and course evidence: [STATUS](STATUS.md) and [completion ledger](LEVEL_COMPLETION_PROGRESS.md); current performance: [BENCHMARKS](BENCHMARKS.md). Historical imitation experiments are not the current pure-RL plan.
+Historical training results retain their recorded code and hardware context. Selected Sweet Sweet checkpoints were reevaluated on the replacement computer; [current evaluations](LEARNER_COMPARISON.md#historical-checkpoint-reevaluation) record that separate evidence and its limits. Current implementation/course evidence: [STATUS](STATUS.md) and [completion ledger](LEVEL_COMPLETION_PROGRESS.md); performance: [BENCHMARKS](BENCHMARKS.md). Historical imitation remains outside the current pure-RL plan.
 
 The author's emulator projects ([`mario64ds-rl`](https://github.com/PedroM2626/mario64ds-rl) and
 [`smg-rl`](https://github.com/PedroM2626/smg-rl)) keep human routes: ordered `[x, y, z]` points of the
@@ -21,22 +21,22 @@ floor" when it is between 0.6 m below and 1.2 m above a triangle that contains i
 | Route | Level | Points | Under a triangle | On floor | Median distance to floor |
 | --- | --- | ---: | ---: | ---: | --- |
 | `ttc_human_v1.json` (DS Tick Tock Clock, `ds8`) | `ttc_ds_original.json` | 371 | 371 | 246 | 0.06 m |
-| `smg1-human-landing-v2.json` (Sweet Sweet) | `sweet_sweet_original.json` | 47 | 37 | 37 | ≈ 0 |
+| `smg1-human-landing-v2.json` (Sweet Sweet) | `sweet_sweet_original.json` | 47 | 37 | 37 | â‰ˆ 0 |
 | `smg2-spinning-human-full-candidate-v1.json` | `twisty_trials_original.json` | 61 | 61 | 43 | 0.48 m |
 | `smg2-double-time-human-full-candidate-v1.json` | `twisty_trials_original.json` | 109 | 109 | 59 | 0.66 m |
 | `smg1-center-projection-v1.json` | `center_of_the_universe_original.json` | 274 | 230 | 84 | 1.97 m |
 
 What this establishes:
 
-- **The checked routes support the imported coordinates, scale and axes.** This is limited evidence, not validation of every triangle or actor. The DS start (1470, −4710, 128)
+- **The checked routes support the imported coordinates, scale and axes.** This is limited evidence, not validation of every triangle or actor. The DS start (1470, âˆ’4710, 128)
   is the original entrance column; its other points sit on the imported floor with a median offset of
   6 cm, and every point is under some triangle. Sweet Sweet points that fall on geometry sit on it
   exactly. The Twisty Trials points match the initial pose of the rotating platforms only partly, as
   expected.
 - **The Center route is not a clean test.** It runs over small planets where gravity is radial, so
-  "the floor below along −Y" is the wrong question there.
+  "the floor below along âˆ’Y" is the wrong question there.
 - Points that miss are mostly on moving parts at other times than the initial pose, or in the air.
-- **The DS yaw convention is supported by the route's heading.** Comparing the mechanism meshes with the route cannot decide it (flipping the sign changes the count by 2 of 371), but the route's direction can: after 3, 6 and 10 points the walk heads along `(sin yaw, cos yaw)` of the entrance yaw (−140°) with cosines of 0.99, 1.00 and 1.00, against 0.07, 0.16 and 0.12 for the mirrored sign. `tools/check_route.py --level ... --route ... --entrance-yaw -140` prints this. It assumes the player starts out walking forward and rests on one recorded run.
+- **The DS yaw convention is supported by the route's heading.** Comparing the mechanism meshes with the route cannot decide it (flipping the sign changes the count by 2 of 371), but the route's direction can: after 3, 6 and 10 points the walk heads along `(sin yaw, cos yaw)` of the entrance yaw (âˆ’140Â°) with cosines of 0.99, 1.00 and 1.00, against 0.07, 0.16 and 0.12 for the mirrored sign. `tools/check_route.py --level ... --route ... --entrance-yaw -140` prints this. It assumes the player starts out walking forward and rests on one recorded run.
 
 ## 2. Using a route as waypoints
 

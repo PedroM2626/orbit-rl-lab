@@ -59,6 +59,7 @@ def main():
             "pixels.py",
             "observation_randomization.py",
             "env.py",
+            "sensors.py",
         )
     ]
     source_before = {

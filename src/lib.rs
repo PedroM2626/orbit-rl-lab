@@ -126,6 +126,40 @@ pub unsafe extern "C" fn mrl_render(
     })
 }
 
+/// Read-only geometric distances in metres, parallel across environments.
+/// Rays are world-space `[origin_x,origin_y,origin_z,direction_x,direction_y,direction_z]`.
+/// A miss returns `range`; directions are normalized, and containing volumes return zero.
+/// This ignores player-specific pass-through flags and excludes non-solid hazards/items/actors.
+///
+/// # Safety
+/// Valid handle, `n*count*6` input floats and `n*count` non-aliasing output floats.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_raycast(
+    batch: *const Batch,
+    rays: *const f32,
+    count: usize,
+    range: f32,
+    out: *mut f32,
+) -> i32 {
+    protect(|| {
+        let b = batch.as_ref().ok_or("null batch")?;
+        let total = b
+            .states
+            .len()
+            .checked_mul(count)
+            .ok_or("Ray count overflow")?;
+        if rays.is_null() || out.is_null() || count == 0 || count > 1024 || total > 4_194_304 {
+            return Err("Invalid ray buffers or bounded ray count".into());
+        }
+        b.ray_distances(
+            std::slice::from_raw_parts(rays, total * 6),
+            count,
+            range,
+            std::slice::from_raw_parts_mut(out, total),
+        )
+    })
+}
+
 /// # Safety
 /// UTF-8 NUL-terminated strings. The returned unique handle must not be used concurrently.
 #[no_mangle]

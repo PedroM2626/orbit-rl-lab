@@ -42,6 +42,12 @@ int mrl_step_extended(void *handle, const float *actions, float *observations,
 /* Optional normalized mechanics features (12 per environment), without JSON. */
 size_t mrl_features_dim(void);
 int mrl_state_features(const void *handle, float *features);
+/* Read-only geometric ray distances in metres. rays[num_envs,count,6] contains
+ * world origin xyz + direction xyz (normalized internally); out[num_envs,count].
+ * Miss = range; containing box/sphere = 0. count 1..1024, range (0,10000],
+ * total rays <= 4194304. Geometry ignores player-specific pass-through flags;
+ * non-solid water, enemies, collectibles and damage volumes are excluded. */
+int mrl_raycast(const void *handle, const float *rays, size_t count, float range, float *out);
 /* Active moving meshes, in source-array order. indices[count] identifies each
  * mesh in the level document; poses[num_envs,count,7] is position + xyzw rotation.
  * pose_count is the number of output floats, NOT the number of meshes. */

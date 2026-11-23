@@ -1,6 +1,6 @@
 # Learning tools
 
-Historical experiment/results below retain their recorded code and hardware context. They have not been retrained or reevaluated on the replacement computer/current native build. Current implementation and course evidence: [STATUS](STATUS.md) and [completion ledger](LEVEL_COMPLETION_PROGRESS.md); current performance: [BENCHMARKS](BENCHMARKS.md). Historical imitation experiments are not the current pure-RL plan.
+Historical training results retain their recorded code and hardware context. Selected Sweet Sweet checkpoints were reevaluated on the replacement computer; [current evaluations](LEARNER_COMPARISON.md#historical-checkpoint-reevaluation) record that separate evidence and its limits. Current implementation/course evidence: [STATUS](STATUS.md) and [completion ledger](LEVEL_COMPLETION_PROGRESS.md); performance: [BENCHMARKS](BENCHMARKS.md). Historical imitation remains outside the current pure-RL plan.
 
 Everything here sits on top of the native simulator (`BatchEnv`, `MarioEnv`, see [python/README](../python/README.md)). Sweet Sweet has a reproducible neural imitation policy that completes deterministic starts; robustness and transfer remain unresolved. Pure-RL agents (PPO and BTR) explore to the star from self-discovered snapshots but do not yet complete it from the spawn. See [the measured results](SWEET_SWEET_AGENT.md).
 

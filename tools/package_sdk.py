@@ -166,7 +166,13 @@ with BatchEnv('levels/tutorial.json',num_envs=4) as env:
   env.step(np.zeros((4,5),np.float32));env.restore(saved)
  frame=env.render(48,48,1)
  assert frame.shape==(4,48,48,1) and np.isfinite(env.observations).all()
- print(json.dumps({'library':env.library_path.name,'render_shape':list(frame.shape)}))
+ ranges=None
+ if hasattr(env._lib,'mrl_raycast'):
+  before=env.observations.copy()
+  ranges=env.sense()
+  assert ranges.shape==(4,12) and np.isfinite(ranges).all() and (ranges>=0).all() and (ranges<=20).all()
+  assert np.array_equal(before,env.observations)
+ print(json.dumps({'library':env.library_path.name,'render_shape':list(frame.shape),'raycast_shape':None if ranges is None else list(ranges.shape)}))
 """
             completed = subprocess.run(
                 [sys.executable, "-c", code],

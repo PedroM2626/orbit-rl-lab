@@ -4,6 +4,9 @@ The list of pending work and requested additions is in [ROADMAP](ROADMAP.md).
 Recurrent PPO (GRU), seeded frozen-policy perturbation evaluation and per-episode
 pixel randomization have implementation/integration tests. Their full-course
 learning and transfer results remain unverified; see [learner controls](LEARNER_COMPARISON.md).
+The completed three-seed PPO/BTR comparison used six million transitions without
+full-start completions. Native body-frame range sensors are available as
+`--obs lidar` (120 values); their full-course learning benefit remains unmeasured.
 
 ## Verified evidence summary
 

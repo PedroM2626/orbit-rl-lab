@@ -153,7 +153,11 @@ def _evaluate(
             observation = (
                 stack
                 if stack is not None
-                else native_vector_observation(env, config["observation"])
+                else native_vector_observation(
+                    env,
+                    config["observation"],
+                    sensor_range=config.get("sensor_range", 20.0),
+                )
             )
             action = agent.act(observation, deterministic=not sample)
             if action_noise:
@@ -223,6 +227,7 @@ def train(args):
         damage_penalty=args.damage_penalty,
         success_bonus=args.success_bonus,
         visual_randomization=args.visual_randomization,
+        sensor_range=args.sensor_range,
     )
     rng = np.random.default_rng(args.seed)
     torch.manual_seed(args.seed)
@@ -256,6 +261,7 @@ def train(args):
                     "value_learning.py",
                     "policy_baseline.py",
                     "observation_randomization.py",
+                    "sensors.py",
                 ]
             },
             "device": args.device,
@@ -403,7 +409,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--algorithm", choices=("ppo", "btr"), default="btr")
     parser.add_argument(
-        "--obs", choices=("vector", "pixels", "features", "avatar"), default="vector"
+        "--obs",
+        choices=("vector", "pixels", "features", "avatar", "lidar"),
+        default="vector",
     )
     parser.add_argument(
         "--actions",
@@ -419,6 +427,7 @@ def main():
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--size", type=int, default=64)
     parser.add_argument("--stack", type=int, default=4)
+    parser.add_argument("--sensor-range", type=float, default=20.0)
     parser.add_argument("--hidden", type=int, default=256)
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--gamma", type=float, default=0.997)
@@ -470,6 +479,8 @@ def main():
         parser.error("--recurrent selects the PPO control")
     if args.visual_randomization and args.obs != "pixels":
         parser.error("--visual-randomization requires --obs pixels")
+    if not np.isfinite(args.sensor_range) or not 0 < args.sensor_range <= 10000:
+        parser.error("--sensor-range must be in (0,10000]")
     if not np.isfinite(args.eval_action_noise) or not 0 <= args.eval_action_noise <= 1:
         parser.error("--eval-action-noise must be in [0,1]")
     for name in (

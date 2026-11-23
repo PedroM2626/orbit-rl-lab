@@ -1,0 +1,1034 @@
+{
+  "scope": "Controlled finite-budget experiments; no automatic claim of algorithm superiority",
+  "matched_tasks": true,
+  "results": [
+    {
+      "seed": 0,
+      "full_start_episodes": 4955,
+      "full_start_successes": 0,
+      "archive_episodes": 5019,
+      "archive_successes": 0,
+      "transitions": 1000000,
+      "archive_cells": 2048,
+      "full_start_best_goal_distance_m": 306.2007968058046,
+      "archive_best_goal_distance_m": 164.3827090696448,
+      "algorithm": "ppo_control_avatar",
+      "seconds": 290.20688079996035,
+      "optimizer_updates": 62500,
+      "learner": {
+        "loss": -0.009457127398086919,
+        "approx_kl": 0.01046853181388643
+      },
+      "stop_reason": "transition_budget",
+      "task_signature": {
+        "task": {
+          "variant": "spinning_spinning",
+          "num_envs": 16,
+          "observation": "avatar",
+          "action_preset": "platformer54",
+          "size": 64,
+          "stack": 4,
+          "seed": 0,
+          "start_fraction": 0.5,
+          "archive_cell": 4.0,
+          "archive_interval": 16,
+          "archive_limit": 2048,
+          "segment": 600,
+          "grounded_progress": 0.1,
+          "death_penalty": 1,
+          "damage_penalty": 1,
+          "idle_penalty": 1.0,
+          "success_bonus": 0,
+          "visual_randomization": false
+        },
+        "level_sha256": "417ff2ae3b75926929d9827056943611826d77dc2073d168077c284bc58fbe41",
+        "action_preset": "platformer54",
+        "observation_shape": [
+          108
+        ],
+        "observation_dtype": "float32",
+        "source_reward": {
+          "goal_progress": {
+            "clamp": 2,
+            "mode": "best",
+            "weight": 0.0001
+          },
+          "idle_steps": 300,
+          "novelty": {
+            "bonus": 0.02,
+            "budget": 3,
+            "cell": 2,
+            "grounded_only": true,
+            "vertical_cell": 2
+          }
+        }
+      },
+      "checkpoint": "E:\\3D-obstacles-env\\runs\\experiments\\all-pending-twisty-comparison-20261122-v1\\seed-0\\ppo\\checkpoint.pt",
+      "evaluation": {
+        "algorithm": "ppo",
+        "start": "full_spawn",
+        "archive_used": false,
+        "policy": "greedy",
+        "episodes": 16,
+        "successes": 0,
+        "success_rate": 0.0,
+        "mean_steps": 181.0,
+        "externally_capped": 0,
+        "cap": 6000,
+        "seed": 100,
+        "level_sha256": "417ff2ae3b75926929d9827056943611826d77dc2073d168077c284bc58fbe41",
+        "checkpoint_sha256": "fe7e7570a4917446fb90e13c9dacb842bdf3c55bcf91c8b952690dca840bb910",
+        "action_sha256": "2d8817cd5efd43afbfa42aec4699414339c4402ea6f3f07063ee18bdffef2618",
+        "native_library_sha256": "5a0bb9f73a855e6cdd28300be63b1b743a58be2af7856510b6ff5af8a1cb34cf",
+        "training_native_library_sha256": "5a0bb9f73a855e6cdd28300be63b1b743a58be2af7856510b6ff5af8a1cb34cf",
+        "visual_randomization": false,
+        "action_noise": 0.0,
+        "random_action_draws": 0,
+        "changed_action_labels": 0
+      }
+    },
+    {
+      "seed": 0,
+      "full_start_episodes": 8215,
+      "full_start_successes": 0,
+      "archive_episodes": 8208,
+      "archive_successes": 0,
+      "transitions": 1000000,
+      "archive_cells": 1539,
+      "full_start_best_goal_distance_m": 326.1808725143099,
+      "archive_best_goal_distance_m": 274.31358825455357,
+      "algorithm": "btr_style_avatar",
+      "seconds": 1761.5811487999745,
+      "optimizer_updates": 62371,
+      "learner": {
+        "loss": 0.011224132962524891,
+        "gradient_norm": 0.35572895407676697,
+        "q_mean": -0.8320190906524658
+      },
+      "stop_reason": "transition_budget",
+      "task_signature": {
+        "task": {
+          "variant": "spinning_spinning",
+          "num_envs": 16,
+          "observation": "avatar",
+          "action_preset": "platformer54",
+          "size": 64,
+          "stack": 4,
+          "seed": 0,
+          "start_fraction": 0.5,
+          "archive_cell": 4.0,
+          "archive_interval": 16,
+          "archive_limit": 2048,
+          "segment": 600,
+          "grounded_progress": 0.1,
+          "death_penalty": 1,
+          "damage_penalty": 1,
+          "idle_penalty": 1.0,
+          "success_bonus": 0,
+          "visual_randomization": false
+        },
+        "level_sha256": "417ff2ae3b75926929d9827056943611826d77dc2073d168077c284bc58fbe41",
+        "action_preset": "platformer54",
+        "observation_shape": [
+          108
+        ],
+        "observation_dtype": "float32",
+        "source_reward": {
+          "goal_progress": {
+            "clamp": 2,
+            "mode": "best",
+            "weight": 0.0001
+          },
+          "idle_steps": 300,
+          "novelty": {
+            "bonus": 0.02,
+            "budget": 3,
+            "cell": 2,
+            "grounded_only": true,
+            "vertical_cell": 2
+          }
+        }
+      },
+      "checkpoint": "E:\\3D-obstacles-env\\runs\\experiments\\all-pending-twisty-comparison-20261122-v1\\seed-0\\btr\\checkpoint.pt",
+      "evaluation": {
+        "algorithm": "btr",
+        "start": "full_spawn",
+        "archive_used": false,
+        "policy": "greedy",
+        "episodes": 16,
+        "successes": 0,
+        "success_rate": 0.0,
+        "mean_steps": 66.0,
+        "externally_capped": 0,
+        "cap": 6000,
+        "seed": 100,
+        "level_sha256": "417ff2ae3b75926929d9827056943611826d77dc2073d168077c284bc58fbe41",
+        "checkpoint_sha256": "6db0ec9a69181efdc522e2b46e68069aa358379c6cacaf14c74712bbd7afa2a9",
+        "action_sha256": "78eb74b62b65f953d0a22d6e205dc3ae517034048f9d0f1fa046bbc1323856be",
+        "native_library_sha256": "5a0bb9f73a855e6cdd28300be63b1b743a58be2af7856510b6ff5af8a1cb34cf",
+        "training_native_library_sha256": "5a0bb9f73a855e6cdd28300be63b1b743a58be2af7856510b6ff5af8a1cb34cf",
+        "visual_randomization": false,
+        "action_noise": 0.0,
+        "random_action_draws": 0,
+        "changed_action_labels": 0
+      }
+    },
+    {
+      "seed": 1,
+      "full_start_episodes": 5608,
+      "full_start_successes": 0,
+      "archive_episodes": 5552,
+      "archive_successes": 0,
+      "transitions": 1000000,
+      "archive_cells": 1512,
+      "full_start_best_goal_distance_m": 340.1589471445593,
+      "archive_best_goal_distance_m": 273.81961128841965,
+      "algorithm": "btr_style_avatar",
+      "seconds": 2395.5043240999803,
+      "optimizer_updates": 62371,
+      "learner": {
+        "loss": 0.03452420234680176,
+        "gradient_norm": 2.1187949180603027,
+        "q_mean": -1.07224702835083
+      },
+      "stop_reason": "transition_budget",
+      "task_signature": {
+        "task": {
+          "variant": "spinning_spinning",
+          "num_envs": 16,
+          "observation": "avatar",
+          "action_preset": "platformer54",
+          "size": 64,
+          "stack": 4,
+          "seed": 1,
+          "start_fraction": 0.5,
+          "archive_cell": 4.0,
+          "archive_interval": 16,
+          "archive_limit": 2048,
+          "segment": 600,
+          "grounded_progress": 0.1,
+          "death_penalty": 1,
+          "damage_penalty": 1,
+          "idle_penalty": 1.0,
+          "success_bonus": 0,
+          "visual_randomization": false
+        },
+        "level_sha256": "417ff2ae3b75926929d9827056943611826d77dc2073d168077c284bc58fbe41",
+        "action_preset": "platformer54",
+        "observation_shape": [
+          108
+        ],
+        "observation_dtype": "float32",
+        "source_reward": {
+          "goal_progress": {
+            "clamp": 2,
+            "mode": "best",
+            "weight": 0.0001
+          },
+          "idle_steps": 300,
+          "novelty": {
+            "bonus": 0.02,
+            "budget": 3,
+            "cell": 2,
+            "grounded_only": true,
+            "vertical_cell": 2
+          }
+        }
+      },
+      "checkpoint": "E:\\3D-obstacles-env\\runs\\experiments\\all-pending-twisty-comparison-20261122-v1\\seed-1\\btr\\checkpoint.pt",
+      "evaluation": {
+        "algorithm": "btr",
+        "start": "full_spawn",
+        "archive_used": false,
+        "policy": "greedy",
+        "episodes": 16,
+        "successes": 0,
+        "success_rate": 0.0,
+        "mean_steps": 103.0,
+        "externally_capped": 0,
+        "cap": 6000,
+        "seed": 101,
+        "level_sha256": "417ff2ae3b75926929d9827056943611826d77dc2073d168077c284bc58fbe41",
+        "checkpoint_sha256": "c01e02e16931c5af5bd432574d0fc42c016aa388dea67be864831601a62031ec",
+        "action_sha256": "fb8a85f37e60df627a757d167b36f6bd88444b48d077375adb3637c7045fcd01",
+        "native_library_sha256": "5a0bb9f73a855e6cdd28300be63b1b743a58be2af7856510b6ff5af8a1cb34cf",
+        "training_native_library_sha256": "5a0bb9f73a855e6cdd28300be63b1b743a58be2af7856510b6ff5af8a1cb34cf",
+        "visual_randomization": false,
+        "action_noise": 0.0,
+        "random_action_draws": 0,
+        "changed_action_labels": 0
+      }
+    },
+    {
+      "seed": 1,
+      "full_start_episodes": 4882,
+      "full_start_successes": 0,
+      "archive_episodes": 4833,
+      "archive_successes": 0,
+      "transitions": 1000000,
+      "archive_cells": 1846,
+      "full_start_best_goal_distance_m": 305.88158432857387,
+      "archive_best_goal_distance_m": 208.22126225711042,
+      "algorithm": "ppo_control_avatar",
+      "seconds": 524.5011166998884,
+      "optimizer_updates": 62500,
+      "learner": {
+        "loss": -0.03562535702561339,
+        "approx_kl": 0.013381553192933401
+      },
+      "stop_reason": "transition_budget",
+      "task_signature": {
+        "task": {
+          "variant": "spinning_spinning",
+          "num_envs": 16,
+          "observation": "avatar",
+          "action_preset": "platformer54",
+          "size": 64,
+          "stack": 4,
+          "seed": 1,
+          "start_fraction": 0.5,
+          "archive_cell": 4.0,
+          "archive_interval": 16,
+          "archive_limit": 2048,
+          "segment": 600,
+          "grounded_progress": 0.1,
+          "death_penalty": 1,
+          "damage_penalty": 1,
+          "idle_penalty": 1.0,
+          "success_bonus": 0,
+          "visual_randomization": false
+        },
+        "level_sha256": "417ff2ae3b75926929d9827056943611826d77dc2073d168077c284bc58fbe41",
+        "action_preset": "platformer54",
+        "observation_shape": [
+          108
+        ],
+        "observation_dtype": "float32",
+        "source_reward": {
+          "goal_progress": {
+            "clamp": 2,
+            "mode": "best",
+            "weight": 0.0001
+          },
+          "idle_steps": 300,
+          "novelty": {
+            "bonus": 0.02,
+            "budget": 3,
+            "cell": 2,
+            "grounded_only": true,
+            "vertical_cell": 2
+          }
+        }
+      },
+      "checkpoint": "E:\\3D-obstacles-env\\runs\\experiments\\all-pending-twisty-comparison-20261122-v1\\seed-1\\ppo\\checkpoint.pt",
+      "evaluation": {
+        "algorithm": "ppo",
+        "start": "full_spawn",
+        "archive_used": false,
+        "policy": "greedy",
+        "episodes": 16,
+        "successes": 0,
+        "success_rate": 0.0,
+        "mean_steps": 185.0,
+        "externally_capped": 0,
+        "cap": 6000,
+        "seed": 101,
+        "level_sha256": "417ff2ae3b75926929d9827056943611826d77dc2073d168077c284bc58fbe41",
+        "checkpoint_sha256": "cbf13d7fd4b8858812d29885294789bc2fb6d8b0f72eb7170b4ad717489d4b0f",
+        "action_sha256": "83e73af7ed29e15102699a206f77d42aa304821d40c47efd9b60dace464dbe35",
+        "native_library_sha256": "5a0bb9f73a855e6cdd28300be63b1b743a58be2af7856510b6ff5af8a1cb34cf",
+        "training_native_library_sha256": "5a0bb9f73a855e6cdd28300be63b1b743a58be2af7856510b6ff5af8a1cb34cf",
+        "visual_randomization": false,
+        "action_noise": 0.0,
+        "random_action_draws": 0,
+        "changed_action_labels": 0
+      }
+    },
+    {
+      "seed": 2,
+      "full_start_episodes": 4926,
+      "full_start_successes": 0,
+      "archive_episodes": 4976,
+      "archive_successes": 0,
+      "transitions": 1000000,
+      "archive_cells": 1511,
+      "full_start_best_goal_distance_m": 305.9738668447331,
+      "archive_best_goal_distance_m": 250.19609894524493,
+      "algorithm": "ppo_control_avatar",
+      "seconds": 411.3674698000541,
+      "optimizer_updates": 62500,
+      "learner": {
+        "loss": -0.027374558073158067,
+        "approx_kl": 0.01165307199375497
+      },
+      "stop_reason": "transition_budget",
+      "task_signature": {
+        "task": {
+          "variant": "spinning_spinning",
+          "num_envs": 16,
+          "observation": "avatar",
+          "action_preset": "platformer54",
+          "size": 64,
+          "stack": 4,
+          "seed": 2,
+          "start_fraction": 0.5,
+          "archive_cell": 4.0,
+          "archive_interval": 16,
+          "archive_limit": 2048,
+          "segment": 600,
+          "grounded_progress": 0.1,
+          "death_penalty": 1,
+          "damage_penalty": 1,
+          "idle_penalty": 1.0,
+          "success_bonus": 0,
+          "visual_randomization": false
+        },
+        "level_sha256": "417ff2ae3b75926929d9827056943611826d77dc2073d168077c284bc58fbe41",
+        "action_preset": "platformer54",
+        "observation_shape": [
+          108
+        ],
+        "observation_dtype": "float32",
+        "source_reward": {
+          "goal_progress": {
+            "clamp": 2,
+            "mode": "best",
+            "weight": 0.0001
+          },
+          "idle_steps": 300,
+          "novelty": {
+            "bonus": 0.02,
+            "budget": 3,
+            "cell": 2,
+            "grounded_only": true,
+            "vertical_cell": 2
+          }
+        }
+      },
+      "checkpoint": "E:\\3D-obstacles-env\\runs\\experiments\\all-pending-twisty-comparison-20261122-v1\\seed-2\\ppo\\checkpoint.pt",
+      "evaluation": {
+        "algorithm": "ppo",
+        "start": "full_spawn",
+        "archive_used": false,
+        "policy": "greedy",
+        "episodes": 16,
+        "successes": 0,
+        "success_rate": 0.0,
+        "mean_steps": 159.0,
+        "externally_capped": 0,
+        "cap": 6000,
+        "seed": 102,
+        "level_sha256": "417ff2ae3b75926929d9827056943611826d77dc2073d168077c284bc58fbe41",
+        "checkpoint_sha256": "4355cadc00e423dcd5cca8f71a4141b285e6522481d943ab555dade8a4c8027c",
+        "action_sha256": "221d6922f91954c0d7dce23f6b4f1f07f461556def7ef71967129a3d0cfc4513",
+        "native_library_sha256": "5a0bb9f73a855e6cdd28300be63b1b743a58be2af7856510b6ff5af8a1cb34cf",
+        "training_native_library_sha256": "5a0bb9f73a855e6cdd28300be63b1b743a58be2af7856510b6ff5af8a1cb34cf",
+        "visual_randomization": false,
+        "action_noise": 0.0,
+        "random_action_draws": 0,
+        "changed_action_labels": 0
+      }
+    },
+    {
+      "seed": 2,
+      "full_start_episodes": 4526,
+      "full_start_successes": 0,
+      "archive_episodes": 4557,
+      "archive_successes": 0,
+      "transitions": 1000000,
+      "archive_cells": 1875,
+      "full_start_best_goal_distance_m": 293.17788006867903,
+      "archive_best_goal_distance_m": 218.49707706229694,
+      "algorithm": "btr_style_avatar",
+      "seconds": 2318.819836599985,
+      "optimizer_updates": 62371,
+      "learner": {
+        "loss": 0.019188489764928818,
+        "gradient_norm": 0.6214388012886047,
+        "q_mean": -0.3557761013507843
+      },
+      "stop_reason": "transition_budget",
+      "task_signature": {
+        "task": {
+          "variant": "spinning_spinning",
+          "num_envs": 16,
+          "observation": "avatar",
+          "action_preset": "platformer54",
+          "size": 64,
+          "stack": 4,
+          "seed": 2,
+          "start_fraction": 0.5,
+          "archive_cell": 4.0,
+          "archive_interval": 16,
+          "archive_limit": 2048,
+          "segment": 600,
+          "grounded_progress": 0.1,
+          "death_penalty": 1,
+          "damage_penalty": 1,
+          "idle_penalty": 1.0,
+          "success_bonus": 0,
+          "visual_randomization": false
+        },
+        "level_sha256": "417ff2ae3b75926929d9827056943611826d77dc2073d168077c284bc58fbe41",
+        "action_preset": "platformer54",
+        "observation_shape": [
+          108
+        ],
+        "observation_dtype": "float32",
+        "source_reward": {
+          "goal_progress": {
+            "clamp": 2,
+            "mode": "best",
+            "weight": 0.0001
+          },
+          "idle_steps": 300,
+          "novelty": {
+            "bonus": 0.02,
+            "budget": 3,
+            "cell": 2,
+            "grounded_only": true,
+            "vertical_cell": 2
+          }
+        }
+      },
+      "checkpoint": "E:\\3D-obstacles-env\\runs\\experiments\\all-pending-twisty-comparison-20261122-v1\\seed-2\\btr\\checkpoint.pt",
+      "evaluation": {
+        "algorithm": "btr",
+        "start": "full_spawn",
+        "archive_used": false,
+        "policy": "greedy",
+        "episodes": 16,
+        "successes": 0,
+        "success_rate": 0.0,
+        "mean_steps": 180.0,
+        "externally_capped": 0,
+        "cap": 6000,
+        "seed": 102,
+        "level_sha256": "417ff2ae3b75926929d9827056943611826d77dc2073d168077c284bc58fbe41",
+        "checkpoint_sha256": "1a81789730ba9b8055c2632801538e3ca3d07dc8b04b8bac06a60c834be8173a",
+        "action_sha256": "c581593d5e82b53a88d8c1376d8a3187ceba0db7319c7f5cf58ccf3bdd95dfa8",
+        "native_library_sha256": "5a0bb9f73a855e6cdd28300be63b1b743a58be2af7856510b6ff5af8a1cb34cf",
+        "training_native_library_sha256": "5a0bb9f73a855e6cdd28300be63b1b743a58be2af7856510b6ff5af8a1cb34cf",
+        "visual_randomization": false,
+        "action_noise": 0.0,
+        "random_action_draws": 0,
+        "changed_action_labels": 0
+      }
+    }
+  ],
+  "kind": "matched_native_pure_rl_experiment",
+  "complete": true,
+  "exported_utc": "2026-11-23T00:32:50.164301+00:00",
+  "machine_metadata_collected_after_runs": true,
+  "machine": {
+    "system": "Windows",
+    "platform": "Windows-10-10.0.26200-SP0",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "logical_cpus": 32,
+    "python": "3.11.9",
+    "usable_ram_bytes": 34049417216,
+    "physical_cores": 24,
+    "os_build": "26200",
+    "cpu_name": "Intel(R) Core(TM) i9-14900HX",
+    "logical_processors": 32,
+    "os_name": "Microsoft Windows 11 Home Single Language",
+    "nvidia_gpus": [
+      {
+        "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+        "driver": "556.29",
+        "memory_mib": "8188",
+        "utilization_percent_at_probe": "5"
+      }
+    ]
+  },
+  "conditions": "Sequential alternating learner order; one Torch thread, four Rayon threads, CPU, below-normal process priority. Other user training and project verification remained active. Training-loop durations exclude initialization and frozen evaluation; no isolated algorithm speed claim.",
+  "native_library_sha256": "5a0bb9f73a855e6cdd28300be63b1b743a58be2af7856510b6ff5af8a1cb34cf",
+  "frozen_source_artifact": "benchmarks/sources/twisty_matched_20261122.zip",
+  "frozen_source_sha256": "c91bd0142f1a226b01f4dcb55aab829b9de5df72e4aec16062fc3442a58ff55b",
+  "manifests": [
+    {
+      "algorithm": "ppo",
+      "pure_reinforcement_learning": true,
+      "demonstrations": false,
+      "seed": 0,
+      "requested_transitions": 1000000,
+      "algorithm_label": "ppo_control_avatar",
+      "task_signature": {
+        "task": {
+          "variant": "spinning_spinning",
+          "num_envs": 16,
+          "observation": "avatar",
+          "action_preset": "platformer54",
+          "size": 64,
+          "stack": 4,
+          "seed": 0,
+          "start_fraction": 0.5,
+          "archive_cell": 4.0,
+          "archive_interval": 16,
+          "archive_limit": 2048,
+          "segment": 600,
+          "grounded_progress": 0.1,
+          "death_penalty": 1,
+          "damage_penalty": 1,
+          "idle_penalty": 1.0,
+          "success_bonus": 0,
+          "visual_randomization": false
+        },
+        "level_sha256": "417ff2ae3b75926929d9827056943611826d77dc2073d168077c284bc58fbe41",
+        "action_preset": "platformer54",
+        "observation_shape": [
+          108
+        ],
+        "observation_dtype": "float32",
+        "source_reward": {
+          "goal_progress": {
+            "clamp": 2,
+            "mode": "best",
+            "weight": 0.0001
+          },
+          "idle_steps": 300,
+          "novelty": {
+            "bonus": 0.02,
+            "budget": 3,
+            "cell": 2,
+            "grounded_only": true,
+            "vertical_cell": 2
+          }
+        }
+      },
+      "native_library_sha256": "5a0bb9f73a855e6cdd28300be63b1b743a58be2af7856510b6ff5af8a1cb34cf",
+      "collector_sha256": "7e6b3b0092ec8221dcfaa2d8546606aa819c6ee0531c67275517b33260f0d9e6",
+      "trainer_sha256": "7936ecacd4c58297c25297846ab020da26d6f5e9856a9f95097372d38db2a9d8",
+      "source_hashes": {
+        "value_learning.py": "01378ac27e09ae0a79cfdc1da32c7ed141a20e508402152dde8c63c44f0836bb",
+        "policy_baseline.py": "af86c848b00066abf32b859deebc792c84aaba2df8b16a105645a9421a34e902",
+        "observation_randomization.py": "0bf72f677ef6fe7f519b1956b89b39ab630ebbe74b0a61dd3f4f13e70bfade89"
+      },
+      "device": "cpu",
+      "torch_threads": 1,
+      "torch_version": "2.5.1+cu121",
+      "resume_supported": false,
+      "checkpoint_note": "Policy/optimizer only; replay and environment state are not persisted.",
+      "learner": {
+        "hidden": 256,
+        "gamma": 0.997,
+        "lam": 0.95,
+        "lr": 0.0003,
+        "rollout": 128,
+        "epochs": 4,
+        "minibatch": 64,
+        "clip": 0.2,
+        "entropy": 0.01
+      },
+      "parameters": 107831
+    },
+    {
+      "algorithm": "btr",
+      "pure_reinforcement_learning": true,
+      "demonstrations": false,
+      "seed": 0,
+      "requested_transitions": 1000000,
+      "algorithm_label": "btr_style_avatar",
+      "task_signature": {
+        "task": {
+          "variant": "spinning_spinning",
+          "num_envs": 16,
+          "observation": "avatar",
+          "action_preset": "platformer54",
+          "size": 64,
+          "stack": 4,
+          "seed": 0,
+          "start_fraction": 0.5,
+          "archive_cell": 4.0,
+          "archive_interval": 16,
+          "archive_limit": 2048,
+          "segment": 600,
+          "grounded_progress": 0.1,
+          "death_penalty": 1,
+          "damage_penalty": 1,
+          "idle_penalty": 1.0,
+          "success_bonus": 0,
+          "visual_randomization": false
+        },
+        "level_sha256": "417ff2ae3b75926929d9827056943611826d77dc2073d168077c284bc58fbe41",
+        "action_preset": "platformer54",
+        "observation_shape": [
+          108
+        ],
+        "observation_dtype": "float32",
+        "source_reward": {
+          "goal_progress": {
+            "clamp": 2,
+            "mode": "best",
+            "weight": 0.0001
+          },
+          "idle_steps": 300,
+          "novelty": {
+            "bonus": 0.02,
+            "budget": 3,
+            "cell": 2,
+            "grounded_only": true,
+            "vertical_cell": 2
+          }
+        }
+      },
+      "native_library_sha256": "5a0bb9f73a855e6cdd28300be63b1b743a58be2af7856510b6ff5af8a1cb34cf",
+      "collector_sha256": "7e6b3b0092ec8221dcfaa2d8546606aa819c6ee0531c67275517b33260f0d9e6",
+      "trainer_sha256": "7936ecacd4c58297c25297846ab020da26d6f5e9856a9f95097372d38db2a9d8",
+      "source_hashes": {
+        "value_learning.py": "01378ac27e09ae0a79cfdc1da32c7ed141a20e508402152dde8c63c44f0836bb",
+        "policy_baseline.py": "af86c848b00066abf32b859deebc792c84aaba2df8b16a105645a9421a34e902",
+        "observation_randomization.py": "0bf72f677ef6fe7f519b1956b89b39ab630ebbe74b0a61dd3f4f13e70bfade89"
+      },
+      "device": "cpu",
+      "torch_threads": 1,
+      "torch_version": "2.5.1+cu121",
+      "resume_supported": false,
+      "checkpoint_note": "Policy/optimizer only; replay and environment state are not persisted.",
+      "learner": {
+        "hidden": 256,
+        "quantiles": 8,
+        "cosines": 64,
+        "gamma": 0.997,
+        "lr": 5e-05,
+        "batch_size": 64,
+        "target_interval": 500,
+        "munchausen": true,
+        "spectral": false,
+        "noisy": true
+      },
+      "replay_capacity": 100000,
+      "replay_bytes": 90097152,
+      "replay_samples_per_transition": 4,
+      "n_step": 3,
+      "learning_starts": 2048,
+      "epsilon_start": 1.0,
+      "epsilon_end": 0.01,
+      "epsilon_decay_transitions": 300000,
+      "parameters": 401774
+    },
+    {
+      "algorithm": "ppo",
+      "pure_reinforcement_learning": true,
+      "demonstrations": false,
+      "seed": 1,
+      "requested_transitions": 1000000,
+      "algorithm_label": "ppo_control_avatar",
+      "task_signature": {
+        "task": {
+          "variant": "spinning_spinning",
+          "num_envs": 16,
+          "observation": "avatar",
+          "action_preset": "platformer54",
+          "size": 64,
+          "stack": 4,
+          "seed": 1,
+          "start_fraction": 0.5,
+          "archive_cell": 4.0,
+          "archive_interval": 16,
+          "archive_limit": 2048,
+          "segment": 600,
+          "grounded_progress": 0.1,
+          "death_penalty": 1,
+          "damage_penalty": 1,
+          "idle_penalty": 1.0,
+          "success_bonus": 0,
+          "visual_randomization": false
+        },
+        "level_sha256": "417ff2ae3b75926929d9827056943611826d77dc2073d168077c284bc58fbe41",
+        "action_preset": "platformer54",
+        "observation_shape": [
+          108
+        ],
+        "observation_dtype": "float32",
+        "source_reward": {
+          "goal_progress": {
+            "clamp": 2,
+            "mode": "best",
+            "weight": 0.0001
+          },
+          "idle_steps": 300,
+          "novelty": {
+            "bonus": 0.02,
+            "budget": 3,
+            "cell": 2,
+            "grounded_only": true,
+            "vertical_cell": 2
+          }
+        }
+      },
+      "native_library_sha256": "5a0bb9f73a855e6cdd28300be63b1b743a58be2af7856510b6ff5af8a1cb34cf",
+      "collector_sha256": "7e6b3b0092ec8221dcfaa2d8546606aa819c6ee0531c67275517b33260f0d9e6",
+      "trainer_sha256": "7936ecacd4c58297c25297846ab020da26d6f5e9856a9f95097372d38db2a9d8",
+      "source_hashes": {
+        "value_learning.py": "01378ac27e09ae0a79cfdc1da32c7ed141a20e508402152dde8c63c44f0836bb",
+        "policy_baseline.py": "af86c848b00066abf32b859deebc792c84aaba2df8b16a105645a9421a34e902",
+        "observation_randomization.py": "0bf72f677ef6fe7f519b1956b89b39ab630ebbe74b0a61dd3f4f13e70bfade89"
+      },
+      "device": "cpu",
+      "torch_threads": 1,
+      "torch_version": "2.5.1+cu121",
+      "resume_supported": false,
+      "checkpoint_note": "Policy/optimizer only; replay and environment state are not persisted.",
+      "learner": {
+        "hidden": 256,
+        "gamma": 0.997,
+        "lam": 0.95,
+        "lr": 0.0003,
+        "rollout": 128,
+        "epochs": 4,
+        "minibatch": 64,
+        "clip": 0.2,
+        "entropy": 0.01
+      },
+      "parameters": 107831
+    },
+    {
+      "algorithm": "btr",
+      "pure_reinforcement_learning": true,
+      "demonstrations": false,
+      "seed": 1,
+      "requested_transitions": 1000000,
+      "algorithm_label": "btr_style_avatar",
+      "task_signature": {
+        "task": {
+          "variant": "spinning_spinning",
+          "num_envs": 16,
+          "observation": "avatar",
+          "action_preset": "platformer54",
+          "size": 64,
+          "stack": 4,
+          "seed": 1,
+          "start_fraction": 0.5,
+          "archive_cell": 4.0,
+          "archive_interval": 16,
+          "archive_limit": 2048,
+          "segment": 600,
+          "grounded_progress": 0.1,
+          "death_penalty": 1,
+          "damage_penalty": 1,
+          "idle_penalty": 1.0,
+          "success_bonus": 0,
+          "visual_randomization": false
+        },
+        "level_sha256": "417ff2ae3b75926929d9827056943611826d77dc2073d168077c284bc58fbe41",
+        "action_preset": "platformer54",
+        "observation_shape": [
+          108
+        ],
+        "observation_dtype": "float32",
+        "source_reward": {
+          "goal_progress": {
+            "clamp": 2,
+            "mode": "best",
+            "weight": 0.0001
+          },
+          "idle_steps": 300,
+          "novelty": {
+            "bonus": 0.02,
+            "budget": 3,
+            "cell": 2,
+            "grounded_only": true,
+            "vertical_cell": 2
+          }
+        }
+      },
+      "native_library_sha256": "5a0bb9f73a855e6cdd28300be63b1b743a58be2af7856510b6ff5af8a1cb34cf",
+      "collector_sha256": "7e6b3b0092ec8221dcfaa2d8546606aa819c6ee0531c67275517b33260f0d9e6",
+      "trainer_sha256": "7936ecacd4c58297c25297846ab020da26d6f5e9856a9f95097372d38db2a9d8",
+      "source_hashes": {
+        "value_learning.py": "01378ac27e09ae0a79cfdc1da32c7ed141a20e508402152dde8c63c44f0836bb",
+        "policy_baseline.py": "af86c848b00066abf32b859deebc792c84aaba2df8b16a105645a9421a34e902",
+        "observation_randomization.py": "0bf72f677ef6fe7f519b1956b89b39ab630ebbe74b0a61dd3f4f13e70bfade89"
+      },
+      "device": "cpu",
+      "torch_threads": 1,
+      "torch_version": "2.5.1+cu121",
+      "resume_supported": false,
+      "checkpoint_note": "Policy/optimizer only; replay and environment state are not persisted.",
+      "learner": {
+        "hidden": 256,
+        "quantiles": 8,
+        "cosines": 64,
+        "gamma": 0.997,
+        "lr": 5e-05,
+        "batch_size": 64,
+        "target_interval": 500,
+        "munchausen": true,
+        "spectral": false,
+        "noisy": true
+      },
+      "replay_capacity": 100000,
+      "replay_bytes": 90097152,
+      "replay_samples_per_transition": 4,
+      "n_step": 3,
+      "learning_starts": 2048,
+      "epsilon_start": 1.0,
+      "epsilon_end": 0.01,
+      "epsilon_decay_transitions": 300000,
+      "parameters": 401774
+    },
+    {
+      "algorithm": "ppo",
+      "pure_reinforcement_learning": true,
+      "demonstrations": false,
+      "seed": 2,
+      "requested_transitions": 1000000,
+      "algorithm_label": "ppo_control_avatar",
+      "task_signature": {
+        "task": {
+          "variant": "spinning_spinning",
+          "num_envs": 16,
+          "observation": "avatar",
+          "action_preset": "platformer54",
+          "size": 64,
+          "stack": 4,
+          "seed": 2,
+          "start_fraction": 0.5,
+          "archive_cell": 4.0,
+          "archive_interval": 16,
+          "archive_limit": 2048,
+          "segment": 600,
+          "grounded_progress": 0.1,
+          "death_penalty": 1,
+          "damage_penalty": 1,
+          "idle_penalty": 1.0,
+          "success_bonus": 0,
+          "visual_randomization": false
+        },
+        "level_sha256": "417ff2ae3b75926929d9827056943611826d77dc2073d168077c284bc58fbe41",
+        "action_preset": "platformer54",
+        "observation_shape": [
+          108
+        ],
+        "observation_dtype": "float32",
+        "source_reward": {
+          "goal_progress": {
+            "clamp": 2,
+            "mode": "best",
+            "weight": 0.0001
+          },
+          "idle_steps": 300,
+          "novelty": {
+            "bonus": 0.02,
+            "budget": 3,
+            "cell": 2,
+            "grounded_only": true,
+            "vertical_cell": 2
+          }
+        }
+      },
+      "native_library_sha256": "5a0bb9f73a855e6cdd28300be63b1b743a58be2af7856510b6ff5af8a1cb34cf",
+      "collector_sha256": "7e6b3b0092ec8221dcfaa2d8546606aa819c6ee0531c67275517b33260f0d9e6",
+      "trainer_sha256": "7936ecacd4c58297c25297846ab020da26d6f5e9856a9f95097372d38db2a9d8",
+      "source_hashes": {
+        "value_learning.py": "01378ac27e09ae0a79cfdc1da32c7ed141a20e508402152dde8c63c44f0836bb",
+        "policy_baseline.py": "af86c848b00066abf32b859deebc792c84aaba2df8b16a105645a9421a34e902",
+        "observation_randomization.py": "0bf72f677ef6fe7f519b1956b89b39ab630ebbe74b0a61dd3f4f13e70bfade89"
+      },
+      "device": "cpu",
+      "torch_threads": 1,
+      "torch_version": "2.5.1+cu121",
+      "resume_supported": false,
+      "checkpoint_note": "Policy/optimizer only; replay and environment state are not persisted.",
+      "learner": {
+        "hidden": 256,
+        "gamma": 0.997,
+        "lam": 0.95,
+        "lr": 0.0003,
+        "rollout": 128,
+        "epochs": 4,
+        "minibatch": 64,
+        "clip": 0.2,
+        "entropy": 0.01
+      },
+      "parameters": 107831
+    },
+    {
+      "algorithm": "btr",
+      "pure_reinforcement_learning": true,
+      "demonstrations": false,
+      "seed": 2,
+      "requested_transitions": 1000000,
+      "algorithm_label": "btr_style_avatar",
+      "task_signature": {
+        "task": {
+          "variant": "spinning_spinning",
+          "num_envs": 16,
+          "observation": "avatar",
+          "action_preset": "platformer54",
+          "size": 64,
+          "stack": 4,
+          "seed": 2,
+          "start_fraction": 0.5,
+          "archive_cell": 4.0,
+          "archive_interval": 16,
+          "archive_limit": 2048,
+          "segment": 600,
+          "grounded_progress": 0.1,
+          "death_penalty": 1,
+          "damage_penalty": 1,
+          "idle_penalty": 1.0,
+          "success_bonus": 0,
+          "visual_randomization": false
+        },
+        "level_sha256": "417ff2ae3b75926929d9827056943611826d77dc2073d168077c284bc58fbe41",
+        "action_preset": "platformer54",
+        "observation_shape": [
+          108
+        ],
+        "observation_dtype": "float32",
+        "source_reward": {
+          "goal_progress": {
+            "clamp": 2,
+            "mode": "best",
+            "weight": 0.0001
+          },
+          "idle_steps": 300,
+          "novelty": {
+            "bonus": 0.02,
+            "budget": 3,
+            "cell": 2,
+            "grounded_only": true,
+            "vertical_cell": 2
+          }
+        }
+      },
+      "native_library_sha256": "5a0bb9f73a855e6cdd28300be63b1b743a58be2af7856510b6ff5af8a1cb34cf",
+      "collector_sha256": "7e6b3b0092ec8221dcfaa2d8546606aa819c6ee0531c67275517b33260f0d9e6",
+      "trainer_sha256": "7936ecacd4c58297c25297846ab020da26d6f5e9856a9f95097372d38db2a9d8",
+      "source_hashes": {
+        "value_learning.py": "01378ac27e09ae0a79cfdc1da32c7ed141a20e508402152dde8c63c44f0836bb",
+        "policy_baseline.py": "af86c848b00066abf32b859deebc792c84aaba2df8b16a105645a9421a34e902",
+        "observation_randomization.py": "0bf72f677ef6fe7f519b1956b89b39ab630ebbe74b0a61dd3f4f13e70bfade89"
+      },
+      "device": "cpu",
+      "torch_threads": 1,
+      "torch_version": "2.5.1+cu121",
+      "resume_supported": false,
+      "checkpoint_note": "Policy/optimizer only; replay and environment state are not persisted.",
+      "learner": {
+        "hidden": 256,
+        "quantiles": 8,
+        "cosines": 64,
+        "gamma": 0.997,
+        "lr": 5e-05,
+        "batch_size": 64,
+        "target_interval": 500,
+        "munchausen": true,
+        "spectral": false,
+        "noisy": true
+      },
+      "replay_capacity": 100000,
+      "replay_bytes": 90097152,
+      "replay_samples_per_transition": 4,
+      "n_step": 3,
+      "learning_starts": 2048,
+      "epsilon_start": 1.0,
+      "epsilon_end": 0.01,
+      "epsilon_decay_transitions": 300000,
+      "parameters": 401774
+    }
+  ]
+}

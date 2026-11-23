@@ -9,6 +9,8 @@ they are not automatically replaced when the hardware or native build changes.
   256 environments, three repeats at one/eight threads, with concurrent workloads.
 - [Tutorial native/CUDA rendering](tutorial_cuda_reference_20261122.json): a new
   single-environment reference backend; CUDA is slower for this measured workload.
+- [Range-sensor observations](range_sensor_observations_20261122.json): native
+  120-value perception at several batch sizes, without neural inference/training.
 
 - [Native CLI matrix](current_machine_20261122.json): i9-14900HX, 1/4/8/16/32
   threads, three processes per configuration. CPU simulation, observations and
@@ -29,6 +31,9 @@ they are not automatically replaced when the hardware or native build changes.
   steps and remaining acceptance work. Additional course-specific reports retain
   their own measurement/build context; the combined report is the current ledger
   input.
+- [Cloud support diagnostic](cloud_support_probe_20261122.json): 24 offline
+  controllers after a full-start prefix; selected support/growth succeeds, but
+  no controller completes the mission. Sources and prefixes are archived.
 
 These are privileged offline simulator searches, not RL training labels,
 learned-policy completion or original-game equivalence. Raw SHA-256 fingerprints
@@ -37,14 +42,27 @@ fingerprints for semantic comparison.
 
 ## New pure-RL continuation
 
-[Initial Twisty PPO robustness](twisty_ppo_seed0_robustness_20261122.json)
-records 0/16 full-start successes in each of nine seed/noise cells. Its native
-library stays frozen on the pre-cloud build; the new replay reports above use
-the cloud build. The six matched training jobs are still in progress.
+[Matched Twisty PPO/BTR](twisty_matched_20261122.json) completed six million
+transitions across three seeds per learner. All six checkpoints had 0/16 greedy
+full-start successes. The [expanded robustness grids](twisty_robustness_20261122.json)
+contain 81 cells / 1,296 episodes, also without a success. Their native library
+stays frozen on the pre-cloud build; the replay reports above use the later
+sensor build. The [initial PPO-only report](twisty_ppo_seed0_robustness_20261122.json)
+is retained as an earlier evaluation.
 [Exact frozen Python source](sources/twisty_matched_20261122.zip) includes a
 SHA-256 manifest, the base commit and explicit dirty-source notice. It excludes
 native binaries, checkpoints, ROMs and game data. A source snapshot is not a new
 branch and does not imply a learned successful policy.
+
+Legacy Sweet Sweet reevaluations use sensor build `ac4521b1ef7f2fa1`:
+[early vector policies](historical_vector_policy_audit_20261122.json),
+[final path-curriculum BTR](historical_final_btr_policy_audit_20261122.json), and
+[pixel policies](historical_pixel_policy_audit_20261122.json). Each evaluated
+policy had zero completions. The pixel audit separately records one unreadable
+checkpoint; the [read-only archive diagnostic](historical_pixel_checkpoint_integrity_20261122.json)
+finds absent storage records. Historical training hashes are unavailable.
+The pixel report also links an archive of its exact evaluated Python source;
+checkpoint weights and game data are excluded.
 
 ## Historical performance and experiments
 
@@ -57,6 +75,10 @@ retrained or reevaluated in the documentation audit. See
 [learning history](../docs/LEARNING.md) and [Sweet Sweet experiments](../docs/SWEET_SWEET_AGENT.md).
 
 ## Documentation audit
+
+[CI cache observations](ci_cache_observations_20261122.json) contain cache-hit
+evidence and elapsed steps for 15 jobs, without deleting caches or dispatching
+jobs. Different runners/commits prevent a causal cold/warm speedup comparison.
 
 [Pending-work inventory](pending_work.json) enumerates every level file,
 each variant, canonical evidence and raw importer diagnostics. The
