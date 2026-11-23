@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 from urllib.parse import unquote, urlsplit
 from verify_collections import evidence_errors as collection_errors
+from tutorial_evidence import tutorial_errors
 
 START = "<!-- verified-summary:start -->"
 END = "<!-- verified-summary:end -->"
@@ -138,6 +139,8 @@ def evidence_facts(root):
         errors.append("Collection report does not attest full-start replay")
     for row in collection_report["results"]:
         errors.extend(collection_errors(root, row))
+    tutorial = json.loads((root / "benchmarks/tutorial_pure_rl_20261123.json").read_text(encoding="utf8"))
+    errors.extend(tutorial_errors(root, tutorial))
     scenes = [
         json.loads(p.read_text(encoding="utf8"))
         for p in sorted((root / "levels").glob("sms_*_original.json"))
@@ -169,6 +172,7 @@ def evidence_facts(root):
         "separately_planned_random_clock_seeds": len(random_report["results"]),
         "nonterminal_collection_recordings": len(collection_report["results"]),
         "nonterminal_collection_episodes": sum(r["episodes"] for r in collection_report["results"]),
+        "tutorial_nominal_greedy": {r["variant"]: next(n for n in r["original_nominal"] if n["policy"] == "greedy") for r in tutorial["results"]},
         "sunshine_scenes": len(scenes),
         "sunshine_variants": variants,
         "sunshine_fludd_enabled_variants": enabled,
@@ -193,7 +197,8 @@ def summary(facts):
         f"FLUDD enabled in {facts['sunshine_fludd_enabled_variants']} variants, "
         f"{facts['sunshine_normal_lifts']} moving NormalLift and {facts['sunshine_rail_blocks']} RailBlock adapters.\n"
         f"- TTC DS: **{facts['ds_variants']} objective/clock variants and {facts['ds_collectibles']} collectibles**.\n"
-        "- Full original-game equivalence, robust pure-RL course policies and transfer to the games remain unverified.\n"
+        f"- Authored tutorial pure-RL pilot: `main` {facts['tutorial_nominal_greedy']['main']['successes']}/16 nominal greedy completions ({facts['tutorial_nominal_greedy']['main']['clean_successes']} without deaths); `coin_route` {facts['tutorial_nominal_greedy']['coin_route']['successes']}/16 ({facts['tutorial_nominal_greedy']['coin_route']['clean_successes']} without deaths). One training seed per task.\n"
+        "- Full original-game equivalence, robust pure-RL policies for the imported game courses and transfer to the games remain unverified.\n"
     )
 
 

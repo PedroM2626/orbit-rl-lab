@@ -264,7 +264,13 @@ de hardware ou demonstração de superioridade de um algoritmo.
   Os experimentos históricos de RL puro relatados tiveram 0/64 conclusões desde
   o spawn; encontrar a estrela a partir do arquivo de exploração é outro critério.
   Veja o [histórico de aprendizado](SWEET_SWEET_AGENT.md).
-- Resolver `main` e `coin_route` completos do tutorial nos experimentos relatados.
+- Ampliar as sementes de treino do tutorial e melhorar `coin_route` sem mortes
+  e sob perturbações. O [novo piloto de RL puro](../benchmarks/tutorial_pure_rl_20261123.json)
+  conclui `main` em 16/16 avaliações gulosas nominais sem mortes; `coin_route`
+  também faz 16/16, com três respawns por episódio no arquivo original.
+  A grade original soma 288/288 em `main` e 195/288 em `coin_route`, incluindo
+  decisões amostradas e ruído de ações. Há uma semente de treino por tarefa;
+  isso não resolve os cursos importados dos jogos nem estabelece robustez geral.
 - A reavaliação dos checkpoints históricos selecionados está registrada no
   [relatório](LEARNER_COMPARISON.md#historical-checkpoint-reevaluation): três
   vetoriais e três de pixels legíveis, todos sem conclusões desde o spawn. O

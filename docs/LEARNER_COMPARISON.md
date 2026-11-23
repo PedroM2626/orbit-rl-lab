@@ -225,3 +225,33 @@ finite budget and adapted configuration; it establishes neither learned course
 completion nor a ranking of the algorithms. Training-loop CPU durations were
 recorded with concurrent workloads and exclude initialization/frozen evaluation.
 Unrelated user training jobs were left running.
+
+## Authored tutorial PPO pilots — 23 November 2026
+
+Two independent CPU PPO jobs used lidar120, compact21, 16 environments,
+1,048,576 transitions each and training seed 0. Starts were always from spawn.
+The training copies remove five authored waypoints, their rewards/checkpoints
+and target observations, plus the unused segment-start variant. Active geometry,
+other entities and the two mission goals are preserved. No demonstrations,
+controller trajectories or archive starts are used. Each frozen policy completes
+its derived training task in 16/16 greedy evaluations.
+
+Evaluation then uses the unmodified `levels/tutorial.json`, with its raw native
+observations and built-in checkpoints. No goal-vector adapter is applied.
+
+| Mission | Original nominal greedy | Original nominal sampled | Greedy grid | Sampled grid |
+| --- | --- | --- | --- | --- |
+| `main` | 16/16, no deaths, 98 mean controls | 16/16, no deaths | 144/144; 131 without deaths | 144/144; 125 without deaths |
+| `coin_route` | 16/16, three checkpoint respawns each | 10/16; no death-free completion | 133/144; 40 without deaths | 62/144; 5 without deaths |
+
+Each grid uses three evaluation seeds and 0%, 5%, 10% uniform action-label
+replacement, with 16 episodes per cell. The combined original-level result is
+483/576 native completions. Nominal greedy episodes repeat deterministic
+conditions; one training seed per task and these finite perturbations do not
+establish general robustness or transfer to Nintendo games. Both training jobs
+ran concurrently with other host work; their durations are not a hardware or
+algorithm comparison. Checkpoints and frozen inputs have a verified second
+private local copy on `C:`. The [report](../benchmarks/tutorial_pure_rl_20261123.json)
+contains source/input/checkpoint fingerprints, every evaluation outcome and
+the separate derived/original results. CI checks their consistency and archived
+inputs; it does not rerun training.

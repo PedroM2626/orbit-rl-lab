@@ -890,6 +890,28 @@ records 320 Python tests with no skips, 14 JS tests and an extracted 38-file SDK
 check. The air implementation's three hosted test jobs and both private SDK
 jobs also passed; that CI result precedes the collection/editor follow-up.
 
+## Pure-RL authored tutorial pilots — 23 November 2026
+
+Two PPO/lidar120 jobs finished 1,048,576 transitions each from spawn, using
+training seed 0 and no demonstrations or archive starts. Their training copies
+omit authored waypoints/rewards/checkpoints and the unused segment-start variant.
+Both derived tasks have 16/16 frozen greedy completions. Separate evaluation on
+the unmodified tutorial uses raw native observations: `main` has 16/16 nominal
+greedy completions without deaths, while `coin_route` has 16/16 with three native
+checkpoint respawns per episode. The 36-cell original-level evaluation varies
+greedy/sampled decisions, three evaluation seeds and 0/5/10% action-label noise:
+288/288 completions in `main`, 195/288 in `coin_route`. Death-free totals are
+256/288 and 45/288 respectively. One training seed, repeated deterministic
+nominal conditions and finite perturbations limit the conclusion.
+
+The [pilot report](../benchmarks/tutorial_pure_rl_20261123.json) records all cells,
+source/checkpoint hashes and a verified second local copy of twelve artifact
+files. These are authored tutorial policies; the imported-game policies and
+transfer gaps remain open. The report checker rejects inconsistent success and
+death-free counts, missing grid cells, changed checkpoints or archived inputs,
+and training provenance with demonstrations. It validates saved evidence without
+rerunning the training jobs.
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

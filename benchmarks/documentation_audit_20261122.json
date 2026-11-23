@@ -1,5 +1,5 @@
 {
-  "created_utc": "2026-11-23T11:01:58.480681+00:00",
+  "created_utc": "2026-11-23T11:21:52.874864+00:00",
   "facts": {
     "fixed_recordings": 28,
     "episodes_per_fixed_recording": [
@@ -11,6 +11,22 @@
     "separately_planned_random_clock_seeds": 8,
     "nonterminal_collection_recordings": 1,
     "nonterminal_collection_episodes": 8,
+    "tutorial_nominal_greedy": {
+      "main": {
+        "policy": "greedy",
+        "episodes": 16,
+        "successes": 16,
+        "clean_successes": 16,
+        "mean_steps": 98.0
+      },
+      "coin_route": {
+        "policy": "greedy",
+        "episodes": 16,
+        "successes": 16,
+        "clean_successes": 0,
+        "mean_steps": 327.0
+      }
+    },
     "sunshine_scenes": 20,
     "sunshine_variants": 42,
     "sunshine_fludd_enabled_variants": 32,
@@ -68,7 +84,7 @@
     "docs/SWEET_SWEET_AGENT.md"
   ],
   "document_sha256": {
-    "README.md": "6a6018d133a5939af20316cb5a623e5cc7926cfff5b5af6cb165910d99b41351",
+    "README.md": "64a1355b42e66e6636f8fc6b55c3f617e8e23c8f2d1de474bc8e9b6bfd0408a1",
     "python/README.md": "a4ac434c697ae7c702b7842f6cfbb47b51924cefa29759259749d1c7286eabea",
     "benchmarks/README.md": "86eccb781b1a4234c88457177a693b0b96d69bba3d2bbe40c95e224a02db53f5",
     "docs/AVATARS.md": "0f6d7af03189b8ca126b00b51f8ab1c7d59cbe34cea79835c1e65d12d3209fe4",
@@ -86,20 +102,20 @@
     "docs/IMPORT_SM64_DYNAMIC.md": "10974b26ab9907c1fd273f212c6e45f42e80fcaf47e1bd902db160ebc7dc0239",
     "docs/IMPORT_SUNSHINE.md": "ad09115a415459ecf36241e716783b8ffd311bb17069ddaeac8d850ef1fe681c",
     "docs/INDEPENDENT_RL_AUDIT.md": "82af413f20808fffa7a8d0dc578d9434b1e190490364685ae4ac3b7b1cfd2d28",
-    "docs/LEARNER_COMPARISON.md": "0c6b632e0b56c6c271d68a7d3405c8839e8b7ed9b96fcf418e380fd6189b8368",
-    "docs/LEARNING.md": "f3e6606bf4924999f370b992a9263e099bf5fb53e107a6e9a1e79c79249539a9",
-    "docs/LEVEL_COMPLETION_PROGRESS.md": "2cd35f5a82df2847ef1ed25c043dce0668c1875ce5cb511811ecf23e760a27fc",
+    "docs/LEARNER_COMPARISON.md": "0b902103b99f8b18bd87d2361a0a9efb7bc6b562a4250ced2bd807c3f67bbec6",
+    "docs/LEARNING.md": "e6c609832441758e1857420992d533aaa6ad1d129c187837ec8c6a4c53d52bbe",
+    "docs/LEVEL_COMPLETION_PROGRESS.md": "0bb8d864b7a4144b3ff6ce11383d0086e105ca5981867d561026f40be14b7080",
     "docs/LEVELS.md": "9debdc597b47c0a3cd1cd11a1414d565875043c3ac5cb9dfde3f86914b6937fa",
-    "docs/PENDENCIAS.md": "5828c13bf7baf524ed1e9a14d9b32bbfd4589171b5c165026e3077cdd9d0c9d9",
+    "docs/PENDENCIAS.md": "b9c27342bad4ec99daa73dc49efcbe027a6c5fa655d359ba1d26b32839d12fac",
     "docs/REACHABILITY.md": "820cd53aa524ec854739b126d2e41ef5ebfca692adb95da48c5bbaa3beb5b3b3",
     "docs/REFERENCES.md": "267a12d8c3a9a6559d6c9a6ce78b7d78f774820dc3d919644f65fa40857d4332",
-    "docs/ROADMAP.md": "f13b4098c499c4375a8b70b4d43cb6ac06e1256c48411f25baac0a14e9663ae6",
+    "docs/ROADMAP.md": "49326e5edf67e1c83ea09362431eb80fc5db2a7f91e34dac624d5b922c413206",
     "docs/ROUTES.md": "77c5fbaefbf63deec617f193c948c2c21462f9aa9762da9ed05e0eb1e67d8a37",
     "docs/SDK_PACKAGING.md": "d47d264218c8e2b40010e03d032aed0b6569c96953afcebe98c8ae8c5572e283",
     "docs/SDK_PREVIEW_0_1_0.md": "583470b00750512769103b78eab6f875097ec9b173dd4cb16c6b1de6f66c7f5b",
     "docs/SIMULATION.md": "27fec9feab26f27d686b9b53126be3d74e2df1b7fe635958a5476a9451aecc28",
     "docs/SM64_REFERENCE.md": "72d7f51be68db0605143fab1e8bdfdd5841ee35ca7b4695b2c8913d011aa6e5a",
-    "docs/STATUS.md": "967df6e79e01e47ad8b16328a80215272608c25266a710efb27b9764e562bbc7",
+    "docs/STATUS.md": "5934e650bfbb72bf68ae67df481c1e38c5d80dd772dc6a81b0030800f27151dc",
     "docs/SWEET_SWEET_AGENT.md": "69b38fa89dd3edeb6a4bc7923c57b63aeec5deb005a465d5245cd2fa9dd70c8e"
   },
   "repository_link_errors": [],

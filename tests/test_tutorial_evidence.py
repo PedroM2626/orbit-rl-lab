@@ -1,0 +1,38 @@
+import copy
+import json
+from pathlib import Path
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from tutorial_evidence import tutorial_errors
+
+
+class TutorialEvidence(unittest.TestCase):
+    def report(self):
+        return json.loads((ROOT / "benchmarks/tutorial_pure_rl_20261123.json").read_text())
+
+    def test_measured_report_passes_and_false_success_or_clean_counts_fail(self):
+        report = self.report()
+        self.assertEqual(tutorial_errors(ROOT, report), [])
+        for field, value in (("successes", 0), ("clean_successes", 0), ("episodes", 15)):
+            broken = copy.deepcopy(report)
+            broken["original_level_evaluation"]["results"][0][field] = value
+            self.assertTrue(tutorial_errors(ROOT, broken))
+        broken = copy.deepcopy(report)
+        broken["original_level_evaluation"]["results"][0]["results"][0]["stars"] = 0
+        self.assertTrue(tutorial_errors(ROOT, broken))
+
+    def test_missing_cells_changed_checkpoints_and_demonstration_claims_fail(self):
+        for kind in ("grid", "checkpoint", "source", "demonstrations"):
+            broken = self.report()
+            if kind == "grid":
+                broken["original_level_evaluation"]["results"].pop()
+            elif kind == "checkpoint":
+                broken["results"][0]["checkpoint_sha256"] = "wrong-checkpoint"
+            elif kind == "source":
+                broken["source_archive_sha256"] = "wrong-archive"
+            else:
+                broken["results"][0]["manifest"]["demonstrations"] = True
+            self.assertTrue(tutorial_errors(ROOT, broken))

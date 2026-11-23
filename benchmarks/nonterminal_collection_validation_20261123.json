@@ -75,5 +75,12 @@
     "Coro Ex6 and Mam Ex1 collection and four TTC inspection variants remain open.",
     "The CI link above validates the air implementation commit, not later Python/editor changes.",
     "The 320-test local result includes local disc assets and optional dependencies; hosted CI may skip unavailable assets/dependencies."
-  ]
+  ],
+  "followup_ci": {
+    "commit": "448f7a47df591f02d7f1b006977c1627f5265721",
+    "url": "https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45161461588",
+    "test_jobs": 3,
+    "sdk_jobs": 2,
+    "all_succeeded": true
+  }
 }

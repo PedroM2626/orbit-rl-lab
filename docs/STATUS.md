@@ -19,7 +19,8 @@ not proved by the structural check.
 - **1 nonterminal collection recording**, with 8 accepted full-start episodes; no Shine or terminal success asserted.
 - Sunshine: **20 scenes / 42 variants**, FLUDD enabled in 32 variants, 35 moving NormalLift and 38 RailBlock adapters.
 - TTC DS: **42 objective/clock variants and 51 collectibles**.
-- Full original-game equivalence, robust pure-RL course policies and transfer to the games remain unverified.
+- Authored tutorial pure-RL pilot: `main` 16/16 nominal greedy completions (16 without deaths); `coin_route` 16/16 (0 without deaths). One training seed per task.
+- Full original-game equivalence, robust pure-RL policies for the imported game courses and transfer to the games remain unverified.
 <!-- verified-summary:end -->
 
 The project provides an executable RL simulator, training/evaluation, level
