@@ -1,0 +1,91 @@
+{
+  "kind": "failed_bounded_native_reachability_probes_not_policy_or_impossibility",
+  "created_utc": "2026-11-23T01:58:07.268867+00:00",
+  "native_sha256": "290c62ef4c7f5f8d4abdece955f55fa9681aba85332c4b1cede78cec293a6419",
+  "source_archive": "benchmarks/sources/cloud_ttc_pending_probes_20261122.zip",
+  "source_archive_sha256": "7a63767fd1398a8b76275b533b70dba18aafe3d21611557519b26ef4ba4578de",
+  "source_hashes": {
+    "runs/verification/all-pending-coro-ex0-grown-revisit-search.json": "043f5964e38092d13fae3ac3a73c10504c56e8aed3d9b0c65240c5b4e4e2a4a2",
+    "runs/verification/all-pending-ttc-star02-stopped-search.json": "9c11ab0ada59f1ff38ab162113c75e018bbee58349e22499446a4d4b9bff068d",
+    "runs/verification/all-pending-ttc-star02-direct-wall-probe.json": "3ce1c37d178decfad95bb0c1a82367f34d3956f530962a76ad694fb19e0ff421",
+    "runs/verification/ttc-star02-stopped-cage-prefix.json": "41e0f5f65cf44376e2d15546d136825521bb1832d7123488e2010e9a635726dc",
+    "runs/verification/probe_ttc_pit_wall_jump.py": "d963e6339d5c50ee6930a69d606c04be0fc377658678e37ddff699aac2460cc8",
+    "tools/plan_course.py": "61ff370d43a44044ccf0e3312c959221dd713a4607593405086e379124e7412c",
+    "tools/surface_navigation.py": "0a0f45c557bc7beb1c25421281369705c0ed26bd0b1fabecb5abc640e41648c0",
+    "tools/pole_navigation.py": "92eb449105ea90902bdf4f932c5d6cbbf9c2cd4e88cbdf49979352f240301ffa"
+  },
+  "results": [
+    {
+      "file": "runs/verification/all-pending-coro-ex0-grown-revisit-search.json",
+      "sha256": "043f5964e38092d13fae3ac3a73c10504c56e8aed3d9b0c65240c5b4e4e2a4a2",
+      "level": "levels/sms_coro_ex0_original.json",
+      "variant": "main_revisit",
+      "target_collectible": "shine_9372",
+      "steps": 4588,
+      "success": false,
+      "last_state": {
+        "position": [
+          -17.52103614807129,
+          50.45009994506836,
+          -37.40724182128906
+        ],
+        "steps": 4588,
+        "health": 8,
+        "coins": 0,
+        "red_coins": 0,
+        "stars": 0,
+        "success": false
+      },
+      "direct_goal_probe": null
+    },
+    {
+      "file": "runs/verification/all-pending-ttc-star02-stopped-search.json",
+      "sha256": "9c11ab0ada59f1ff38ab162113c75e018bbee58349e22499446a4d4b9bff068d",
+      "level": "levels/tick_tock_clock_original.json",
+      "variant": "star_02_stopped",
+      "target_collectible": "script_collectible_001",
+      "steps": 3958,
+      "success": false,
+      "last_state": {
+        "position": [
+          -17.997509002685547,
+          -9.469900131225586,
+          -9.602741241455078
+        ],
+        "steps": 3958,
+        "health": 8,
+        "coins": 0,
+        "red_coins": 0,
+        "stars": 1,
+        "success": false
+      },
+      "direct_goal_probe": null
+    },
+    {
+      "file": "runs/verification/all-pending-ttc-star02-direct-wall-probe.json",
+      "sha256": "3ce1c37d178decfad95bb0c1a82367f34d3956f530962a76ad694fb19e0ff421",
+      "level": "levels/tick_tock_clock_original.json",
+      "variant": "star_02_stopped",
+      "target_collectible": "script_collectible_001",
+      "steps": 3958,
+      "success": false,
+      "last_state": {
+        "position": [
+          -17.997509002685547,
+          -9.469900131225586,
+          -9.602741241455078
+        ],
+        "steps": 3958,
+        "health": 8,
+        "stars": 1,
+        "success": false
+      },
+      "direct_goal_probe": {
+        "candidate_count": 144,
+        "horizon": 360,
+        "result": "no eligible endpoint or success"
+      }
+    }
+  ],
+  "notice": "No objective is closed. The TTC prefix collected the incidental Cage star, not the requested Pit and Pendulums star. The direct probe tried 144 controller candidates over 360 controls, without an eligible endpoint. The cloud episode ended without its Shine. No controls or privileged state were supplied to RL learners."
+}

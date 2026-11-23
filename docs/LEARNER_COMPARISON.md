@@ -179,6 +179,27 @@ with hashes checked against the recorded evaluator and terminal adapter.
 
 ## Validation so far
 
+### Recurrent and randomized-pixel pilots
+
+The [two later full-spawn pilots](../benchmarks/recurrent_pixel_pilots_20261122.json)
+used the same frozen collector/source archive as the device workload. Recurrent
+PPO with `lidar` trained 65,536 transitions on CPU, with a 256-unit GRU and
+16-step sequences. Pixel PPO trained 16,384 transitions with CUDA inference/
+updates, native CPU 64×64 grayscale frames stacked four deep, and per-episode
+appearance randomization. Both used sixteen environments, training seed zero,
+`platformer54` and spawn-only starts; no archive starts or route labels were used.
+Their initial greedy evaluations each had 0/16 completions.
+
+Frozen greedy evaluation over three seeds and action noise 0 / 1% / 5% produced
+0/144 completions for the recurrent policy (nine cells). The pixel checkpoint
+had 0/288 over the same grid with both nominal/randomized appearance (18 cells).
+These budgets, architectures and devices differ, and there is one training seed
+per configuration. The pilots do not demonstrate a benefit of recurrence,
+sensors or randomization. Deterministic native starts may repeat across seeds;
+the episode counts do not establish independent-trial confidence or game transfer.
+
+### Integration checks
+
 - A 128-transition, one-seed Sweet Sweet run completed training/checkpoint/reload/
   evaluation for both controls with matching task hashes. Its 64-action evaluation
   cap cannot establish full-course learning. It is an integration smoke test.

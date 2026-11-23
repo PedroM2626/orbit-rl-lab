@@ -43,6 +43,10 @@ def package(root, library, output):
                 not source.is_file()
                 or "__pycache__" in source.parts
                 or any(p.startswith(".") for p in source.relative_to(root).parts)
+                or any(
+                    p.lower().endswith((".egg-info", ".dist-info"))
+                    for p in source.relative_to(root).parts
+                )
             ):
                 continue
             if source.suffix.lower() not in (

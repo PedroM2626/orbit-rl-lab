@@ -74,8 +74,10 @@ explicitly. The older training numbers below remain historical, not new training
 - Native batched CPU rendering exists. Historical pixel PPO solved only the
   short tutorial variant (32/32 sampled, 0/32 greedy), not a full course.
   Optimizing the reference CUDA rasterizer for batches, game cameras/textures
-  and full-course pixel experiments remain requested work. Recurrent PPO and per-episode visual randomization now
-  have implementation tests, without full-course learning results.
+  and successful full-course pixel learning remain requested work. Recurrent PPO
+  and per-episode visual randomization have implementation tests and
+  [finite full-spawn pilots](../benchmarks/recurrent_pixel_pilots_20261122.json),
+  with zero completions in their frozen evaluations.
 - Larger-budget, recurrent, sensor and full-course pixel training experiments
   remain open. The completed finite comparison and failed frozen evaluations
   remain separate from exploration-archive statistics and original-game evidence.

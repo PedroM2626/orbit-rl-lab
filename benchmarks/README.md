@@ -11,6 +11,8 @@ they are not automatically replaced when the hardware or native build changes.
   single-environment reference backend; CUDA is slower for this measured workload.
 - [Range-sensor observations](range_sensor_observations_20261122.json): native
   120-value perception at several batch sizes, without neural inference/training.
+- [End-to-end learner-device workload](learner_device_workload_20261122.json):
+  four finite PPO/BTR CPU/CUDA runs, including actual collection and updates.
 
 - [Native CLI matrix](current_machine_20261122.json): i9-14900HX, 1/4/8/16/32
   threads, three processes per configuration. CPU simulation, observations and
@@ -19,7 +21,8 @@ they are not automatically replaced when the hardware or native build changes.
   and [eight threads](current_observations_20261122_t8.json).
 - [Methods and tables](../docs/BENCHMARKS.md): hardware, concurrent workload,
   build hashes, units and reproduction. These runs were not isolated from the
-  user's other training workload. These performance tables exclude neural learner timings.
+  user's other training workload. CLI/observation tables exclude neural learner
+  timings; the separate learner-device report includes them.
 
 ## Current simulator reachability evidence
 
@@ -49,6 +52,10 @@ contain 81 cells / 1,296 episodes, also without a success. Their native library
 stays frozen on the pre-cloud build; the replay reports above use the later
 sensor build. The [initial PPO-only report](twisty_ppo_seed0_robustness_20261122.json)
 is retained as an earlier evaluation.
+[Recurrent/range and randomized-pixel pilots](recurrent_pixel_pilots_20261122.json)
+add two small full-spawn training runs and 27 frozen evaluation cells / 432
+episodes, without a completion. They do not establish recurrence or augmentation
+benefits or match the earlier million-transition comparison budgets.
 [Exact frozen Python source](sources/twisty_matched_20261122.zip) includes a
 SHA-256 manifest, the base commit and explicit dirty-source notice. It excludes
 native binaries, checkpoints, ROMs and game data. A source snapshot is not a new
@@ -84,6 +91,12 @@ it is not an original-game model or performance benchmark.
 [CI cache observations](ci_cache_observations_20261122.json) contain cache-hit
 evidence and elapsed steps for 15 jobs, without deleting caches or dispatching
 jobs. Different runners/commits prevent a causal cold/warm speedup comparison.
+The [CPU dependency cache correction](ci_pip_cache_fix_20261122.json) separately
+records the new key being saved and later restored with cached-wheel reuse.
+
+[Prepared versioned SDKs](sdk_release_preview_20261122.json) record verified
+Linux/Windows package hashes and the pending public-destination decision.
+Preparation is distinct from public publication.
 
 [Pending-work inventory](pending_work.json) enumerates every level file,
 each variant, canonical evidence and raw importer diagnostics. The

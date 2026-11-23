@@ -110,6 +110,45 @@ sample after warm-up. Other user training remained active; the matched Twisty
 runs had finished. Row differences do not isolate sensor overhead, and no neural
 inference or optimization is included.
 
+## End-to-end learner workloads
+
+The [finite learner-device workload](../benchmarks/learner_device_workload_20261122.json)
+ran PPO and BTR-style controls on CPU/CUDA, sequentially, with 65,536 transitions
+each. All used Twisty `spinning_spinning`, sixteen environments, `lidar` with 120
+values, `platformer54`, seed zero, spawn-only training, four Rayon threads and one
+Torch thread. Simulation/rays remain on CPU; CUDA runs put policy/value inference
+and optimization on the GPU. This is vector training, without pixel rendering.
+
+| Learner | Device | Training loop | Whole process | Greedy full-start successes |
+| --- | --- | ---: | ---: | ---: |
+| PPO | CPU | 32.71 s | 41.62 s | 0/16 |
+| PPO | CUDA | 63.36 s | 73.39 s | 0/16 |
+| BTR-style | CPU | 157.58 s | 165.83 s | 0/16 |
+| BTR-style | CUDA | 117.39 s | 126.01 s | 0/16 |
+
+Training-loop time includes collection, inference, host/device transfers,
+replay/rollouts, updates, logging and checkpoint writes. Whole-process time also
+includes startup, initialization and frozen evaluation. PPO performed 4,096
+optimizer minibatch updates; BTR performed 3,967 updates after its replay warm-up.
+Their update computations differ, so these counts do not equate learner compute.
+
+There is one sample per row. Other user training stayed active, and a bounded
+native TTC route search overlapped part of BTR CPU. The differences are observed
+loaded-machine durations, not isolated hardware/algorithm speedups. These small
+budgets do not establish course learning or the benefit of range sensors; no
+sensor ablation was performed. Exact evaluated Python sources are archived. A
+report-comparison error after the four completed jobs was repaired by validating
+their saved summaries/manifests, checkpoints and source hashes; training and
+recorded durations were not repeated or altered.
+
+```powershell
+python tools/benchmark_learner_devices.py --level levels/twisty_trials_original.json --variant spinning_spinning --obs lidar --devices cpu cuda --transitions 65536 --output runs/benchmarks/learner-devices-new --context 'Record actual background load here'
+```
+
+The controlled collector rejects waypoint/demonstration-route inputs. The runner
+copies learner sources before launching children, refuses existing output
+directories and validates equal task signatures between devices.
+
 ## Reproduce without overwriting history
 
 ```powershell

@@ -8,15 +8,17 @@ native build fail that job rather than silently skipping its recordings.
 
 The Linux job also installs CPU PyTorch 2.5.1, so the learner, recurrent-memory
 and visual-randomization tests run there. CUDA parity is conditional on an actual
-GPU; the local RTX 4070 run is separate evidence. Both editor runtime and water
-authoring helper tests run in all three verification jobs.
+GPU; the local RTX 4070 run is separate evidence. Editor runtime, water/mesh
+authoring helper tests and the native authored-mesh integration run in all
+three verification jobs.
 
 The pinned CPU requirements file also participates in the pip cache key. In the
 first learner-enabled run, the old key was restored, the 174.6 MB Torch wheel
 was downloaded, and the already-matched primary key prevented saving the new
 wheel. Including the CPU requirements starts a distinct cache generation for
-these dependencies. Subsequent restore/download costs still require measurement;
-this key correction alone does not establish a speedup.
+these dependencies. The [follow-up cache evidence](../benchmarks/ci_pip_cache_fix_20261122.json)
+confirms an exact saved-key restore and reuse of the 174.6 MB wheel. It does not
+establish an isolated build/install speedup.
 
 Raw searched recordings use target/build qualification in the replay tests;
 some also declare `recording_target` in their JSON.
@@ -93,8 +95,12 @@ cache, the CPU PyTorch wheel was downloaded again, and the primary-key hit
 prevented saving it. CPU PyTorch is now pinned in
 `tools/requirements-ci-cpu.txt`, which is included in the pip cache key. A
 follow-up at `ff4e189` [passed all five jobs](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45093689133)
-and explicitly saved the new Linux pip key after installing CPU PyTorch. A later
-warm restore still needs checking; no speedup is claimed here.
+and explicitly saved the new Linux pip key after installing CPU PyTorch. The
+[modeling continuation](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45095534907)
+also passed all five jobs, restored that exact key and logged `Using cached` for
+the CPU PyTorch wheel. Its unittest summaries report 309 tests, with conditional
+skips (23 on Linux; 64 on Windows). Local runs have the optional ROMs, CUDA and
+learner dependencies; these counts and coverage are not interchangeable.
 
 At commit `da1eb19`, [all three verification jobs and automatic Linux/Windows SDK delivery](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45033092598)
 passed. [Manual packaging](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45033092181)

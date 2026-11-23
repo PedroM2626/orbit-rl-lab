@@ -1,0 +1,21 @@
+{
+  "kind": "observed_pip_cache_save_and_warm_restore_not_speedup",
+  "created_utc": "2026-11-23T01:58:07.085835+00:00",
+  "save_run": {
+    "id": 45093689133,
+    "commit": "ff4e189a15f197ca92a76d12d4784ee2a7164daf",
+    "log_sha256": "51be5e540280212e389ea15ac3048546c8685a45f1a46baeb1d61b3c50f79c6c",
+    "wheel_download": "Test (Linux)\tInstall CPU learner dependencies\t2026-11-23T01:18:56.8106626Z   Downloading torch-2.5.1%2Bcpu-cp312-cp312-linux_x86_64.whl (174.6 MB)",
+    "cache_saved": "Test (Linux)\tPost Run actions/setup-python@v5\t2026-11-23T01:21:35.8739291Z Cache saved with the key: setup-python-Linux-x64-26.04-Ubuntu-python-3.12.16-pip-fb2c4dde89865086d1bf555766fd56f6897c59a417c1c9974444f5277e1447aa"
+  },
+  "warm_run": {
+    "id": 45095534907,
+    "commit": "b7ceb42dc0c8e9a496475cd8fcf51ea7e7037bf5",
+    "log_sha256": "9227b23ac62ae1c9f1b099ee6a6162b4a8f6e9c5303ee9954c86dfe572867bc4",
+    "cache_restored": "Test (Linux)\tRun actions/setup-python@v5\t2026-11-23T01:37:05.8668917Z Cache restored from key: setup-python-Linux-x64-26.04-Ubuntu-python-3.12.16-pip-fb2c4dde89865086d1bf555766fd56f6897c59a417c1c9974444f5277e1447aa",
+    "wheel_reused": "Test (Linux)\tInstall CPU learner dependencies\t2026-11-23T01:39:30.9981509Z   Using cached torch-2.5.1%2Bcpu-cp312-cp312-linux_x86_64.whl (174.6 MB)",
+    "torch_download_line_present": false
+  },
+  "same_pip_key": "setup-python-Linux-x64-26.04-Ubuntu-python-3.12.16-pip-fb2c4dde89865086d1bf555766fd56f6897c59a417c1c9974444f5277e1447aa",
+  "limits": "Observed exact saved/restored key and pip cached-wheel reuse in normal verification jobs. No cache deletion or controlled cold/warm timing comparison; other changes/runners prevent a causal speedup claim."
+}

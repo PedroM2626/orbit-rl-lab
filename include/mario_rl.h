@@ -46,7 +46,9 @@ int mrl_state_features(const void *handle, float *features);
  * world origin xyz + direction xyz (normalized internally); out[num_envs,count].
  * Miss = range; containing box/sphere = 0. count 1..1024, range (0,10000],
  * total rays <= 4194304. Geometry ignores player-specific pass-through flags;
- * non-solid water, enemies, collectibles and damage volumes are excluded. */
+ * non-solid water, enemies, collectibles and damage volumes are excluded.
+ * Caller supplies valid float-aligned buffers of the stated sizes; input/output
+ * must not overlap. Python additionally checks its output buffer for aliasing. */
 int mrl_raycast(const void *handle, const float *rays, size_t count, float range, float *out);
 /* Active moving meshes, in source-array order. indices[count] identifies each
  * mesh in the level document; poses[num_envs,count,7] is position + xyzw rotation.

@@ -136,6 +136,12 @@ estrela 2 do DS. A busca ativou o switch, mas não coletou a estrela, inclusive
 com retomada e exploração de fronteiras. Os prefixos locais foram preservados
 em `runs/verification/`; não são gravações aceitas de missão concluída.
 
+As [tentativas posteriores de nuvens/TTC](../benchmarks/cloud_ttc_pending_probes_20261122.json)
+também terminaram sem o objetivo solicitado. A retomada da estrela 2 N64 chegou
+à plataforma acima da Cage; 144 candidatos de salto contra a parede não
+alcançaram a estrela. A estrela incidental da Cage não foi contada como a missão
+2, e nenhum desses prefixos reduz o inventário de objetivos sem comprovação.
+
 ## 2. Física, colisão e reprodução dos jogos
 
 - Comparar trajetórias de corrida, salto simples/duplo/triplo, salto longo,
@@ -269,10 +275,14 @@ de hardware ou demonstração de superioridade de um algoritmo.
 
 ## 8. Métricas, engenharia e documentação
 
+A [amostra de treinamento completo CPU/CUDA](../benchmarks/learner_device_workload_20261122.json)
+foi executada: quatro treinos vetoriais, incluindo coleta, transferências,
+inferência, replay/rollouts, atualizações e checkpoints. Cada um usou 65.536
+transições e terminou com 0/16 conclusões gulosas. A máquina continuava ocupada;
+esses tempos não isolam ganho do hardware nem medem treinamento de pixels.
+
 - Medir novamente em máquina ociosa, com condições de energia/temperatura e
   versões controladas, antes de atribuir ganhos ao hardware.
-- Medir o treinamento completo com CUDA, incluindo coleta, transferências,
-  inferência, replay e atualizações; a matriz atual mede CPU/renderização.
 - Escolher threads e lote pela tarefa real; 32 threads não foi a melhor opção
   nas medições atuais.
 - Ampliar cobertura com assets/revisões e trajetórias originais. Testes que
@@ -290,8 +300,11 @@ de hardware ou demonstração de superioridade de um algoritmo.
   extrai a cena e prepara a câmera na CPU.
 - Medir políticas recorrentes e randomização visual em cursos completos. PPO
   com GRU, resets de memória e treino por sequências está implementado e tem
-  testes de integração; a randomização visual por episódio também. Ainda faltam
-  resultados de aprendizado em cursos completos e outras
+  testes de integração; a randomização visual por episódio também. Os
+  [pilotos finitos](../benchmarks/recurrent_pixel_pilots_20261122.json) foram
+  executados: 65.536 transições recorrentes e 16.384 de pixels, ambos sem
+  conclusões. As grades congeladas tiveram 0/144 e 0/288. Ainda faltam políticas
+  que concluam cursos, experimentos com orçamento maior, ablações e outras
   perturbações de domínio.
 - Sensores geométricos por raios em lote foram implementados, com `--obs lidar`
   de 120 valores nos controles PPO/BTR. Falta medir seu benefício no aprendizado
@@ -304,6 +317,9 @@ de hardware ou demonstração de superioridade de um algoritmo.
 - Cursos principais completos de Sunshine e expansão para todos os estágios DS.
 - Releases públicas versionadas. O [estudo observacional dos caches](CI.md#observed-cache-costs)
   foi concluído em 15 jobs; o benefício causal de cache frio/quente não foi medido.
+  Os [SDKs v0.1.0-preview.1](SDK_PREVIEW_0_1_0.md) de Windows/Linux estão
+  preparados e verificados. A publicação aguarda a decisão sobre um destino
+  público separado, pois o repositório atual é privado.
 
 A luta original de Bowser permanece fora da solicitação.
 

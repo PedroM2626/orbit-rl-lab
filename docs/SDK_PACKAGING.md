@@ -4,6 +4,8 @@
 editor, C header, project license and authored tutorial. An explicit file allowlist
 excludes ROMs, extracted/imported game levels, emulator profiles, recordings and
 training checkpoints. It does not package the complete research repository.
+Generated `.egg-info`/`.dist-info` installation metadata is also excluded, so a
+local editable pip install does not change the distributed source file set.
 
 ```powershell
 cargo build --release
@@ -45,3 +47,10 @@ At commit `da1eb19`, [hosted verification and automatic Linux/Windows packaging]
 passed; [manual SDK verification](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45033092181)
 also passed on Linux, Windows and macOS. These are workflow artifacts requiring
 repository access, not a published versioned release. See [CI](CI.md).
+
+The [v0.1.0-preview.1 packages](SDK_PREVIEW_0_1_0.md) have been prepared from
+`b7ceb42`, with Linux/Windows hosted verification, local Windows native loading
+and local Linux integrity checks. The [release inventory](../benchmarks/sdk_release_preview_20261122.json)
+records the two versioned archive hashes. Public publication is awaiting the
+owner's destination decision; the source repository remains private. The current
+payload has 38 files plus its manifest, without generated installation metadata.

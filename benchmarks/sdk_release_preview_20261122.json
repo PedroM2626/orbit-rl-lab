@@ -1,0 +1,41 @@
+{
+  "kind": "prepared_versioned_sdk_release_not_publication",
+  "created_utc": "2026-11-23T02:01:49.367327+00:00",
+  "version": "v0.1.0-preview.1",
+  "source_commit": "b7ceb42dc0c8e9a496475cd8fcf51ea7e7037bf5",
+  "verified_workflow_run": 45095534907,
+  "source_repository_private": true,
+  "source_repository_visibility_changed": false,
+  "public_assets_published": false,
+  "publication_destination": "Awaiting owner decision on a separate public SDK repository",
+  "assets": [
+    {
+      "path": "runs/releases/v0.1.0-preview.1/mario-rl-sdk-v0.1.0-preview.1-linux-x86_64.zip",
+      "file": "mario-rl-sdk-v0.1.0-preview.1-linux-x86_64.zip",
+      "bytes": 1082198,
+      "sha256": "3f2f77e942ff1f29e65325f5254b94c53e746fb42d663689bebdacba6cda8380",
+      "payload_files": 38,
+      "system": "Linux",
+      "machine": "x86_64",
+      "native_library": "target/release/libmario_rl.so"
+    },
+    {
+      "path": "runs/releases/v0.1.0-preview.1/mario-rl-sdk-v0.1.0-preview.1-windows-x86_64.zip",
+      "file": "mario-rl-sdk-v0.1.0-preview.1-windows-x86_64.zip",
+      "bytes": 940449,
+      "sha256": "c04a76bfa9d6c723ce96c9cfd2d69862427ae54967d4086d3df41a2e7c76b232",
+      "payload_files": 38,
+      "system": "Windows",
+      "machine": "AMD64",
+      "native_library": "target/release/mario_rl.dll"
+    }
+  ],
+  "notes": "docs/SDK_PREVIEW_0_1_0.md",
+  "checksums": "runs/releases/v0.1.0-preview.1/SHA256SUMS.txt",
+  "verification": {
+    "hosted_windows_and_linux": true,
+    "local_windows_native": true,
+    "local_linux_checksums_only": true
+  },
+  "limits": "Native binaries are platform/runtime specific; original-game equivalence and learned-policy completion are unverified. Imported game data and weights are excluded."
+}

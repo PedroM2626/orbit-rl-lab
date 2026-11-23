@@ -17,6 +17,8 @@ class SDKPackageTests(unittest.TestCase):
             for name in (
                 "python/mario_rl/env.py",
                 "editor/app.js",
+                "python/mario_rl.egg-info/SOURCES.txt",
+                "python/mario_rl.dist-info/metadata.txt",
                 "LICENSE",
                 "include/mario_rl.h",
                 "levels/tutorial.json",
@@ -36,6 +38,10 @@ class SDKPackageTests(unittest.TestCase):
             manifest = package_sdk.package(root, native, output)
             self.assertNotIn("levels/private_original.json", manifest["files"])
             self.assertNotIn("roms/secret.iso", manifest["files"])
+            self.assertNotIn("python/mario_rl.egg-info/SOURCES.txt", manifest["files"])
+            self.assertNotIn(
+                "python/mario_rl.dist-info/metadata.txt", manifest["files"]
+            )
             self.assertTrue(
                 package_sdk.verify(output, native=False)["checksums_verified"]
             )

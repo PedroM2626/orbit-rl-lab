@@ -786,7 +786,9 @@ The later `ac4521b1ef7f2fa1` build adds native batched geometric range sensors.
 The `lidar` learner layout has 120 values, with the same layout and saved range
 in collection, actual successors and evaluation. Body-frame axes follow local
 gravity/facing; rays do not advance episode state. The C/Python interfaces check
-bounded shapes, finite inputs and output aliasing. Rays follow current moving,
+bounded shapes and finite ray values; Python also rejects output aliasing. C
+callers must provide valid, aligned, non-overlapping buffers of the stated sizes.
+Rays follow current moving,
 scaled and disappearing geometry; non-solid actors/volumes and player-specific
 pass-through behavior are outside their geometric contract.
 
@@ -823,6 +825,16 @@ pass. The 42-file v14 SDK includes the new module and passes extracted native
 checks. Browser verification covers multi-axis edits, extrusion, undo, invalid
 input, Alt-click selection, disabled editing in Play and save/reload. This does
 not provide original models, textures, rigging or animation.
+
+Later finite measurements include four 65,536-transition CPU/CUDA learner
+workloads, a 65,536-transition recurrent/range pilot and a 16,384-transition
+randomized-pixel pilot. All initial frozen evaluations had 0/16 completions;
+the recurrent/pixel grids add 27 cells and 432 episodes, also without a success.
+Budgets, architectures and concurrent loads differ; no benefit or speedup is
+established. The pip correction now has saved-key/warm-restore/cached-wheel
+evidence. Packaging excludes generated installation metadata; the local v15
+has the same 38-file payload set as the hosted SDKs and passes extracted native
+verification. Prepared versioned packages await the public-destination decision.
 
 ## Primary sources
 
