@@ -11,6 +11,8 @@ A solicitação de 22 de novembro de 2026 inclui também as melhorias antes
 opcionais e a expansão de níveis descrita abaixo. A luta original de Bowser
 continua excluída. O inventário de 112 objetivos mantém o recorte original para
 comparabilidade; ele não representa toda essa expansão autorizada.
+Por decisão posterior do usuário, o repositório, os pacotes e a distribuição
+de releases devem permanecer privados.
 
 ## 1. Objetivos e evidências que ainda faltam
 
@@ -315,11 +317,11 @@ esses tempos não isolam ganho do hardware nem medem treinamento de pixels.
   extrusão, escala, seleção e desfazer, com teste de colisão nativa. Modelos,
   texturas, rigging e animações originais no editor continuam pendentes.
 - Cursos principais completos de Sunshine e expansão para todos os estágios DS.
-- Releases públicas versionadas. O [estudo observacional dos caches](CI.md#observed-cache-costs)
-  foi concluído em 15 jobs; o benefício causal de cache frio/quente não foi medido.
-  Os [SDKs v0.1.0-preview.1](SDK_PREVIEW_0_1_0.md) de Windows/Linux estão
-  preparados e verificados. A publicação aguarda a decisão sobre um destino
-  público separado, pois o repositório atual é privado.
+- A [release privada v0.1.0-preview.1](SDK_PREVIEW_0_1_0.md) foi publicada com
+  os SDKs Windows/Linux e checksums, sem alterar o acesso ao repositório. A
+  distribuição pública foi excluída por escolha do usuário. O
+  [estudo observacional dos caches](CI.md#observed-cache-costs) foi concluído em
+  15 jobs; o benefício causal de cache frio/quente não foi medido.
 
 A luta original de Bowser permanece fora da solicitação.
 

@@ -37,5 +37,7 @@
     "local_windows_native": true,
     "local_linux_checksums_only": true
   },
-  "limits": "Native binaries are platform/runtime specific; original-game equivalence and learned-policy completion are unverified. Imported game data and weights are excluded."
+  "limits": "Native binaries are platform/runtime specific; original-game equivalence and learned-policy completion are unverified. Imported game data and weights are excluded.",
+  "snapshot_notice": "Historical preparation snapshot before the owner selected private distribution. The published private release uses a later source build; see the follow-up report.",
+  "superseded_by": "benchmarks/sdk_release_private_20261123.json"
 }

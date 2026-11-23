@@ -1,0 +1,50 @@
+{
+  "kind": "published_private_versioned_sdk_release",
+  "verified_utc": "2026-11-23T10:21:04.436514+00:00",
+  "owner_distribution_preference": "private",
+  "repository": "PedroM2626/orbit-rl-lab",
+  "repository_visibility_verified": "PRIVATE",
+  "repository_visibility_changed": false,
+  "new_public_repository_created": false,
+  "tag": "v0.1.0-preview.1",
+  "source_commit": "78d40f795ca80c5f2788cb2273dfeccf9fd430d6",
+  "published_at": "2026-11-23T02:24:33Z",
+  "url": "https://github.com/PedroM2626/orbit-rl-lab/releases/tag/v0.1.0-preview.1",
+  "prerelease": true,
+  "verified_source_workflow": 45098365805,
+  "verified_tag_workflow": 45100071713,
+  "assets": [
+    {
+      "name": "mario-rl-sdk-v0.1.0-preview.1-linux-x86_64.zip",
+      "sha256": "8877f6f753a697f2390fd4fdfe8e0fcf1efdbb3a5e4fd0d08ca12984f697df43",
+      "bytes": 1082274,
+      "url": "https://github.com/PedroM2626/orbit-rl-lab/releases/download/v0.1.0-preview.1/mario-rl-sdk-v0.1.0-preview.1-linux-x86_64.zip",
+      "system": "Linux",
+      "machine": "x86_64",
+      "payload_files": 38
+    },
+    {
+      "name": "mario-rl-sdk-v0.1.0-preview.1-windows-x86_64.zip",
+      "sha256": "241fb374c8d42d18443e09f6946415b80d293cfb6ba3c61326d66df4d07d8261",
+      "bytes": 940526,
+      "url": "https://github.com/PedroM2626/orbit-rl-lab/releases/download/v0.1.0-preview.1/mario-rl-sdk-v0.1.0-preview.1-windows-x86_64.zip",
+      "system": "Windows",
+      "machine": "AMD64",
+      "payload_files": 38
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "sha256": "7b694044d1767090ef55f344b44459cf7aa64a129c9281e0404a74d3513c1ee8",
+      "bytes": 230,
+      "url": "https://github.com/PedroM2626/orbit-rl-lab/releases/download/v0.1.0-preview.1/SHA256SUMS.txt"
+    }
+  ],
+  "asset_digests_match_local_files": true,
+  "verification": {
+    "hosted_linux_and_windows_native": true,
+    "local_windows_native": true,
+    "local_linux_checksums_only": true
+  },
+  "access": "The existing private repository's access controls apply to the release and downloads. No public distribution was created.",
+  "limits": "Preview of a reference simulator/SDK, not complete original-game equivalence or a successful learned course policy. ROMs, imported game levels and checkpoints are excluded from the SDK ZIPs."
+}

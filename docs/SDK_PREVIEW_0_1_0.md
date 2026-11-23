@@ -1,6 +1,6 @@
 # Mario RL Native SDK v0.1.0-preview.1
 
-Preview of the reference simulator, C/Python SDK and offline collision editor.
+Private prerelease of the reference simulator, C/Python SDK and offline collision editor.
 
 - Batched native simulation, snapshots and CPU rendering.
 - Read-only geometric range sensors through `BatchEnv.raycast` and `sense`.
@@ -9,8 +9,8 @@ Preview of the reference simulator, C/Python SDK and offline collision editor.
 - Python interfaces and the project's authored tutorial.
 
 The Windows x86-64 and Linux x86-64 packages were produced from source commit
-`b7ceb42dc0c8e9a496475cd8fcf51ea7e7037bf5`. All three verification targets and
-both SDK packaging jobs passed workflow run `45095534907`. Each SDK was verified
+`78d40f795ca80c5f2788cb2273dfeccf9fd430d6`. All three verification targets and
+both SDK packaging jobs passed workflow run `45098365805`. Each SDK was verified
 on its matching hosted platform. The Windows archive was also extracted and
 loaded on the replacement computer; Linux archive checksums were checked there.
 
@@ -35,5 +35,6 @@ learned full-course policies and transfer remain unverified. This preview does
 not implement the original Bowser fight. Code licensing and the vendored Three.js
 license are included in the packages.
 
-Publication destination is awaiting the owner's decision. The source repository
-remains private; these prepared assets have not been publicly published.
+Distribution is private, as selected by the owner. Downloads require access to
+the existing private PedroM2626/orbit-rl-lab repository. No public repository or
+public SDK distribution was created.

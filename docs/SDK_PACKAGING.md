@@ -45,12 +45,13 @@ The Windows x86-64 artifact was loaded and verified after extraction on the loca
 host. It is not a universal binary and has not been tested on every Windows version.
 At commit `da1eb19`, [hosted verification and automatic Linux/Windows packaging](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45033092598)
 passed; [manual SDK verification](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45033092181)
-also passed on Linux, Windows and macOS. These are workflow artifacts requiring
-repository access, not a published versioned release. See [CI](CI.md).
+also passed on Linux, Windows and macOS. Those historical runs produced workflow
+artifacts requiring repository access. See [CI](CI.md) and the versioned release below.
 
-The [v0.1.0-preview.1 packages](SDK_PREVIEW_0_1_0.md) have been prepared from
-`b7ceb42`, with Linux/Windows hosted verification, local Windows native loading
-and local Linux integrity checks. The [release inventory](../benchmarks/sdk_release_preview_20261122.json)
-records the two versioned archive hashes. Public publication is awaiting the
-owner's destination decision; the source repository remains private. The current
-payload has 38 files plus its manifest, without generated installation metadata.
+The [private v0.1.0-preview.1 release](https://github.com/PedroM2626/orbit-rl-lab/releases/tag/v0.1.0-preview.1)
+was published from `78d40f7`, with Linux/Windows hosted verification, local
+Windows native loading and local Linux integrity checks. Its
+[inventory](../benchmarks/sdk_release_private_20261123.json) records the uploaded
+archive digests, checked against local files. The source repository and release
+remain private, as selected by the owner. Each SDK has 38 payload files plus its
+manifest, without generated installation metadata. [Release notes](SDK_PREVIEW_0_1_0.md).

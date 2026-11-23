@@ -94,9 +94,10 @@ jobs. Different runners/commits prevent a causal cold/warm speedup comparison.
 The [CPU dependency cache correction](ci_pip_cache_fix_20261122.json) separately
 records the new key being saved and later restored with cached-wheel reuse.
 
-[Prepared versioned SDKs](sdk_release_preview_20261122.json) record verified
-Linux/Windows package hashes and the pending public-destination decision.
-Preparation is distinct from public publication.
+[Private versioned SDK release](sdk_release_private_20261123.json) records the
+published Linux/Windows package hashes, source/tag CI and unchanged private
+repository access. The [preparation snapshot](sdk_release_preview_20261122.json)
+is preserved separately; the owner selected private distribution.
 
 [Pending-work inventory](pending_work.json) enumerates every level file,
 each variant, canonical evidence and raw importer diagnostics. The

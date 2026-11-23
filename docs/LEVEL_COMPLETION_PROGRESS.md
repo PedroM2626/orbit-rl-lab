@@ -834,7 +834,9 @@ Budgets, architectures and concurrent loads differ; no benefit or speedup is
 established. The pip correction now has saved-key/warm-restore/cached-wheel
 evidence. Packaging excludes generated installation metadata; the local v15
 has the same 38-file payload set as the hosted SDKs and passes extracted native
-verification. Prepared versioned packages await the public-destination decision.
+verification. The owner selected private distribution: the versioned
+`v0.1.0-preview.1` SDK release was published in the existing private repository,
+with source and tag CI passing and all uploaded SHA-256 digests verified.
 
 ## Primary sources
 

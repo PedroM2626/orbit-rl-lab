@@ -99,4 +99,6 @@ explicitly. The older training numbers below remain historical, not new training
   not prove every sentence, external website or original-game equivalence.
 - Linux, Windows MSVC and Windows GNU verification and Linux/Windows SDK delivery
   have passed hosted CI; manual SDK verification also passed on macOS.
-  A public versioned release is now requested work. See [CI](CI.md).
+  The owner selected private distribution; the
+  [versioned SDK preview](SDK_PREVIEW_0_1_0.md) is now published in the existing
+  private repository. See [CI](CI.md).
