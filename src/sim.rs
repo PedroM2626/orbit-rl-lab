@@ -199,6 +199,8 @@ struct CompiledElectricRail {
     hazard: usize,
     sleep: Option<usize>,
     disable: Option<usize>,
+    fixed_up: Option<Vec3>,
+    posts: Vec<Vec3>,
     min: Vec3,
     max: Vec3,
 }
@@ -856,6 +858,8 @@ impl CompiledLevel {
                     hazard: index,
                     sleep: h.sleep_signal.as_deref().map(&mut intern),
                     disable: rail.disable_signal.as_deref().map(&mut intern),
+                    fixed_up: None,
+                    posts: Vec::new(),
                     min: rail
                         .path
                         .iter()
@@ -950,7 +954,7 @@ impl CompiledLevel {
             })
             .collect();
         let launchers = launch::compile(&level, &variant);
-        Ok(Self {
+        let mut compiled = Self {
             character,
             character_physics,
             launchers,
@@ -1002,7 +1006,31 @@ impl CompiledLevel {
             electric_rails,
             poles: level_poles,
             hearts: level_hearts,
-        })
+        };
+        // ElectricRail::init captures Obj_arg4 gravity at its clipping centre.
+        // ElectricRailPoint layer placements are also fixed by initPoints,
+        // including when the wire itself follows changing gravity.
+        for k in 0..compiled.electric_rails.len() {
+            let rail = compiled.level.hazards[compiled.electric_rails[k].hazard]
+                .electric_rail
+                .as_ref()
+                .unwrap();
+            let fixed_up = rail
+                .up
+                .or_else(|| rail.gravity_origin.map(|p| -compiled.gravity_at(p)))
+                .map(|up| up.normalize_or(Vec3::Y));
+            let mut posts = Vec::with_capacity(rail.posts.len() * rail.layers as usize);
+            for layer in 0..rail.layers {
+                for &p in &rail.posts {
+                    let up =
+                        fixed_up.unwrap_or_else(|| (-compiled.gravity_at(p)).normalize_or(Vec3::Y));
+                    posts.push(p + up * layer as f32);
+                }
+            }
+            compiled.electric_rails[k].fixed_up = fixed_up;
+            compiled.electric_rails[k].posts = posts;
+        }
+        Ok(compiled)
     }
     /// Source-array indices of active moving/gated collision meshes.
     pub fn moving_mesh_indices(&self) -> impl Iterator<Item = usize> + '_ {
@@ -3858,8 +3886,9 @@ impl State {
             }
         }
     }
-    fn rail_up(&self, c: &CompiledLevel, rail: &crate::level::ElectricRail, point: Vec3) -> Vec3 {
-        rail.up
+    fn rail_up(&self, c: &CompiledLevel, index: usize, point: Vec3) -> Vec3 {
+        c.electric_rails[index]
+            .fixed_up
             .unwrap_or_else(|| -self.gravity_here(c, point))
             .normalize_or(Vec3::Y)
     }
@@ -3881,8 +3910,8 @@ impl State {
             for layer in 0..rail.layers {
                 if !squat {
                     for edge in rail.path.windows(2) {
-                        let a = edge[0] + self.rail_up(c, rail, edge[0]) * layer as f32;
-                        let b = edge[1] + self.rail_up(c, rail, edge[1]) * layer as f32;
+                        let a = edge[0] + self.rail_up(c, k, edge[0]) * layer as f32;
+                        let b = edge[1] + self.rail_up(c, k, edge[1]) * layer as f32;
                         let segment = b - a;
                         let near = a + segment
                             * ((self.position - a).dot(segment)
@@ -3896,9 +3925,10 @@ impl State {
                         }
                     }
                 }
-                // The endpoint actors still attack a crouching player (35 game units).
-                for &post in &rail.posts {
-                    let point = post + self.rail_up(c, rail, post) * layer as f32;
+                // Endpoint actors keep their initial layer positions and still
+                // attack a crouching player (35 game units).
+                let start = layer as usize * rail.posts.len();
+                for &point in &compiled.posts[start..start + rail.posts.len()] {
                     if self.position.distance_squared(point) < (BODY_RADIUS + 0.35).powi(2) {
                         self.damage(self.position - point);
                         break;
@@ -4001,13 +4031,13 @@ impl State {
             for layer in 0..rail.layers {
                 for edge in rail.path.windows(2) {
                     rails.push((
-                        edge[0] + self.rail_up(c, rail, edge[0]) * layer as f32,
-                        edge[1] + self.rail_up(c, rail, edge[1]) * layer as f32,
+                        edge[0] + self.rail_up(c, k, edge[0]) * layer as f32,
+                        edge[1] + self.rail_up(c, k, edge[1]) * layer as f32,
                         rail.radius,
                     ));
                 }
-                for &post in &rail.posts {
-                    let p = post + self.rail_up(c, rail, post) * layer as f32;
+                let start = layer as usize * rail.posts.len();
+                for &p in &compiled.posts[start..start + rail.posts.len()] {
                     rails.push((p, p, 0.35));
                 }
             }

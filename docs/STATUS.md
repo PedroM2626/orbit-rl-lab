@@ -19,6 +19,7 @@ not proved by the structural check.
 - **1 nonterminal collection recording**, with 8 accepted full-start episodes; no Shine or terminal success asserted.
 - Sunshine: **20 scenes / 42 variants**, FLUDD enabled in 32 variants, 35 moving NormalLift and 38 RailBlock adapters; 11 source-backed nominal red-coin timers.
 - TTC DS: **42 objective/clock variants and 51 collectibles**.
+- ElectricRail initial-gravity capture and fixed endpoint layers: 2 authored before/after cases, 5 unchanged owned-disc imports; original-game equivalence remains unverified.
 - Authored tutorial pure-RL pilot, default waypoint targets: `main` 16/16 nominal greedy completions (16 without deaths); `coin_route` 16/16 (0 without deaths). One training seed per task.
 - Explicit final-goal target adapter, same frozen tutorial policies: `main` 16/16 nominal greedy completions (16 without deaths); `coin_route` 16/16 (16 without deaths). Perturbation failures remain.
 - Tutorial training-seed follow-up: 3 seeds per task, with 144 new evaluation cells / 2304 episodes; all final checkpoints are included in the [separate report](../benchmarks/tutorial_training_seeds_20261123.json).

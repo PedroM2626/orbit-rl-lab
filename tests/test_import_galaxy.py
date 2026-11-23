@@ -18,7 +18,7 @@ from galaxy_formats import bcsv_hash
 from import_galaxy import (
     GalaxyImporter, ImportFailure, active_layer, angular_speed, apply, compose,
     euler_xyz, flatten_rail, project_rail, rotation,
-    main, write_atomic,
+    main, write_atomic, rail_clipping_center,
 )
 
 
@@ -513,6 +513,28 @@ class PurpleCometTests(unittest.TestCase):
 
 
 class PowerupAndElectricRailTests(unittest.TestCase):
+    def test_clipping_center_samples_arc_distance_and_retains_endpoints(self):
+        self.assertEqual(rail_clipping_center([(0, 0, 0), (4, 0, 0)], 1), [2, 0, 0])
+        self.assertEqual(rail_clipping_center([(0, 0, 0), (0, 0, 0), (0, 3, 0), (4, 3, 0)], 1), [2, 1.5, 0])
+        self.assertEqual(rail_clipping_center([(0, 0, 0), (0, 2, 0), (0, 0, 0)], 1), [0, 1, 0])
+        for points, interval in (([(0, 0, 0)], 1), ([(0, 0, 0)] * 2, 1), ([(0, 0, 0), (1, 0, 0)], 0)):
+            with self.assertRaises(ImportFailure):
+                rail_clipping_center(points, interval)
+
+    def test_frozen_gravity_uses_the_transformed_clipping_center_not_actor_placement(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            write_fixture(root, extra_child={"jmp/Placement/Common/ObjInfo": bcsv([
+                placed("ElectricRail", (9000, 8000, 7000), CommonPath_ID=7, Obj_arg0=2, Obj_arg4=1)
+            ])})
+            level = GalaxyImporter(root, "TestGalaxy").build()
+            hazard = next(h for h in level["hazards"] if h["kind"] == "electric_rail")
+            for got, want in zip(hazard["electric_rail"]["gravity_origin"], [1, 0, -0.5]):
+                self.assertAlmostEqual(got, want)
+            self.assertNotEqual(hazard["electric_rail"]["gravity_origin"], hazard["position"])
+            self.assertEqual(len(hazard["source"]["rules"]), 2)
+            self.assertNotIn("ElectricRail:frozen_initial_gravity", level["import_report"]["unmapped_actor_counts"])
+
     def test_cloud_flower_and_rail_use_original_placement_and_path(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

@@ -1247,6 +1247,10 @@ pub struct ElectricRail {
     /// None follows gravity at each point; Some freezes the upward axis.
     #[serde(default)]
     pub up: Option<Vec3>,
+    /// Sample the initial native gravity here once, instead of at each wire point.
+    /// Galaxy ElectricRail Obj_arg4 uses the rail's clipping-box centre.
+    #[serde(default)]
+    pub gravity_origin: Option<Vec3>,
     #[serde(default)]
     pub disable_signal: Option<String>,
 }
@@ -2350,7 +2354,9 @@ impl Level {
                         && rail.radius > 0.0
                         && rail
                             .up
-                            .is_none_or(|up| up.is_finite() && up.length() > 0.01),
+                            .is_none_or(|up| up.is_finite() && up.length() > 0.01)
+                        && rail.gravity_origin.is_none_or(|p| p.is_finite())
+                        && !(rail.up.is_some() && rail.gravity_origin.is_some()),
                     "invalid electric_rail parameters",
                 )?;
                 check(

@@ -42,6 +42,10 @@ they are not automatically replaced when the hardware or native build changes.
 - [Sunshine red-coin timer](sunshine_red_coin_timing_20261123.json): pinned
   primary-source conversion, zero-value regression, twenty-scene reimport and
   unchanged retail lifetimes. Activation animation/event offsets remain open.
+- [ElectricRail gravity and posts](electric_rail_gravity_20261123.json): initial
+  gravity capture, fixed endpoint layer placements, authored old/new DLL
+  regressions, five unchanged owned-disc imports and 240 replay episodes on
+  the new build. Frozen-mode coverage is synthetic, not a new mission proof.
 
 These are privileged offline simulator searches, not RL training labels,
 learned-policy completion or original-game equivalence. Raw SHA-256 fingerprints
@@ -69,7 +73,7 @@ transitions across three seeds per learner. All six checkpoints had 0/16 greedy
 full-start successes. The [expanded robustness grids](twisty_robustness_20261122.json)
 contain 81 cells / 1,296 episodes, also without a success. Their native library
 stays frozen on the pre-cloud build; the replay reports above use the later
-air build. The [initial PPO-only report](twisty_ppo_seed0_robustness_20261122.json)
+electric-rail gravity build. The [initial PPO-only report](twisty_ppo_seed0_robustness_20261122.json)
 is retained as an earlier evaluation.
 [Recurrent/range and randomized-pixel pilots](recurrent_pixel_pilots_20261122.json)
 add two small full-spawn training runs and 27 frozen evaluation cells / 432

@@ -108,6 +108,16 @@ The follow-up passed **334 local Python tests**. Focused evidence regressions
 reject missing seeds/cells, altered checkpoints, fabricated counts, changed
 protocol/source records and inconsistent all-seed summaries.
 
+The later [ElectricRail continuation](../benchmarks/electric_rail_gravity_20261123.json)
+adds source-based initial-gravity capture and fixes endpoint layer placements
+under changing fields. Five owned-disc importer pairs remain identical, and
+240 replay episodes pass on the new native build. Frozen-mode examples are
+authored fixtures; shadow-only fallback and original-game trajectory matching
+remain unverified. The earlier tutorial policies retain their frozen build
+identities rather than being silently relabeled as new-build evaluations.
+Local validation for this continuation passed 217 Rust tests, 338 Python tests,
+Clippy, the 33-document audit and extracted native SDK checks.
+
 The [prioritized roadmap](ROADMAP.md#priority-order) covers remaining missions,
 unported actors and movement, original-game calibration, robust pure-RL policy
 evaluation, emulator adapters and controlled performance comparisons. The

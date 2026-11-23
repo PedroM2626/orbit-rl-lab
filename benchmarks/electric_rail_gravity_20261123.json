@@ -1,0 +1,1404 @@
+{
+  "kind": "source_based_electric_rail_initial_gravity_and_fixed_posts",
+  "complete": true,
+  "created_utc": "2026-11-23T23:38:24.690768+00:00",
+  "sources": [
+    {
+      "url": "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/MapObj/ElectricRail.cpp",
+      "git_blob_sha1": "156801a4f64a378278b61969021be73d8069ec2f"
+    },
+    {
+      "url": "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/Util/RailUtil.cpp",
+      "git_blob_sha1": "6b16145bddff1166189e7da9e1fa6ad3c3434fed"
+    },
+    {
+      "url": "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/Util/GravityUtil.cpp",
+      "git_blob_sha1": "ccaf12ae0c6249d84eea2a7b420232d53082f0cb"
+    }
+  ],
+  "native_sha256": "81944cdcc4f3bb124247416cd891ac8f5d726f76647845ed32a3185b93f7800e",
+  "native_library": "target\\release\\mario_rl-native-81944cdcc4f3bb12.dll",
+  "source_archive": "benchmarks/sources/electric_rail_gravity_20261123.zip",
+  "source_archive_sha256": "eb2f481dfffe93406d03e3d96c4fae98b88defee09c5c43af5b5c0350ec588a0",
+  "archive_sha256": {
+    "evidence/course_sequences.json": "733acfbe5158e0951620b26659c8fe669542732e591005224ac53ffd0eb56fbc",
+    "evidence/nonterminal_collections.json": "f90a3f802aee58bcb35b403576794e4f80e1388fd10663b1896e5c22f50ffa44",
+    "evidence/owned-reimports.json": "20af83ca7ce777d26111394a08b5b36d9fbc97b0679d0ea08a853b6667b38b2b",
+    "evidence/probe.json": "e936e4330e8cd85d63497f05270a96a4c2f35c9cda87fe7468664335b6b7fc50",
+    "evidence/ttc_random_clock_plans.json": "f664e2fe6b3ccd9511c4c186507ecae1d14d508eb72e77deaf8fffed7c1eac3f",
+    "fixtures/fixed_posts_after_switch.json": "7204fc9671b055ea9b0d28dfdd922629cc84077879076b2bf394fde39661196d",
+    "fixtures/frozen_origin.json": "0b789a346d69ccba85fcffc645fa9eb9825b74e99f46f84856c600a291b1337f",
+    "runs/verification/electric_rail_owned_reimports.py": "feb85aed822707d35a85b2172d8c5063ee92d5c1dad9899738aa7d8df7622d6c",
+    "runs/verification/probe_electric_rail_gravity.py": "70671a5bb600c15e0a0e6918a51189e67716c1759aed7e07d9366256b6238aad",
+    "runs/verification/record_electric_rail_gravity.py": "837328043aaf4094a3fcebb682dd4289ddbe18f12e74e36148a219c6ab6e4c3f",
+    "runs/verification/verify_electric_rail_replays.py": "148284d84cee6c064790d0cbef67c62a878fd34c68bc026d5d2caaeb3229f304",
+    "src/level.rs": "6b77ed2a3ca7cd54c7f1d5bd00516bd447f1988d972af688cd057fd5c813dad9",
+    "src/sim.rs": "7ba57a83918cfbea387ac4627d65a86e412b94176d0826ac195effde0e40717c",
+    "tests/electric_rails.rs": "bc83295ef8ad692cad7d4198e50bf4d3311f6dc30aa6c6f3a17d600125d565e3",
+    "tests/test_electric_rail_evidence.py": "a489caf0bc13a9af3183e708e74c812be1b37831855db394549037966a399a0c",
+    "tests/test_import_galaxy.py": "9327133ad3ae4337aae01caa29279bc59a34b95edaeb4a3da6a01d1753cfb77e",
+    "tools/electric_rail_evidence.py": "334a9b922983c6710c0e098da1d102e863e2b8d4429084f10bec02fdc89940f9",
+    "tools/import_galaxy.py": "383fb2db9a4efab78aa3723187fa74533c5b9f933f69e10ad2c4b4a68cb71415"
+  },
+  "native_probe": {
+    "kind": "authored_native_before_after_rail_gravity_probe",
+    "before_native_sha256": "aa94b3bf351790a9a82d3b76927c5df50ecb9994603af499c304e495876969bb",
+    "after_native_sha256": "81944cdcc4f3bb124247416cd891ac8f5d726f76647845ed32a3185b93f7800e",
+    "results": [
+      {
+        "case": "frozen_origin",
+        "controls": 1,
+        "fixture": "runs\\verification\\electric-rail-gravity-20261123-v2\\frozen_origin.json",
+        "fixture_sha256": "0b789a346d69ccba85fcffc645fa9eb9825b74e99f46f84856c600a291b1337f",
+        "before": {
+          "initial": {
+            "activated_switches": [],
+            "active_signals": [],
+            "active_switch_areas": [],
+            "avatar": {
+              "ability_seconds": 0.0,
+              "base_character": "mario",
+              "character": "mario",
+              "energy": 1.0,
+              "flutter_left": 0.0,
+              "metal_seconds": 0.0,
+              "mouthful": false,
+              "power": "none",
+              "projectiles": [],
+              "seconds_left": 0.0,
+              "vanish_seconds": 0.0,
+              "wing_seconds": 0.0
+            },
+            "awake_fire_bars": [],
+            "blue_coins": 0,
+            "broken_breakables": [],
+            "clone_positions": {},
+            "cloud_charges": 0,
+            "cloud_form": false,
+            "cloud_platforms": [],
+            "coins": 0,
+            "collapsed_meshes": [],
+            "collected": [],
+            "collectible_positions": {},
+            "deaths": 0,
+            "defeated": [],
+            "disabled_gravity_roads": [],
+            "diving": false,
+            "enemy_kills": 0,
+            "expired_collectibles": [],
+            "facing": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "fludd_active_time": 0.0,
+            "gravity_road": null,
+            "grounded": false,
+            "hazard_segments": {
+              "rail": [
+                {
+                  "end": [
+                    4.0,
+                    0.44999998807907104,
+                    0.0
+                  ],
+                  "radius": 0.30000001192092896,
+                  "start": [
+                    -4.0,
+                    0.44999998807907104,
+                    0.0
+                  ]
+                },
+                {
+                  "end": [
+                    -4.0,
+                    0.44999998807907104,
+                    0.0
+                  ],
+                  "radius": 0.3499999940395355,
+                  "start": [
+                    -4.0,
+                    0.44999998807907104,
+                    0.0
+                  ]
+                },
+                {
+                  "end": [
+                    4.0,
+                    1.4500000476837158,
+                    0.0
+                  ],
+                  "radius": 0.30000001192092896,
+                  "start": [
+                    -4.0,
+                    1.4500000476837158,
+                    0.0
+                  ]
+                },
+                {
+                  "end": [
+                    -4.0,
+                    1.4500000476837158,
+                    0.0
+                  ],
+                  "radius": 0.3499999940395355,
+                  "start": [
+                    -4.0,
+                    1.4500000476837158,
+                    0.0
+                  ]
+                }
+              ]
+            },
+            "health": 8,
+            "hidden_meshes": [],
+            "in_water": false,
+            "launch_elapsed": 0.0,
+            "launcher": null,
+            "mesh_poses": {},
+            "next_waypoint": null,
+            "non_solid_meshes": [],
+            "novelty_cells": 0,
+            "nozzle": "",
+            "one_ups": 0,
+            "pole": null,
+            "position": [
+              0.0,
+              0.44999998807907104,
+              0.0
+            ],
+            "purple_coins": 0,
+            "red_coins": 0,
+            "respawn_waypoint": null,
+            "riding_yoshi": false,
+            "route_progress": 0.0,
+            "secondary_nozzle": "",
+            "spawned_collectibles": [],
+            "spray_end": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "spray_origin": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "spraying": false,
+            "stars": 0,
+            "steps": 0,
+            "success": false,
+            "terminated": false,
+            "time": 0.0,
+            "truncated": false,
+            "up": [
+              -0.0,
+              1.0,
+              -0.0
+            ],
+            "variant": "",
+            "velocity": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "wall_sliding": false,
+            "water": 0.0,
+            "waypoints": [],
+            "wet_enemies": [],
+            "yoshi_flutter_left": 0.0
+          },
+          "after_controls": {
+            "activated_switches": [],
+            "active_signals": [],
+            "active_switch_areas": [],
+            "avatar": {
+              "ability_seconds": 0.0,
+              "base_character": "mario",
+              "character": "mario",
+              "energy": 1.0,
+              "flutter_left": 0.0,
+              "metal_seconds": 0.0,
+              "mouthful": false,
+              "power": "none",
+              "projectiles": [],
+              "seconds_left": 0.0,
+              "vanish_seconds": 0.0,
+              "wing_seconds": 0.0
+            },
+            "awake_fire_bars": [],
+            "blue_coins": 0,
+            "broken_breakables": [],
+            "clone_positions": {},
+            "cloud_charges": 0,
+            "cloud_form": false,
+            "cloud_platforms": [],
+            "coins": 0,
+            "collapsed_meshes": [],
+            "collected": [],
+            "collectible_positions": {},
+            "deaths": 0,
+            "defeated": [],
+            "disabled_gravity_roads": [],
+            "diving": false,
+            "enemy_kills": 0,
+            "expired_collectibles": [],
+            "facing": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "fludd_active_time": 0.0,
+            "gravity_road": null,
+            "grounded": false,
+            "hazard_segments": {
+              "rail": [
+                {
+                  "end": [
+                    4.0,
+                    0.44999998807907104,
+                    0.0
+                  ],
+                  "radius": 0.30000001192092896,
+                  "start": [
+                    -4.0,
+                    0.44999998807907104,
+                    0.0
+                  ]
+                },
+                {
+                  "end": [
+                    -4.0,
+                    0.44999998807907104,
+                    0.0
+                  ],
+                  "radius": 0.3499999940395355,
+                  "start": [
+                    -4.0,
+                    0.44999998807907104,
+                    0.0
+                  ]
+                },
+                {
+                  "end": [
+                    4.0,
+                    1.4500000476837158,
+                    0.0
+                  ],
+                  "radius": 0.30000001192092896,
+                  "start": [
+                    -4.0,
+                    1.4500000476837158,
+                    0.0
+                  ]
+                },
+                {
+                  "end": [
+                    -4.0,
+                    1.4500000476837158,
+                    0.0
+                  ],
+                  "radius": 0.3499999940395355,
+                  "start": [
+                    -4.0,
+                    1.4500000476837158,
+                    0.0
+                  ]
+                }
+              ]
+            },
+            "health": 6,
+            "hidden_meshes": [],
+            "in_water": false,
+            "launch_elapsed": 0.0,
+            "launcher": null,
+            "mesh_poses": {},
+            "next_waypoint": null,
+            "non_solid_meshes": [],
+            "novelty_cells": 0,
+            "nozzle": "",
+            "one_ups": 0,
+            "pole": null,
+            "position": [
+              0.0,
+              0.680850088596344,
+              0.0
+            ],
+            "purple_coins": 0,
+            "red_coins": 0,
+            "respawn_waypoint": null,
+            "riding_yoshi": false,
+            "route_progress": 0.0,
+            "secondary_nozzle": "",
+            "spawned_collectibles": [],
+            "spray_end": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "spray_origin": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "spraying": false,
+            "stars": 0,
+            "steps": 1,
+            "success": false,
+            "terminated": false,
+            "time": 0.03333333507180214,
+            "truncated": false,
+            "up": [
+              -0.0,
+              1.0,
+              -0.0
+            ],
+            "variant": "",
+            "velocity": [
+              0.0,
+              8.844999313354492,
+              0.0
+            ],
+            "wall_sliding": false,
+            "water": 0.0,
+            "waypoints": [],
+            "wet_enemies": [],
+            "yoshi_flutter_left": 0.0
+          },
+          "snapshot_restore_and_replay_match": true
+        },
+        "after": {
+          "initial": {
+            "activated_switches": [],
+            "active_signals": [],
+            "active_switch_areas": [],
+            "avatar": {
+              "ability_seconds": 0.0,
+              "base_character": "mario",
+              "character": "mario",
+              "energy": 1.0,
+              "flutter_left": 0.0,
+              "metal_seconds": 0.0,
+              "mouthful": false,
+              "power": "none",
+              "projectiles": [],
+              "seconds_left": 0.0,
+              "vanish_seconds": 0.0,
+              "wing_seconds": 0.0
+            },
+            "awake_fire_bars": [],
+            "blue_coins": 0,
+            "broken_breakables": [],
+            "clone_positions": {},
+            "cloud_charges": 0,
+            "cloud_form": false,
+            "cloud_platforms": [],
+            "coins": 0,
+            "collapsed_meshes": [],
+            "collected": [],
+            "collectible_positions": {},
+            "deaths": 0,
+            "defeated": [],
+            "disabled_gravity_roads": [],
+            "diving": false,
+            "enemy_kills": 0,
+            "expired_collectibles": [],
+            "facing": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "fludd_active_time": 0.0,
+            "gravity_road": null,
+            "grounded": false,
+            "hazard_segments": {
+              "rail": [
+                {
+                  "end": [
+                    4.0,
+                    0.44999998807907104,
+                    0.0
+                  ],
+                  "radius": 0.30000001192092896,
+                  "start": [
+                    -4.0,
+                    0.44999998807907104,
+                    0.0
+                  ]
+                },
+                {
+                  "end": [
+                    -4.0,
+                    0.44999998807907104,
+                    0.0
+                  ],
+                  "radius": 0.3499999940395355,
+                  "start": [
+                    -4.0,
+                    0.44999998807907104,
+                    0.0
+                  ]
+                },
+                {
+                  "end": [
+                    5.0,
+                    0.44999998807907104,
+                    0.0
+                  ],
+                  "radius": 0.30000001192092896,
+                  "start": [
+                    -3.0,
+                    0.44999998807907104,
+                    0.0
+                  ]
+                },
+                {
+                  "end": [
+                    -3.0,
+                    0.44999998807907104,
+                    0.0
+                  ],
+                  "radius": 0.3499999940395355,
+                  "start": [
+                    -3.0,
+                    0.44999998807907104,
+                    0.0
+                  ]
+                }
+              ]
+            },
+            "health": 8,
+            "hidden_meshes": [],
+            "in_water": false,
+            "launch_elapsed": 0.0,
+            "launcher": null,
+            "mesh_poses": {},
+            "next_waypoint": null,
+            "non_solid_meshes": [],
+            "novelty_cells": 0,
+            "nozzle": "",
+            "one_ups": 0,
+            "pole": null,
+            "position": [
+              0.0,
+              0.44999998807907104,
+              0.0
+            ],
+            "purple_coins": 0,
+            "red_coins": 0,
+            "respawn_waypoint": null,
+            "riding_yoshi": false,
+            "route_progress": 0.0,
+            "secondary_nozzle": "",
+            "spawned_collectibles": [],
+            "spray_end": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "spray_origin": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "spraying": false,
+            "stars": 0,
+            "steps": 0,
+            "success": false,
+            "terminated": false,
+            "time": 0.0,
+            "truncated": false,
+            "up": [
+              -0.0,
+              1.0,
+              -0.0
+            ],
+            "variant": "",
+            "velocity": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "wall_sliding": false,
+            "water": 0.0,
+            "waypoints": [],
+            "wet_enemies": [],
+            "yoshi_flutter_left": 0.0
+          },
+          "after_controls": {
+            "activated_switches": [],
+            "active_signals": [],
+            "active_switch_areas": [],
+            "avatar": {
+              "ability_seconds": 0.0,
+              "base_character": "mario",
+              "character": "mario",
+              "energy": 1.0,
+              "flutter_left": 0.0,
+              "metal_seconds": 0.0,
+              "mouthful": false,
+              "power": "none",
+              "projectiles": [],
+              "seconds_left": 0.0,
+              "vanish_seconds": 0.0,
+              "wing_seconds": 0.0
+            },
+            "awake_fire_bars": [],
+            "blue_coins": 0,
+            "broken_breakables": [],
+            "clone_positions": {},
+            "cloud_charges": 0,
+            "cloud_form": false,
+            "cloud_platforms": [],
+            "coins": 0,
+            "collapsed_meshes": [],
+            "collected": [],
+            "collectible_positions": {},
+            "deaths": 0,
+            "defeated": [],
+            "disabled_gravity_roads": [],
+            "diving": false,
+            "enemy_kills": 0,
+            "expired_collectibles": [],
+            "facing": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "fludd_active_time": 0.0,
+            "gravity_road": null,
+            "grounded": false,
+            "hazard_segments": {
+              "rail": [
+                {
+                  "end": [
+                    4.0,
+                    0.44999998807907104,
+                    0.0
+                  ],
+                  "radius": 0.30000001192092896,
+                  "start": [
+                    -4.0,
+                    0.44999998807907104,
+                    0.0
+                  ]
+                },
+                {
+                  "end": [
+                    -4.0,
+                    0.44999998807907104,
+                    0.0
+                  ],
+                  "radius": 0.3499999940395355,
+                  "start": [
+                    -4.0,
+                    0.44999998807907104,
+                    0.0
+                  ]
+                },
+                {
+                  "end": [
+                    5.0,
+                    0.44999998807907104,
+                    0.0
+                  ],
+                  "radius": 0.30000001192092896,
+                  "start": [
+                    -3.0,
+                    0.44999998807907104,
+                    0.0
+                  ]
+                },
+                {
+                  "end": [
+                    -3.0,
+                    0.44999998807907104,
+                    0.0
+                  ],
+                  "radius": 0.3499999940395355,
+                  "start": [
+                    -3.0,
+                    0.44999998807907104,
+                    0.0
+                  ]
+                }
+              ]
+            },
+            "health": 6,
+            "hidden_meshes": [],
+            "in_water": false,
+            "launch_elapsed": 0.0,
+            "launcher": null,
+            "mesh_poses": {},
+            "next_waypoint": null,
+            "non_solid_meshes": [],
+            "novelty_cells": 0,
+            "nozzle": "",
+            "one_ups": 0,
+            "pole": null,
+            "position": [
+              0.0,
+              0.680850088596344,
+              0.0
+            ],
+            "purple_coins": 0,
+            "red_coins": 0,
+            "respawn_waypoint": null,
+            "riding_yoshi": false,
+            "route_progress": 0.0,
+            "secondary_nozzle": "",
+            "spawned_collectibles": [],
+            "spray_end": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "spray_origin": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "spraying": false,
+            "stars": 0,
+            "steps": 1,
+            "success": false,
+            "terminated": false,
+            "time": 0.03333333507180214,
+            "truncated": false,
+            "up": [
+              -0.0,
+              1.0,
+              -0.0
+            ],
+            "variant": "",
+            "velocity": [
+              0.0,
+              8.844999313354492,
+              0.0
+            ],
+            "wall_sliding": false,
+            "water": 0.0,
+            "waypoints": [],
+            "wet_enemies": [],
+            "yoshi_flutter_left": 0.0
+          },
+          "snapshot_restore_and_replay_match": true
+        }
+      },
+      {
+        "case": "fixed_posts_after_switch",
+        "controls": 3,
+        "fixture": "runs\\verification\\electric-rail-gravity-20261123-v2\\fixed_posts_after_switch.json",
+        "fixture_sha256": "7204fc9671b055ea9b0d28dfdd922629cc84077879076b2bf394fde39661196d",
+        "before": {
+          "initial": {
+            "activated_switches": [],
+            "active_signals": [],
+            "active_switch_areas": [],
+            "avatar": {
+              "ability_seconds": 0.0,
+              "base_character": "mario",
+              "character": "mario",
+              "energy": 1.0,
+              "flutter_left": 0.0,
+              "metal_seconds": 0.0,
+              "mouthful": false,
+              "power": "none",
+              "projectiles": [],
+              "seconds_left": 0.0,
+              "vanish_seconds": 0.0,
+              "wing_seconds": 0.0
+            },
+            "awake_fire_bars": [],
+            "blue_coins": 0,
+            "broken_breakables": [],
+            "clone_positions": {},
+            "cloud_charges": 0,
+            "cloud_form": false,
+            "cloud_platforms": [],
+            "coins": 0,
+            "collapsed_meshes": [],
+            "collected": [],
+            "collectible_positions": {},
+            "deaths": 0,
+            "defeated": [],
+            "disabled_gravity_roads": [],
+            "diving": false,
+            "enemy_kills": 0,
+            "expired_collectibles": [],
+            "facing": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "fludd_active_time": 0.0,
+            "gravity_road": null,
+            "grounded": false,
+            "hazard_segments": {
+              "rail": [
+                {
+                  "end": [
+                    4.0,
+                    0.44999998807907104,
+                    10.0
+                  ],
+                  "radius": 0.30000001192092896,
+                  "start": [
+                    -4.0,
+                    0.44999998807907104,
+                    10.0
+                  ]
+                },
+                {
+                  "end": [
+                    -4.0,
+                    0.44999998807907104,
+                    10.0
+                  ],
+                  "radius": 0.3499999940395355,
+                  "start": [
+                    -4.0,
+                    0.44999998807907104,
+                    10.0
+                  ]
+                },
+                {
+                  "end": [
+                    4.0,
+                    1.4500000476837158,
+                    10.0
+                  ],
+                  "radius": 0.30000001192092896,
+                  "start": [
+                    -4.0,
+                    1.4500000476837158,
+                    10.0
+                  ]
+                },
+                {
+                  "end": [
+                    -4.0,
+                    1.4500000476837158,
+                    10.0
+                  ],
+                  "radius": 0.3499999940395355,
+                  "start": [
+                    -4.0,
+                    1.4500000476837158,
+                    10.0
+                  ]
+                }
+              ]
+            },
+            "health": 8,
+            "hidden_meshes": [],
+            "in_water": false,
+            "launch_elapsed": 0.0,
+            "launcher": null,
+            "mesh_poses": {},
+            "next_waypoint": null,
+            "non_solid_meshes": [],
+            "novelty_cells": 0,
+            "nozzle": "",
+            "one_ups": 0,
+            "pole": null,
+            "position": [
+              -3.799999952316284,
+              2.25,
+              10.0
+            ],
+            "purple_coins": 0,
+            "red_coins": 0,
+            "respawn_waypoint": null,
+            "riding_yoshi": false,
+            "route_progress": 0.0,
+            "secondary_nozzle": "",
+            "spawned_collectibles": [],
+            "spray_end": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "spray_origin": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "spraying": false,
+            "stars": 0,
+            "steps": 0,
+            "success": false,
+            "terminated": false,
+            "time": 0.0,
+            "truncated": false,
+            "up": [
+              -0.0,
+              1.0,
+              -0.0
+            ],
+            "variant": "",
+            "velocity": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "wall_sliding": false,
+            "water": 0.0,
+            "waypoints": [],
+            "wet_enemies": [],
+            "yoshi_flutter_left": 0.0
+          },
+          "after_controls": {
+            "activated_switches": [],
+            "active_signals": [
+              "turn"
+            ],
+            "active_switch_areas": [
+              "turn"
+            ],
+            "avatar": {
+              "ability_seconds": 0.0,
+              "base_character": "mario",
+              "character": "mario",
+              "energy": 1.0,
+              "flutter_left": 0.0,
+              "metal_seconds": 0.0,
+              "mouthful": false,
+              "power": "none",
+              "projectiles": [],
+              "seconds_left": 0.0,
+              "vanish_seconds": 0.0,
+              "wing_seconds": 0.0
+            },
+            "awake_fire_bars": [],
+            "blue_coins": 0,
+            "broken_breakables": [],
+            "clone_positions": {},
+            "cloud_charges": 0,
+            "cloud_form": false,
+            "cloud_platforms": [],
+            "coins": 0,
+            "collapsed_meshes": [],
+            "collected": [],
+            "collectible_positions": {},
+            "deaths": 0,
+            "defeated": [],
+            "disabled_gravity_roads": [],
+            "diving": false,
+            "enemy_kills": 0,
+            "expired_collectibles": [],
+            "facing": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "fludd_active_time": 0.0,
+            "gravity_road": null,
+            "grounded": false,
+            "hazard_segments": {
+              "rail": [
+                {
+                  "end": [
+                    4.0,
+                    0.44999998807907104,
+                    10.0
+                  ],
+                  "radius": 0.30000001192092896,
+                  "start": [
+                    -4.0,
+                    0.44999998807907104,
+                    10.0
+                  ]
+                },
+                {
+                  "end": [
+                    -4.0,
+                    0.44999998807907104,
+                    10.0
+                  ],
+                  "radius": 0.3499999940395355,
+                  "start": [
+                    -4.0,
+                    0.44999998807907104,
+                    10.0
+                  ]
+                },
+                {
+                  "end": [
+                    5.0,
+                    0.44999998807907104,
+                    10.0
+                  ],
+                  "radius": 0.30000001192092896,
+                  "start": [
+                    -3.0,
+                    0.44999998807907104,
+                    10.0
+                  ]
+                },
+                {
+                  "end": [
+                    -3.0,
+                    0.44999998807907104,
+                    10.0
+                  ],
+                  "radius": 0.3499999940395355,
+                  "start": [
+                    -3.0,
+                    0.44999998807907104,
+                    10.0
+                  ]
+                }
+              ]
+            },
+            "health": 8,
+            "hidden_meshes": [],
+            "in_water": false,
+            "launch_elapsed": 0.0,
+            "launcher": null,
+            "mesh_poses": {},
+            "next_waypoint": null,
+            "non_solid_meshes": [],
+            "novelty_cells": 0,
+            "nozzle": "",
+            "one_ups": 0,
+            "pole": null,
+            "position": [
+              -3.914583444595337,
+              2.226665496826172,
+              10.0
+            ],
+            "purple_coins": 0,
+            "red_coins": 0,
+            "respawn_waypoint": null,
+            "riding_yoshi": false,
+            "route_progress": 0.0,
+            "secondary_nozzle": "",
+            "spawned_collectibles": [],
+            "spray_end": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "spray_origin": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "spraying": false,
+            "stars": 0,
+            "steps": 3,
+            "success": false,
+            "terminated": false,
+            "time": 0.10000000149011612,
+            "truncated": false,
+            "up": [
+              1.0,
+              -0.0,
+              -0.0
+            ],
+            "variant": "",
+            "velocity": [
+              -2.2916667461395264,
+              -0.23333334922790527,
+              0.0
+            ],
+            "wall_sliding": false,
+            "water": 0.0,
+            "waypoints": [],
+            "wet_enemies": [],
+            "yoshi_flutter_left": 0.0
+          },
+          "snapshot_restore_and_replay_match": true
+        },
+        "after": {
+          "initial": {
+            "activated_switches": [],
+            "active_signals": [],
+            "active_switch_areas": [],
+            "avatar": {
+              "ability_seconds": 0.0,
+              "base_character": "mario",
+              "character": "mario",
+              "energy": 1.0,
+              "flutter_left": 0.0,
+              "metal_seconds": 0.0,
+              "mouthful": false,
+              "power": "none",
+              "projectiles": [],
+              "seconds_left": 0.0,
+              "vanish_seconds": 0.0,
+              "wing_seconds": 0.0
+            },
+            "awake_fire_bars": [],
+            "blue_coins": 0,
+            "broken_breakables": [],
+            "clone_positions": {},
+            "cloud_charges": 0,
+            "cloud_form": false,
+            "cloud_platforms": [],
+            "coins": 0,
+            "collapsed_meshes": [],
+            "collected": [],
+            "collectible_positions": {},
+            "deaths": 0,
+            "defeated": [],
+            "disabled_gravity_roads": [],
+            "diving": false,
+            "enemy_kills": 0,
+            "expired_collectibles": [],
+            "facing": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "fludd_active_time": 0.0,
+            "gravity_road": null,
+            "grounded": false,
+            "hazard_segments": {
+              "rail": [
+                {
+                  "end": [
+                    4.0,
+                    0.44999998807907104,
+                    10.0
+                  ],
+                  "radius": 0.30000001192092896,
+                  "start": [
+                    -4.0,
+                    0.44999998807907104,
+                    10.0
+                  ]
+                },
+                {
+                  "end": [
+                    -4.0,
+                    0.44999998807907104,
+                    10.0
+                  ],
+                  "radius": 0.3499999940395355,
+                  "start": [
+                    -4.0,
+                    0.44999998807907104,
+                    10.0
+                  ]
+                },
+                {
+                  "end": [
+                    4.0,
+                    1.4500000476837158,
+                    10.0
+                  ],
+                  "radius": 0.30000001192092896,
+                  "start": [
+                    -4.0,
+                    1.4500000476837158,
+                    10.0
+                  ]
+                },
+                {
+                  "end": [
+                    -4.0,
+                    1.4500000476837158,
+                    10.0
+                  ],
+                  "radius": 0.3499999940395355,
+                  "start": [
+                    -4.0,
+                    1.4500000476837158,
+                    10.0
+                  ]
+                }
+              ]
+            },
+            "health": 8,
+            "hidden_meshes": [],
+            "in_water": false,
+            "launch_elapsed": 0.0,
+            "launcher": null,
+            "mesh_poses": {},
+            "next_waypoint": null,
+            "non_solid_meshes": [],
+            "novelty_cells": 0,
+            "nozzle": "",
+            "one_ups": 0,
+            "pole": null,
+            "position": [
+              -3.799999952316284,
+              2.25,
+              10.0
+            ],
+            "purple_coins": 0,
+            "red_coins": 0,
+            "respawn_waypoint": null,
+            "riding_yoshi": false,
+            "route_progress": 0.0,
+            "secondary_nozzle": "",
+            "spawned_collectibles": [],
+            "spray_end": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "spray_origin": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "spraying": false,
+            "stars": 0,
+            "steps": 0,
+            "success": false,
+            "terminated": false,
+            "time": 0.0,
+            "truncated": false,
+            "up": [
+              -0.0,
+              1.0,
+              -0.0
+            ],
+            "variant": "",
+            "velocity": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "wall_sliding": false,
+            "water": 0.0,
+            "waypoints": [],
+            "wet_enemies": [],
+            "yoshi_flutter_left": 0.0
+          },
+          "after_controls": {
+            "activated_switches": [],
+            "active_signals": [
+              "turn"
+            ],
+            "active_switch_areas": [
+              "turn"
+            ],
+            "avatar": {
+              "ability_seconds": 0.0,
+              "base_character": "mario",
+              "character": "mario",
+              "energy": 1.0,
+              "flutter_left": 0.0,
+              "metal_seconds": 0.0,
+              "mouthful": false,
+              "power": "none",
+              "projectiles": [],
+              "seconds_left": 0.0,
+              "vanish_seconds": 0.0,
+              "wing_seconds": 0.0
+            },
+            "awake_fire_bars": [],
+            "blue_coins": 0,
+            "broken_breakables": [],
+            "clone_positions": {},
+            "cloud_charges": 0,
+            "cloud_form": false,
+            "cloud_platforms": [],
+            "coins": 0,
+            "collapsed_meshes": [],
+            "collected": [],
+            "collectible_positions": {},
+            "deaths": 0,
+            "defeated": [],
+            "disabled_gravity_roads": [],
+            "diving": false,
+            "enemy_kills": 0,
+            "expired_collectibles": [],
+            "facing": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "fludd_active_time": 0.0,
+            "gravity_road": null,
+            "grounded": false,
+            "hazard_segments": {
+              "rail": [
+                {
+                  "end": [
+                    4.0,
+                    0.44999998807907104,
+                    10.0
+                  ],
+                  "radius": 0.30000001192092896,
+                  "start": [
+                    -4.0,
+                    0.44999998807907104,
+                    10.0
+                  ]
+                },
+                {
+                  "end": [
+                    -4.0,
+                    0.44999998807907104,
+                    10.0
+                  ],
+                  "radius": 0.3499999940395355,
+                  "start": [
+                    -4.0,
+                    0.44999998807907104,
+                    10.0
+                  ]
+                },
+                {
+                  "end": [
+                    5.0,
+                    0.44999998807907104,
+                    10.0
+                  ],
+                  "radius": 0.30000001192092896,
+                  "start": [
+                    -3.0,
+                    0.44999998807907104,
+                    10.0
+                  ]
+                },
+                {
+                  "end": [
+                    -4.0,
+                    1.4500000476837158,
+                    10.0
+                  ],
+                  "radius": 0.3499999940395355,
+                  "start": [
+                    -4.0,
+                    1.4500000476837158,
+                    10.0
+                  ]
+                }
+              ]
+            },
+            "health": 6,
+            "hidden_meshes": [],
+            "in_water": false,
+            "launch_elapsed": 0.0,
+            "launcher": null,
+            "mesh_poses": {},
+            "next_waypoint": null,
+            "non_solid_meshes": [],
+            "novelty_cells": 0,
+            "nozzle": "",
+            "one_ups": 0,
+            "pole": null,
+            "position": [
+              -3.727619171142578,
+              2.390313148498535,
+              10.0
+            ],
+            "purple_coins": 0,
+            "red_coins": 0,
+            "respawn_waypoint": null,
+            "riding_yoshi": false,
+            "route_progress": 0.0,
+            "secondary_nozzle": "",
+            "spawned_collectibles": [],
+            "spray_end": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "spray_origin": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "spraying": false,
+            "stars": 0,
+            "steps": 3,
+            "success": false,
+            "terminated": false,
+            "time": 0.10000000149011612,
+            "truncated": false,
+            "up": [
+              1.0,
+              -0.0,
+              -0.0
+            ],
+            "variant": "",
+            "velocity": [
+              3.1141281127929688,
+              4.676077842712402,
+              0.0
+            ],
+            "wall_sliding": false,
+            "water": 0.0,
+            "waypoints": [],
+            "wet_enemies": [],
+            "yoshi_flutter_left": 0.0
+          },
+          "snapshot_restore_and_replay_match": true
+        }
+      }
+    ],
+    "limits": "Authored fixtures, not original-game trajectories or mission completion. Physics/damage and gravity fallbacks retain native reference semantics."
+  },
+  "owned_reimports": {
+    "kind": "owned_disc_importer_pair_and_synthetic_frozen_gravity_regression",
+    "pre_fix_commit": "61076255b3a54f008c49c39afad06d69219e50bc",
+    "frozen_gravity_import_failed_before_passed_after": true,
+    "before_error": "Traceback (most recent call last):\n  File \"E:\\3D-obstacles-env\\tests\\test_import_galaxy.py\", line 531, in test_frozen_gravity_uses_the_transformed_clipping_center_not_actor_placement\n    hazard = next(h for h in level[\"hazards\"] if h[\"kind\"] == \"electric_rail\")\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nStopIteration\n",
+    "scenes": [
+      {
+        "galaxy": "BeltConveyerExGalaxy",
+        "old_and_new_imports_identical": true,
+        "semantic_sha256": "13d72c09ad08a216d7f3ddeb83e1a23f7d6eaad9212df48b21d08254c4c6416d",
+        "variants": 1,
+        "ordinary_electric_rails": 6,
+        "frozen_initial_gravity_rails": 0
+      },
+      {
+        "galaxy": "SecretAthleticGalaxy",
+        "old_and_new_imports_identical": true,
+        "semantic_sha256": "70f3591b85ce91aa1e4ae975bfdfc2a8c25b9b1e1ed285d8001b7dcd42752649",
+        "variants": 2,
+        "ordinary_electric_rails": 0,
+        "frozen_initial_gravity_rails": 0
+      },
+      {
+        "galaxy": "KoopaBattleVs3Galaxy",
+        "old_and_new_imports_identical": true,
+        "semantic_sha256": "6d126b28371b6879d9a1fda67ca2821ffad264a94cb11bf413bf223669475dfc",
+        "variants": 2,
+        "ordinary_electric_rails": 0,
+        "frozen_initial_gravity_rails": 0
+      },
+      {
+        "galaxy": "FactoryGalaxy",
+        "old_and_new_imports_identical": true,
+        "semantic_sha256": "4891d66ff1cde89155aa97893a2c6ba902e486eb9a5873b55f906d8077d84ddd",
+        "variants": 1,
+        "ordinary_electric_rails": 0,
+        "frozen_initial_gravity_rails": 0
+      },
+      {
+        "galaxy": "MarioOnMarioGalaxy",
+        "old_and_new_imports_identical": true,
+        "semantic_sha256": "5da20f821c7744852e04635479564df63db42f1079448e6864e3c4b5e345df66",
+        "variants": 1,
+        "ordinary_electric_rails": 0,
+        "frozen_initial_gravity_rails": 0
+      }
+    ],
+    "limits": "Existing five selections contain only ordinary rails. Frozen-gravity import coverage is synthetic and does not establish original-game trajectory or new mission completion."
+  },
+  "canonical_replays": {
+    "accepted_episodes": 240,
+    "native_sha256": "81944cdcc4f3bb124247416cd891ac8f5d726f76647845ed32a3185b93f7800e"
+  },
+  "rust_validation": {
+    "passed": 217,
+    "failed": 0,
+    "ignored": 0,
+    "log_sha256": "01aeb9929fbc68f010dd842d9fe77f8b3ec783a5adf69c8e1eb78ad065cb01f1"
+  },
+  "limits": [
+    "Initial native normal-gravity fields are sampled at the rail clipping centre; original shadow-only fallback fields are not ported. Native +Y fallback remains when no usable gravity exists.",
+    "The clipping centre follows the source's endpoint/100-unit AABB sampling rule on an already sampled polyline; the original engine's exact curved arc length is not reproduced.",
+    "Post placements are fixed at level initialization; dynamic wire layers still use native local gravity. Rendering exposes reference collision segments, not the original separator mesh, effects, disappearance fade or inactive-post pushing.",
+    "The five owned-disc selections contain no Obj_arg4 frozen-gravity rails. The new mode's import/runtime tests use authored fixtures. Existing imports remain identical and no new mission completion or learned-policy result is claimed."
+  ]
+}

@@ -966,6 +966,34 @@ includes the default-target condition and all seeds. Twenty-two files have
 verified copies in another private local location. No full environment/replay
 resume or isolated hardware speed comparison is claimed.
 
+## ElectricRail initial gravity and fixed posts — 23 November 2026
+
+The Galaxy importer now accepts ElectricRail `Obj_arg4`. It derives a gravity
+sample origin from the rail clipping-box centre using the pinned source's
+endpoint/100-unit sampling rule on the imported polyline. Native compilation
+captures the initial gravity axis there. The explicit `up` override remains
+available; it cannot be combined with `gravity_origin`. Endpoint post layers
+also retain their initialization positions instead of moving with later field
+changes. Collision segments and native/Python rendering use those placements.
+
+Seven focused Rust rail tests pass, including the three new gravity/post
+regressions, as do all 217 native tests and Clippy. Authored before/after DLL
+probes show the origin-dependent axis change and the corrected post contact
+(old health 8, new health 6 after the same three idle controls), with matching
+snapshot restore/replay. Old/new importers produce identical results for the
+five existing owned-disc Galaxy selections. All 240 canonical replay episodes
+pass again on native build `81944cdcc4f3bb12`.
+
+The [report](../benchmarks/electric_rail_gravity_20261123.json) preserves source
+blob identities, archived implementation/fixtures, paired native states and
+reimport/replay evidence. None of those five selections uses frozen-mode rails,
+so coverage of the new mode is synthetic. Curved arc length remains sampled;
+shadow-only gravity fallback, original separator geometry, effects/fade and
+inactive-post pushing remain open. The native no-gravity fallback is +Y.
+This change adds no new mission proof or learned-policy result.
+The complete local validation also passed 338 Python tests, the 33-document
+audit and extracted SDK checks (39 payload files, native rendering and rays).
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

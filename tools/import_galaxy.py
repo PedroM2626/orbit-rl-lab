@@ -39,6 +39,7 @@ CONTROL_HZ = 30
 AUXILIARY_COLLISION_CATEGORIES = {"sunshade": 1, "watersurface": 2, "movelimit": 3}
 COLLAPSE_FRAMES = 140  # CollapsePlane::sDefaultCollapseTime (Petari), counted in 60 Hz frames
 CLONE_DELAY_SECONDS = 5.0  # assumption: the original delay of the chasing clones is not known
+ELECTRIC_RAIL_SOURCE = "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/"
 FIELD_NAMES = [
     "ScenarioName", "PowerStarType", "AppearPowerStarObj", "Comet", "MarioNo",
     "ShapeModelNo", "RotateSpeed", "RotateAxis", "RotateAngle", "RotateAccelType",
@@ -176,6 +177,32 @@ def flatten_rail(points, closed=False, steps=16):
             if math.dist(point, output[-1]) > 1e-8:
                 output.append(point)
     return output
+
+
+def rail_clipping_center(points, interval):
+    """RailUtil::calcRailClippingInfo on the imported polyline, in world units.
+
+    Endpoints plus one sample every 100 source units; equal padding cancels
+    from the AABB centre. Curved paths retain the importer's spline sampling
+    approximation, rather than claiming the original engine's exact arc length.
+    """
+    if len(points) < 2 or not math.isfinite(interval) or interval <= 0:
+        raise ImportFailure("rail clipping requires a path and positive finite interval")
+    lengths = [math.dist(a, b) for a, b in zip(points, points[1:])]
+    total = sum(lengths)
+    if not math.isfinite(total) or total <= 1e-12:
+        raise ImportFailure("rail clipping requires finite, non-degenerate segments")
+    samples = [points[0], points[-1]]
+    edge = 0
+    traversed = 0.0
+    for index in range(1, int(total / interval)):
+        distance = index * interval
+        while edge < len(lengths) - 1 and traversed + lengths[edge] < distance:
+            traversed += lengths[edge]
+            edge += 1
+        fraction = (distance - traversed) / max(lengths[edge], 1e-12)
+        samples.append(add(points[edge], mul(tuple(b - a for a, b in zip(points[edge], points[edge + 1])), fraction)))
+    return [(min(p[axis] for p in samples) + max(p[axis] for p in samples)) / 2 for axis in range(3)]
 
 
 def project_rail(points, position):
@@ -741,14 +768,17 @@ class GalaxyImporter:
                 if rail is None:
                     self.unsupported["ElectricRail:missing_path"] += 1
                     continue
-                if optional_arg(row, 4, 0):
-                    self.unsupported["ElectricRail:frozen_initial_gravity"] += 1
-                    continue
                 info, points, curve = rail
                 posts = [mul(add(obj["zone_translation"], apply(obj["zone_rotation"], vector(p, "pnt0"))), self.scale)
                          for p in points if int(p.get("point_arg0", -1)) == -1]
                 hazard = {**base, "kind": "electric_rail", "electric_rail": {
                     "path": curve, "posts": posts, "layers": optional_arg(row, 0, 1), "radius": 30 * self.scale}}
+                if optional_arg(row, 4, 0):
+                    hazard["electric_rail"]["gravity_origin"] = rail_clipping_center(curve, 100 * self.scale)
+                    hazard["source"] = {"class": name, "obj_arg4": optional_arg(row, 4, 0),
+                                        "gravity_origin": "sampled rail clipping-box centre",
+                                        "rules": [ELECTRIC_RAIL_SOURCE + "MapObj/ElectricRail.cpp", ELECTRIC_RAIL_SOURCE + "Util/RailUtil.cpp"],
+                                        "notice": "Initial native normal-gravity direction is frozen at the clipping centre. Curved arc length is sampled; shadow-only fallback fields and original rendering are not ported."}
                 electric_rails.append((hazard, int(row.get("SW_SLEEP", -1)), int(row.get("SW_A", -1)), obj["zone"]))
                 continue
             if name in ("PowerStar", "GrandStar", "GreenStar"):

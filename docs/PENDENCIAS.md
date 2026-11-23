@@ -170,8 +170,13 @@ alcançaram a estrela. A estrela incidental da Cage não foi contada como a miss
 - Calibrar Cloud Mario, seus tempos, plataformas e interações.
 - Portar `LavaProminence` e os demais atores de jogabilidade ainda sem adaptação.
 - Reproduzir clones com comportamento comprovado; o perseguidor atual é aproximado.
-- Completar encolhimento do colapso, ElectricRail com gravidade inicial congelada
-  e casos de sinais sem escritor implementado.
+- Completar encolhimento do colapso e casos de sinais sem escritor implementado.
+- Completar o fallback de gravidade exclusiva de sombras e os efeitos/fade e
+  empurrão dos postes inativos de ElectricRail. O
+  [adaptador de gravidade inicial](../benchmarks/electric_rail_gravity_20261123.json)
+  já importa `Obj_arg4` pelo centro de clipping e mantém as posições iniciais
+  dos postes. A cobertura do novo modo é sintética; ainda faltam comparação
+  de trajetórias no jogo e equivalência exata do comprimento das curvas.
 - Completar semânticas das superfícies, reações a dano, efeitos e atores de missão.
 - Obter implementação ou medições adequadas para atores de Galaxy 2 ausentes no
   checkout incompleto de Garigari; nomes de símbolos não bastam como comportamento.

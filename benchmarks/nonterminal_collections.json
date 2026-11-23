@@ -1,6 +1,6 @@
 {
   "kind": "nonterminal_coin_collection_not_policy_or_shine",
-  "created_utc": "2026-11-23T21:32:14.953432+00:00",
+  "created_utc": "2026-11-23T23:37:03.138985+00:00",
   "full_start": true,
   "acceptance": "all active coins; exact saved steps; positive HP; no death/respawn, native success, termination or truncation; optional items excluded",
   "results": [
@@ -20,8 +20,8 @@
       ],
       "episodes": 8,
       "accepted_episodes": 8,
-      "native_library": "mario_rl-native-aa94b3bf351790a9.dll",
-      "native_sha256": "aa94b3bf351790a9a82d3b76927c5df50ecb9994603af499c304e495876969bb",
+      "native_library": "mario_rl-native-81944cdcc4f3bb12.dll",
+      "native_sha256": "81944cdcc4f3bb124247416cd891ac8f5d726f76647845ed32a3185b93f7800e",
       "results": [
         {
           "seed": 0,

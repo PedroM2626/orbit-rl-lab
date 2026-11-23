@@ -77,9 +77,78 @@ fn invalid_rail_parameters_and_unwritten_switches_are_rejected() {
         json!({"path":[[0,0,0]]}),
         json!({"path":[[0,0,0],[1,0,0]],"layers":0}),
         json!({"path":[[0,0,0],[1,0,0]],"disable_signal":"unknown"}),
+        json!({"path":[[0,0,0],[1,0,0]],"up":[0,1,0],"gravity_origin":[0,0,0]}),
     ] {
         let level: Level = serde_json::from_value(json!({"schema_version":1,"id":"bad","name":"Bad","spawn":{"position":[0,1,0]},"bounds":{"min":[-10,-10,-10],"max":[10,10,10]},
             "hazards":[{"id":"rail","kind":"electric_rail","position":[0,0,0],"electric_rail":spec}]})).unwrap();
         assert!(level.validate().is_err());
     }
+}
+
+#[test]
+fn a_frozen_gravity_origin_is_not_the_player_or_wire_sample_point() {
+    let c = fixture(json!({
+        "gravity_fields":[{"id":"side","kind":"uniform","center":[10,0,0],"radius":1,"vector":[-25,0,0]}],
+        "hazards":[{"id":"rail","kind":"electric_rail","position":[0,0,0],
+            "electric_rail":{"path":[[-4,0.45,0],[4,0.45,0]],"posts":[[-4,0.45,0]],
+                "layers":2,"gravity_origin":[10,0,0]}}]
+    }));
+    let s = State::new(&c, 0);
+    assert_eq!(s.up, Vec3::Y);
+    let segments = &s.hazard_segment_list(&c)[0].1;
+    assert_eq!(segments[2].0, Vec3::new(-3., 0.45, 0.));
+    assert_eq!(segments[2].1, Vec3::new(5., 0.45, 0.));
+    assert_eq!(segments[3].0, Vec3::new(-3., 0.45, 0.));
+}
+
+fn changing_gravity(frozen: bool) -> CompiledLevel {
+    let mut rail = json!({"path":[[-4,0.45,10],[4,0.45,10]],"posts":[[-4,0.45,10]],"layers":2});
+    if frozen {
+        rail["gravity_origin"] = json!([0, 0, 10]);
+    }
+    fixture(json!({
+        "switch_areas":[{"id":"turn","signal":"turn","position":[0,0,0],"size":[2,3,2],"mode":"latch"}],
+        "gravity_fields":[{"id":"side","kind":"uniform","region_shape":"unlimited","radius":1,
+            "vector":[-25,0,0],"require_signal":"turn"}],
+        "hazards":[{"id":"rail","kind":"electric_rail","position":[0,0,10],"electric_rail":rail}]
+    }))
+}
+
+#[test]
+fn frozen_wires_and_all_endpoint_layers_retain_their_initial_axes_after_a_switch() {
+    for frozen in [false, true] {
+        let c = changing_gravity(frozen);
+        let mut s = State::new(&c, 0);
+        let initial = s.hazard_segment_list(&c);
+        s.step(&c, &[0.; 5]);
+        assert!(s.signals.iter().any(|&on| on));
+        let segments = s.hazard_segment_list(&c);
+        let wire = &segments[0].1[2];
+        let post = &segments[0].1[3];
+        if frozen {
+            assert_eq!(wire.0, initial[0].1[2].0);
+            assert_eq!(wire.1, initial[0].1[2].1);
+        } else {
+            assert_eq!(wire.0, Vec3::new(-3., 0.45, 10.));
+        }
+        assert_eq!(post.0, initial[0].1[3].0);
+        assert_eq!(post.1, post.0);
+        let restored = s.clone();
+        assert_eq!(restored.hazard_segment_list(&c), segments);
+        assert_eq!(State::new(&c, 1).hazard_segment_list(&c), initial);
+    }
+}
+
+#[test]
+fn an_endpoint_still_damages_at_its_original_position_after_gravity_changes() {
+    let c = changing_gravity(false);
+    let mut s = State::new(&c, 0);
+    s.step(&c, &[0.; 5]);
+    s.position = Vec3::new(-4., 1.45, 10.);
+    s.velocity = Vec3::ZERO;
+    s.step(&c, &[0.; 5]);
+    assert_eq!(
+        s.health, 6,
+        "the fixed endpoint is present although the wire layer turns"
+    );
 }
