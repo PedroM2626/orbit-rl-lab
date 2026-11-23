@@ -100,8 +100,31 @@ In **Play**, dormant collectibles stay hidden until they appear, and those alrea
 
 Water bodies are drawn as translucent blue surfaces and a `reward.route` as a yellow polyline; neither is selectable. In **Play**, moving, triggered, tilting and falling meshes are posed from the simulator's `mesh_poses`, collapsed and signal-gated meshes disappear, and poles (cylinders) and hearts (pink spheres) are drawn; outside Play (editing) triggered meshes move from time 0 and all gated states are visible. Active flame jets, fire bars and electric rails use `hazard_segments` from the native state. Replay clones and temporary clouds are drawn with pooled meshes; FLUDD refills appear as blue markers and the HUD shows the tank, swimming and Cloud Mario charges. These are reference visuals, not original game assets.
 
-Imported static meshes appear as triangle geometry. Their vertices can be changed
-in the JSON, but the editor is not a mesh modeler. Objects inactive in the variant
+Imported static meshes appear as triangle geometry. **Box mesh** and **Plane mesh**
+in the add menu create editable triangle geometry. The **Mesh modeling** panel
+edits local vertex coordinates and face indices, adds/removes vertices and faces,
+extrudes a selected triangle along its normal and scales geometry about its local
+origin. Green marks the selected vertex; gold marks the selected face. **Alt-click**
+a mesh face to select it and its nearest corner, or choose zero-based indices in
+the panel. **Undo mesh edit** restores up to eight mesh operations for that object
+in the current page session; actor transforms and other level edits have separate
+controls and are outside this undo history.
+
+Invalid indices, collapsed edited faces, nonfinite/out-of-range coordinates and
+zero-distance extrusion are rejected before committing geometry. Existing
+per-face surface labels follow face removal; new faces inherit the first face's
+label, and extruded walls inherit the selected face's label. Motion, variants,
+actor transforms and unrecognized metadata remain attached to the object.
+Operations edit collision triangles; they do not detect self-intersections or
+provide UV editing, texturing, rigging or original game models/animations.
+All modeling controls are disabled in Play. Save/Export writes the edited
+geometry; Play compiles it into native collision. The authored integration check
+extrudes/scales a box, reloads JSON and lands the native player on its elevated
+face. Fourteen JS tests cover authoring/runtime, including geometry and label
+invariants. Native Play, undo, rejection, selection and save/reload were also
+checked through the browser on the replacement computer.
+
+Objects inactive in the variant
 stay in the list with reduced opacity. Meshes also accept `position`, XYZ
 `rotation` and `motion`, using local vertices. A missing position and rotation
 equal zero, preserving older files that use vertices directly in world

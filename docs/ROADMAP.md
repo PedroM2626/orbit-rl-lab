@@ -82,6 +82,10 @@ explicitly. The older training numbers below remain historical, not new training
 
 ## Engineering and verification limits
 
+- Basic collision-mesh modeling now supports primitives, vertex/face editing,
+  extrusion, scaling, selection and per-object undo. Native collision and browser
+  save/reload were checked. Original models, textures and rigging/animation remain
+  outside this implementation; see [editor controls](EDITOR.md).
 - Some tests need local ROMs/discs and skip when those assets are absent.
   Synthetic tests do not establish all source behavior.
 - Several source checks use one ROM/disc revision or one human route.

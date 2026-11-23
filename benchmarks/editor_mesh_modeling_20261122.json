@@ -1,0 +1,94 @@
+{
+  "kind": "authored_editor_mesh_validation_not_original_game_or_policy",
+  "level": "runs\\editor-mesh-qa\\mesh_modeling_lab.json",
+  "sha256": "00e9cc32468890f33a9cff3d2d6100a62940771f6071357c4d74b621f90f93c4",
+  "native_sha256": "290c62ef4c7f5f8d4abdece955f55fa9681aba85332c4b1cede78cec293a6419",
+  "vertices": 11,
+  "triangles": 18,
+  "ray_distances": [
+    [
+      4.000000476837158,
+      11.0,
+      10.0
+    ]
+  ],
+  "expected_ray_distances": [
+    [
+      4,
+      11,
+      10
+    ]
+  ],
+  "drop_spawn": [
+    5,
+    8,
+    0
+  ],
+  "drop_steps": 180,
+  "drop_final_position": [
+    5.0,
+    6.450099945068359,
+    -1.7835519372511044e-07
+  ],
+  "drop_grounded": true,
+  "browser_checked": [
+    "create_box",
+    "add_remove_vertex_multiaxis",
+    "extrude",
+    "undo",
+    "scale",
+    "reject_zero_extrusion",
+    "alt_click_selection",
+    "native_play_edits_disabled",
+    "save_reload"
+  ],
+  "screenshot": "runs/verification/editor-mesh-modeling.jpg",
+  "created_utc": "2026-11-23T01:36:37.745692+00:00",
+  "base_commit": "ff4e189a15f197ca92a76d12d4784ee2a7164daf",
+  "source_is_uncommitted_continuation_of_base": true,
+  "source_archive": "benchmarks/sources/editor_mesh_modeling_20261122.zip",
+  "source_archive_sha256": "e4a0da3d638580f3eba87c20be27c8896f8101ebf10c0189c72a3ad5cbcac9c5",
+  "source_hashes": {
+    "editor/app.js": "924edf0af78fc092a4c807b6869537bbede48cfbc07114cbc9f3c45accec92ac",
+    "editor/index.html": "f3fef8642f19aef60500681f04954b0894a6850196c7149f5d26b7e9b5376f97",
+    "editor/mesh_authoring.mjs": "b89f6d75800db4b96c2eb849f8690af2a296374c35d5d71dfdfb31bed0fe079e",
+    "tests/editor_mesh_authoring.test.mjs": "c7adb33ecaed782af675650f5fb448a96dbc106e9bf80633fc68b21033f2cbeb",
+    "tests/test_editor_mesh_native.py": "90de842b385f21d9c3bc037f2fa1e12af05eb6bbb2fe117d6bca3fef2541712b",
+    "runs/editor-mesh-qa/mesh_modeling_lab.json": "00e9cc32468890f33a9cff3d2d6100a62940771f6071357c4d74b621f90f93c4",
+    "runs/verification/editor-mesh-collision-drop.json": "cf71a7d3693320340c1e1b936fd12dcfc9f102b285f7facc49a7bad5ac34567f",
+    "runs/verification/editor-mesh-modeling.jpg": "b18a570c000e4b31b197320ba6a64763cbfc4990c0ac61d87582d92e4b7e6c56",
+    "runs/verification/all-pending-editor-mesh-tests-v2.log": "0f64fee88c512efd416211dfc364d2916988b137c3536361e58f148d55780ca0",
+    "runs/verification/all-pending-editor-mesh-python.log": "df32eb4901c4e9bf16c5e1e0dc4ef097c1399b8b8ee1d05579984348adbef5f1",
+    "runs/verification/all-pending-sdk-v14-verification.json": "a0188151ce8964537f4371c13185129029b7e22a9b869444d1dc3a70e89bd823"
+  },
+  "editor_js_tests": {
+    "passed": 14,
+    "failed": 0
+  },
+  "focused_python_tests": {
+    "editor": 2,
+    "sdk": 2,
+    "failed": 0
+  },
+  "sdk": {
+    "archive": "E:\\3D-obstacles-env\\runs\\packages\\mario-rl-sdk-win64-v14.zip",
+    "files": 42,
+    "checksums_verified": true,
+    "native_verified": true,
+    "native": {
+      "library": "mario_rl.dll",
+      "render_shape": [
+        4,
+        48,
+        48,
+        1
+      ],
+      "raycast_shape": [
+        4,
+        12
+      ]
+    }
+  },
+  "cached_marker_followup": "Reloaded the final cached-marker implementation; persisted 11-vertex/18-face geometry and selection displayed correctly, with no browser console errors.",
+  "limits": "Authored collision geometry only; no original models, textures, UV editing, rigging, game animation, self-intersection guarantee, course completion or learned policy. This is correctness evidence, not a performance measurement."
+}

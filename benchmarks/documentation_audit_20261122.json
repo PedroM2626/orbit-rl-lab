@@ -1,5 +1,5 @@
 {
-  "created_utc": "2026-11-23T01:16:42.190335+00:00",
+  "created_utc": "2026-11-23T01:36:40.741103+00:00",
   "facts": {
     "fixed_recordings": 28,
     "episodes_per_fixed_recording": [
@@ -67,13 +67,13 @@
   "document_sha256": {
     "README.md": "6a6018d133a5939af20316cb5a623e5cc7926cfff5b5af6cb165910d99b41351",
     "python/README.md": "09cbeb2c3ea176532a328aa256eeea59b35ba427e89689ed323ca28ed49e9fe9",
-    "benchmarks/README.md": "797ea581bd440b420a8ad6ea2da16f270dd4f9edb4cb58568d4fbb8255d5c011",
+    "benchmarks/README.md": "3322f141aa554400d03867485bf14a065e9557e51efc5e9a18e8bbbf325c6c16",
     "docs/AVATARS.md": "0f6d7af03189b8ca126b00b51f8ab1c7d59cbe34cea79835c1e65d12d3209fe4",
     "docs/BENCHMARKS.md": "392192da36121efbe2146253913c68741228c2a6f717e53d8d4f69f8adb3264a",
-    "docs/CI.md": "33f3d2e28b28da3b105428e4537cd5f0a10b85f56335a7a81b27405169bcaab1",
+    "docs/CI.md": "faabf43c6892fd3b20f46fd14538d5618ff047e841438332f0544bf0ae471a7d",
     "docs/CONTINUATION_2026-11-17.md": "a224bd583c201c75245baa8bfa8c6715b10d013324e996048fcc734254b8ac4c",
     "docs/DOCUMENTATION_AUDIT.md": "84d7738b30c29d8899cca484bd6fd4d3455eb8de4a4c4cd94e2980c02cc4e982",
-    "docs/EDITOR.md": "6a3e88b82cb479b1b820eba4c13da2989c0562cc6cc0b9266fc4f34ebc44e570",
+    "docs/EDITOR.md": "3fd3cb8ec0c14cedd8b9cc87f428d1618fb6673fe16b746809db711a2785e444",
     "docs/IMPORT.md": "e932d74dd23edb89b58490543522e4500efeecb9dff34a175b3bd527d1d58862",
     "docs/IMPORT_COURSES.md": "cf5555320995f825b2a2de3adb296fcb0813dbeef1edeecea6794c6538916ca4",
     "docs/IMPORT_DS.md": "2d21181c0b2688e13524ccc3e5392997a85d18ab85102a016e73bc740f635f04",
@@ -85,12 +85,12 @@
     "docs/INDEPENDENT_RL_AUDIT.md": "82af413f20808fffa7a8d0dc578d9434b1e190490364685ae4ac3b7b1cfd2d28",
     "docs/LEARNER_COMPARISON.md": "5b3c438efeb821ffa535b815c85fb0e53a5710845de9e5063f527a961a64e3da",
     "docs/LEARNING.md": "f3e6606bf4924999f370b992a9263e099bf5fb53e107a6e9a1e79c79249539a9",
-    "docs/LEVEL_COMPLETION_PROGRESS.md": "12d79dad528f10823f760d10b92855c6e2eb0bb7c4b835aa75dea9669ca48116",
+    "docs/LEVEL_COMPLETION_PROGRESS.md": "31005724d160d2c16b7a98f7a704a60b219439bdd7e5b63d1b21a71a37bfc194",
     "docs/LEVELS.md": "846020c4b50529cae94bfc108ae07ef8485eee02440e7926233b30713dd2d684",
-    "docs/PENDENCIAS.md": "dbf2b9230c4400755c50f28099f08ef13df38981ce9f85d596e37b96812ab865",
+    "docs/PENDENCIAS.md": "33795b4fa96ece1c1ef9c782fb3d0f70575aca5ed3e27dc18a13336ed59470d6",
     "docs/REACHABILITY.md": "820cd53aa524ec854739b126d2e41ef5ebfca692adb95da48c5bbaa3beb5b3b3",
     "docs/REFERENCES.md": "267a12d8c3a9a6559d6c9a6ce78b7d78f774820dc3d919644f65fa40857d4332",
-    "docs/ROADMAP.md": "927e3ff65ae80464145a4af82686c0c37c934c88942ace2733e5a3dde26a0977",
+    "docs/ROADMAP.md": "2fc521ba6bf5030706bf1c9afbe6e2381888208f25627039f6890b32522f8b44",
     "docs/ROUTES.md": "77c5fbaefbf63deec617f193c948c2c21462f9aa9762da9ed05e0eb1e67d8a37",
     "docs/SDK_PACKAGING.md": "7f4ebe595b3627ea265e5395b197011ff969157dd0896817debe7148ddfc565c",
     "docs/SIMULATION.md": "27fec9feab26f27d686b9b53126be3d74e2df1b7fe635958a5476a9451aecc28",
@@ -100,7 +100,7 @@
   },
   "repository_link_errors": [],
   "optional_local_targets_not_present": [],
-  "external_links_not_checked": 97,
+  "external_links_not_checked": 98,
   "summary_out_of_date": false,
   "limits": "Checks local links/anchors, selected corpus counts and replay evidence fingerprints. It does not prove every prose claim, original-game equivalence or external website correctness; historical training experiments were not rerun."
 }

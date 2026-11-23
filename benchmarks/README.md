@@ -76,6 +76,11 @@ retrained or reevaluated in the documentation audit. See
 
 ## Documentation audit
 
+[Editor mesh validation](editor_mesh_modeling_20261122.json) records browser
+authoring/save/reload/Play checks and native ray/landing evidence on authored
+geometry. Its source archive contains the fixture, helpers/tests and screenshot;
+it is not an original-game model or performance benchmark.
+
 [CI cache observations](ci_cache_observations_20261122.json) contain cache-hit
 evidence and elapsed steps for 15 jobs, without deleting caches or dispatching
 jobs. Different runners/commits prevent a causal cold/warm speedup comparison.

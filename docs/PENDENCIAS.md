@@ -298,7 +298,9 @@ de hardware ou demonstração de superioridade de um algoritmo.
   de cursos completos; não representam sensores dos jogos originais.
 - As ferramentas visuais de água, clones e recompensas foram implementadas e
   verificadas em Play. Modelagem e visuais originais continuam separados abaixo.
-- Modelagem de malhas e modelos/animações originais no editor.
+- A modelagem básica de colisão está implementada: primitivas, vértices/faces,
+  extrusão, escala, seleção e desfazer, com teste de colisão nativa. Modelos,
+  texturas, rigging e animações originais no editor continuam pendentes.
 - Cursos principais completos de Sunshine e expansão para todos os estágios DS.
 - Releases públicas versionadas. O [estudo observacional dos caches](CI.md#observed-cache-costs)
   foi concluído em 15 jobs; o benefício causal de cache frio/quente não foi medido.

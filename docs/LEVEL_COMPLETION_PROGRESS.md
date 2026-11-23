@@ -814,6 +814,16 @@ growing the first cloud to horizontal scale three. Its later route search ended
 without the Shine. This is diagnostic controller evidence, not a new completed
 mission, learned policy or original-game trajectory calibration.
 
+The editor continuation adds box/plane primitives, local vertex/face operations,
+triangle extrusion, positive geometry scaling, viewport selection and eight-step
+per-object undo. Geometry edits preserve per-face surface alignment and actor
+metadata. The selected markers are reused between frames. Fourteen JS tests,
+the new native mesh integration test, the editor-server test and both SDK tests
+pass. The 42-file v14 SDK includes the new module and passes extracted native
+checks. Browser verification covers multi-axis edits, extrusion, undo, invalid
+input, Alt-click selection, disabled editing in Play and save/reload. This does
+not provide original models, textures, rigging or animation.
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

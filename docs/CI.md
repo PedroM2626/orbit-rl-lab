@@ -92,7 +92,9 @@ That run revealed a pip cache omission: the unchanged manifest key hit an older
 cache, the CPU PyTorch wheel was downloaded again, and the primary-key hit
 prevented saving it. CPU PyTorch is now pinned in
 `tools/requirements-ci-cpu.txt`, which is included in the pip cache key. A
-follow-up workflow must verify the new cache save; no speedup is claimed here.
+follow-up at `ff4e189` [passed all five jobs](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45093689133)
+and explicitly saved the new Linux pip key after installing CPU PyTorch. A later
+warm restore still needs checking; no speedup is claimed here.
 
 At commit `da1eb19`, [all three verification jobs and automatic Linux/Windows SDK delivery](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45033092598)
 passed. [Manual packaging](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45033092181)

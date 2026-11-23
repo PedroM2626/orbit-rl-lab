@@ -3,6 +3,7 @@ import { OrbitControls } from './vendor/OrbitControls.js';
 import { TransformControls } from './vendor/TransformControls.js';
 import { collectibleVisible, runtimeEffects, RouteRecording, characterChoices, powerupItems, facingHeading, avatarPose, avatarStatus } from './runtime.mjs';
 import {waterBox, moveWater, waterRectangle} from './authoring.mjs';
+import {meshPrimitive, meshSetVertex, meshAddVertex, meshRemoveVertex, meshSetFace, meshAddFace, meshRemoveFace, meshScale, meshExtrude} from './mesh_authoring.mjs';
 
 const $ = (id) => document.getElementById(id);
 const groups = ['platforms', 'meshes', 'collectibles', 'enemies', 'hazards', 'gravity_fields', 'waypoints', 'switches', 'breakables', 'poles', 'hearts', 'refills', 'launchers', 'gravity_roads'];
@@ -19,6 +20,16 @@ let avatarAnimation = true;
 let showAuxiliary = false;
 let recording = null, recordActive = false;
 const inspectorOpen = new Set();
+const meshToolStates = new WeakMap();
+let meshGuide = null, meshGuideOwner = null, meshGuideVertex = -1, meshGuideFace = -1;
+function clearMeshGuide() {
+  if (meshGuide) {meshGuideOwner.remove(meshGuide);disposeTree(meshGuide);}
+  meshGuide=null;meshGuideOwner=null;
+}
+function meshToolState(object) {
+  if (!meshToolStates.has(object)) meshToolStates.set(object, {vertex:0, face:0, undo:[], scale:[1,1,1], distance:1, newVertex:[0,0,0], newFace:[0,1,2]});
+  return meshToolStates.get(object);
+}
 const keys = new Set();
 const renderObjects = [];
 const scene = new THREE.Scene();
@@ -363,6 +374,7 @@ function rebuildScene(keepSelection = true) {
   for (const kind of powerupItems[level?.physics_profile] || []) { const option = document.createElement('option'); option.value = kind; option.textContent = kind.replaceAll('_', ' '); option.dataset.powerup = '1'; $('add-kind').append(option); }
 
   transform.detach();
+  clearMeshGuide();
   world.children.forEach(disposeTree);
   world.clear();
   renderObjects.length = 0;
@@ -417,6 +429,26 @@ function refreshSelection() {
     transform.setMode(transformMode);
     if (transform.object !== found.node) transform.attach(found.node);
   } else if (transform.object) transform.detach();
+  if (found?.group === 'meshes' && !sim) {
+    const object=found.object, state=meshToolState(object);
+    state.vertex=Math.max(0,Math.min(state.vertex,(object.vertices?.length||1)-1));
+    state.face=Math.max(0,Math.min(state.face,(object.triangles?.length||1)-1));
+    if (meshGuideOwner===found.node && meshGuideVertex===state.vertex && meshGuideFace===state.face) return;
+    clearMeshGuide();
+    const guide=new THREE.Group();
+    const face=object.triangles?.[state.face], vertex=object.vertices?.[state.vertex];
+    if (face?.every(i=>object.vertices?.[i]?.length===3)) {
+      const geometry=new THREE.BufferGeometry(); geometry.setAttribute('position',new THREE.Float32BufferAttribute(face.flatMap(i=>object.vertices[i]),3));
+      const highlight=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:0xffc85c,side:THREE.DoubleSide,transparent:true,opacity:.5,depthTest:false,depthWrite:false}));
+      highlight.renderOrder=20; guide.add(highlight);
+    }
+    if (vertex?.length===3) {
+      const marker=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),new THREE.MeshBasicMaterial({color:0x81f0ce,depthTest:false}));
+      marker.position.fromArray(vertex); marker.renderOrder=21; guide.add(marker);
+    }
+    found.node.add(guide);
+    meshGuide=guide;meshGuideOwner=found.node;meshGuideVertex=state.vertex;meshGuideFace=state.face;
+  } else clearMeshGuide();
 }
 
 function setTransformMode(mode) {
@@ -486,7 +518,7 @@ function makeField(label, value, onChange, options = {}) {
       const input = document.createElement('input'); input.type = 'number'; input.step = options.step || '.1'; input.value = value[i] ?? 0;
       input.setAttribute('aria-label', `${label} ${['X', 'Y', 'Z'][i]}`);
       let committed = value[i];
-      const commit = () => { const next = [...value]; next[i] = Number(input.value); if (Number.isFinite(next[i]) && next[i] !== committed) { committed = next[i]; onChange(next); } };
+      const commit = () => { const next = [...value]; next[i] = Number(input.value); if (Number.isFinite(next[i]) && next[i] !== committed) { committed = next[i]; value=next; onChange(next); } };
       input.addEventListener('change', commit);
       input.addEventListener('blur', commit);
       axis.append(axisLabel, input); row.append(axis);
@@ -495,7 +527,7 @@ function makeField(label, value, onChange, options = {}) {
   } else {
     const input = document.createElement('input');
     input.type = typeof value === 'number' ? 'number' : 'text';
-    if (input.type === 'number') input.step = '.1';
+    if (input.type === 'number') input.step = options.step || '.1';
     input.value = value ?? '';
     let committed = value;
     const commit = () => {
@@ -507,6 +539,49 @@ function makeField(label, value, onChange, options = {}) {
     wrap.append(input);
   }
   return wrap;
+}
+
+function meshTools(panel, object) {
+  const state=meshToolState(object), details=document.createElement('details');
+  details.className='json-panel'; details.dataset.tool='Mesh modeling'; details.open=inspectorOpen.has('Mesh modeling');
+  const title=document.createElement('summary'); title.textContent='Mesh modeling'; details.append(title); panel.append(details);
+  const note=document.createElement('p'); note.className='empty'; note.textContent='Local coordinates · green vertex · gold face. Alt-click a mesh face to select its nearest vertex. Undo keeps the last eight mesh edits.'; details.append(note);
+  const capture=()=>structuredClone({vertices:object.vertices,triangles:object.triangles,...(object.surfaces===undefined?{}:{surfaces:object.surfaces})});
+  const restore=before=>{object.vertices=before.vertices;object.triangles=before.triangles;if(before.surfaces===undefined)delete object.surfaces;else object.surfaces=before.surfaces;};
+  const edit=fn=>{
+    if (sim) return;
+    const before=capture();
+    try { fn(); state.undo.push(before); if(state.undo.length>8)state.undo.shift(); markDirty(); rebuildScene(); }
+    catch(error) {restore(before);notify(error.message,true);updateInspector();refreshSelection();}
+  };
+  const button=(label,fn,disabled=false)=>{const b=document.createElement('button');b.textContent=label;b.disabled=Boolean(sim)||disabled;b.addEventListener('click',fn);details.append(b);};
+  const field=(label,value,fn,step)=>details.append(makeField(label,value,fn,{step}));
+  const choose=(kind,length)=>{
+    state[kind]=Math.max(0,Math.min(state[kind],length-1));
+    field(`${kind==='vertex'?'Vertex':'Face'} index · 0–${Math.max(0,length-1)}`,state[kind],next=>{
+      if (!Number.isSafeInteger(next)||next<0||next>=length) {notify('Choose an existing integer index',true);updateInspector();return;}
+      state[kind]=next;updateInspector();refreshSelection();
+    },'1');
+  };
+  choose('vertex',object.vertices?.length||0);
+  if(object.vertices?.[state.vertex]) {
+    field('Vertex · local meters',object.vertices[state.vertex],next=>edit(()=>meshSetVertex(object,state.vertex,next)));
+    button('Remove unused vertex',()=>edit(()=>meshRemoveVertex(object,state.vertex)));
+  }
+  field('New vertex · local meters',state.newVertex,next=>{state.newVertex=next;});
+  button('Add vertex',()=>edit(()=>{state.vertex=meshAddVertex(object,state.newVertex);}));
+  choose('face',object.triangles?.length||0);
+  if(object.triangles?.[state.face]) {
+    field('Face · vertex indices',object.triangles[state.face],next=>edit(()=>meshSetFace(object,state.face,next)),'1');
+    field('Extrusion · meters',state.distance,next=>{state.distance=next;});
+    button('Extrude selected face',()=>edit(()=>meshExtrude(object,state.face,state.distance)));
+    button('Remove face',()=>edit(()=>meshRemoveFace(object,state.face)));
+  }
+  field('New face · vertex indices',state.newFace,next=>{state.newFace=next;},'1');
+  button('Add face',()=>edit(()=>{state.face=meshAddFace(object,state.newFace);}));
+  field('Scale local geometry · factors',state.scale,next=>{state.scale=next;});
+  button('Apply geometry scale',()=>edit(()=>meshScale(object,state.scale)));
+  button('Undo mesh edit',()=>{if(sim)return;const before=state.undo.pop();if(before){restore(before);markDirty();rebuildScene();}},!state.undo.length);
 }
 
 function environmentTools(panel) {
@@ -667,7 +742,8 @@ function updateInspector() {
     if (['platforms', 'meshes'].includes(selected.group) && compilePath(object.motion)) panel.append(makeField('Rail offset · meters', object.motion.path_offset || [0, 0, 0], next => { object.motion.path_offset = next; markDirty(); rebuildScene(); }));
     else panel.append(makeField(selected.group === 'gravity_fields' ? 'Attraction center · meters' : 'Position · meters', object[positionKey] || [0, 0, 0], next => change(positionKey, next)));
     if (selected.group === 'meshes') {
-      const info = document.createElement('p'); info.className = 'empty'; info.textContent = `${object.vertices?.length || 0} vertices · ${object.triangles?.length || 0} triangles. Edit coordinates in the JSON below; collision uses the original mesh.`; panel.append(info);
+      const info = document.createElement('p'); info.className = 'empty'; info.textContent = `${object.vertices?.length || 0} vertices · ${object.triangles?.length || 0} triangles. Model local collision geometry below.`; panel.append(info);
+      meshTools(panel,object);
     }
     if (selected.group === 'gravity_roads') {
       panel.append(makeField('Travel direction', object.axis || [0,1,0], next => change('axis', next)));
@@ -849,11 +925,12 @@ function addObject() {
   if (!level || sim) return;
   const kind = $('add-kind').value;
   if (kind === 'yoshi_egg') level.yoshi ||= {flutter_seconds: .8, flutter_speed: 4};
-  const group = [...Object.values(powerupItems).flat(), 'coin', 'red_coin', 'purple_coin', 'blue_coin', 'star', 'cloud_flower', 'yoshi_egg', 'finish', 'nozzle_hover', 'nozzle_rocket', 'nozzle_turbo'].includes(kind) ? 'collectibles' : kind;
+  const group = kind.startsWith('mesh_') ? 'meshes' : [...Object.values(powerupItems).flat(), 'coin', 'red_coin', 'purple_coin', 'blue_coin', 'star', 'cloud_flower', 'yoshi_egg', 'finish', 'nozzle_hover', 'nozzle_rocket', 'nozzle_turbo'].includes(kind) ? 'collectibles' : kind;
   const id = `${kind}_${Date.now().toString(36)}`;
   const position = controls.target.toArray().map(n => Math.round(n * 10) / 10);
   let object;
   if (group === 'platforms') object = { id, shape: 'box', position, size: [4, .5, 4], rotation: [0, 0, 0], material: 'stone' };
+  else if (group === 'meshes') object = meshPrimitive(kind==='mesh_box'?'box':'plane',id,position);
   else if (group === 'collectibles') object = { id, kind, position, radius: kind === 'star' ? .5 : .25, value: kind === 'red_coin' ? 2 : 1 };
   else if (group === 'launchers') object = { id, position, radius: 1.5, path: [position, [position[0], position[1] + 8, position[2] + 10]], flight_seconds: 2, charge_seconds: .25, variants: [] };
   else if (group === 'gravity_roads') object = { id, position, axis:[0,1,0], length:25, radius:2.5, unit_scale:.01, variants:[] };
@@ -1051,6 +1128,16 @@ renderer.domElement.addEventListener('pointerup', event => {
   pointer.set((event.clientX - bounds.left) / bounds.width * 2 - 1, -(event.clientY - bounds.top) / bounds.height * 2 + 1);
   raycaster.setFromCamera(pointer, camera);
   const hits = raycaster.intersectObjects(world.children, true).filter(hit => hit.object.userData.entry && isWorldVisible(hit.object));
+  if (event.altKey && !sim) {
+    const hit=hits.find(h=>h.object.userData.entry.group==='meshes' && Number.isInteger(h.faceIndex));
+    if(hit) {
+      const entry=hit.object.userData.entry, object=entry.object, state=meshToolState(object);
+      state.face=hit.faceIndex;
+      const p=hit.object.worldToLocal(hit.point.clone()), face=object.triangles[state.face];
+      state.vertex=face.reduce((a,b)=>p.distanceToSquared(vec(object.vertices[a]))<=p.distanceToSquared(vec(object.vertices[b]))?a:b);
+      inspectorOpen.add('Mesh modeling'); select(entry); return;
+    }
+  }
   select(hits[0]?.object.userData.entry || null);
 });
 window.addEventListener('keydown', event => {
