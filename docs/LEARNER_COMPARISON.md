@@ -118,6 +118,16 @@ state. `--eval-action-noise 0.01` uniformly replaces action labels with probabil
 1%; replacement can select the original label. Reports distinguish replacement
 draws from changed labels. A reproducible action digest is included.
 
+`--train-action-noise 0.1` applies the same uniform action-label replacement
+during collection in either learner (also accepted by `compare_learners.py`).
+The learner stores its requested command; the environment executes the possibly
+replaced command. This defines a stochastic task, with the probability included
+in its signature when nonzero. The default zero preserves legacy task signatures.
+A separate seeded RNG keeps corruption draws independent of archive/reset draws.
+Training summaries distinguish replacement draws from changed labels. Evaluation
+still uses only `--eval-action-noise`; training corruption does not enable it.
+This capability alone is not evidence of improved policy robustness.
+
 ```powershell
 python tools/evaluate_robustness.py runs/comparison-3seeds/seed-0/ppo/checkpoint.pt --output runs/robustness.json --seeds 0 1 2 --noise 0 0.01 0.05 --episodes 16 --cap 6000
 ```

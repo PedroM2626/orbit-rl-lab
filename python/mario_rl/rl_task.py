@@ -64,6 +64,7 @@ class TaskConfig:
     success_bonus: float = 0.0
     visual_randomization: bool = False
     sensor_range: float = 20.0
+    action_noise: float = 0.0
 
 
 def freeze_level(source, output, config, reward=None):
@@ -125,6 +126,8 @@ class RLTask:
             raise ValueError("Visual domain randomization requires pixel observations")
         if not np.isfinite(c.sensor_range) or not 0 < c.sensor_range <= 10000:
             raise ValueError("Use finite sensor_range in (0,10000]")
+        if not np.isfinite(c.action_noise) or not 0 <= c.action_noise <= 1:
+            raise ValueError("Use finite action_noise in [0,1]")
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=False)
         self.level = self.directory / "level.json"
@@ -136,6 +139,8 @@ class RLTask:
             v["reward"] for v in document["variants"] if v["id"] == self.variant
         )
         self.rng = np.random.default_rng(c.seed)
+        self.action_rng = np.random.default_rng(np.random.SeedSequence([c.seed, 0xA710]))
+        self.random_action_draws = self.changed_action_labels = 0
         self.table = action_table(c.action_preset)
         self.archive = {}
         self.env = BatchEnv(
@@ -173,6 +178,9 @@ class RLTask:
     @property
     def signature(self):
         task = asdict(self.config)
+        # Keep the legacy deterministic-task identity when corruption is disabled.
+        if not self.config.action_noise:
+            task.pop("action_noise")
         task["variant"] = self.variant
         return {
             "task": task,
@@ -226,7 +234,15 @@ class RLTask:
     def step(self, labels):
         c = self.config
         state = self.observation.copy()
-        _, native_reward, term, trunc, _ = self.env.step(self.table[labels])
+        commands = labels
+        if c.action_noise:
+            commands = np.asarray(labels).copy()
+            mask = self.action_rng.random(c.num_envs) < c.action_noise
+            replacements = self.action_rng.integers(len(self.table), size=int(mask.sum()))
+            self.random_action_draws += int(mask.sum())
+            self.changed_action_labels += int((commands[mask] != replacements).sum())
+            commands[mask] = replacements
+        _, native_reward, term, trunc, _ = self.env.step(self.table[commands])
         reward, term, trunc = native_reward.copy(), term.copy(), trunc.copy()
         successor_vector = self.env.observations.copy()
         position = successor_vector[:, :3] * 50
@@ -309,6 +325,15 @@ class RLTask:
     def metrics(self):
         return {
             **self.stats,
+            **(
+                {
+                    "training_action_noise": self.config.action_noise,
+                    "random_action_draws": self.random_action_draws,
+                    "changed_action_labels": self.changed_action_labels,
+                }
+                if self.config.action_noise
+                else {}
+            ),
             "transitions": self.transitions,
             "archive_cells": len(self.archive),
             "full_start_best_goal_distance_m": self.full_start_best_distance,

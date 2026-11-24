@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
@@ -43,6 +44,83 @@ FLAT = {
 
 @unittest.skipUnless(READY, "needs PyTorch and the native library")
 class LearnerComparisonTests(unittest.TestCase):
+    def test_training_action_corruption_is_seeded_and_preserves_policy_commands(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "source.json"
+            source.write_text(json.dumps(FLAT))
+            labels = np.zeros(16, dtype=np.int64)
+            recorded = []
+            for name in ("first", "repeat"):
+                with RLTask(
+                    source, root / name,
+                    TaskConfig(num_envs=16, start_fraction=1, seed=7, action_noise=1),
+                ) as task:
+                    table = task.table.copy()
+                    with patch.object(task.env, "step", wraps=task.env.step) as native:
+                        for _ in range(4):
+                            task.step(labels)
+                        commands = np.concatenate([c.args[0] for c in native.call_args_list])
+                    recorded.append(commands)
+                    self.assertFalse(np.array_equal(commands, np.tile(table[0], (64, 1))))
+                    self.assertEqual(task.metrics()["random_action_draws"], 64)
+                    self.assertEqual(
+                        task.metrics()["changed_action_labels"],
+                        int(np.any(commands != table[0], axis=1).sum()),
+                    )
+                    self.assertEqual(task.signature["task"]["action_noise"], 1)
+                    np.testing.assert_array_equal(task.table, table)
+                    np.testing.assert_array_equal(labels, np.zeros(16, dtype=int))
+            np.testing.assert_array_equal(*recorded)
+
+    def test_zero_noise_preserves_legacy_signature_and_invalid_noise_creates_no_run(self):
+        from dataclasses import asdict
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "source.json"
+            source.write_text(json.dumps(FLAT))
+            config = TaskConfig(num_envs=2, start_fraction=1, seed=13)
+            with RLTask(source, root / "zero", config) as task:
+                legacy = asdict(config)
+                legacy.pop("action_noise")
+                legacy["variant"] = "v"
+                self.assertEqual(task.signature["task"], legacy)
+                before = json.dumps(task.action_rng.bit_generator.state, sort_keys=True)
+                labels = np.zeros(2, dtype=int)
+                with patch.object(task.env, "step", wraps=task.env.step) as native:
+                    task.step(labels)
+                np.testing.assert_array_equal(native.call_args.args[0], task.table[labels])
+                self.assertEqual(before, json.dumps(task.action_rng.bit_generator.state, sort_keys=True))
+            for index, probability in enumerate((-0.01, 1.01, float("nan"), float("inf"))):
+                directory = root / f"invalid-{index}"
+                with self.assertRaisesRegex(ValueError, "action_noise"):
+                    RLTask(source, directory, TaskConfig(action_noise=probability))
+                self.assertFalse(directory.exists())
+
+    def test_training_corruption_does_not_enable_evaluation_corruption(self):
+        sys.path.insert(0, str(ROOT / "examples"))
+        import train_learner_comparison as trainer
+        from mario_rl.policy_baseline import PolicyAgent, PolicyConfig
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "source.json"
+            source.write_text(json.dumps(FLAT))
+            with RLTask(
+                source, root / "task", TaskConfig(num_envs=2, start_fraction=1, action_noise=1),
+            ) as task:
+                agent = PolicyAgent((64,), len(task.table), PolicyConfig(hidden=8))
+                checkpoint = root / "policy.pt"
+                trainer.checkpoint(checkpoint, "ppo", agent, task, {})
+                clean = trainer.evaluate(checkpoint, episodes=2, cap=8)
+                noisy = trainer.evaluate(checkpoint, episodes=2, cap=8, action_noise=1)
+                self.assertEqual(clean["training_action_noise"], 1)
+                self.assertEqual(clean["action_noise"], 0)
+                self.assertEqual(clean["random_action_draws"], 0)
+                self.assertEqual(noisy["random_action_draws"], 16)
+                self.assertGreater(noisy["changed_action_labels"], 0)
+
     def test_avatar_checkpoint_evaluates_the_same_108_values_as_training(self):
         sys.path.insert(0, str(ROOT / "examples"))
         import train_learner_comparison as trainer
@@ -115,6 +193,8 @@ class LearnerComparisonTests(unittest.TestCase):
                     "--obs",
                     "pixels",
                     "--visual-randomization",
+                    "--train-action-noise",
+                    "1",
                     "--size",
                     "48",
                     "--stack",
@@ -158,6 +238,8 @@ class LearnerComparisonTests(unittest.TestCase):
                 self.assertEqual(run.returncode, 0, run.stderr[-3000:])
                 result = json.loads((directory / "training_summary.json").read_text())
                 self.assertGreater(result["optimizer_updates"], 0)
+                self.assertEqual(result["random_action_draws"], 16)
+                self.assertEqual(result["task_signature"]["task"]["action_noise"], 1)
                 self.assertEqual(result["task_signature"]["observation_dtype"], "uint8")
                 self.assertEqual(
                     result["task_signature"]["observation_shape"], [2, 48, 48]
@@ -176,6 +258,8 @@ class LearnerComparisonTests(unittest.TestCase):
                     action_noise=0.05,
                 )
                 self.assertTrue(evaluated["visual_randomization"])
+                self.assertEqual(evaluated["training_action_noise"], 1)
+                self.assertEqual(evaluated["action_noise"], 0.05)
 
     def test_collector_returns_truncated_successor_before_the_reset(self):
         with tempfile.TemporaryDirectory() as folder:

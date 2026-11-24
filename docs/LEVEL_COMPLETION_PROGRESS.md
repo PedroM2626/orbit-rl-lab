@@ -1087,6 +1087,18 @@ The controlled episode uses the same selected DLL as its search batch. Older
 saved searches retain their historical format; these fields do not retroactively
 attest earlier runs or identify every host/dependency condition.
 
+## Training action corruption — 24 November 2026
+
+The shared PPO/BTR collector now accepts `--train-action-noise`: a seeded
+probability of uniformly replacing an action label during collection. Policy
+commands remain the learning targets, and corruption is part of the task
+identity when enabled. Its RNG is separate from archive/reset selection; zero
+preserves the legacy task signature. Evaluation corruption remains an explicit,
+independent option. Nine learner integration tests pass, including seeded native
+execution, caller-input preservation, invalid settings, clean evaluation after
+noisy training, and actual pixel training/checkpoint evaluation in both learners.
+The option itself does not demonstrate a benefit in policy robustness.
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

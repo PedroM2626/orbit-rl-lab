@@ -19,7 +19,6 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 from mario_rl import BatchEnv
-from mario_rl.env import _find_library
 from mario_rl.policy_baseline import PolicyAgent, PolicyConfig
 from mario_rl.observation_randomization import PixelRandomizer
 from mario_rl.rl_task import RLTask, TaskConfig, native_vector_observation
@@ -205,6 +204,7 @@ def _evaluate(
             ),
             "visual_randomization": randomize,
             "action_noise": action_noise,
+            "training_action_noise": config.get("action_noise", 0.0),
             "random_action_draws": random_draws,
             "changed_action_labels": changed_labels,
         }
@@ -228,6 +228,7 @@ def train(args):
         success_bonus=args.success_bonus,
         visual_randomization=args.visual_randomization,
         sensor_range=args.sensor_range,
+        action_noise=getattr(args, "train_action_noise", 0.0),
     )
     rng = np.random.default_rng(args.seed)
     torch.manual_seed(args.seed)
@@ -247,7 +248,7 @@ def train(args):
             ),
             "task_signature": task.signature,
             "native_library_sha256": hashlib.sha256(
-                _find_library(None).read_bytes()
+                task.env.library_path.read_bytes()
             ).hexdigest(),
             "collector_sha256": hashlib.sha256(
                 (ROOT / "python/mario_rl/rl_task.py").read_bytes()
@@ -471,6 +472,10 @@ def main():
         action="store_true",
         help="Evaluate a pixel policy with seeded appearance shifts",
     )
+    parser.add_argument(
+        "--train-action-noise", type=float, default=0,
+        help="Training probability of replacing a discrete action with a uniform label",
+    )
     parser.add_argument("--eval-action-noise", type=float, default=0)
     parser.add_argument("--eval-episodes", type=int, default=16)
     parser.add_argument("--eval-cap", type=int, default=3000)
@@ -483,6 +488,8 @@ def main():
         parser.error("--sensor-range must be in (0,10000]")
     if not np.isfinite(args.eval_action_noise) or not 0 <= args.eval_action_noise <= 1:
         parser.error("--eval-action-noise must be in [0,1]")
+    if not np.isfinite(args.train_action_noise) or not 0 <= args.train_action_noise <= 1:
+        parser.error("--train-action-noise must be in [0,1]")
     for name in (
         "transitions",
         "num_envs",

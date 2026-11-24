@@ -53,6 +53,7 @@ def main():
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--visual-randomization", action="store_true")
     parser.add_argument("--sensor-range", type=float, default=20.0)
+    parser.add_argument("--train-action-noise", type=float, default=0)
     parser.add_argument("--learning-starts", type=int, default=2048)
     parser.add_argument("--eval-episodes", type=int, default=16)
     parser.add_argument("--eval-cap", type=int, default=3000)
@@ -61,6 +62,8 @@ def main():
         parser.error("--visual-randomization requires --obs pixels")
     if not math.isfinite(args.sensor_range) or not 0 < args.sensor_range <= 10000:
         parser.error("--sensor-range must be in (0,10000]")
+    if not math.isfinite(args.train_action_noise) or not 0 <= args.train_action_noise <= 1:
+        parser.error("--train-action-noise must be in [0,1]")
     if (
         args.num_envs < 1
         or args.transitions < 1
@@ -90,6 +93,8 @@ def main():
                 args.obs,
                 "--sensor-range",
                 str(args.sensor_range),
+                "--train-action-noise",
+                str(args.train_action_noise),
                 "--actions",
                 args.actions,
                 "--seed",
