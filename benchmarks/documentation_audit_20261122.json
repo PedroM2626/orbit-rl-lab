@@ -1,7 +1,7 @@
 {
-  "created_utc": "2026-11-24T14:06:02.408190+00:00",
+  "created_utc": "2026-11-24T14:42:34.841993+00:00",
   "facts": {
-    "fixed_recordings": 28,
+    "fixed_recordings": 33,
     "episodes_per_fixed_recording": [
       8
     ],
@@ -49,6 +49,11 @@
       ],
       "new_cells": 144,
       "new_episodes": 2304
+    },
+    "tutorial_action_noise_evidence": {
+      "runs": 6,
+      "cells": 324,
+      "episodes": 5184
     },
     "electric_rail_gravity_evidence": {
       "authored_cases": 2,
@@ -122,12 +127,12 @@
   "document_sha256": {
     "README.md": "084005a57e26651c2699682275a66b1d4806d54c847e4ac900e9158000f221ba",
     "python/README.md": "712a03ea2f931311014a627f95bb03e71cd661d3f70c9dcdbff2fb2e4de0ea88",
-    "benchmarks/README.md": "3a4e58fda767bd594000db5687f6ea2057322e0b6f7890b568be6c1d1f1ea30b",
+    "benchmarks/README.md": "9e940d96fe7363011be5b9078ce25c7bf0264c8cda9eb685e6ae8947e8ad91de",
     "docs/AVATARS.md": "0f6d7af03189b8ca126b00b51f8ab1c7d59cbe34cea79835c1e65d12d3209fe4",
     "docs/BENCHMARKS.md": "92f6f7a62c93c850884b712dabd436088ba1d2513bbc4b1b044395c93e5dc45f",
     "docs/CI.md": "1cd6e4353fad9d978f0846e5e2fc486bb54851c2a174a4b087f7c276e91c0673",
     "docs/CONTINUATION_2026-11-17.md": "a224bd583c201c75245baa8bfa8c6715b10d013324e996048fcc734254b8ac4c",
-    "docs/DOCUMENTATION_AUDIT.md": "aac899962cfc84cb7ccc185c9906f889461af4167a9432ed0f3c3c2c857873ba",
+    "docs/DOCUMENTATION_AUDIT.md": "0d46d61f3964965bac1985fb8a2352f8a33ea78c05478e3fa2f7ddac7cee1eb2",
     "docs/EDITOR.md": "5fbcf22d82764b9499b8ab3b6a7e483299077c3d210fefad6f4679804ccf3ce1",
     "docs/IMPORT.md": "e932d74dd23edb89b58490543522e4500efeecb9dff34a175b3bd527d1d58862",
     "docs/IMPORT_COURSES.md": "cf5555320995f825b2a2de3adb296fcb0813dbeef1edeecea6794c6538916ca4",
@@ -138,20 +143,20 @@
     "docs/IMPORT_SM64_DYNAMIC.md": "10974b26ab9907c1fd273f212c6e45f42e80fcaf47e1bd902db160ebc7dc0239",
     "docs/IMPORT_SUNSHINE.md": "b746b072bc0c17f96b32835b27a68e5a8da97c17de999d0d203286e1d98816bb",
     "docs/INDEPENDENT_RL_AUDIT.md": "82af413f20808fffa7a8d0dc578d9434b1e190490364685ae4ac3b7b1cfd2d28",
-    "docs/LEARNER_COMPARISON.md": "f7771e31090eac5febf626825e476b9f30557d0db7f8b32838c21fe3e5ac61d4",
+    "docs/LEARNER_COMPARISON.md": "54af44f3f94947623173e4f057b0fc69e39d7b79566ef96949e23778ed997a52",
     "docs/LEARNING.md": "58f186dde06c276b91428d27c38e431a148d31e5bb7cf99a994032cb80f23351",
-    "docs/LEVEL_COMPLETION_PROGRESS.md": "a90880ca962d9b226e2acf1688eda5ecf66cecda346bdbfed3e9ea518f7cdc0d",
+    "docs/LEVEL_COMPLETION_PROGRESS.md": "77c7d576bb732f96cd54ecfffcd09351cae9e714ff2cafe6d0e161f56671249e",
     "docs/LEVELS.md": "4a5ba3c45b264fdc437733d54eff5fb674f06f52fd66acac17e97c0b36058d72",
-    "docs/PENDENCIAS.md": "188cf374a8c61a3ac3bca8baf07fefcd69dedd24c258b3cc731f98572fcdac3a",
-    "docs/REACHABILITY.md": "820cd53aa524ec854739b126d2e41ef5ebfca692adb95da48c5bbaa3beb5b3b3",
+    "docs/PENDENCIAS.md": "397976e981c5b9ab196a4b426752709245e87e64370ab912a23ded5d1a9c27c8",
+    "docs/REACHABILITY.md": "59e0032f1d475e2d44120f280c091eba2d7e4ab82447e19d232fbad408dfb4d4",
     "docs/REFERENCES.md": "267a12d8c3a9a6559d6c9a6ce78b7d78f774820dc3d919644f65fa40857d4332",
-    "docs/ROADMAP.md": "4965507686246375c3c68847dfdbdde9f4777a10b0e2b81ccfe16d4cbcd714c9",
+    "docs/ROADMAP.md": "9e4495f1e940016468ea3f118e7e6fcdb385772d91589c13cb7f17b6259a131b",
     "docs/ROUTES.md": "77c5fbaefbf63deec617f193c948c2c21462f9aa9762da9ed05e0eb1e67d8a37",
     "docs/SDK_PACKAGING.md": "d47d264218c8e2b40010e03d032aed0b6569c96953afcebe98c8ae8c5572e283",
     "docs/SDK_PREVIEW_0_1_0.md": "583470b00750512769103b78eab6f875097ec9b173dd4cb16c6b1de6f66c7f5b",
     "docs/SIMULATION.md": "27fec9feab26f27d686b9b53126be3d74e2df1b7fe635958a5476a9451aecc28",
     "docs/SM64_REFERENCE.md": "72d7f51be68db0605143fab1e8bdfdd5841ee35ca7b4695b2c8913d011aa6e5a",
-    "docs/STATUS.md": "d4a17ee9d4467cb8a7f133c528f9658c9e5d77483258bdedde246df6f0cf0baf",
+    "docs/STATUS.md": "23fcd9a98b43c994b2c90626a7fcbef8772e1244f759ce9685b93079fcec6ed0",
     "docs/SWEET_SWEET_AGENT.md": "69b38fa89dd3edeb6a4bc7923c57b63aeec5deb005a465d5245cd2fa9dd70c8e"
   },
   "repository_link_errors": [],

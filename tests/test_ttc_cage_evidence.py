@@ -1,0 +1,43 @@
+import copy
+import json
+from pathlib import Path
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from ttc_cage_evidence import evidence_errors, star5_errors
+
+
+class CageEvidence(unittest.TestCase):
+    def test_star5_all_clock_proofs_pass_and_false_coverage_or_success_fails(self):
+        measured = json.loads((ROOT / "benchmarks/ttc_ds_star5_clocks_20261124.json").read_text())
+        self.assertEqual(star5_errors(ROOT, measured), [])
+        for kind in ("coverage", "success", "steps", "source"):
+            report = copy.deepcopy(measured)
+            if kind == "coverage":
+                report["accepted"].pop()
+            elif kind == "success":
+                report["accepted"][0]["searched_terminal"]["success"] = False
+            elif kind == "steps":
+                report["accepted"][0]["replay"]["results"][0]["steps"] += 1
+            else:
+                report["source_archive_sha256"] = "different-source"
+            with self.subTest(kind=kind):
+                self.assertTrue(star5_errors(ROOT, report))
+
+    def test_native_proofs_pass_and_filtered_failures_or_false_replays_fail(self):
+        measured = json.loads((ROOT / "benchmarks/ttc_ds_cage_clocks_20261124.json").read_text())
+        self.assertEqual(evidence_errors(ROOT, measured), [])
+        for kind in ("phase", "suffix", "replay", "source"):
+            report = copy.deepcopy(measured)
+            if kind == "phase":
+                report["phase_search"]["results"].pop()
+            elif kind == "suffix":
+                report["suffix_search"]["results"].pop()
+            elif kind == "replay":
+                report["accepted"][0]["independent_replay"]["successes"] = 7
+            else:
+                report["source_archive_sha256"] = "different-source"
+            with self.subTest(kind=kind):
+                self.assertTrue(evidence_errors(ROOT, report))

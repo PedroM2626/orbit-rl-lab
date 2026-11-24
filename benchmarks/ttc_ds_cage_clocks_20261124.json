@@ -1,0 +1,1719 @@
+{
+  "kind": "offline_ds_cage_slow_fast_reachability_not_rl",
+  "created_utc": "2026-11-24T14:17:51.805795+00:00",
+  "complete": true,
+  "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
+  "source_archive": "benchmarks/sources/ttc_ds_cage_clocks_20261124.zip",
+  "source_archive_sha256": "41ce95da57208bbf827cc328c8c8119d47ff4fb4e2987bf8d41813034d656d7f",
+  "archive_sha256": {
+    "examples/sequences/ttc_ds_luigi_in_the_cage_fast.json": "6c49ffeb2941336c151d4f62e2a250b326b428d417d92f7dd094f726678e5e6e",
+    "examples/sequences/ttc_ds_luigi_in_the_cage_fast.npz": "949cb7b6c48c4af4fa61ab8213704da07f66239e2637270bff767e5479efe1b5",
+    "examples/sequences/ttc_ds_luigi_in_the_cage_slow.json": "bb5b1e9f492e5ef938649f30e80ce8e9dd5db9f57e6adcb9c542d0f5886dd39b",
+    "examples/sequences/ttc_ds_luigi_in_the_cage_slow.npz": "2f336efd8b67aaa9868639e7184413da8f9240107354f26a14ce2af5745a9b3f",
+    "examples/sequences/ttc_ds_luigi_in_the_cage_stopped.json": "ea6370c9bcb91dcdbe6be2d476bf96f8910eabd50e7aedce0a80eda15edc570c",
+    "python/mario_rl/replay.py": "511acf94cb60fd6237101ac8cbda10cadffd33014536572885a458543cfa9182",
+    "search/accept_ds_cage_clocks_20261124.py": "45dde17c0a9c22bcdb1ecb92b81fbc0277656131e8cbf7a4765868360695e7a7",
+    "search/derive_ds_cage_reference_20261124.py": "dd5fd51aa992bf168c244b4d0cb15b44cf6bc2c18f62dc144ec873eb425b24df",
+    "search/probe_ds_cage_clock_phases_20261124.py": "3e23bbbddf734ab7989c6eb0ccd1e797f325043551a45870ddd91fe6e6348915",
+    "search/record_ds_cage_clocks_20261124.py": "119e3a3e7088a2078bf932d24611a418b70e6c806bb9b9bc3d58b4a0893e527c",
+    "search/rejoin_ds_cage_flower_tail_20261124.py": "9f08217024ee84a8ed79b96c96b462abc2a0a13e8beb392195342256f14fb981",
+    "search/ttc-ds-cage-clock-phase-grid-20261124.json": "f4bb9064221d58e5ea633da8f05ca0050c76a376049253573906958fd6b4f1d7",
+    "search/ttc-ds-cage-current-stopped-trace-20261124.npz": "27c00d218d55933ef664958452d82b8a2fd49d204b7f6d29ba9ce4c50c0e98e5",
+    "search/ttc-ds-cage-fast-flower-tail-pd-6-20261124.json": "23cf3f23537bd37e20cea5c0a7240cce6c99cfe15ad38e4f02578220fc526aa1",
+    "search/ttc-ds-cage-fast-guided-20261124.json": "32d82375180b851cb96926059464ec2e925ac5f90d5b45ee5987171356bd8172",
+    "search/ttc-ds-cage-fast-guided-20261124.log": "eee0a3ac2659c29c35f86af960d98836753a31255b977807393bf4ace5643f9c",
+    "search/ttc-ds-cage-fast-independent-20261124.json": "5d6250ca2fc798fed5361b875693782bdf01b148a7ac218496f4e4b534174557",
+    "search/ttc-ds-cage-flower-tail-grid-20261124.json": "0950204c5398ce8f26f96d523928891702f743d517ea85dc54984e421497a4e0",
+    "search/ttc-ds-cage-slow-flower-tail-pd-12-20261124.json": "c8076301ab414d9951c156d628ae5065042f4234990bdaac8a5d232bcb63b384",
+    "search/ttc-ds-cage-slow-guided-20261124.json": "64ef13d5e33b4cea2795879c3e2423c0790b3aa11004280c4b7b8103cf4c354b",
+    "search/ttc-ds-cage-slow-guided-20261124.log": "c7270839d351a1fed1b21918c2f2fb3c79d4faf4398b061ebe4461cbc7596aa4",
+    "search/ttc-ds-cage-slow-independent-20261124.json": "545285b59470b939a0d3183d7227e7fb0cd10fe09ef6566e57743651982c6e2b",
+    "search/ttc-ds-cage-stopped-reference-20261124.json": "2c5c748fd772dd8bb226ec72b61f524ed1a6d089be490088b80c576823c004cb",
+    "tools/plan_course.py": "38cf996dd82f502b77b535b12fc40a5633d68a3fad33baf1aba4ba0db4ac06b2",
+    "tools/plan_guided_course.py": "5737f55e7f7e42ede0c4637df9db614b69afacd1ba3c1907d8468a0768c3cade",
+    "tools/trace_sequence.py": "9ae8dece065472ddbb75a1558e356b6484cf35fa8522ec9b8b9f23a9fff95b66",
+    "tools/verify_sequences.py": "4a0dc5af462252b8a4d07ed2c513b036169c2e38f68e66d4f3f0a0c955dda343"
+  },
+  "phase_search": {
+    "kind": "finite_offline_clock_phase_grid_not_rl",
+    "cases": 42,
+    "successes": 0,
+    "results": [
+      {
+        "variant": "star_1_slow",
+        "initial_wait_controls": 0,
+        "seed": 0,
+        "success": false,
+        "state": {
+          "steps": 1032,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            3.2400076389312744,
+            -79.54989624023438,
+            -1.691665530204773
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_slow",
+        "initial_wait_controls": 30,
+        "seed": 1,
+        "success": false,
+        "state": {
+          "steps": 3825,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            11.286147117614746,
+            -79.54989624023438,
+            -6.682947635650635
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_slow",
+        "initial_wait_controls": 60,
+        "seed": 2,
+        "success": false,
+        "state": {
+          "steps": 3855,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            11.227859497070312,
+            -79.54989624023438,
+            -6.6818156242370605
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_slow",
+        "initial_wait_controls": 90,
+        "seed": 3,
+        "success": false,
+        "state": {
+          "steps": 1141,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            16.885169982910156,
+            -79.54989624023438,
+            -1.0128940343856812
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_slow",
+        "initial_wait_controls": 120,
+        "seed": 4,
+        "success": false,
+        "state": {
+          "steps": 1097,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            10.636456489562988,
+            -79.54989624023438,
+            -4.782103538513184
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_slow",
+        "initial_wait_controls": 150,
+        "seed": 5,
+        "success": false,
+        "state": {
+          "steps": 1182,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            2.757521152496338,
+            -79.54989624023438,
+            -1.2091048955917358
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_slow",
+        "initial_wait_controls": 180,
+        "seed": 6,
+        "success": false,
+        "state": {
+          "steps": 1212,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            3.828979015350342,
+            -79.54989624023438,
+            -2.2805862426757812
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_slow",
+        "initial_wait_controls": 210,
+        "seed": 7,
+        "success": false,
+        "state": {
+          "steps": 4005,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            12.389825820922852,
+            -79.54989624023438,
+            -5.0332255363464355
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_slow",
+        "initial_wait_controls": 240,
+        "seed": 8,
+        "success": false,
+        "state": {
+          "steps": 1293,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            16.587696075439453,
+            -79.54989624023438,
+            -1.3186284303665161
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_slow",
+        "initial_wait_controls": 270,
+        "seed": 9,
+        "success": false,
+        "state": {
+          "steps": 1324,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            16.40468978881836,
+            -79.54989624023438,
+            -1.4987143278121948
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_slow",
+        "initial_wait_controls": 300,
+        "seed": 10,
+        "success": false,
+        "state": {
+          "steps": 1332,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            2.458338975906372,
+            -79.54989624023438,
+            -0.9099833965301514
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_slow",
+        "initial_wait_controls": 330,
+        "seed": 11,
+        "success": false,
+        "state": {
+          "steps": 1362,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            3.0464842319488525,
+            -79.54989624023438,
+            -1.4980669021606445
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_slow",
+        "initial_wait_controls": 360,
+        "seed": 12,
+        "success": false,
+        "state": {
+          "steps": 4155,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            10.327115058898926,
+            -79.54989624023438,
+            -5.794732570648193
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_slow",
+        "initial_wait_controls": 390,
+        "seed": 13,
+        "success": false,
+        "state": {
+          "steps": 4185,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            11.375382423400879,
+            -79.54989624023438,
+            -6.702002048492432
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_slow",
+        "initial_wait_controls": 420,
+        "seed": 14,
+        "success": false,
+        "state": {
+          "steps": 1397,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            10.249783515930176,
+            -79.54989624023438,
+            -4.4938435554504395
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_slow",
+        "initial_wait_controls": 450,
+        "seed": 15,
+        "success": false,
+        "state": {
+          "steps": 1482,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            1.1247990131378174,
+            -79.54989624023438,
+            0.4236750602722168
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_slow",
+        "initial_wait_controls": 480,
+        "seed": 16,
+        "success": false,
+        "state": {
+          "steps": 1512,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            3.534583568572998,
+            -79.54989624023438,
+            -1.9862321615219116
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_slow",
+        "initial_wait_controls": 510,
+        "seed": 17,
+        "success": false,
+        "state": {
+          "steps": 4305,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            11.690834045410156,
+            -79.54989624023438,
+            -6.151022434234619
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_slow",
+        "initial_wait_controls": 540,
+        "seed": 18,
+        "success": false,
+        "state": {
+          "steps": 4335,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            11.363073348999023,
+            -79.54989624023438,
+            -6.705612659454346
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_slow",
+        "initial_wait_controls": 570,
+        "seed": 19,
+        "success": false,
+        "state": {
+          "steps": 1547,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            11.019617080688477,
+            -79.54989624023438,
+            -5.1565351486206055
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_slow",
+        "initial_wait_controls": 600,
+        "seed": 20,
+        "success": false,
+        "state": {
+          "steps": 4395,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            11.218399047851562,
+            -79.54989624023438,
+            -6.679955005645752
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_fast",
+        "initial_wait_controls": 0,
+        "seed": 0,
+        "success": false,
+        "state": {
+          "steps": 1052,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            16.59251594543457,
+            -79.54989624023438,
+            -1.3141649961471558
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_fast",
+        "initial_wait_controls": 30,
+        "seed": 1,
+        "success": false,
+        "state": {
+          "steps": 3701,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            13.580892562866211,
+            -79.54989624023438,
+            -7.911918640136719
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_fast",
+        "initial_wait_controls": 60,
+        "seed": 2,
+        "success": false,
+        "state": {
+          "steps": 1113,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            16.597606658935547,
+            -79.54989624023438,
+            -1.3084338903427124
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_fast",
+        "initial_wait_controls": 90,
+        "seed": 3,
+        "success": false,
+        "state": {
+          "steps": 967,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            -2.8645527362823486,
+            -79.54989624023438,
+            0.6957713961601257
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_fast",
+        "initial_wait_controls": 120,
+        "seed": 4,
+        "success": false,
+        "state": {
+          "steps": 3915,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            11.318605422973633,
+            -79.54989624023438,
+            -6.6896138191223145
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_fast",
+        "initial_wait_controls": 150,
+        "seed": 5,
+        "success": false,
+        "state": {
+          "steps": 3821,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            13.62212085723877,
+            -79.54989624023438,
+            -7.891847133636475
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_fast",
+        "initial_wait_controls": 180,
+        "seed": 6,
+        "success": false,
+        "state": {
+          "steps": 3850,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            12.399876594543457,
+            -79.54989624023438,
+            -6.775690078735352
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_fast",
+        "initial_wait_controls": 210,
+        "seed": 7,
+        "success": false,
+        "state": {
+          "steps": 4005,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            12.345773696899414,
+            -79.54989624023438,
+            -5.119079113006592
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_fast",
+        "initial_wait_controls": 240,
+        "seed": 8,
+        "success": false,
+        "state": {
+          "steps": 1272,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            3.542327880859375,
+            -79.54989624023438,
+            -1.9939855337142944
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_fast",
+        "initial_wait_controls": 270,
+        "seed": 9,
+        "success": false,
+        "state": {
+          "steps": 4065,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            12.722795486450195,
+            -79.54989624023438,
+            -5.135809421539307
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_fast",
+        "initial_wait_controls": 300,
+        "seed": 10,
+        "success": false,
+        "state": {
+          "steps": 1353,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            16.572696685791016,
+            -79.54989624023438,
+            -1.3330177068710327
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_fast",
+        "initial_wait_controls": 330,
+        "seed": 11,
+        "success": false,
+        "state": {
+          "steps": 1362,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            3.635282516479492,
+            -79.54989624023438,
+            -2.086996555328369
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_fast",
+        "initial_wait_controls": 360,
+        "seed": 12,
+        "success": false,
+        "state": {
+          "steps": 4139,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            10.113320350646973,
+            -79.54989624023438,
+            -6.817441463470459
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_fast",
+        "initial_wait_controls": 390,
+        "seed": 13,
+        "success": false,
+        "state": {
+          "steps": 1442,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            16.592512130737305,
+            -79.54989624023438,
+            -1.3141672611236572
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_fast",
+        "initial_wait_controls": 420,
+        "seed": 14,
+        "success": false,
+        "state": {
+          "steps": 4091,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            13.60820198059082,
+            -79.54989624023438,
+            -7.904599666595459
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_fast",
+        "initial_wait_controls": 450,
+        "seed": 15,
+        "success": false,
+        "state": {
+          "steps": 1503,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            16.598365783691406,
+            -79.54989624023438,
+            -1.3076683282852173
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_fast",
+        "initial_wait_controls": 480,
+        "seed": 16,
+        "success": false,
+        "state": {
+          "steps": 1512,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            3.5592105388641357,
+            -79.54989624023438,
+            -2.0108699798583984
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_fast",
+        "initial_wait_controls": 510,
+        "seed": 17,
+        "success": false,
+        "state": {
+          "steps": 4177,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            11.9584321975708,
+            -79.54989624023438,
+            -7.329893589019775
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_fast",
+        "initial_wait_controls": 540,
+        "seed": 18,
+        "success": false,
+        "state": {
+          "steps": 1517,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            10.216546058654785,
+            -79.54989624023438,
+            -4.382227420806885
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_fast",
+        "initial_wait_controls": 570,
+        "seed": 19,
+        "success": false,
+        "state": {
+          "steps": 4242,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            14.392096519470215,
+            -79.54989624023438,
+            -8.161650657653809
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      },
+      {
+        "variant": "star_1_fast",
+        "initial_wait_controls": 600,
+        "seed": 20,
+        "success": false,
+        "state": {
+          "steps": 4395,
+          "stars": 0,
+          "deaths": 0,
+          "health": 8,
+          "position": [
+            11.406821250915527,
+            -79.54989624023438,
+            -6.713937282562256
+          ],
+          "terminated": true,
+          "truncated": false
+        }
+      }
+    ],
+    "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
+    "source_sha256": "ea6370c9bcb91dcdbe6be2d476bf96f8910eabd50e7aedce0a80eda15edc570c",
+    "notice": "Actual controls from spawn, no state edits; candidate successes require independent canonical replay before acceptance."
+  },
+  "suffix_search": {
+    "complete": true,
+    "results": [
+      {
+        "clock": "slow",
+        "mode": "raw",
+        "offset": 0,
+        "pickup_index": 5316,
+        "success": false,
+        "state": {
+          "steps": 5439,
+          "stars": 0,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -14.274222373962402,
+            1.1845661401748657,
+            -9.341171264648438
+          ],
+          "terminated": false,
+          "truncated": false
+        }
+      },
+      {
+        "clock": "slow",
+        "mode": "raw",
+        "offset": -6,
+        "pickup_index": 5316,
+        "success": false,
+        "state": {
+          "steps": 5445,
+          "stars": 0,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -14.224194526672363,
+            0.9168591499328613,
+            -9.503239631652832
+          ],
+          "terminated": false,
+          "truncated": false
+        }
+      },
+      {
+        "clock": "slow",
+        "mode": "raw",
+        "offset": 6,
+        "pickup_index": 5316,
+        "success": false,
+        "state": {
+          "steps": 5433,
+          "stars": 0,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -13.92469310760498,
+            -1.6232900619506836,
+            -8.503186225891113
+          ],
+          "terminated": false,
+          "truncated": false
+        }
+      },
+      {
+        "clock": "slow",
+        "mode": "raw",
+        "offset": -12,
+        "pickup_index": 5316,
+        "success": false,
+        "state": {
+          "steps": 5451,
+          "stars": 0,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -6.29334020614624,
+            -39.644290924072266,
+            -12.341962814331055
+          ],
+          "terminated": false,
+          "truncated": false
+        }
+      },
+      {
+        "clock": "slow",
+        "mode": "raw",
+        "offset": 12,
+        "pickup_index": 5316,
+        "success": false,
+        "state": {
+          "steps": 5427,
+          "stars": 0,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -14.006484985351562,
+            1.675100326538086,
+            -10.869986534118652
+          ],
+          "terminated": false,
+          "truncated": false
+        }
+      },
+      {
+        "clock": "slow",
+        "mode": "pd",
+        "offset": 0,
+        "pickup_index": 5316,
+        "success": false,
+        "state": {
+          "steps": 5439,
+          "stars": 0,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -12.714288711547852,
+            -37.22489929199219,
+            -12.692808151245117
+          ],
+          "terminated": false,
+          "truncated": false
+        }
+      },
+      {
+        "clock": "slow",
+        "mode": "pd",
+        "offset": -6,
+        "pickup_index": 5316,
+        "success": false,
+        "state": {
+          "steps": 5445,
+          "stars": 0,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -7.593889236450195,
+            -45.22489929199219,
+            -13.547343254089355
+          ],
+          "terminated": false,
+          "truncated": false
+        }
+      },
+      {
+        "clock": "slow",
+        "mode": "pd",
+        "offset": 6,
+        "pickup_index": 5316,
+        "success": false,
+        "state": {
+          "steps": 5433,
+          "stars": 0,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -13.390299797058105,
+            -12.324899673461914,
+            -12.727730751037598
+          ],
+          "terminated": false,
+          "truncated": false
+        }
+      },
+      {
+        "clock": "slow",
+        "mode": "pd",
+        "offset": -12,
+        "pickup_index": 5316,
+        "success": false,
+        "state": {
+          "steps": 5451,
+          "stars": 0,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -11.484736442565918,
+            -43.00416946411133,
+            -12.623258590698242
+          ],
+          "terminated": false,
+          "truncated": false
+        }
+      },
+      {
+        "clock": "slow",
+        "mode": "pd",
+        "offset": 12,
+        "pickup_index": 5316,
+        "success": true,
+        "state": {
+          "steps": 5427,
+          "stars": 1,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -13.576675415039062,
+            -12.324899673461914,
+            -12.738130569458008
+          ],
+          "terminated": true,
+          "truncated": false
+        },
+        "candidate_recording": "runs/verification/ttc-ds-cage-slow-flower-tail-pd-12-20261124.json"
+      },
+      {
+        "clock": "slow",
+        "mode": "mpc",
+        "offset": 0,
+        "pickup_index": 5316,
+        "success": true,
+        "state": {
+          "steps": 5439,
+          "stars": 1,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -13.497207641601562,
+            -12.36989974975586,
+            -12.750887870788574
+          ],
+          "terminated": true,
+          "truncated": false
+        },
+        "candidate_recording": "runs/verification/ttc-ds-cage-slow-flower-tail-mpc-0-20261124.json"
+      },
+      {
+        "clock": "slow",
+        "mode": "mpc",
+        "offset": -6,
+        "pickup_index": 5316,
+        "success": false,
+        "state": {
+          "steps": 5445,
+          "stars": 0,
+          "deaths": 0,
+          "health": 4,
+          "position": [
+            -9.551774024963379,
+            10.845725059509277,
+            -13.307674407958984
+          ],
+          "terminated": false,
+          "truncated": false
+        }
+      },
+      {
+        "clock": "slow",
+        "mode": "mpc",
+        "offset": 6,
+        "pickup_index": 5316,
+        "success": false,
+        "state": {
+          "steps": 5433,
+          "stars": 0,
+          "deaths": 0,
+          "health": 4,
+          "position": [
+            -9.432195663452148,
+            10.845725059509277,
+            -13.504756927490234
+          ],
+          "terminated": false,
+          "truncated": false
+        }
+      },
+      {
+        "clock": "slow",
+        "mode": "mpc",
+        "offset": -12,
+        "pickup_index": 5316,
+        "success": true,
+        "state": {
+          "steps": 5451,
+          "stars": 1,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -13.482789039611816,
+            -12.36989974975586,
+            -12.732511520385742
+          ],
+          "terminated": true,
+          "truncated": false
+        },
+        "candidate_recording": "runs/verification/ttc-ds-cage-slow-flower-tail-mpc--12-20261124.json"
+      },
+      {
+        "clock": "slow",
+        "mode": "mpc",
+        "offset": 12,
+        "pickup_index": 5316,
+        "success": true,
+        "state": {
+          "steps": 5402,
+          "stars": 1,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -13.644637107849121,
+            -11.137011528015137,
+            -11.706538200378418
+          ],
+          "terminated": true,
+          "truncated": false
+        },
+        "candidate_recording": "runs/verification/ttc-ds-cage-slow-flower-tail-mpc-12-20261124.json"
+      },
+      {
+        "clock": "fast",
+        "mode": "raw",
+        "offset": 0,
+        "pickup_index": 5031,
+        "success": false,
+        "state": {
+          "steps": 5154,
+          "stars": 0,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -13.872742652893066,
+            1.9484889507293701,
+            -10.679128646850586
+          ],
+          "terminated": false,
+          "truncated": false
+        }
+      },
+      {
+        "clock": "fast",
+        "mode": "raw",
+        "offset": -6,
+        "pickup_index": 5031,
+        "success": false,
+        "state": {
+          "steps": 5160,
+          "stars": 0,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -14.987274169921875,
+            1.4516890048980713,
+            -10.981082916259766
+          ],
+          "terminated": false,
+          "truncated": false
+        }
+      },
+      {
+        "clock": "fast",
+        "mode": "raw",
+        "offset": 6,
+        "pickup_index": 5031,
+        "success": false,
+        "state": {
+          "steps": 5148,
+          "stars": 0,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -16.81420135498047,
+            -12.324899673461914,
+            -9.833779335021973
+          ],
+          "terminated": false,
+          "truncated": false
+        }
+      },
+      {
+        "clock": "fast",
+        "mode": "raw",
+        "offset": -12,
+        "pickup_index": 5031,
+        "success": false,
+        "state": {
+          "steps": 5166,
+          "stars": 0,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -13.200444221496582,
+            -12.324899673461914,
+            -14.720376014709473
+          ],
+          "terminated": false,
+          "truncated": false
+        }
+      },
+      {
+        "clock": "fast",
+        "mode": "raw",
+        "offset": 12,
+        "pickup_index": 5031,
+        "success": false,
+        "state": {
+          "steps": 5142,
+          "stars": 0,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -14.704659461975098,
+            1.0236756801605225,
+            -8.803485870361328
+          ],
+          "terminated": false,
+          "truncated": false
+        }
+      },
+      {
+        "clock": "fast",
+        "mode": "pd",
+        "offset": 0,
+        "pickup_index": 5031,
+        "success": false,
+        "state": {
+          "steps": 5154,
+          "stars": 0,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -13.425027847290039,
+            -12.324899673461914,
+            -12.728689193725586
+          ],
+          "terminated": false,
+          "truncated": false
+        }
+      },
+      {
+        "clock": "fast",
+        "mode": "pd",
+        "offset": -6,
+        "pickup_index": 5031,
+        "success": false,
+        "state": {
+          "steps": 5160,
+          "stars": 0,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -11.815933227539062,
+            -45.22489929199219,
+            -12.292059898376465
+          ],
+          "terminated": false,
+          "truncated": false
+        }
+      },
+      {
+        "clock": "fast",
+        "mode": "pd",
+        "offset": 6,
+        "pickup_index": 5031,
+        "success": true,
+        "state": {
+          "steps": 5148,
+          "stars": 1,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -13.58730411529541,
+            -12.324899673461914,
+            -12.738664627075195
+          ],
+          "terminated": true,
+          "truncated": false
+        },
+        "candidate_recording": "runs/verification/ttc-ds-cage-fast-flower-tail-pd-6-20261124.json"
+      },
+      {
+        "clock": "fast",
+        "mode": "pd",
+        "offset": -12,
+        "pickup_index": 5031,
+        "success": false,
+        "state": {
+          "steps": 5166,
+          "stars": 0,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -13.369155883789062,
+            -22.024900436401367,
+            -12.734772682189941
+          ],
+          "terminated": false,
+          "truncated": false
+        }
+      },
+      {
+        "clock": "fast",
+        "mode": "pd",
+        "offset": 12,
+        "pickup_index": 5031,
+        "success": true,
+        "state": {
+          "steps": 5142,
+          "stars": 1,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -13.573041915893555,
+            -12.324899673461914,
+            -12.756631851196289
+          ],
+          "terminated": true,
+          "truncated": false
+        },
+        "candidate_recording": "runs/verification/ttc-ds-cage-fast-flower-tail-pd-12-20261124.json"
+      },
+      {
+        "clock": "fast",
+        "mode": "mpc",
+        "offset": 0,
+        "pickup_index": 5031,
+        "success": true,
+        "state": {
+          "steps": 5154,
+          "stars": 1,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -13.533648490905762,
+            -12.416150093078613,
+            -12.783750534057617
+          ],
+          "terminated": true,
+          "truncated": false
+        },
+        "candidate_recording": "runs/verification/ttc-ds-cage-fast-flower-tail-mpc-0-20261124.json"
+      },
+      {
+        "clock": "fast",
+        "mode": "mpc",
+        "offset": -6,
+        "pickup_index": 5031,
+        "success": false,
+        "state": {
+          "steps": 5160,
+          "stars": 0,
+          "deaths": 0,
+          "health": 4,
+          "position": [
+            -9.55189037322998,
+            10.845725059509277,
+            -13.307666778564453
+          ],
+          "terminated": false,
+          "truncated": false
+        }
+      },
+      {
+        "clock": "fast",
+        "mode": "mpc",
+        "offset": 6,
+        "pickup_index": 5031,
+        "success": false,
+        "state": {
+          "steps": 5148,
+          "stars": 0,
+          "deaths": 0,
+          "health": 4,
+          "position": [
+            -9.58281421661377,
+            10.845725059509277,
+            -13.3038911819458
+          ],
+          "terminated": false,
+          "truncated": false
+        }
+      },
+      {
+        "clock": "fast",
+        "mode": "mpc",
+        "offset": -12,
+        "pickup_index": 5031,
+        "success": true,
+        "state": {
+          "steps": 5166,
+          "stars": 1,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -13.567928314208984,
+            -12.36989974975586,
+            -12.74886417388916
+          ],
+          "terminated": true,
+          "truncated": false
+        },
+        "candidate_recording": "runs/verification/ttc-ds-cage-fast-flower-tail-mpc--12-20261124.json"
+      },
+      {
+        "clock": "fast",
+        "mode": "mpc",
+        "offset": 12,
+        "pickup_index": 5031,
+        "success": true,
+        "state": {
+          "steps": 5142,
+          "stars": 1,
+          "deaths": 0,
+          "health": 6,
+          "position": [
+            -13.497426986694336,
+            -12.36989974975586,
+            -12.740180015563965
+          ],
+          "terminated": true,
+          "truncated": false
+        },
+        "candidate_recording": "runs/verification/ttc-ds-cage-fast-flower-tail-mpc-12-20261124.json"
+      }
+    ]
+  },
+  "accepted": [
+    {
+      "clock": "slow",
+      "variant": "star_1_slow",
+      "sequence": "examples/sequences/ttc_ds_luigi_in_the_cage_slow.json",
+      "sequence_semantic_sha256": "8c8bc3efb56a88deba8fcf83d68f9621ac7313a440d84cae0f7accc375cabcb2",
+      "steps": 5427,
+      "suffix_mode": "pd",
+      "suffix_offset": 12,
+      "independent_replay": {
+        "sequence": "runs/verification/ttc-ds-cage-slow-flower-tail-pd-12-20261124.json",
+        "sequence_sha256": "c8076301ab414d9951c156d628ae5065042f4234990bdaac8a5d232bcb63b384",
+        "sequence_semantic_sha256": "4f625ce4b1ba7e04686f274f4e8d0656b05b06fd08f6aa931224136da33ef981",
+        "level": "levels/ttc_ds_original.json",
+        "level_sha256": "8b95f42d7fad5b62a790540c7e5f5b6d91c9644a03cebf5d974702208a98b2da",
+        "level_semantic_sha256": "89c7407e10bf38dd70ac0ebe13b8ef9eaa9a1b9ec832768763763eddd8cf4ae1",
+        "variant": "star_1_slow",
+        "character": "luigi",
+        "secondary_nozzle": null,
+        "preset": "continuous",
+        "action_dim": 5,
+        "hold": 1,
+        "episodes": 8,
+        "successes": 8,
+        "expected_steps_match": true,
+        "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+        "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
+        "results": [
+          {
+            "seed": 0,
+            "success": true,
+            "steps": 5427,
+            "stars": 1,
+            "position": [
+              -13.576675415039062,
+              -12.324899673461914,
+              -12.738130569458008
+            ],
+            "return": 24.848712416831404
+          },
+          {
+            "seed": 1,
+            "success": true,
+            "steps": 5427,
+            "stars": 1,
+            "position": [
+              -13.576675415039062,
+              -12.324899673461914,
+              -12.738130569458008
+            ],
+            "return": 24.848712416831404
+          },
+          {
+            "seed": 2,
+            "success": true,
+            "steps": 5427,
+            "stars": 1,
+            "position": [
+              -13.576675415039062,
+              -12.324899673461914,
+              -12.738130569458008
+            ],
+            "return": 24.848712416831404
+          },
+          {
+            "seed": 3,
+            "success": true,
+            "steps": 5427,
+            "stars": 1,
+            "position": [
+              -13.576675415039062,
+              -12.324899673461914,
+              -12.738130569458008
+            ],
+            "return": 24.848712416831404
+          },
+          {
+            "seed": 4,
+            "success": true,
+            "steps": 5427,
+            "stars": 1,
+            "position": [
+              -13.576675415039062,
+              -12.324899673461914,
+              -12.738130569458008
+            ],
+            "return": 24.848712416831404
+          },
+          {
+            "seed": 5,
+            "success": true,
+            "steps": 5427,
+            "stars": 1,
+            "position": [
+              -13.576675415039062,
+              -12.324899673461914,
+              -12.738130569458008
+            ],
+            "return": 24.848712416831404
+          },
+          {
+            "seed": 6,
+            "success": true,
+            "steps": 5427,
+            "stars": 1,
+            "position": [
+              -13.576675415039062,
+              -12.324899673461914,
+              -12.738130569458008
+            ],
+            "return": 24.848712416831404
+          },
+          {
+            "seed": 7,
+            "success": true,
+            "steps": 5427,
+            "stars": 1,
+            "position": [
+              -13.576675415039062,
+              -12.324899673461914,
+              -12.738130569458008
+            ],
+            "return": 24.848712416831404
+          }
+        ]
+      }
+    },
+    {
+      "clock": "fast",
+      "variant": "star_1_fast",
+      "sequence": "examples/sequences/ttc_ds_luigi_in_the_cage_fast.json",
+      "sequence_semantic_sha256": "32801a6a19f3b1812d756d36bd1a32412003b7343c27b3173ffc668a050dbbb8",
+      "steps": 5148,
+      "suffix_mode": "pd",
+      "suffix_offset": 6,
+      "independent_replay": {
+        "sequence": "runs/verification/ttc-ds-cage-fast-flower-tail-pd-6-20261124.json",
+        "sequence_sha256": "23cf3f23537bd37e20cea5c0a7240cce6c99cfe15ad38e4f02578220fc526aa1",
+        "sequence_semantic_sha256": "a5aa179d561aa8de373c46daced37fdef8850b036b758c5eb81d62ca6d950660",
+        "level": "levels/ttc_ds_original.json",
+        "level_sha256": "8b95f42d7fad5b62a790540c7e5f5b6d91c9644a03cebf5d974702208a98b2da",
+        "level_semantic_sha256": "89c7407e10bf38dd70ac0ebe13b8ef9eaa9a1b9ec832768763763eddd8cf4ae1",
+        "variant": "star_1_fast",
+        "character": "luigi",
+        "secondary_nozzle": null,
+        "preset": "continuous",
+        "action_dim": 5,
+        "hold": 1,
+        "episodes": 8,
+        "successes": 8,
+        "expected_steps_match": true,
+        "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+        "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
+        "results": [
+          {
+            "seed": 0,
+            "success": true,
+            "steps": 5148,
+            "stars": 1,
+            "position": [
+              -13.58730411529541,
+              -12.324899673461914,
+              -12.738664627075195
+            ],
+            "return": 25.40686751389876
+          },
+          {
+            "seed": 1,
+            "success": true,
+            "steps": 5148,
+            "stars": 1,
+            "position": [
+              -13.58730411529541,
+              -12.324899673461914,
+              -12.738664627075195
+            ],
+            "return": 25.40686751389876
+          },
+          {
+            "seed": 2,
+            "success": true,
+            "steps": 5148,
+            "stars": 1,
+            "position": [
+              -13.58730411529541,
+              -12.324899673461914,
+              -12.738664627075195
+            ],
+            "return": 25.40686751389876
+          },
+          {
+            "seed": 3,
+            "success": true,
+            "steps": 5148,
+            "stars": 1,
+            "position": [
+              -13.58730411529541,
+              -12.324899673461914,
+              -12.738664627075195
+            ],
+            "return": 25.40686751389876
+          },
+          {
+            "seed": 4,
+            "success": true,
+            "steps": 5148,
+            "stars": 1,
+            "position": [
+              -13.58730411529541,
+              -12.324899673461914,
+              -12.738664627075195
+            ],
+            "return": 25.40686751389876
+          },
+          {
+            "seed": 5,
+            "success": true,
+            "steps": 5148,
+            "stars": 1,
+            "position": [
+              -13.58730411529541,
+              -12.324899673461914,
+              -12.738664627075195
+            ],
+            "return": 25.40686751389876
+          },
+          {
+            "seed": 6,
+            "success": true,
+            "steps": 5148,
+            "stars": 1,
+            "position": [
+              -13.58730411529541,
+              -12.324899673461914,
+              -12.738664627075195
+            ],
+            "return": 25.40686751389876
+          },
+          {
+            "seed": 7,
+            "success": true,
+            "steps": 5148,
+            "stars": 1,
+            "position": [
+              -13.58730411529541,
+              -12.324899673461914,
+              -12.738664627075195
+            ],
+            "return": 25.40686751389876
+          }
+        ]
+      }
+    }
+  ],
+  "limits": [
+    "All 42 initial-wait replays failed. Guided native searches reached the legitimate Power Flower but failed before the star; all 30 subsequent suffix trials are retained, including 21 failures and nine successes.",
+    "Selected PD corrections are materialized as controls and independently replayed from spawn over eight seeds per clock, with no snapshot injection or state edits. Both finish with one star, no deaths and six health in the searched seed.",
+    "These are two separate privileged offline proofs, not a learned policy, one general clock strategy or proof of original-game fidelity. Search routes, traces and controls do not enter RL training.",
+    "Fixed-clock seed starts repeat; eight replay seeds are not independent generalization trials. DS random-clock machinery and other objectives remain unverified."
+  ]
+}

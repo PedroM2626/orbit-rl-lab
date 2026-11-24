@@ -128,6 +128,12 @@ Training summaries distinguish replacement draws from changed labels. Evaluation
 still uses only `--eval-action-noise`; training corruption does not enable it.
 This capability alone is not evidence of improved policy robustness.
 
+When moving a run to another computer or drive, keep `checkpoint.pt` beside its
+frozen `level.json`. If the original absolute level path is unavailable, frozen
+evaluation checks that sibling file against the saved SHA-256 before using it.
+It reports `frozen_level_relocated`; a changed level is rejected. This supports
+relocating evaluation inputs, not resuming the environment or replay buffer.
+
 ```powershell
 python tools/evaluate_robustness.py runs/comparison-3seeds/seed-0/ppo/checkpoint.pt --output runs/robustness.json --seeds 0 1 2 --noise 0 0.01 0.05 --episodes 16 --cap 6000
 ```
@@ -343,3 +349,58 @@ input, source and evidence files have verified copies in a second private local
 location. They do not provide full environment/replay resume. CI validates the
 archived records, complete seed/grid coverage, outcomes and derived summaries;
 it does not rerun these training jobs.
+
+## Training action-corruption ablation — 24 November 2026
+
+The [predeclared matched study](../benchmarks/tutorial_action_noise_20261124.json)
+trains six new PPO models for tutorial `main`: seeds 0/1/2 with either zero or
+10% uniform action-label replacement during collection. Each consumes 1,048,576
+transitions (6,291,456 total), using the same frozen code, native build, lidar120,
+compact21, CPU budget and spawn-only task. No demonstrations or archive starts
+are used. All six final models are included. Three CPU jobs run concurrently
+at below-normal priority; durations do not isolate hardware or method overhead.
+
+The full evaluation contains 324 cells / 5,184 episodes: the frozen training
+level, original map with native targets, and original map with the explicit
+trained goal; greedy/sampled decisions; evaluation seeds 0/1/2; and 0/10/20%
+action replacement. Original-map respawn waypoints remain active. Nominal greedy
+results at evaluation seed zero are:
+
+| Training replacement | Training seed | Frozen level wins | Original native-target wins | Original explicit-goal wins; death-free |
+| --- | ---: | ---: | ---: | ---: |
+| 0% | 0 | 16/16 | 16/16 | 16/16; 16 |
+| 0% | 1 | 16/16 | 16/16 | 16/16; 16 |
+| 0% | 2 | 0/16 | 16/16 | 16/16; 0 |
+| 10% | 0 | 0/16 | 0/16 | 0/16; 0 |
+| 10% | 1 | 0/16 | 0/16 | 16/16; 0 |
+| 10% | 2 | 0/16 | 16/16 | 16/16; 0 |
+
+Aggregating all three training and evaluation seeds for the predeclared original
+explicit-goal condition gives the following finite counts. Each entry contains
+144 episodes, with overlapping seed ranges and repeated nominal starts:
+
+| Decisions | Evaluation replacement | Trained at 0%: wins; death-free | Trained at 10%: wins; death-free |
+| --- | ---: | ---: | ---: |
+| Greedy | 0% | 144; 96 | 96; 0 |
+| Greedy | 10% | 144; 108 | 144; 61 |
+| Greedy | 20% | 144; 92 | 142; 84 |
+| Sampled | 0% | 143; 140 | 144; 133 |
+| Sampled | 10% | 143; 109 | 144; 118 |
+| Sampled | 20% | 143; 88 | 144; 106 |
+
+Training corruption improves some sampled perturbed counts in this grid, while
+nominal greedy and death-free behavior worsen. Every corrupted-training greedy
+policy fails on the nominal frozen level. Native respawn checkpoints can rescue
+original-map runs, so wins alone do not establish stable traversal. This study
+does not demonstrate a uniform robustness benefit, an imported-game policy,
+pixel-only perception or transfer to original games. Episode totals are not
+independent-trial confidence estimates.
+
+Two initial evaluator launches fail before any episode because executing a copied
+script changes its relative project root. Those errors are archived. The same
+hash-verified evaluator then runs from its original path; training, weights,
+budgets and evaluation conditions stay fixed. Thirty-two files, including all
+six final checkpoints, levels, manifests and source/evidence, have verified
+copies in a second private local location. This is not environment/replay resume.
+CI checks archive identity, all seeds/conditions and outcome-derived summaries;
+it does not rerun the six training jobs.

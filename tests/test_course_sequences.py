@@ -75,6 +75,11 @@ class CourseSequences(unittest.TestCase):
             "sunshine_mare_ex0_red_coins",
             "sunshine_sirena_ex1_main_revisit",
             "ttc_ds_luigi_in_the_cage_stopped",
+            "ttc_ds_luigi_in_the_cage_slow",
+            "ttc_ds_luigi_in_the_cage_fast",
+            "ttc_ds_luigi_star_5_stopped",
+            "ttc_ds_luigi_star_5_slow",
+            "ttc_ds_luigi_star_5_fast",
         ):
             with self.subTest(sequence=name):
                 self.replay(name)

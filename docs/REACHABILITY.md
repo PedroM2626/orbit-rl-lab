@@ -85,7 +85,7 @@ The verifier accepts discrete preset labels or normalized continuous five/eight
 column controls, validates their shape/range/timing, and checks native success
 and the recorded terminal step. Failed planner prefixes are not completion evidence.
 
-The current consolidated evidence contains 28 fixed course/mission recordings
+The current consolidated evidence contains 33 fixed course/mission recordings
 and eight separate random-clock Cage plans. Mam ex0 `main_revisit` finishes in
 4,490 controls, and a separately searched first visit without FLUDD finishes in
 4,845 after respecting Sunshine's no-wall-jump surfaces. Both pass 8/8 raw full-start replays. See

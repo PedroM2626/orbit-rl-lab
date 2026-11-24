@@ -19,6 +19,8 @@ from electric_rail_evidence import evidence_errors as electric_rail_errors
 from collapse_evidence import evidence_errors as collapse_errors
 from lava_prominence_evidence import evidence_errors as lava_errors
 from cuda_batch_evidence import evidence_errors as cuda_batch_errors
+from ttc_cage_evidence import evidence_errors as cage_errors, star5_errors
+from action_noise_evidence import evidence_errors as action_noise_errors
 
 START = "<!-- verified-summary:start -->"
 END = "<!-- verified-summary:end -->"
@@ -152,6 +154,12 @@ def evidence_facts(root):
     errors.extend(seed_extension_errors(root, seed_extension))
     cuda_batch = json.loads((root / "benchmarks/tutorial_cuda_batch_20261124.json").read_text(encoding="utf8"))
     errors.extend(cuda_batch_errors(root, cuda_batch))
+    cage = json.loads((root / "benchmarks/ttc_ds_cage_clocks_20261124.json").read_text(encoding="utf8"))
+    errors.extend(cage_errors(root, cage))
+    star5 = json.loads((root / "benchmarks/ttc_ds_star5_clocks_20261124.json").read_text(encoding="utf8"))
+    errors.extend(star5_errors(root, star5))
+    action_noise = json.loads((root / "benchmarks/tutorial_action_noise_20261124.json").read_text(encoding="utf8"))
+    errors.extend(action_noise_errors(root, action_noise))
     electric_rail = json.loads((root / "benchmarks/electric_rail_gravity_20261123.json").read_text(encoding="utf8"))
     errors.extend(electric_rail_errors(root, electric_rail))
     collapse = json.loads((root / "benchmarks/collapse_shrink_20261124.json").read_text(encoding="utf8"))
@@ -207,6 +215,7 @@ def evidence_facts(root):
         "tutorial_nominal_greedy": {r["variant"]: next(n for n in r["original_nominal"] if n["policy"] == "greedy") for r in tutorial["results"]},
         "tutorial_goal_nominal_greedy": {r["variant"]: {key: r[key] for key in ("episodes", "successes", "clean_successes", "mean_steps")} for r in goal_contract["results"] if r["target_mode"] == "frozen_goal" and r["policy"] == "greedy" and r["seed"] == 0 and r["action_noise"] == 0},
         "tutorial_training_seed_extension": {"training_seeds_per_task": [seed_extension["protocol"]["prior_training_seed"], *seed_extension["protocol"]["training_seeds"]], "new_cells": seed_extension["cells"], "new_episodes": seed_extension["episodes"]},
+        "tutorial_action_noise_evidence": {"runs": len(action_noise["runs"]), "cells": action_noise["cells"], "episodes": action_noise["episodes"]},
         "electric_rail_gravity_evidence": {"authored_cases": len(electric_rail["native_probe"]["results"]), "unchanged_owned_imports": len(electric_rail["owned_reimports"]["scenes"])},
         "collapse_shrink_evidence": {"imported_tiles": sum(r["meshes_updated"] for r in collapse["level_updates"]), "authored_cases": len(collapse["probe"]["results"])},
         "lava_prominence_evidence": {"imported_actors": sum(r["new_actor_count"] for r in lava["level_updates"]), "authored_cases": len(lava["probe"]["results"])},
@@ -241,6 +250,7 @@ def summary(facts):
         f"- Authored tutorial pure-RL pilot, default waypoint targets: `main` {facts['tutorial_nominal_greedy']['main']['successes']}/16 nominal greedy completions ({facts['tutorial_nominal_greedy']['main']['clean_successes']} without deaths); `coin_route` {facts['tutorial_nominal_greedy']['coin_route']['successes']}/16 ({facts['tutorial_nominal_greedy']['coin_route']['clean_successes']} without deaths). One training seed per task.\n"
         f"- Explicit final-goal target adapter, same frozen tutorial policies: `main` {facts['tutorial_goal_nominal_greedy']['main']['successes']}/16 nominal greedy completions ({facts['tutorial_goal_nominal_greedy']['main']['clean_successes']} without deaths); `coin_route` {facts['tutorial_goal_nominal_greedy']['coin_route']['successes']}/16 ({facts['tutorial_goal_nominal_greedy']['coin_route']['clean_successes']} without deaths). Perturbation failures remain.\n"
         f"- Tutorial training-seed follow-up: {len(facts['tutorial_training_seed_extension']['training_seeds_per_task'])} seeds per task, with {facts['tutorial_training_seed_extension']['new_cells']} new evaluation cells / {facts['tutorial_training_seed_extension']['new_episodes']} episodes; all final checkpoints are included in the [separate report](../benchmarks/tutorial_training_seeds_20261123.json).\n"
+        f"- Matched tutorial training action corruption: {facts['tutorial_action_noise_evidence']['runs']} new final models, {facts['tutorial_action_noise_evidence']['cells']} cells / {facts['tutorial_action_noise_evidence']['episodes']} episodes; no uniform robustness benefit in the [complete finite study](../benchmarks/tutorial_action_noise_20261124.json).\n"
         "- Full original-game equivalence, robust pure-RL policies for the imported game courses and transfer to the games remain unverified.\n"
     )
 

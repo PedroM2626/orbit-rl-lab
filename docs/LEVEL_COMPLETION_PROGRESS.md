@@ -13,7 +13,7 @@ No imitation or demonstration labels are supplied to RL learners.
 | Spinning Spinning | 1,810 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy and original-game trajectory calibration |
 | Double Time | 2,594 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy; original Yoshi behavior/calibration |
 | TTC N64 | Cage: 3,321 controls stopped, 1,506 slow, 2,941 fast; Get a Hand: 1,467 stopped, 1,291 slow, 1,617 fast; red coins: 2,332 stopped, 2,980 slow, 4,900 fast. Each fixed recording passes 8/8 seeded full-start replays. Random Cage has eight separately planned and replayed seeds. Nine source mechanism families and four clock settings | Remaining stars/settings, original player/enemy behavior, complete RNG actor order |
-| TTC DS | Get a Hand: 5,628 controls stopped, 2,319 slow, 3,973 fast; red-coin mission stopped: 2,786; Luigi in the Cage stopped: 6,440. Each passes 8/8 seeded full-start replays. ROM jump/combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
+| TTC DS | Get a Hand: 5,628 controls stopped, 2,319 slow, 3,973 fast; red-coin mission stopped: 2,786; Luigi in the Cage: 6,440 stopped, 5,427 slow, 5,148 fast; star-ID 5: 6,659 stopped, 5,606 slow, 5,340 fast. Each passes 8/8 seeded full-start replays. ROM jump/combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
 | Center course | Complete spawn-to-boundary traversal: 10,688 controls, 8/8 independent seeded replays, all five tractor beams, final launcher and stairs; native success with zero stars | Remaining original actor details and calibration. Original Bowser fight stays outside this work's scope |
 | Sunshine | All 20 files regenerated, 42 variants; 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors; 32 explicit dummy rails remain static. `rico_ex0` main/main_2: 43 controls; `coro_ex1` main/revisit: 1,651; `coro_ex4` main/revisit: 6,781; `dolpic_ex1` main: 9,350; `mam_ex0` main/revisit: 4,845/4,490; `mare_ex0` red coins: 4,094; `sirena_ex1` revisit: 4,841. All eleven variants pass 8/8 full-start replays | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
 
@@ -1119,6 +1119,69 @@ preserve the measured scope, all repetitions, rates and image comparisons.
 Further DS Cage attempts vary initial waiting over 21 offsets in each of the
 slow/fast clocks. All 42 attempts fail; no new canonical recording or learned
 policy is claimed. The bounded Sirena continuation also remains unsuccessful.
+
+## DS Cage slow/fast accepted — 24 November 2026
+
+Luigi now completes Cage with both moving-clock settings: 5,427 controls slow
+and 5,148 fast. Each materialized recording passes eight raw full-start native
+replays, collecting one star after the legitimate Power Flower pickup. The
+searched episodes finish without deaths and with six health; Vanish remains
+active. No level, clock speed, objective or physics parameter was changed.
+
+The [complete search record](../benchmarks/ttc_ds_cage_clocks_20261124.json)
+preserves all 42 unsuccessful initial-wait trials. Guided searches then reach
+the flower but stop before the star; a 30-case suffix grid retains nine native
+successes and 21 failures. Selected PD feedback is saved as actual controls and
+independently replayed from spawn. Feedback traces support cross-build tests;
+the canonical evidence uses the fixed controls. All these privileged search
+inputs remain outside RL. Two clock-specific paths do not establish one robust
+strategy or original-game transfer.
+
+This milestone raised the inventory to 30 fixed verified objectives plus the
+separately planned random N64 Cage objective, with 81 terminal objectives still
+unverified at that stage. DS then had seven verified objective/clock combinations.
+
+## DS star-ID 5 fixed clocks accepted — 24 November 2026
+
+Three further Luigi recordings collect star-ID 5 from spawn in 6,659 controls
+stopped, 5,606 slow and 5,340 fast. Each passes eight raw seeded native replays.
+The searched stopped episode retains eight health, and slow/fast retain six;
+all finish with one star, no deaths and no active power. These use the original
+level, objective and clock settings. Existing Cage inputs are first replayed
+under the new objective to obtain live standing prefixes, then extended by
+native offline search. No state is injected into the accepted replays.
+
+The [three-clock proof record](../benchmarks/ttc_ds_star5_clocks_20261124.json)
+archives inputs, search budgets/source identities, controls and replays. These
+are separate clock-specific search proofs with Luigi, not learned policies or
+original-game calibration. All searched inputs and feedback traces stay outside
+RL. DS now has ten verified objective/clock combinations and 32 unverified;
+the original 112-objective scope has 33 fixed recordings, one separately planned
+random-clock objective and 78 terminal objectives still without canonical proof.
+
+## Matched training action corruption — 24 November 2026
+
+The [complete finite study](../benchmarks/tutorial_action_noise_20261124.json)
+contains six new PPO jobs: tutorial `main`, three seeds and 0/10% training action
+replacement, with 1,048,576 transitions each. Frozen code/build, lidar120,
+compact21 and spawn-only starts are shared; no searched data enters training.
+All six final checkpoints are evaluated in 324 cells / 5,184 episodes across
+the frozen task and both original-map target conditions, greedy/sampled
+decisions and 0/10/20% evaluation replacement.
+
+There is no uniform robustness benefit. In the original explicit-goal grid,
+nominal greedy completions fall from 144/144 (96 death-free) to 96/144 (none
+death-free). Sampled 20% replacement improves from 143 completions / 88 death-free
+to 144 / 106 in 144 episodes, but all three corrupted-training greedy models
+fail on the nominal frozen level. Native respawns can mask traversal failures.
+All outcomes, overlapping/repeated seeds, loaded-host conditions and two
+pre-episode evaluator path errors are retained. Thirty-two checkpoint/input/
+source/evidence files have verified second-location private copies.
+
+Frozen evaluation also supports a moved run when its saved absolute level path
+is missing: a sibling `level.json` must match the checkpoint's SHA-256 before
+use. A native integration test compares actions/outcomes before and after moving
+the task and rejects a modified copy. This does not add training resumption.
 
 ## Primary sources
 

@@ -1,6 +1,6 @@
 {
   "kind": "searched_sequence_reachability_not_learned_policy",
-  "created_utc": "2026-11-24T13:01:44.923176+00:00",
+  "created_utc": "2026-11-24T14:24:10.810654+00:00",
   "full_start": true,
   "results": [
     {
@@ -3276,6 +3276,591 @@
             -12.75003719329834
           ],
           "return": 23.521440626005642
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_in_the_cage_slow.json",
+      "sequence_sha256": "bb5b1e9f492e5ef938649f30e80ce8e9dd5db9f57e6adcb9c542d0f5886dd39b",
+      "sequence_semantic_sha256": "8c8bc3efb56a88deba8fcf83d68f9621ac7313a440d84cae0f7accc375cabcb2",
+      "level": "levels/ttc_ds_original.json",
+      "level_sha256": "8b95f42d7fad5b62a790540c7e5f5b6d91c9644a03cebf5d974702208a98b2da",
+      "level_semantic_sha256": "89c7407e10bf38dd70ac0ebe13b8ef9eaa9a1b9ec832768763763eddd8cf4ae1",
+      "variant": "star_1_slow",
+      "character": "luigi",
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 5427,
+          "stars": 1,
+          "position": [
+            -13.576675415039062,
+            -12.324899673461914,
+            -12.738130569458008
+          ],
+          "return": 24.848712416831404
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 5427,
+          "stars": 1,
+          "position": [
+            -13.576675415039062,
+            -12.324899673461914,
+            -12.738130569458008
+          ],
+          "return": 24.848712416831404
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 5427,
+          "stars": 1,
+          "position": [
+            -13.576675415039062,
+            -12.324899673461914,
+            -12.738130569458008
+          ],
+          "return": 24.848712416831404
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 5427,
+          "stars": 1,
+          "position": [
+            -13.576675415039062,
+            -12.324899673461914,
+            -12.738130569458008
+          ],
+          "return": 24.848712416831404
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 5427,
+          "stars": 1,
+          "position": [
+            -13.576675415039062,
+            -12.324899673461914,
+            -12.738130569458008
+          ],
+          "return": 24.848712416831404
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 5427,
+          "stars": 1,
+          "position": [
+            -13.576675415039062,
+            -12.324899673461914,
+            -12.738130569458008
+          ],
+          "return": 24.848712416831404
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 5427,
+          "stars": 1,
+          "position": [
+            -13.576675415039062,
+            -12.324899673461914,
+            -12.738130569458008
+          ],
+          "return": 24.848712416831404
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 5427,
+          "stars": 1,
+          "position": [
+            -13.576675415039062,
+            -12.324899673461914,
+            -12.738130569458008
+          ],
+          "return": 24.848712416831404
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_in_the_cage_fast.json",
+      "sequence_sha256": "6c49ffeb2941336c151d4f62e2a250b326b428d417d92f7dd094f726678e5e6e",
+      "sequence_semantic_sha256": "32801a6a19f3b1812d756d36bd1a32412003b7343c27b3173ffc668a050dbbb8",
+      "level": "levels/ttc_ds_original.json",
+      "level_sha256": "8b95f42d7fad5b62a790540c7e5f5b6d91c9644a03cebf5d974702208a98b2da",
+      "level_semantic_sha256": "89c7407e10bf38dd70ac0ebe13b8ef9eaa9a1b9ec832768763763eddd8cf4ae1",
+      "variant": "star_1_fast",
+      "character": "luigi",
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 5148,
+          "stars": 1,
+          "position": [
+            -13.58730411529541,
+            -12.324899673461914,
+            -12.738664627075195
+          ],
+          "return": 25.40686751389876
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 5148,
+          "stars": 1,
+          "position": [
+            -13.58730411529541,
+            -12.324899673461914,
+            -12.738664627075195
+          ],
+          "return": 25.40686751389876
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 5148,
+          "stars": 1,
+          "position": [
+            -13.58730411529541,
+            -12.324899673461914,
+            -12.738664627075195
+          ],
+          "return": 25.40686751389876
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 5148,
+          "stars": 1,
+          "position": [
+            -13.58730411529541,
+            -12.324899673461914,
+            -12.738664627075195
+          ],
+          "return": 25.40686751389876
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 5148,
+          "stars": 1,
+          "position": [
+            -13.58730411529541,
+            -12.324899673461914,
+            -12.738664627075195
+          ],
+          "return": 25.40686751389876
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 5148,
+          "stars": 1,
+          "position": [
+            -13.58730411529541,
+            -12.324899673461914,
+            -12.738664627075195
+          ],
+          "return": 25.40686751389876
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 5148,
+          "stars": 1,
+          "position": [
+            -13.58730411529541,
+            -12.324899673461914,
+            -12.738664627075195
+          ],
+          "return": 25.40686751389876
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 5148,
+          "stars": 1,
+          "position": [
+            -13.58730411529541,
+            -12.324899673461914,
+            -12.738664627075195
+          ],
+          "return": 25.40686751389876
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_star_5_stopped.json",
+      "sequence_sha256": "868c67d29e2cee0ea07011497f4e263380efed7bc87093c49fb48633d852ed27",
+      "sequence_semantic_sha256": "6f049c59ec36c5014a527b488b238d6125200e4e4b041ac6fbd79797944e6518",
+      "level": "levels/ttc_ds_original.json",
+      "level_sha256": "8b95f42d7fad5b62a790540c7e5f5b6d91c9644a03cebf5d974702208a98b2da",
+      "level_semantic_sha256": "89c7407e10bf38dd70ac0ebe13b8ef9eaa9a1b9ec832768763763eddd8cf4ae1",
+      "variant": "star_5_stopped",
+      "character": "luigi",
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 6659,
+          "stars": 1,
+          "position": [
+            -11.475521087646484,
+            22.378379821777344,
+            -9.578996658325195
+          ],
+          "return": 23.525429195258766
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 6659,
+          "stars": 1,
+          "position": [
+            -11.475521087646484,
+            22.378379821777344,
+            -9.578996658325195
+          ],
+          "return": 23.525429195258766
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 6659,
+          "stars": 1,
+          "position": [
+            -11.475521087646484,
+            22.378379821777344,
+            -9.578996658325195
+          ],
+          "return": 23.525429195258766
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 6659,
+          "stars": 1,
+          "position": [
+            -11.475521087646484,
+            22.378379821777344,
+            -9.578996658325195
+          ],
+          "return": 23.525429195258766
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 6659,
+          "stars": 1,
+          "position": [
+            -11.475521087646484,
+            22.378379821777344,
+            -9.578996658325195
+          ],
+          "return": 23.525429195258766
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 6659,
+          "stars": 1,
+          "position": [
+            -11.475521087646484,
+            22.378379821777344,
+            -9.578996658325195
+          ],
+          "return": 23.525429195258766
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 6659,
+          "stars": 1,
+          "position": [
+            -11.475521087646484,
+            22.378379821777344,
+            -9.578996658325195
+          ],
+          "return": 23.525429195258766
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 6659,
+          "stars": 1,
+          "position": [
+            -11.475521087646484,
+            22.378379821777344,
+            -9.578996658325195
+          ],
+          "return": 23.525429195258766
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_star_5_slow.json",
+      "sequence_sha256": "81c82d650df4bef9b749915ea7e071cbc312b9b94a220948152777ea87b2a7b7",
+      "sequence_semantic_sha256": "113b7b2f0c746c5e04f748f98ebd86f0f4a8b4fb1d688bd0f3d6bb336089f3c4",
+      "level": "levels/ttc_ds_original.json",
+      "level_sha256": "8b95f42d7fad5b62a790540c7e5f5b6d91c9644a03cebf5d974702208a98b2da",
+      "level_semantic_sha256": "89c7407e10bf38dd70ac0ebe13b8ef9eaa9a1b9ec832768763763eddd8cf4ae1",
+      "variant": "star_5_slow",
+      "character": "luigi",
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 5606,
+          "stars": 1,
+          "position": [
+            -11.521140098571777,
+            22.32962989807129,
+            -9.665169715881348
+          ],
+          "return": 24.929559631855227
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 5606,
+          "stars": 1,
+          "position": [
+            -11.521140098571777,
+            22.32962989807129,
+            -9.665169715881348
+          ],
+          "return": 24.929559631855227
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 5606,
+          "stars": 1,
+          "position": [
+            -11.521140098571777,
+            22.32962989807129,
+            -9.665169715881348
+          ],
+          "return": 24.929559631855227
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 5606,
+          "stars": 1,
+          "position": [
+            -11.521140098571777,
+            22.32962989807129,
+            -9.665169715881348
+          ],
+          "return": 24.929559631855227
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 5606,
+          "stars": 1,
+          "position": [
+            -11.521140098571777,
+            22.32962989807129,
+            -9.665169715881348
+          ],
+          "return": 24.929559631855227
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 5606,
+          "stars": 1,
+          "position": [
+            -11.521140098571777,
+            22.32962989807129,
+            -9.665169715881348
+          ],
+          "return": 24.929559631855227
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 5606,
+          "stars": 1,
+          "position": [
+            -11.521140098571777,
+            22.32962989807129,
+            -9.665169715881348
+          ],
+          "return": 24.929559631855227
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 5606,
+          "stars": 1,
+          "position": [
+            -11.521140098571777,
+            22.32962989807129,
+            -9.665169715881348
+          ],
+          "return": 24.929559631855227
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_star_5_fast.json",
+      "sequence_sha256": "a8915b2e8789976ae083ef82bc992d269e07e0ed6d9a4f5ca93784b9717fbbcd",
+      "sequence_semantic_sha256": "b1aa300a1c8318ca01cfc1d4af2cd55860ccb7d84b57cfd3a3d8a5b5aacde5fd",
+      "level": "levels/ttc_ds_original.json",
+      "level_sha256": "8b95f42d7fad5b62a790540c7e5f5b6d91c9644a03cebf5d974702208a98b2da",
+      "level_semantic_sha256": "89c7407e10bf38dd70ac0ebe13b8ef9eaa9a1b9ec832768763763eddd8cf4ae1",
+      "variant": "star_5_fast",
+      "character": "luigi",
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 5340,
+          "stars": 1,
+          "position": [
+            -11.491445541381836,
+            22.378379821777344,
+            -9.56885814666748
+          ],
+          "return": 25.463375298073515
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 5340,
+          "stars": 1,
+          "position": [
+            -11.491445541381836,
+            22.378379821777344,
+            -9.56885814666748
+          ],
+          "return": 25.463375298073515
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 5340,
+          "stars": 1,
+          "position": [
+            -11.491445541381836,
+            22.378379821777344,
+            -9.56885814666748
+          ],
+          "return": 25.463375298073515
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 5340,
+          "stars": 1,
+          "position": [
+            -11.491445541381836,
+            22.378379821777344,
+            -9.56885814666748
+          ],
+          "return": 25.463375298073515
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 5340,
+          "stars": 1,
+          "position": [
+            -11.491445541381836,
+            22.378379821777344,
+            -9.56885814666748
+          ],
+          "return": 25.463375298073515
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 5340,
+          "stars": 1,
+          "position": [
+            -11.491445541381836,
+            22.378379821777344,
+            -9.56885814666748
+          ],
+          "return": 25.463375298073515
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 5340,
+          "stars": 1,
+          "position": [
+            -11.491445541381836,
+            22.378379821777344,
+            -9.56885814666748
+          ],
+          "return": 25.463375298073515
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 5340,
+          "stars": 1,
+          "position": [
+            -11.491445541381836,
+            22.378379821777344,
+            -9.56885814666748
+          ],
+          "return": 25.463375298073515
         }
       ]
     }

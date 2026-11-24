@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -44,6 +45,34 @@ FLAT = {
 
 @unittest.skipUnless(READY, "needs PyTorch and the native library")
 class LearnerComparisonTests(unittest.TestCase):
+    def test_moved_checkpoint_uses_matching_sibling_level_and_rejects_changed_copy(self):
+        sys.path.insert(0, str(ROOT / "examples"))
+        import train_learner_comparison as trainer
+        from mario_rl.policy_baseline import PolicyAgent, PolicyConfig
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "source.json"
+            source.write_text(json.dumps(FLAT))
+            with RLTask(source, root / "original", TaskConfig(num_envs=2, start_fraction=1)) as task:
+                agent = PolicyAgent((64,), len(task.table), PolicyConfig(hidden=8))
+                checkpoint = task.directory / "checkpoint.pt"
+                trainer.checkpoint(checkpoint, "ppo", agent, task, {})
+                baseline = trainer.evaluate(checkpoint, episodes=2, cap=8)
+            moved = root / "other-computer"
+            moved.mkdir()
+            for name in ("checkpoint.pt", "level.json"):
+                shutil.copyfile(root / "original" / name, moved / name)
+            (root / "original/level.json").rename(root / "original/preserved-level.json")
+            replay = trainer.evaluate(moved / "checkpoint.pt", episodes=2, cap=8)
+            self.assertTrue(replay["frozen_level_relocated"])
+            self.assertFalse(baseline["frozen_level_relocated"])
+            for key in ("action_sha256", "successes", "mean_steps", "level_sha256", "checkpoint_sha256"):
+                self.assertEqual(replay[key], baseline[key])
+            (moved / "level.json").write_text(json.dumps(FLAT))
+            with self.assertRaisesRegex(ValueError, "frozen evaluation level has changed"):
+                trainer.evaluate(moved / "checkpoint.pt", episodes=2, cap=8)
+
     def test_training_action_corruption_is_seeded_and_preserves_policy_commands(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

@@ -77,12 +77,33 @@ explicit final goal. Nominal greedy completions are death-free with the adapter;
 sampled/noisy failures remain. These studies do not establish imported-course
 learning or original-game transfer.
 
+[DS star-ID 5 fixed-clock proofs](ttc_ds_star5_clocks_20261124.json) record three
+separately searched Luigi traversals with stopped/slow/fast clocks. Each passes
+8/8 raw full-start replays. They extend legitimately replayed Cage prefixes;
+they are offline reachability evidence and do not enter RL training.
+
+[DS Cage slow/fast proofs](ttc_ds_cage_clocks_20261124.json) preserve 42 failed
+phase trials and all 30 suffix trials, then verify two selected recordings with
+8/8 raw spawn replays each. They use Luigi and the legitimately collected Power
+Flower; no searched data enters RL. Fixed-clock seeds repeat and these two paths
+do not establish a general clock strategy.
+
 [CUDA batch reference comparison](tutorial_cuda_batch_20261124.json) records
 fixed tutorial scenes at 64x64 and batches 1/4/16, with three synchronized
 measurements for each of five scopes, image parity and input hashes. Full-frame
 paths include Python preparation; device output excludes readback. Concurrent
 workloads remained active, so these are implementation observations rather than
 isolated hardware speedups or full training throughput.
+
+[Tutorial training action-corruption ablation](tutorial_action_noise_20261124.json)
+records six new matched PPO jobs, 6,291,456 transitions, and all 324 evaluation
+cells / 5,184 episodes. All final models remain included. Some sampled perturbed
+counts improve while nominal greedy/death-free behavior worsens; the three
+corrupted-training greedy policies fail on the nominal frozen level. Original
+respawn checkpoints, overlapping seeds and occupied-host timings are explicit
+limits. Two evaluator startup errors are retained, with unchanged model/data
+conditions in the completed evaluations. Thirty-two files have verified copies
+in a second private location.
 
 [Three-training-seed tutorial follow-up](tutorial_training_seeds_20261123.json)
 adds four runs and 144 evaluation cells / 2,304 episodes. It retains all final

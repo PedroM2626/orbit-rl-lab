@@ -1,7 +1,7 @@
 # Documentation and replacement-computer audit
 
 Initially reviewed on **22 November 2026**, with follow-up corrections on
-**23 November 2026**, against repository code, committed level data, replay
+**23 and 24 November 2026**, against repository code, committed level data, replay
 reports and recorded CI results. The documentation was not fully
 current before this audit. Concrete contradictions were corrected; completeness
 of the original games and freedom from every possible error are not established.
@@ -10,8 +10,8 @@ of the original games and freedom from every possible error are not established.
 
 | Previous statement | Evidence-based correction |
 | --- | --- |
-| 27 completed course/mission recordings | 28 fixed recordings, each passing 8/8 full-start native replays; eight separately planned random-clock seeds are counted separately. |
-| DS Cage still open | A 6,440-control Luigi recording completes the stopped-clock mission using poles and Power Flower Vanish. |
+| 27 completed course/mission recordings | 33 fixed recordings, each passing 8/8 full-start native replays; eight separately planned random-clock seeds are counted separately. |
+| DS Cage still open | Luigi recordings complete stopped/slow/fast in 6,440/5,427/5,148 controls, with Power Flower Vanish and 8/8 raw replays each. |
 | FLUDD in four Sunshine courses | 20 scenes / 42 variants: 32 FLUDD-enabled visits and 10 first visits without it. Every scene has at least one FLUDD-enabled variant. |
 | 28 lifts / 45 generic rail actors; RailBlock unported | 35 moving NormalLift, 38 RailBlock state machines and 32 TRollBlock rotations; 32 DummyRail records remain static. |
 | Sunshine movement calibrated | Source parameters with inferred unit/timing conversion; matching original-game trajectories is unverified. |
@@ -72,7 +72,7 @@ The initial audit passed **293 Python tests with no skips**, six editor runtime
 tests, Python compilation, formatting and a 31-document audit. The subsequent
 [pending-work inventory](PENDENCIAS.md) raises local Python coverage to **297
 passing tests**, inventories 68 level files and checks 32 Markdown documents.
-It separates 83 unverified terminal objectives from seven nonterminal variants,
+At that stage it separated 83 unverified terminal objectives from seven nonterminal variants,
 and rejects report/control metadata mismatches and insufficient fixed replay
 counts. The new checks have focused regression tests. Native Rust sources were
 unchanged by these audits.
@@ -156,6 +156,25 @@ the fixed-scene report retains all 45 timings, matching images and measured
 sources. Offline checks verify archive identity, scope, coverage and derived
 rates without requiring a GPU. Its single-camera regression and occupied-host
 conditions are explicit; simulation/learning throughput is not inferred.
+
+Five further DS objectives now have raw eight-seed full-start proofs: Cage with
+slow/fast clocks and star-ID 5 with stopped/slow/fast clocks. The inventory has
+33 fixed recordings and 78 remaining terminal objectives. Source/input archives
+retain the unsuccessful Cage trials; no searched data enters RL.
+
+The [matched training-corruption study](../benchmarks/tutorial_action_noise_20261124.json)
+includes all six final PPO models, 6,291,456 transitions and 324 cells / 5,184
+episodes. Sampled perturbed counts sometimes improve, while greedy nominal and
+death-free behavior worsen. Two pre-episode evaluator path failures are retained;
+source, weights and declared conditions are unchanged. Thirty-two files have
+verified second-location private copies. Offline checks cover archive identity,
+grid completeness and summaries derived from every episode.
+
+The consolidated local continuation passes 362 Python tests with no skips,
+including the five added DS recordings, CUDA batches, immutable study evidence
+and moved-checkpoint evaluation. The course regression covers all 33 fixed
+recordings and eight seed-specific random-clock plans. Subsequent DS star-ID 4
+and moving-clock red-coin attempts remain unsuccessful and add no completion.
 
 The [prioritized roadmap](ROADMAP.md#priority-order) covers remaining missions,
 unported actors and movement, original-game calibration, robust pure-RL policy

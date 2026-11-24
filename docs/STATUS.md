@@ -15,7 +15,7 @@ CI checks this generated summary; narrative claims are reviewed manually and are
 not proved by the structural check.
 
 <!-- verified-summary:start -->
-- **28 fixed simulator recordings**, each with 8 verified full-start replay episodes; 8 separate random-clock plans. These are offline searches, not learned policies.
+- **33 fixed simulator recordings**, each with 8 verified full-start replay episodes; 8 separate random-clock plans. These are offline searches, not learned policies.
 - **1 nonterminal collection recording**, with 8 accepted full-start episodes; no Shine or terminal success asserted.
 - Sunshine: **20 scenes / 42 variants**, FLUDD enabled in 32 variants, 35 moving NormalLift and 38 RailBlock adapters; 11 source-backed nominal red-coin timers.
 - TTC DS: **42 objective/clock variants and 51 collectibles**.
@@ -25,6 +25,7 @@ not proved by the structural check.
 - Authored tutorial pure-RL pilot, default waypoint targets: `main` 16/16 nominal greedy completions (16 without deaths); `coin_route` 16/16 (0 without deaths). One training seed per task.
 - Explicit final-goal target adapter, same frozen tutorial policies: `main` 16/16 nominal greedy completions (16 without deaths); `coin_route` 16/16 (16 without deaths). Perturbation failures remain.
 - Tutorial training-seed follow-up: 3 seeds per task, with 144 new evaluation cells / 2304 episodes; all final checkpoints are included in the [separate report](../benchmarks/tutorial_training_seeds_20261123.json).
+- Matched tutorial training action corruption: 6 new final models, 324 cells / 5184 episodes; no uniform robustness benefit in the [complete finite study](../benchmarks/tutorial_action_noise_20261124.json).
 - Full original-game equivalence, robust pure-RL policies for the imported game courses and transfer to the games remain unverified.
 <!-- verified-summary:end -->
 

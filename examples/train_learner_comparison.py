@@ -119,6 +119,13 @@ def _evaluate(
             "BTR evaluation uses frozen greedy quantiles; sampled is a PPO policy mode"
         )
     level = Path(saved["frozen_level"])
+    relocated = not level.is_file()
+    if relocated:
+        level = Path(path).resolve().parent / "level.json"
+        if not level.is_file():
+            raise FileNotFoundError(
+                "Frozen level unavailable; keep the matching level.json beside the checkpoint"
+            )
     if (
         hashlib.sha256(level.read_bytes()).hexdigest()
         != saved["task_signature"]["level_sha256"]
@@ -194,6 +201,7 @@ def _evaluate(
             "cap": cap,
             "seed": seed,
             "level_sha256": saved["task_signature"]["level_sha256"],
+            "frozen_level_relocated": relocated,
             "checkpoint_sha256": hashlib.sha256(Path(path).read_bytes()).hexdigest(),
             "action_sha256": action_digest.hexdigest(),
             "native_library_sha256": hashlib.sha256(

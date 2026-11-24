@@ -22,7 +22,7 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **28** com gravação fixa verificada, **1** com planos distintos por semente e **83 ainda sem replay canônico verificado**.
+Há **112 objetivos com término definido** no escopo principal: **33** com gravação fixa verificada, **1** com planos distintos por semente e **78 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
@@ -74,17 +74,12 @@ Há **112 objetivos com término definido** no escopo principal: **28** com grav
 | `tick_tock_clock_original.json` | `hundred_coins_fast` | 100-Coin Star · clock fast |
 | `tick_tock_clock_original.json` | `hundred_coins_stopped` | 100-Coin Star · clock stopped |
 | `tick_tock_clock_original.json` | `hundred_coins_random` | 100-Coin Star · clock random |
-| `ttc_ds_original.json` | `star_1_slow` | Star-ID filter 1, clock slow |
-| `ttc_ds_original.json` | `star_1_fast` | Star-ID filter 1, clock fast |
 | `ttc_ds_original.json` | `star_2_slow` | Star-ID filter 2, clock slow |
 | `ttc_ds_original.json` | `star_2_fast` | Star-ID filter 2, clock fast |
 | `ttc_ds_original.json` | `star_2_stopped` | Star-ID filter 2, clock stopped |
 | `ttc_ds_original.json` | `star_4_slow` | Star-ID filter 4, clock slow |
 | `ttc_ds_original.json` | `star_4_fast` | Star-ID filter 4, clock fast |
 | `ttc_ds_original.json` | `star_4_stopped` | Star-ID filter 4, clock stopped |
-| `ttc_ds_original.json` | `star_5_slow` | Star-ID filter 5, clock slow |
-| `ttc_ds_original.json` | `star_5_fast` | Star-ID filter 5, clock fast |
-| `ttc_ds_original.json` | `star_5_stopped` | Star-ID filter 5, clock stopped |
 | `ttc_ds_original.json` | `star_6_slow` | Star-ID filter 6, clock slow |
 | `ttc_ds_original.json` | `star_6_fast` | Star-ID filter 6, clock fast |
 | `ttc_ds_original.json` | `star_7_slow` | Star-ID filter 7, clock slow |
@@ -301,6 +296,13 @@ de hardware ou demonstração de superioridade de um algoritmo.
   mas `main` na semente 2 usa nove respawns nessa condição; falhas com ruído e
   decisões amostradas continuam. Isso demonstra dependência da semente e não
   encerra a pendência de robustez.
+  A [ablação de ruído no treino de 24 de novembro](../benchmarks/tutorial_action_noise_20261124.json)
+  também foi concluída: seis novos modelos, 6.291.456 transições e 324 células /
+  5.184 episódios, sem excluir checkpoints finais. Há melhora em algumas contagens
+  amostradas com perturbação, mas piora gulosa nominal: as três políticas treinadas
+  com 10% de substituição falham no nível congelado sem ruído. Respawns no mapa
+  original podem recuperar a conclusão; o estudo não demonstra benefício uniforme
+  nem resolve a estabilidade sem mortes.
 - A reavaliação dos checkpoints históricos selecionados está registrada no
   [relatório](LEARNER_COMPARISON.md#historical-checkpoint-reevaluation): três
   vetoriais e três de pixels legíveis, todos sem conclusões desde o spawn. O
