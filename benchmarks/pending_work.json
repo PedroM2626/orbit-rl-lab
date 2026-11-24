@@ -3,16 +3,16 @@
   "scope": "Current course ledger: Twisty, TTC N64/DS, Center before Bowser, Sunshine secrets",
   "limits": "Coverage means existence of replay evidence for the recorded character/build, not every character, a learned policy, original-game equivalence or impossibility of missing routes. Raw importer diagnostics can overlap later adapters and include visuals/metadata; they are not automatically unimplemented gameplay requirements.",
   "report_semantic_sha256": {
-    "benchmarks/course_sequences.json": "ed54c15cb6e0c94dff2efc5dbb4cdd6230283ea440ea170ae265c8951e0b02f0",
+    "benchmarks/course_sequences.json": "ea0cac5ca8246c163fba5c5f59bafe17f4ce0fc2b055bf94f66a92c1b13f741d",
     "benchmarks/ttc_random_clock_plans.json": "5f5c52294df9c19f5db1736fab5168d42ac772c654b4ed701c3d97396f05fa5d",
     "benchmarks/nonterminal_collections.json": "ae8f75f3a57050d3b1820d5923ce89532434c2f53b93ab53822ff45b2506c996"
   },
   "summary": {
     "level_files_inventoried": 68,
     "requested_terminal_objectives": 112,
-    "fixed_recording_verified_objectives": 33,
+    "fixed_recording_verified_objectives": 36,
     "objectives_with_separate_seed_plans_only": 1,
-    "unverified_terminal_objectives": 78,
+    "unverified_terminal_objectives": 75,
     "nonterminal_requested_variants": 7,
     "nonterminal_collections_verified": 1
   },
@@ -1175,8 +1175,26 @@
       "name": "Star-ID filter 2, clock slow",
       "scope": "requested_terminal_objective",
       "goal": "ds_ttc_star_2_a0_t1_000",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_2_slow.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": "luigi",
+          "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85"
+        }
+      ]
     },
     {
       "level": "levels/ttc_ds_original.json",
@@ -1184,8 +1202,26 @@
       "name": "Star-ID filter 2, clock fast",
       "scope": "requested_terminal_objective",
       "goal": "ds_ttc_star_2_a0_t1_000",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_2_fast.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": "luigi",
+          "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85"
+        }
+      ]
     },
     {
       "level": "levels/ttc_ds_original.json",
@@ -1193,8 +1229,26 @@
       "name": "Star-ID filter 2, clock stopped",
       "scope": "requested_terminal_objective",
       "goal": "ds_ttc_star_2_a0_t1_000",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_2_stopped.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": "luigi",
+          "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85"
+        }
+      ]
     },
     {
       "level": "levels/ttc_ds_original.json",
@@ -7908,8 +7962,26 @@
           "name": "Star-ID filter 2, clock slow",
           "scope": "requested_terminal_objective",
           "goal": "ds_ttc_star_2_a0_t1_000",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_2_slow.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": "luigi",
+              "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85"
+            }
+          ]
         },
         {
           "level": "levels/ttc_ds_original.json",
@@ -7917,8 +7989,26 @@
           "name": "Star-ID filter 2, clock fast",
           "scope": "requested_terminal_objective",
           "goal": "ds_ttc_star_2_a0_t1_000",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_2_fast.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": "luigi",
+              "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85"
+            }
+          ]
         },
         {
           "level": "levels/ttc_ds_original.json",
@@ -7926,8 +8016,26 @@
           "name": "Star-ID filter 2, clock stopped",
           "scope": "requested_terminal_objective",
           "goal": "ds_ttc_star_2_a0_t1_000",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_2_stopped.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": "luigi",
+              "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85"
+            }
+          ]
         },
         {
           "level": "levels/ttc_ds_original.json",

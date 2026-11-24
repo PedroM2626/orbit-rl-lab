@@ -50,29 +50,58 @@ def evidence_errors(root, report):
     return errors
 
 
-def star5_errors(root, report):
+def _fixed_star_errors(root, report, star_id):
     root = Path(root)
     errors = []
     archive_path = root / report["source_archive"]
     if hashlib.sha256(archive_path.read_bytes()).hexdigest() != report["source_archive_sha256"]:
-        errors.append("DS star-ID 5 source archive changed")
+        errors.append(f"DS star-ID {star_id} source archive changed")
     if not report["complete"] or len(report["accepted"]) != 3 or {r["clock"] for r in report["accepted"]} != {"stopped", "slow", "fast"}:
-        return [*errors, "DS star-ID 5 fixed-clock proofs incomplete"]
+        return [*errors, f"DS star-ID {star_id} fixed-clock proofs incomplete"]
     with zipfile.ZipFile(archive_path) as archive:
         for name, expected in report["archive_sha256"].items():
             if hashlib.sha256(archive.read(name)).hexdigest() != expected:
-                errors.append("DS star-ID 5 archived input changed")
+                errors.append(f"DS star-ID {star_id} archived input changed")
         for row in report["accepted"]:
             record = json.loads(archive.read(row["sequence"]))
             current = json.loads((root / row["sequence"]).read_text(encoding="utf-8-sig"))
             proof, state = row["replay"], row["searched_terminal"]
+            group = "stopped" if row["clock"] == "stopped" else "moving"
+            native_rows = json.loads(archive.read(f"search/ttc-ds-star{star_id}-{group}-independent-20261124.json"))["results"]
+            native = next(r for r in native_rows if r["variant"] == record["variant"])
             if (semantic(record) != row["sequence_semantic_sha256"] or semantic(current) != row["sequence_semantic_sha256"]
                 or proof["sequence_semantic_sha256"] != row["sequence_semantic_sha256"]
                 or proof["successes"] != proof["episodes"] or proof["episodes"] != 8
                 or proof["native_sha256"] != report["native_sha256"] or not proof["expected_steps_match"]
-                or record["variant"] != f"star_5_{row['clock']}" or record["character"] != "luigi"
+                or proof["results"] != native["results"]
+                or record["variant"] != f"star_{star_id}_{row['clock']}" or record["character"] != "luigi"
                 or record["steps"] != row["steps"] or len(record["controls"]) != row["steps"]
                 or not state["success"] or state["stars"] != 1 or state["deaths"] != 0 or state["steps"] != row["steps"]
                 or any(not s["success"] or s["stars"] != 1 or s["steps"] != row["steps"] for s in proof["results"])):
-                errors.append("DS star-ID 5 canonical replay contract mismatch")
+                errors.append(f"DS star-ID {star_id} canonical replay contract mismatch")
+    return errors
+
+
+def star5_errors(root, report):
+    return _fixed_star_errors(root, report, 5)
+
+
+def star2_errors(root, report):
+    errors = _fixed_star_errors(root, report, 2)
+    level = json.loads((Path(root) / "levels/ttc_ds_original.json").read_text(encoding="utf8"))
+    switch_id = "ds_ttc_star_switch_a0_t0_083"
+    star = next(c for c in level["collectibles"] if c["id"] == "ds_ttc_star_2_a0_t1_000")
+    switch = next(s for s in level["switches"] if s["id"] == switch_id)
+    if (report["reference_star"] != star or report["reference_switch"] != switch
+        or report["lifetime_steps_configured"] is not False
+        or star["spawn"].get("lifetime_steps", 0) != 0):
+        errors.append("DS star-ID 2 reference sensor/lifetime limitation changed")
+    with zipfile.ZipFile(Path(root) / report["source_archive"]) as archive:
+        for row in report["accepted"]:
+            record = json.loads(archive.read(row["sequence"]))
+            if (record.get("required_activated_switches") != [switch_id]
+                or switch_id not in row["searched_terminal"]["activated_switches"]
+                or not 0 < row["switch_activation_step"] < row["steps"]
+                or row["controls_after_switch"] != row["steps"] - row["switch_activation_step"]):
+                errors.append("DS star-ID 2 switch-activation contract mismatch")
     return errors

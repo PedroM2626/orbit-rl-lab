@@ -80,6 +80,9 @@ class CourseSequences(unittest.TestCase):
             "ttc_ds_luigi_star_5_stopped",
             "ttc_ds_luigi_star_5_slow",
             "ttc_ds_luigi_star_5_fast",
+            "ttc_ds_luigi_star_2_stopped",
+            "ttc_ds_luigi_star_2_slow",
+            "ttc_ds_luigi_star_2_fast",
         ):
             with self.subTest(sequence=name):
                 self.replay(name)
@@ -119,6 +122,8 @@ class CourseSequences(unittest.TestCase):
                     self.assertEqual(state["avatar"]["power"], sequence["expected_power"])
                 for item_id in sequence.get("required_collected", []):
                     self.assertIn(item_id, state["collected"])
+                for item_id in sequence.get("required_activated_switches", []):
+                    self.assertIn(item_id, state["activated_switches"])
                 if "expected_red_coins" in sequence:
                     self.assertEqual(state["red_coins"], sequence["expected_red_coins"])
 

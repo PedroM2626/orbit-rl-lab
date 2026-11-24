@@ -77,6 +77,11 @@ explicit final goal. Nominal greedy completions are death-free with the adapter;
 sampled/noisy failures remain. These studies do not establish imported-course
 learning or original-game transfer.
 
+[DS switch-star fixed-clock proofs](ttc_ds_star2_clocks_20261124.json) retain
+native switch activation and 8/8 raw full-start replays in each of three clocks.
+The current approximate switch sensor and absent star lifetime are explicit;
+these do not establish original-game timing or learned-policy success.
+
 [DS star-ID 5 fixed-clock proofs](ttc_ds_star5_clocks_20261124.json) record three
 separately searched Luigi traversals with stopped/slow/fast clocks. Each passes
 8/8 raw full-start replays. They extend legitimately replayed Cage prefixes;

@@ -6,10 +6,26 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from ttc_cage_evidence import evidence_errors, star5_errors
+from ttc_cage_evidence import evidence_errors, star5_errors, star2_errors
 
 
 class CageEvidence(unittest.TestCase):
+    def test_star2_proofs_preserve_activation_and_reference_lifetime_limit(self):
+        measured = json.loads((ROOT / "benchmarks/ttc_ds_star2_clocks_20261124.json").read_text())
+        self.assertEqual(star2_errors(ROOT, measured), [])
+        for kind in ("lifetime", "switch", "timing", "position"):
+            report = copy.deepcopy(measured)
+            if kind == "lifetime":
+                report["lifetime_steps_configured"] = True
+            elif kind == "switch":
+                report["accepted"][0]["searched_terminal"]["activated_switches"] = []
+            elif kind == "timing":
+                report["accepted"][0]["controls_after_switch"] += 1
+            else:
+                report["accepted"][0]["replay"]["results"][0]["position"][0] += 1
+            with self.subTest(kind=kind):
+                self.assertTrue(star2_errors(ROOT, report))
+
     def test_star5_all_clock_proofs_pass_and_false_coverage_or_success_fails(self):
         measured = json.loads((ROOT / "benchmarks/ttc_ds_star5_clocks_20261124.json").read_text())
         self.assertEqual(star5_errors(ROOT, measured), [])

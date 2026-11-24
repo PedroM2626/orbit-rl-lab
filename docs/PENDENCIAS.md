@@ -22,7 +22,7 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **33** com gravação fixa verificada, **1** com planos distintos por semente e **78 ainda sem replay canônico verificado**.
+Há **112 objetivos com término definido** no escopo principal: **36** com gravação fixa verificada, **1** com planos distintos por semente e **75 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
@@ -74,9 +74,6 @@ Há **112 objetivos com término definido** no escopo principal: **33** com grav
 | `tick_tock_clock_original.json` | `hundred_coins_fast` | 100-Coin Star · clock fast |
 | `tick_tock_clock_original.json` | `hundred_coins_stopped` | 100-Coin Star · clock stopped |
 | `tick_tock_clock_original.json` | `hundred_coins_random` | 100-Coin Star · clock random |
-| `ttc_ds_original.json` | `star_2_slow` | Star-ID filter 2, clock slow |
-| `ttc_ds_original.json` | `star_2_fast` | Star-ID filter 2, clock fast |
-| `ttc_ds_original.json` | `star_2_stopped` | Star-ID filter 2, clock stopped |
 | `ttc_ds_original.json` | `star_4_slow` | Star-ID filter 4, clock slow |
 | `ttc_ds_original.json` | `star_4_fast` | Star-ID filter 4, clock fast |
 | `ttc_ds_original.json` | `star_4_stopped` | Star-ID filter 4, clock stopped |
@@ -132,6 +129,11 @@ registram dez reaplicações de controles sem sucesso e três etapas de busca da
 estrela 2 do DS. A busca ativou o switch, mas não coletou a estrela, inclusive
 com retomada e exploração de fronteiras. Os prefixos locais foram preservados
 em `runs/verification/`; não são gravações aceitas de missão concluída.
+Essas tentativas de 22 de novembro são históricas. A estrela 2 do DS passou a
+ter [provas no simulador nos três relógios fixos](../benchmarks/ttc_ds_star2_clocks_20261124.json)
+em 24 de novembro. O sensor do switch continua aproximado, e o arquivo atual
+não configura `lifetime_steps` para a estrela; isso não valida a temporização
+do jogo original nem elimina essa pendência de fidelidade.
 
 As [tentativas posteriores de nuvens/TTC](../benchmarks/cloud_ttc_pending_probes_20261122.json)
 também terminaram sem o objetivo solicitado. A retomada da estrela 2 N64 chegou

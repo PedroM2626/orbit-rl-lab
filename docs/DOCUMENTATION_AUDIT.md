@@ -10,7 +10,7 @@ of the original games and freedom from every possible error are not established.
 
 | Previous statement | Evidence-based correction |
 | --- | --- |
-| 27 completed course/mission recordings | 33 fixed recordings, each passing 8/8 full-start native replays; eight separately planned random-clock seeds are counted separately. |
+| 27 completed course/mission recordings | 36 fixed recordings, each passing 8/8 full-start native replays; eight separately planned random-clock seeds are counted separately. |
 | DS Cage still open | Luigi recordings complete stopped/slow/fast in 6,440/5,427/5,148 controls, with Power Flower Vanish and 8/8 raw replays each. |
 | FLUDD in four Sunshine courses | 20 scenes / 42 variants: 32 FLUDD-enabled visits and 10 first visits without it. Every scene has at least one FLUDD-enabled variant. |
 | 28 lifts / 45 generic rail actors; RailBlock unported | 35 moving NormalLift, 38 RailBlock state machines and 32 TRollBlock rotations; 32 DummyRail records remain static. |
@@ -157,9 +157,9 @@ sources. Offline checks verify archive identity, scope, coverage and derived
 rates without requiring a GPU. Its single-camera regression and occupied-host
 conditions are explicit; simulation/learning throughput is not inferred.
 
-Five further DS objectives now have raw eight-seed full-start proofs: Cage with
-slow/fast clocks and star-ID 5 with stopped/slow/fast clocks. The inventory has
-33 fixed recordings and 78 remaining terminal objectives. Source/input archives
+Eight further DS objectives now have raw eight-seed full-start proofs: Cage with
+slow/fast clocks and star-IDs 5 and 2 with stopped/slow/fast clocks. The inventory
+has 36 fixed recordings and 75 remaining terminal objectives. Source/input archives
 retain the unsuccessful Cage trials; no searched data enters RL.
 
 The [matched training-corruption study](../benchmarks/tutorial_action_noise_20261124.json)
@@ -172,7 +172,7 @@ grid completeness and summaries derived from every episode.
 
 The consolidated local continuation passes 362 Python tests with no skips,
 including the five added DS recordings, CUDA batches, immutable study evidence
-and moved-checkpoint evaluation. The course regression covers all 33 fixed
+and moved-checkpoint evaluation. That course regression covers the then-current 33 fixed
 recordings and eight seed-specific random-clock plans. Subsequent DS star-ID 4
 and moving-clock red-coin attempts remain unsuccessful and add no completion.
 
