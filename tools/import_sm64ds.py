@@ -21,6 +21,7 @@ from galaxy_formats import FormatError, _cross, _dot, _range, _unpack
 from import_sm64 import write_atomic
 import sm64ds_level_data as level_data
 import sm64ds_mechanisms as mechanisms
+import sm64ds_thwomp as thwomp
 
 
 TTC_PATH = "data/stage/clock_tower/clock_tower.kcl"
@@ -712,6 +713,9 @@ def build_playable_entities(parsed, scale):
                                   "kind":"ds","variants":_variants_for(_allowed(sub)),
                                   "source":{**_source(record,sub),"notice":"Sphere approximation of the radius-60/height-120 source cylinder; heal on entry, then every 90 frames with speed-scaled amount."}})
             mapped(base,identifier,"DS heart cadence/amount with reference contact geometry.","reference_approximation")
+        elif name == "DOSUN":
+            mapped(base, _entity_id("thwomp", record, table, sub), thwomp.NOTICE,
+                   "source_nominal_cycle_reference_contact")
         elif name in ENEMY_KINDS:
             enemy_id = _entity_id(ENEMY_KINDS[name], record, table, sub)
             out["enemies"].append({"id": enemy_id, "kind": ENEMY_KINDS[name], "position": pos(record), "radius": .5, "health": 1,
@@ -793,6 +797,64 @@ def build_mechanism_meshes(parsed, files, rom, ttc, tables, scale):
     return meshes, mapped, assets
 
 
+def build_thwomp_meshes(parsed, files, rom, ttc, scale, static_mesh):
+    """DOSUN's own collision, with a bounded port of its untriggered cycle."""
+    records = [row for row in _records(parsed) if row[3] == "DOSUN"]
+    if not records:
+        return [], {}
+    ids = ttc["internal_paths"]
+    for path in (thwomp.BMD, thwomp.BTP, thwomp.KCL):
+        if path not in files or path not in ids:
+            raise FormatError(f"DS Thwomp asset missing from NitroFS/internal table: {path}")
+    owners = [(i, data) for i, data in ttc["decoded_overlays"].items()
+              if b"7daDsn_c\0" in data and mechanisms.asset_ids_present(
+                  data, [ids[thwomp.BMD], ids[thwomp.BTP], ids[thwomp.KCL]])]
+    if len(owners) != 1:
+        raise FormatError("DS Thwomp resource owner is not uniquely verified")
+    owner_id, _ = owners[0]
+    entry = files[thwomp.KCL]
+    kcl = parse_ds_kcl(rom[entry.offset:entry.offset + entry.size], scale * thwomp.LOAD_SCALE)
+    if not set(kcl["metadata"]["clps_indices"]) <= {0, 1}:
+        raise FormatError("DS Thwomp KCL attributes exceed the leaf's two CLPS entries")
+    entry = files[thwomp.BTP]
+    texture = decompress_lz10(rom[entry.offset:entry.offset + entry.size])
+    _range(texture, 0, 0x24, "DS Thwomp texture header")
+    frames = struct.unpack_from("<H", texture)[0]
+    if not frames:
+        raise FormatError("DS Thwomp texture sequence is empty")
+    assets = {"source": thwomp.SOURCE, "owner_overlay": owner_id,
+              "owner_stored_sha256": level_data.sha256(ttc["stored_overlays"][owner_id]),
+              "files": [{**_asset_entry(path, files, rom), "internal_file_id": ids[path]}
+                        for path in (thwomp.BMD, thwomp.BTP, thwomp.KCL)],
+              "collision_load_scale": thwomp.LOAD_SCALE,
+              "texture_frames": frames, "notice": thwomp.NOTICE}
+    meshes = []
+    for table, sub, record, _, _ in records:
+        if record["rotation_raw"][0] or record["rotation_raw"][2]:
+            raise FormatError("DS Thwomp initial rotation must be yaw only")
+        position = _scaled_position(record["position"], scale)
+        ground = round(thwomp.static_floor(static_mesh, position, scale / 1000), 6)
+        identifier = _entity_id("thwomp", record, table, sub)
+        meshes.append({
+            "id": identifier, "position": position,
+            "rotation": [0, round(mechanisms.angle_radians(record["rotation_raw"][1]), 9), 0],
+            "variants": _variants_for(_allowed(sub)),
+            "vertices": [[round(c, 6) for c in v] for v in kcl["vertices"]],
+            "triangles": kcl["triangles"],
+            "surfaces": [f"SM64DS_DOSUN_CLPS_{i}" for i in kcl["metadata"]["clps_indices"]],
+            "motion": {"kind": "ping_pong", "axis": [0, 1, 0], "speed": 0,
+                       "ds_thwomp": {"unit_scale": scale / 1000, "ground_y": ground,
+                                     "rise_y": round(position[1] + 400 * scale / 1000, 6),
+                                     "texture_frames": frames}},
+            "source": {**_source(record, sub), "internal_name": "DOSUN", "kcl": thwomp.KCL,
+                       "source_contract": thwomp.SOURCE, "collision_load_scale": thwomp.LOAD_SCALE,
+                       "ground_probe": {"position": [position[0], round(position[1] + 50 * scale / 1000, 6), position[2]],
+                                        "height": ground, "scope": "upward_static_triangles_only"},
+                       "fidelity": "source_nominal_cycle_reference_contact", "notice": thwomp.NOTICE},
+        })
+    return meshes, assets
+
+
 def _mechanism_clps(ttc, tables_meta):
     """Decode every CLPS block in the mechanism overlay 35 and name the ones actors reference directly."""
     overlay = ttc["overlay"]
@@ -866,18 +928,23 @@ def import_original_rom(rom_path, *, scale=10.0):
             apply_clps_runtime(part,actor_clps[actor],"SM64DS_"+actor,
                                [int(s.rsplit("_",1)[1]) for s in part["surfaces"]])
     built = build_playable_entities(parsed, scale)
+    thwomp_meshes, thwomp_assets = build_thwomp_meshes(parsed, files, rom, ttc, scale, mesh)
     spawn = built["spawn"]
     if spawn is None:
         raise FormatError("No player entrance found in the level-wide object table")
     built["mapped"].extend(mech_mapped)
+    all_actor_meshes = mech_meshes + thwomp_meshes
     points = ([p for m in [mesh] + mech_meshes for p in m["vertices"]] + [spawn["position"]] +
               [c["position"] for c in built["collectibles"]] + [e["position"] for e in built["enemies"]] +
               [b["position"] for b in built["breakables"]] + [s["position"] for s in built["switches"]])
     bounds = {"min": [min(p[i] for p in points) - 15 for i in range(3)], "max": [max(p[i] for p in points) + 15 for i in range(3)]}
-    for moving in mech_meshes:  # include each mechanism's full reach (rotation radius, travel path or swing)
+    for moving in all_actor_meshes:  # include each mechanism's full reach
         radius = max(math.sqrt(sum(c * c for c in v)) for v in moving["vertices"])
         motion = moving.get("motion") or {}
         centers = [moving["position"]] + [list(p) for p in motion.get("path", [])]
+        if motion.get("ds_thwomp"):
+            centers += [[moving["position"][0], y, moving["position"][2]]
+                        for y in (motion["ds_thwomp"]["ground_y"], motion["ds_thwomp"]["rise_y"])]
         extra = radius + (abs(motion.get("amplitude", 0.0)) if motion.get("kind") == "ping_pong" else 0.0)
         for center in centers:
             for i in range(3):
@@ -912,7 +979,7 @@ def import_original_rom(rom_path, *, scale=10.0):
         "spawn": {"position": spawn["position"], "yaw": spawn["yaw"]}, "bounds": bounds, "max_steps": 7200,
         "default_variant": "star_1_slow", "variants": variants,
         "gravity": {"mode": "uniform", "vector": [0, -player_gravity, 0]}, "gravity_fields": [], "platforms": [],
-        "meshes": [mesh] + mech_meshes, "collectibles": built["collectibles"], "switches": built["switches"],
+        "meshes": [mesh] + all_actor_meshes, "collectibles": built["collectibles"], "switches": built["switches"],
         "breakables": built["breakables"], "enemies": built["enemies"], "hazards": [], "poles":built["poles"], "hearts":built["hearts"],
         "provenance": {"kind": "imported_original_ds_level_overlay",
             "fidelity": "genuine_collision_and_overlay_records_reference_motion",
@@ -942,17 +1009,19 @@ def import_original_rom(rom_path, *, scale=10.0):
                                         "entries": len(actor_table["actor_ids"]), "verified_against_reference": True}
                                        if actor_table else {"verified_against_reference": False}),
                 "mechanism_tables": tables_meta, "mechanism_assets": mech_assets,
+                "thwomp_assets": thwomp_assets,
                 "clps_blocks_in_overlay": clps_blocks},
             "import_report": {"mapped_records": built["mapped"], "unsupported_records": built["unsupported"],
                 "counts": {"records_total": object_count, "mapped": len(built["mapped"]),
                            "unsupported": len(built["unsupported"]), "collectibles": len(built["collectibles"]),
                            "switches": len(built["switches"]), "breakables": len(built["breakables"]),
-                           "enemies": len(built["enemies"]), "poles":len(built["poles"]), "hearts":len(built["hearts"]), "mechanism_meshes": len(mech_meshes)}},
+                           "enemies": len(built["enemies"]), "poles":len(built["poles"]), "hearts":len(built["hearts"]),
+                           "mechanism_meshes": len(mech_meshes), "thwomp_meshes": len(thwomp_meshes)}},
             "limitations": [
                 "Stepped and piston-like mechanisms (CT_MECHA01, 05, 10) and the pendulum use mean-rate/sinusoid adapters "
                 "(motion_reference.fidelity = reference_approximation); gears, platforms, conveyors and elevators are exact.",
                 "The random clock setting (2) is not reproduced; there are no variants for it.",
-                "Enemies are stationary; Amp, Flame Chomp, Heave-Ho, signs and original enemy AI remain unported. Caps, power-up blocks and Wario bricks use reference interactions.",
+                "Goombas/Bob-omb remain stationary. Thwomp uses original KCL and its nominal untriggered cycle; egg/mega/clipping/crush and full RNG order remain unported. Amp, Flame Chomp, Heave-Ho and signs remain unported. Caps, power-up blocks and Wario bricks use reference interactions.",
                 "Switches accept standing or ground pound using reference contact sensors; original solid collision/animation is not ported.",
                 "CLPS death types 4/5, burning type 1 and vanish-wall type 17 use reference native contact effects. Other friction/sound/camera/water effects are not applied.",
                 "Poles use source cylinder dimensions with reference climbing; headstands are not ported. The heart uses source healing cadence/amount with reference sphere contact.",

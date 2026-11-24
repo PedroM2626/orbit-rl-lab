@@ -6,6 +6,7 @@ use glam::{EulerRot, Quat, Vec3};
 use rayon::prelude::*;
 
 mod abilities;
+mod ds_thwomp;
 mod gravity_road;
 mod launch;
 mod lava_prominence;
@@ -104,6 +105,7 @@ pub struct MovingMesh {
 /// Dynamic state of one moving mesh (see `State::update_mesh_dynamics`).
 #[derive(Clone, Copy, Default)]
 struct MeshDyn {
+    ds_thwomp: ds_thwomp::Thwomp,
     ttc: ttc::Mechanism,
     normal_lift: normal_lift::Lift,
     ride_cloud: ride_cloud::Cloud,
@@ -1170,6 +1172,11 @@ fn motion_bounds(position: Vec3, radius: f32, motion: &crate::level::Motion) -> 
             bounds = bounds.union(Aabb::sphere(node.position, radius));
         }
     }
+    if let Some(spec) = &motion.ds_thwomp {
+        for y in [spec.ground_y, spec.rise_y] {
+            bounds = bounds.union(Aabb::sphere(Vec3::new(position.x, y, position.z), radius));
+        }
+    }
     if motion.fall_gravity.is_some() {
         // A falling carpet stops at -12,000 game units (about 120 m).
         let low = bounds.min - Vec3::new(0.0, 125.0, 0.0);
@@ -1412,6 +1419,8 @@ pub struct State {
     pub seed: u64,
     #[serde(skip)]
     ttc_rng: ttc::Random,
+    #[serde(skip)]
+    ds_rng: ds_thwomp::Random,
 }
 impl State {
     /// Optional normalized mechanics features, independent of the stable 64-value ABI.
@@ -1699,6 +1708,7 @@ impl State {
             spin_cooldown: 0.0,
             seed,
             ttc_rng: ttc::Random(seed as u16),
+            ds_rng: ds_thwomp::Random(seed as u32),
         }
     }
     /// Gravity at `p` under this episode's gated and moving fields.
@@ -3475,6 +3485,14 @@ impl State {
                 (
                     self.mesh_pose(c, j).0,
                     p.motion.as_ref().map_or(0.0, |m| {
+                        if let Some(spec) = &m.ds_thwomp {
+                            let d = &self.mesh_dyn[j].ds_thwomp;
+                            return if d.state == 0 && d.texture == 0 && d.hold == 0 {
+                                10.0 * spec.unit_scale * 30.0
+                            } else {
+                                d.speed as f32 / 4096.0 * spec.unit_scale * 30.0
+                            };
+                        }
                         if let Some(spec) = &m.ride_cloud {
                             return self.mesh_dyn[j].ride_cloud.observation_rate(spec);
                         }
@@ -3535,6 +3553,17 @@ impl State {
         let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
         let d = &self.mesh_dyn[j];
         if let Some(motion) = &mesh.motion {
+            if let Some(spec) = &motion.ds_thwomp {
+                return (
+                    Vec3::new(mesh.position.x, d.ds_thwomp.position(spec), mesh.position.z),
+                    Quat::from_euler(
+                        EulerRot::XYZ,
+                        mesh.rotation.x,
+                        mesh.rotation.y,
+                        mesh.rotation.z,
+                    ),
+                );
+            }
             if let Some(spec) = &motion.ride_cloud {
                 return (
                     d.ride_cloud.position + Vec3::Y * d.ride_cloud.displacement(spec),
@@ -3719,6 +3748,15 @@ impl State {
                 continue;
             }
             let Some(motion) = &mesh.motion else { continue };
+            if let Some(spec) = &motion.ds_thwomp {
+                let d = &mut self.mesh_dyn[j];
+                d.acc += DT * c.time_scale;
+                while d.acc >= CONTROL_DT - 1e-6 {
+                    d.acc -= CONTROL_DT;
+                    d.ds_thwomp.tick(spec, &mut self.ds_rng);
+                }
+                continue;
+            }
             if let Some(spec) = &motion.ride_cloud {
                 let standing =
                     self.grounded && matches!(self.support,Some(Support::Mesh(k)) if k==j);
@@ -4209,6 +4247,31 @@ impl State {
         }).collect();
         if !clouds.is_empty() {
             json["ride_clouds"] = serde_json::json!(clouds);
+        }
+        let thwomps: std::collections::BTreeMap<_, _> = c
+            .moving_meshes
+            .iter()
+            .enumerate()
+            .filter_map(|(j, moving)| {
+                c.level.meshes[moving.mesh]
+                    .motion
+                    .as_ref()?
+                    .ds_thwomp
+                    .as_ref()?;
+                let d = &self.mesh_dyn[j].ds_thwomp;
+                Some((
+                    c.level.meshes[moving.mesh].id.clone(),
+                    serde_json::json!({
+                        "state": d.state, "timer": d.timer, "hold": d.hold,
+                        "height_fixed": d.height, "speed_fixed": d.speed,
+                        "texture_frame_fixed": d.texture,
+                    }),
+                ))
+            })
+            .collect();
+        if !thwomps.is_empty() {
+            json["ds_thwomps"] = serde_json::json!(thwomps);
+            json["ds_rng_state"] = serde_json::json!(self.ds_rng.0);
         }
         for &i in &c.moving {
             let platform = &c.level.platforms[i];

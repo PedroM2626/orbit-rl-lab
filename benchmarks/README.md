@@ -159,6 +159,11 @@ historical training; the later checkpoint inference audits above are separate
 experiments. See
 [learning history](../docs/LEARNING.md) and [Sweet Sweet experiments](../docs/SWEET_SWEET_AGENT.md).
 
+[DS Thwomp nominal cycle](ds_thwomp_20261124.json) records its own KCL/load scale,
+source-pinned untriggered cycle, 7,200 integer-state oracle comparisons and
+thirteen DS recording regressions. Original crush/egg/Mega/clipping/global RNG
+and original-game trajectory equivalence remain unverified; this is not RL data.
+
 ## Documentation audit
 
 [Editor mesh validation](editor_mesh_modeling_20261122.json) records browser

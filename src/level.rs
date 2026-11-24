@@ -556,6 +556,9 @@ pub struct Motion {
     /// Sunshine cloud: source rail, rider cushion and water-driven XZ growth.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ride_cloud: Option<RideCloudMotion>,
+    /// DS Thwomp's untriggered 30 Hz rise/hover/slam/rest/recover cycle.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ds_thwomp: Option<DsThwompMotion>,
     #[serde(skip)]
     cumulative: Vec<f32>,
     /// Legs from the start phase to the first end arrival, then one full cycle.
@@ -768,6 +771,22 @@ impl Motion {
             })
             && self.unit_scale.is_finite()
             && self.unit_scale > 0.0
+            && self.ds_thwomp.as_ref().is_none_or(|s| {
+                s.unit_scale.is_finite()
+                    && s.unit_scale > 0.0
+                    && s.ground_y.is_finite()
+                    && s.rise_y.is_finite()
+                    && s.rise_y >= s.ground_y
+                    && (s.rise_y - s.ground_y) / s.unit_scale <= 1_000_000.0
+                    && s.texture_frames > 0
+                    && self.kind == "ping_pong"
+                    && self.path.is_empty()
+                    && self.trigger_delay.is_none()
+                    && self.ttc.is_none()
+                    && self.normal_lift.is_none()
+                    && self.rail_block.is_none()
+                    && self.ride_cloud.is_none()
+            })
             && self.ttc.as_ref().is_none_or(|t| {
                 t.validate()
                     && self.path.is_empty()
@@ -814,6 +833,15 @@ impl Motion {
             self.speed * time + self.phase
         }
     }
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct DsThwompMotion {
+    /// Metres per original world unit. Ground probing is recorded by the importer.
+    pub unit_scale: f32,
+    pub ground_y: f32,
+    pub rise_y: f32,
+    /// BTP header's frame count; its clamped cursor also times the wind-up.
+    pub texture_frames: u16,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct NormalLiftNode {
@@ -2046,8 +2074,8 @@ impl Level {
             if let Some(m) = &p.motion {
                 check(m.validate(), "invalid motion/path")?;
                 check(
-                    m.sunshine_rail().is_none() && m.ride_cloud.is_none(),
-                    "Sunshine rail motion requires a triangle mesh",
+                    m.sunshine_rail().is_none() && m.ride_cloud.is_none() && m.ds_thwomp.is_none(),
+                    "Source actor motion requires a triangle mesh",
                 )?;
                 check(
                     matches!(m.kind.as_str(), "rotate" | "ping_pong" | "swing"),

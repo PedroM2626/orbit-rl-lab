@@ -32,7 +32,9 @@ def evidence_errors(root, report):
         before = json.loads(archive.read("inputs/untimed-level.json"))
         after = json.loads(archive.read("inputs/timed-level.json"))
         if after != json.loads((root / "levels/ttc_ds_original.json").read_text(encoding="utf8")):
-            errors.append("DS switch-deadline current import is stale")
+            from ds_thwomp_evidence import prior_level_is_current_reference
+            if not prior_level_is_current_reference(root, after):
+                errors.append("DS switch-deadline current import is stale")
         star_before = next(c for c in before["collectibles"] if c["id"] == "ds_ttc_star_2_a0_t1_000")
         star_after = next(c for c in after["collectibles"] if c["id"] == star_before["id"])
         if star_before["spawn"].get("lifetime_steps", 0) != 0 or star_after["spawn"]["lifetime_steps"] != 300:

@@ -173,6 +173,34 @@ CLPS blocks of overlay 35 (the level's and the mechanisms') are in
 
 The DS **random** clock setting is not implemented: its generator/state integration has not been ported. A seeded adapter could be reproducible; this is an implementation gap, not a claim that deterministic emulation is impossible. The separately implemented N64 random clock does not provide DS support.
 
+### Thwomp collision and nominal cycle
+
+The TTC Thwomp now uses its own `data/enemy/dosune/dosune.kcl`: 44 triangles,
+loaded at the source fixed-point scale `0x199 / 4096`. Its BMD/BTP/KCL internal
+IDs must be referenced by the unique overlay containing `7daDsn_c`; a missing
+asset or ambiguous owner rejects the import. The BTP header supplies five frames.
+The original placement/yaw are retained. A static upward-floor probe at source
+Y + 50 finds Y = 58.6; the rise target is original Y + 400 = 62.6.
+
+The nominal untriggered cycle follows the pinned
+[`daDsn_c`](https://github.com/tangosdev/sm64ds-decomp/blob/f7995e8211742ddb706266241a373e661ad4ada5/src/game/actors/d_a_dsn.cpp)
+and
+[`daDsnBase_c`](https://github.com/tangosdev/sm64ds-decomp/blob/f7995e8211742ddb706266241a373e661ad4ada5/src/game/actors/d_a_dsn_base.cpp)
+methods at 30 Hz: rise 10 source units/frame, hover 10–39 frames, texture wind-up,
+fall with −4 units/frame², rest 10 frames, recover 20–29 frames and countdown
+before rising again. Integer 20.12 heights/speeds and the animation cursor control
+the phase boundaries. Collision, rays and rendering share the native mesh pose;
+the reference player can stand on and ride its top.
+
+The [finite evidence](../benchmarks/ds_thwomp_20261124.json) compares 900 controls
+for eight seeds against the source-method oracle and replays the thirteen
+previous DS proofs. The source LCG is environment-seeded and consumed only by
+ported DS Thwomps. This does not reproduce the original global RNG order or
+implement the DS random clock. Ground probing excludes other moving actors.
+Yoshi-egg triggering, Mega kills, clipping/wake, original crushing/damage/contact,
+shadows, sounds and texture rendering remain unported. Original-game trajectory
+equivalence and the remaining star-4 missions are still unverified.
+
 ## Generated playable level (`levels/ttc_ds_original.json`)
 
 Variants: `star_N_<clock>` with N from 1 to 7 (`gCurrentStarId == N`) and clock
@@ -205,7 +233,8 @@ motion, camera/save states and exact pickup shapes remain unported. No full
 | 100-coin star | runtime STAR `0x20`, not an object-table record | requires 100 coins and a separate pickup; available through the corresponding `hundred_coins_*` objectives |
 | 5 Silver Stars | framework stars, **not a goal** | adapter for the sphere; the bounce (type 1) is not modeled |
 | 9 coin blocks | `! Block` with content 0 | 1.5 m box broken by ground pound + the block's coins |
-| 5 Goombas, 1 Bob-omb, 1 Thwomp | position and type | stationary; the original AI is not reproduced |
+| 5 Goombas, 1 Bob-omb | position and type | stationary; the original AI is not reproduced |
+| 1 Thwomp | own KCL, source load scale/yaw and nominal untriggered cycle | moving mesh; original crush/egg/mega/clipping/global RNG remain unported |
 | 150 mechanism meshes | see above | |
 
 `provenance.exact_original_runtime=false`, `original_movement_physics=false` and `original_dynamic_geometry=true`. The current `metadata.import_report` lists **114 mapped and 28 unsupported records** out of 142, with fidelity, reason, area, category, filter, offset and hash. Mapping an actor means a reference interaction exists; it does not imply the complete original state machine.
@@ -214,7 +243,7 @@ motion, camera/save states and exact pickup shapes remain unported. No full
 
 | Records or subsystem | Current limit |
 | --- | --- |
-| Amps (2), Flame Chomp, Heave-Ho, Enemy Switch/Spawner | Actors remain unsupported; mapped Goombas, Bob-omb and Thwomp are stationary reference enemies. |
+| Amps (2), Flame Chomp, Heave-Ho, Enemy Switch/Spawner | Actors remain unsupported; mapped Goombas and Bob-omb are stationary reference enemies. Thwomp limits are listed above. |
 | Bob-omb Buddy, sign, two invalid cap records | Unsupported. Two valid Wario-cap records are mapped; invalid character indices follow actor initialization failure. |
 | Four decorative `CT_MECHA12L/S` records | No source collision; retained as records. |
 | Entries 1–3, six view records, fog, minimap tile/scale, two star-camera records | Other players/camera metadata; no runtime actor. |

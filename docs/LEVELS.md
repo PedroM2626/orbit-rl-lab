@@ -651,6 +651,14 @@ effects are visual work, not another source contact-damage mechanism.
   coexist with this actor. It supplies source-frame cloud growth/cushion and
   one-way rising contact. State JSON adds `ride_clouds` counters and
   `mesh_poses[id].scale` (X/Z growth, Y=1). See [Sunshine](IMPORT_SUNSHINE.md).
+- Mesh-only `motion.ds_thwomp`: `unit_scale` (metres/source unit), absolute
+  `ground_y`/`rise_y` and positive `texture_frames`. Use `kind: "ping_pong"`,
+  `axis: [0,1,0]`, `speed: 0`; paths, triggers and other source actors cannot
+  coexist with it. Its untriggered cycle runs at 30 Hz, including integer fall
+  acceleration, source LCG hover/recovery timers and the clamped texture cursor.
+  State JSON adds `ds_thwomps[id]` phase/timer/height/speed/cursor counters and
+  `ds_rng_state`. Snapshots include the hidden accumulator and RNG. This is a
+  nominal motion adapter with reference player contact; see [DS limits](IMPORT_DS.md#thwomp-collision-and-nominal-cycle).
 
 The legacy action ABI remains five columns. Optional eight-column actions are
 `[move_x, move_z, jump, crouch, spin_or_spray, dive, nozzle_switch, spray_pitch]`.

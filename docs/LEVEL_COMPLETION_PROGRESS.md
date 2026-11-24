@@ -1231,6 +1231,24 @@ not fully ported. These source-parameter and strict native proofs do not establi
 complete original-game timing equivalence. The inventory remains 36 fixed proofs,
 one separately planned random objective and 75 unverified terminal objectives.
 
+## Nominal DS Thwomp collision and motion — 24 November 2026
+
+The stationary half-metre enemy marker is replaced by the actor's own 44-triangle
+KCL, source load scale and original yaw. The importer verifies its BMD/BTP/KCL
+association and records the static-floor probe. A 30-Hz native adapter executes
+the untriggered rise/hover/wind-up/slam/rest/recover cycle with integer 20.12
+state and the source LCG. The texture cursor contributes timing even though the
+original textures are not rendered. Moving collision, rays and rendering use
+the same pose; an authored rider is carried on the top.
+
+The [source-bounded evidence](../benchmarks/ds_thwomp_20261124.json) records
+7,200 state comparisons across eight seeds and the revalidation of thirteen
+existing DS recordings. No searched controls enter RL. The original actor's
+egg/Mega interactions, clipping/wake, full RNG order, crushing/damage/contact,
+effects and original-game trajectory comparison remain open. This port does
+not by itself establish the star-4 missions; the terminal-objective inventory
+still has 75 unverified objectives.
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

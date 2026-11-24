@@ -227,6 +227,11 @@ alcançaram a estrela. A estrela incidental da Cage não foi contada como a miss
 
 ## 5. TTC do Nintendo DS
 
+- Completar as interações do Thwomp: ovos de Yoshi, Mega, clipping/wake,
+  esmagamento/dano e contato originais, efeitos e consumo global do RNG. A
+  [malha própria e o ciclo nominal sem gatilho](../benchmarks/ds_thwomp_20261124.json)
+  estão implementados; o apoio usa a física de referência. As missões da estrela
+  4 continuam sem replay canônico verificado.
 - Portar Amps, Flame Chomp, Heave-Ho, placas e Enemy Switch/Spawner.
 - Completar o relógio aleatório do DS e sua integração com o gerador/atores.
 - Completar IA dos inimigos e a máquina de movimentação original dos personagens.

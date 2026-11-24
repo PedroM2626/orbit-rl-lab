@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import sm64ds_level_data as level_data
 import sm64ds_mechanisms as mechanisms
+import sm64ds_thwomp as thwomp
 from import_sm64ds import (OBJECT_REFERENCE, TTC_DESCRIPTOR_FILES, TTC_PATH, FormatError, decompress_lz10,
                            extract_nitrofs, import_original_rom, import_rom, nitrofs_files, parse_ds_kcl)
 
@@ -345,16 +346,22 @@ def level_overlay_fixture(ids, *, clps_count=4, clps_magic=b"CLPS", extra_descri
 
 
 def ttc_synthetic_rom(*, compress_level=True, mechanism_35=None, **level_options):
+    thwomp_kcl = bytearray(kcl_fixture())
+    struct.pack_into("<H", thwomp_kcl, 106, 0)
     table_overlay, _ = internal_table_overlay({5: TTC_DESCRIPTOR_FILES[0], 6: TTC_DESCRIPTOR_FILES[1],
-                                               7: TTC_DESCRIPTOR_FILES[2], 8: TTC_DESCRIPTOR_FILES[3], 9: MECH_KCL})
+                                               7: TTC_DESCRIPTOR_FILES[2], 8: TTC_DESCRIPTOR_FILES[3], 9: MECH_KCL,
+                                               0x2f4: thwomp.BMD, 0x2f5: thwomp.BTP, 0x2f6: thwomp.KCL})
     level = level_overlay_fixture([5, 6, 7, 8], **level_options)
     level_stored = blz_encode(level[:0x20], level[0x20:]) if compress_level else level
     mapping = {TTC_DESCRIPTOR_FILES[0]: b"BMD", TTC_PATH: lz10_literals(kcl_fixture()),
-               TTC_DESCRIPTOR_FILES[2]: b"ICG", TTC_DESCRIPTOR_FILES[3]: b"ICL", MECH_KCL: lz10_literals(kcl_fixture())}
+               TTC_DESCRIPTOR_FILES[2]: b"ICG", TTC_DESCRIPTOR_FILES[3]: b"ICL", MECH_KCL: lz10_literals(kcl_fixture()),
+               thwomp.BMD: b"BMD", thwomp.KCL: lz10_literals(thwomp_kcl),
+               thwomp.BTP: struct.pack("<H", 5) + bytes(34)}
     overlays = [(table_overlay, RAM_ZERO, False), (level_stored, RAM_LEVEL, compress_level),
                 (actor_table_overlay(), RAM_ACTORS, False),
                 (mechanism_35 if mechanism_35 is not None else mechanism_overlay_35(), RAM_MECH35, False),
-                (mechanism_overlay_65(), RAM_MECH65, False)]
+                (mechanism_overlay_65(), RAM_MECH65, False),
+                (b"7daDsn_c\0" + struct.pack("<3I", 0x2f4, 0x2f5, 0x2f6), 0x02130000, False)]
     return rom_fixture(mapping, overlays), level
 
 
@@ -381,8 +388,8 @@ class OverlayDecodingTests(unittest.TestCase):
     def test_overlay_table_and_fat_validation(self):
         rom = ttc_synthetic_rom()[0]
         overlays = level_data.parse_overlay_table(rom)
-        self.assertEqual([o.overlay_id for o in overlays], [0, 1, 2, 3, 4])
-        self.assertEqual([o.compressed for o in overlays], [False, True, False, False, False])
+        self.assertEqual([o.overlay_id for o in overlays], [0, 1, 2, 3, 4, 5])
+        self.assertEqual([o.compressed for o in overlays], [False, True, False, False, False, False])
         stored, decoded = level_data.overlay_bytes(rom, overlays[1])
         self.assertNotEqual(stored, decoded)
         self.assertEqual(decoded, ttc_synthetic_rom()[1])
@@ -607,7 +614,7 @@ class OriginalImportTests(unittest.TestCase):
         self.assertEqual(block["id"], "ds_ttc_block_a0_t0_007")
         self.assertEqual(by_id["ds_ttc_block_coins_a0_t0_007"]["value"], 3)
         self.assertEqual(by_id["ds_ttc_block_coins_a0_t0_007"]["spawn"]["source"], block["id"])
-        self.assertEqual([e["kind"] for e in level["enemies"]], ["goomba", "bobomb", "thwomp"])
+        self.assertEqual([e["kind"] for e in level["enemies"]], ["goomba", "bobomb"])
         self.assertTrue(all(e["speed"] == 0 and "stationary" in e["source"]["notice"] for e in level["enemies"]))
 
     def test_hundred_coin_objectives_keep_the_original_entry_filters(self):
@@ -629,9 +636,36 @@ class OriginalImportTests(unittest.TestCase):
         # The dynamic star is absent from the original seven mission goals.
         self.assertTrue(all(v.startswith("hundred_coins_") for v in star["variants"]))
 
+    def test_thwomp_uses_verified_own_assets_nominal_cycle_and_original_yaw(self):
+        level, _, _ = self.import_synthetic()
+        actor = next(m for m in level["meshes"] if m.get("motion", {}).get("ds_thwomp"))
+        self.assertEqual(actor["id"], "ds_ttc_thwomp_a0_t0_010")
+        self.assertEqual(actor["position"], [5, 0, -3])
+        self.assertEqual(actor["motion"]["ds_thwomp"],
+                         {"unit_scale": .01, "ground_y": .5, "rise_y": 4, "texture_frames": 5})
+        self.assertEqual(actor["source"]["collision_load_scale"], 0x199 / 4096)
+        self.assertEqual(actor["source"]["source_contract"], thwomp.SOURCE)
+        self.assertEqual(actor["variants"], [])  # source Thwomp ignores clock setting
+        assets = level["metadata"]["original_level_data"]["thwomp_assets"]
+        self.assertEqual(assets["owner_overlay"], 5)
+        self.assertEqual([f["internal_file_id"] for f in assets["files"]], [0x2f4, 0x2f5, 0x2f6])
+
+    def test_thwomp_import_rejects_missing_owner_and_assets(self):
+        from import_sm64ds import build_thwomp_meshes, read_ttc_level_data, enrich_object_records
+        raw, _ = ttc_synthetic_rom()
+        files = nitrofs_files(raw)
+        data = read_ttc_level_data(raw, files)
+        parsed = enrich_object_records(data["parsed"], data["actor_table"])
+        static = parse_ds_kcl(lz10_literals(kcl_fixture()))
+        with self.assertRaisesRegex(FormatError, "asset missing"):
+            build_thwomp_meshes(parsed, {k: v for k, v in files.items() if k != thwomp.KCL}, raw, data, 10, static)
+        data["decoded_overlays"].pop(5)
+        with self.assertRaisesRegex(FormatError, "owner"):
+            build_thwomp_meshes(parsed, files, raw, data, 10, static)
+
     def test_mechanism_meshes_use_actor_kcl_tables_and_clock_variants(self):
         level, _, _ = self.import_synthetic()
-        meshes = {m["id"]: m for m in level["meshes"][1:]}
+        meshes = {m["id"]: m for m in level["meshes"][1:] if "_mech_" in m["id"]}
         self.assertEqual(sorted(meshes), [f"ds_ttc_mech_ct_mecha01_a0_t0_002_{c}" for c in ("fast", "slow", "stopped")])
         slow = meshes["ds_ttc_mech_ct_mecha01_a0_t0_002_slow"]
         self.assertEqual(slow["position"], [5.0, 6.0, -7.0])
@@ -657,7 +691,7 @@ class OriginalImportTests(unittest.TestCase):
         self.assertEqual((mech["internal_name"], mech["actor_id"]), ("CT_MECHA01", 108))
         self.assertEqual(mech["sha256"], hashlib.sha256(overlay[0x220:0x230]).hexdigest())
         counts = report["counts"]
-        self.assertEqual((counts["records_total"], counts["mechanism_meshes"], counts["enemies"]), (19, 3, 3))
+        self.assertEqual((counts["records_total"], counts["mechanism_meshes"], counts["enemies"], counts["thwomp_meshes"]), (19, 3, 2, 1))
         self.assertEqual(level["metadata"]["original_level_data"]["object_actor_table"]["verified_against_reference"], True)
         records = [r for t in level["metadata"]["original_level_data"]["object_tables"] for s in t["sub_tables"] for r in s["records"]]
         self.assertEqual(len(records), 19)
@@ -755,9 +789,10 @@ class OptionalLocalOriginalDataIntegration(unittest.TestCase):
         self.assertEqual(tables["block_step"]["values"], [16384, 21845])
         self.assertEqual({v["overlay_id"] for v in data["mechanism_tables"]["bases"].values()}, {35, 65})
         meshes = self.level["meshes"][1:]
-        self.assertEqual(len(meshes), 150)
-        self.assertEqual(len({m["id"] for m in meshes}), 150)
-        fidelity = collections.Counter((m["source"]["internal_name"], m["motion_reference"]["fidelity"]) for m in meshes)
+        self.assertEqual(len(meshes), 151)
+        self.assertEqual(len({m["id"] for m in meshes}), 151)
+        fidelity = collections.Counter((m["source"]["internal_name"], m["motion_reference"]["fidelity"])
+                                       for m in meshes if "motion_reference" in m)
         for name in ("CT_MECHA06", "CT_MECHA11", "CT_MECHA09", "CT_MECHA04L", "CT_MECHA04S"):
             self.assertEqual(fidelity[(name, "reference_approximation")], 0, name)
         self.assertEqual(sum(v for (n, f), v in fidelity.items() if f == "reference_approximation"), 50)
@@ -774,7 +809,7 @@ class OptionalLocalOriginalDataIntegration(unittest.TestCase):
         self.assertFalse(level["provenance"]["exact_original_runtime"])
         kinds = collections.Counter(c["kind"] for c in level["collectibles"])
         self.assertEqual(kinds, {"coin": 25, "red_coin": 8, "star": 13, "one_up": 1, "power_flower": 2, "cap_wario": 2})
-        self.assertEqual((len(level["switches"]), len(level["breakables"]), len(level["enemies"]), len(level["variants"])), (2, 13, 7, 42))
+        self.assertEqual((len(level["switches"]), len(level["breakables"]), len(level["enemies"]), len(level["variants"])), (2, 13, 6, 42))
         goals = {v["id"]: v["goal_star"] for v in level["variants"] if v["id"].startswith("star_") and v["id"].endswith("_slow")}
         self.assertEqual(len(goals), 7)
         stars = {c["id"]: c for c in level["collectibles"] if c["kind"] == "star"}
