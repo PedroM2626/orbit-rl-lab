@@ -109,6 +109,13 @@ Policies: `zero`, `random`, `forward`, a PPO `checkpoint`, and `distilled` for `
 
 ## Reachability: searching for a way to the star (`tools/search_route.py`)
 
+The separate guided and gravity planners offer `--preserve-health` to reject
+candidate rollouts that lose health, including endpoint survival checks. Their
+exact-state search and saved controls remain offline reachability evidence;
+they are not PPO/BTR training inputs. This option helped repair Center's route
+after importing its LavaProminence hazards; the full grid and failures are in
+the [actor report](../benchmarks/lava_prominence_20261124.json).
+
 A genetic search over open-loop sequences of the 21 `compact21` actions, evaluated 256-1024 at a time in the native batch. If a candidate collects the goal star, the sequence is saved and replays the success: that **proves the star is reachable with the framework's physics**. If none does, nothing is proven (the search is blind to the level's structure). `tools/reachability_report.py` runs it over the imported levels and writes [REACHABILITY](REACHABILITY.md).
 
 ```powershell

@@ -145,6 +145,7 @@ def navigate(
     character=None,
     secondary_nozzle=None,
     library=None,
+    preserve_health=False,
 ):
     level, route, output = Path(level).resolve(), Path(route).resolve(), Path(output)
     if type(seed) is not int or not 0 <= seed < 2**64:
@@ -213,6 +214,7 @@ def navigate(
                 "allow_air": allow_air,
                 "surface_detours": surface_detours,
                 "survival_frames": survival_frames,
+                "preserve_health": preserve_health,
             },
         }
         temporary = output.with_name(output.name + ".tmp")
@@ -286,6 +288,7 @@ def navigate(
                 modes=modes,
                 character=character,
                 secondary_nozzle=secondary_nozzle,
+                preserve_health=preserve_health,
             )
             for _ in range(0 if prefix else 120):
                 if (
@@ -553,6 +556,7 @@ def main():
     parser.add_argument("--secondary-nozzle", choices=("hover", "rocket", "turbo"))
     parser.add_argument("--prefix", type=Path)
     parser.add_argument("--allow-air", action="store_true")
+    parser.add_argument("--preserve-health", action="store_true", help="Reject candidate rollouts that lose health, including their survival interval")
     parser.add_argument("--surface-detours", action="store_true")
     parser.add_argument("--trim-prefix-steps", type=int, default=0)
     parser.add_argument(

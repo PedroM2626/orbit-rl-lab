@@ -1,6 +1,6 @@
 {
   "kind": "searched_sequence_reachability_not_learned_policy",
-  "created_utc": "2026-11-24T03:07:39.681316+00:00",
+  "created_utc": "2026-11-24T13:01:44.923176+00:00",
   "full_start": true,
   "results": [
     {
@@ -19,8 +19,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -136,8 +136,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -253,8 +253,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -370,8 +370,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -473,11 +473,11 @@
     },
     {
       "sequence": "examples/sequences/center_course_before_bowser.json",
-      "sequence_sha256": "c812908dfab8a1ec4064855797458de9e01a359fac1281916029054f29cb8243",
-      "sequence_semantic_sha256": "7698b130fd5b68af013335cef3b4522d8300aeab495038d9def354d8d2b2035e",
+      "sequence_sha256": "e832f818a868d14cf366bbf0ea98a3491c7cae6d103c83f72f999add8e8d051e",
+      "sequence_semantic_sha256": "efee2508987941676a2b8bbc8c1ef07f6ed3c1bc984367e62f3ecee2c891b8c1",
       "level": "levels/center_of_the_universe_original.json",
-      "level_sha256": "8ea406c27bfd33327379aba792313edd730aa3074ec86a78715bfcffd2183cfd",
-      "level_semantic_sha256": "1c7bb56ea0ead695d775f77559d4551fc56146aa3d13c552b9f93eb84f58c04b",
+      "level_sha256": "c47c71783a563cf67f7a69615225955bbae7024bcc7054593a4ac4d2d6849a7e",
+      "level_semantic_sha256": "369c6097240b25b23cb3171ec46b9e699ee1194d8442add01f63ac722347ce04",
       "variant": "course_before_bowser",
       "character": null,
       "secondary_nozzle": null,
@@ -487,8 +487,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -496,11 +496,11 @@
           "steps": 10688,
           "stars": 0,
           "position": [
-            602.6669921875,
+            602.6669311523438,
             356.2060546875,
             1300.0020751953125
           ],
-          "return": 12.057503017247654
+          "return": 12.059381910949014
         },
         {
           "seed": 1,
@@ -508,11 +508,11 @@
           "steps": 10688,
           "stars": 0,
           "position": [
-            602.6669921875,
+            602.6669311523438,
             356.2060546875,
             1300.0020751953125
           ],
-          "return": 12.057503017247654
+          "return": 12.059381910949014
         },
         {
           "seed": 2,
@@ -520,11 +520,11 @@
           "steps": 10688,
           "stars": 0,
           "position": [
-            602.6669921875,
+            602.6669311523438,
             356.2060546875,
             1300.0020751953125
           ],
-          "return": 12.057503017247654
+          "return": 12.059381910949014
         },
         {
           "seed": 3,
@@ -532,11 +532,11 @@
           "steps": 10688,
           "stars": 0,
           "position": [
-            602.6669921875,
+            602.6669311523438,
             356.2060546875,
             1300.0020751953125
           ],
-          "return": 12.057503017247654
+          "return": 12.059381910949014
         },
         {
           "seed": 4,
@@ -544,11 +544,11 @@
           "steps": 10688,
           "stars": 0,
           "position": [
-            602.6669921875,
+            602.6669311523438,
             356.2060546875,
             1300.0020751953125
           ],
-          "return": 12.057503017247654
+          "return": 12.059381910949014
         },
         {
           "seed": 5,
@@ -556,11 +556,11 @@
           "steps": 10688,
           "stars": 0,
           "position": [
-            602.6669921875,
+            602.6669311523438,
             356.2060546875,
             1300.0020751953125
           ],
-          "return": 12.057503017247654
+          "return": 12.059381910949014
         },
         {
           "seed": 6,
@@ -568,11 +568,11 @@
           "steps": 10688,
           "stars": 0,
           "position": [
-            602.6669921875,
+            602.6669311523438,
             356.2060546875,
             1300.0020751953125
           ],
-          "return": 12.057503017247654
+          "return": 12.059381910949014
         },
         {
           "seed": 7,
@@ -580,11 +580,11 @@
           "steps": 10688,
           "stars": 0,
           "position": [
-            602.6669921875,
+            602.6669311523438,
             356.2060546875,
             1300.0020751953125
           ],
-          "return": 12.057503017247654
+          "return": 12.059381910949014
         }
       ]
     },
@@ -604,8 +604,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -721,8 +721,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -838,8 +838,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -955,8 +955,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -1072,8 +1072,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -1189,8 +1189,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -1306,8 +1306,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -1423,8 +1423,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -1540,8 +1540,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -1657,8 +1657,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -1774,8 +1774,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -1880,8 +1880,8 @@
       "sequence_sha256": "b444edbc99e2a3c1c75135062278c64482022dc76e24e4cf8a5990cf0200fc81",
       "sequence_semantic_sha256": "8a323a24aabc06a949df074accc494cd5528e7d8069f6ef2c06d25634daa6b7f",
       "level": "levels/sms_coro_ex1_original.json",
-      "level_sha256": "33313bdbc021b5420de41e494a4660133e76773972967b35f840a0cbf0d6c58d",
-      "level_semantic_sha256": "a4ad2683691ad931135908a2d662c62aa554604aba29fd7b2d8f75d54bbc2187",
+      "level_sha256": "f48141126d9597aa83a009975da4c646ad3e6475da2aff099a76551ea2469399",
+      "level_semantic_sha256": "5d4e7dbac0a86f2ea994e192aeec9fa4e56ecbea3fb5b529091e5179173e7a93",
       "variant": "main_revisit",
       "character": null,
       "secondary_nozzle": null,
@@ -1891,8 +1891,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -1997,8 +1997,8 @@
       "sequence_sha256": "d241da365ffba59d15b7696582674876924f82f3752abb38ccbb7e18eeeaa81a",
       "sequence_semantic_sha256": "3d5272f0c9be97eccf1a807c81a18424aaf1749c7db5aa75bef6e83505dcb8f6",
       "level": "levels/sms_coro_ex4_original.json",
-      "level_sha256": "4307b922da307741bb37aa37827c546ff507b02e272d42643ae0287e3f68212e",
-      "level_semantic_sha256": "58c061df3ac2eed216539d08ad5e654f671fe50ebf96df8493efd9127146e6de",
+      "level_sha256": "54428b1aac330c2187554f4adbe9ce72e3bdbc8cb73870067d4b8c3f0830276d",
+      "level_semantic_sha256": "a60f1d86698344e9c53f1b231ccf15842ffc12bbd0f486ebeffc588ac058d678",
       "variant": "main",
       "character": null,
       "secondary_nozzle": null,
@@ -2008,8 +2008,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -2114,8 +2114,8 @@
       "sequence_sha256": "9d454d9b5d5285b363960da9b56f2af3a606eb8ddb8e555b70b7aa9ea95f5d44",
       "sequence_semantic_sha256": "2c602aad9fd4602167230afd67727fbd1775184a4340e36d01c3be301117f200",
       "level": "levels/sms_coro_ex4_original.json",
-      "level_sha256": "4307b922da307741bb37aa37827c546ff507b02e272d42643ae0287e3f68212e",
-      "level_semantic_sha256": "58c061df3ac2eed216539d08ad5e654f671fe50ebf96df8493efd9127146e6de",
+      "level_sha256": "54428b1aac330c2187554f4adbe9ce72e3bdbc8cb73870067d4b8c3f0830276d",
+      "level_semantic_sha256": "a60f1d86698344e9c53f1b231ccf15842ffc12bbd0f486ebeffc588ac058d678",
       "variant": "main_revisit",
       "character": null,
       "secondary_nozzle": null,
@@ -2125,8 +2125,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -2231,8 +2231,8 @@
       "sequence_sha256": "9453b6e6cbee751b72f838719ebe5f5dbd9a2c7a1f59ee6edf8f09210d876817",
       "sequence_semantic_sha256": "8f52ad2ed4a2d9c935c293025ff5a6e9578771e78e53859e78d5d492cecdf56a",
       "level": "levels/sms_rico_ex0_original.json",
-      "level_sha256": "e806cc2af90be1550ca5ef628290147582aab50ecf3aafae03e21dc9f798b4ee",
-      "level_semantic_sha256": "b03acadfa8debf38252c960a67ddb15abd611cc7109243f3fb4633620d0aa55a",
+      "level_sha256": "276db956109be5845232a74522dda85658b9bec942fbf71615473e8200c4caeb",
+      "level_semantic_sha256": "a74c54b071c6870bc5cf8f9acc0fce48ae327304bf967bc0daa1e3decf5a6e7d",
       "variant": "main",
       "character": null,
       "secondary_nozzle": null,
@@ -2242,8 +2242,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -2348,8 +2348,8 @@
       "sequence_sha256": "b798aa3bbace9cd08be61e44bd145beb2062e25a231f6559995989ad7d3050ee",
       "sequence_semantic_sha256": "1fd62d4412975a11c34450e6d891a35da2fc1861a7c0d24a327cf46ca27ff91d",
       "level": "levels/sms_rico_ex0_original.json",
-      "level_sha256": "e806cc2af90be1550ca5ef628290147582aab50ecf3aafae03e21dc9f798b4ee",
-      "level_semantic_sha256": "b03acadfa8debf38252c960a67ddb15abd611cc7109243f3fb4633620d0aa55a",
+      "level_sha256": "276db956109be5845232a74522dda85658b9bec942fbf71615473e8200c4caeb",
+      "level_semantic_sha256": "a74c54b071c6870bc5cf8f9acc0fce48ae327304bf967bc0daa1e3decf5a6e7d",
       "variant": "main_2",
       "character": null,
       "secondary_nozzle": null,
@@ -2359,8 +2359,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -2465,8 +2465,8 @@
       "sequence_sha256": "cff233bad5686ba38f5dc206894bdad1ae02ef4579178d9de3b24e7772e6d4ec",
       "sequence_semantic_sha256": "865a0d654ecb3b2e8d2682066742dff010e967ba3b392d57679e83c83f5a8e77",
       "level": "levels/sms_coro_ex1_original.json",
-      "level_sha256": "33313bdbc021b5420de41e494a4660133e76773972967b35f840a0cbf0d6c58d",
-      "level_semantic_sha256": "a4ad2683691ad931135908a2d662c62aa554604aba29fd7b2d8f75d54bbc2187",
+      "level_sha256": "f48141126d9597aa83a009975da4c646ad3e6475da2aff099a76551ea2469399",
+      "level_semantic_sha256": "5d4e7dbac0a86f2ea994e192aeec9fa4e56ecbea3fb5b529091e5179173e7a93",
       "variant": "main",
       "character": null,
       "secondary_nozzle": null,
@@ -2476,8 +2476,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -2582,8 +2582,8 @@
       "sequence_sha256": "0eabd4167aec1b40c7dc719a4773fa94fe037d186c855997e5b67001791016d6",
       "sequence_semantic_sha256": "7b08aec5c5356ed4575648cfcce9d9c7984741281ca68bd6bf242666ec9df2d2",
       "level": "levels/sms_dolpic_ex1_original.json",
-      "level_sha256": "4f522f4ac7509fdd0d1746c725b914c25cddd2d9c0347e52189d59c344d36279",
-      "level_semantic_sha256": "994d2645832e9ae670f741942c66f201253a4b5718028ec660ca902cacb0f985",
+      "level_sha256": "71ede2c5ddd91dd74c1d64ec2b274602a13437cb38d320989f5cf6515afadfdc",
+      "level_semantic_sha256": "786e1445a45b91a150c57435552d9bfba3f09d7f15ad76c24717a46beb439ab1",
       "variant": "main",
       "character": null,
       "secondary_nozzle": null,
@@ -2593,8 +2593,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -2699,8 +2699,8 @@
       "sequence_sha256": "6cde9db045353d2a64cc6a97b58287ce0c94a05bbdddb3e1a069993ca2ef5ff8",
       "sequence_semantic_sha256": "03746c73def1957db06caa9c2561158b46175ea623ac3d1917ef782d899796f8",
       "level": "levels/sms_mam_ex0_original.json",
-      "level_sha256": "31091915b6492d1ba61f84d18539ef266a7e499e77094098984a4cecf9156789",
-      "level_semantic_sha256": "d7928a48af3010742972605bf230d308747894ac3b96ef06a09e84bf1456e1e2",
+      "level_sha256": "55c0ecba1aad7cceeb8b67acde8e066b2a1f8d5d0953b434a22b3debc12458e6",
+      "level_semantic_sha256": "0d2430feee9c07537b8a1e50ede8d09293b4494feabf93ec820c2ed833cefaf3",
       "variant": "main_revisit",
       "character": null,
       "secondary_nozzle": null,
@@ -2710,8 +2710,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -2816,8 +2816,8 @@
       "sequence_sha256": "f07f9799a61adbd54bc29381a670778ed45cd28b04250d49bd870714946c80e1",
       "sequence_semantic_sha256": "26a664f8b38c8b8a009a273654f85649d454fc16bdecf16d320c6022c635ac57",
       "level": "levels/sms_mam_ex0_original.json",
-      "level_sha256": "31091915b6492d1ba61f84d18539ef266a7e499e77094098984a4cecf9156789",
-      "level_semantic_sha256": "d7928a48af3010742972605bf230d308747894ac3b96ef06a09e84bf1456e1e2",
+      "level_sha256": "55c0ecba1aad7cceeb8b67acde8e066b2a1f8d5d0953b434a22b3debc12458e6",
+      "level_semantic_sha256": "0d2430feee9c07537b8a1e50ede8d09293b4494feabf93ec820c2ed833cefaf3",
       "variant": "main",
       "character": null,
       "secondary_nozzle": null,
@@ -2827,8 +2827,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -2933,8 +2933,8 @@
       "sequence_sha256": "f3ae3375d80268845834d79aeb46327252af38d9a97067cf0ee738dc5e017782",
       "sequence_semantic_sha256": "334c5b4a5f2cbcb059e69e3d8df355549e15a49bf5aea8497346ca8b36d49ad5",
       "level": "levels/sms_mare_ex0_original.json",
-      "level_sha256": "498e6072839613fe92da4aa9f135835924ff2ec4a556c7d6afe0e1d1df3de86c",
-      "level_semantic_sha256": "5fccbc4ef3f9fb4f90dd4a1c868ec3474b9ff9c95b6933473b820a19e6cf520c",
+      "level_sha256": "5cfeae99e18702b21a3f9a8015c00db80a74cfef32793a7a0aaebed045afa347",
+      "level_semantic_sha256": "dfcb9e8d97a37d65335342c734c749f1a19a06f4342fa2dd9eb79b6c24cc7a19",
       "variant": "red_coins",
       "character": null,
       "secondary_nozzle": null,
@@ -2944,8 +2944,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -3050,8 +3050,8 @@
       "sequence_sha256": "c1ae9fd141896625de93545f5fce0f0a08e5f9bcf23332de069a588b09f3d320",
       "sequence_semantic_sha256": "d79d8e3beb55d276718ed5658d622219498bd95b906c6d41f074870713988e8d",
       "level": "levels/sms_sirena_ex1_original.json",
-      "level_sha256": "20bea3bf651771d0cc6020f30e65fe49e16d5a8e91804dd6f78baa090fdb21fb",
-      "level_semantic_sha256": "f67d6a810ba803a4bbda6b122b4f44819b8682c0ae9326a7d25d05075cf1b4e7",
+      "level_sha256": "0d744a51a36bc1815b7308746bdbc460530cf3783ded6731c4ec2f5001790e7b",
+      "level_semantic_sha256": "a634ca75e2b77f12afec6e8092cb6ec3d0ebffd845015de3e48042cedc521e88",
       "variant": "main_revisit",
       "character": null,
       "secondary_nozzle": null,
@@ -3061,8 +3061,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,
@@ -3178,8 +3178,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,

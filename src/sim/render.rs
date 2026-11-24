@@ -507,6 +507,13 @@ fn dynamic(c: &CompiledLevel, scene: &RenderScene, s: &State, view: &mut View) {
             }
         }
     }
+    for state in &s.lava_prominences {
+        if state.visible && view.sees(state.position, state.radius) {
+            for t in octahedron(state.position, state.radius) {
+                view.push_shaded(&t, HAZARD);
+            }
+        }
+    }
     for (_, segments) in s.hazard_segment_list(c) {
         for (start, end, radius) in segments {
             let radius = radius.clamp(0.05, 1.0);

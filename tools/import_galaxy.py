@@ -179,6 +179,33 @@ def flatten_rail(points, closed=False, steps=16):
     return output
 
 
+def rail_endpoint_directions(points, closed=False):
+    """RailPart/BezierRail endpoint derivatives and their 0.01-parameter fallback."""
+    ordered = sorted(points, key=lambda row: int(row.get("id", 0)))
+    if len(ordered) < 2:
+        raise ImportFailure("rail needs at least two points")
+    pairs = list(zip(ordered, ordered[1:]))
+    if closed:
+        pairs.append((ordered[-1], ordered[0]))
+    def endpoint(pair, end):
+        first, last = pair
+        a, b, c, d = vector(first, "pnt0"), vector(first, "pnt2"), vector(last, "pnt1"), vector(last, "pnt0")
+        linear = all(abs(x-y) <= 0.1 for x, y in zip(a, b)) and all(abs(x-y) <= 0.1 for x, y in zip(c, d))
+        delta = add(d, mul(a, -1)) if linear else mul(add(d, mul(c, -1)) if end else add(b, mul(a, -1)), 3)
+        if not linear and all(abs(x) <= 0.001 for x in delta):
+            def at(t):
+                weights = ((1-t)**3, 3*(1-t)**2*t, 3*(1-t)*t*t, t**3)
+                return tuple(sum(w*p[i] for w, p in zip(weights, (a,b,c,d))) for i in range(3))
+            delta = add(at(1 if end else .01), mul(at(.99 if end else 0), -1))
+        length = math.sqrt(sum(x*x for x in delta))
+        if length <= 1e-10:
+            raise ImportFailure("degenerate rail endpoint direction")
+        return mul(delta, 1/length)
+    start = endpoint(pairs[0], False)
+    # BezierRail normalizes the closed rail's total length back to coordinate zero.
+    return start, start if closed else endpoint(pairs[-1], True)
+
+
 def rail_clipping_center(points, interval):
     """RailUtil::calcRailClippingInfo on the imported polyline, in world units.
 
@@ -703,6 +730,7 @@ class GalaxyImporter:
         launchers = []
         gravity_roads = []
         electric_rails = []
+        lava_prominences = []
         spawns = {}
         source_stars = []
         mapped = Counter()
@@ -768,6 +796,29 @@ class GalaxyImporter:
                                   "source":{"class":name,"rail_points":len(points),"flight_frames":round(flight*60),
                                             "notice":"Imported sampled flight path, source flight/charge duration; no operate-ring steering, binding animation or cinematic camera."}})
                 mapped["launch_stars"]+=1
+                continue
+            if name in ("LavaProminence", "LavaProminenceWithoutShadow"):
+                rail = self._rail(obj)
+                if rail is None:
+                    self.unsupported[f"{name}:missing_path"] += 1
+                    continue
+                info, points, curve = rail
+                speed, wait = optional_arg(row, 1, 20), optional_arg(row, 0, 180)
+                if speed <= 0 or wait < 0:
+                    self.unsupported[f"{name}:invalid_speed_or_wait"] += 1
+                    continue
+                try:
+                    start, end = rail_endpoint_directions(points, str(info.get("closed", "OPEN")).upper() in ("CLOSE", "CLOSED"))
+                except ImportFailure:
+                    self.unsupported[f"{name}:degenerate_endpoint"] += 1
+                    continue
+                hazard = {**base, "kind": "lava_prominence", "lava_prominence": {
+                    "path": curve, "unit_scale": self.scale, "speed": speed, "wait_frames": wait,
+                    "end_offset": optional_arg(row, 3, 0),
+                    "start_direction": apply(obj["zone_rotation"], start), "end_direction": apply(obj["zone_rotation"], end)},
+                    "source": {"class": name, "rules": [PETARI_SOURCE + "MapObj/LavaProminence.cpp", PETARI_SOURCE + "Map/BezierRail.cpp", PETARI_SOURCE + "Map/RailPart.cpp"],
+                               "notice": "60 Hz source state sequence and 120-unit body sensor, active even while the model is hidden. Sampled rail arc length, reference player/fire damage, no clipping reset or original model/effects/sound."}}
+                lava_prominences.append((hazard, int(row.get("SW_A", -1)), obj["zone"]))
                 continue
             if name == "ElectricRail":
                 rail = self._rail(obj)
@@ -964,6 +1015,13 @@ class GalaxyImporter:
                 self.unsupported["ElectricRail:signal_without_ported_writer"] += 1
                 continue
             hazards.append(rail); mapped["electric_rails"] += 1
+        for hazard, signal, zone in lava_prominences:
+            if signal >= 0:
+                hazard["lava_prominence"]["signal"] = signal_key(zone, signal)
+                if hazard["lava_prominence"]["signal"] not in written:
+                    self.unsupported[hazard["source"]["class"] + ":signal_without_ported_writer"] += 1
+                    continue
+            hazards.append(hazard); mapped["lava_prominences"] += 1
         for field in gravity_fields:
             extra = self.field_extras.get(field["id"])
             if not extra:
@@ -994,6 +1052,7 @@ class GalaxyImporter:
         mapped_ids = {item["id"] for item in switch_areas} | {n["id"] for n in logic_nodes} | {bar["id"] for bar, _, _ in fire_bars}
         mapped_ids |= {b["id"] for b in breakables} | {c["id"] for c in collectibles if c["kind"] == "yoshi_egg"}
         mapped_ids |= {road["id"] for road in gravity_roads}
+        mapped_ids |= {h["id"] for h in hazards if h["kind"] == "lava_prominence"}
         mapped_ids |= {m["id"].rsplit("_collision_", 1)[0] for m in meshes if m.get("assembly", {}).get("sleep_signal")}
         for obj in self.instances.values():
             if obj["id"] in mapped_ids:

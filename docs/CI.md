@@ -22,7 +22,7 @@ establish an isolated build/install speedup.
 
 Raw searched recordings use target/build qualification in the replay tests;
 some also declare `recording_target` in their JSON.
-Two were fragile even across GNU Windows runtimes. The three Galaxy regression
+Two were fragile even across GNU Windows runtimes. Four Galaxy regression
 courses therefore also store compact position/velocity traces. A receding-horizon
 controller evaluates bounded stick/button corrections in an isolated native
 batch when the live state drifts. Native collisions and the requirement to

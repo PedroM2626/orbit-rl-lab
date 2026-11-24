@@ -593,6 +593,36 @@ Three charges, airborne spins, temporary clouds and damage/water cancellation fo
 
 The Galaxy importer samples original cubic path handles, preserves the post-suppression point flag and height layers, and imports all six Sweet Sweet rails. For `Obj_arg4`, it imports the rail clipping-box centre as `gravity_origin`, using endpoints and 100-source-unit arc samples on the imported polyline. The [source-based verification](../benchmarks/electric_rail_gravity_20261123.json) checks frozen axes and fixed post placements. Switches without ported writers remain unsupported. Geometry/curved arc length are sampled; shadow-only gravity fallback, the game's effects, 20-frame visual fade and inactive-post pushing are not simulated. With no usable native gravity, the reference fallback is upward +Y. Electric attacks use generic damage/knockback. Active wires, fire bars and flame jets are exposed in `state.hazard_segments` for consistent rendering.
 
+## Rail-moving lava bodies
+
+`hazards` accepts `kind: "lava_prominence"` with `lava_prominence` containing a
+world-space sampled `path` and positive `unit_scale` in metres per source unit.
+For example: `{"path": [[0,2,0],[8,2,0]], "unit_scale": 0.01}`.
+Optional `wait_frames` defaults to 180; `speed` defaults to 20 source units per
+60 Hz actor frame; `end_offset` defaults to zero source units. Optional normalized
+`start_direction` / `end_direction` override the path's endpoint directions.
+A `signal` must have a ported stage writer.
+
+The [pinned actor source](https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/MapObj/LavaProminence.cpp)
+defines switch wait, timed wait, 90-frame sign, entry from 300 units behind the
+start, rail travel and exit until more than 300 units from the original endpoint.
+The reference retains the source's extra entry tick and stores rail coordinates
+in source units to avoid delaying exact thresholds through metre conversion.
+Only the wait phase rechecks switch A; switching it off during motion does not
+cancel the cycle. Actor updates accumulate at 60 Hz within the 120 Hz native
+simulation, including bound launches and gravity-road travel. Variant
+`time_scale` also scales this actor clock.
+
+The 120-source-unit spherical sensor remains active when the model is hidden.
+It uses the reference player's collision radius, generic two-health damage and
+knockback. `state.lava_prominences` exposes phase, source-frame step, source-unit
+rail coordinate, position, radius and drawing visibility. Native/Python/editor
+views draw a simple visible body; hidden sensors are not rendered. Original
+models, gravity-oriented animation, effects, sounds, clipping resets and exact
+player/sensor frame ordering are not reproduced. Curved arc length remains
+sampled. `LavaProminenceEnvironment` and `LavaProminenceTriple` are separate
+actors and are not covered by this adapter.
+
 ## Additional course entities and controls
 
 - `breakables.attack`: `ground_pound` (legacy default), `stomp`, `spin`, `water`,

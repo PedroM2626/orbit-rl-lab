@@ -613,7 +613,7 @@ def build_level(scene_name, szs_bytes, source_info):
     world = WORLDS.get(prefix, prefix)
     document = {
         "schema_version": 1, "id": f"sms_{scene_name}_original", "name": f"Super Mario Sunshine secret course {scene_name} ({world}, local disc import)",
-        "description": "Original collision and placements; water is approximated as swimmable volumes and FLUDD as an approximation; Strollin' Stu markers, 1-ups and rail lifts are imported, other enemies and moving objects are not simulated.",
+        "description": "Original collision and placements with reference player/FLUDD behavior and water volumes. Selected source-based moving actors and interactions are simulated; the per-scene import report lists mapped and unsupported behavior. Original-game equivalence is unverified.",
         "physics_profile": "sunshine", "spawn": spawn, "bounds": bounds, "max_steps": 18000,
         "default_variant": variants[0]["id"], "variants": variants, "gravity": {"mode": "uniform", "vector": [0, -SUNSHINE_GRAVITY, 0]},
         "platforms": [], "meshes": meshes, "collectibles": collectibles, "enemies": enemies, "hazards": [], "breakables": breakables,

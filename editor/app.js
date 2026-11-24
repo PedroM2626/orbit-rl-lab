@@ -94,12 +94,13 @@ const effects = new THREE.Group();
 scene.add(effects);
 const effectPool = new Map();
 const tubeGeometry = new THREE.CylinderGeometry(1, 1, 1, 8);
-const effectGeometry = { clone: new THREE.SphereGeometry(1, 10, 8), cloud: new THREE.BoxGeometry(1, 1, 1), jet: tubeGeometry, water: tubeGeometry, yoshi: new THREE.OctahedronGeometry(1) };
+const effectGeometry = { clone: new THREE.SphereGeometry(1, 10, 8), cloud: new THREE.BoxGeometry(1, 1, 1), jet: tubeGeometry, water: tubeGeometry, yoshi: new THREE.OctahedronGeometry(1), prominence: new THREE.OctahedronGeometry(1) };
 const effectMaterials = {
   clone: new THREE.MeshStandardMaterial({ color: 0x8f4bcf, transparent: true, opacity: .8 }),
   cloud: new THREE.MeshStandardMaterial({ color: 0xedf6ff, transparent: true, opacity: .85 }),
   water: new THREE.MeshStandardMaterial({ color: 0x58c6ff, emissive: 0x174963, transparent: true, opacity: .8 }),
   yoshi: new THREE.MeshStandardMaterial({ color: 0x63d77a, roughness: .6 }),
+  prominence: new THREE.MeshStandardMaterial({ color: 0xff883b, emissive: 0xbb3311, emissiveIntensity: .8 }),
   jet: new THREE.MeshStandardMaterial({ color: 0xff883b, emissive: 0xbb3311, emissiveIntensity: .8 })
 };
 const grid = new THREE.GridHelper(400, 80, 0x305467, 0x1e3448);
@@ -879,7 +880,7 @@ function animateObjects(time) {
     node.position.copy(basePosition); node.quaternion.copy(baseQuaternion);
     node.visible = isVisibleEntry(group, object) && !collected.has(object.id) && !defeated.has(object.id) && !(group === 'waypoints' && visited.has(object.id)) && !(spent.has(object.id)) && !(group === 'collectibles' && !collectibleVisible(object.id, sim));
     if (sim && group === 'meshes' && object.surfaces?.length && object.surfaces.every(label => label.split('_').includes('BULB'))) node.visible &&= sim.avatar?.power === 'bulb';
-    if (sim && group === 'hazards' && ['fire_bar', 'flame_jet', 'electric_rail'].includes(object.kind)) node.visible = false;
+    if (sim && group === 'hazards' && ['fire_bar', 'flame_jet', 'electric_rail', 'lava_prominence'].includes(object.kind)) node.visible = false;
     if (group === 'gravity_roads' && (sim?.disabled_gravity_roads || []).includes(object.id)) node.visible = false;
     if (group === 'collectibles' && sim?.collectible_positions?.[object.id]) node.position.copy(vec(sim.collectible_positions[object.id]));
     node.scale.setScalar(group === 'waypoints' && sim?.next_waypoint === object.id ? 1.12 + Math.sin(time * 6) * .06 : 1);

@@ -168,7 +168,12 @@ alcançaram a estrela. A estrela incidental da Cage não foi contada como a miss
 - Completar língua, pânico, animações e movimentação original de Yoshi; calibrar
   montar/desmontar e flutter.
 - Calibrar Cloud Mario, seus tempos, plataformas e interações.
-- Portar `LavaProminence` e os demais atores de jogabilidade ainda sem adaptação.
+- Calibrar `LavaProminence` no jogo: o adaptador já implementa suas fases,
+  trilhos, sinais e sensor de dano em quatro atores de Center. Faltam recorte,
+  reset por clipping, animações/efeitos e ordem exata dos sensores por quadro;
+  o comprimento curvo ainda é amostrado e o dano usa a reação de referência.
+- Portar `LavaProminenceEnvironment`, `LavaProminenceTriple` e os demais atores
+  ainda sem adaptação.
 - Reproduzir clones com comportamento comprovado; o perseguidor atual é aproximado.
 - Completar pausa pelo star pointer, AnimScaleController e animações/efeitos do
   colapso; calibrar disparo e fronteiras de quadros no jogo. O

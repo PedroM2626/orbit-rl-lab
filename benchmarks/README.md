@@ -5,6 +5,12 @@ they are not automatically replaced when the hardware or native build changes.
 
 ## Current replacement-computer performance
 
+- [24 November actor-build sample](native_lava_build_20261124.json): four current
+  Galaxy files, 1/4 threads, 256 environments, 128 measured actions and three
+  sequential repeats. Concurrent workloads/validation remained active; source,
+  CLI and level identities are recorded. This sample adds no hardware-speedup
+  or learner/rendering claim; older reports remain historical measurements.
+
 - [Cloud-build CPU sample](native_cloud_build_20261122.json): Sweet Sweet,
   256 environments, three repeats at one/eight threads, with concurrent workloads.
 - [Tutorial native/CUDA rendering](tutorial_cuda_reference_20261122.json): a new
@@ -50,6 +56,11 @@ they are not automatically replaced when the hardware or native build changes.
   unchanged initial world vertices for 218 imported tiles, authored edge/ray/
   render/snapshot regressions and 240 passing canonical replay episodes.
   Original trigger/frame timing and star-pointer interaction remain open.
+- [LavaProminence and repaired Center controls](lava_prominence_20261124.json):
+  four owned-disc actors, source state sequence and hidden body sensor, authored
+  render/snapshot probes, the preceding 0/8 route failure, all 15 final search
+  configurations and a replacement 8/8 full-start recording. All 240 canonical
+  episodes pass again. Original clipping, visuals and sensor ordering remain open.
 
 These are privileged offline simulator searches, not RL training labels,
 learned-policy completion or original-game equivalence. Raw SHA-256 fingerprints
@@ -77,7 +88,7 @@ transitions across three seeds per learner. All six checkpoints had 0/16 greedy
 full-start successes. The [expanded robustness grids](twisty_robustness_20261122.json)
 contain 81 cells / 1,296 episodes, also without a success. Their native library
 stays frozen on the pre-cloud build; the replay reports above use the later
-collapse-shrink build. The [initial PPO-only report](twisty_ppo_seed0_robustness_20261122.json)
+lava-prominence build. The [initial PPO-only report](twisty_ppo_seed0_robustness_20261122.json)
 is retained as an earlier evaluation.
 [Recurrent/range and randomized-pixel pilots](recurrent_pixel_pilots_20261122.json)
 add two small full-spawn training runs and 27 frozen evaluation cells / 432

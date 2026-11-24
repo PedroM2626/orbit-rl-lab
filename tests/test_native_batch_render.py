@@ -22,6 +22,37 @@ LEVEL = ROOT / "levels" / "tutorial.json"
 
 @unittest.skipUnless(READY, "needs NumPy and a native library with mrl_render")
 class NativeBatchRenderTests(unittest.TestCase):
+    def test_prominence_phases_render_the_runtime_body_and_restore_the_actor_clock(self):
+        document = {"schema_version":1,"id":"lava_render","name":"Lava render",
+                    "spawn":{"position":[0,.45,6]}, "bounds":{"min":[-50,-50,-50],"max":[50,50,50]},
+                    "platforms":[{"id":"floor","position":[0,-.5,0],"size":[50,1,50]}],
+                    "hazards":[{"id":"lava","kind":"lava_prominence","position":[-2,2,0],
+                                "lava_prominence":{"path":[[-2,2,0],[2,2,0]],"unit_scale":.01,"wait_frames":0}}]}
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/"level.json"
+            path.write_text(json.dumps(document))
+            renderer=PixelRenderer(path,size=(64,64))
+            with BatchEnv(path) as env:
+                seen=set()
+                count=0
+                for target in (0,46,47,54,60,75):
+                    for _ in range(target-count): env.step(np.zeros((1,5),np.float32))
+                    count=target
+                    state=env.state()
+                    seen.add(state["lava_prominences"]["lava"]["visible"])
+                    native=env.render(64,64,3)[0].astype(int)
+                    reference=renderer.render(state).astype(int)
+                    self.assertLess(np.abs(native-reference).mean(),1)
+                    with env.snapshot() as saved:
+                        env.step(np.zeros((1,5),np.float32))
+                        successor=env.state()
+                        env.restore(saved)
+                        self.assertEqual(env.state(),state)
+                        env.step(np.zeros((1,5),np.float32))
+                        self.assertEqual(env.state(),successor)
+                        env.restore(saved)
+                self.assertEqual(seen,{False,True})
+
     def test_shrinking_collision_mesh_matches_python_frames_and_restores_its_scale(self):
         document = {"schema_version": 1, "id": "shrink_render", "name": "Shrink render",
                     "spawn": {"position": [0, 0.45, 0]},

@@ -1022,6 +1022,51 @@ policy result or hardware speed comparison.
 The complete local validation also passed 342 Python tests, all 14 editor
 runtime/authoring tests, tutorial smoke checks and the 33-document audit.
 
+## LavaProminence and Center recording repair — 24 November 2026
+
+The Galaxy importer now maps LavaProminence and LavaProminenceWithoutShadow:
+world rails, wait/speed/end-offset arguments, endpoint derivatives and switch A.
+Four Center actors were added to the normal scenario and the course-before-Bowser
+variant. The other four owned-disc Galaxy imports remain identical. The native
+adapter advances the source state sequence at 60 Hz, including bound transport,
+and retains the 120-unit body sensor while the model is hidden. Native, Python
+and editor views draw its visible reference body. Seven new actor regressions,
+all 228 Rust tests, Clippy, five render tests and the extracted private SDK pass.
+
+The previous Center recording fails 0/8 on the new build at control 2,143.
+It was preserved. A new source-guided search crosses the lava section, then
+actual waiting and tracking controls align the remaining course. The final
+finite synchronization grid retains all 15 configurations: three succeed and
+twelve fail. Its selected full-start recording finishes in 10,688 controls with
+zero stars and four health points. All eight raw seeded Center replays pass;
+the complete canonical set again passes 240 episodes on native build
+`ea360767fc5632ad`. A separate current trace supports bounded cross-build
+feedback checks; the canonical acceptance above uses the saved raw controls.
+
+The hop search and guided/gravity planners also accept optional health
+preservation. Candidate rollouts that lose health are rejected, including their
+survival interval and terminal/bind shortcuts. This changes offline search only;
+it supplies no demonstrations or labels to PPO/BTR. Focused tests check damaged
+landings/successes and unchanged source snapshots. Twenty Sunshine descriptions
+and their importer text were corrected; every other scene field was preserved.
+
+The [report](../benchmarks/lava_prominence_20261124.json) archives primary-source
+blob identities, authored before/after probes, owned-disc comparisons, the prior
+failure, search outcomes, replacement controls and replays. Source constants and
+state progression do not establish original player/sensor ordering or actor
+initialization timing. Curved arc length is sampled; clipping resets, original
+model/gravity animation, effects, sound and fire-damage response remain unported
+or approximate. Environment/Triple variants remain separate unported actors.
+No new mission objective, learned policy, game transfer or hardware speedup is
+claimed. The original Bowser fight remains outside scope.
+The [new finite CPU sample](../benchmarks/native_lava_build_20261124.json)
+records 24 measurements across four current Galaxy files and one/four threads,
+with concurrent workloads/validation and no isolated hardware comparison.
+Complete local validation passed 351 Python tests with no skips, all 15 editor
+tests, tutorial smoke checks and the 33-document audit. All 228 Rust tests and
+Clippy passed; the extracted private SDK verifies 39 payload files, snapshots,
+rendering and ray queries.
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

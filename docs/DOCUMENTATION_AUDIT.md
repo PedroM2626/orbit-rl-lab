@@ -128,6 +128,21 @@ Original frame/trigger calibration, star-pointer pause and original animations
 remain explicit gaps. Local validation passed 221 Rust tests, 342 Python tests,
 14 editor tests, tutorial smoke checks, Clippy and extracted native SDK checks.
 
+The [LavaProminence continuation](../benchmarks/lava_prominence_20261124.json)
+adds four rail-moving bodies, authored hidden-sensor/render/snapshot probes and
+source-frame state regressions. Its archived evidence retains the old Center
+recording's 0/8 failure, all 15 final synchronization configurations (three
+successes), replacement full-start controls and eight passing raw replays.
+All 240 canonical replay episodes pass on the new recorded build. Source
+identity, prior failure, search summary and current imported actors are checked
+by the structural audit. Original clipping/visuals, sensor/frame ordering and
+fire-damage response remain explicit limits. Twenty Sunshine descriptions now
+describe selected moving-actor adapters without changing scene behavior.
+The complete local continuation passed 228 Rust tests, 351 Python tests with no
+skips, 15 editor tests, Clippy, tutorial smoke checks, the 33-document audit and
+the extracted private SDK. The [new finite performance sample](../benchmarks/native_lava_build_20261124.json)
+retains its 24 raw measurements and concurrent-workload conditions.
+
 The [prioritized roadmap](ROADMAP.md#priority-order) covers remaining missions,
 unported actors and movement, original-game calibration, robust pure-RL policy
 evaluation, emulator adapters and controlled performance comparisons. The

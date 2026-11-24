@@ -95,7 +95,11 @@ class HopSearch:
         modes=None,
         character=None,
         secondary_nozzle=None,
+        preserve_health=False,
     ):
+        if not isinstance(preserve_health, bool):
+            raise ValueError("preserve_health must be a boolean")
+        self.preserve_health = preserve_health
         # Repeated normal jumps prepare a double/triple on the source platform.
         document = json.loads(Path(level).read_text(encoding="utf-8-sig"))
         available = (
@@ -231,6 +235,8 @@ class HopSearch:
         ):
             raise ValueError("Arrival radius must be finite and positive")
         obs = self.env.restore(source)[0]
+        previous_health = obs[:, 13].copy()
+        damaged = np.zeros(n, bool)
         nozzle_switch = False
         hover_enabled = False
         if self.hover_available:
@@ -421,13 +427,16 @@ class HopSearch:
             history.append(actions)
             last_ground = grounded
             obs, _, term, trunc, _ = self.env.step(actions)
+            if self.preserve_health:
+                damaged |= obs[:, 13] < previous_health - 1e-6
+                previous_health = obs[:, 13].copy()
             grounded = obs[:, 12] > 0.5
             stable = np.where(grounded & (count >= required), stable + 1, 0)
             error = obs[:, :3] * 50 - target
             distance = np.linalg.norm(error, axis=1)
             speed = np.linalg.norm(obs[:, 3:6] * 20, axis=1)
             if stop_on_bind:
-                bound = (self.env.state_features()[:, 11] > 0.5) & ~term & ~trunc
+                bound = (self.env.state_features()[:, 11] > 0.5) & ~term & ~trunc & ~damaged
                 if bound.any():
                     candidates = np.flatnonzero(bound)
                     index = int(candidates[np.argmin(distance[candidates])])
@@ -447,7 +456,7 @@ class HopSearch:
                 onward /= max(np.linalg.norm(onward), 1e-9)
                 progress_speed = (obs[:, 3:6] * 20) @ onward
                 score = distance + 0.01 * speed - 0.15 * progress_speed + t * 0.0002
-            eligible = ~term & ~trunc
+            eligible = ~term & ~trunc & ~damaged
             if interaction is not None:
                 # Coin counters cannot identify a particular coin. Inspect only
                 # nearby candidates and require its actual native collection ID.
@@ -474,7 +483,7 @@ class HopSearch:
             candidate_scores = (
                 scores[mature].copy() if mature >= 0 else np.full(n, math.inf)
             )
-            candidate_scores[term | trunc] = math.inf
+            candidate_scores[term | trunc | damaged] = math.inf
             winner = int(np.argmin(candidate_scores))
             if candidate_scores[winner] < best_score:
                 best_score = float(candidate_scores[winner])
@@ -486,11 +495,11 @@ class HopSearch:
                     bool(ground_flags[mature][winner]),
                 )
             # A native success is accepted even if the star is collected in air.
-            for index in np.flatnonzero(term & ~done):
+            for index in np.flatnonzero(term & ~done & ~damaged):
                 if self.env.state(int(index))["success"]:
                     best = (int(index), t + 1, 0.0, True, bool(grounded[index]))
                     break
-            done |= term | trunc
+            done |= term | trunc | damaged
             if done.all():
                 break
             if best and (best[3] or (best[2] < 0.24 and t > best[1] + 8)):

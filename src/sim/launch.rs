@@ -68,6 +68,7 @@ impl State {
             let invulnerable = self.invulnerable;
             self.invulnerable = 1.0;
             self.update_fire_bars(c);
+            self.update_lava_prominences(c);
             self.invulnerable = (invulnerable - DT).max(0.0);
         }
         self.spin_cooldown = (self.spin_cooldown - CONTROL_DT).max(0.0);

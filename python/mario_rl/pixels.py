@@ -319,7 +319,7 @@ class PixelRenderer:
                     }
                 )
         for hazard in self.hazards:
-            if hazard.get("kind") in ("fire_bar", "flame_jet", "electric_rail"):
+            if hazard.get("kind") in ("fire_bar", "flame_jet", "electric_rail", "lava_prominence"):
                 continue
             matrix = euler_xyz_matrix(hazard.get("rotation", [0, 0, 0]))
             vertices = BOX_VERTICES * (
@@ -489,6 +489,11 @@ class PixelRenderer:
             )[BOX_TRIANGLES]
             tris.append(body)
             colors.append(np.tile(COLORS["cloud"], (len(body), 1)))
+        for lava in (state.get("lava_prominences") or {}).values():
+            if lava["visible"]:
+                body = octahedron(lava["position"], lava["radius"])
+                tris.append(body)
+                colors.append(np.tile(COLORS["hazard"], (len(body), 1)))
         for key, segments in (state.get("hazard_segments") or {}).items():
             if not segments:
                 continue

@@ -1,6 +1,6 @@
 {
   "kind": "nonterminal_coin_collection_not_policy_or_shine",
-  "created_utc": "2026-11-24T03:07:41.626712+00:00",
+  "created_utc": "2026-11-24T13:01:46.695394+00:00",
   "full_start": true,
   "acceptance": "all active coins; exact saved steps; positive HP; no death/respawn, native success, termination or truncation; optional items excluded",
   "results": [
@@ -9,8 +9,8 @@
       "sequence_sha256": "26d57b0c7d1cd7781e866b6fc9a8c63953ea79313885d880c38b8dee92fd7fab",
       "sequence_semantic_sha256": "43791f4b98b7d47e02b6f3d7f1fee839f3a5f4a1c2457415854044a5e266fda9",
       "level": "levels/sms_dolpic_ex3_original.json",
-      "level_sha256": "5b55d67c9fcddf3021085e0797ebadfa96606bf22b593d7593d72370d11a8a5a",
-      "level_semantic_sha256": "165dff1c9d90a0eca96d828efa084e509dee54c542591ed15934fa6a2c7e7027",
+      "level_sha256": "b9c1c253390e14e10772d578e1a1c70cf04a169e11cf02b1ace81ad41951a091",
+      "level_semantic_sha256": "f0624e77bc2de4bd7cb109db6418fd5d26880b8041ce93decdccd8984e663c1b",
       "variant": "collect",
       "character": null,
       "secondary_nozzle": null,
@@ -20,8 +20,8 @@
       ],
       "episodes": 8,
       "accepted_episodes": 8,
-      "native_library": "mario_rl-native-c49c40daa7cf3623.dll",
-      "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+      "native_library": "mario_rl-native-ea360767fc5632ad.dll",
+      "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
       "results": [
         {
           "seed": 0,

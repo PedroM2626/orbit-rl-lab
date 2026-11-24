@@ -8,6 +8,7 @@ use rayon::prelude::*;
 mod abilities;
 mod gravity_road;
 mod launch;
+mod lava_prominence;
 mod normal_lift;
 mod render;
 mod ride_cloud;
@@ -410,6 +411,7 @@ pub struct CompiledLevel {
     fire_bars: Vec<CompiledFireBar>,
     jets: Vec<CompiledJet>,
     electric_rails: Vec<CompiledElectricRail>,
+    lava_prominences: Vec<lava_prominence::CompiledProminence>,
     /// Indices of the active poles and hearts in the level.
     poles: Vec<usize>,
     hearts: Vec<usize>,
@@ -732,6 +734,7 @@ impl CompiledLevel {
                     && h.fire_bar.is_none()
                     && h.flame_jet.is_none()
                     && h.electric_rail.is_none()
+                    && h.lava_prominence.is_none()
             })
             .map(|h| h.kind == "kill")
             .collect();
@@ -743,6 +746,7 @@ impl CompiledLevel {
                     && h.fire_bar.is_none()
                     && h.flame_jet.is_none()
                     && h.electric_rail.is_none()
+                    && h.lava_prominence.is_none()
             })
             .map(|h| Shape::Box {
                 center: h.position,
@@ -866,12 +870,20 @@ impl CompiledLevel {
             .collect();
         let mut fire_bars = Vec::new();
         let mut electric_rails = Vec::new();
+        let mut lava_prominences = Vec::new();
         for (index, h) in level
             .hazards
             .iter()
             .enumerate()
             .filter(|(_, h)| active(&h.variants, &variant))
         {
+            if let Some(lava) = &h.lava_prominence {
+                lava_prominences.push(lava_prominence::CompiledProminence::new(
+                    index,
+                    lava,
+                    lava.signal.as_deref().map(&mut intern),
+                ));
+            }
             if let Some(rail) = &h.electric_rail {
                 let margin =
                     Vec3::splat((rail.layers - 1) as f32 + BODY_RADIUS + rail.radius.max(0.35));
@@ -1025,6 +1037,7 @@ impl CompiledLevel {
             fire_bars,
             jets,
             electric_rails,
+            lava_prominences,
             poles: level_poles,
             hearts: level_hearts,
         };
@@ -1301,6 +1314,8 @@ pub struct State {
     jet_time: Vec<f32>,
     #[serde(skip)]
     electric_disabled: Vec<bool>,
+    #[serde(skip)]
+    lava_prominences: Vec<lava_prominence::ProminenceState>,
     #[serde(skip)]
     toggle_prev: Vec<bool>,
     /// The character's position after every action, for the replay clones.
@@ -1588,6 +1603,16 @@ impl State {
             heart_touched: vec![false; c.level.hearts.len()],
             jet_time: vec![-1.0; c.jets.len()],
             electric_disabled: vec![false; c.electric_rails.len()],
+            lava_prominences: c
+                .lava_prominences
+                .iter()
+                .map(|p| {
+                    lava_prominence::ProminenceState::new(
+                        &c.level.hazards[p.index],
+                        p.signal.is_some(),
+                    )
+                })
+                .collect(),
             toggle_prev: vec![false; c.logic.len()],
             history: if c.clones.is_empty() {
                 Vec::new()
@@ -3093,6 +3118,7 @@ impl State {
             self.update_signal_logic(c);
             self.update_fire_bars(c);
             self.update_flame_jets(c);
+            self.update_lava_prominences(c);
             self.update_electric_rails(c, action[3] > 0.5 && self.grounded);
             self.try_grab_pole(c);
             self.update_sunshine_submersion(c);
@@ -4147,6 +4173,12 @@ impl State {
             })
             .collect();
         json["hazard_segments"] = serde_json::json!(segments);
+        json["lava_prominences"] = serde_json::json!(c
+            .lava_prominences
+            .iter()
+            .enumerate()
+            .map(|(k, p)| (&c.level.hazards[p.index].id, &self.lava_prominences[k]))
+            .collect::<std::collections::BTreeMap<_, _>>());
         json["clone_positions"] = serde_json::json!(self
             .clone_positions(c)
             .iter()

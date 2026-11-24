@@ -18,7 +18,7 @@ from galaxy_formats import bcsv_hash
 from import_galaxy import (
     GalaxyImporter, ImportFailure, active_layer, angular_speed, apply, compose,
     euler_xyz, flatten_rail, project_rail, rotation,
-    main, write_atomic, rail_clipping_center,
+    main, write_atomic, rail_clipping_center, rail_endpoint_directions,
 )
 
 
@@ -512,6 +512,60 @@ class PurpleCometTests(unittest.TestCase):
         self.assertNotIn("max_steps", second)
 
 
+class LavaProminenceImportTests(unittest.TestCase):
+    def build(self, objects):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            write_fixture(root, extra_child={"jmp/Placement/Common/ObjInfo": bcsv(objects)})
+            return GalaxyImporter(root, "TestGalaxy").build()
+
+    def test_original_arguments_world_rail_and_unscaled_sensor_contract(self):
+        level = self.build([stage_row("LavaProminence", CommonPath_ID=7, Obj_arg0=90, Obj_arg1=18, Obj_arg3=80, scale_x=5.0),
+                            stage_row("LavaProminenceWithoutShadow", CommonPath_ID=7)])
+        hazards = [h for h in level["hazards"] if h["kind"] == "lava_prominence"]
+        self.assertEqual(len(hazards), 2)
+        spec = hazards[0]["lava_prominence"]
+        self.assertEqual((spec["wait_frames"], spec["speed"], spec["end_offset"], spec["unit_scale"]), (90,18,80,.01))
+        self.assertEqual(spec["path"][0], (1,0,0))
+        for a,b in zip(spec["path"][-1],(1,0,-1)):
+            self.assertAlmostEqual(a,b)
+        for key in ("start_direction","end_direction"):
+            for a,b in zip(spec[key],(0,0,-1)):
+                self.assertAlmostEqual(a,b)
+        default = hazards[1]["lava_prominence"]
+        self.assertEqual((default["wait_frames"],default["speed"],default["end_offset"]),(180,20,0))
+        self.assertIn("active even while", hazards[0]["source"]["notice"])
+
+    def test_missing_inputs_and_unwritten_switches_are_explicit_diagnostics(self):
+        level = self.build([stage_row("LavaProminence"),
+                            stage_row("LavaProminence", CommonPath_ID=7, Obj_arg1=0),
+                            stage_row("LavaProminence", CommonPath_ID=7, SW_A=999)])
+        self.assertFalse(any(h["kind"] == "lava_prominence" for h in level["hazards"]))
+        counts = level["import_report"]["unmapped_actor_counts"]
+        for reason in ("missing_path", "invalid_speed_or_wait", "signal_without_ported_writer"):
+            self.assertEqual(counts["LavaProminence:"+reason],1)
+
+    def test_switch_a_resolves_to_its_zone_writer(self):
+        level = self.build([stage_row("SwitchCube",SW_A=2),stage_row("LavaProminence",CommonPath_ID=7,SW_A=2)])
+        hazard = next(h for h in level["hazards"] if h["kind"] == "lava_prominence")
+        self.assertEqual(hazard["lava_prominence"]["signal"],"ChildZone:2")
+        self.assertEqual(level["import_report"]["mapped"]["lava_prominences"],1)
+
+    def test_endpoint_handles_near_zero_fallback_and_closed_rail_wrap(self):
+        points=[]
+        for i,x in enumerate((0.,100.)):
+            points.append({"id":i,**{f"pnt{p}_{axis}": x if axis=="x" else 0. for p in range(3) for axis in "xyz"}})
+        self.assertEqual(rail_endpoint_directions(points),((1.,0.,0.),(1.,0.,0.)))
+        points[0]["pnt2_y"]=100.
+        points[1]["pnt1_z"]=100.
+        start,end=rail_endpoint_directions(points)
+        self.assertEqual(start,(0.,1.,0.));self.assertEqual(end,(0.,0.,-1.))
+        self.assertEqual(rail_endpoint_directions(points,True),(start,start))
+        points[0]["pnt2_y"]=0.
+        start,_=rail_endpoint_directions(points)
+        self.assertGreater(start[0],0);self.assertGreater(start[2],0)
+
+
 class PowerupAndElectricRailTests(unittest.TestCase):
     def test_collapse_shrinks_in_actor_local_axes_without_changing_initial_geometry(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -601,6 +655,8 @@ class OptionalLocalDiscTests(unittest.TestCase):
                     self.assertTrue(any(m["motion"].get("path") for m in fast))
                     self.assertEqual(level["spawn"]["position"], (0.0, -11.45, 5.0))
                 if galaxy == "KoopaBattleVs3Galaxy":
+                    self.assertEqual(level["import_report"]["mapped"]["lava_prominences"],4)
+                    self.assertTrue(all("course_before_bowser" in h["variants"] for h in level["hazards"] if h["kind"] == "lava_prominence"))
                     self.assertEqual(len(level["gravity_roads"]),5)
                     self.assertEqual(level["import_report"]["mapped"]["gravity_roads"],5)
                     self.assertNotIn("GravityLightRoad",level["import_report"]["unmapped_actor_counts"])

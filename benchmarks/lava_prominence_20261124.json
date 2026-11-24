@@ -1,0 +1,1761 @@
+{
+  "kind": "source_based_lava_prominence",
+  "complete": true,
+  "created_utc": "2026-11-24T13:02:39.678870+00:00",
+  "local_date": "2026-11-24",
+  "timezone": "America/Sao_Paulo",
+  "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
+  "native_library": "target/release/mario_rl-native-ea360767fc5632ad.dll",
+  "primary_sources": [
+    {
+      "url": "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/MapObj/LavaProminence.cpp",
+      "git_blob_sha1": "1d5a3d2221e23631a0ebfefba7907fc3ae3f7700"
+    },
+    {
+      "url": "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/Map/BezierRail.cpp",
+      "git_blob_sha1": "55df26d860f6768b8c767c4d9c314be43943973e"
+    },
+    {
+      "url": "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/Map/RailPart.cpp",
+      "git_blob_sha1": "0280f97da627f0949169bb9b09265113818f33ca"
+    },
+    {
+      "url": "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/Util/MathUtil.cpp",
+      "git_blob_sha1": "93defc1a2980557495196611118c5172c4af5937"
+    },
+    {
+      "url": "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/include/Game/Util/MathUtil.hpp",
+      "git_blob_sha1": "43529345d0d32d40490f3c07df8d6f388488d1bc"
+    },
+    {
+      "url": "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/Util/ActorSensorUtil.cpp",
+      "git_blob_sha1": "964ffb507044a9ad00762c84e39444d664aa2027"
+    },
+    {
+      "url": "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/LiveActor/HitSensorKeeper.cpp",
+      "git_blob_sha1": "1a1ee1105c54fc271fb0f08c539d70e6b55a89c6"
+    },
+    {
+      "url": "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/LiveActor/HitSensorInfo.cpp",
+      "git_blob_sha1": "41387f00f33279b80f96a8bfddabe8607d29b5ca"
+    },
+    {
+      "url": "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/LiveActor/HitSensor.cpp",
+      "git_blob_sha1": "62ca299dff13305a0a21d5ddc0ab99483cc9e049"
+    },
+    {
+      "url": "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/LiveActor/LiveActor.cpp",
+      "git_blob_sha1": "f0713b7622cb93e77605154a80925ef39d4cc261"
+    },
+    {
+      "url": "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/Util/LiveActorUtil.cpp",
+      "git_blob_sha1": "973ded44f7282c1022d78b86f48171f7fd000601"
+    },
+    {
+      "url": "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/LiveActor/SensorHitChecker.cpp",
+      "git_blob_sha1": "a9de7c96846147665c4cce4d42ad3d739eb2357c"
+    }
+  ],
+  "source_archive": "benchmarks/sources/lava_prominence_20261124.zip",
+  "source_archive_sha256": "e3ef25b9eec595906eb417c9b90985e271b9c4acee8cac3d05a37eb2e408960c",
+  "archive_sha256": {
+    "editor/app.js": "88ac6fde90c47326002fd9973b955e9a789efe9df838bca17b76f0bc9cab5b29",
+    "editor/runtime.mjs": "0b6f900bba72b2c4e0a7a1f57874ab0f7db83a5a6567f186a9171f28fc2bf01b",
+    "evidence/center-clock-sync-grid.json": "49e89728a58ccb8b8e7159361433bd89e6ff47b35b85cb769709f2d08c562b84",
+    "evidence/center-delay-search.json": "38a525813e2ccce9e42358cba09a510b145fd52bc1b8ee4c2b987ea885be9e0c",
+    "evidence/center-early-delay-search.json": "b4cc1eb123978b66fe44c65e2752c6e968f7f02da644a5e8a4b970b94eda7bdc",
+    "evidence/center-feedback-trace.npz": "7807f454252f66854090b6a3e352a76c5c02ca0af19910ce3ef1d79e69b96aa0",
+    "evidence/center-fifth-beam-prefix.json": "c0577c0eb74efee151e328b2a64ddbe00c4400f915de551a97df20b761f03e03",
+    "evidence/center-full-start-controls.json": "ded8422b6bf5a306b4db642f1b49f7279662fe50c7611a44f5b2bea9f6eb0e48",
+    "evidence/center-low-health-guided-prefix.json": "5dd5b563b802f6e0c3ee73748fe2fb693b290b1bb21f29a5957bf0328170a743",
+    "evidence/center-safe-guided-prefix.json": "45df29b85e729cbd3598427a40193e24d72d8c65776839f4f06bd360b15c9f21",
+    "evidence/course_sequences.json": "eb93c21dc01ea1e2288ed47e6f8a95f38e1e8c54513be3d985ba47013efc77b5",
+    "evidence/current-center-sequence.json": "e832f818a868d14cf366bbf0ea98a3491c7cae6d103c83f72f999add8e8d051e",
+    "evidence/level-updates.json": "b7cc61a06a0da32a36f891651553a0ffb1598adb05f2c04924ff95ad17e8164a",
+    "evidence/nonterminal_collections.json": "12591a693913a40c0fcc7107414afd55c1e06510f9939dc512ae30baf2d81209",
+    "evidence/previous-center-failure.json": "9bd57dbdb20db363f74e221fdc86da3d2aae0a3f068a738844bf567ea7ce0668",
+    "evidence/previous-center-sequence.json": "c5b57e8ed7df59cb2c6c70133f2e19dc196c80b01318ca65cf84df4e88513072",
+    "evidence/probe.json": "2c5da3820b67cb887be6f86dbd569c57dd88721c2afeae8f2555c4ccb6568805",
+    "evidence/sunshine-prose-only-updates.json": "1373f00b34d9576b530268f82119f93709b74b71b80f95d6685a9f5e6a6f1181",
+    "evidence/ttc_random_clock_plans.json": "17524cb9597c758a82f98560cfb9239840b509731288a839af999b34c0077928",
+    "fixtures/hidden_wait_damage-after.json": "8ced5dc1f296c6af6bde494ab0cef59b995ee937a1e126df27726a8aac03df06",
+    "fixtures/hidden_wait_damage-before.json": "8ca3684408e6c141a05a7487ba93b58e390ee54d17cd64d62079dd9e23f6b793",
+    "fixtures/rail_cycle-after.json": "8d4be0939e915632ed7b9470a94b831febeaf16d76552c9453dc9f4cb7f6bf75",
+    "fixtures/rail_cycle-before.json": "0df662671d0702eb872e4f8ba62502cdf295d1d1797f6d1c6a090d84df710d2d",
+    "python/mario_rl/pixels.py": "8a3c36d36c66fa91fed496a8aeb1f5560cf19818a168374c7474e8c933c39343",
+    "python/mario_rl/replay.py": "511acf94cb60fd6237101ac8cbda10cadffd33014536572885a458543cfa9182",
+    "runs/verification/adopt_lava_center_sequence_20261124.py": "fe7e2621986b48999347ed109ea6e2fd81f3701ba992f0e429e0df57d3cbbb2a",
+    "runs/verification/align_lava_center_clock_20261124.py": "fc20e51455947a78067f74c652caa869c5c29d5f8a7790024dff1b1aaaaf6236",
+    "runs/verification/apply_lava_prominence_levels_20261124.py": "94cef8e811ebb38437c7ec6bed23ddaaa7a151aee641ec55ed15ca95a8d9ee91",
+    "runs/verification/materialize_lava_center_tracking_prefix_20261124.py": "2161b2ba23b8de6f3be2e6c364180b16227efe6151d75affac43d48efcca7df6",
+    "runs/verification/mpc_lava_center_tail_20261124.py": "9e85959a9938296e2bdb7f2b958e744161bed3859ec60c95099b707ca31663e6",
+    "runs/verification/probe_lava_prominence_20261124.py": "f1090ede1669d5aed974e766f7088bb4d9adb79b32b11087cda61c5a37135a4a",
+    "runs/verification/record_lava_center_baseline_trace_20261124.py": "e6b184e8519447659512e03f0d3195a75b4d502486f69193d32d2c59ffcd79bd",
+    "runs/verification/record_lava_prominence_20261124.py": "d9d7b47bc92d844db602616cce29c39c5db529dfa6cefd69b1b51907d6fe8103",
+    "runs/verification/refresh_sunshine_descriptions_20261124.py": "4caab812235ba93f2b1717f7c1034121ba89f6bf7098ddcd5d7e36c3354b017f",
+    "runs/verification/rejoin_lava_center_20261124.py": "f7ad2a21401fc69ba564f30078bf30eaad6bb8cf84543cd4e809b5c1f50b8374",
+    "runs/verification/sweep_lava_center_delays_20261124.py": "897c067de10d424f2231ba2b6b17909badf7c09da93040f8a7d22fa651c913fa",
+    "runs/verification/sync_lava_center_course_20261124.py": "f5097c0df606787668e61707e1d9ef703a5e88d494dcbf0e4634a3bf239a2479",
+    "runs/verification/trace_lava_center_20261124.py": "9c9cbfe38de3103e4bc91538befed0a18aa2ad949bd98e564136d5dd109cd5bd",
+    "runs/verification/track_lava_center_suffix_20261124.py": "fa9ff9513ebb715aa71403c3d4d0358b32fad036250318bf2a8f4c691d651df4",
+    "runs/verification/verify_lava_prominence_replays_20261124.py": "88977fded2bbb8ac214bc120ee7ddacda53ea6714b31a70e8aacfdf467fddec5",
+    "runs/verification/wait_track_lava_center_20261124.py": "7ccd48e93bbfc336d4e1c1cad7d7e4cdf6e0216e15c528dbe8aeb9b6e4a2625f",
+    "src/level.rs": "f7717256b46dc6cfc97f7aea7e47e34ccbb0270ff08afbf262da5069b0b42cfa",
+    "src/sim.rs": "ea7a4157627fa0f9bf6e7b48cad02582c91a23d38604d284839300e65fea813c",
+    "src/sim/gravity_road.rs": "493b8b40cfc7d6751f273862f4a30beb098cc2410a15ff3bfde9e735e0c98a92",
+    "src/sim/launch.rs": "9179ea03b343e3245c8e7d1b956c1ea2cddc89d9141ab012364865f51a854999",
+    "src/sim/lava_prominence.rs": "a25c67fa9ba4c92de5fcb067a5ec6059e9ae29a4f94f4087e669561b56c90666",
+    "src/sim/render.rs": "6a69d98db5c99283e65a812c70a8d4a9cd906b6562c298cebd297d458302f01d",
+    "tests/editor_runtime.test.mjs": "4d984c6690e667fb690a4f6e534ac3380f2f658118a2a48b16daae9e7434e1ba",
+    "tests/lava_prominence.rs": "1180bf40fbdb6771f7275806983ec00c4ff9be4a19861f0dce8a72b437e0ca3e",
+    "tests/test_import_galaxy.py": "e2dba12fba95abce120a7cb61e34374284cf855600a5b7fee1254f791fb48ec5",
+    "tests/test_lava_prominence_evidence.py": "6b18f1bafd33583fc177e074f53e4202055c7d1c6be2654011220cf68409e99d",
+    "tests/test_native_batch_render.py": "6e0e3e0329612a4f638d6b577f4a2ba71f1eb496ca76bc9013011ae1ad2c4214",
+    "tests/test_planner_health.py": "b338ad443689150548ba4cc0ac30a9ea28b4a027e87cff2a2d9245ef1a859be8",
+    "tools/import_galaxy.py": "dd8e5a8b383432edd1ff7f4497a245f0ac3ca27d11606ce02a86cdbfbcb94014",
+    "tools/import_sunshine.py": "4e2051ddd4c01a049992befb74325708a84f3ff91709dcf7a6e826348f85db9d",
+    "tools/lava_prominence_evidence.py": "f905a670367d20c0c374c4810581845af9742620584a7c2ce0b9c0e65e772635",
+    "tools/plan_course.py": "702acecfc03ca965b22963a377a3f9300f5e2ff80cf0c876f0e21bf1232b4866",
+    "tools/plan_gravity_course.py": "54c616e164880975d507b83daee9fa38fca56ee5ae57dcbd0d866ae4c693af80",
+    "tools/plan_guided_course.py": "5737f55e7f7e42ede0c4637df9db614b69afacd1ba3c1907d8468a0768c3cade",
+    "tools/trace_sequence.py": "9ae8dece065472ddbb75a1558e356b6484cf35fa8522ec9b8b9f23a9fff95b66"
+  },
+  "probe": {
+    "kind": "authored_before_after_lava_prominence",
+    "before_native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+    "after_native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
+    "before_contract": "The previous importer omitted this actor. Its fixture has no hazard; the old native does not accept the new kind.",
+    "results": [
+      {
+        "case": "hidden_wait_damage",
+        "before": {
+          "fixture": "runs/verification/lava-prominence-probe-20261124/hidden_wait_damage-before.json",
+          "fixture_sha256": "8ca3684408e6c141a05a7487ba93b58e390ee54d17cd64d62079dd9e23f6b793",
+          "samples": [
+            {
+              "control": 0,
+              "position": [
+                0.0,
+                2.0,
+                0.0
+              ],
+              "health": 8,
+              "actor": null
+            },
+            {
+              "control": 1,
+              "position": [
+                0.0,
+                1.980555534362793,
+                0.0
+              ],
+              "health": 8,
+              "actor": null
+            },
+            {
+              "control": 3,
+              "position": [
+                0.0,
+                1.8483333587646484,
+                0.0
+              ],
+              "health": 8,
+              "actor": null
+            }
+          ],
+          "snapshot_restore_and_replay_match": true
+        },
+        "after": {
+          "fixture": "runs/verification/lava-prominence-probe-20261124/hidden_wait_damage-after.json",
+          "fixture_sha256": "8ced5dc1f296c6af6bde494ab0cef59b995ee937a1e126df27726a8aac03df06",
+          "samples": [
+            {
+              "control": 0,
+              "position": [
+                0.0,
+                2.0,
+                0.0
+              ],
+              "health": 8,
+              "actor": {
+                "coordinate": 0.0,
+                "phase": "wait",
+                "position": [
+                  -5.0,
+                  2.0,
+                  0.0
+                ],
+                "radius": 1.1999999284744263,
+                "step": 0,
+                "visible": false
+              },
+              "render_mean_absolute_error": 0.0
+            },
+            {
+              "control": 1,
+              "position": [
+                0.0,
+                1.980555534362793,
+                0.0
+              ],
+              "health": 6,
+              "actor": {
+                "coordinate": 0.0,
+                "phase": "wait",
+                "position": [
+                  0.0,
+                  2.0,
+                  0.0
+                ],
+                "radius": 1.1999999284744263,
+                "step": 2,
+                "visible": false
+              },
+              "render_mean_absolute_error": 0.0
+            },
+            {
+              "control": 3,
+              "position": [
+                0.0,
+                1.8483333587646484,
+                0.0
+              ],
+              "health": 6,
+              "actor": {
+                "coordinate": 0.0,
+                "phase": "wait",
+                "position": [
+                  0.0,
+                  2.0,
+                  0.0
+                ],
+                "radius": 1.1999999284744263,
+                "step": 6,
+                "visible": false
+              },
+              "render_mean_absolute_error": 0.0
+            }
+          ],
+          "snapshot_restore_and_replay_match": true
+        }
+      },
+      {
+        "case": "rail_cycle",
+        "before": {
+          "fixture": "runs/verification/lava-prominence-probe-20261124/rail_cycle-before.json",
+          "fixture_sha256": "0df662671d0702eb872e4f8ba62502cdf295d1d1797f6d1c6a090d84df710d2d",
+          "samples": [
+            {
+              "control": 0,
+              "position": [
+                0.0,
+                0.44999998807907104,
+                6.0
+              ],
+              "health": 8,
+              "actor": null
+            },
+            {
+              "control": 1,
+              "position": [
+                0.0,
+                0.45010000467300415,
+                6.0
+              ],
+              "health": 8,
+              "actor": null
+            },
+            {
+              "control": 46,
+              "position": [
+                0.0,
+                0.45010000467300415,
+                6.0
+              ],
+              "health": 8,
+              "actor": null
+            },
+            {
+              "control": 47,
+              "position": [
+                0.0,
+                0.45010000467300415,
+                6.0
+              ],
+              "health": 8,
+              "actor": null
+            },
+            {
+              "control": 54,
+              "position": [
+                0.0,
+                0.45010000467300415,
+                6.0
+              ],
+              "health": 8,
+              "actor": null
+            },
+            {
+              "control": 55,
+              "position": [
+                0.0,
+                0.45010000467300415,
+                6.0
+              ],
+              "health": 8,
+              "actor": null
+            },
+            {
+              "control": 59,
+              "position": [
+                0.0,
+                0.45010000467300415,
+                6.0
+              ],
+              "health": 8,
+              "actor": null
+            },
+            {
+              "control": 67,
+              "position": [
+                0.0,
+                0.45010000467300415,
+                6.0
+              ],
+              "health": 8,
+              "actor": null
+            },
+            {
+              "control": 68,
+              "position": [
+                0.0,
+                0.45010000467300415,
+                6.0
+              ],
+              "health": 8,
+              "actor": null
+            }
+          ],
+          "snapshot_restore_and_replay_match": true
+        },
+        "after": {
+          "fixture": "runs/verification/lava-prominence-probe-20261124/rail_cycle-after.json",
+          "fixture_sha256": "8d4be0939e915632ed7b9470a94b831febeaf16d76552c9453dc9f4cb7f6bf75",
+          "samples": [
+            {
+              "control": 0,
+              "position": [
+                0.0,
+                0.44999998807907104,
+                6.0
+              ],
+              "health": 8,
+              "actor": {
+                "coordinate": 0.0,
+                "phase": "wait",
+                "position": [
+                  -5.0,
+                  2.0,
+                  0.0
+                ],
+                "radius": 1.1999999284744263,
+                "step": 0,
+                "visible": false
+              },
+              "render_mean_absolute_error": 0.0
+            },
+            {
+              "control": 1,
+              "position": [
+                0.0,
+                0.45010000467300415,
+                6.0
+              ],
+              "health": 8,
+              "actor": {
+                "coordinate": 0.0,
+                "phase": "sign",
+                "position": [
+                  0.0,
+                  2.0,
+                  0.0
+                ],
+                "radius": 1.1999999284744263,
+                "step": 1,
+                "visible": false
+              },
+              "render_mean_absolute_error": 0.0
+            },
+            {
+              "control": 46,
+              "position": [
+                0.0,
+                0.45010000467300415,
+                6.0
+              ],
+              "health": 8,
+              "actor": {
+                "coordinate": 0.0,
+                "phase": "enter",
+                "position": [
+                  0.0,
+                  2.0,
+                  0.0
+                ],
+                "radius": 1.1999999284744263,
+                "step": 0,
+                "visible": false
+              },
+              "render_mean_absolute_error": 0.0
+            },
+            {
+              "control": 47,
+              "position": [
+                0.0,
+                0.45010000467300415,
+                6.0
+              ],
+              "health": 8,
+              "actor": {
+                "coordinate": 0.0,
+                "phase": "enter",
+                "position": [
+                  -2.5999999046325684,
+                  2.0,
+                  0.0
+                ],
+                "radius": 1.1999999284744263,
+                "step": 2,
+                "visible": true
+              },
+              "render_mean_absolute_error": 0.0
+            },
+            {
+              "control": 54,
+              "position": [
+                0.0,
+                0.45010000467300415,
+                6.0
+              ],
+              "health": 8,
+              "actor": {
+                "coordinate": 0.0,
+                "phase": "rail",
+                "position": [
+                  0.2000003457069397,
+                  2.0,
+                  0.0
+                ],
+                "radius": 1.1999999284744263,
+                "step": 0,
+                "visible": true
+              },
+              "render_mean_absolute_error": 0.0
+            },
+            {
+              "control": 55,
+              "position": [
+                0.0,
+                0.45010000467300415,
+                6.0
+              ],
+              "health": 8,
+              "actor": {
+                "coordinate": 40.0,
+                "phase": "rail",
+                "position": [
+                  0.3999999761581421,
+                  2.0,
+                  0.0
+                ],
+                "radius": 1.1999999284744263,
+                "step": 2,
+                "visible": true
+              },
+              "render_mean_absolute_error": 0.0
+            },
+            {
+              "control": 59,
+              "position": [
+                0.0,
+                0.45010000467300415,
+                6.0
+              ],
+              "health": 8,
+              "actor": {
+                "coordinate": 200.0,
+                "phase": "exit",
+                "position": [
+                  2.0,
+                  2.0,
+                  0.0
+                ],
+                "radius": 1.1999999284744263,
+                "step": 0,
+                "visible": true
+              },
+              "render_mean_absolute_error": 0.0
+            },
+            {
+              "control": 67,
+              "position": [
+                0.0,
+                0.45010000467300415,
+                6.0
+              ],
+              "health": 8,
+              "actor": {
+                "coordinate": 200.0,
+                "phase": "wait",
+                "position": [
+                  5.1999993324279785,
+                  2.0,
+                  0.0
+                ],
+                "radius": 1.1999999284744263,
+                "step": 0,
+                "visible": false
+              },
+              "render_mean_absolute_error": 0.0
+            },
+            {
+              "control": 68,
+              "position": [
+                0.0,
+                0.45010000467300415,
+                6.0
+              ],
+              "health": 8,
+              "actor": {
+                "coordinate": 0.0,
+                "phase": "sign",
+                "position": [
+                  0.0,
+                  2.0,
+                  0.0
+                ],
+                "radius": 1.1999999284744263,
+                "step": 1,
+                "visible": false
+              },
+              "render_mean_absolute_error": 0.0
+            }
+          ],
+          "snapshot_restore_and_replay_match": true
+        }
+      }
+    ]
+  },
+  "level_updates": [
+    {
+      "galaxy": "BeltConveyerExGalaxy",
+      "new_actor_count": 0,
+      "other_hazards_unchanged": true,
+      "before_import_semantic_sha256": "13d72c09ad08a216d7f3ddeb83e1a23f7d6eaad9212df48b21d08254c4c6416d",
+      "after_import_semantic_sha256": "13d72c09ad08a216d7f3ddeb83e1a23f7d6eaad9212df48b21d08254c4c6416d",
+      "complete_import_unchanged": true
+    },
+    {
+      "galaxy": "SecretAthleticGalaxy",
+      "new_actor_count": 0,
+      "other_hazards_unchanged": true,
+      "before_import_semantic_sha256": "70f3591b85ce91aa1e4ae975bfdfc2a8c25b9b1e1ed285d8001b7dcd42752649",
+      "after_import_semantic_sha256": "70f3591b85ce91aa1e4ae975bfdfc2a8c25b9b1e1ed285d8001b7dcd42752649",
+      "complete_import_unchanged": true
+    },
+    {
+      "galaxy": "KoopaBattleVs3Galaxy",
+      "new_actor_count": 4,
+      "other_hazards_unchanged": true,
+      "before_import_semantic_sha256": "6d126b28371b6879d9a1fda67ca2821ffad264a94cb11bf413bf223669475dfc",
+      "after_import_semantic_sha256": "f40074f38f29f601aa71cf300841f9e3db2fd948967f0d9002977e0b2e672ca1",
+      "level": "levels/center_of_the_universe_original.json",
+      "before_file_sha256": "8ea406c27bfd33327379aba792313edd730aa3074ec86a78715bfcffd2183cfd",
+      "actors": [
+        {
+          "id": "lavaprominence_3ce042133b41",
+          "position": [
+            187.16885752458316,
+            53.338011220382114,
+            1269.1421601128166
+          ],
+          "variants": [
+            "scenario_1",
+            "course_before_bowser"
+          ],
+          "kind": "lava_prominence",
+          "lava_prominence": {
+            "path": [
+              [
+                197.2832702224496,
+                56.06544088922031,
+                1255.4610655200552
+              ],
+              [
+                197.37904304324286,
+                56.183438106831076,
+                1255.728722655369
+              ],
+              [
+                197.50340940482505,
+                56.343395792488856,
+                1256.0779014080397
+              ],
+              [
+                197.64721800868602,
+                56.555086626907396,
+                1256.4941058911636
+              ],
+              [
+                197.8013175563157,
+                56.82828329080046,
+                1256.962840217838
+              ],
+              [
+                197.95655674920388,
+                57.17275846488179,
+                1257.469608501159
+              ],
+              [
+                198.1037842888405,
+                57.59828482986515,
+                1257.9999148542236
+              ],
+              [
+                198.23384887671543,
+                58.11463506646429,
+                1258.5392633901283
+              ],
+              [
+                198.33759921431852,
+                58.73158185539296,
+                1259.07315822197
+              ],
+              [
+                198.40588400313965,
+                59.458897877364905,
+                1259.5871034628453
+              ],
+              [
+                198.4295519446687,
+                60.30635581309391,
+                1260.0666032258507
+              ],
+              [
+                198.39945174039556,
+                61.283728343293696,
+                1260.4971616240832
+              ],
+              [
+                198.30643209181005,
+                62.400788148678025,
+                1260.8642827706394
+              ],
+              [
+                198.1413417004021,
+                63.66730790996066,
+                1261.1534707786159
+              ],
+              [
+                197.89502926766158,
+                65.09306030785535,
+                1261.3502297611096
+              ],
+              [
+                197.55834349507833,
+                66.68781802307585,
+                1261.4400638312168
+              ],
+              [
+                197.12213308414226,
+                68.4613537363359,
+                1261.4084771020343
+              ],
+              [
+                196.60797718932366,
+                70.27372781174587,
+                1261.1670243247195
+              ],
+              [
+                196.0483929454714,
+                71.97370836684732,
+                1260.656230098653
+              ],
+              [
+                195.45063602464336,
+                73.55412971250087,
+                1259.905053309267
+              ],
+              [
+                194.8219620988974,
+                75.0078261595671,
+                1258.9424528419947
+              ],
+              [
+                194.16962684029124,
+                76.32763201890663,
+                1257.7973875822681
+              ],
+              [
+                193.5008859208828,
+                77.50638160138001,
+                1256.4988164155202
+              ],
+              [
+                192.82299501272988,
+                78.53690921784786,
+                1255.0756982271832
+              ],
+              [
+                192.14320978789033,
+                79.41204917917078,
+                1253.5569919026898
+              ],
+              [
+                191.46878591842193,
+                80.12463579620935,
+                1251.9716563274726
+              ],
+              [
+                190.80697907638256,
+                80.66750337982418,
+                1250.3486503869642
+              ],
+              [
+                190.16504493383,
+                81.03348624087585,
+                1248.716932966597
+              ],
+              [
+                189.55023916282212,
+                81.21541869022496,
+                1247.1054629518035
+              ],
+              [
+                188.9698174354167,
+                81.2061350387321,
+                1245.5431992280164
+              ],
+              [
+                188.4310354236716,
+                80.99846959725788,
+                1244.0591006806683
+              ],
+              [
+                187.94114879964465,
+                80.58525667666288,
+                1242.6821261951916
+              ],
+              [
+                187.5074132353937,
+                79.95933058780768,
+                1241.441234657019
+              ],
+              [
+                187.13646609475717,
+                79.17226305919267,
+                1240.360677998736
+              ],
+              [
+                186.8266977472507,
+                78.28638522774153,
+                1239.438167303613
+              ],
+              [
+                186.57299337344782,
+                77.31067051694995,
+                1238.6628501831108
+              ],
+              [
+                186.37023815392214,
+                76.25409235031363,
+                1238.02387424869
+              ],
+              [
+                186.21331726924714,
+                75.12562415132821,
+                1237.5103871118113
+              ],
+              [
+                186.09711589999642,
+                73.9342393434894,
+                1237.1115363839351
+              ],
+              [
+                186.01651922674347,
+                72.68891135029286,
+                1236.8164696765225
+              ],
+              [
+                185.96641243006195,
+                71.39861359523427,
+                1236.6143346010335
+              ],
+              [
+                185.94168069052532,
+                70.0723195018093,
+                1236.4942787689295
+              ],
+              [
+                185.93720918870716,
+                68.71900249351367,
+                1236.4454497916702
+              ],
+              [
+                185.94788310518103,
+                67.347635993843,
+                1236.4569952807171
+              ],
+              [
+                185.96858762052045,
+                65.96719342629302,
+                1236.5180628475305
+              ],
+              [
+                185.99420791529897,
+                64.58664821435936,
+                1236.6178001035707
+              ],
+              [
+                186.01962917009024,
+                63.21497378153772,
+                1236.745354660299
+              ],
+              [
+                186.03973656546768,
+                61.861143551323785,
+                1236.8898741291755
+              ],
+              [
+                186.04941528200493,
+                60.53413094721323,
+                1237.040506121661
+              ]
+            ],
+            "unit_scale": 0.01,
+            "speed": 18,
+            "wait_frames": 90,
+            "end_offset": 0,
+            "start_direction": [
+              0.30639181242906566,
+              0.3917508102345917,
+              0.8675571220138609
+            ],
+            "end_direction": [
+              0.0020917831497582334,
+              -0.9935059762561782,
+              0.11376071196380819
+            ],
+            "signal": "KoopaBattleVs3ArigaAZone:2"
+          },
+          "source": {
+            "class": "LavaProminence",
+            "rules": [
+              "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/MapObj/LavaProminence.cpp",
+              "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/Map/BezierRail.cpp",
+              "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/Map/RailPart.cpp"
+            ],
+            "notice": "60 Hz source state sequence and 120-unit body sensor, active even while the model is hidden. Sampled rail arc length, reference player/fire damage, no clipping reset or original model/effects/sound."
+          }
+        },
+        {
+          "id": "lavaprominence_cf89a14a1a5e",
+          "position": [
+            200.2354621846623,
+            53.67372055351912,
+            1263.4552935219397
+          ],
+          "variants": [
+            "scenario_1",
+            "course_before_bowser"
+          ],
+          "kind": "lava_prominence",
+          "lava_prominence": {
+            "path": [
+              [
+                190.89436375498536,
+                56.32745004980314,
+                1258.2372295842456
+              ],
+              [
+                191.02036923340714,
+                56.705820501185435,
+                1258.531591532896
+              ],
+              [
+                191.13989970005306,
+                57.04610679017975,
+                1258.8407662174845
+              ],
+              [
+                191.25119660623383,
+                57.366756514033334,
+                1259.1623239530809
+              ],
+              [
+                191.35250140326028,
+                57.686217269993485,
+                1259.4938350547561
+              ],
+              [
+                191.44205554244323,
+                58.022936655307475,
+                1259.8328698375806
+              ],
+              [
+                191.51810047509346,
+                58.39536226722257,
+                1260.176998616625
+              ],
+              [
+                191.5788776525218,
+                58.82194170298605,
+                1260.52379170696
+              ],
+              [
+                191.62262852603905,
+                59.3211225598452,
+                1260.870819423656
+              ],
+              [
+                191.647594546956,
+                59.91135243504729,
+                1261.215652081784
+              ],
+              [
+                191.65201716658348,
+                60.61107892583959,
+                1261.555859996414
+              ],
+              [
+                191.63413783623227,
+                61.43874962946939,
+                1261.889013482617
+              ],
+              [
+                191.59219800721317,
+                62.41281214318396,
+                1262.2126828554633
+              ],
+              [
+                191.524439130837,
+                63.55171406423057,
+                1262.5244384300238
+              ],
+              [
+                191.42910265841456,
+                64.87390298985652,
+                1262.821850521369
+              ],
+              [
+                191.30443004125667,
+                66.39782651730904,
+                1263.1024894445693
+              ],
+              [
+                191.14866273067412,
+                68.14193224383546,
+                1263.3639255146957
+              ],
+              [
+                190.9102488033159,
+                69.94509481149694,
+                1263.4193688900398
+              ],
+              [
+                190.54944849630166,
+                71.63102557279836,
+                1263.1109961325922
+              ],
+              [
+                190.08222194875066,
+                73.195422463833,
+                1262.4798279112333
+              ],
+              [
+                189.52452929978205,
+                74.63398342069414,
+                1261.5668848948435
+              ],
+              [
+                188.89233068851505,
+                75.94240637947507,
+                1260.4131877523037
+              ],
+              [
+                188.2015862540688,
+                77.11638927626906,
+                1259.059757152494
+              ],
+              [
+                187.4682561355625,
+                78.15163004716939,
+                1257.5476137642952
+              ],
+              [
+                186.70830047211544,
+                79.04382662826934,
+                1255.9177782565876
+              ],
+              [
+                185.93767940284673,
+                79.78867695566221,
+                1254.2112712982516
+              ],
+              [
+                185.1723530668756,
+                80.38187896544126,
+                1252.4691135581681
+              ],
+              [
+                184.42828160332124,
+                80.81913059369978,
+                1250.7323257052174
+              ],
+              [
+                183.72142515130278,
+                81.09612977653106,
+                1249.0419284082798
+              ],
+              [
+                183.06774384993952,
+                81.20857445002837,
+                1247.4389423362363
+              ],
+              [
+                182.48319783835058,
+                81.15216255028497,
+                1245.9643881579668
+              ],
+              [
+                181.98374725565517,
+                80.9225920133942,
+                1244.6592865423524
+              ],
+              [
+                181.58535224097253,
+                80.51556077544927,
+                1243.5646581582735
+              ],
+              [
+                181.2780283316851,
+                79.9353955410971,
+                1242.6516025463568
+              ],
+              [
+                181.03690185189183,
+                79.19929981273232,
+                1241.8590927096434
+              ],
+              [
+                180.85559912078648,
+                78.32228672306998,
+                1241.1799595106352
+              ],
+              [
+                180.72774645756283,
+                77.31936940482508,
+                1240.607033811834
+              ],
+              [
+                180.64697018141476,
+                76.20556099071266,
+                1240.133146475742
+              ],
+              [
+                180.606896611536,
+                74.99587461344771,
+                1239.7511283648607
+              ],
+              [
+                180.60115206712038,
+                73.70532340574526,
+                1239.4538103416921
+              ],
+              [
+                180.6233628673617,
+                72.34892050032033,
+                1239.234023268738
+              ],
+              [
+                180.6671553314537,
+                70.94167902988794,
+                1239.0845980085003
+              ],
+              [
+                180.72615577859023,
+                69.4986121271631,
+                1238.9983654234807
+              ],
+              [
+                180.79399052796506,
+                68.03473292486083,
+                1238.968156376181
+              ],
+              [
+                180.86428589877204,
+                66.56505455569615,
+                1238.9868017291033
+              ],
+              [
+                180.93066821020494,
+                65.10459015238408,
+                1239.0471323447493
+              ],
+              [
+                180.98676378145748,
+                63.66835284763964,
+                1239.141979085621
+              ],
+              [
+                181.0261989317236,
+                62.27135577417782,
+                1239.26417281422
+              ],
+              [
+                181.04259998019697,
+                60.92861206471367,
+                1239.4065443930483
+              ]
+            ],
+            "unit_scale": 0.01,
+            "speed": 18,
+            "wait_frames": 180,
+            "end_offset": 0,
+            "start_direction": [
+              0.25169120133277345,
+              0.7894875042537467,
+              0.5597865841540468
+            ],
+            "end_direction": [
+              0.0020917831497582334,
+              -0.9935059762561782,
+              0.11376071196380819
+            ],
+            "signal": "KoopaBattleVs3ArigaAZone:2"
+          },
+          "source": {
+            "class": "LavaProminence",
+            "rules": [
+              "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/MapObj/LavaProminence.cpp",
+              "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/Map/BezierRail.cpp",
+              "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/Map/RailPart.cpp"
+            ],
+            "notice": "60 Hz source state sequence and 120-unit body sensor, active even while the model is hidden. Sampled rail arc length, reference player/fire damage, no clipping reset or original model/effects/sound."
+          }
+        },
+        {
+          "id": "lavaprominence_7e0255247785",
+          "position": [
+            187.16885752458316,
+            53.338011220382114,
+            1269.1421601128166
+          ],
+          "variants": [
+            "scenario_1",
+            "course_before_bowser"
+          ],
+          "kind": "lava_prominence",
+          "lava_prominence": {
+            "path": [
+              [
+                197.2832702224496,
+                56.06544088922031,
+                1255.4610655200552
+              ],
+              [
+                197.37904304324286,
+                56.183438106831076,
+                1255.728722655369
+              ],
+              [
+                197.50340940482505,
+                56.343395792488856,
+                1256.0779014080397
+              ],
+              [
+                197.64721800868602,
+                56.555086626907396,
+                1256.4941058911636
+              ],
+              [
+                197.8013175563157,
+                56.82828329080046,
+                1256.962840217838
+              ],
+              [
+                197.95655674920388,
+                57.17275846488179,
+                1257.469608501159
+              ],
+              [
+                198.1037842888405,
+                57.59828482986515,
+                1257.9999148542236
+              ],
+              [
+                198.23384887671543,
+                58.11463506646429,
+                1258.5392633901283
+              ],
+              [
+                198.33759921431852,
+                58.73158185539296,
+                1259.07315822197
+              ],
+              [
+                198.40588400313965,
+                59.458897877364905,
+                1259.5871034628453
+              ],
+              [
+                198.4295519446687,
+                60.30635581309391,
+                1260.0666032258507
+              ],
+              [
+                198.39945174039556,
+                61.283728343293696,
+                1260.4971616240832
+              ],
+              [
+                198.30643209181005,
+                62.400788148678025,
+                1260.8642827706394
+              ],
+              [
+                198.1413417004021,
+                63.66730790996066,
+                1261.1534707786159
+              ],
+              [
+                197.89502926766158,
+                65.09306030785535,
+                1261.3502297611096
+              ],
+              [
+                197.55834349507833,
+                66.68781802307585,
+                1261.4400638312168
+              ],
+              [
+                197.12213308414226,
+                68.4613537363359,
+                1261.4084771020343
+              ],
+              [
+                196.60797718932366,
+                70.27372781174587,
+                1261.1670243247195
+              ],
+              [
+                196.0483929454714,
+                71.97370836684732,
+                1260.656230098653
+              ],
+              [
+                195.45063602464336,
+                73.55412971250087,
+                1259.905053309267
+              ],
+              [
+                194.8219620988974,
+                75.0078261595671,
+                1258.9424528419947
+              ],
+              [
+                194.16962684029124,
+                76.32763201890663,
+                1257.7973875822681
+              ],
+              [
+                193.5008859208828,
+                77.50638160138001,
+                1256.4988164155202
+              ],
+              [
+                192.82299501272988,
+                78.53690921784786,
+                1255.0756982271832
+              ],
+              [
+                192.14320978789033,
+                79.41204917917078,
+                1253.5569919026898
+              ],
+              [
+                191.46878591842193,
+                80.12463579620935,
+                1251.9716563274726
+              ],
+              [
+                190.80697907638256,
+                80.66750337982418,
+                1250.3486503869642
+              ],
+              [
+                190.16504493383,
+                81.03348624087585,
+                1248.716932966597
+              ],
+              [
+                189.55023916282212,
+                81.21541869022496,
+                1247.1054629518035
+              ],
+              [
+                188.9698174354167,
+                81.2061350387321,
+                1245.5431992280164
+              ],
+              [
+                188.4310354236716,
+                80.99846959725788,
+                1244.0591006806683
+              ],
+              [
+                187.94114879964465,
+                80.58525667666288,
+                1242.6821261951916
+              ],
+              [
+                187.5074132353937,
+                79.95933058780768,
+                1241.441234657019
+              ],
+              [
+                187.13646609475717,
+                79.17226305919267,
+                1240.360677998736
+              ],
+              [
+                186.8266977472507,
+                78.28638522774153,
+                1239.438167303613
+              ],
+              [
+                186.57299337344782,
+                77.31067051694995,
+                1238.6628501831108
+              ],
+              [
+                186.37023815392214,
+                76.25409235031363,
+                1238.02387424869
+              ],
+              [
+                186.21331726924714,
+                75.12562415132821,
+                1237.5103871118113
+              ],
+              [
+                186.09711589999642,
+                73.9342393434894,
+                1237.1115363839351
+              ],
+              [
+                186.01651922674347,
+                72.68891135029286,
+                1236.8164696765225
+              ],
+              [
+                185.96641243006195,
+                71.39861359523427,
+                1236.6143346010335
+              ],
+              [
+                185.94168069052532,
+                70.0723195018093,
+                1236.4942787689295
+              ],
+              [
+                185.93720918870716,
+                68.71900249351367,
+                1236.4454497916702
+              ],
+              [
+                185.94788310518103,
+                67.347635993843,
+                1236.4569952807171
+              ],
+              [
+                185.96858762052045,
+                65.96719342629302,
+                1236.5180628475305
+              ],
+              [
+                185.99420791529897,
+                64.58664821435936,
+                1236.6178001035707
+              ],
+              [
+                186.01962917009024,
+                63.21497378153772,
+                1236.745354660299
+              ],
+              [
+                186.03973656546768,
+                61.861143551323785,
+                1236.8898741291755
+              ],
+              [
+                186.04941528200493,
+                60.53413094721323,
+                1237.040506121661
+              ]
+            ],
+            "unit_scale": 0.01,
+            "speed": 18,
+            "wait_frames": 360,
+            "end_offset": 0,
+            "start_direction": [
+              0.30639181242906566,
+              0.3917508102345917,
+              0.8675571220138609
+            ],
+            "end_direction": [
+              0.0020917831497582334,
+              -0.9935059762561782,
+              0.11376071196380819
+            ],
+            "signal": "KoopaBattleVs3ArigaAZone:2"
+          },
+          "source": {
+            "class": "LavaProminence",
+            "rules": [
+              "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/MapObj/LavaProminence.cpp",
+              "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/Map/BezierRail.cpp",
+              "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/Map/RailPart.cpp"
+            ],
+            "notice": "60 Hz source state sequence and 120-unit body sensor, active even while the model is hidden. Sampled rail arc length, reference player/fire damage, no clipping reset or original model/effects/sound."
+          }
+        },
+        {
+          "id": "lavaprominence_0e2e1179b5a0",
+          "position": [
+            200.2354621846623,
+            53.67372055351912,
+            1263.4552935219397
+          ],
+          "variants": [
+            "scenario_1",
+            "course_before_bowser"
+          ],
+          "kind": "lava_prominence",
+          "lava_prominence": {
+            "path": [
+              [
+                190.89436375498536,
+                56.32745004980314,
+                1258.2372295842456
+              ],
+              [
+                191.02036923340714,
+                56.705820501185435,
+                1258.531591532896
+              ],
+              [
+                191.13989970005306,
+                57.04610679017975,
+                1258.8407662174845
+              ],
+              [
+                191.25119660623383,
+                57.366756514033334,
+                1259.1623239530809
+              ],
+              [
+                191.35250140326028,
+                57.686217269993485,
+                1259.4938350547561
+              ],
+              [
+                191.44205554244323,
+                58.022936655307475,
+                1259.8328698375806
+              ],
+              [
+                191.51810047509346,
+                58.39536226722257,
+                1260.176998616625
+              ],
+              [
+                191.5788776525218,
+                58.82194170298605,
+                1260.52379170696
+              ],
+              [
+                191.62262852603905,
+                59.3211225598452,
+                1260.870819423656
+              ],
+              [
+                191.647594546956,
+                59.91135243504729,
+                1261.215652081784
+              ],
+              [
+                191.65201716658348,
+                60.61107892583959,
+                1261.555859996414
+              ],
+              [
+                191.63413783623227,
+                61.43874962946939,
+                1261.889013482617
+              ],
+              [
+                191.59219800721317,
+                62.41281214318396,
+                1262.2126828554633
+              ],
+              [
+                191.524439130837,
+                63.55171406423057,
+                1262.5244384300238
+              ],
+              [
+                191.42910265841456,
+                64.87390298985652,
+                1262.821850521369
+              ],
+              [
+                191.30443004125667,
+                66.39782651730904,
+                1263.1024894445693
+              ],
+              [
+                191.14866273067412,
+                68.14193224383546,
+                1263.3639255146957
+              ],
+              [
+                190.9102488033159,
+                69.94509481149694,
+                1263.4193688900398
+              ],
+              [
+                190.54944849630166,
+                71.63102557279836,
+                1263.1109961325922
+              ],
+              [
+                190.08222194875066,
+                73.195422463833,
+                1262.4798279112333
+              ],
+              [
+                189.52452929978205,
+                74.63398342069414,
+                1261.5668848948435
+              ],
+              [
+                188.89233068851505,
+                75.94240637947507,
+                1260.4131877523037
+              ],
+              [
+                188.2015862540688,
+                77.11638927626906,
+                1259.059757152494
+              ],
+              [
+                187.4682561355625,
+                78.15163004716939,
+                1257.5476137642952
+              ],
+              [
+                186.70830047211544,
+                79.04382662826934,
+                1255.9177782565876
+              ],
+              [
+                185.93767940284673,
+                79.78867695566221,
+                1254.2112712982516
+              ],
+              [
+                185.1723530668756,
+                80.38187896544126,
+                1252.4691135581681
+              ],
+              [
+                184.42828160332124,
+                80.81913059369978,
+                1250.7323257052174
+              ],
+              [
+                183.72142515130278,
+                81.09612977653106,
+                1249.0419284082798
+              ],
+              [
+                183.06774384993952,
+                81.20857445002837,
+                1247.4389423362363
+              ],
+              [
+                182.48319783835058,
+                81.15216255028497,
+                1245.9643881579668
+              ],
+              [
+                181.98374725565517,
+                80.9225920133942,
+                1244.6592865423524
+              ],
+              [
+                181.58535224097253,
+                80.51556077544927,
+                1243.5646581582735
+              ],
+              [
+                181.2780283316851,
+                79.9353955410971,
+                1242.6516025463568
+              ],
+              [
+                181.03690185189183,
+                79.19929981273232,
+                1241.8590927096434
+              ],
+              [
+                180.85559912078648,
+                78.32228672306998,
+                1241.1799595106352
+              ],
+              [
+                180.72774645756283,
+                77.31936940482508,
+                1240.607033811834
+              ],
+              [
+                180.64697018141476,
+                76.20556099071266,
+                1240.133146475742
+              ],
+              [
+                180.606896611536,
+                74.99587461344771,
+                1239.7511283648607
+              ],
+              [
+                180.60115206712038,
+                73.70532340574526,
+                1239.4538103416921
+              ],
+              [
+                180.6233628673617,
+                72.34892050032033,
+                1239.234023268738
+              ],
+              [
+                180.6671553314537,
+                70.94167902988794,
+                1239.0845980085003
+              ],
+              [
+                180.72615577859023,
+                69.4986121271631,
+                1238.9983654234807
+              ],
+              [
+                180.79399052796506,
+                68.03473292486083,
+                1238.968156376181
+              ],
+              [
+                180.86428589877204,
+                66.56505455569615,
+                1238.9868017291033
+              ],
+              [
+                180.93066821020494,
+                65.10459015238408,
+                1239.0471323447493
+              ],
+              [
+                180.98676378145748,
+                63.66835284763964,
+                1239.141979085621
+              ],
+              [
+                181.0261989317236,
+                62.27135577417782,
+                1239.26417281422
+              ],
+              [
+                181.04259998019697,
+                60.92861206471367,
+                1239.4065443930483
+              ]
+            ],
+            "unit_scale": 0.01,
+            "speed": 18,
+            "wait_frames": 450,
+            "end_offset": 0,
+            "start_direction": [
+              0.25169120133277345,
+              0.7894875042537467,
+              0.5597865841540468
+            ],
+            "end_direction": [
+              0.0020917831497582334,
+              -0.9935059762561782,
+              0.11376071196380819
+            ],
+            "signal": "KoopaBattleVs3ArigaAZone:2"
+          },
+          "source": {
+            "class": "LavaProminence",
+            "rules": [
+              "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/MapObj/LavaProminence.cpp",
+              "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/Map/BezierRail.cpp",
+              "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/Map/RailPart.cpp"
+            ],
+            "notice": "60 Hz source state sequence and 120-unit body sensor, active even while the model is hidden. Sampled rail arc length, reference player/fire damage, no clipping reset or original model/effects/sound."
+          }
+        }
+      ],
+      "after_file_sha256": "c47c71783a563cf67f7a69615225955bbae7024bcc7054593a4ac4d2d6849a7e"
+    },
+    {
+      "galaxy": "FactoryGalaxy",
+      "new_actor_count": 0,
+      "other_hazards_unchanged": true,
+      "before_import_semantic_sha256": "661d08cf76d8557399df4231fb1a29a4638a3ec0cc527fbe83a5da909424f45d",
+      "after_import_semantic_sha256": "661d08cf76d8557399df4231fb1a29a4638a3ec0cc527fbe83a5da909424f45d",
+      "complete_import_unchanged": true
+    },
+    {
+      "galaxy": "MarioOnMarioGalaxy",
+      "new_actor_count": 0,
+      "other_hazards_unchanged": true,
+      "before_import_semantic_sha256": "2aa5a978839af2b864447f5696a0f7f7731e4650d6312b916056c97b54029149",
+      "after_import_semantic_sha256": "2aa5a978839af2b864447f5696a0f7f7731e4650d6312b916056c97b54029149",
+      "complete_import_unchanged": true
+    }
+  ],
+  "rust_validation": {
+    "passed": 228,
+    "failed": 0,
+    "ignored": 0,
+    "log_sha256": "bae11877105d83f0ce08135e9be0749468ab2fb763089c355c97c37d83da0e88"
+  },
+  "canonical_replay_episodes": 240,
+  "center_repair": {
+    "previous_successes": 0,
+    "previous_episodes": 8,
+    "previous_terminal_control": 2143,
+    "synchronization_cells": 15,
+    "synchronization_successes": 3,
+    "new_steps": 10688
+  },
+  "limits": [
+    "Source constants/state sequence, endpoint derivatives and hidden sensor activity are implemented; exact original player/sensor ordering and actor initialization timing remain unverified.",
+    "Rail arc length is sampled. Original model, gravity-oriented animations, effects, sound, clipping and clipping resets are not ported. Damage and player contact use the reference controller.",
+    "Four owned-disc Center actors are added, including the course-before-Bowser variant. Environment/Triple actors remain separate and unported. No Bowser fight work is included.",
+    "The prior Center recording failed 0/8 on the new build at control 2143. A source-guided prefix, native waiting and tracking produce new actual full-start controls, followed by eight raw replays. The 15-cell final synchronization grid includes every cell, including failures.",
+    "Twenty Sunshine root descriptions and their importer text were corrected without changing any other scene field. No new mission objective, learned policy, original-game trajectory match or isolated hardware speedup is claimed."
+  ]
+}

@@ -15,6 +15,14 @@ test('facing uses native local gravity and animation never mutates state', () =>
   assert.deepEqual(characterChoices('galaxy'),['mario','luigi']);
 });
 
+test('prominence drawing follows visibility independently of its active hidden sensor', () => {
+  const state={lava_prominences:{hidden:{visible:false,position:[1,2,3],radius:1.2},moving:{visible:true,position:[4,5,6],radius:1.2}}};
+  const before=structuredClone(state);
+  const effects=runtimeEffects({},state).filter(e=>e.kind==='prominence');
+  assert.deepEqual(effects,[{id:'prominence:moving',kind:'prominence',position:[4,5,6],radius:1.2}]);
+  assert.deepEqual(state,before);
+});
+
 test('runtime reveals spawned rewards and removes collected or expired rewards', () => {
   assert.equal(collectibleVisible('star', null), true);
   assert.equal(collectibleVisible('star', { spawned_collectibles: [] }), false);

@@ -51,6 +51,9 @@ export function runtimeEffects(level, state) {
   }
   for (const [i, cloud] of (state.cloud_platforms || []).entries()) effects.push({ id: `cloud:${i}`, kind: 'cloud', ...cloud });
   for (const [i, shot] of (state.avatar?.projectiles || []).entries()) effects.push({ id: `projectile:${i}`, kind: 'jet', position: shot.position, start: shot.position, end: shot.position.map((x, j) => x + shot.velocity[j] * .015), radius: .14 });
+  for (const [id, lava] of Object.entries(state.lava_prominences || {})) {
+    if (lava.visible) effects.push({ id: `prominence:${id}`, kind: 'prominence', position: lava.position, radius: lava.radius });
+  }
   for (const [id, segments] of Object.entries(state.hazard_segments || {})) {
     for (const [i, segment] of segments.entries()) effects.push({ id: `hazard:${id}:${i}`, kind: 'jet', ...segment });
   }

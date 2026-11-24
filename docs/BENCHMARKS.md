@@ -1,5 +1,29 @@
 # Performance measurements
 
+## Current actor build: 24 November 2026
+
+A [fresh finite CPU sample](../benchmarks/native_lava_build_20261124.json)
+covers the four current Galaxy files after the CollapsePlane and LavaProminence
+changes. The release CLI hash is `72015c6bc910d1a5`; its Rust sources were not
+newer than the binary. Each cell is the median of three sequential processes,
+256 environments and 128 measured batch actions after 20 warm-up actions.
+Units are environment transitions per second, covering simulation, observations
+and resets. Training, rendering and complete-course traversal are separate
+workloads. The report retains all 24 raw measurements and their ranges.
+
+| Current level / default variant | 1 thread | 4 threads |
+| --- | ---: | ---: |
+| Sweet Sweet / `scenario_1` | 34,689 | 90,818 |
+| Center / `course_before_bowser` | 9,057 | 20,264 |
+| Luigi's Purple Coins / `scenario_5` | 15,896 | 36,778 |
+| Luigi's Purple Coin Chaos / `scenario_2` | 106,856 | 320,240 |
+
+Other user workloads and local validation remained active. These processes ran
+at below-normal priority; unrelated jobs were preserved. This short sample uses
+a different build, level set and action count from the older tables below.
+It records loaded-host performance rather than an isolated hardware speedup.
+The older reports retain their original dates and artifact identities.
+
 ## Replacement computer: 22 November 2026
 
 Measured hardware: **Intel Core i9-14900HX, 24 physical cores / 32 logical

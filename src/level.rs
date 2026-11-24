@@ -1229,10 +1229,36 @@ pub struct Hazard {
     pub flame_jet: Option<FlameJet>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub electric_rail: Option<ElectricRail>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lava_prominence: Option<LavaProminence>,
     /// The hazard exists only while this stage signal is on (`SW_SLEEP`); only
     /// `fire_bar` hazards support it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sleep_signal: Option<String>,
+}
+/// LavaProminence.cpp: world-space sampled rail, with original actor units/frames.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct LavaProminence {
+    pub path: Vec<Vec3>,
+    pub unit_scale: f32,
+    #[serde(default = "prominence_wait")]
+    pub wait_frames: u32,
+    #[serde(default = "prominence_speed")]
+    pub speed: f32,
+    #[serde(default)]
+    pub end_offset: f32,
+    #[serde(default)]
+    pub start_direction: Option<Vec3>,
+    #[serde(default)]
+    pub end_direction: Option<Vec3>,
+    #[serde(default)]
+    pub signal: Option<String>,
+}
+fn prominence_wait() -> u32 {
+    180
+}
+fn prominence_speed() -> f32 {
+    20.0
 }
 /// Galaxy ElectricRail collision sampled from the original cubic path.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -2334,7 +2360,13 @@ impl Level {
             check(
                 matches!(
                     h.kind.as_str(),
-                    "lava" | "kill" | "spike" | "fire_bar" | "flame_jet" | "electric_rail"
+                    "lava"
+                        | "kill"
+                        | "spike"
+                        | "fire_bar"
+                        | "flame_jet"
+                        | "electric_rail"
+                        | "lava_prominence"
                 ),
                 "unknown hazard",
             )?;
@@ -2354,6 +2386,41 @@ impl Level {
                 (h.kind == "electric_rail") == h.electric_rail.is_some(),
                 "electric_rail parameters are required only for electric_rail hazards",
             )?;
+            check(
+                (h.kind == "lava_prominence") == h.lava_prominence.is_some(),
+                "lava_prominence parameters are required only for lava_prominence hazards",
+            )?;
+            if let Some(lava) = &h.lava_prominence {
+                let length: f32 = lava.path.windows(2).map(|p| p[0].distance(p[1])).sum();
+                check(
+                    (2..=65536).contains(&lava.path.len())
+                        && lava.path.iter().all(|p| p.is_finite())
+                        && length.is_finite()
+                        && length > 1e-6
+                        && lava.unit_scale.is_finite()
+                        && lava.unit_scale > 0.0
+                        && (length / lava.unit_scale).is_finite()
+                        && lava.speed.is_finite()
+                        && lava.speed > 0.0
+                        && (lava.speed * lava.unit_scale).is_finite()
+                        && (300.0 * lava.unit_scale).is_finite()
+                        && (300.0 * lava.unit_scale).powi(2).is_finite()
+                        && (300.0 / lava.speed).is_finite()
+                        && 300.0 / lava.speed < i32::MAX as f32
+                        && lava.end_offset.is_finite()
+                        && (lava.end_offset * lava.unit_scale).is_finite()
+                        && [lava.start_direction, lava.end_direction].iter().all(|d| {
+                            d.is_none_or(|d| {
+                                d.is_finite() && d.length().is_finite() && d.length() > 1e-6
+                            })
+                        }),
+                    "invalid lava_prominence parameters",
+                )?;
+                check(
+                    lava.signal.as_deref().is_none_or(written),
+                    "lava_prominence signal has no writer",
+                )?;
+            }
             if let Some(rail) = &h.electric_rail {
                 check(
                     rail.path.len() >= 2

@@ -17,6 +17,7 @@ from tutorial_evidence import tutorial_errors, goal_contract_errors, seed_extens
 import sms_timing
 from electric_rail_evidence import evidence_errors as electric_rail_errors
 from collapse_evidence import evidence_errors as collapse_errors
+from lava_prominence_evidence import evidence_errors as lava_errors
 
 START = "<!-- verified-summary:start -->"
 END = "<!-- verified-summary:end -->"
@@ -152,6 +153,8 @@ def evidence_facts(root):
     errors.extend(electric_rail_errors(root, electric_rail))
     collapse = json.loads((root / "benchmarks/collapse_shrink_20261124.json").read_text(encoding="utf8"))
     errors.extend(collapse_errors(root, collapse))
+    lava = json.loads((root / "benchmarks/lava_prominence_20261124.json").read_text(encoding="utf8"))
+    errors.extend(lava_errors(root, lava))
     scenes = [
         json.loads(p.read_text(encoding="utf8"))
         for p in sorted((root / "levels").glob("sms_*_original.json"))
@@ -203,6 +206,7 @@ def evidence_facts(root):
         "tutorial_training_seed_extension": {"training_seeds_per_task": [seed_extension["protocol"]["prior_training_seed"], *seed_extension["protocol"]["training_seeds"]], "new_cells": seed_extension["cells"], "new_episodes": seed_extension["episodes"]},
         "electric_rail_gravity_evidence": {"authored_cases": len(electric_rail["native_probe"]["results"]), "unchanged_owned_imports": len(electric_rail["owned_reimports"]["scenes"])},
         "collapse_shrink_evidence": {"imported_tiles": sum(r["meshes_updated"] for r in collapse["level_updates"]), "authored_cases": len(collapse["probe"]["results"])},
+        "lava_prominence_evidence": {"imported_actors": sum(r["new_actor_count"] for r in lava["level_updates"]), "authored_cases": len(lava["probe"]["results"])},
         "sunshine_scenes": len(scenes),
         "sunshine_variants": variants,
         "sunshine_fludd_enabled_variants": enabled,
@@ -230,6 +234,7 @@ def summary(facts):
         f"- TTC DS: **{facts['ds_variants']} objective/clock variants and {facts['ds_collectibles']} collectibles**.\n"
         f"- ElectricRail initial-gravity capture and fixed endpoint layers: {facts['electric_rail_gravity_evidence']['authored_cases']} authored before/after cases, {facts['electric_rail_gravity_evidence']['unchanged_owned_imports']} unchanged owned-disc imports; original-game equivalence remains unverified.\n"
         f"- CollapsePlane local-X/Z shrinking: {facts['collapse_shrink_evidence']['imported_tiles']} imported tiles and {facts['collapse_shrink_evidence']['authored_cases']} authored before/after cases; exact original trigger/frame timing and star-pointer interaction remain unverified.\n"
+        f"- LavaProminence state sequence, rails and hidden body sensor: {facts['lava_prominence_evidence']['imported_actors']} imported actors and {facts['lava_prominence_evidence']['authored_cases']} authored before/after cases; clipping, original visuals/damage response and precise sensor/frame ordering remain unverified.\n"
         f"- Authored tutorial pure-RL pilot, default waypoint targets: `main` {facts['tutorial_nominal_greedy']['main']['successes']}/16 nominal greedy completions ({facts['tutorial_nominal_greedy']['main']['clean_successes']} without deaths); `coin_route` {facts['tutorial_nominal_greedy']['coin_route']['successes']}/16 ({facts['tutorial_nominal_greedy']['coin_route']['clean_successes']} without deaths). One training seed per task.\n"
         f"- Explicit final-goal target adapter, same frozen tutorial policies: `main` {facts['tutorial_goal_nominal_greedy']['main']['successes']}/16 nominal greedy completions ({facts['tutorial_goal_nominal_greedy']['main']['clean_successes']} without deaths); `coin_route` {facts['tutorial_goal_nominal_greedy']['coin_route']['successes']}/16 ({facts['tutorial_goal_nominal_greedy']['coin_route']['clean_successes']} without deaths). Perturbation failures remain.\n"
         f"- Tutorial training-seed follow-up: {len(facts['tutorial_training_seed_extension']['training_seeds_per_task'])} seeds per task, with {facts['tutorial_training_seed_extension']['new_cells']} new evaluation cells / {facts['tutorial_training_seed_extension']['new_episodes']} episodes; all final checkpoints are included in the [separate report](../benchmarks/tutorial_training_seeds_20261123.json).\n"

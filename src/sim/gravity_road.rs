@@ -81,6 +81,7 @@ impl State {
             }
             self.invulnerable = (self.invulnerable - DT).max(0.0);
             self.update_fire_bars(c);
+            self.update_lava_prominences(c);
             if compiled.disappear.is_some_and(|s| self.signals[s]) || self.road_ticks >= 1800 {
                 self.end_gravity_road(c, j);
             }

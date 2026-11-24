@@ -45,6 +45,7 @@ def navigate(
     stagnation_hops=64,
     character=None,
     secondary_nozzle=None,
+    preserve_health=False,
 ):
     document = json.loads(Path(level).read_text(encoding="utf-8-sig"))
     selected = next(v for v in document["variants"] if v["id"] == variant)
@@ -75,7 +76,8 @@ def navigate(
     milestone = False
     failure = None
     search = HopSearch(
-        level, variant, library, character=character, secondary_nozzle=secondary_nozzle
+        level, variant, library, character=character, secondary_nozzle=secondary_nozzle,
+        preserve_health=preserve_health,
     )
 
     def step(source, action):
@@ -407,6 +409,7 @@ def navigate(
                         if k in last_state
                     },
                     "search_log": log,
+                    "preserve_health": preserve_health,
                 },
                 indent=2,
             )
@@ -436,6 +439,7 @@ def main():
     p.add_argument("--margin", type=float, default=40)
     p.add_argument("--bounds", type=float, nargs=6)
     p.add_argument("--prefix", type=Path)
+    p.add_argument("--preserve-health", action="store_true", help="Reject native candidate rollouts that lose health")
     p.add_argument(
         "--assembly-targets",
         action="store_true",
@@ -458,6 +462,7 @@ def main():
         stagnation_hops=a.stagnation_hops,
         character=a.character,
         secondary_nozzle=a.secondary_nozzle,
+        preserve_health=a.preserve_health,
     )
 
 
