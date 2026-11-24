@@ -8,6 +8,7 @@ most useful starting point. Radial/gravity-field courses require another sampler
 
 import argparse
 from datetime import datetime, timezone
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -866,7 +867,13 @@ def plan(
         or target_candidates < 1
     ):
         raise ValueError("Navigation budgets and cell size must be positive")
-    document = json.loads(Path(level).read_text(encoding="utf-8-sig"))
+    level_bytes = Path(level).read_bytes()
+    document = json.loads(level_bytes.decode("utf-8-sig"))
+    identity = {
+        "level_sha256": hashlib.sha256(level_bytes).hexdigest(),
+        "level_semantic_sha256": hashlib.sha256(json.dumps(document, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+        "planner_source_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+    }
     max_drop = (
         (60 if document.get("physics_profile") == "sunshine" else 10)
         if max_drop is None
@@ -920,10 +927,11 @@ def plan(
         with BatchEnv(
             level,
             variant=variant,
-            library=library,
+            library=search.env.library_path,
             character=character,
             secondary_nozzle=secondary_nozzle,
         ) as source:
+            identity.update(native_library=source.library_path.name, native_sha256=hashlib.sha256(source.library_path.read_bytes()).hexdigest())
             if prefix:
                 from verify_sequences import saved_controls
 
@@ -1213,6 +1221,7 @@ def plan(
                         else str(Path(level).resolve())
                     ),
                     "variant": variant,
+                    **identity,
                     "character": character,
                     "secondary_nozzle": secondary_nozzle,
                     "sample_bounds": (
@@ -1225,6 +1234,7 @@ def plan(
                     "frontier_search": frontiers,
                     "target_candidate_budget": target_candidates,
                     "pole_search": poles,
+                    "search_parameters": {"cell": cell, "max_hops": max_hops, "max_replans": max_replans, "wait_frames": wait_frames},
                     "hold": 1,
                     "controls": packed_controls(controls),
                     "steps": len(controls),

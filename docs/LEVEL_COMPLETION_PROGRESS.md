@@ -1081,6 +1081,11 @@ still does not count as mission completion. One new native regression exercises
 this stopped search; all 30 existing navigation tests also pass, including a
 triggered-lift course that legitimately waits for geometry and then completes.
 These searches have not added a new accepted mission recording.
+New geometric-planner outputs also record the level's raw/semantic fingerprints,
+the planner module hash, the actual native-library hash and the search budgets.
+The controlled episode uses the same selected DLL as its search batch. Older
+saved searches retain their historical format; these fields do not retroactively
+attest earlier runs or identify every host/dependency condition.
 
 ## Primary sources
 

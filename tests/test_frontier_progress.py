@@ -1,4 +1,5 @@
 import contextlib
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -38,7 +39,11 @@ class FrontierProgress(unittest.TestCase):
             self.assertFalse(result['validated_native_success'])
             self.assertFalse(result['last_state']['success'])
             self.assertIn('without progress',result['failure'])
+            self.assertEqual(result['level_sha256'],hashlib.sha256(level.read_bytes()).hexdigest())
+            self.assertEqual(result['planner_source_sha256'],hashlib.sha256((ROOT/'tools/plan_course.py').read_bytes()).hexdigest())
+            self.assertEqual(result['search_parameters']['max_hops'],50)
             with BatchEnv(level,variant='main') as env:
+                self.assertEqual(result['native_sha256'],hashlib.sha256(env.library_path.read_bytes()).hexdigest())
                 for control in result['controls']:env.step(np.array([control],np.float32))
                 state=env.state()
                 self.assertEqual(state['steps'],result['steps'])

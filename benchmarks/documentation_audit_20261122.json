@@ -1,5 +1,5 @@
 {
-  "created_utc": "2026-11-24T13:28:11.736472+00:00",
+  "created_utc": "2026-11-24T13:34:53.287591+00:00",
   "facts": {
     "fixed_recordings": 28,
     "episodes_per_fixed_recording": [
@@ -127,7 +127,7 @@
     "docs/BENCHMARKS.md": "f0db9e837188054055b0230d44819b91811132da3aa45eec98afbd39a5d35ad8",
     "docs/CI.md": "1cd6e4353fad9d978f0846e5e2fc486bb54851c2a174a4b087f7c276e91c0673",
     "docs/CONTINUATION_2026-11-17.md": "a224bd583c201c75245baa8bfa8c6715b10d013324e996048fcc734254b8ac4c",
-    "docs/DOCUMENTATION_AUDIT.md": "323e80e2495bbd6881d5008d2e7c851afd236342f859dea036b436293f70a145",
+    "docs/DOCUMENTATION_AUDIT.md": "da3f883ac3892553cb362ef533b89d2570ac84f8c3884af7063444f0f14bddf7",
     "docs/EDITOR.md": "5fbcf22d82764b9499b8ab3b6a7e483299077c3d210fefad6f4679804ccf3ce1",
     "docs/IMPORT.md": "e932d74dd23edb89b58490543522e4500efeecb9dff34a175b3bd527d1d58862",
     "docs/IMPORT_COURSES.md": "cf5555320995f825b2a2de3adb296fcb0813dbeef1edeecea6794c6538916ca4",
@@ -140,7 +140,7 @@
     "docs/INDEPENDENT_RL_AUDIT.md": "82af413f20808fffa7a8d0dc578d9434b1e190490364685ae4ac3b7b1cfd2d28",
     "docs/LEARNER_COMPARISON.md": "801e765e4521c66da55b090a733663be3454692f8b36a864fe12763d9f16707a",
     "docs/LEARNING.md": "e40e5bd7e8d89ca3ea9bf8a5de7a46929383b351bf191f08ab1be4c2e7879bbf",
-    "docs/LEVEL_COMPLETION_PROGRESS.md": "5cbd53dc5f7f3ca1cb60eede2a161a724ba8ba048542b1ba01a214d31f0e7e11",
+    "docs/LEVEL_COMPLETION_PROGRESS.md": "0a8e3f76d60b9ec50c5139bc786fec642bf5422cccd5bf959fced8bb4ad24a42",
     "docs/LEVELS.md": "4a5ba3c45b264fdc437733d54eff5fb674f06f52fd66acac17e97c0b36058d72",
     "docs/PENDENCIAS.md": "c4b0048ffefc22d60aeff3b8e2d6e47d5cba5a7172389a99311ac6183729bde3",
     "docs/REACHABILITY.md": "820cd53aa524ec854739b126d2e41ef5ebfca692adb95da48c5bbaa3beb5b3b3",

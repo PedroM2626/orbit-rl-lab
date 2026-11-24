@@ -146,6 +146,9 @@ The five hosted jobs for that continuation passed, and its Windows SDK was also
 checked locally for the two new actor features. A subsequent frontier-search
 guard has one new native regression and 30 passing navigation tests; its partial
 search output records failure explicitly and adds no completion claim.
+Its new outputs also identify the input level, planner module, native library
+and budgets. The native regression checks those fingerprints against the files
+actually used; historical reports are preserved in their original formats.
 
 The [prioritized roadmap](ROADMAP.md#priority-order) covers remaining missions,
 unported actors and movement, original-game calibration, robust pure-RL policy
