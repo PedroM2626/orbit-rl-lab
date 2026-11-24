@@ -172,8 +172,10 @@ alcançaram a estrela. A estrela incidental da Cage não foi contada como a miss
   trilhos, sinais e sensor de dano em quatro atores de Center. Faltam recorte,
   reset por clipping, animações/efeitos e ordem exata dos sensores por quadro;
   o comprimento curvo ainda é amostrado e o dano usa a reação de referência.
-- Portar `LavaProminenceEnvironment`, `LavaProminenceTriple` e os demais atores
-  ainda sem adaptação.
+- Portar o sensor angular de `LavaProminenceTriple` e os demais atores ainda sem
+  adaptação. O [ramo `LavaProminenceEnvironment`](https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/MapObj/LavaProminenceTriple.cpp)
+  não inicializa HitSensor; seus dois objetos de Center representam uma pendência
+  visual/de efeitos, sem dano de contato original a implementar.
 - Reproduzir clones com comportamento comprovado; o perseguidor atual é aproximado.
 - Completar pausa pelo star pointer, AnimScaleController e animações/efeitos do
   colapso; calibrar disparo e fronteiras de quadros no jogo. O

@@ -620,8 +620,10 @@ rail coordinate, position, radius and drawing visibility. Native/Python/editor
 views draw a simple visible body; hidden sensors are not rendered. Original
 models, gravity-oriented animation, effects, sounds, clipping resets and exact
 player/sensor frame ordering are not reproduced. Curved arc length remains
-sampled. `LavaProminenceEnvironment` and `LavaProminenceTriple` are separate
-actors and are not covered by this adapter.
+sampled. The [Triple actor](https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/MapObj/LavaProminenceTriple.cpp)
+has a separate angular callback sensor and is not covered by this adapter.
+Its Environment branch initializes no HitSensor; its unported presentation and
+effects are visual work, not another source contact-damage mechanism.
 
 ## Additional course entities and controls
 

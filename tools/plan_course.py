@@ -912,6 +912,7 @@ def plan(
     active_goal = goal
     controls, log, replans = [], [], []
     last_state = {}
+    failure = None
     search = HopSearch(
         level, variant, library, character=character, secondary_nozzle=secondary_nozzle
     )
@@ -1041,6 +1042,7 @@ def plan(
             graph, route, graph_state = rebuild("initial")
             cursor = 1
             failures = 0
+            last_frontier_rebuild_steps = None
             for hop in range(max_hops):
                 current = source.state()
                 if current["success"]:
@@ -1065,6 +1067,9 @@ def plan(
                     )
                     cursor, failures = 1, 0
                 if cursor >= len(route) and active_goal.get("_frontier_route"):
+                    if last_frontier_rebuild_steps == len(controls):
+                        raise RuntimeError("Frontier search repeated the same native state without progress")
+                    last_frontier_rebuild_steps = len(controls)
                     graph, route, graph_state = rebuild("reached_frontier")
                     cursor, failures = 1, 0
                     continue
@@ -1190,6 +1195,9 @@ def plan(
             if not state["success"]:
                 raise RuntimeError("Traversal budget exhausted without native success")
             return state
+    except Exception as error:
+        failure = f"{type(error).__name__}: {error}"
+        raise
     finally:
         search.close()
         output = Path(output)
@@ -1221,6 +1229,7 @@ def plan(
                     "controls": packed_controls(controls),
                     "steps": len(controls),
                     "validated_native_success": bool(last_state.get("success", False)),
+                    "failure": failure,
                     "last_state": {
                         k: last_state[k]
                         for k in (

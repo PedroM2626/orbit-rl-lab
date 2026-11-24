@@ -1066,6 +1066,21 @@ Complete local validation passed 351 Python tests with no skips, all 15 editor
 tests, tutorial smoke checks and the 33-document audit. All 228 Rust tests and
 Clippy passed; the extracted private SDK verifies 39 payload files, snapshots,
 rendering and ray queries.
+The [hosted run for commit 9ee1d0e](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45400867957)
+passed Linux, Windows MSVC, Windows GNU replays and both private SDK jobs.
+Its Windows SDK was downloaded and verified on this computer, including native/
+Python render agreement and snapshot restore for both LavaProminence and
+CollapsePlane. The versioned preview release retains its older frozen artifacts.
+
+## Frontier search progress audit — 24 November 2026
+
+Further TTC searches exposed repeated frontier rebuilding at the same native
+control count. The planner now stops that loop with an explicit diagnostic and
+saves its live, replayable partial prefix plus the failure reason. A frontier
+still does not count as mission completion. One new native regression exercises
+this stopped search; all 30 existing navigation tests also pass, including a
+triggered-lift course that legitimately waits for geometry and then completes.
+These searches have not added a new accepted mission recording.
 
 ## Primary sources
 

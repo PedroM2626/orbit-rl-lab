@@ -142,6 +142,10 @@ The complete local continuation passed 228 Rust tests, 351 Python tests with no
 skips, 15 editor tests, Clippy, tutorial smoke checks, the 33-document audit and
 the extracted private SDK. The [new finite performance sample](../benchmarks/native_lava_build_20261124.json)
 retains its 24 raw measurements and concurrent-workload conditions.
+The five hosted jobs for that continuation passed, and its Windows SDK was also
+checked locally for the two new actor features. A subsequent frontier-search
+guard has one new native regression and 30 passing navigation tests; its partial
+search output records failure explicitly and adds no completion claim.
 
 The [prioritized roadmap](ROADMAP.md#priority-order) covers remaining missions,
 unported actors and movement, original-game calibration, robust pure-RL policy
