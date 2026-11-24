@@ -23,6 +23,7 @@ from ttc_cage_evidence import evidence_errors as cage_errors, star5_errors, star
 from action_noise_evidence import evidence_errors as action_noise_errors
 from ds_star_switch_evidence import evidence_errors as ds_switch_deadline_errors
 from ds_thwomp_evidence import evidence_errors as ds_thwomp_errors
+from native_ds_evidence import evidence_errors as native_ds_errors
 
 START = "<!-- verified-summary:start -->"
 END = "<!-- verified-summary:end -->"
@@ -166,6 +167,8 @@ def evidence_facts(root):
     errors.extend(ds_switch_deadline_errors(root, ds_deadline))
     ds_thwomp = json.loads((root / "benchmarks/ds_thwomp_20261124.json").read_text(encoding="utf8"))
     errors.extend(ds_thwomp_errors(root, ds_thwomp))
+    ds_native = json.loads((root / "benchmarks/native_ds_build_20261124.json").read_text(encoding="utf8"))
+    errors.extend(native_ds_errors(root, ds_native))
     action_noise = json.loads((root / "benchmarks/tutorial_action_noise_20261124.json").read_text(encoding="utf8"))
     errors.extend(action_noise_errors(root, action_noise))
     electric_rail = json.loads((root / "benchmarks/electric_rail_gravity_20261123.json").read_text(encoding="utf8"))

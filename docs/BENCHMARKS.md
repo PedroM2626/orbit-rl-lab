@@ -1,17 +1,20 @@
 # Performance measurements
 
-## Current actor build: 24 November 2026
+## Galaxy actor sample: 24 November 2026
 
 A [fresh finite CPU sample](../benchmarks/native_lava_build_20261124.json)
-covers the four current Galaxy files after the CollapsePlane and LavaProminence
-changes. The release CLI hash is `72015c6bc910d1a5`; its Rust sources were not
-newer than the binary. Each cell is the median of three sequential processes,
+covers four Galaxy files after the CollapsePlane and LavaProminence
+changes. The CLI used for that measurement was `72015c6bc910d1a5`; its Rust
+sources were not newer than that binary. The later DS Thwomp port uses a new
+CLI (`fc3d83e32cae2d64`) and native library (`ff050192dcfce980`). The table below
+retains the measured build's results; it has not been reattributed to the later
+binary. Each cell is the median of three sequential processes,
 256 environments and 128 measured batch actions after 20 warm-up actions.
 Units are environment transitions per second, covering simulation, observations
 and resets. Training, rendering and complete-course traversal are separate
 workloads. The report retains all 24 raw measurements and their ranges.
 
-| Current level / default variant | 1 thread | 4 threads |
+| Measured level / default variant | 1 thread | 4 threads |
 | --- | ---: | ---: |
 | Sweet Sweet / `scenario_1` | 34,689 | 90,818 |
 | Center / `course_before_bowser` | 9,057 | 20,264 |
@@ -23,6 +26,30 @@ at below-normal priority; unrelated jobs were preserved. This short sample uses
 a different build, level set and action count from the older tables below.
 It records loaded-host performance rather than an isolated hardware speedup.
 The older reports retain their original dates and artifact identities.
+
+## DS Thwomp build sample: 24 November 2026
+
+The [new DS CLI sample](../benchmarks/native_ds_build_20261124.json) uses the
+later `fc3d83e32cae2d64` executable and the imported level with the nominal
+Thwomp cycle. Each cell is the median of three sequential child processes,
+256 environments and 128 measured batch controls after 20 warm-up controls.
+All eighteen measurements, source/input hashes and minimum/maximum rates are
+retained. Rates below are environment transitions per second.
+
+| DS `star_4_*` clock | 1 thread | 4 threads |
+| --- | ---: | ---: |
+| stopped | 245,477 | 674,351 |
+| slow | 49,054 | 123,704 |
+| fast | 44,150 | 117,599 |
+
+This measures physics, observations and resets from the spawn. It excludes
+loading, rendering and training, does not traverse the course and does not
+stress the Thwomp's top-of-course contact. User training remained active; these
+processes ran below normal priority. Power, temperature and background load
+were not controlled. These are measurements of this workload on the occupied
+computer, without a causal hardware comparison or a throughput claim for a
+complete learner. Stopped geometry has a different runtime workload from the
+two moving clocks; the rows are separate conditions.
 
 ## Replacement computer: 22 November 2026
 

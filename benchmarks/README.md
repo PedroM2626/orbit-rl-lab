@@ -164,6 +164,11 @@ source-pinned untriggered cycle, 7,200 integer-state oracle comparisons and
 thirteen DS recording regressions. Original crush/egg/Mega/clipping/global RNG
 and original-game trajectory equivalence remain unverified; this is not RL data.
 
+[DS native-build sample](native_ds_build_20261124.json) retains eighteen short
+CLI measurements on the occupied replacement computer: stopped/slow/fast clocks,
+one/four threads and three repetitions. It includes physics/observations/resets,
+without rendering, training, full-course traversal or isolated hardware claims.
+
 ## Documentation audit
 
 [Editor mesh validation](editor_mesh_modeling_20261122.json) records browser

@@ -175,7 +175,7 @@ were not new training transitions on this computer.
 
 The [pixel audit](../benchmarks/historical_pixel_policy_audit_20261122.json)
 evaluated immutable copies of `btr_pixels_84`, `btr_pixels_84_novelty` and
-`btr_pixels_84_novelty_cont` with current native CPU frames and CUDA inference:
+`btr_pixels_84_novelty_cont` with the audit's recorded native CPU-frame build and CUDA inference:
 each had 0/8 full-start successes. `btr_pixels_84_v2.pt` is an incomplete PyTorch
 archive lacking its central directory; it was preserved and reported as unreadable,
 not assigned a zero-success evaluation. Other user training remained active.
