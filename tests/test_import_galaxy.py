@@ -513,6 +513,27 @@ class PurpleCometTests(unittest.TestCase):
 
 
 class PowerupAndElectricRailTests(unittest.TestCase):
+    def test_collapse_shrinks_in_actor_local_axes_without_changing_initial_geometry(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            write_fixture(root, extra_child={"jmp/Placement/Common/ObjInfo": bcsv([
+                placed("CollapsePlane", dir_z=90.0, Obj_arg0=120)
+            ])})
+            (root / "ObjectData/CollapsePlane.arc").write_bytes(archive({"CollapsePlane.kcl": kcl()}))
+            level = GalaxyImporter(root, "TestGalaxy").build()
+            mesh = next(m for m in level["meshes"] if "collapse" in m)
+            self.assertEqual(mesh["collapse"]["seconds"], 2)
+            self.assertEqual(mesh["collapse"]["shrink_to"], 0.3)
+            self.assertTrue(all(abs(v[1]) < 1e-7 for v in mesh["vertices"]))
+            # Runtime uses Rx*Ry*Rz, while source JMap composition is Rz*Ry*Rx.
+            actual = compose(rotation((math.degrees(mesh["rotation"][0]), 0, 0)),
+                             compose(rotation((0, math.degrees(mesh["rotation"][1]), 0)),
+                                     rotation((0, 0, math.degrees(mesh["rotation"][2])))))
+            expected = compose(rotation((0, 90, 0)), rotation((0, 0, 90)))
+            for vertex in mesh["vertices"]:
+                for got, want in zip(apply(actual, vertex), apply(expected, vertex)):
+                    self.assertAlmostEqual(got, want)
+
     def test_clipping_center_samples_arc_distance_and_retains_endpoints(self):
         self.assertEqual(rail_clipping_center([(0, 0, 0), (4, 0, 0)], 1), [2, 0, 0])
         self.assertEqual(rail_clipping_center([(0, 0, 0), (0, 0, 0), (0, 3, 0), (4, 3, 0)], 1), [2, 1.5, 0])

@@ -470,10 +470,12 @@ A triangle whose surface label contains `DEATH` ends the episode on contact; lab
 ## Collapsing meshes
 
 ```json
-{"meshes": [{"id": "tile", "collapse": {"seconds": 2.33}, "vertices": [...], "triangles": [...]}]}
+{"meshes": [{"id": "tile", "collapse": {"seconds": 2.33, "shrink_to": 0.3}, "vertices": [...], "triangles": [...]}]}
 ```
 
-A mesh with `collapse` is solid until the character has stood on it for `seconds`; then its collision disappears for good (it never comes back within the episode). Only a grounded character standing on it starts the countdown, and the countdown is not paused. It matches Galaxy's `CollapsePlane` ([Petari](https://github.com/SMGCommunity/Petari/blob/master/src/Game/MapObj/CollapsePlane.cpp): 140 frames by default, `Obj_arg0` otherwise, counted at 60 Hz). The shrinking before the vanish is not simulated, and `collapse` is ignored on meshes that have `motion`. The snapshot lists `collapsed_meshes`.
+A mesh with `collapse` starts its countdown when a grounded character stands on it. After `seconds`, its collision disappears for the rest of the episode unless a `respawn` range is configured. Optional `shrink_to` must be greater than zero and at most one; its default of one preserves the full-size legacy geometry. Smaller values linearly shrink local X/Z around the mesh origin during the countdown, preserving local Y. Collision, rays, native/Python rendering and the `mesh_poses` scale use that same geometry. The snapshot lists `collapsed_meshes`.
+
+Galaxy imports use `shrink_to: 0.3`, following the [pinned CollapsePlane source](https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/MapObj/CollapsePlane.cpp). Its nominal duration is 140 frames at 60 Hz, overridden by `Obj_arg0`. The reference countdown integrates at native 120 Hz substeps; exact original trigger/frame timing is unverified. Star-pointer pause, AnimScaleController, model/joint animation, effects and sound remain unported. Player contact/carry retains the reference controller, and `collapse` is ignored on moving meshes. The [regression report](../benchmarks/collapse_shrink_20261124.json) checks local axes, edge support, rays, render agreement and snapshots.
 
 ## Triggered motion, one-shot paths and signal-gated meshes
 

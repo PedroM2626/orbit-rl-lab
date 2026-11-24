@@ -91,7 +91,20 @@ impl State {
                 && m.block.is_none_or(|s| !self.signals[s])
                 && bounds.overlaps(m.bounds)
             {
-                m.bvh.query(bounds, |shape| test(shape, origin, delta));
+                if let Some(local_bvh) = &m.local_bvh {
+                    let (p, q, scale) = self.collapse_pose(c, j);
+                    let local = q.conjugate() * (origin - p) / scale;
+                    let ray = q.conjugate() * delta / scale;
+                    local_bvh.query(
+                        Aabb {
+                            min: local.min(local + ray),
+                            max: local.max(local + ray),
+                        },
+                        |shape| test(shape, local, ray),
+                    );
+                } else {
+                    m.bvh.query(bounds, |shape| test(shape, origin, delta));
+                }
             }
         }
         for (j, m) in c.moving_meshes.iter().enumerate() {

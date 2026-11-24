@@ -77,8 +77,17 @@ pub struct RenderScene {
     /// Moving meshes: local triangles and their base colors, posed per frame, and their bounding radius.
     moving: Vec<(Vec<[Vec3; 3]>, Vec<Vec3>)>,
     moving_radius: Vec<f32>,
+    shrinking: Vec<ShrinkingMesh>,
     /// Moving platforms (index into `level.platforms`) with local triangles.
     platforms: Vec<(usize, Vec<[Vec3; 3]>)>,
+}
+
+struct ShrinkingMesh {
+    index: usize,
+    triangles: Vec<[Vec3; 3]>,
+    colors: Vec<Vec3>,
+    bulb: Vec<bool>,
+    radius: f32,
 }
 
 fn shade(tri: &[Vec3; 3], color: Vec3) -> Vec3 {
@@ -171,6 +180,7 @@ impl RenderScene {
             clusters: Vec::new(),
             moving: Vec::new(),
             moving_radius: Vec::new(),
+            shrinking: Vec::new(),
             platforms: Vec::new(),
         };
         let push = |scene: &mut RenderScene, tri: [Vec3; 3], color: Vec3, group: u32| {
@@ -198,6 +208,7 @@ impl RenderScene {
             if !active(&mesh.variants, &c.variant)
                 || mesh.motion.is_some()
                 || mesh.assembly.is_some()
+                || mesh.collapse.as_ref().is_some_and(|s| s.shrink_to < 1.0)
             {
                 continue;
             }
@@ -223,6 +234,28 @@ impl RenderScene {
                         },
                 );
             }
+        }
+        for (j, body) in c.collapse_meshes.iter().enumerate() {
+            if body.local_bvh.is_none() {
+                continue;
+            }
+            let mesh = &level.meshes[body.mesh];
+            let mut triangles = Vec::new();
+            let mut colors = Vec::new();
+            let mut bulb = Vec::new();
+            for (i, t) in mesh.triangles.iter().enumerate() {
+                let label = mesh.surfaces.get(i).map_or("", |s| s.as_str());
+                triangles.push([t[0], t[1], t[2]].map(|k| mesh.vertices[k as usize]));
+                colors.push(if danger(label) { DANGER } else { MESH });
+                bulb.push(label.split('_').any(|s| s == "BULB"));
+            }
+            scene.shrinking.push(ShrinkingMesh {
+                index: j,
+                triangles,
+                colors,
+                bulb,
+                radius: mesh.vertices.iter().map(|v| v.length()).fold(0.0, f32::max),
+            });
         }
         for (j, moving) in c.moving_meshes.iter().enumerate() {
             let mesh = &level.meshes[moving.mesh];
@@ -366,6 +399,24 @@ impl View {
 
 /// Adds the dynamic triangles of one state (moving meshes, items, enemies, hazards, the character).
 fn dynamic(c: &CompiledLevel, scene: &RenderScene, s: &State, view: &mut View) {
+    for body in &scene.shrinking {
+        let gate = &c.collapse_meshes[body.index];
+        if s.collapsed[body.index]
+            || !gate.require.is_none_or(|g| s.signals[g])
+            || !gate.block.is_none_or(|g| !s.signals[g])
+        {
+            continue;
+        }
+        let (p, q, scale) = s.collapse_pose(c, body.index);
+        if !view.sees(p, body.radius) {
+            continue;
+        }
+        for ((t, &color), &bulb) in body.triangles.iter().zip(&body.colors).zip(&body.bulb) {
+            if !bulb || s.avatar.power == crate::avatar::PowerUp::Bulb {
+                view.push_shaded(&t.map(|v| p + q * (v * scale)), color);
+            }
+        }
+    }
     for (j, (tris, colors)) in scene.moving.iter().enumerate() {
         if !s.mesh_visible(c, j) {
             continue;

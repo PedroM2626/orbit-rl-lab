@@ -79,9 +79,13 @@ const SUN_SWIM_SINK: f32 = 8.0 * SUN_UNIT; // swim.prm mWaitSinkSpeed, per call 
 /// A static mesh that vanishes once the character has stood on it for `seconds`.
 pub struct CollapseMesh {
     mesh: usize,
+    position: Vec3,
+    rotation: Quat,
     bvh: Bvh,
+    local_bvh: Option<Bvh>,
     bounds: Aabb,
     seconds: f32,
+    shrink_to: f32,
     /// Distance range (m) from `centre` in which a collapsed mesh comes back.
     respawn: Option<(f32, f32)>,
     centre: Vec3,
@@ -512,6 +516,7 @@ impl CompiledLevel {
             let (position, rotation) = m.pose(0.0);
             let gated = m.require_signal.is_some() || m.block_signal.is_some();
             let dynamic = m.motion.is_some() || m.assembly.is_some();
+            let shrinking = !dynamic && m.collapse.as_ref().is_some_and(|c| c.shrink_to < 1.0);
             let collapses = (m.collapse.is_some() || gated) && !dynamic;
             let mut collapse_shapes = Vec::new();
             let mut local_shapes = Vec::new();
@@ -525,7 +530,7 @@ impl CompiledLevel {
                     m.vertices[t[2] as usize],
                 ];
                 let shape = Shape::Triangle {
-                    vertices: if dynamic {
+                    vertices: if dynamic || shrinking {
                         local_vertices
                     } else {
                         local_vertices.map(|v| position + rotation * v)
@@ -548,14 +553,30 @@ impl CompiledLevel {
             if collapses {
                 let mut points = m.vertices.iter().map(|&v| position + rotation * v);
                 let first = points.next().unwrap_or(position);
-                let bounds = points.fold(Aabb::sphere(first, 0.0), |b, v| {
+                let mut bounds = points.fold(Aabb::sphere(first, 0.0), |b, v| {
                     b.union(Aabb::sphere(v, 0.0))
                 });
+                let shrink_to = m.collapse.as_ref().map_or(1.0, |c| c.shrink_to);
+                if shrinking {
+                    let scale = Vec3::new(shrink_to, 1.0, shrink_to);
+                    for &v in &m.vertices {
+                        bounds = bounds.union(Aabb::sphere(position + rotation * (v * scale), 0.0));
+                    }
+                }
+                let (bvh, local_bvh) = if shrinking {
+                    (Bvh::new(Vec::new()), Some(Bvh::new(collapse_shapes)))
+                } else {
+                    (Bvh::new(collapse_shapes), None)
+                };
                 collapse_meshes.push(CollapseMesh {
                     mesh: mesh_index,
-                    bvh: Bvh::new(collapse_shapes),
+                    position,
+                    rotation,
+                    bvh,
+                    local_bvh,
                     bounds,
                     seconds: m.collapse.as_ref().map_or(f32::INFINITY, |c| c.seconds),
+                    shrink_to,
                     respawn: m
                         .collapse
                         .as_ref()
@@ -2913,33 +2934,56 @@ impl State {
                     {
                         continue;
                     }
-                    collapsing.bvh.query(broad, |shape| {
-                        if let Shape::Triangle { props, .. } = shape {
-                            if self.ability_passes_surface(*props) {
-                                return;
-                            }
+                    let (position, rotation, scale) = self.collapse_pose(c, j);
+                    let local = rotation.conjugate() * (self.position - position);
+                    let unscaled = local / scale;
+                    let query = if collapsing.local_bvh.is_some() {
+                        let radius = Vec3::splat(body_radius) / scale;
+                        Aabb {
+                            min: unscaled - radius,
+                            max: unscaled + radius,
                         }
-                        if let Some((normal, depth)) = shape.contact(self.position, body_radius) {
-                            if matches!(shape, Shape::Triangle { lethal: true, .. }) {
-                                self.terminated = true;
+                    } else {
+                        broad
+                    };
+                    collapsing
+                        .local_bvh
+                        .as_ref()
+                        .unwrap_or(&collapsing.bvh)
+                        .query(query, |shape| {
+                            if let Shape::Triangle { props, .. } = shape {
+                                if self.ability_passes_surface(*props) {
+                                    return;
+                                }
                             }
-                            if matches!(shape, Shape::Triangle { damage: true, .. }) {
-                                self.damage(normal);
-                            }
-                            let props = if let Shape::Triangle { props, .. } = shape {
-                                *props
+                            let contact = if collapsing.local_bvh.is_some() {
+                                shape
+                                    .scaled_triangle_contact(local, body_radius, scale)
+                                    .map(|(normal, depth)| (rotation * normal, depth))
                             } else {
-                                SurfaceProps::default()
+                                shape.contact(self.position, body_radius)
                             };
-                            self.resolve(
-                                normal,
-                                depth,
-                                Some(Support::Collapse(j)),
-                                Vec3::ZERO,
-                                props,
-                            );
-                        }
-                    });
+                            if let Some((normal, depth)) = contact {
+                                if matches!(shape, Shape::Triangle { lethal: true, .. }) {
+                                    self.terminated = true;
+                                }
+                                if matches!(shape, Shape::Triangle { damage: true, .. }) {
+                                    self.damage(normal);
+                                }
+                                let props = if let Shape::Triangle { props, .. } = shape {
+                                    *props
+                                } else {
+                                    SurfaceProps::default()
+                                };
+                                self.resolve(
+                                    normal,
+                                    depth,
+                                    Some(Support::Collapse(j)),
+                                    Vec3::ZERO,
+                                    props,
+                                );
+                            }
+                        });
                 }
                 for (j, moving) in c.moving_meshes.iter().enumerate() {
                     if !broad.overlaps(moving.bounds) || !self.mesh_solid(c, j) {
@@ -3431,6 +3475,22 @@ impl State {
             row[..3].copy_from_slice(&position.to_array());
             row[3..].copy_from_slice(&rotation.to_array());
         }
+    }
+    fn collapse_pose(&self, c: &CompiledLevel, j: usize) -> (Vec3, Quat, Vec3) {
+        let body = &c.collapse_meshes[j];
+        let (position, rotation) = (body.position, body.rotation);
+        if body.local_bvh.is_none() {
+            return (position, rotation, Vec3::ONE);
+        }
+        let progress = if self.collapsed[j] {
+            1.0
+        } else if self.collapse_timer[j] < 0.0 {
+            0.0
+        } else {
+            (1.0 - self.collapse_timer[j] / body.seconds).clamp(0.0, 1.0)
+        };
+        let scale = 1.0 - (1.0 - body.shrink_to) * progress;
+        (position, rotation, Vec3::new(scale, 1.0, scale))
     }
     fn mesh_scale(&self, c: &CompiledLevel, j: usize) -> Vec3 {
         if c.level.meshes[c.moving_meshes[j].mesh]
@@ -4125,6 +4185,15 @@ impl State {
                 platform.id.clone(),
                 serde_json::json!({"position": p, "rotation": q}),
             );
+        }
+        for (j, body) in c.collapse_meshes.iter().enumerate() {
+            if body.local_bvh.is_some() {
+                let (p, q, scale) = self.collapse_pose(c, j);
+                poses.insert(
+                    c.level.meshes[body.mesh].id.clone(),
+                    serde_json::json!({"position":p,"rotation":q,"scale":scale}),
+                );
+            }
         }
         json["mesh_poses"] = serde_json::json!(poses);
         json["hidden_meshes"] = serde_json::json!((0..c.moving_meshes.len())

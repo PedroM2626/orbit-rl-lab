@@ -1,0 +1,448 @@
+{
+  "kind": "source_based_local_axis_collapse_shrink",
+  "complete": true,
+  "created_utc": "2026-11-24T03:17:23.241999+00:00",
+  "local_date": "2026-11-24",
+  "timezone": "America/Sao_Paulo",
+  "native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+  "native_library": "target\\release\\mario_rl-native-c49c40daa7cf3623.dll",
+  "source": {
+    "url": "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/MapObj/CollapsePlane.cpp",
+    "git_blob_sha1": "4e2d5e22a43ce67d394abb62529b0ed6bac21391"
+  },
+  "source_rule": {
+    "default_frames_at_60_hz": 140,
+    "xz_scale": "1 - 0.7 * elapsed / duration",
+    "unchanged_local_y": true
+  },
+  "source_archive": "benchmarks/sources/collapse_shrink_20261124.zip",
+  "source_archive_sha256": "c823f1f495972011bdd1a6a12330dda97dafc783888f154f5aa3a08bbd026183",
+  "archive_sha256": {
+    "evidence/course_sequences.json": "53b8c0e9be881c450059602981b54b7b608396ab99ef02f5b33ae025aa2a377b",
+    "evidence/level-updates.json": "e838214675388ce771f769e031227441946a52bdc73d4e4377d0eeae8eb678b3",
+    "evidence/nonterminal_collections.json": "da8c6e85ca72e1d4eb8f818781a3375b60f928f41bd56f7a02a830e8868f165c",
+    "evidence/probe.json": "9dc3c68fb6ae812a04180123e3ab660e247ca1f7abd652abc9843b30c7e45171",
+    "evidence/ttc_random_clock_plans.json": "c8b82d820ec3f31e8975573b129f309bdb3987828628ce077f2d0a11a08041d1",
+    "fixtures/centre.json": "6cc2fc4dedeb1d701597c5f4f4927c86986337bf5d605abca97eace5bd6d51c4",
+    "fixtures/edge.json": "05d2afa577248f7517a5a6daeee2cc39765d7bc15305f3c43db2d15c10d6dfe8",
+    "python/mario_rl/pixels.py": "b5ecdcee81b5e6c10f5412107a41dece1981ab3cf99d28c7d8313f6018c04643",
+    "runs/verification/apply_collapse_shrink_levels_20261124.py": "fe6e5debf9bc29cdfd8c7c40abc3519243d1458ed05b4aeb5ecfc94a4748d9a0",
+    "runs/verification/probe_collapse_shrink_20261124.py": "2bdc23644c59303a129e65b176b4fc86f6f7304a125ee8845d94ccf33b3ca211",
+    "runs/verification/record_collapse_shrink_20261124.py": "f5732341d8fa96d1d824ec4a0ef8a78b8c7f964919dd7afa9e6b871172719785",
+    "runs/verification/verify_collapse_shrink_replays_20261124.py": "af244209791fa9f71a8c5a5be751ac55845e6c4c2ae4613f7c07fcf86c9a463e",
+    "src/level.rs": "59fed4f12f18c09c46e0f2a44285b81f21455a3919fddcad499ff8bb658eeadd",
+    "src/sim.rs": "46019a680e6516e1e8e4b83dbeb2b6c3227f5e9d036b4a73135e4de43fc53e49",
+    "src/sim/render.rs": "daff023c16b6c21bb9364f99cb001988e7a6d34e2bee45da93c487adba5e14d8",
+    "src/sim/sensors.rs": "7a65e3d1f7ecb9e4a7c4fd4030c1c9eac9406bdc17b6484db9f3263d427f2e9c",
+    "tests/collapse_shrink.rs": "32b0d1e97409f2a05196de2707826bec32261c75a8c38b95f44e8eb24d505bfe",
+    "tests/test_collapse_evidence.py": "4f60b52fbe8a85414db77433003bef14008e64e69d3bc3da99f2d027dbfa29f2",
+    "tests/test_import_galaxy.py": "339f84b42558f2c84d03a85cf41159c31c76afb2b2ea8add791958062b0ffc54",
+    "tests/test_native_batch_render.py": "2333e80e1049c2804be94df0c299c845552ef87f58a97953cc3111f546775b46",
+    "tools/collapse_evidence.py": "ec4235ccb7134fcebebebef4a3f842b5de938f819dedbf82592f7d7468eb4005",
+    "tools/import_galaxy.py": "5924fb46fdbda6918ce132e58904af887b33d32cdbfd2f5d175d448bcf3ba54c"
+  },
+  "probe": {
+    "kind": "authored_before_after_collapse_shrink_probe",
+    "before_native_sha256": "81944cdcc4f3bb124247416cd891ac8f5d726f76647845ed32a3185b93f7800e",
+    "after_native_sha256": "c49c40daa7cf3623cb34c449ea22df47b86559c7401ab9029478ed8c08fc4d88",
+    "results": [
+      {
+        "case": "centre",
+        "fixture": "runs\\verification\\collapse-shrink-probe-20261124\\centre.json",
+        "fixture_sha256": "6cc2fc4dedeb1d701597c5f4f4927c86986337bf5d605abca97eace5bd6d51c4",
+        "before": {
+          "samples": [
+            {
+              "control": 0,
+              "position": [
+                0.0,
+                0.44999998807907104,
+                0.0
+              ],
+              "collapsed": [],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "ranges": [
+                [
+                  2.0,
+                  2.0
+                ]
+              ]
+            },
+            {
+              "control": 30,
+              "position": [
+                0.0,
+                0.45009997487068176,
+                0.0
+              ],
+              "collapsed": [],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "ranges": [
+                [
+                  2.0,
+                  2.0
+                ]
+              ]
+            },
+            {
+              "control": 45,
+              "position": [
+                0.0,
+                0.45009997487068176,
+                0.0
+              ],
+              "collapsed": [],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "ranges": [
+                [
+                  2.0,
+                  2.0
+                ]
+              ]
+            },
+            {
+              "control": 75,
+              "position": [
+                0.0,
+                -2.9915685653686523,
+                0.0
+              ],
+              "collapsed": [
+                "tile"
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "ranges": [
+                [
+                  10.0,
+                  10.0
+                ]
+              ]
+            }
+          ],
+          "snapshot_scale_and_state_restore_match": true
+        },
+        "after": {
+          "samples": [
+            {
+              "control": 0,
+              "position": [
+                0.0,
+                0.44999998807907104,
+                0.0
+              ],
+              "collapsed": [],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "ranges": [
+                [
+                  2.0,
+                  2.0
+                ]
+              ],
+              "render_mean_absolute_error": 0.0
+            },
+            {
+              "control": 30,
+              "position": [
+                0.0,
+                0.45194441080093384,
+                0.0
+              ],
+              "collapsed": [],
+              "scale": [
+                0.6500003337860107,
+                1.0,
+                0.6500003337860107
+              ],
+              "ranges": [
+                [
+                  2.0,
+                  10.0
+                ]
+              ],
+              "render_mean_absolute_error": 0.0
+            },
+            {
+              "control": 45,
+              "position": [
+                0.0,
+                0.45194441080093384,
+                0.0
+              ],
+              "collapsed": [],
+              "scale": [
+                0.4750005006790161,
+                1.0,
+                0.4750005006790161
+              ],
+              "ranges": [
+                [
+                  2.0,
+                  10.0
+                ]
+              ],
+              "render_mean_absolute_error": 0.0
+            },
+            {
+              "control": 75,
+              "position": [
+                0.0,
+                -2.9895241260528564,
+                0.0
+              ],
+              "collapsed": [
+                "tile"
+              ],
+              "scale": [
+                0.30000001192092896,
+                1.0,
+                0.30000001192092896
+              ],
+              "ranges": [
+                [
+                  10.0,
+                  10.0
+                ]
+              ],
+              "render_mean_absolute_error": 0.0
+            }
+          ],
+          "snapshot_scale_and_state_restore_match": true
+        }
+      },
+      {
+        "case": "edge",
+        "fixture": "runs\\verification\\collapse-shrink-probe-20261124\\edge.json",
+        "fixture_sha256": "05d2afa577248f7517a5a6daeee2cc39765d7bc15305f3c43db2d15c10d6dfe8",
+        "before": {
+          "samples": [
+            {
+              "control": 0,
+              "position": [
+                4.0,
+                0.44999998807907104,
+                0.0
+              ],
+              "collapsed": [],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "ranges": [
+                [
+                  2.0,
+                  2.0
+                ]
+              ]
+            },
+            {
+              "control": 30,
+              "position": [
+                4.0,
+                0.45009997487068176,
+                0.0
+              ],
+              "collapsed": [],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "ranges": [
+                [
+                  2.0,
+                  2.0
+                ]
+              ]
+            },
+            {
+              "control": 45,
+              "position": [
+                4.0,
+                0.45009997487068176,
+                0.0
+              ],
+              "collapsed": [],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "ranges": [
+                [
+                  2.0,
+                  2.0
+                ]
+              ]
+            },
+            {
+              "control": 75,
+              "position": [
+                4.0,
+                -2.9915685653686523,
+                0.0
+              ],
+              "collapsed": [
+                "tile"
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ],
+              "ranges": [
+                [
+                  10.0,
+                  10.0
+                ]
+              ]
+            }
+          ],
+          "snapshot_scale_and_state_restore_match": true
+        },
+        "after": {
+          "samples": [
+            {
+              "control": 0,
+              "position": [
+                4.0,
+                0.44999998807907104,
+                0.0
+              ],
+              "collapsed": [],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "ranges": [
+                [
+                  2.0,
+                  2.0
+                ]
+              ],
+              "render_mean_absolute_error": 0.0
+            },
+            {
+              "control": 30,
+              "position": [
+                4.250545978546143,
+                -1.0603196620941162,
+                1.0229530289507238e-07
+              ],
+              "collapsed": [],
+              "scale": [
+                0.6500003337860107,
+                1.0,
+                0.6500003337860107
+              ],
+              "ranges": [
+                [
+                  2.0,
+                  10.0
+                ]
+              ],
+              "render_mean_absolute_error": 0.0
+            },
+            {
+              "control": 45,
+              "position": [
+                4.636154651641846,
+                -9.07275390625,
+                4.848475327889901e-07
+              ],
+              "collapsed": [],
+              "scale": [
+                0.4750005006790161,
+                1.0,
+                0.4750005006790161
+              ],
+              "ranges": [
+                [
+                  2.0,
+                  10.0
+                ]
+              ],
+              "render_mean_absolute_error": 0.0
+            },
+            {
+              "control": 75,
+              "position": [
+                5.407371997833252,
+                -46.09764099121094,
+                1.249955403181957e-06
+              ],
+              "collapsed": [
+                "tile"
+              ],
+              "scale": [
+                0.30000001192092896,
+                1.0,
+                0.30000001192092896
+              ],
+              "ranges": [
+                [
+                  10.0,
+                  10.0
+                ]
+              ],
+              "render_mean_absolute_error": 0.0
+            }
+          ],
+          "snapshot_scale_and_state_restore_match": true
+        }
+      }
+    ]
+  },
+  "level_updates": [
+    {
+      "level": "luigis_purple_coins_original.json",
+      "meshes_updated": 109,
+      "previous_sha256": "d8bf7883f4752b6eb3f671b8a7d109829dca7df2472fb24e0b7ab682e9ae3e1e",
+      "new_sha256": "824e5af3e584d30f099bd1f8e6c54c5d49f5900c2620efc78e6b5e22328b3afc",
+      "maximum_initial_world_vertex_difference_m": 0.0,
+      "geometry_outside_collapse_meshes_and_mission_rules_unchanged": true
+    },
+    {
+      "level": "luigis_purple_coin_chaos_original.json",
+      "meshes_updated": 109,
+      "previous_sha256": "877cd1e0c39c51c07f4619245d7c62e231e18f3241d1df6cc2ca90156f5787ae",
+      "new_sha256": "9436baa0e6ae18481ae18070921d1cf27231366947f5abf35dd2b709ab762264",
+      "maximum_initial_world_vertex_difference_m": 0.0,
+      "geometry_outside_collapse_meshes_and_mission_rules_unchanged": true
+    }
+  ],
+  "rust_validation": {
+    "passed": 221,
+    "failed": 0,
+    "ignored": 0,
+    "log_sha256": "ca7400a47fb657ee4708367a00a1dc5a87a37873b5b1d783ea32e77d7a55feba"
+  },
+  "canonical_replay_episodes": 240,
+  "limits": [
+    "The linear local-X/Z rule and duration parameters come from the pinned source. The reference integrates the countdown at native 120 Hz substeps; exact original actor-frame/trigger timing is not established.",
+    "Star-pointer pause, AnimScaleController, original model/joint animations, effects and sound are not ported. Player carry/contact behavior retains the native reference controller.",
+    "Both owned-disc purple-coin levels now include shrink settings on 109 source tiles each. Initial world-space vertices are preserved; shrinking introduces intended geometry changes after activation.",
+    "Authored fixtures validate rotated axes, edge loss, rays, render agreement and snapshots. No new course completion, learned policy, original-game trajectory match or hardware speedup is claimed."
+  ]
+}

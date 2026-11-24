@@ -246,7 +246,7 @@ class PixelRenderer:
                     for i in range(len(triangles))
                 ]
             )
-            if mesh.get("motion") or mesh.get("assembly"):
+            if mesh.get("motion") or mesh.get("assembly") or (mesh.get("collapse") or {}).get("shrink_to", 1) < 1:
                 self.dynamic.append(
                     {
                         "id": mesh["id"],
@@ -416,6 +416,7 @@ class PixelRenderer:
         for body in self.dynamic:
             if (
                 body["id"] in hidden
+                or body["id"] in gone
                 or (body["require"] and body["require"] not in signals)
                 or (body["block"] and body["block"] in signals)
             ):

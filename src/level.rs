@@ -1443,6 +1443,9 @@ fn collapse_seconds() -> f32 {
 pub struct Collapse {
     #[serde(default = "collapse_seconds")]
     pub seconds: f32,
+    /// Remaining local X/Z scale just before disappearance (1 keeps legacy geometry).
+    #[serde(default = "one")]
+    pub shrink_to: f32,
     /// The mesh comes back while the character is between these two distances (meters) from its
     /// centre (SM64's donut-platform spawner uses 10 and 20).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1910,6 +1913,12 @@ impl Level {
                 check(
                     collapse.seconds.is_finite() && collapse.seconds > 0.0,
                     "mesh collapse seconds must be positive",
+                )?;
+                check(
+                    collapse.shrink_to.is_finite()
+                        && collapse.shrink_to > 0.0
+                        && collapse.shrink_to <= 1.0,
+                    "mesh collapse shrink_to must be in (0, 1]",
                 )?;
                 check(
                     collapse.respawn.is_none_or(|r| {

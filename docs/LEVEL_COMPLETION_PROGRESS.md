@@ -994,6 +994,34 @@ This change adds no new mission proof or learned-policy result.
 The complete local validation also passed 338 Python tests, the 33-document
 audit and extracted SDK checks (39 payload files, native rendering and rays).
 
+## CollapsePlane local-axis shrinking — 24 November 2026
+
+The Galaxy importer now retains each CollapsePlane's local axes and imports the
+pinned source's linear X/Z scale rule, from one to 0.3, with local Y unchanged.
+Both purple-coin levels were updated: 109 tiles each, 218 in total. Their initial
+world-space vertices match the preceding imports with a measured maximum
+difference of zero. Other actors, objectives and rules were preserved.
+
+Native collision, range rays, native/Python rendering and JSON poses share the
+derived scale. Four new Rust regressions cover rotated axes, edge support loss,
+reset/clone behavior, rays and legacy defaults; all 221 Rust tests and Clippy
+pass. Paired old/new DLL probes preserve snapshots and show the edge losing
+support before the tile vanishes. Native/Python RGB mean absolute error stays
+below one in the authored cases. All 240 canonical replay episodes pass again
+on native build `c49c40daa7cf3623`. The extracted private SDK passes native
+render/ray/snapshot checks with 39 payload files.
+
+The [report](../benchmarks/collapse_shrink_20261124.json) preserves source blob
+identity, archived implementation/fixtures, level updates and replay evidence.
+This implements the source's scale rule and nominal duration, with the native
+countdown integrated at 120 Hz substeps. Exact original actor-frame/trigger
+timing, star-pointer pause, AnimScaleController, original joint/model animation,
+effects and sound remain unported or unverified. Contact/carry retains the
+reference player controller. This change adds no new mission proof, learned
+policy result or hardware speed comparison.
+The complete local validation also passed 342 Python tests, all 14 editor
+runtime/authoring tests, tutorial smoke checks and the 33-document audit.
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

@@ -39,7 +39,7 @@ CONTROL_HZ = 30
 AUXILIARY_COLLISION_CATEGORIES = {"sunshade": 1, "watersurface": 2, "movelimit": 3}
 COLLAPSE_FRAMES = 140  # CollapsePlane::sDefaultCollapseTime (Petari), counted in 60 Hz frames
 CLONE_DELAY_SECONDS = 5.0  # assumption: the original delay of the chasing clones is not known
-ELECTRIC_RAIL_SOURCE = "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/"
+PETARI_SOURCE = "https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/"
 FIELD_NAMES = [
     "ScenarioName", "PowerStarType", "AppearPowerStarObj", "Comet", "MarioNo",
     "ShapeModelNo", "RotateSpeed", "RotateAxis", "RotateAngle", "RotateAccelType",
@@ -465,8 +465,14 @@ class GalaxyImporter:
             elif name == "CollapsePlane":
                 # Petari CollapsePlane.cpp: Obj_arg0 frames (default 140) after the player stands on it, at 60 Hz; it never returns.
                 frames = optional_arg(obj["record"], 0, COLLAPSE_FRAMES)
-                mesh["collapse"] = {"seconds": frames / 60.0, "source": {"class": "CollapsePlane", "frames": frames,
-                                                                         "notice": "Collision vanishes for good; the shrinking animation is not simulated."}}
+                # Keep the actor axes for joint-plane X/Z shrinking; other actors
+                # retain their existing pre-rotated collision representation.
+                mesh["vertices"] = [mul(tuple(a * b for a, b in zip(vertex, object_scale)), self.scale) for vertex in parsed["vertices"]]
+                mesh["rotation"] = euler_xyz(obj["rotation"])
+                mesh["collapse"] = {"seconds": frames / 60.0, "shrink_to": 0.3,
+                                    "source": {"class": "CollapsePlane", "frames": frames,
+                                               "rules": [PETARI_SOURCE + "MapObj/CollapsePlane.cpp"],
+                                               "notice": "Source local X/Z scale 1 - 0.7 * elapsed / duration, with permanent collision removal. Native substep timing; star-pointer pause, AnimScaleController and effects are not ported."}}
             result.append(mesh)
             self.mesh_sources.append({"mesh_id": mesh["id"], "object_id": obj["id"],
                                       "archive": archive_path.name, "member": filename,
@@ -777,7 +783,7 @@ class GalaxyImporter:
                     hazard["electric_rail"]["gravity_origin"] = rail_clipping_center(curve, 100 * self.scale)
                     hazard["source"] = {"class": name, "obj_arg4": optional_arg(row, 4, 0),
                                         "gravity_origin": "sampled rail clipping-box centre",
-                                        "rules": [ELECTRIC_RAIL_SOURCE + "MapObj/ElectricRail.cpp", ELECTRIC_RAIL_SOURCE + "Util/RailUtil.cpp"],
+                                        "rules": [PETARI_SOURCE + "MapObj/ElectricRail.cpp", PETARI_SOURCE + "Util/RailUtil.cpp"],
                                         "notice": "Initial native normal-gravity direction is frozen at the clipping centre. Curved arc length is sampled; shadow-only fallback fields and original rendering are not ported."}
                 electric_rails.append((hazard, int(row.get("SW_SLEEP", -1)), int(row.get("SW_A", -1)), obj["zone"]))
                 continue

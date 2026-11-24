@@ -118,6 +118,16 @@ identities rather than being silently relabeled as new-build evaluations.
 Local validation for this continuation passed 217 Rust tests, 338 Python tests,
 Clippy, the 33-document audit and extracted native SDK checks.
 
+The [CollapsePlane continuation](../benchmarks/collapse_shrink_20261124.json)
+implements local-X/Z shrinking in collision, rays and rendering, and updates
+218 imported tiles without changing initial world geometry. Its paired native
+fixtures check edge support, snapshots and render agreement; all 240 canonical
+replay episodes pass on the recorded new build. The structural audit now checks
+that report's archived measurements and current imported settings as well.
+Original frame/trigger calibration, star-pointer pause and original animations
+remain explicit gaps. Local validation passed 221 Rust tests, 342 Python tests,
+14 editor tests, tutorial smoke checks, Clippy and extracted native SDK checks.
+
 The [prioritized roadmap](ROADMAP.md#priority-order) covers remaining missions,
 unported actors and movement, original-game calibration, robust pure-RL policy
 evaluation, emulator adapters and controlled performance comparisons. The

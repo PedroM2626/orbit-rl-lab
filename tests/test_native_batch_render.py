@@ -1,6 +1,8 @@
 """BatchEnv.render: native batched camera images, and their agreement with the Python PixelRenderer."""
 from pathlib import Path
+import json
 import sys
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,6 +22,32 @@ LEVEL = ROOT / "levels" / "tutorial.json"
 
 @unittest.skipUnless(READY, "needs NumPy and a native library with mrl_render")
 class NativeBatchRenderTests(unittest.TestCase):
+    def test_shrinking_collision_mesh_matches_python_frames_and_restores_its_scale(self):
+        document = {"schema_version": 1, "id": "shrink_render", "name": "Shrink render",
+                    "spawn": {"position": [0, 0.45, 0]},
+                    "bounds": {"min": [-50, -50, -50], "max": [50, 50, 50]},
+                    "meshes": [{"id": "tile", "vertices": [[-5, 0, -5], [5, 0, 5], [5, 0, -5], [-5, 0, 5]],
+                                "triangles": [[0, 1, 2], [0, 3, 1]], "collapse": {"seconds": 2, "shrink_to": 0.3}}]}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "level.json"
+            path.write_text(json.dumps(document))
+            renderer = PixelRenderer(path, size=(64, 64))
+            with BatchEnv(path) as env:
+                for count in (0, 30, 45):
+                    for _ in range(count):
+                        env.step(np.zeros((1, 5), np.float32))
+                    native = env.render(64, 64, 3)[0].astype(int)
+                    reference = renderer.render(env.state()).astype(int)
+                    self.assertLess(np.abs(native-reference).mean(), 1.0)
+                    if count == 30:
+                        before = env.state()
+                        self.assertLess(before["mesh_poses"]["tile"]["scale"][0], 0.7)
+                        with env.snapshot() as saved:
+                            env.step(np.zeros((1, 5), np.float32))
+                            env.restore(saved)
+                            self.assertEqual(env.state(), before)
+                self.assertIn("tile", env.state()["collapsed_meshes"])
+
     def test_shapes_channels_and_buffer_reuse(self):
         with BatchEnv(LEVEL, variant="segment_landing", num_envs=5) as env:
             gray = env.render(32, 40, 1)

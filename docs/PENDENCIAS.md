@@ -170,7 +170,11 @@ alcançaram a estrela. A estrela incidental da Cage não foi contada como a miss
 - Calibrar Cloud Mario, seus tempos, plataformas e interações.
 - Portar `LavaProminence` e os demais atores de jogabilidade ainda sem adaptação.
 - Reproduzir clones com comportamento comprovado; o perseguidor atual é aproximado.
-- Completar encolhimento do colapso e casos de sinais sem escritor implementado.
+- Completar pausa pelo star pointer, AnimScaleController e animações/efeitos do
+  colapso; calibrar disparo e fronteiras de quadros no jogo. O
+  [encolhimento nos eixos locais X/Z](../benchmarks/collapse_shrink_20261124.json)
+  já está implementado em 218 plataformas, com colisão, raios e renderização.
+- Completar casos de sinais sem escritor implementado.
 - Completar o fallback de gravidade exclusiva de sombras e os efeitos/fade e
   empurrão dos postes inativos de ElectricRail. O
   [adaptador de gravidade inicial](../benchmarks/electric_rail_gravity_20261123.json)
