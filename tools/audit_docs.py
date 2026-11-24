@@ -21,6 +21,7 @@ from lava_prominence_evidence import evidence_errors as lava_errors
 from cuda_batch_evidence import evidence_errors as cuda_batch_errors
 from ttc_cage_evidence import evidence_errors as cage_errors, star5_errors, star2_errors
 from action_noise_evidence import evidence_errors as action_noise_errors
+from ds_star_switch_evidence import evidence_errors as ds_switch_deadline_errors
 
 START = "<!-- verified-summary:start -->"
 END = "<!-- verified-summary:end -->"
@@ -160,6 +161,8 @@ def evidence_facts(root):
     errors.extend(star5_errors(root, star5))
     star2 = json.loads((root / "benchmarks/ttc_ds_star2_clocks_20261124.json").read_text(encoding="utf8"))
     errors.extend(star2_errors(root, star2))
+    ds_deadline = json.loads((root / "benchmarks/ds_star_switch_deadline_20261124.json").read_text(encoding="utf8"))
+    errors.extend(ds_switch_deadline_errors(root, ds_deadline))
     action_noise = json.loads((root / "benchmarks/tutorial_action_noise_20261124.json").read_text(encoding="utf8"))
     errors.extend(action_noise_errors(root, action_noise))
     electric_rail = json.loads((root / "benchmarks/electric_rail_gravity_20261123.json").read_text(encoding="utf8"))

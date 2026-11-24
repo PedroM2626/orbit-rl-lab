@@ -50,7 +50,7 @@ def evidence_errors(root, report):
     return errors
 
 
-def _fixed_star_errors(root, report, star_id):
+def _fixed_star_errors(root, report, star_id, *, current=True):
     root = Path(root)
     errors = []
     archive_path = root / report["source_archive"]
@@ -64,12 +64,12 @@ def _fixed_star_errors(root, report, star_id):
                 errors.append(f"DS star-ID {star_id} archived input changed")
         for row in report["accepted"]:
             record = json.loads(archive.read(row["sequence"]))
-            current = json.loads((root / row["sequence"]).read_text(encoding="utf-8-sig"))
+            current_record = json.loads((root / row["sequence"]).read_text(encoding="utf-8-sig")) if current else record
             proof, state = row["replay"], row["searched_terminal"]
             group = "stopped" if row["clock"] == "stopped" else "moving"
             native_rows = json.loads(archive.read(f"search/ttc-ds-star{star_id}-{group}-independent-20261124.json"))["results"]
             native = next(r for r in native_rows if r["variant"] == record["variant"])
-            if (semantic(record) != row["sequence_semantic_sha256"] or semantic(current) != row["sequence_semantic_sha256"]
+            if (semantic(record) != row["sequence_semantic_sha256"] or semantic(current_record) != row["sequence_semantic_sha256"]
                 or proof["sequence_semantic_sha256"] != row["sequence_semantic_sha256"]
                 or proof["successes"] != proof["episodes"] or proof["episodes"] != 8
                 or proof["native_sha256"] != report["native_sha256"] or not proof["expected_steps_match"]
@@ -87,8 +87,16 @@ def star5_errors(root, report):
 
 
 def star2_errors(root, report):
-    errors = _fixed_star_errors(root, report, 2)
-    level = json.loads((Path(root) / "levels/ttc_ds_original.json").read_text(encoding="utf8"))
+    deadline_path = Path(root) / "benchmarks/ds_star_switch_deadline_20261124.json"
+    errors = _fixed_star_errors(root, report, 2, current=not deadline_path.exists())
+    if deadline_path.exists():
+        deadline = json.loads(deadline_path.read_text(encoding="utf8"))
+        with zipfile.ZipFile(Path(root) / deadline["source_archive"]) as archive:
+            level = json.loads(archive.read("inputs/untimed-level.json"))
+            if json.loads(archive.read("inputs/untimed-evidence.json")) != report:
+                errors.append("Historical untimed DS proof report changed")
+    else:
+        level = json.loads((Path(root) / "levels/ttc_ds_original.json").read_text(encoding="utf8"))
     switch_id = "ds_ttc_star_switch_a0_t0_083"
     star = next(c for c in level["collectibles"] if c["id"] == "ds_ttc_star_2_a0_t1_000")
     switch = next(s for s in level["switches"] if s["id"] == switch_id)

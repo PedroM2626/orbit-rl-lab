@@ -77,7 +77,13 @@ explicit final goal. Nominal greedy completions are death-free with the adapter;
 sampled/noisy failures remain. These studies do not establish imported-course
 learning or original-game transfer.
 
-[DS switch-star fixed-clock proofs](ttc_ds_star2_clocks_20261124.json) retain
+[DS nominal switch-star deadline](ds_star_switch_deadline_20261124.json) records
+the source conversion to 300 logic frames, regenerated owned-ROM data and three
+new timed input paths (194/215/271 controls after the switch). Each passes 8/8
+raw spawn replays. All old untimed inputs now fail 0/8 under the deadline and
+remain archived; source actor phases/sensors/reset still have explicit limits.
+
+[Historical untimed DS switch-star proofs](ttc_ds_star2_clocks_20261124.json) retain
 native switch activation and 8/8 raw full-start replays in each of three clocks.
 The current approximate switch sensor and absent star lifetime are explicit;
 these do not establish original-game timing or learned-policy success.

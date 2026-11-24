@@ -34,6 +34,19 @@ FORMAT_REFERENCES = [
     "https://github.com/Gota7/SM64DSe-Ultimate/blob/master/src/core/NitroROM.cs",
 ]
 
+STAR_SWITCH_TIMING_SOURCE = {
+    "commit": "f7995e8211742ddb706266241a373e661ad4ada5",
+    "path": "src/game/actors/d_a_obj_switch.cpp",
+    "git_blob": "ee1df1be76c5b82afcfab066d66137c750007271",
+}
+
+
+def star_switch_frames(raw):
+    """InitResources: 0/255 become 400 frames; other high bytes multiply by 10."""
+    if type(raw) is not int or not 0 <= raw <= 255:
+        raise FormatError("Star-switch timer must be an unsigned parameter byte")
+    return 400 if raw in (0, 255) else raw * 10
+
 
 @dataclass(frozen=True)
 class NitroFile:
@@ -564,11 +577,14 @@ def build_playable_entities(parsed, scale):
         if name == "STAR_SWITCH":
             fields = record["param_fields"]
             switch_id = _entity_id("star_switch", record, table, sub)
+            frames = star_switch_frames(fields["time_limit_raw"])
             out["switches"].append({"id": switch_id, "kind": "step", "position": pos(record),
                                     "radius": STAND_ON_RADIUS, "variants": _variants_for(_allowed(sub, {fields["star_id"]})),
                                     "source": {**_source(record, sub), "fidelity": "reference_approximation",
                                                "notice": "Standing on or ground-pounding the reference sensor activates the switch. Original switch collision and animation are not ported."}})
-            star_switch[fields["star_id"]] = switch_id
+            out["switches"][-1]["source"]["nominal_lifetime_frames"] = frames
+            out["switches"][-1]["source"]["timer_source"] = STAR_SWITCH_TIMING_SOURCE
+            star_switch[fields["star_id"]] = (switch_id, frames)
             mapped(base, switch_id, "Star switch (reveals the caged star of the same star id).", "reference_approximation")
 
     def add_star(star_id, record, table, sub, base, requires=None, spawn=None, kind_note=""):
@@ -645,9 +661,10 @@ def build_playable_entities(parsed, scale):
                      kind_note="Star Marker (kind 0) where the red-coin star lands (SpawnRedCoinStarIfNecessary)")
             mapped(base, out["goals"][fields["star_id"]], f"Red-coin star at its marker; requires {needed} red coins.", "reference_approximation")
         elif name == "STARBASE" and fields["kind"] == 6 and fields["star_id"] in star_switch:
+            source_id, lifetime = star_switch[fields["star_id"]]
             add_star(fields["star_id"], record, table, sub, base,
-                     spawn={"trigger": "switch", "source": star_switch[fields["star_id"]], "at": "authored"},
-                     kind_note="Switch star (marker kind 6): revealed by the star switch of the same id")
+                     spawn={"trigger": "switch", "source": source_id, "at": "authored", "lifetime_steps": lifetime},
+                     kind_note="Switch star (marker kind 6): revealed by the matching switch, with its nominal 30-FPS lifetime. Original press/appearance delays, rearming and frame ordering are not ported.")
             mapped(base, out["goals"][fields["star_id"]], "Caged star at its marker, revealed by the star switch.", "reference_approximation")
         elif name in ("ITEM_BLOCK", "HATENA_BLOCK") and fields["contents"] == 0 and fields["amount_or_star_id"] not in (0, 0xFF):
             box_id = _entity_id("block", record, table, sub)

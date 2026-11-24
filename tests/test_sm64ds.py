@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -552,6 +553,16 @@ class OriginalImportTests(unittest.TestCase):
             self.assertEqual(path.read_bytes(), raw)
         return level, raw, overlay
 
+    def test_star_switch_high_byte_and_defaults_reach_the_imported_star(self):
+        for raw, frames in ((0, 400), (255, 400), (30, 300), (254, 2540)):
+            records = list(STANDARD_RECORDS)
+            records[6] = (*records[6][:3], raw << 8 | 2)
+            with self.subTest(raw=raw), patch.object(sys.modules[__name__], "STANDARD_RECORDS", records):
+                level, _, _ = self.import_synthetic()
+                star = next(c for c in level["collectibles"] if c["id"] == "ds_ttc_star_2_a0_t3_000")
+                self.assertEqual(star["spawn"]["lifetime_steps"], frames)
+                self.assertEqual(level["switches"][1]["source"]["nominal_lifetime_frames"], frames)
+
     def test_spawn_provenance_and_variants(self):
         level, raw, overlay = self.import_synthetic()
         self.assertFalse(level["provenance"]["exact_original_runtime"])
@@ -582,6 +593,8 @@ class OriginalImportTests(unittest.TestCase):
         self.assertEqual(blue["spawn"]["source"], "ds_ttc_blue_coin_switch_a0_t0_004")
         star2 = by_id["ds_ttc_star_2_a0_t3_000"]
         self.assertEqual((star2["kind"], star2["spawn"]["source"]), ("star", "ds_ttc_star_switch_a0_t0_006"))
+        self.assertEqual(star2["spawn"]["lifetime_steps"], 300)
+        self.assertEqual(level["switches"][1]["source"]["nominal_lifetime_frames"], 300)
         self.assertEqual(star2["position"], [-18.1, 1.3, -8.7])
         self.assertEqual(by_id["ds_ttc_star_6_a0_t3_001"]["requires"], {"red_coins": 2})
         self.assertEqual(by_id["ds_ttc_star_7_a0_t1_000"]["requires"], {"stars": 2})

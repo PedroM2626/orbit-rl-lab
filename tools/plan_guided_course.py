@@ -146,6 +146,7 @@ def navigate(
     secondary_nozzle=None,
     library=None,
     preserve_health=False,
+    prefer_farthest=False,
 ):
     level, route, output = Path(level).resolve(), Path(route).resolve(), Path(output)
     if type(seed) is not int or not 0 <= seed < 2**64:
@@ -163,6 +164,8 @@ def navigate(
     points = route_points(route, scale)
     if lookahead < 1 or horizon < 1 or max_hops < 1 or tolerance <= 0:
         raise ValueError("Search budgets and tolerance must be positive")
+    if not isinstance(prefer_farthest, bool):
+        raise ValueError("prefer_farthest must be a boolean")
     if not np.isfinite(body_offset) or body_offset < 0:
         raise ValueError("Body offset must be finite and nonnegative")
     document = json.loads(level.read_text(encoding="utf-8-sig"))
@@ -210,6 +213,7 @@ def navigate(
                 "tolerance": tolerance,
                 "horizon": horizon,
                 "lookahead": lookahead,
+                "prefer_farthest": prefer_farthest,
                 "max_hops": max_hops,
                 "allow_air": allow_air,
                 "surface_detours": surface_detours,
@@ -456,14 +460,17 @@ def navigate(
                                 break
                         if not grounded and not allow_air:
                             break
-                        for index in range(
+                        indices = range(
                             cursor,
                             min(
                                 cursor + lookahead,
                                 len(points),
                                 pending[0][0] + 1 if pending else len(points),
                             ),
-                        ):
+                        )
+                        if prefer_farthest:
+                            indices = reversed(indices)
+                        for index in indices:
                             event = (
                                 pending[0][1]
                                 if pending and index == pending[0][0]
@@ -549,6 +556,7 @@ def main():
     parser.add_argument("--body-offset", type=float, default=0.45)
     parser.add_argument("--tolerance", type=float, default=1)
     parser.add_argument("--lookahead", type=int, default=4)
+    parser.add_argument("--prefer-farthest", action="store_true", help="Try the furthest eligible waypoint first without skipping mandatory native events")
     parser.add_argument("--horizon", type=int, default=180)
     parser.add_argument("--max-hops", type=int, default=300)
     parser.add_argument("--seed", type=int, default=0)

@@ -1,5 +1,5 @@
 {
-  "created_utc": "2026-11-24T22:05:33.175117+00:00",
+  "created_utc": "2026-11-24T22:50:01.908585+00:00",
   "facts": {
     "fixed_recordings": 36,
     "episodes_per_fixed_recording": [
@@ -127,16 +127,16 @@
   "document_sha256": {
     "README.md": "084005a57e26651c2699682275a66b1d4806d54c847e4ac900e9158000f221ba",
     "python/README.md": "712a03ea2f931311014a627f95bb03e71cd661d3f70c9dcdbff2fb2e4de0ea88",
-    "benchmarks/README.md": "c8f35a42fdd4daee0977762248f4bcc70b4ee6682bb7c5f4d56386c315167ad5",
+    "benchmarks/README.md": "8fe6731557b9ee0d05ac846ea12ebf4837e942b4a33b129c645b94a4e065bc68",
     "docs/AVATARS.md": "0f6d7af03189b8ca126b00b51f8ab1c7d59cbe34cea79835c1e65d12d3209fe4",
     "docs/BENCHMARKS.md": "92f6f7a62c93c850884b712dabd436088ba1d2513bbc4b1b044395c93e5dc45f",
     "docs/CI.md": "1cd6e4353fad9d978f0846e5e2fc486bb54851c2a174a4b087f7c276e91c0673",
     "docs/CONTINUATION_2026-11-17.md": "a224bd583c201c75245baa8bfa8c6715b10d013324e996048fcc734254b8ac4c",
-    "docs/DOCUMENTATION_AUDIT.md": "574455009c958b7a4c41afb9c8f8b58617cdbdb824515868be4def6328cc9eed",
+    "docs/DOCUMENTATION_AUDIT.md": "f45156ca7171c94f9e0bd43bd9935beec19ee1d43a8bb5f4ee6695b23802eb74",
     "docs/EDITOR.md": "5fbcf22d82764b9499b8ab3b6a7e483299077c3d210fefad6f4679804ccf3ce1",
     "docs/IMPORT.md": "e932d74dd23edb89b58490543522e4500efeecb9dff34a175b3bd527d1d58862",
     "docs/IMPORT_COURSES.md": "cf5555320995f825b2a2de3adb296fcb0813dbeef1edeecea6794c6538916ca4",
-    "docs/IMPORT_DS.md": "2d21181c0b2688e13524ccc3e5392997a85d18ab85102a016e73bc740f635f04",
+    "docs/IMPORT_DS.md": "8622ab9a1f9b17718778a0f522af2ba7d9ccd74ca3a543118786558da9943331",
     "docs/IMPORT_GALAXY.md": "d9b32bd0a1eb99949f26451887dbe50297a5b1efc98ce85a1e7eddfbdbd7ece7",
     "docs/IMPORT_RAINBOW_RIDE.md": "74b45ff4504bf928f719f53fc8278e76c996bc0492bae38ed507b96554295039",
     "docs/IMPORT_SLIDES.md": "30f99058fb30bd8549d7945c252ada74e7471a88019d4db413d355eb0a1ffec6",
@@ -145,9 +145,9 @@
     "docs/INDEPENDENT_RL_AUDIT.md": "82af413f20808fffa7a8d0dc578d9434b1e190490364685ae4ac3b7b1cfd2d28",
     "docs/LEARNER_COMPARISON.md": "54af44f3f94947623173e4f057b0fc69e39d7b79566ef96949e23778ed997a52",
     "docs/LEARNING.md": "58f186dde06c276b91428d27c38e431a148d31e5bb7cf99a994032cb80f23351",
-    "docs/LEVEL_COMPLETION_PROGRESS.md": "0a050d5f38b842d359684ea1687746b5e572d5db1619454e7eee60c513da4839",
+    "docs/LEVEL_COMPLETION_PROGRESS.md": "754f3194b8078a014cce64729e3d86ab3abc24550bdaa62b31559caaa8148269",
     "docs/LEVELS.md": "4a5ba3c45b264fdc437733d54eff5fb674f06f52fd66acac17e97c0b36058d72",
-    "docs/PENDENCIAS.md": "8e78f3a50ec2bb02594f131c04b799f3b12249e0b607cf07069062aa57086c39",
+    "docs/PENDENCIAS.md": "a7d590f27576136488ac940001854ee9aeeed3d3cfc904812e41bb91b6b1b8e5",
     "docs/REACHABILITY.md": "6e4ebbba477e72a5b2179ce96aa126e3425e2aa94ef2364c5c3b2c11838b4602",
     "docs/REFERENCES.md": "267a12d8c3a9a6559d6c9a6ce78b7d78f774820dc3d919644f65fa40857d4332",
     "docs/ROADMAP.md": "003970951b9de70e61c44f3edafa2c27322206a629609d9f55bb47a1876c0ad6",
@@ -161,7 +161,7 @@
   },
   "repository_link_errors": [],
   "optional_local_targets_not_present": [],
-  "external_links_not_checked": 105,
+  "external_links_not_checked": 106,
   "summary_out_of_date": false,
   "limits": "Checks local links/anchors, selected corpus counts and replay evidence fingerprints. It does not prove every prose claim, original-game equivalence or external website correctness; historical training experiments were not rerun."
 }

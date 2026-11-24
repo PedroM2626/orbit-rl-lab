@@ -121,6 +121,25 @@ speeds become meters per second by multiplying by 30.
 
 ## Clock mechanisms (decoded from the overlays)
 
+### Nominal star-switch lifetime
+
+The pinned [`daObjSwitch_c` source](https://github.com/tangosdev/sm64ds-decomp/blob/f7995e8211742ddb706266241a373e661ad4ada5/src/game/actors/d_a_obj_switch.cpp)
+reads the high parameter byte as a timer: 0 and 255 use 400 logic frames;
+other values multiply by 10. TTC's `0x1E02` therefore gives 300 frames, or
+10 seconds at the documented 30 Hz. The importer now sets that nominal value
+as `spawn.lifetime_steps`, and the native generic timer expires the star.
+It includes the activation control in its lifetime.
+
+This ports the parameter conversion and nominal expiry, not the complete actor.
+The reference step/ground-pound sensor still omits the original stood-on
+debounce, press/release states, appearance sequence, pause masks, clipping reset
+and rearming. Source frame ordering differs from the generic native timer.
+The [before/after evidence](../benchmarks/ds_star_switch_deadline_20261124.json)
+retains the earlier untimed failures under the new deadline, default-byte import
+tests, expiry/snapshot checks and three independently replayed timed paths.
+
+### Mechanism tables
+
 The clock settings are `slow` (0), `fast` (1), `random` (2) and `stopped` (3). The
 speed and time tables of each mechanism are in overlays 35 and 65. The
 decompilation names these tables by address; the overlays' **layout** matches this
@@ -180,7 +199,7 @@ motion, camera/save states and exact pickup shapes remain unported. No full
 | 9 blue coins (value 5) | type 1, event 1 | appear through the blue switch for 250 frames (parameter 0xFF) |
 | Blue / star switch | `BC_SWITCH`, `STAR_SWITCH` | radius 1.52 (the ROM's contact distance); step or ground-pound activation |
 | Stars 1, 3, 4, 5 | direct stars (type 0) | goal of the matching variants |
-| Star 2 | type 6 marker | appears through the star switch |
+| Star 2 | type 6 marker | appears through the star switch; nominal 300-control lifetime from parameter 0x1E02 |
 | Star 6 | type 0 marker | requires the 8 red coins |
 | Star 7 | star sphere (type 6) | requires 5 Silver Stars |
 | 100-coin star | runtime STAR `0x20`, not an object-table record | requires 100 coins and a separate pickup; available through the corresponding `hundred_coins_*` objectives |

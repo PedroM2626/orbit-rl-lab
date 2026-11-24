@@ -13,7 +13,7 @@ No imitation or demonstration labels are supplied to RL learners.
 | Spinning Spinning | 1,810 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy and original-game trajectory calibration |
 | Double Time | 2,594 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy; original Yoshi behavior/calibration |
 | TTC N64 | Cage: 3,321 controls stopped, 1,506 slow, 2,941 fast; Get a Hand: 1,467 stopped, 1,291 slow, 1,617 fast; red coins: 2,332 stopped, 2,980 slow, 4,900 fast. Each fixed recording passes 8/8 seeded full-start replays. Random Cage has eight separately planned and replayed seeds. Nine source mechanism families and four clock settings | Remaining stars/settings, original player/enemy behavior, complete RNG actor order |
-| TTC DS | Get a Hand: 5,628 controls stopped, 2,319 slow, 3,973 fast; red-coin mission stopped: 2,786; Luigi in the Cage: 6,440 stopped, 5,427 slow, 5,148 fast; star-ID 5: 6,659 stopped, 5,606 slow, 5,340 fast; star-ID 2: 6,920 stopped, 5,905 slow, 5,735 fast (reference switch sensor; no star lifetime configured). Each passes 8/8 seeded full-start replays. ROM jump/combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
+| TTC DS | Get a Hand: 5,628 controls stopped, 2,319 slow, 3,973 fast; red-coin mission stopped: 2,786; Luigi in the Cage: 6,440 stopped, 5,427 slow, 5,148 fast; star-ID 5: 6,659 stopped, 5,606 slow, 5,340 fast; star-ID 2: 6,132 stopped, 5,121 slow, 4,988 fast, with a source-derived nominal lifetime of 300 controls (original switch phases remain approximate). Each passes 8/8 seeded full-start replays. ROM jump/combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
 | Center course | Complete spawn-to-boundary traversal: 10,688 controls, 8/8 independent seeded replays, all five tractor beams, final launcher and stairs; native success with zero stars | Remaining original actor details and calibration. Original Bowser fight stays outside this work's scope |
 | Sunshine | All 20 files regenerated, 42 variants; 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors; 32 explicit dummy rails remain static. `rico_ex0` main/main_2: 43 controls; `coro_ex1` main/revisit: 1,651; `coro_ex4` main/revisit: 6,781; `dolpic_ex1` main: 9,350; `mam_ex0` main/revisit: 4,845/4,490; `mare_ex0` red coins: 4,094; `sirena_ex1` revisit: 4,841. All eleven variants pass 8/8 full-start replays | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
 
@@ -1183,7 +1183,7 @@ is missing: a sibling `level.json` must match the checkpoint's SHA-256 before
 use. A native integration test compares actions/outcomes before and after moving
 the task and rejects a modified copy. This does not add training resumption.
 
-## DS switch-star fixed clocks accepted — 24 November 2026
+## Historical untimed DS switch-star proofs — 24 November 2026
 
 Star-ID 2 now has Luigi proofs in all three fixed-clock modes: 6,920 controls
 stopped, 5,905 slow and 5,735 fast, each independently passing eight raw native
@@ -1199,10 +1199,37 @@ These are reference-simulator completions, not validation of the original
 switch collision, animation or time window. No physics, level data, clock speed
 or objective was changed to obtain them. Search inputs remain outside RL.
 
-The current inventory has 36 fixed recordings, one separately planned random
+At that untimed stage the inventory had 36 fixed recordings, one separately planned random
 objective and 75 of 112 terminal objectives without canonical proof. DS accounts
 for thirteen verified objective/clock combinations and 29 still unverified;
 full original-game fidelity remains separate from these native proof counts.
+
+## Source-derived nominal DS switch-star deadline — 24 November 2026
+
+Inspection of the pinned switch source confirms that raw byte 30 means
+300 logic frames, not 30 seconds. Bytes 0/255 use 400 frames. The owned ROM is
+regenerated without changing geometry, spawn, player physics, goal position or
+clock speed: only the star lifetime, its source note and two switch metadata
+fields change. The generic native timer includes the activation control.
+
+The [timed evidence](../benchmarks/ds_star_switch_deadline_20261124.json)
+preserves the previous untimed level/report and shows all three old recordings
+now fail 0/8 under the deadline. New full-spawn recordings finish in 6,132 stopped,
+5,121 slow and 4,988 fast controls: 194 / 215 / 271 controls after actual native
+switch activation, within the enforced 300-control lifetime. Each passes eight
+raw replays and retains eight health with no deaths. Native expiry and snapshot
+restoration also pass for the imported 300-frame timer and 400-frame defaults.
+
+The offline guided planner can now try the farthest eligible route point first.
+It still stops at mandatory native events and validates every control in the
+simulator; existing behavior remains the default. This shortens the searched
+input path, not the physics. No searched data enters RL.
+
+The actor remains a reference adapter: source press/debounce/appearance/release
+ordering, pause masks, clipping reset, rearming and original sensor geometry are
+not fully ported. These source-parameter and strict native proofs do not establish
+complete original-game timing equivalence. The inventory remains 36 fixed proofs,
+one separately planned random objective and 75 unverified terminal objectives.
 
 ## Primary sources
 

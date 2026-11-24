@@ -173,12 +173,14 @@ class NativeRoute(unittest.TestCase):
                 )
             )
             result = navigate(
-                level, "main", route, output, body_offset=0, lookahead=20, max_hops=12
+                level, "main", route, output, body_offset=0, lookahead=20, max_hops=12,
+                prefer_farthest=True,
             )
             self.assertTrue(result["success"])
             self.assertIn("required", result["collected"])
             record = json.loads(output.read_text())
             self.assertEqual(record["search_log"][0]["route_index"], 1)
+            self.assertTrue(record["search_parameters"]["prefer_farthest"])
             projection = root / "projection.json"
             projected = project(output, projection)
             self.assertEqual(

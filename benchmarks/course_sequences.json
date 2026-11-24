@@ -1,6 +1,6 @@
 {
   "kind": "searched_sequence_reachability_not_learned_policy",
-  "created_utc": "2026-11-24T21:56:43.654557+00:00",
+  "created_utc": "2026-11-24T22:17:17.525536+00:00",
   "full_start": true,
   "results": [
     {
@@ -242,8 +242,8 @@
       "sequence_sha256": "5f8b7770a991ae903e1a6297e313ef4eae993dbebfc2b395ddee4d6600a2a488",
       "sequence_semantic_sha256": "ff6f7fa5ae93e8c76b74cc83777e5d3e34db2ab76f7f99691a31fceb96a5efc0",
       "level": "levels/ttc_ds_original.json",
-      "level_sha256": "8b95f42d7fad5b62a790540c7e5f5b6d91c9644a03cebf5d974702208a98b2da",
-      "level_semantic_sha256": "89c7407e10bf38dd70ac0ebe13b8ef9eaa9a1b9ec832768763763eddd8cf4ae1",
+      "level_sha256": "26e14a6874d9183f5248cd924e4bfa41b4f64b90c53ddd182be261089273b107",
+      "level_semantic_sha256": "15f2ade8ce25d07a799e6511b42157f5be5f0985f17e82575c0607baae3d9204",
       "variant": "star_3_stopped",
       "character": null,
       "secondary_nozzle": null,
@@ -593,8 +593,8 @@
       "sequence_sha256": "6dc57b696620e149129909ab11f5416da2535dc629d9897268e000c1791a9285",
       "sequence_semantic_sha256": "58062a2bca12272ec9cdeebfbac1da5d3b7a2355cce962ea78c05edf81c7cf2d",
       "level": "levels/ttc_ds_original.json",
-      "level_sha256": "8b95f42d7fad5b62a790540c7e5f5b6d91c9644a03cebf5d974702208a98b2da",
-      "level_semantic_sha256": "89c7407e10bf38dd70ac0ebe13b8ef9eaa9a1b9ec832768763763eddd8cf4ae1",
+      "level_sha256": "26e14a6874d9183f5248cd924e4bfa41b4f64b90c53ddd182be261089273b107",
+      "level_semantic_sha256": "15f2ade8ce25d07a799e6511b42157f5be5f0985f17e82575c0607baae3d9204",
       "variant": "star_6_stopped",
       "character": null,
       "secondary_nozzle": null,
@@ -1061,8 +1061,8 @@
       "sequence_sha256": "1193691206401db8f29cf1e17a8553172af22120fa2e652220ab38605a42539a",
       "sequence_semantic_sha256": "8c806f714fb56557ad873b84ba13547a6bc83486cc0dd1d7c0cd65ad8539953e",
       "level": "levels/ttc_ds_original.json",
-      "level_sha256": "8b95f42d7fad5b62a790540c7e5f5b6d91c9644a03cebf5d974702208a98b2da",
-      "level_semantic_sha256": "89c7407e10bf38dd70ac0ebe13b8ef9eaa9a1b9ec832768763763eddd8cf4ae1",
+      "level_sha256": "26e14a6874d9183f5248cd924e4bfa41b4f64b90c53ddd182be261089273b107",
+      "level_semantic_sha256": "15f2ade8ce25d07a799e6511b42157f5be5f0985f17e82575c0607baae3d9204",
       "variant": "star_3_fast",
       "character": null,
       "secondary_nozzle": null,
@@ -1763,8 +1763,8 @@
       "sequence_sha256": "c85482c244102c9882035c5eff1530b77dd3616ec1b6032cd67c5cd307f206cc",
       "sequence_semantic_sha256": "c770de25f849d73575cdaca9b1179fa75ffc42a70eb14cef27b7cdefad370766",
       "level": "levels/ttc_ds_original.json",
-      "level_sha256": "8b95f42d7fad5b62a790540c7e5f5b6d91c9644a03cebf5d974702208a98b2da",
-      "level_semantic_sha256": "89c7407e10bf38dd70ac0ebe13b8ef9eaa9a1b9ec832768763763eddd8cf4ae1",
+      "level_sha256": "26e14a6874d9183f5248cd924e4bfa41b4f64b90c53ddd182be261089273b107",
+      "level_semantic_sha256": "15f2ade8ce25d07a799e6511b42157f5be5f0985f17e82575c0607baae3d9204",
       "variant": "star_3_slow",
       "character": null,
       "secondary_nozzle": null,
@@ -3167,8 +3167,8 @@
       "sequence_sha256": "ea6370c9bcb91dcdbe6be2d476bf96f8910eabd50e7aedce0a80eda15edc570c",
       "sequence_semantic_sha256": "641666c4351f3355bd40ff7cd8268d9ae0d62b615fb3e6796a5eade9f88fc9aa",
       "level": "levels/ttc_ds_original.json",
-      "level_sha256": "8b95f42d7fad5b62a790540c7e5f5b6d91c9644a03cebf5d974702208a98b2da",
-      "level_semantic_sha256": "89c7407e10bf38dd70ac0ebe13b8ef9eaa9a1b9ec832768763763eddd8cf4ae1",
+      "level_sha256": "26e14a6874d9183f5248cd924e4bfa41b4f64b90c53ddd182be261089273b107",
+      "level_semantic_sha256": "15f2ade8ce25d07a799e6511b42157f5be5f0985f17e82575c0607baae3d9204",
       "variant": "star_1_stopped",
       "character": "luigi",
       "secondary_nozzle": null,
@@ -3284,8 +3284,8 @@
       "sequence_sha256": "bb5b1e9f492e5ef938649f30e80ce8e9dd5db9f57e6adcb9c542d0f5886dd39b",
       "sequence_semantic_sha256": "8c8bc3efb56a88deba8fcf83d68f9621ac7313a440d84cae0f7accc375cabcb2",
       "level": "levels/ttc_ds_original.json",
-      "level_sha256": "8b95f42d7fad5b62a790540c7e5f5b6d91c9644a03cebf5d974702208a98b2da",
-      "level_semantic_sha256": "89c7407e10bf38dd70ac0ebe13b8ef9eaa9a1b9ec832768763763eddd8cf4ae1",
+      "level_sha256": "26e14a6874d9183f5248cd924e4bfa41b4f64b90c53ddd182be261089273b107",
+      "level_semantic_sha256": "15f2ade8ce25d07a799e6511b42157f5be5f0985f17e82575c0607baae3d9204",
       "variant": "star_1_slow",
       "character": "luigi",
       "secondary_nozzle": null,
@@ -3401,8 +3401,8 @@
       "sequence_sha256": "6c49ffeb2941336c151d4f62e2a250b326b428d417d92f7dd094f726678e5e6e",
       "sequence_semantic_sha256": "32801a6a19f3b1812d756d36bd1a32412003b7343c27b3173ffc668a050dbbb8",
       "level": "levels/ttc_ds_original.json",
-      "level_sha256": "8b95f42d7fad5b62a790540c7e5f5b6d91c9644a03cebf5d974702208a98b2da",
-      "level_semantic_sha256": "89c7407e10bf38dd70ac0ebe13b8ef9eaa9a1b9ec832768763763eddd8cf4ae1",
+      "level_sha256": "26e14a6874d9183f5248cd924e4bfa41b4f64b90c53ddd182be261089273b107",
+      "level_semantic_sha256": "15f2ade8ce25d07a799e6511b42157f5be5f0985f17e82575c0607baae3d9204",
       "variant": "star_1_fast",
       "character": "luigi",
       "secondary_nozzle": null,
@@ -3518,8 +3518,8 @@
       "sequence_sha256": "868c67d29e2cee0ea07011497f4e263380efed7bc87093c49fb48633d852ed27",
       "sequence_semantic_sha256": "6f049c59ec36c5014a527b488b238d6125200e4e4b041ac6fbd79797944e6518",
       "level": "levels/ttc_ds_original.json",
-      "level_sha256": "8b95f42d7fad5b62a790540c7e5f5b6d91c9644a03cebf5d974702208a98b2da",
-      "level_semantic_sha256": "89c7407e10bf38dd70ac0ebe13b8ef9eaa9a1b9ec832768763763eddd8cf4ae1",
+      "level_sha256": "26e14a6874d9183f5248cd924e4bfa41b4f64b90c53ddd182be261089273b107",
+      "level_semantic_sha256": "15f2ade8ce25d07a799e6511b42157f5be5f0985f17e82575c0607baae3d9204",
       "variant": "star_5_stopped",
       "character": "luigi",
       "secondary_nozzle": null,
@@ -3635,8 +3635,8 @@
       "sequence_sha256": "81c82d650df4bef9b749915ea7e071cbc312b9b94a220948152777ea87b2a7b7",
       "sequence_semantic_sha256": "113b7b2f0c746c5e04f748f98ebd86f0f4a8b4fb1d688bd0f3d6bb336089f3c4",
       "level": "levels/ttc_ds_original.json",
-      "level_sha256": "8b95f42d7fad5b62a790540c7e5f5b6d91c9644a03cebf5d974702208a98b2da",
-      "level_semantic_sha256": "89c7407e10bf38dd70ac0ebe13b8ef9eaa9a1b9ec832768763763eddd8cf4ae1",
+      "level_sha256": "26e14a6874d9183f5248cd924e4bfa41b4f64b90c53ddd182be261089273b107",
+      "level_semantic_sha256": "15f2ade8ce25d07a799e6511b42157f5be5f0985f17e82575c0607baae3d9204",
       "variant": "star_5_slow",
       "character": "luigi",
       "secondary_nozzle": null,
@@ -3752,8 +3752,8 @@
       "sequence_sha256": "a8915b2e8789976ae083ef82bc992d269e07e0ed6d9a4f5ca93784b9717fbbcd",
       "sequence_semantic_sha256": "b1aa300a1c8318ca01cfc1d4af2cd55860ccb7d84b57cfd3a3d8a5b5aacde5fd",
       "level": "levels/ttc_ds_original.json",
-      "level_sha256": "8b95f42d7fad5b62a790540c7e5f5b6d91c9644a03cebf5d974702208a98b2da",
-      "level_semantic_sha256": "89c7407e10bf38dd70ac0ebe13b8ef9eaa9a1b9ec832768763763eddd8cf4ae1",
+      "level_sha256": "26e14a6874d9183f5248cd924e4bfa41b4f64b90c53ddd182be261089273b107",
+      "level_semantic_sha256": "15f2ade8ce25d07a799e6511b42157f5be5f0985f17e82575c0607baae3d9204",
       "variant": "star_5_fast",
       "character": "luigi",
       "secondary_nozzle": null,
@@ -3866,11 +3866,11 @@
     },
     {
       "sequence": "examples/sequences/ttc_ds_luigi_star_2_stopped.json",
-      "sequence_sha256": "7f0824ddd6ab16ca3abacf1198a192da4d80c806747d0f221bb9384e539527ea",
-      "sequence_semantic_sha256": "0ba8749148e0a54d0f8b5618a97b965ee02ccf639d949e46a3bf0f4a4f0530f3",
+      "sequence_sha256": "ef727c72fb36dbc538150610902164226acbf2e397dca640940df85d659a40f3",
+      "sequence_semantic_sha256": "8f393e41eb3675550534aaa1848d399ff5bf5e28a535aefb85d2ddc019afd7d0",
       "level": "levels/ttc_ds_original.json",
-      "level_sha256": "8b95f42d7fad5b62a790540c7e5f5b6d91c9644a03cebf5d974702208a98b2da",
-      "level_semantic_sha256": "89c7407e10bf38dd70ac0ebe13b8ef9eaa9a1b9ec832768763763eddd8cf4ae1",
+      "level_sha256": "26e14a6874d9183f5248cd924e4bfa41b4f64b90c53ddd182be261089273b107",
+      "level_semantic_sha256": "15f2ade8ce25d07a799e6511b42157f5be5f0985f17e82575c0607baae3d9204",
       "variant": "star_2_stopped",
       "character": "luigi",
       "secondary_nozzle": null,
@@ -3886,108 +3886,108 @@
         {
           "seed": 0,
           "success": true,
-          "steps": 6920,
+          "steps": 6132,
           "stars": 1,
           "position": [
-            -17.26572608947754,
-            0.2500999867916107,
-            -9.154608726501465
+            -17.215057373046875,
+            0.25009995698928833,
+            -8.931476593017578
           ],
-          "return": 21.97975747741293
+          "return": 23.556228538276628
         },
         {
           "seed": 1,
           "success": true,
-          "steps": 6920,
+          "steps": 6132,
           "stars": 1,
           "position": [
-            -17.26572608947754,
-            0.2500999867916107,
-            -9.154608726501465
+            -17.215057373046875,
+            0.25009995698928833,
+            -8.931476593017578
           ],
-          "return": 21.97975747741293
+          "return": 23.556228538276628
         },
         {
           "seed": 2,
           "success": true,
-          "steps": 6920,
+          "steps": 6132,
           "stars": 1,
           "position": [
-            -17.26572608947754,
-            0.2500999867916107,
-            -9.154608726501465
+            -17.215057373046875,
+            0.25009995698928833,
+            -8.931476593017578
           ],
-          "return": 21.97975747741293
+          "return": 23.556228538276628
         },
         {
           "seed": 3,
           "success": true,
-          "steps": 6920,
+          "steps": 6132,
           "stars": 1,
           "position": [
-            -17.26572608947754,
-            0.2500999867916107,
-            -9.154608726501465
+            -17.215057373046875,
+            0.25009995698928833,
+            -8.931476593017578
           ],
-          "return": 21.97975747741293
+          "return": 23.556228538276628
         },
         {
           "seed": 4,
           "success": true,
-          "steps": 6920,
+          "steps": 6132,
           "stars": 1,
           "position": [
-            -17.26572608947754,
-            0.2500999867916107,
-            -9.154608726501465
+            -17.215057373046875,
+            0.25009995698928833,
+            -8.931476593017578
           ],
-          "return": 21.97975747741293
+          "return": 23.556228538276628
         },
         {
           "seed": 5,
           "success": true,
-          "steps": 6920,
+          "steps": 6132,
           "stars": 1,
           "position": [
-            -17.26572608947754,
-            0.2500999867916107,
-            -9.154608726501465
+            -17.215057373046875,
+            0.25009995698928833,
+            -8.931476593017578
           ],
-          "return": 21.97975747741293
+          "return": 23.556228538276628
         },
         {
           "seed": 6,
           "success": true,
-          "steps": 6920,
+          "steps": 6132,
           "stars": 1,
           "position": [
-            -17.26572608947754,
-            0.2500999867916107,
-            -9.154608726501465
+            -17.215057373046875,
+            0.25009995698928833,
+            -8.931476593017578
           ],
-          "return": 21.97975747741293
+          "return": 23.556228538276628
         },
         {
           "seed": 7,
           "success": true,
-          "steps": 6920,
+          "steps": 6132,
           "stars": 1,
           "position": [
-            -17.26572608947754,
-            0.2500999867916107,
-            -9.154608726501465
+            -17.215057373046875,
+            0.25009995698928833,
+            -8.931476593017578
           ],
-          "return": 21.97975747741293
+          "return": 23.556228538276628
         }
       ]
     },
     {
       "sequence": "examples/sequences/ttc_ds_luigi_star_2_slow.json",
-      "sequence_sha256": "ca70886fa9e825073a3996731549b9fbfc4364ddbc9b31761115f5eb5ad6773b",
-      "sequence_semantic_sha256": "394f2bda7236d98d45a410ff10ca029a6be25f7378dc49518a09bda309193cc5",
+      "sequence_sha256": "3dfc104f509b18efab85449883e54cf2daa36e601fc5e8d2acd98a2ad69bed60",
+      "sequence_semantic_sha256": "f80735587a5d8ec4e01d85332cc2117583d35ef620e2743bcc23f03e82aa177e",
       "level": "levels/ttc_ds_original.json",
-      "level_sha256": "8b95f42d7fad5b62a790540c7e5f5b6d91c9644a03cebf5d974702208a98b2da",
-      "level_semantic_sha256": "89c7407e10bf38dd70ac0ebe13b8ef9eaa9a1b9ec832768763763eddd8cf4ae1",
+      "level_sha256": "26e14a6874d9183f5248cd924e4bfa41b4f64b90c53ddd182be261089273b107",
+      "level_semantic_sha256": "15f2ade8ce25d07a799e6511b42157f5be5f0985f17e82575c0607baae3d9204",
       "variant": "star_2_slow",
       "character": "luigi",
       "secondary_nozzle": null,
@@ -4003,108 +4003,108 @@
         {
           "seed": 0,
           "success": true,
-          "steps": 5905,
+          "steps": 5121,
           "stars": 1,
           "position": [
-            -17.108015060424805,
-            2.3126003742218018,
-            -8.720190048217773
+            -16.80055046081543,
+            1.1113494634628296,
+            -9.09854793548584
           ],
-          "return": 23.80896620429121
+          "return": 25.377874674042687
         },
         {
           "seed": 1,
           "success": true,
-          "steps": 5905,
+          "steps": 5121,
           "stars": 1,
           "position": [
-            -17.108015060424805,
-            2.3126003742218018,
-            -8.720190048217773
+            -16.80055046081543,
+            1.1113494634628296,
+            -9.09854793548584
           ],
-          "return": 23.80896620429121
+          "return": 25.377874674042687
         },
         {
           "seed": 2,
           "success": true,
-          "steps": 5905,
+          "steps": 5121,
           "stars": 1,
           "position": [
-            -17.108015060424805,
-            2.3126003742218018,
-            -8.720190048217773
+            -16.80055046081543,
+            1.1113494634628296,
+            -9.09854793548584
           ],
-          "return": 23.80896620429121
+          "return": 25.377874674042687
         },
         {
           "seed": 3,
           "success": true,
-          "steps": 5905,
+          "steps": 5121,
           "stars": 1,
           "position": [
-            -17.108015060424805,
-            2.3126003742218018,
-            -8.720190048217773
+            -16.80055046081543,
+            1.1113494634628296,
+            -9.09854793548584
           ],
-          "return": 23.80896620429121
+          "return": 25.377874674042687
         },
         {
           "seed": 4,
           "success": true,
-          "steps": 5905,
+          "steps": 5121,
           "stars": 1,
           "position": [
-            -17.108015060424805,
-            2.3126003742218018,
-            -8.720190048217773
+            -16.80055046081543,
+            1.1113494634628296,
+            -9.09854793548584
           ],
-          "return": 23.80896620429121
+          "return": 25.377874674042687
         },
         {
           "seed": 5,
           "success": true,
-          "steps": 5905,
+          "steps": 5121,
           "stars": 1,
           "position": [
-            -17.108015060424805,
-            2.3126003742218018,
-            -8.720190048217773
+            -16.80055046081543,
+            1.1113494634628296,
+            -9.09854793548584
           ],
-          "return": 23.80896620429121
+          "return": 25.377874674042687
         },
         {
           "seed": 6,
           "success": true,
-          "steps": 5905,
+          "steps": 5121,
           "stars": 1,
           "position": [
-            -17.108015060424805,
-            2.3126003742218018,
-            -8.720190048217773
+            -16.80055046081543,
+            1.1113494634628296,
+            -9.09854793548584
           ],
-          "return": 23.80896620429121
+          "return": 25.377874674042687
         },
         {
           "seed": 7,
           "success": true,
-          "steps": 5905,
+          "steps": 5121,
           "stars": 1,
           "position": [
-            -17.108015060424805,
-            2.3126003742218018,
-            -8.720190048217773
+            -16.80055046081543,
+            1.1113494634628296,
+            -9.09854793548584
           ],
-          "return": 23.80896620429121
+          "return": 25.377874674042687
         }
       ]
     },
     {
       "sequence": "examples/sequences/ttc_ds_luigi_star_2_fast.json",
-      "sequence_sha256": "70362c7f82418b8723b7df822c87976f6c4dabb29dfe82e86da825d8b6bb85b1",
-      "sequence_semantic_sha256": "ada8bcf09adb72554b64cadf825c89b1d38b605eb20e0b67018ea417d2a7595d",
+      "sequence_sha256": "6f9b5ff2be0f4cb680d8e737ed8bc49a84e6566b34e679cadb7d9bc34fbb64c4",
+      "sequence_semantic_sha256": "135bda7cba36e32dea13379a34da6802988cb8ea7991c7dc4ac136f363bd4398",
       "level": "levels/ttc_ds_original.json",
-      "level_sha256": "8b95f42d7fad5b62a790540c7e5f5b6d91c9644a03cebf5d974702208a98b2da",
-      "level_semantic_sha256": "89c7407e10bf38dd70ac0ebe13b8ef9eaa9a1b9ec832768763763eddd8cf4ae1",
+      "level_sha256": "26e14a6874d9183f5248cd924e4bfa41b4f64b90c53ddd182be261089273b107",
+      "level_semantic_sha256": "15f2ade8ce25d07a799e6511b42157f5be5f0985f17e82575c0607baae3d9204",
       "variant": "star_2_fast",
       "character": "luigi",
       "secondary_nozzle": null,
@@ -4120,98 +4120,98 @@
         {
           "seed": 0,
           "success": true,
-          "steps": 5735,
+          "steps": 4988,
           "stars": 1,
           "position": [
-            -17.090486526489258,
-            2.3126003742218018,
-            -8.764241218566895
+            -17.428333282470703,
+            2.4681413173675537,
+            -9.130450248718262
           ],
-          "return": 24.146959144854918
+          "return": 25.641294867149554
         },
         {
           "seed": 1,
           "success": true,
-          "steps": 5735,
+          "steps": 4988,
           "stars": 1,
           "position": [
-            -17.090486526489258,
-            2.3126003742218018,
-            -8.764241218566895
+            -17.428333282470703,
+            2.4681413173675537,
+            -9.130450248718262
           ],
-          "return": 24.146959144854918
+          "return": 25.641294867149554
         },
         {
           "seed": 2,
           "success": true,
-          "steps": 5735,
+          "steps": 4988,
           "stars": 1,
           "position": [
-            -17.090486526489258,
-            2.3126003742218018,
-            -8.764241218566895
+            -17.428333282470703,
+            2.4681413173675537,
+            -9.130450248718262
           ],
-          "return": 24.146959144854918
+          "return": 25.641294867149554
         },
         {
           "seed": 3,
           "success": true,
-          "steps": 5735,
+          "steps": 4988,
           "stars": 1,
           "position": [
-            -17.090486526489258,
-            2.3126003742218018,
-            -8.764241218566895
+            -17.428333282470703,
+            2.4681413173675537,
+            -9.130450248718262
           ],
-          "return": 24.146959144854918
+          "return": 25.641294867149554
         },
         {
           "seed": 4,
           "success": true,
-          "steps": 5735,
+          "steps": 4988,
           "stars": 1,
           "position": [
-            -17.090486526489258,
-            2.3126003742218018,
-            -8.764241218566895
+            -17.428333282470703,
+            2.4681413173675537,
+            -9.130450248718262
           ],
-          "return": 24.146959144854918
+          "return": 25.641294867149554
         },
         {
           "seed": 5,
           "success": true,
-          "steps": 5735,
+          "steps": 4988,
           "stars": 1,
           "position": [
-            -17.090486526489258,
-            2.3126003742218018,
-            -8.764241218566895
+            -17.428333282470703,
+            2.4681413173675537,
+            -9.130450248718262
           ],
-          "return": 24.146959144854918
+          "return": 25.641294867149554
         },
         {
           "seed": 6,
           "success": true,
-          "steps": 5735,
+          "steps": 4988,
           "stars": 1,
           "position": [
-            -17.090486526489258,
-            2.3126003742218018,
-            -8.764241218566895
+            -17.428333282470703,
+            2.4681413173675537,
+            -9.130450248718262
           ],
-          "return": 24.146959144854918
+          "return": 25.641294867149554
         },
         {
           "seed": 7,
           "success": true,
-          "steps": 5735,
+          "steps": 4988,
           "stars": 1,
           "position": [
-            -17.090486526489258,
-            2.3126003742218018,
-            -8.764241218566895
+            -17.428333282470703,
+            2.4681413173675537,
+            -9.130450248718262
           ],
-          "return": 24.146959144854918
+          "return": 25.641294867149554
         }
       ]
     }

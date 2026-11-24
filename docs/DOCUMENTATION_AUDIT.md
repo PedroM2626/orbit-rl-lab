@@ -176,6 +176,18 @@ and moved-checkpoint evaluation. That course regression covers the then-current 
 recordings and eight seed-specific random-clock plans. Subsequent DS star-ID 4
 and moving-clock red-coin attempts remain unsuccessful and add no completion.
 
+The subsequent source check identifies the missing DS switch-star expiry.
+The earlier untimed report stays historical. Current data uses the source-derived
+300-control nominal lifetime, and new paths finish 194/215/271 controls after
+activation, passing 8/8 raw replays per clock. All older inputs fail on the timed
+level. The actor's sensor/press/appearance/pause/reset/rearm details remain explicit
+limits. Other level behavior is unchanged, and all thirteen DS recordings are
+replayed against the regenerated level with fresh input fingerprints.
+This nominal-deadline continuation passes the complete 366-test Python suite
+locally without skips, including owned-ROM regeneration. A separate check with
+the hosted MSVC SDK runtime passes 24 bounded input-only feedback episodes on
+the timed data. Exact-head hosted validation remains a separate CI record.
+
 The [prioritized roadmap](ROADMAP.md#priority-order) covers remaining missions,
 unported actors and movement, original-game calibration, robust pure-RL policy
 evaluation, emulator adapters and controlled performance comparisons. The

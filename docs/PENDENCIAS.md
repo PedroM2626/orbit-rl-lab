@@ -129,11 +129,13 @@ registram dez reaplicações de controles sem sucesso e três etapas de busca da
 estrela 2 do DS. A busca ativou o switch, mas não coletou a estrela, inclusive
 com retomada e exploração de fronteiras. Os prefixos locais foram preservados
 em `runs/verification/`; não são gravações aceitas de missão concluída.
-Essas tentativas de 22 de novembro são históricas. A estrela 2 do DS passou a
-ter [provas no simulador nos três relógios fixos](../benchmarks/ttc_ds_star2_clocks_20261124.json)
-em 24 de novembro. O sensor do switch continua aproximado, e o arquivo atual
-não configura `lifetime_steps` para a estrela; isso não valida a temporização
-do jogo original nem elimina essa pendência de fidelidade.
+Essas tentativas de 22 de novembro são históricas. As primeiras provas da
+estrela 2 DS também eram de uma referência sem prazo e foram preservadas como
+[histórico](../benchmarks/ttc_ds_star2_clocks_20261124.json). A
+[continuação com prazo nominal](../benchmarks/ds_star_switch_deadline_20261124.json)
+aplica 300 controles e verifica caminhos novos nos três relógios fixos. O sensor,
+o debounce, a animação de ativação/liberação, as máscaras de pausa, o reset por
+clipping e o rearme ainda não reproduzem o ator original completo.
 
 As [tentativas posteriores de nuvens/TTC](../benchmarks/cloud_ttc_pending_probes_20261122.json)
 também terminaram sem o objetivo solicitado. A retomada da estrela 2 N64 chegou
