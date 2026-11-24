@@ -150,6 +150,13 @@ Its new outputs also identify the input level, planner module, native library
 and budgets. The native regression checks those fingerprints against the files
 actually used; historical reports are preserved in their original formats.
 
+The 24 November CUDA reference extension batches cameras within the same bounded
+triangle/pixel work budget. Four local raster tests include real CUDA execution;
+the fixed-scene report retains all 45 timings, matching images and measured
+sources. Offline checks verify archive identity, scope, coverage and derived
+rates without requiring a GPU. Its single-camera regression and occupied-host
+conditions are explicit; simulation/learning throughput is not inferred.
+
 The [prioritized roadmap](ROADMAP.md#priority-order) covers remaining missions,
 unported actors and movement, original-game calibration, robust pure-RL policy
 evaluation, emulator adapters and controlled performance comparisons. The

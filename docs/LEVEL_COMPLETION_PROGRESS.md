@@ -1099,6 +1099,27 @@ execution, caller-input preservation, invalid settings, clean evaluation after
 noisy training, and actual pixel training/checkpoint evaluation in both learners.
 The option itself does not demonstrate a benefit in policy robustness.
 
+## CUDA camera batches — 24 November 2026
+
+`PixelRenderer.render_batch` now batches the reference CUDA rasterizer across
+cameras as well as triangles. Ragged scenes retain input depth-tie order and
+near clipping; the triangle/pixel scratch budget includes the camera dimension.
+The low-level API can return device-resident uint8 frames. CPU scene extraction,
+camera setup and clipping remain; PPO/BTR collection still uses native CPU frames.
+
+Four raster tests pass locally, including actual CUDA, ragged/empty scenes,
+camera/triangle chunk boundaries and device output. The
+[fixed-scene benchmark](../benchmarks/tutorial_cuda_batch_20261124.json) retains
+45 synchronized timings and identical compared images. Median full-frame rates
+for batch 16 are 86.7 serial versus 146.6 batched frames/s; at batch 1 the batched
+path regresses from 134.0 to 90.9. These occupied-host observations exclude
+simulation and learning. An input/source archive and offline evidence checks
+preserve the measured scope, all repetitions, rates and image comparisons.
+
+Further DS Cage attempts vary initial waiting over 21 offsets in each of the
+slow/fast clocks. All 42 attempts fail; no new canonical recording or learned
+policy is claimed. The bounded Sirena continuation also remains unsuccessful.
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

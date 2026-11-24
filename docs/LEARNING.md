@@ -38,13 +38,31 @@ depth, z-buffer selection and fog in bounded triangle chunks, then copies the
 uint8 image back. It uses the same reference colors and fixed chase camera,
 without original textures, shadows or camera behavior.
 
-This is a correctness/reference backend, not the default or a faster batched
-renderer. The [new single-environment measurement](../benchmarks/tutorial_cuda_reference_20261122.json)
+`renderer.render_batch(states)` now submits multiple camera-space scenes to CUDA
+together. Both camera and triangle chunks count against the raster work budget;
+ragged scenes, clipped/empty frames and first-triangle depth ties are preserved.
+`TorchRasterizer.render_batch(..., return_tensor=True)` can keep uint8 NHWC frames
+on the selected device. This low-level option avoids CPU readback; the current
+PPO/BTR collector still renders with the native CPU batch API.
+
+The [24 November fixed-scene comparison](../benchmarks/tutorial_cuda_batch_20261124.json)
+retains three timings for each of five paths at batch sizes 1, 4 and 16, plus
+their image comparisons. Camera preparation and clipping still run on the CPU.
+The host was occupied; these are paired implementation measurements, not
+isolated hardware or complete learner throughput. Reproduce the scope with:
+
+```powershell
+python tools/benchmark_cuda_batch.py --output runs/cuda-batch-new.json --batches 1 4 16 --repeats 3
+```
+
+The opt-in backend remains a reference implementation. The historical
+[single-environment measurement](../benchmarks/tutorial_cuda_reference_20261122.json)
 includes host preparation and transfers and is slower than native CPU rendering
 for its small tutorial workload. Concurrent training remained active. The
 controlled PPO/BTR pixel collector continues to use native CPU batch rendering.
 Use `--pixel-backends native cuda` in the observation benchmark to compare this
-specific path. Tests cover near clipping, depth/order/chunk behavior and actual
+specific path. Tests cover near clipping, depth/order/chunk behavior, ragged
+camera batches, work-budget splits, device output and actual
 local CUDA parity. GPU tests are conditional elsewhere.
 
 ## Native batch rendering and pixel training

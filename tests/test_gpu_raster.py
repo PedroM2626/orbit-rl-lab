@@ -79,6 +79,28 @@ class RasterTests(unittest.TestCase):
         )
         np.testing.assert_array_equal(empty[0, 0], (SKY * 255).astype(np.uint8))
 
+    def test_ragged_batches_match_serial_across_frame_and_triangle_boundaries(self):
+        triangles, colors = self.scene()
+        scenes = [triangles, triangles[:1], np.empty((0, 3, 3)), triangles[::-1].copy()]
+        shades = [colors, colors[:1], np.empty((0, 3)), colors[::-1].copy()]
+        expected = np.stack([TorchRasterizer("cpu", triangle_chunk=1).render(t, c, 32, 24, 1.0, 60.0) for t, c in zip(scenes, shades)])
+        for budget in (32 * 24, 32 * 24 * 2, 1 << 20):
+            for chunk in (1, 128):
+                raster = TorchRasterizer("cpu", max_pairs=budget, triangle_chunk=chunk)
+                batch = raster.render_batch(scenes, shades, 32, 24, 1.0, 60.0)
+                np.testing.assert_array_equal(batch, expected)
+                tensor = raster.render_batch(scenes, shades, 32, 24, 1.0, 60.0, return_tensor=True)
+                self.assertEqual(tensor.dtype, torch.uint8)
+                self.assertEqual(tensor.device.type, "cpu")
+                np.testing.assert_array_equal(tensor.numpy(), expected)
+        self.assertEqual(raster.render_batch([], [], 32, 24, 1.0, 60.0).shape, (0, 24, 32, 3))
+        with self.assertRaises(ValueError):
+            raster.render_batch(scenes, shades[:-1], 32, 24, 1.0, 60.0)
+        with self.assertRaises(ValueError):
+            raster.render_batch([triangles * float("nan")], [colors], 32, 24, 1.0, 60.0)
+        with self.assertRaises(ValueError):
+            TorchRasterizer("cpu", max_pairs=32).render_batch([], [], 32, 24, 1.0, 60.0)
+
     @unittest.skipUnless(TORCH and torch.cuda.is_available(), "needs CUDA")
     def test_actual_cuda_matches_reference_and_pixel_renderer_uses_it(self):
         triangles, colors = self.scene()
@@ -99,6 +121,14 @@ class RasterTests(unittest.TestCase):
             ).mean(),
             1.0,
         )
+        states = [state, {"position": [2, 2, 0], "facing": [0, 0, -1], "up": [0, 1, 0]}, {"position": [5, 3, 0], "facing": [0, 0, 1], "up": [1, 0, 0]}]
+        expected = np.stack([cuda.render(s) for s in states])
+        np.testing.assert_array_equal(cuda.render_batch(states), expected)
+        batch = TorchRasterizer("cuda", max_pairs=32 * 24 * 2).render_batch([triangles] * 3, [colors] * 3, 32, 24, 1.0, 60.0, return_tensor=True)
+        self.assertEqual(batch.device.type, "cuda")
+        for result in batch.cpu().numpy():
+            np.testing.assert_array_equal(result, gpu)
+        np.testing.assert_array_equal(numpy.render_batch(states), np.stack([numpy.render(s) for s in states]))
 
 
 if __name__ == "__main__":

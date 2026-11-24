@@ -340,9 +340,12 @@ esses tempos não isolam ganho do hardware nem medem treinamento de pixels.
 ## 9. Melhorias adicionais agora solicitadas
 
 - Otimizar e medir rasterização na GPU em lote; texturas, sombras e câmeras
-  originais continuam abertas. O backend CUDA de referência funciona via
-  `PixelRenderer(backend="cuda")`, com testes executados na GPU local, mas ainda
-  extrai a cena e prepara a câmera na CPU.
+  originais continuam abertas. O backend CUDA de referência já aceita
+  `PixelRenderer(backend="cuda").render_batch(states)` e tem uma
+  [comparação finita em lotes de 1/4/16](../benchmarks/tutorial_cuda_batch_20261124.json),
+  com testes na GPU local. Extração da cena, câmera e recorte próximo continuam
+  na CPU; a medição não inclui simulação ou treino e não substitui a comparação
+  em máquina ociosa. Os coletores PPO/BTR continuam usando pixels nativos na CPU.
 - Medir políticas recorrentes e randomização visual em cursos completos. PPO
   com GRU, resets de memória e treino por sequências está implementado e tem
   testes de integração; a randomização visual por episódio também. Os

@@ -18,6 +18,7 @@ import sms_timing
 from electric_rail_evidence import evidence_errors as electric_rail_errors
 from collapse_evidence import evidence_errors as collapse_errors
 from lava_prominence_evidence import evidence_errors as lava_errors
+from cuda_batch_evidence import evidence_errors as cuda_batch_errors
 
 START = "<!-- verified-summary:start -->"
 END = "<!-- verified-summary:end -->"
@@ -149,6 +150,8 @@ def evidence_facts(root):
     errors.extend(goal_contract_errors(root, goal_contract))
     seed_extension = json.loads((root / "benchmarks/tutorial_training_seeds_20261123.json").read_text(encoding="utf8"))
     errors.extend(seed_extension_errors(root, seed_extension))
+    cuda_batch = json.loads((root / "benchmarks/tutorial_cuda_batch_20261124.json").read_text(encoding="utf8"))
+    errors.extend(cuda_batch_errors(root, cuda_batch))
     electric_rail = json.loads((root / "benchmarks/electric_rail_gravity_20261123.json").read_text(encoding="utf8"))
     errors.extend(electric_rail_errors(root, electric_rail))
     collapse = json.loads((root / "benchmarks/collapse_shrink_20261124.json").read_text(encoding="utf8"))

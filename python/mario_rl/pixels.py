@@ -527,7 +527,7 @@ class PixelRenderer:
         colors.append(np.tile(COLORS["player"], (len(player), 1)))
         return np.concatenate(tris), np.concatenate(colors)
 
-    def render(self, state):
+    def _camera_scene(self, state):
         position = np.array(state["position"], dtype=float)
         facing = np.array(state.get("facing", [0, 0, 1]), dtype=float)
         up = np.array(state.get("up", [0, 1, 0]), dtype=float)
@@ -549,6 +549,10 @@ class PixelRenderer:
         shade = 0.45 + 0.55 * np.abs(
             (normals / np.maximum(length, 1e-9)[:, None]) @ LIGHT
         )
+        return cam, colors, shade, length
+
+    def render(self, state):
+        cam, colors, shade, length = self._camera_scene(state)
         if self._gpu is not None:
             valid = length > 1e-9
             return self._gpu.render(
@@ -593,6 +597,24 @@ class PixelRenderer:
             for part in polygon:
                 self._draw(part, color * light, image, zbuffer)
         return np.clip(image * 255.0, 0, 255).astype(np.uint8)
+
+    def render_batch(self, states):
+        """Render states as NHWC uint8; CUDA shares bounded raster work batches.
+
+        Scene extraction, cameras and near clipping still run on the CPU. Native
+        and NumPy backends retain their single-frame implementation here; native
+        environment batches have their separate ``BatchEnv.render`` interface.
+        """
+        states = list(states)
+        if self._gpu is None:
+            return np.stack([self.render(state) for state in states]) if states else np.empty((0, self.height_px, self.width, 3), dtype=np.uint8)
+        scenes, shades = [], []
+        for state in states:
+            cam, colors, light, length = self._camera_scene(state)
+            valid = length > 1e-9
+            scenes.append(cam[valid])
+            shades.append(colors[valid] * light[valid, None])
+        return self._gpu.render_batch(scenes, shades, self.width, self.height_px, self.focal, self.far)
 
     @staticmethod
     def _clip_near(triangle, near):

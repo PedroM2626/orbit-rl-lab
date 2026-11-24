@@ -77,6 +77,13 @@ explicit final goal. Nominal greedy completions are death-free with the adapter;
 sampled/noisy failures remain. These studies do not establish imported-course
 learning or original-game transfer.
 
+[CUDA batch reference comparison](tutorial_cuda_batch_20261124.json) records
+fixed tutorial scenes at 64x64 and batches 1/4/16, with three synchronized
+measurements for each of five scopes, image parity and input hashes. Full-frame
+paths include Python preparation; device output excludes readback. Concurrent
+workloads remained active, so these are implementation observations rather than
+isolated hardware speedups or full training throughput.
+
 [Three-training-seed tutorial follow-up](tutorial_training_seeds_20261123.json)
 adds four runs and 144 evaluation cells / 2,304 episodes. It retains all final
 checkpoints, including a `main` policy that fails the derived-task greedy check

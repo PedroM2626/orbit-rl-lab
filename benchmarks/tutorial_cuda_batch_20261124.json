@@ -1,0 +1,3532 @@
+{
+  "created_utc": "2026-11-24T14:03:09.790884+00:00",
+  "source_revision_at_measurement": "2c24d2992be2bd8a401066adf4f6e12e2a5fd7fc",
+  "source_worktree_dirty": true,
+  "rust_source_sha256": {
+    "Cargo.toml": "eae1c3cd6e38a85ddad8f3821966040e9e350dd7403f4c81f96441c5b387209d",
+    "Cargo.lock": "c4336e7d8dc77b8c9929ff6d6cd676105bce689eec71faa2c48107b720484f06",
+    "build.rs": "4d94d88582fe4154ffb829c4282812b76872a44e8e057fe8358565bc39b3e586",
+    "src/avatar.rs": "14750b268bed2dd06720851634fecc8cb82fc8cd18854d78d0286595adb3c33d",
+    "src/collision.rs": "46adc27fc3d571ad369ef1b3ad6f3a145096a496885ae0de69a4a97c5b332cce",
+    "src/level.rs": "f7717256b46dc6cfc97f7aea7e47e34ccbb0270ff08afbf262da5069b0b42cfa",
+    "src/lib.rs": "34155fd21fe327a4f83b79a73980f5c349c7bb94dc1e8d4457e0ca0cf44428f0",
+    "src/main.rs": "d716a8ac89f39a3a1284d93f42a21cbcb36baec5e19c4dd19f47e9534d323200",
+    "src/raster.rs": "923d3b9f85a100975f6003aeba7b5bc5cc2b811d6c39254a5eaa40d05aca9b69",
+    "src/sim/abilities.rs": "fde600ae2efcac9aa3af5da16b4505ee5144494ea723243e802c1597d7047224",
+    "src/sim/gravity_road.rs": "493b8b40cfc7d6751f273862f4a30beb098cc2410a15ff3bfde9e735e0c98a92",
+    "src/sim/launch.rs": "9179ea03b343e3245c8e7d1b956c1ea2cddc89d9141ab012364865f51a854999",
+    "src/sim/lava_prominence.rs": "a25c67fa9ba4c92de5fcb067a5ec6059e9ae29a4f94f4087e669561b56c90666",
+    "src/sim/normal_lift.rs": "2ee8958530bb2d5830b44982af95a92f123464e88b43bb6a6424462e783e02fd",
+    "src/sim/render.rs": "6a69d98db5c99283e65a812c70a8d4a9cd906b6562c298cebd297d458302f01d",
+    "src/sim/ride_cloud.rs": "8f4daef3a00c624286ad7f25f4596ca58dfdd193b0c89e7b15c54b999810c011",
+    "src/sim/sensors.rs": "7a65e3d1f7ecb9e4a7c4fd4030c1c9eac9406bdc17b6484db9f3263d427f2e9c",
+    "src/sim/sunshine.rs": "f049999f00a53c4e809c42ec3403a3661956704eb4c0f697d3fed9027e409dbd",
+    "src/sim/sunshine_air.rs": "63a115c9485bcc651506316108c99b90c63728161c3e57d8461780bb7d2fe239",
+    "src/sim/ttc.rs": "1e8b709d8201a02a2a15462bf4025eeb7fe307a2006b6fb0da32e0d281f38023",
+    "src/sim.rs": "ea7a4157627fa0f9bf6e7b48cad02582c91a23d38604d284839300e65fea813c",
+    "src/spline.rs": "fe1db2ae60a552543accd06507e606d61a888fb7c2ce605a1ea1a687cb65b7a0"
+  },
+  "packages": {
+    "numpy": "2.4.6",
+    "gymnasium": "1.2.3",
+    "torch": "2.5.1+cu121",
+    "Pillow": "13.0.0"
+  },
+  "identity_notice": "Source snapshot and artifact hashes are recorded separately; this is not an embedded binary/source attestation.",
+  "kind": "fixed_scene_cuda_batch_render_comparison",
+  "machine": {
+    "system": "Windows",
+    "platform": "Windows-10-10.0.26200-SP0",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "logical_cpus": 32,
+    "python": "3.11.9",
+    "usable_ram_bytes": 34049417216,
+    "physical_cores": 24,
+    "os_build": "26200",
+    "cpu_name": "Intel(R) Core(TM) i9-14900HX",
+    "logical_processors": 32,
+    "os_name": "Microsoft Windows 11 Home Single Language",
+    "nvidia_gpus": [
+      {
+        "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+        "driver": "556.29",
+        "memory_mib": "8188",
+        "utilization_percent_at_probe": "54"
+      }
+    ]
+  },
+  "lowered_own_priority": true,
+  "native_library": "E:\\3D-obstacles-env\\target\\release\\mario_rl-native-ea360767fc5632ad.dll",
+  "native_sha256": "ea360767fc5632ad1be09c06b26f699b403a26b0c837ba5a0a0084b73dac4b85",
+  "input_sha256": {
+    "E:\\3D-obstacles-env\\tools\\benchmark_cuda_batch.py": "68b80ab043873e840a3a2be9e7f8b2d0a817722c07c77fc3b91afe7c3e0657ae",
+    "E:\\3D-obstacles-env\\python\\mario_rl\\pixels.py": "852db759f332c402460742326ee1eda9bb1e018fc3fbeafc0299681871e5c795",
+    "E:\\3D-obstacles-env\\python\\mario_rl\\gpu_raster.py": "b1e865ba5c1a63c7f97343e2d363f6f02dfc894cb7ade15f1b0e6a101684dfcb",
+    "E:\\3D-obstacles-env\\levels\\tutorial.json": "0f184e769b72ab29da3a10b9682ca78479f7299714cb22bb4b95b9a27e4cae49"
+  },
+  "variant": "main",
+  "max_pairs": 1048576,
+  "triangle_chunk": 128,
+  "warmup_calls_per_method": 1,
+  "repeats": 3,
+  "states": [
+    {
+      "activated_switches": [],
+      "active_signals": [],
+      "active_switch_areas": [],
+      "avatar": {
+        "ability_seconds": 0.0,
+        "base_character": "mario",
+        "character": "mario",
+        "energy": 1.0,
+        "flutter_left": 0.0,
+        "metal_seconds": 0.0,
+        "mouthful": false,
+        "power": "none",
+        "projectiles": [],
+        "seconds_left": 0.0,
+        "vanish_seconds": 0.0,
+        "wing_seconds": 0.0
+      },
+      "awake_fire_bars": [],
+      "blue_coins": 0,
+      "broken_breakables": [],
+      "clone_positions": {},
+      "cloud_charges": 0,
+      "cloud_form": false,
+      "cloud_platforms": [],
+      "coins": 2,
+      "collapsed_meshes": [],
+      "collected": [
+        "coin_000",
+        "coin_001"
+      ],
+      "collectible_positions": {
+        "coin_000": [
+          2.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_001": [
+          4.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_002": [
+          6.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_003": [
+          11.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_004": [
+          13.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_005": [
+          15.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_006": [
+          20.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_007": [
+          26.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_008": [
+          28.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_009": [
+          30.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "main_star": [
+          32.0,
+          0.8999999761581421,
+          0.0
+        ]
+      },
+      "deaths": 0,
+      "defeated": [],
+      "disabled_gravity_roads": [],
+      "diving": false,
+      "enemy_kills": 0,
+      "expired_collectibles": [],
+      "facing": [
+        -0.9745096564292908,
+        0.0,
+        -0.2243453562259674
+      ],
+      "fludd_active_time": 0.0,
+      "gravity_road": null,
+      "grounded": false,
+      "hazard_segments": {},
+      "health": 8,
+      "hidden_meshes": [],
+      "in_water": false,
+      "launch_elapsed": 0.0,
+      "launcher": null,
+      "lava_prominences": {},
+      "mesh_poses": {
+        "shuttle": {
+          "position": [
+            20.5,
+            -0.5,
+            0.5029928088188171
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "next_waypoint": "route_gap",
+      "non_solid_meshes": [],
+      "novelty_cells": 0,
+      "nozzle": "",
+      "one_ups": 0,
+      "pole": null,
+      "position": [
+        2.966364860534668,
+        1.9792675971984863,
+        -1.5869746208190918
+      ],
+      "purple_coins": 0,
+      "red_coins": 0,
+      "respawn_waypoint": "route_start",
+      "riding_yoshi": false,
+      "route_progress": 0.0,
+      "secondary_nozzle": "",
+      "spawned_collectibles": [
+        "coin_000",
+        "coin_001",
+        "coin_002",
+        "coin_003",
+        "coin_004",
+        "coin_005",
+        "coin_006",
+        "coin_007",
+        "coin_008",
+        "coin_009",
+        "main_star"
+      ],
+      "spray_end": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spray_origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spraying": false,
+      "stars": 0,
+      "steps": 80,
+      "success": false,
+      "terminated": false,
+      "time": 2.6666738986968994,
+      "truncated": false,
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ],
+      "variant": "main",
+      "velocity": [
+        -2.6198859214782715,
+        -2.833332061767578,
+        -1.9642254114151
+      ],
+      "wall_sliding": false,
+      "water": 0.0,
+      "waypoints": [
+        "route_start"
+      ],
+      "wet_enemies": [],
+      "yoshi_flutter_left": 0.0
+    },
+    {
+      "activated_switches": [],
+      "active_signals": [],
+      "active_switch_areas": [],
+      "avatar": {
+        "ability_seconds": 0.0,
+        "base_character": "mario",
+        "character": "mario",
+        "energy": 1.0,
+        "flutter_left": 0.0,
+        "metal_seconds": 0.0,
+        "mouthful": false,
+        "power": "none",
+        "projectiles": [],
+        "seconds_left": 0.0,
+        "vanish_seconds": 0.0,
+        "wing_seconds": 0.0
+      },
+      "awake_fire_bars": [],
+      "blue_coins": 0,
+      "broken_breakables": [],
+      "clone_positions": {},
+      "cloud_charges": 0,
+      "cloud_form": false,
+      "cloud_platforms": [],
+      "coins": 0,
+      "collapsed_meshes": [],
+      "collected": [],
+      "collectible_positions": {
+        "coin_000": [
+          2.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_001": [
+          4.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_002": [
+          6.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_003": [
+          11.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_004": [
+          13.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_005": [
+          15.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_006": [
+          20.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_007": [
+          26.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_008": [
+          28.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_009": [
+          30.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "main_star": [
+          32.0,
+          0.8999999761581421,
+          0.0
+        ]
+      },
+      "deaths": 0,
+      "defeated": [],
+      "disabled_gravity_roads": [],
+      "diving": false,
+      "enemy_kills": 0,
+      "expired_collectibles": [],
+      "facing": [
+        -0.8672650456428528,
+        0.0,
+        -0.4978466331958771
+      ],
+      "fludd_active_time": 0.0,
+      "gravity_road": null,
+      "grounded": true,
+      "hazard_segments": {},
+      "health": 8,
+      "hidden_meshes": [],
+      "in_water": false,
+      "launch_elapsed": 0.0,
+      "launcher": null,
+      "lava_prominences": {},
+      "mesh_poses": {
+        "shuttle": {
+          "position": [
+            20.5,
+            -0.5,
+            0.5029928088188171
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "next_waypoint": "route_gap",
+      "non_solid_meshes": [],
+      "novelty_cells": 0,
+      "nozzle": "",
+      "one_ups": 0,
+      "pole": null,
+      "position": [
+        -0.9670936465263367,
+        0.4500999450683594,
+        1.091497540473938
+      ],
+      "purple_coins": 0,
+      "red_coins": 0,
+      "respawn_waypoint": "route_start",
+      "riding_yoshi": false,
+      "route_progress": 0.0,
+      "secondary_nozzle": "",
+      "spawned_collectibles": [
+        "coin_000",
+        "coin_001",
+        "coin_002",
+        "coin_003",
+        "coin_004",
+        "coin_005",
+        "coin_006",
+        "coin_007",
+        "coin_008",
+        "coin_009",
+        "main_star"
+      ],
+      "spray_end": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spray_origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spraying": false,
+      "stars": 0,
+      "steps": 80,
+      "success": false,
+      "terminated": false,
+      "time": 2.6666738986968994,
+      "truncated": false,
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ],
+      "variant": "main",
+      "velocity": [
+        0.1300486922264099,
+        0.0,
+        -0.340747207403183
+      ],
+      "wall_sliding": false,
+      "water": 0.0,
+      "waypoints": [
+        "route_start"
+      ],
+      "wet_enemies": [],
+      "yoshi_flutter_left": 0.0
+    },
+    {
+      "activated_switches": [],
+      "active_signals": [],
+      "active_switch_areas": [],
+      "avatar": {
+        "ability_seconds": 0.0,
+        "base_character": "mario",
+        "character": "mario",
+        "energy": 1.0,
+        "flutter_left": 0.0,
+        "metal_seconds": 0.0,
+        "mouthful": false,
+        "power": "none",
+        "projectiles": [],
+        "seconds_left": 0.0,
+        "vanish_seconds": 0.0,
+        "wing_seconds": 0.0
+      },
+      "awake_fire_bars": [],
+      "blue_coins": 0,
+      "broken_breakables": [],
+      "clone_positions": {},
+      "cloud_charges": 0,
+      "cloud_form": false,
+      "cloud_platforms": [],
+      "coins": 0,
+      "collapsed_meshes": [],
+      "collected": [],
+      "collectible_positions": {
+        "coin_000": [
+          2.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_001": [
+          4.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_002": [
+          6.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_003": [
+          11.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_004": [
+          13.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_005": [
+          15.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_006": [
+          20.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_007": [
+          26.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_008": [
+          28.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_009": [
+          30.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "main_star": [
+          32.0,
+          0.8999999761581421,
+          0.0
+        ]
+      },
+      "deaths": 0,
+      "defeated": [],
+      "disabled_gravity_roads": [],
+      "diving": false,
+      "enemy_kills": 0,
+      "expired_collectibles": [],
+      "facing": [
+        0.4045144319534302,
+        0.0,
+        0.9145315885543823
+      ],
+      "fludd_active_time": 0.0,
+      "gravity_road": null,
+      "grounded": false,
+      "hazard_segments": {},
+      "health": 8,
+      "hidden_meshes": [],
+      "in_water": false,
+      "launch_elapsed": 0.0,
+      "launcher": null,
+      "lava_prominences": {},
+      "mesh_poses": {
+        "shuttle": {
+          "position": [
+            20.5,
+            -0.5,
+            0.5029928088188171
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "next_waypoint": "route_gap",
+      "non_solid_meshes": [],
+      "novelty_cells": 0,
+      "nozzle": "",
+      "one_ups": 0,
+      "pole": null,
+      "position": [
+        -1.9308159351348877,
+        2.1738851070404053,
+        -1.2653100490570068
+      ],
+      "purple_coins": 0,
+      "red_coins": 0,
+      "respawn_waypoint": "route_start",
+      "riding_yoshi": false,
+      "route_progress": 0.0,
+      "secondary_nozzle": "",
+      "spawned_collectibles": [
+        "coin_000",
+        "coin_001",
+        "coin_002",
+        "coin_003",
+        "coin_004",
+        "coin_005",
+        "coin_006",
+        "coin_007",
+        "coin_008",
+        "coin_009",
+        "main_star"
+      ],
+      "spray_end": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spray_origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spraying": false,
+      "stars": 0,
+      "steps": 80,
+      "success": false,
+      "terminated": false,
+      "time": 2.6666738986968994,
+      "truncated": false,
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ],
+      "variant": "main",
+      "velocity": [
+        -2.2876830101013184,
+        -1.5937495231628418,
+        1.0173617601394653
+      ],
+      "wall_sliding": false,
+      "water": 0.0,
+      "waypoints": [
+        "route_start"
+      ],
+      "wet_enemies": [],
+      "yoshi_flutter_left": 0.0
+    },
+    {
+      "activated_switches": [],
+      "active_signals": [],
+      "active_switch_areas": [],
+      "avatar": {
+        "ability_seconds": 0.0,
+        "base_character": "mario",
+        "character": "mario",
+        "energy": 1.0,
+        "flutter_left": 0.0,
+        "metal_seconds": 0.0,
+        "mouthful": false,
+        "power": "none",
+        "projectiles": [],
+        "seconds_left": 0.0,
+        "vanish_seconds": 0.0,
+        "wing_seconds": 0.0
+      },
+      "awake_fire_bars": [],
+      "blue_coins": 0,
+      "broken_breakables": [],
+      "clone_positions": {},
+      "cloud_charges": 0,
+      "cloud_form": false,
+      "cloud_platforms": [],
+      "coins": 0,
+      "collapsed_meshes": [],
+      "collected": [],
+      "collectible_positions": {
+        "coin_000": [
+          2.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_001": [
+          4.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_002": [
+          6.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_003": [
+          11.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_004": [
+          13.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_005": [
+          15.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_006": [
+          20.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_007": [
+          26.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_008": [
+          28.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_009": [
+          30.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "main_star": [
+          32.0,
+          0.8999999761581421,
+          0.0
+        ]
+      },
+      "deaths": 0,
+      "defeated": [],
+      "disabled_gravity_roads": [],
+      "diving": false,
+      "enemy_kills": 0,
+      "expired_collectibles": [],
+      "facing": [
+        -0.9963133335113525,
+        0.0,
+        -0.08578844368457794
+      ],
+      "fludd_active_time": 0.0,
+      "gravity_road": null,
+      "grounded": false,
+      "hazard_segments": {},
+      "health": 8,
+      "hidden_meshes": [],
+      "in_water": false,
+      "launch_elapsed": 0.0,
+      "launcher": null,
+      "lava_prominences": {},
+      "mesh_poses": {
+        "shuttle": {
+          "position": [
+            20.5,
+            -0.5,
+            0.5029928088188171
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "next_waypoint": "route_gap",
+      "non_solid_meshes": [],
+      "novelty_cells": 0,
+      "nozzle": "",
+      "one_ups": 0,
+      "pole": null,
+      "position": [
+        -1.1051665544509888,
+        2.402792453765869,
+        -0.13095982372760773
+      ],
+      "purple_coins": 0,
+      "red_coins": 0,
+      "respawn_waypoint": "route_start",
+      "riding_yoshi": false,
+      "route_progress": 0.0,
+      "secondary_nozzle": "",
+      "spawned_collectibles": [
+        "coin_000",
+        "coin_001",
+        "coin_002",
+        "coin_003",
+        "coin_004",
+        "coin_005",
+        "coin_006",
+        "coin_007",
+        "coin_008",
+        "coin_009",
+        "main_star"
+      ],
+      "spray_end": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spray_origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spraying": false,
+      "stars": 0,
+      "steps": 80,
+      "success": false,
+      "terminated": false,
+      "time": 2.6666738986968994,
+      "truncated": false,
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ],
+      "variant": "main",
+      "velocity": [
+        -0.09825313836336136,
+        -0.48957952857017517,
+        -0.8273870944976807
+      ],
+      "wall_sliding": false,
+      "water": 0.0,
+      "waypoints": [
+        "route_start"
+      ],
+      "wet_enemies": [],
+      "yoshi_flutter_left": 0.0
+    },
+    {
+      "activated_switches": [],
+      "active_signals": [],
+      "active_switch_areas": [],
+      "avatar": {
+        "ability_seconds": 0.0,
+        "base_character": "mario",
+        "character": "mario",
+        "energy": 1.0,
+        "flutter_left": 0.0,
+        "metal_seconds": 0.0,
+        "mouthful": false,
+        "power": "none",
+        "projectiles": [],
+        "seconds_left": 0.0,
+        "vanish_seconds": 0.0,
+        "wing_seconds": 0.0
+      },
+      "awake_fire_bars": [],
+      "blue_coins": 0,
+      "broken_breakables": [],
+      "clone_positions": {},
+      "cloud_charges": 0,
+      "cloud_form": false,
+      "cloud_platforms": [],
+      "coins": 0,
+      "collapsed_meshes": [],
+      "collected": [],
+      "collectible_positions": {
+        "coin_000": [
+          2.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_001": [
+          4.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_002": [
+          6.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_003": [
+          11.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_004": [
+          13.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_005": [
+          15.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_006": [
+          20.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_007": [
+          26.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_008": [
+          28.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_009": [
+          30.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "main_star": [
+          32.0,
+          0.8999999761581421,
+          0.0
+        ]
+      },
+      "deaths": 0,
+      "defeated": [],
+      "disabled_gravity_roads": [],
+      "diving": false,
+      "enemy_kills": 0,
+      "expired_collectibles": [],
+      "facing": [
+        -0.07932210713624954,
+        0.0,
+        -0.996849000453949
+      ],
+      "fludd_active_time": 0.0,
+      "gravity_road": null,
+      "grounded": false,
+      "hazard_segments": {},
+      "health": 8,
+      "hidden_meshes": [],
+      "in_water": false,
+      "launch_elapsed": 0.0,
+      "launcher": null,
+      "lava_prominences": {},
+      "mesh_poses": {
+        "shuttle": {
+          "position": [
+            20.5,
+            -0.5,
+            0.5029928088188171
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "next_waypoint": "route_gap",
+      "non_solid_meshes": [],
+      "novelty_cells": 0,
+      "nozzle": "",
+      "one_ups": 0,
+      "pole": null,
+      "position": [
+        1.6910247802734375,
+        2.063295364379883,
+        2.0640816688537598
+      ],
+      "purple_coins": 0,
+      "red_coins": 0,
+      "respawn_waypoint": "route_start",
+      "riding_yoshi": false,
+      "route_progress": 0.0,
+      "secondary_nozzle": "",
+      "spawned_collectibles": [
+        "coin_000",
+        "coin_001",
+        "coin_002",
+        "coin_003",
+        "coin_004",
+        "coin_005",
+        "coin_006",
+        "coin_007",
+        "coin_008",
+        "coin_009",
+        "main_star"
+      ],
+      "spray_end": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spray_origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spraying": false,
+      "stars": 0,
+      "steps": 80,
+      "success": false,
+      "terminated": false,
+      "time": 2.6666738986968994,
+      "truncated": false,
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ],
+      "variant": "main",
+      "velocity": [
+        1.7911297082901,
+        -1.9999990463256836,
+        -0.5136466026306152
+      ],
+      "wall_sliding": false,
+      "water": 0.0,
+      "waypoints": [
+        "route_start"
+      ],
+      "wet_enemies": [],
+      "yoshi_flutter_left": 0.0
+    },
+    {
+      "activated_switches": [],
+      "active_signals": [],
+      "active_switch_areas": [],
+      "avatar": {
+        "ability_seconds": 0.0,
+        "base_character": "mario",
+        "character": "mario",
+        "energy": 1.0,
+        "flutter_left": 0.0,
+        "metal_seconds": 0.0,
+        "mouthful": false,
+        "power": "none",
+        "projectiles": [],
+        "seconds_left": 0.0,
+        "vanish_seconds": 0.0,
+        "wing_seconds": 0.0
+      },
+      "awake_fire_bars": [],
+      "blue_coins": 0,
+      "broken_breakables": [],
+      "clone_positions": {},
+      "cloud_charges": 0,
+      "cloud_form": false,
+      "cloud_platforms": [],
+      "coins": 0,
+      "collapsed_meshes": [],
+      "collected": [],
+      "collectible_positions": {
+        "coin_000": [
+          2.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_001": [
+          4.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_002": [
+          6.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_003": [
+          11.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_004": [
+          13.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_005": [
+          15.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_006": [
+          20.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_007": [
+          26.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_008": [
+          28.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_009": [
+          30.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "main_star": [
+          32.0,
+          0.8999999761581421,
+          0.0
+        ]
+      },
+      "deaths": 0,
+      "defeated": [],
+      "disabled_gravity_roads": [],
+      "diving": false,
+      "enemy_kills": 0,
+      "expired_collectibles": [],
+      "facing": [
+        -0.9532135725021362,
+        0.0,
+        0.3022978603839874
+      ],
+      "fludd_active_time": 0.0,
+      "gravity_road": null,
+      "grounded": false,
+      "hazard_segments": {},
+      "health": 8,
+      "hidden_meshes": [],
+      "in_water": false,
+      "launch_elapsed": 0.0,
+      "launcher": null,
+      "lava_prominences": {},
+      "mesh_poses": {
+        "shuttle": {
+          "position": [
+            20.5,
+            -0.5,
+            0.5029928088188171
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "next_waypoint": "route_gap",
+      "non_solid_meshes": [],
+      "novelty_cells": 0,
+      "nozzle": "",
+      "one_ups": 0,
+      "pole": null,
+      "position": [
+        -3.1248624324798584,
+        2.0412468910217285,
+        -1.8318641185760498
+      ],
+      "purple_coins": 0,
+      "red_coins": 0,
+      "respawn_waypoint": "route_start",
+      "riding_yoshi": false,
+      "route_progress": 0.0,
+      "secondary_nozzle": "",
+      "spawned_collectibles": [
+        "coin_000",
+        "coin_001",
+        "coin_002",
+        "coin_003",
+        "coin_004",
+        "coin_005",
+        "coin_006",
+        "coin_007",
+        "coin_008",
+        "coin_009",
+        "main_star"
+      ],
+      "spray_end": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spray_origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spraying": false,
+      "stars": 0,
+      "steps": 80,
+      "success": false,
+      "terminated": false,
+      "time": 2.6666738986968994,
+      "truncated": false,
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ],
+      "variant": "main",
+      "velocity": [
+        -3.257871627807617,
+        -3.260413885116577,
+        0.22103899717330933
+      ],
+      "wall_sliding": false,
+      "water": 0.0,
+      "waypoints": [
+        "route_start"
+      ],
+      "wet_enemies": [],
+      "yoshi_flutter_left": 0.0
+    },
+    {
+      "activated_switches": [],
+      "active_signals": [],
+      "active_switch_areas": [],
+      "avatar": {
+        "ability_seconds": 0.0,
+        "base_character": "mario",
+        "character": "mario",
+        "energy": 1.0,
+        "flutter_left": 0.0,
+        "metal_seconds": 0.0,
+        "mouthful": false,
+        "power": "none",
+        "projectiles": [],
+        "seconds_left": 0.0,
+        "vanish_seconds": 0.0,
+        "wing_seconds": 0.0
+      },
+      "awake_fire_bars": [],
+      "blue_coins": 0,
+      "broken_breakables": [],
+      "clone_positions": {},
+      "cloud_charges": 0,
+      "cloud_form": false,
+      "cloud_platforms": [],
+      "coins": 1,
+      "collapsed_meshes": [],
+      "collected": [
+        "coin_000"
+      ],
+      "collectible_positions": {
+        "coin_000": [
+          2.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_001": [
+          4.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_002": [
+          6.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_003": [
+          11.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_004": [
+          13.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_005": [
+          15.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_006": [
+          20.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_007": [
+          26.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_008": [
+          28.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_009": [
+          30.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "main_star": [
+          32.0,
+          0.8999999761581421,
+          0.0
+        ]
+      },
+      "deaths": 0,
+      "defeated": [],
+      "disabled_gravity_roads": [],
+      "diving": false,
+      "enemy_kills": 0,
+      "expired_collectibles": [],
+      "facing": [
+        0.8694231510162354,
+        0.0,
+        0.4940682351589203
+      ],
+      "fludd_active_time": 0.0,
+      "gravity_road": null,
+      "grounded": false,
+      "hazard_segments": {},
+      "health": 8,
+      "hidden_meshes": [],
+      "in_water": false,
+      "launch_elapsed": 0.0,
+      "launcher": null,
+      "lava_prominences": {},
+      "mesh_poses": {
+        "shuttle": {
+          "position": [
+            20.5,
+            -0.5,
+            0.5029928088188171
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "next_waypoint": "route_gap",
+      "non_solid_meshes": [],
+      "novelty_cells": 0,
+      "nozzle": "",
+      "one_ups": 0,
+      "pole": null,
+      "position": [
+        -0.9461411833763123,
+        2.119370937347412,
+        0.4222644567489624
+      ],
+      "purple_coins": 0,
+      "red_coins": 0,
+      "respawn_waypoint": "route_start",
+      "riding_yoshi": false,
+      "route_progress": 0.0,
+      "secondary_nozzle": "",
+      "spawned_collectibles": [
+        "coin_000",
+        "coin_001",
+        "coin_002",
+        "coin_003",
+        "coin_004",
+        "coin_005",
+        "coin_006",
+        "coin_007",
+        "coin_008",
+        "coin_009",
+        "main_star"
+      ],
+      "spray_end": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spray_origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spraying": false,
+      "stars": 0,
+      "steps": 80,
+      "success": false,
+      "terminated": false,
+      "time": 2.6666738986968994,
+      "truncated": false,
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ],
+      "variant": "main",
+      "velocity": [
+        -0.09289288520812988,
+        2.958333969116211,
+        -0.3254663050174713
+      ],
+      "wall_sliding": false,
+      "water": 0.0,
+      "waypoints": [
+        "route_start"
+      ],
+      "wet_enemies": [],
+      "yoshi_flutter_left": 0.0
+    },
+    {
+      "activated_switches": [],
+      "active_signals": [],
+      "active_switch_areas": [],
+      "avatar": {
+        "ability_seconds": 0.0,
+        "base_character": "mario",
+        "character": "mario",
+        "energy": 1.0,
+        "flutter_left": 0.0,
+        "metal_seconds": 0.0,
+        "mouthful": false,
+        "power": "none",
+        "projectiles": [],
+        "seconds_left": 0.0,
+        "vanish_seconds": 0.0,
+        "wing_seconds": 0.0
+      },
+      "awake_fire_bars": [],
+      "blue_coins": 0,
+      "broken_breakables": [],
+      "clone_positions": {},
+      "cloud_charges": 0,
+      "cloud_form": false,
+      "cloud_platforms": [],
+      "coins": 1,
+      "collapsed_meshes": [],
+      "collected": [
+        "coin_000"
+      ],
+      "collectible_positions": {
+        "coin_000": [
+          2.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_001": [
+          4.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_002": [
+          6.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_003": [
+          11.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_004": [
+          13.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_005": [
+          15.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_006": [
+          20.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_007": [
+          26.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_008": [
+          28.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_009": [
+          30.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "main_star": [
+          32.0,
+          0.8999999761581421,
+          0.0
+        ]
+      },
+      "deaths": 0,
+      "defeated": [],
+      "disabled_gravity_roads": [],
+      "diving": false,
+      "enemy_kills": 0,
+      "expired_collectibles": [],
+      "facing": [
+        0.9102354049682617,
+        0.0,
+        0.41409140825271606
+      ],
+      "fludd_active_time": 0.0,
+      "gravity_road": null,
+      "grounded": false,
+      "hazard_segments": {},
+      "health": 8,
+      "hidden_meshes": [],
+      "in_water": false,
+      "launch_elapsed": 0.0,
+      "launcher": null,
+      "lava_prominences": {},
+      "mesh_poses": {
+        "shuttle": {
+          "position": [
+            20.5,
+            -0.5,
+            0.5029928088188171
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "next_waypoint": "route_gap",
+      "non_solid_meshes": [],
+      "novelty_cells": 0,
+      "nozzle": "",
+      "one_ups": 0,
+      "pole": null,
+      "position": [
+        1.890763282775879,
+        1.8487112522125244,
+        0.7513477802276611
+      ],
+      "purple_coins": 0,
+      "red_coins": 0,
+      "respawn_waypoint": "route_start",
+      "riding_yoshi": false,
+      "route_progress": 0.0,
+      "secondary_nozzle": "",
+      "spawned_collectibles": [
+        "coin_000",
+        "coin_001",
+        "coin_002",
+        "coin_003",
+        "coin_004",
+        "coin_005",
+        "coin_006",
+        "coin_007",
+        "coin_008",
+        "coin_009",
+        "main_star"
+      ],
+      "spray_end": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spray_origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spraying": false,
+      "stars": 0,
+      "steps": 80,
+      "success": false,
+      "terminated": false,
+      "time": 2.6666738986968994,
+      "truncated": false,
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ],
+      "variant": "main",
+      "velocity": [
+        2.6638264656066895,
+        5.166667938232422,
+        -0.13640321791172028
+      ],
+      "wall_sliding": false,
+      "water": 0.0,
+      "waypoints": [
+        "route_start"
+      ],
+      "wet_enemies": [],
+      "yoshi_flutter_left": 0.0
+    },
+    {
+      "activated_switches": [],
+      "active_signals": [],
+      "active_switch_areas": [],
+      "avatar": {
+        "ability_seconds": 0.0,
+        "base_character": "mario",
+        "character": "mario",
+        "energy": 1.0,
+        "flutter_left": 0.0,
+        "metal_seconds": 0.0,
+        "mouthful": false,
+        "power": "none",
+        "projectiles": [],
+        "seconds_left": 0.0,
+        "vanish_seconds": 0.0,
+        "wing_seconds": 0.0
+      },
+      "awake_fire_bars": [],
+      "blue_coins": 0,
+      "broken_breakables": [],
+      "clone_positions": {},
+      "cloud_charges": 0,
+      "cloud_form": false,
+      "cloud_platforms": [],
+      "coins": 0,
+      "collapsed_meshes": [],
+      "collected": [],
+      "collectible_positions": {
+        "coin_000": [
+          2.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_001": [
+          4.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_002": [
+          6.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_003": [
+          11.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_004": [
+          13.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_005": [
+          15.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_006": [
+          20.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_007": [
+          26.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_008": [
+          28.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_009": [
+          30.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "main_star": [
+          32.0,
+          0.8999999761581421,
+          0.0
+        ]
+      },
+      "deaths": 0,
+      "defeated": [],
+      "disabled_gravity_roads": [],
+      "diving": false,
+      "enemy_kills": 0,
+      "expired_collectibles": [],
+      "facing": [
+        0.9564836025238037,
+        0.0,
+        -0.2917860150337219
+      ],
+      "fludd_active_time": 0.0,
+      "gravity_road": null,
+      "grounded": false,
+      "hazard_segments": {},
+      "health": 8,
+      "hidden_meshes": [],
+      "in_water": false,
+      "launch_elapsed": 0.0,
+      "launcher": null,
+      "lava_prominences": {},
+      "mesh_poses": {
+        "shuttle": {
+          "position": [
+            20.5,
+            -0.5,
+            0.5029928088188171
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "next_waypoint": "route_gap",
+      "non_solid_meshes": [],
+      "novelty_cells": 0,
+      "nozzle": "",
+      "one_ups": 0,
+      "pole": null,
+      "position": [
+        2.196049928665161,
+        1.9792675971984863,
+        3.176675796508789
+      ],
+      "purple_coins": 0,
+      "red_coins": 0,
+      "respawn_waypoint": "route_start",
+      "riding_yoshi": false,
+      "route_progress": 0.0,
+      "secondary_nozzle": "",
+      "spawned_collectibles": [
+        "coin_000",
+        "coin_001",
+        "coin_002",
+        "coin_003",
+        "coin_004",
+        "coin_005",
+        "coin_006",
+        "coin_007",
+        "coin_008",
+        "coin_009",
+        "main_star"
+      ],
+      "spray_end": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spray_origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spraying": false,
+      "stars": 0,
+      "steps": 80,
+      "success": false,
+      "terminated": false,
+      "time": 2.6666738986968994,
+      "truncated": false,
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ],
+      "variant": "main",
+      "velocity": [
+        1.6011711359024048,
+        -2.833332061767578,
+        -0.09712543338537216
+      ],
+      "wall_sliding": false,
+      "water": 0.0,
+      "waypoints": [
+        "route_start"
+      ],
+      "wet_enemies": [],
+      "yoshi_flutter_left": 0.0
+    },
+    {
+      "activated_switches": [],
+      "active_signals": [],
+      "active_switch_areas": [],
+      "avatar": {
+        "ability_seconds": 0.0,
+        "base_character": "mario",
+        "character": "mario",
+        "energy": 1.0,
+        "flutter_left": 0.0,
+        "metal_seconds": 0.0,
+        "mouthful": false,
+        "power": "none",
+        "projectiles": [],
+        "seconds_left": 0.0,
+        "vanish_seconds": 0.0,
+        "wing_seconds": 0.0
+      },
+      "awake_fire_bars": [],
+      "blue_coins": 0,
+      "broken_breakables": [],
+      "clone_positions": {},
+      "cloud_charges": 0,
+      "cloud_form": false,
+      "cloud_platforms": [],
+      "coins": 0,
+      "collapsed_meshes": [],
+      "collected": [],
+      "collectible_positions": {
+        "coin_000": [
+          2.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_001": [
+          4.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_002": [
+          6.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_003": [
+          11.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_004": [
+          13.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_005": [
+          15.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_006": [
+          20.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_007": [
+          26.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_008": [
+          28.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_009": [
+          30.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "main_star": [
+          32.0,
+          0.8999999761581421,
+          0.0
+        ]
+      },
+      "deaths": 0,
+      "defeated": [],
+      "disabled_gravity_roads": [],
+      "diving": false,
+      "enemy_kills": 0,
+      "expired_collectibles": [],
+      "facing": [
+        -0.9989258050918579,
+        0.0,
+        -0.04633849114179611
+      ],
+      "fludd_active_time": 0.0,
+      "gravity_road": null,
+      "grounded": false,
+      "hazard_segments": {},
+      "health": 8,
+      "hidden_meshes": [],
+      "in_water": false,
+      "launch_elapsed": 0.0,
+      "launcher": null,
+      "lava_prominences": {},
+      "mesh_poses": {
+        "shuttle": {
+          "position": [
+            20.5,
+            -0.5,
+            0.5029928088188171
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "next_waypoint": "route_gap",
+      "non_solid_meshes": [],
+      "novelty_cells": 0,
+      "nozzle": "",
+      "one_ups": 0,
+      "pole": null,
+      "position": [
+        -4.939879417419434,
+        -0.7783710956573486,
+        4.056380271911621
+      ],
+      "purple_coins": 0,
+      "red_coins": 0,
+      "respawn_waypoint": "route_start",
+      "riding_yoshi": false,
+      "route_progress": 0.0,
+      "secondary_nozzle": "",
+      "spawned_collectibles": [
+        "coin_000",
+        "coin_001",
+        "coin_002",
+        "coin_003",
+        "coin_004",
+        "coin_005",
+        "coin_006",
+        "coin_007",
+        "coin_008",
+        "coin_009",
+        "main_star"
+      ],
+      "spray_end": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spray_origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spraying": false,
+      "stars": 0,
+      "steps": 80,
+      "success": false,
+      "terminated": false,
+      "time": 2.6666738986968994,
+      "truncated": false,
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ],
+      "variant": "main",
+      "velocity": [
+        -3.043332815170288,
+        -11.999995231628418,
+        1.4322093725204468
+      ],
+      "wall_sliding": false,
+      "water": 0.0,
+      "waypoints": [
+        "route_start"
+      ],
+      "wet_enemies": [],
+      "yoshi_flutter_left": 0.0
+    },
+    {
+      "activated_switches": [],
+      "active_signals": [],
+      "active_switch_areas": [],
+      "avatar": {
+        "ability_seconds": 0.0,
+        "base_character": "mario",
+        "character": "mario",
+        "energy": 1.0,
+        "flutter_left": 0.0,
+        "metal_seconds": 0.0,
+        "mouthful": false,
+        "power": "none",
+        "projectiles": [],
+        "seconds_left": 0.0,
+        "vanish_seconds": 0.0,
+        "wing_seconds": 0.0
+      },
+      "awake_fire_bars": [],
+      "blue_coins": 0,
+      "broken_breakables": [],
+      "clone_positions": {},
+      "cloud_charges": 0,
+      "cloud_form": false,
+      "cloud_platforms": [],
+      "coins": 0,
+      "collapsed_meshes": [],
+      "collected": [],
+      "collectible_positions": {
+        "coin_000": [
+          2.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_001": [
+          4.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_002": [
+          6.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_003": [
+          11.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_004": [
+          13.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_005": [
+          15.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_006": [
+          20.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_007": [
+          26.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_008": [
+          28.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_009": [
+          30.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "main_star": [
+          32.0,
+          0.8999999761581421,
+          0.0
+        ]
+      },
+      "deaths": 0,
+      "defeated": [],
+      "disabled_gravity_roads": [],
+      "diving": false,
+      "enemy_kills": 0,
+      "expired_collectibles": [],
+      "facing": [
+        -0.99507075548172,
+        0.0,
+        0.09916791319847107
+      ],
+      "fludd_active_time": 0.0,
+      "gravity_road": null,
+      "grounded": false,
+      "hazard_segments": {},
+      "health": 8,
+      "hidden_meshes": [],
+      "in_water": false,
+      "launch_elapsed": 0.0,
+      "launcher": null,
+      "lava_prominences": {},
+      "mesh_poses": {
+        "shuttle": {
+          "position": [
+            20.5,
+            -0.5,
+            0.5029928088188171
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "next_waypoint": "route_gap",
+      "non_solid_meshes": [],
+      "novelty_cells": 0,
+      "nozzle": "",
+      "one_ups": 0,
+      "pole": null,
+      "position": [
+        -1.4372516870498657,
+        1.424058437347412,
+        -1.577441930770874
+      ],
+      "purple_coins": 0,
+      "red_coins": 0,
+      "respawn_waypoint": "route_start",
+      "riding_yoshi": false,
+      "route_progress": 0.0,
+      "secondary_nozzle": "",
+      "spawned_collectibles": [
+        "coin_000",
+        "coin_001",
+        "coin_002",
+        "coin_003",
+        "coin_004",
+        "coin_005",
+        "coin_006",
+        "coin_007",
+        "coin_008",
+        "coin_009",
+        "main_star"
+      ],
+      "spray_end": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spray_origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spraying": false,
+      "stars": 0,
+      "steps": 80,
+      "success": false,
+      "terminated": false,
+      "time": 2.6666738986968994,
+      "truncated": false,
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ],
+      "variant": "main",
+      "velocity": [
+        -2.4970943927764893,
+        7.916667938232422,
+        0.22099170088768005
+      ],
+      "wall_sliding": false,
+      "water": 0.0,
+      "waypoints": [
+        "route_start"
+      ],
+      "wet_enemies": [],
+      "yoshi_flutter_left": 0.0
+    },
+    {
+      "activated_switches": [],
+      "active_signals": [],
+      "active_switch_areas": [],
+      "avatar": {
+        "ability_seconds": 0.0,
+        "base_character": "mario",
+        "character": "mario",
+        "energy": 1.0,
+        "flutter_left": 0.0,
+        "metal_seconds": 0.0,
+        "mouthful": false,
+        "power": "none",
+        "projectiles": [],
+        "seconds_left": 0.0,
+        "vanish_seconds": 0.0,
+        "wing_seconds": 0.0
+      },
+      "awake_fire_bars": [],
+      "blue_coins": 0,
+      "broken_breakables": [],
+      "clone_positions": {},
+      "cloud_charges": 0,
+      "cloud_form": false,
+      "cloud_platforms": [],
+      "coins": 0,
+      "collapsed_meshes": [],
+      "collected": [],
+      "collectible_positions": {
+        "coin_000": [
+          2.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_001": [
+          4.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_002": [
+          6.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_003": [
+          11.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_004": [
+          13.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_005": [
+          15.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_006": [
+          20.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_007": [
+          26.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_008": [
+          28.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_009": [
+          30.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "main_star": [
+          32.0,
+          0.8999999761581421,
+          0.0
+        ]
+      },
+      "deaths": 0,
+      "defeated": [],
+      "disabled_gravity_roads": [],
+      "diving": false,
+      "enemy_kills": 0,
+      "expired_collectibles": [],
+      "facing": [
+        0.4546000361442566,
+        0.0,
+        0.8906956911087036
+      ],
+      "fludd_active_time": 0.0,
+      "gravity_road": null,
+      "grounded": false,
+      "hazard_segments": {},
+      "health": 8,
+      "hidden_meshes": [],
+      "in_water": false,
+      "launch_elapsed": 0.0,
+      "launcher": null,
+      "lava_prominences": {},
+      "mesh_poses": {
+        "shuttle": {
+          "position": [
+            20.5,
+            -0.5,
+            0.5029928088188171
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "next_waypoint": "route_gap",
+      "non_solid_meshes": [],
+      "novelty_cells": 0,
+      "nozzle": "",
+      "one_ups": 0,
+      "pole": null,
+      "position": [
+        0.5797799825668335,
+        0.8160721659660339,
+        -1.8244824409484863
+      ],
+      "purple_coins": 0,
+      "red_coins": 0,
+      "respawn_waypoint": "route_start",
+      "riding_yoshi": false,
+      "route_progress": 0.0,
+      "secondary_nozzle": "",
+      "spawned_collectibles": [
+        "coin_000",
+        "coin_001",
+        "coin_002",
+        "coin_003",
+        "coin_004",
+        "coin_005",
+        "coin_006",
+        "coin_007",
+        "coin_008",
+        "coin_009",
+        "main_star"
+      ],
+      "spray_end": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spray_origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spraying": false,
+      "stars": 0,
+      "steps": 80,
+      "success": false,
+      "terminated": false,
+      "time": 2.6666738986968994,
+      "truncated": false,
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ],
+      "variant": "main",
+      "velocity": [
+        0.4119220972061157,
+        10.666667938232422,
+        1.0580952167510986
+      ],
+      "wall_sliding": false,
+      "water": 0.0,
+      "waypoints": [
+        "route_start"
+      ],
+      "wet_enemies": [],
+      "yoshi_flutter_left": 0.0
+    },
+    {
+      "activated_switches": [],
+      "active_signals": [],
+      "active_switch_areas": [],
+      "avatar": {
+        "ability_seconds": 0.0,
+        "base_character": "mario",
+        "character": "mario",
+        "energy": 1.0,
+        "flutter_left": 0.0,
+        "metal_seconds": 0.0,
+        "mouthful": false,
+        "power": "none",
+        "projectiles": [],
+        "seconds_left": 0.0,
+        "vanish_seconds": 0.0,
+        "wing_seconds": 0.0
+      },
+      "awake_fire_bars": [],
+      "blue_coins": 0,
+      "broken_breakables": [],
+      "clone_positions": {},
+      "cloud_charges": 0,
+      "cloud_form": false,
+      "cloud_platforms": [],
+      "coins": 0,
+      "collapsed_meshes": [],
+      "collected": [],
+      "collectible_positions": {
+        "coin_000": [
+          2.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_001": [
+          4.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_002": [
+          6.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_003": [
+          11.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_004": [
+          13.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_005": [
+          15.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_006": [
+          20.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_007": [
+          26.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_008": [
+          28.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_009": [
+          30.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "main_star": [
+          32.0,
+          0.8999999761581421,
+          0.0
+        ]
+      },
+      "deaths": 0,
+      "defeated": [],
+      "disabled_gravity_roads": [],
+      "diving": false,
+      "enemy_kills": 0,
+      "expired_collectibles": [],
+      "facing": [
+        -0.1391882598400116,
+        0.0,
+        0.9902659058570862
+      ],
+      "fludd_active_time": 0.0,
+      "gravity_road": null,
+      "grounded": true,
+      "hazard_segments": {},
+      "health": 8,
+      "hidden_meshes": [],
+      "in_water": false,
+      "launch_elapsed": 0.0,
+      "launcher": null,
+      "lava_prominences": {},
+      "mesh_poses": {
+        "shuttle": {
+          "position": [
+            20.5,
+            -0.5,
+            0.5029928088188171
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "next_waypoint": "route_gap",
+      "non_solid_meshes": [],
+      "novelty_cells": 0,
+      "nozzle": "",
+      "one_ups": 0,
+      "pole": null,
+      "position": [
+        0.31268972158432007,
+        0.45009997487068176,
+        2.0146985054016113
+      ],
+      "purple_coins": 0,
+      "red_coins": 0,
+      "respawn_waypoint": "route_start",
+      "riding_yoshi": false,
+      "route_progress": 0.0,
+      "secondary_nozzle": "",
+      "spawned_collectibles": [
+        "coin_000",
+        "coin_001",
+        "coin_002",
+        "coin_003",
+        "coin_004",
+        "coin_005",
+        "coin_006",
+        "coin_007",
+        "coin_008",
+        "coin_009",
+        "main_star"
+      ],
+      "spray_end": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spray_origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spraying": false,
+      "stars": 0,
+      "steps": 80,
+      "success": false,
+      "terminated": false,
+      "time": 2.6666738986968994,
+      "truncated": false,
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ],
+      "variant": "main",
+      "velocity": [
+        -3.573551893234253,
+        0.0,
+        1.7484917640686035
+      ],
+      "wall_sliding": false,
+      "water": 0.0,
+      "waypoints": [
+        "route_start"
+      ],
+      "wet_enemies": [],
+      "yoshi_flutter_left": 0.0
+    },
+    {
+      "activated_switches": [],
+      "active_signals": [],
+      "active_switch_areas": [],
+      "avatar": {
+        "ability_seconds": 0.0,
+        "base_character": "mario",
+        "character": "mario",
+        "energy": 1.0,
+        "flutter_left": 0.0,
+        "metal_seconds": 0.0,
+        "mouthful": false,
+        "power": "none",
+        "projectiles": [],
+        "seconds_left": 0.0,
+        "vanish_seconds": 0.0,
+        "wing_seconds": 0.0
+      },
+      "awake_fire_bars": [],
+      "blue_coins": 0,
+      "broken_breakables": [],
+      "clone_positions": {},
+      "cloud_charges": 0,
+      "cloud_form": false,
+      "cloud_platforms": [],
+      "coins": 1,
+      "collapsed_meshes": [],
+      "collected": [
+        "coin_000"
+      ],
+      "collectible_positions": {
+        "coin_000": [
+          2.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_001": [
+          4.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_002": [
+          6.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_003": [
+          11.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_004": [
+          13.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_005": [
+          15.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_006": [
+          20.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_007": [
+          26.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_008": [
+          28.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_009": [
+          30.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "main_star": [
+          32.0,
+          0.8999999761581421,
+          0.0
+        ]
+      },
+      "deaths": 0,
+      "defeated": [],
+      "disabled_gravity_roads": [],
+      "diving": false,
+      "enemy_kills": 0,
+      "expired_collectibles": [],
+      "facing": [
+        -0.9874500632286072,
+        0.0,
+        -0.1579313725233078
+      ],
+      "fludd_active_time": 0.0,
+      "gravity_road": null,
+      "grounded": false,
+      "hazard_segments": {},
+      "health": 8,
+      "hidden_meshes": [],
+      "in_water": false,
+      "launch_elapsed": 0.0,
+      "launcher": null,
+      "lava_prominences": {},
+      "mesh_poses": {
+        "shuttle": {
+          "position": [
+            20.5,
+            -0.5,
+            0.5029928088188171
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "next_waypoint": "route_gap",
+      "non_solid_meshes": [],
+      "novelty_cells": 0,
+      "nozzle": "",
+      "one_ups": 0,
+      "pole": null,
+      "position": [
+        3.290910482406616,
+        1.9792675971984863,
+        2.191851854324341
+      ],
+      "purple_coins": 0,
+      "red_coins": 0,
+      "respawn_waypoint": "route_start",
+      "riding_yoshi": false,
+      "route_progress": 0.0,
+      "secondary_nozzle": "",
+      "spawned_collectibles": [
+        "coin_000",
+        "coin_001",
+        "coin_002",
+        "coin_003",
+        "coin_004",
+        "coin_005",
+        "coin_006",
+        "coin_007",
+        "coin_008",
+        "coin_009",
+        "main_star"
+      ],
+      "spray_end": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spray_origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spraying": false,
+      "stars": 0,
+      "steps": 80,
+      "success": false,
+      "terminated": false,
+      "time": 2.6666738986968994,
+      "truncated": false,
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ],
+      "variant": "main",
+      "velocity": [
+        -0.6279126405715942,
+        -2.833332061767578,
+        1.3231536149978638
+      ],
+      "wall_sliding": false,
+      "water": 0.0,
+      "waypoints": [
+        "route_start"
+      ],
+      "wet_enemies": [],
+      "yoshi_flutter_left": 0.0
+    },
+    {
+      "activated_switches": [],
+      "active_signals": [],
+      "active_switch_areas": [],
+      "avatar": {
+        "ability_seconds": 0.0,
+        "base_character": "mario",
+        "character": "mario",
+        "energy": 1.0,
+        "flutter_left": 0.0,
+        "metal_seconds": 0.0,
+        "mouthful": false,
+        "power": "none",
+        "projectiles": [],
+        "seconds_left": 0.0,
+        "vanish_seconds": 0.0,
+        "wing_seconds": 0.0
+      },
+      "awake_fire_bars": [],
+      "blue_coins": 0,
+      "broken_breakables": [],
+      "clone_positions": {},
+      "cloud_charges": 0,
+      "cloud_form": false,
+      "cloud_platforms": [],
+      "coins": 0,
+      "collapsed_meshes": [],
+      "collected": [],
+      "collectible_positions": {
+        "coin_000": [
+          2.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_001": [
+          4.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_002": [
+          6.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_003": [
+          11.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_004": [
+          13.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_005": [
+          15.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_006": [
+          20.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_007": [
+          26.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_008": [
+          28.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_009": [
+          30.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "main_star": [
+          32.0,
+          0.8999999761581421,
+          0.0
+        ]
+      },
+      "deaths": 0,
+      "defeated": [],
+      "disabled_gravity_roads": [],
+      "diving": false,
+      "enemy_kills": 0,
+      "expired_collectibles": [],
+      "facing": [
+        -0.964082658290863,
+        0.0,
+        -0.2656024694442749
+      ],
+      "fludd_active_time": 0.0,
+      "gravity_road": null,
+      "grounded": false,
+      "hazard_segments": {},
+      "health": 8,
+      "hidden_meshes": [],
+      "in_water": false,
+      "launch_elapsed": 0.0,
+      "launcher": null,
+      "lava_prominences": {},
+      "mesh_poses": {
+        "shuttle": {
+          "position": [
+            20.5,
+            -0.5,
+            0.5029928088188171
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "next_waypoint": "route_gap",
+      "non_solid_meshes": [],
+      "novelty_cells": 0,
+      "nozzle": "",
+      "one_ups": 0,
+      "pole": null,
+      "position": [
+        2.9585933685302734,
+        2.248363971710205,
+        -2.9339184761047363
+      ],
+      "purple_coins": 0,
+      "red_coins": 0,
+      "respawn_waypoint": "route_start",
+      "riding_yoshi": false,
+      "route_progress": 0.0,
+      "secondary_nozzle": "",
+      "spawned_collectibles": [
+        "coin_000",
+        "coin_001",
+        "coin_002",
+        "coin_003",
+        "coin_004",
+        "coin_005",
+        "coin_006",
+        "coin_007",
+        "coin_008",
+        "coin_009",
+        "main_star"
+      ],
+      "spray_end": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spray_origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spraying": false,
+      "stars": 0,
+      "steps": 80,
+      "success": false,
+      "terminated": false,
+      "time": 2.6666738986968994,
+      "truncated": false,
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ],
+      "variant": "main",
+      "velocity": [
+        -1.5156571865081787,
+        -0.9166662693023682,
+        -0.08827482908964157
+      ],
+      "wall_sliding": false,
+      "water": 0.0,
+      "waypoints": [
+        "route_start"
+      ],
+      "wet_enemies": [],
+      "yoshi_flutter_left": 0.0
+    },
+    {
+      "activated_switches": [],
+      "active_signals": [],
+      "active_switch_areas": [],
+      "avatar": {
+        "ability_seconds": 0.0,
+        "base_character": "mario",
+        "character": "mario",
+        "energy": 1.0,
+        "flutter_left": 0.0,
+        "metal_seconds": 0.0,
+        "mouthful": false,
+        "power": "none",
+        "projectiles": [],
+        "seconds_left": 0.0,
+        "vanish_seconds": 0.0,
+        "wing_seconds": 0.0
+      },
+      "awake_fire_bars": [],
+      "blue_coins": 0,
+      "broken_breakables": [],
+      "clone_positions": {},
+      "cloud_charges": 0,
+      "cloud_form": false,
+      "cloud_platforms": [],
+      "coins": 0,
+      "collapsed_meshes": [],
+      "collected": [],
+      "collectible_positions": {
+        "coin_000": [
+          2.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_001": [
+          4.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_002": [
+          6.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_003": [
+          11.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_004": [
+          13.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_005": [
+          15.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_006": [
+          20.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_007": [
+          26.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_008": [
+          28.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "coin_009": [
+          30.0,
+          0.6499999761581421,
+          0.0
+        ],
+        "main_star": [
+          32.0,
+          0.8999999761581421,
+          0.0
+        ]
+      },
+      "deaths": 0,
+      "defeated": [],
+      "disabled_gravity_roads": [],
+      "diving": false,
+      "enemy_kills": 0,
+      "expired_collectibles": [],
+      "facing": [
+        -0.06570646911859512,
+        0.0,
+        0.9978389143943787
+      ],
+      "fludd_active_time": 0.0,
+      "gravity_road": null,
+      "grounded": false,
+      "hazard_segments": {},
+      "health": 8,
+      "hidden_meshes": [],
+      "in_water": false,
+      "launch_elapsed": 0.0,
+      "launcher": null,
+      "lava_prominences": {},
+      "mesh_poses": {
+        "shuttle": {
+          "position": [
+            20.5,
+            -0.5,
+            0.5029928088188171
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "next_waypoint": "route_gap",
+      "non_solid_meshes": [],
+      "novelty_cells": 0,
+      "nozzle": "",
+      "one_ups": 0,
+      "pole": null,
+      "position": [
+        -0.5935620069503784,
+        1.142982006072998,
+        2.609043598175049
+      ],
+      "purple_coins": 0,
+      "red_coins": 0,
+      "respawn_waypoint": "route_start",
+      "riding_yoshi": false,
+      "route_progress": 0.0,
+      "secondary_nozzle": "",
+      "spawned_collectibles": [
+        "coin_000",
+        "coin_001",
+        "coin_002",
+        "coin_003",
+        "coin_004",
+        "coin_005",
+        "coin_006",
+        "coin_007",
+        "coin_008",
+        "coin_009",
+        "main_star"
+      ],
+      "spray_end": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spray_origin": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "spraying": false,
+      "stars": 0,
+      "steps": 80,
+      "success": false,
+      "terminated": false,
+      "time": 2.6666738986968994,
+      "truncated": false,
+      "up": [
+        -0.0,
+        1.0,
+        -0.0
+      ],
+      "variant": "main",
+      "velocity": [
+        0.7989071607589722,
+        9.291667938232422,
+        -0.5428764820098877
+      ],
+      "wall_sliding": false,
+      "water": 0.0,
+      "waypoints": [
+        "route_start"
+      ],
+      "wet_enemies": [],
+      "yoshi_flutter_left": 0.0
+    }
+  ],
+  "results": [
+    {
+      "batch": 1,
+      "size": 64,
+      "input_triangles": [
+        128
+      ],
+      "parity": {
+        "serial_full_frame_numpy": {
+          "mean_absolute_channel_error": 0.0,
+          "maximum_channel_error": 0
+        },
+        "batch_full_frame_numpy": {
+          "mean_absolute_channel_error": 0.0,
+          "maximum_channel_error": 0
+        },
+        "serial_raster_numpy": {
+          "mean_absolute_channel_error": 0.0,
+          "maximum_channel_error": 0
+        },
+        "batch_raster_numpy": {
+          "mean_absolute_channel_error": 0.0,
+          "maximum_channel_error": 0
+        },
+        "batch_raster_device": {
+          "mean_absolute_channel_error": 0.0,
+          "maximum_channel_error": 0
+        }
+      },
+      "measurements": {
+        "serial_full_frame_numpy": [
+          {
+            "repetition": 0,
+            "seconds": 0.008317500003613532,
+            "frames_per_second": 120.22843397241368,
+            "peak_torch_allocated_bytes": 3457536
+          },
+          {
+            "repetition": 1,
+            "seconds": 0.006885599927045405,
+            "frames_per_second": 145.2306277732139,
+            "peak_torch_allocated_bytes": 3457536
+          },
+          {
+            "repetition": 2,
+            "seconds": 0.0074613000033423305,
+            "frames_per_second": 134.02490176672222,
+            "peak_torch_allocated_bytes": 3457536
+          }
+        ],
+        "batch_full_frame_numpy": [
+          {
+            "repetition": 0,
+            "seconds": 0.01100260007660836,
+            "frames_per_second": 90.88760775064524,
+            "peak_torch_allocated_bytes": 3457536
+          },
+          {
+            "repetition": 1,
+            "seconds": 0.009183400077745318,
+            "frames_per_second": 108.89213053271628,
+            "peak_torch_allocated_bytes": 3457536
+          },
+          {
+            "repetition": 2,
+            "seconds": 0.016757400007918477,
+            "frames_per_second": 59.675128571703475,
+            "peak_torch_allocated_bytes": 3457536
+          }
+        ],
+        "serial_raster_numpy": [
+          {
+            "repetition": 0,
+            "seconds": 0.006710899993777275,
+            "frames_per_second": 149.01131009659753,
+            "peak_torch_allocated_bytes": 3457536
+          },
+          {
+            "repetition": 1,
+            "seconds": 0.005948500009253621,
+            "frames_per_second": 168.10960720255147,
+            "peak_torch_allocated_bytes": 3457536
+          },
+          {
+            "repetition": 2,
+            "seconds": 0.004984300001524389,
+            "frames_per_second": 200.62997806997208,
+            "peak_torch_allocated_bytes": 3457536
+          }
+        ],
+        "batch_raster_numpy": [
+          {
+            "repetition": 0,
+            "seconds": 0.008897399995476007,
+            "frames_per_second": 112.39238434918767,
+            "peak_torch_allocated_bytes": 3457536
+          },
+          {
+            "repetition": 1,
+            "seconds": 0.007315899943932891,
+            "frames_per_second": 136.6885834502568,
+            "peak_torch_allocated_bytes": 3457536
+          },
+          {
+            "repetition": 2,
+            "seconds": 0.008903699927031994,
+            "frames_per_second": 112.31285961962391,
+            "peak_torch_allocated_bytes": 3457536
+          }
+        ],
+        "batch_raster_device": [
+          {
+            "repetition": 0,
+            "seconds": 0.007507000002078712,
+            "frames_per_second": 133.2090048918472,
+            "peak_torch_allocated_bytes": 3457536
+          },
+          {
+            "repetition": 1,
+            "seconds": 0.008242000010795891,
+            "frames_per_second": 121.32977416769437,
+            "peak_torch_allocated_bytes": 3457536
+          },
+          {
+            "repetition": 2,
+            "seconds": 0.0063726999796926975,
+            "frames_per_second": 156.9193596413779,
+            "peak_torch_allocated_bytes": 3457536
+          }
+        ]
+      },
+      "median_frames_per_second": {
+        "serial_full_frame_numpy": 134.02490176672222,
+        "batch_full_frame_numpy": 90.88760775064524,
+        "serial_raster_numpy": 168.10960720255147,
+        "batch_raster_numpy": 112.39238434918767,
+        "batch_raster_device": 133.2090048918472
+      }
+    },
+    {
+      "batch": 4,
+      "size": 64,
+      "input_triangles": [
+        128,
+        144,
+        144,
+        144
+      ],
+      "parity": {
+        "serial_full_frame_numpy": {
+          "mean_absolute_channel_error": 0.0,
+          "maximum_channel_error": 0
+        },
+        "batch_full_frame_numpy": {
+          "mean_absolute_channel_error": 0.0,
+          "maximum_channel_error": 0
+        },
+        "serial_raster_numpy": {
+          "mean_absolute_channel_error": 0.0,
+          "maximum_channel_error": 0
+        },
+        "batch_raster_numpy": {
+          "mean_absolute_channel_error": 0.0,
+          "maximum_channel_error": 0
+        },
+        "batch_raster_device": {
+          "mean_absolute_channel_error": 0.0,
+          "maximum_channel_error": 0
+        }
+      },
+      "measurements": {
+        "serial_full_frame_numpy": [
+          {
+            "repetition": 0,
+            "seconds": 0.032992899999953806,
+            "frames_per_second": 121.23820579596217,
+            "peak_torch_allocated_bytes": 12742656
+          },
+          {
+            "repetition": 1,
+            "seconds": 0.040567300049588084,
+            "frames_per_second": 98.60158292788863,
+            "peak_torch_allocated_bytes": 12742656
+          },
+          {
+            "repetition": 2,
+            "seconds": 0.0400748000247404,
+            "frames_per_second": 99.81334897567993,
+            "peak_torch_allocated_bytes": 12742656
+          }
+        ],
+        "batch_full_frame_numpy": [
+          {
+            "repetition": 0,
+            "seconds": 0.03734709997661412,
+            "frames_per_second": 107.10336284489844,
+            "peak_torch_allocated_bytes": 31265280
+          },
+          {
+            "repetition": 1,
+            "seconds": 0.03115070005878806,
+            "frames_per_second": 128.40802911174197,
+            "peak_torch_allocated_bytes": 31265280
+          },
+          {
+            "repetition": 2,
+            "seconds": 0.028126500081270933,
+            "frames_per_second": 142.21463703063245,
+            "peak_torch_allocated_bytes": 31265280
+          }
+        ],
+        "serial_raster_numpy": [
+          {
+            "repetition": 0,
+            "seconds": 0.02587749995291233,
+            "frames_per_second": 154.57443753370882,
+            "peak_torch_allocated_bytes": 12742656
+          },
+          {
+            "repetition": 1,
+            "seconds": 0.028228200040757656,
+            "frames_per_second": 141.70226915724515,
+            "peak_torch_allocated_bytes": 12742656
+          },
+          {
+            "repetition": 2,
+            "seconds": 0.030051099951379,
+            "frames_per_second": 133.1066086257001,
+            "peak_torch_allocated_bytes": 12742656
+          }
+        ],
+        "batch_raster_numpy": [
+          {
+            "repetition": 0,
+            "seconds": 0.03056969994213432,
+            "frames_per_second": 130.84852018736325,
+            "peak_torch_allocated_bytes": 31265280
+          },
+          {
+            "repetition": 1,
+            "seconds": 0.03427699999883771,
+            "frames_per_second": 116.69632698706523,
+            "peak_torch_allocated_bytes": 31265280
+          },
+          {
+            "repetition": 2,
+            "seconds": 0.02479879988823086,
+            "frames_per_second": 161.29812805571854,
+            "peak_torch_allocated_bytes": 31265280
+          }
+        ],
+        "batch_raster_device": [
+          {
+            "repetition": 0,
+            "seconds": 0.021153500070795417,
+            "frames_per_second": 189.09400272356874,
+            "peak_torch_allocated_bytes": 31265280
+          },
+          {
+            "repetition": 1,
+            "seconds": 0.024601700017228723,
+            "frames_per_second": 162.5903899811304,
+            "peak_torch_allocated_bytes": 31265280
+          },
+          {
+            "repetition": 2,
+            "seconds": 0.022758299950510263,
+            "frames_per_second": 175.76005275869986,
+            "peak_torch_allocated_bytes": 31265280
+          }
+        ]
+      },
+      "median_frames_per_second": {
+        "serial_full_frame_numpy": 99.81334897567993,
+        "batch_full_frame_numpy": 128.40802911174197,
+        "serial_raster_numpy": 141.70226915724515,
+        "batch_raster_numpy": 130.84852018736325,
+        "batch_raster_device": 175.76005275869986
+      }
+    },
+    {
+      "batch": 16,
+      "size": 64,
+      "input_triangles": [
+        128,
+        144,
+        144,
+        144,
+        144,
+        144,
+        136,
+        136,
+        144,
+        144,
+        144,
+        144,
+        144,
+        136,
+        144,
+        144
+      ],
+      "parity": {
+        "serial_full_frame_numpy": {
+          "mean_absolute_channel_error": 0.0,
+          "maximum_channel_error": 0
+        },
+        "batch_full_frame_numpy": {
+          "mean_absolute_channel_error": 0.0,
+          "maximum_channel_error": 0
+        },
+        "serial_raster_numpy": {
+          "mean_absolute_channel_error": 0.0,
+          "maximum_channel_error": 0
+        },
+        "batch_raster_numpy": {
+          "mean_absolute_channel_error": 0.0,
+          "maximum_channel_error": 0
+        },
+        "batch_raster_device": {
+          "mean_absolute_channel_error": 0.0,
+          "maximum_channel_error": 0
+        }
+      },
+      "measurements": {
+        "serial_full_frame_numpy": [
+          {
+            "repetition": 0,
+            "seconds": 0.18493719992693514,
+            "frames_per_second": 86.51585514607807,
+            "peak_torch_allocated_bytes": 12890624
+          },
+          {
+            "repetition": 1,
+            "seconds": 0.18459300009999424,
+            "frames_per_second": 86.6771762273368,
+            "peak_torch_allocated_bytes": 12890624
+          },
+          {
+            "repetition": 2,
+            "seconds": 0.17109100008383393,
+            "frames_per_second": 93.51748480142183,
+            "peak_torch_allocated_bytes": 12890624
+          }
+        ],
+        "batch_full_frame_numpy": [
+          {
+            "repetition": 0,
+            "seconds": 0.11128780001308769,
+            "frames_per_second": 143.77137474294904,
+            "peak_torch_allocated_bytes": 33718272
+          },
+          {
+            "repetition": 1,
+            "seconds": 0.10911369998939335,
+            "frames_per_second": 146.63603196991136,
+            "peak_torch_allocated_bytes": 33718272
+          },
+          {
+            "repetition": 2,
+            "seconds": 0.10165299999061972,
+            "frames_per_second": 157.39820764243495,
+            "peak_torch_allocated_bytes": 33718272
+          }
+        ],
+        "serial_raster_numpy": [
+          {
+            "repetition": 0,
+            "seconds": 0.15347170003224164,
+            "frames_per_second": 104.25374838904298,
+            "peak_torch_allocated_bytes": 12890624
+          },
+          {
+            "repetition": 1,
+            "seconds": 0.1647320999763906,
+            "frames_per_second": 97.1273965565492,
+            "peak_torch_allocated_bytes": 12890624
+          },
+          {
+            "repetition": 2,
+            "seconds": 0.15929130010772496,
+            "frames_per_second": 100.44490809717527,
+            "peak_torch_allocated_bytes": 12890624
+          }
+        ],
+        "batch_raster_numpy": [
+          {
+            "repetition": 0,
+            "seconds": 0.0765920999692753,
+            "frames_per_second": 208.8988290753009,
+            "peak_torch_allocated_bytes": 33718272
+          },
+          {
+            "repetition": 1,
+            "seconds": 0.0872405000263825,
+            "frames_per_second": 183.40105793939077,
+            "peak_torch_allocated_bytes": 33718272
+          },
+          {
+            "repetition": 2,
+            "seconds": 0.08956160000525415,
+            "frames_per_second": 178.64799198608955,
+            "peak_torch_allocated_bytes": 33718272
+          }
+        ],
+        "batch_raster_device": [
+          {
+            "repetition": 0,
+            "seconds": 0.08324339997489005,
+            "frames_per_second": 192.2074303167136,
+            "peak_torch_allocated_bytes": 33718272
+          },
+          {
+            "repetition": 1,
+            "seconds": 0.07309710001572967,
+            "frames_per_second": 218.88693253982692,
+            "peak_torch_allocated_bytes": 33718272
+          },
+          {
+            "repetition": 2,
+            "seconds": 0.08341149997431785,
+            "frames_per_second": 191.82007283080094,
+            "peak_torch_allocated_bytes": 33718272
+          }
+        ]
+      },
+      "median_frames_per_second": {
+        "serial_full_frame_numpy": 86.6771762273368,
+        "batch_full_frame_numpy": 146.63603196991136,
+        "serial_raster_numpy": 100.44490809717527,
+        "batch_raster_numpy": 183.40105793939077,
+        "batch_raster_device": 192.2074303167136
+      }
+    }
+  ],
+  "limits": [
+    "Fixed states and reference chase cameras; this excludes simulation stepping, policy inference, learning and pixel stacking.",
+    "Full-frame measurements include Python geometry/camera/lighting, near clipping, uploads, rasterization and NumPy readback. Raster measurements begin with prepared host camera-space geometry and include host near clipping/uploads; device output omits CPU readback.",
+    "The triangle/pixel work limit includes the camera dimension; total input geometry and output images are separate allocations.",
+    "Concurrent user workloads and three low-priority CPU study jobs remained active. These paired observations are not isolated hardware speedups or throughput guarantees."
+  ],
+  "source_archive": "benchmarks/sources/tutorial_cuda_batch_20261124.zip",
+  "source_archive_sha256": "678fd36acaa2519e87a97a6ee9a8644cc0f9ca09429173ea5a2d0cdcf9aecede",
+  "archive_sha256": {
+    "levels/tutorial.json": "0f184e769b72ab29da3a10b9682ca78479f7299714cb22bb4b95b9a27e4cae49",
+    "measurement.json": "6bebbbebcf0174df05721718356c027dc29a9a9efd5d07fef38b5b10bd5a1048",
+    "python/mario_rl/gpu_raster.py": "b1e865ba5c1a63c7f97343e2d363f6f02dfc894cb7ade15f1b0e6a101684dfcb",
+    "python/mario_rl/pixels.py": "852db759f332c402460742326ee1eda9bb1e018fc3fbeafc0299681871e5c795",
+    "tests/test_gpu_raster.py": "5d20c90e451c3992fa3849d281de0c51ab1f828f514784e8ede82b0e4d81be5e",
+    "tools/benchmark_cuda_batch.py": "68b80ab043873e840a3a2be9e7f8b2d0a817722c07c77fc3b91afe7c3e0657ae"
+  },
+  "archive_input_paths": {
+    "E:\\3D-obstacles-env\\tools\\benchmark_cuda_batch.py": "tools/benchmark_cuda_batch.py",
+    "E:\\3D-obstacles-env\\python\\mario_rl\\pixels.py": "python/mario_rl/pixels.py",
+    "E:\\3D-obstacles-env\\python\\mario_rl\\gpu_raster.py": "python/mario_rl/gpu_raster.py",
+    "E:\\3D-obstacles-env\\levels\\tutorial.json": "levels/tutorial.json"
+  }
+}

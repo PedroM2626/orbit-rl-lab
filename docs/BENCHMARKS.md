@@ -126,6 +126,22 @@ measured about 835 versus 129 steps/s; 84×84 RGB x4, 706 versus 130; 128×128 R
 is opt-in; these results do not establish GPU training throughput or compare
 against native batch rendering. Original cameras/textures/shadows remain absent.
 
+The [24 November CUDA batch sample](../benchmarks/tutorial_cuda_batch_20261124.json)
+compares serial and batched CUDA paths on fixed 64×64 tutorial scenes. Median
+full-frame rates (Python geometry/camera preparation through NumPy readback) are:
+
+| Cameras | Serial CUDA frames/s | Batched CUDA frames/s |
+| --- | ---: | ---: |
+| 1 | 134.0 | 90.9 |
+| 4 | 99.8 | 128.4 |
+| 16 | 86.7 | 146.6 |
+
+All compared images match exactly. The report retains all 45 synchronized
+timings, separate prepared-geometry/device-output paths and an archive of the
+measured inputs. The single-camera regression is retained. This occupied-host
+sample excludes simulation and learning, and does not compare against native
+CPU batch rendering. Scene preparation and near clipping still use the CPU.
+
 The [range-sensor sample](../benchmarks/range_sensor_observations_20261122.json)
 uses build `ac4521b1ef7f2fa1`, four Rayon threads and one BLAS thread on Sweet
 Sweet. The 120-value collector measured about 1,778 / 9,566 / 26,081 / 39,864
