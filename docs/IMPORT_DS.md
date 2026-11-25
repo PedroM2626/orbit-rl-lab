@@ -199,7 +199,12 @@ ported DS Thwomps. This does not reproduce the original global RNG order or
 implement the DS random clock. Ground probing excludes other moving actors.
 Yoshi-egg triggering, Mega kills, clipping/wake, original crushing/damage/contact,
 shadows, sounds and texture rendering remain unported. Original-game trajectory
-equivalence and the remaining star-4 missions are still unverified.
+equivalence and the slow/stopped star-4 missions are still unverified.
+The [25 November fast-clock proof](../benchmarks/ttc_ds_thwomp_seed_plans_20261125.json)
+contains eight separately searched Luigi inputs for seeds 0–7, each independently
+replayed within the unchanged 7,200-control budget with full health and no deaths.
+One common input passed only 1/8: this is seed-conditioned reference reachability,
+not one robust policy or implementation of the DS random clock.
 
 ## Generated playable level (`levels/ttc_ds_original.json`)
 

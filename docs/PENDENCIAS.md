@@ -22,7 +22,7 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **36** com gravação fixa verificada, **1** com planos distintos por semente e **75 ainda sem replay canônico verificado**.
+Há **112 objetivos com término definido** no escopo principal: **36** com gravação fixa verificada, **2** com planos distintos por semente e **74 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
@@ -75,7 +75,6 @@ Há **112 objetivos com término definido** no escopo principal: **36** com grav
 | `tick_tock_clock_original.json` | `hundred_coins_stopped` | 100-Coin Star · clock stopped |
 | `tick_tock_clock_original.json` | `hundred_coins_random` | 100-Coin Star · clock random |
 | `ttc_ds_original.json` | `star_4_slow` | Star-ID filter 4, clock slow |
-| `ttc_ds_original.json` | `star_4_fast` | Star-ID filter 4, clock fast |
 | `ttc_ds_original.json` | `star_4_stopped` | Star-ID filter 4, clock stopped |
 | `ttc_ds_original.json` | `star_6_slow` | Star-ID filter 6, clock slow |
 | `ttc_ds_original.json` | `star_6_fast` | Star-ID filter 6, clock fast |
@@ -120,7 +119,10 @@ Estas variantes não contam como missões com estrela concluível. A coleta exig
 <!-- pending-objectives:end -->
 
 Ainda falta demonstrar robustez de uma única estratégia nos relógios aleatórios:
-os oito planos da Cage N64 foram pesquisados separadamente. As missões já
+os oito planos da Cage N64 foram pesquisados separadamente. A estrela 4 DS no
+relógio rápido também usa [oito planos distintos por semente](../benchmarks/ttc_ds_thwomp_seed_plans_20261125.json)
+do RNG do Thwomp: uma única entrada testada concluiu só 1/8. Isso não implementa
+o relógio aleatório do DS nem demonstra uma política aprendida robusta. As missões já
 verificadas também continuam sujeitas à calibração e ao aprendizado descritos
 abaixo. Ausência de replay não significa impossibilidade de completar a missão.
 
@@ -230,8 +232,9 @@ alcançaram a estrela. A estrela incidental da Cage não foi contada como a miss
 - Completar as interações do Thwomp: ovos de Yoshi, Mega, clipping/wake,
   esmagamento/dano e contato originais, efeitos e consumo global do RNG. A
   [malha própria e o ciclo nominal sem gatilho](../benchmarks/ds_thwomp_20261124.json)
-  estão implementados; o apoio usa a física de referência. As missões da estrela
-  4 continuam sem replay canônico verificado.
+  estão implementados; o apoio usa a física de referência. A estrela 4 rápida tem
+  oito provas condicionadas à semente; os modos lento e parado continuam sem
+  replay canônico verificado.
 - Portar Amps, Flame Chomp, Heave-Ho, placas e Enemy Switch/Spawner.
 - Completar o relógio aleatório do DS e sua integração com o gerador/atores.
 - Completar IA dos inimigos e a máquina de movimentação original dos personagens.

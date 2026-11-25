@@ -101,6 +101,22 @@ class PendingWork(unittest.TestCase):
             self.assertFalse(index)
             self.assertTrue(any("Stale" in e for e in errors))
 
+    def test_declared_seed_cohort_must_be_complete_before_closing_an_objective(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            row = self.fixture(root)
+            report = {"full_start": True, "required_seeds": [0, 1], "results": [row]}
+            path = root / "report.json"
+            path.write_text(json.dumps(report), encoding="utf8")
+            index, errors, _ = evidence_index(root, [("report.json", "separate_seed_plan")])
+            self.assertFalse(index)
+            self.assertTrue(any("seed coverage" in error for error in errors))
+            report["results"].append({**row, "results": [{"seed": 1, "success": True, "steps": 2}]})
+            path.write_text(json.dumps(report), encoding="utf8")
+            index, errors, _ = evidence_index(root, [("report.json", "separate_seed_plan")])
+            self.assertEqual(errors, [])
+            self.assertEqual(len(index), 1)
+
     def test_renaming_a_report_variant_cannot_verify_another_mission(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

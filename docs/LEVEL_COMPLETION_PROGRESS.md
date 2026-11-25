@@ -13,7 +13,7 @@ No imitation or demonstration labels are supplied to RL learners.
 | Spinning Spinning | 1,810 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy and original-game trajectory calibration |
 | Double Time | 2,594 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy; original Yoshi behavior/calibration |
 | TTC N64 | Cage: 3,321 controls stopped, 1,506 slow, 2,941 fast; Get a Hand: 1,467 stopped, 1,291 slow, 1,617 fast; red coins: 2,332 stopped, 2,980 slow, 4,900 fast. Each fixed recording passes 8/8 seeded full-start replays. Random Cage has eight separately planned and replayed seeds. Nine source mechanism families and four clock settings | Remaining stars/settings, original player/enemy behavior, complete RNG actor order |
-| TTC DS | Get a Hand: 5,628 controls stopped, 2,319 slow, 3,973 fast; red-coin mission stopped: 2,786; Luigi in the Cage: 6,440 stopped, 5,427 slow, 5,148 fast; star-ID 5: 6,659 stopped, 5,606 slow, 5,340 fast; star-ID 2: 6,132 stopped, 5,121 slow, 4,988 fast, with a source-derived nominal lifetime of 300 controls (original switch phases remain approximate). Each passes 8/8 seeded full-start replays. ROM jump/combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
+| TTC DS | Get a Hand: 5,628 controls stopped, 2,319 slow, 3,973 fast; red-coin mission stopped: 2,786; Luigi in the Cage: 6,440 stopped, 5,427 slow, 5,148 fast; star-ID 5: 6,659 stopped, 5,606 slow, 5,340 fast; star-ID 2: 6,132 stopped, 5,121 slow, 4,988 fast, with a source-derived nominal lifetime of 300 controls (original switch phases remain approximate). Each passes 8/8 seeded full-start replays. Star-ID 4 fast adds eight separately searched seed-conditioned plans, each independently replayed within 7,200 controls. ROM jump/combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
 | Center course | Complete spawn-to-boundary traversal: 10,688 controls, 8/8 independent seeded replays, all five tractor beams, final launcher and stairs; native success with zero stars | Remaining original actor details and calibration. Original Bowser fight stays outside this work's scope |
 | Sunshine | All 20 files regenerated, 42 variants; 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors; 32 explicit dummy rails remain static. `rico_ex0` main/main_2: 43 controls; `coro_ex1` main/revisit: 1,651; `coro_ex4` main/revisit: 6,781; `dolpic_ex1` main: 9,350; `mam_ex0` main/revisit: 4,845/4,490; `mare_ex0` red coins: 4,094; `sirena_ex1` revisit: 4,841. All eleven variants pass 8/8 full-start replays | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
 
@@ -1248,6 +1248,27 @@ egg/Mega interactions, clipping/wake, full RNG order, crushing/damage/contact,
 effects and original-game trajectory comparison remain open. This port does
 not by itself establish the star-4 missions; the terminal-objective inventory
 still has 75 unverified objectives.
+
+## Seed-conditioned DS fast-clock star 4 — 25 November 2026
+
+Star-ID 4 fast now has [eight separate Luigi input plans](../benchmarks/ttc_ds_thwomp_seed_plans_20261125.json),
+independently replayed from spawn for seeds 0–7. Their terminal controls are
+2,854 / 2,816 / 2,930 / 2,840 / 2,840 / 2,816 / 2,816 / 2,823. Each collects
+the actual goal with eight health, no deaths and one star. The imported level,
+physics, spawn, clock speed and 7,200-control cap are unchanged.
+
+The first complete search used a separately identified 12,000-control prototype
+and finished at control 7,242; it was not accepted under the canonical cap.
+Eight idle-cut candidates all failed across eight seeds (64 episodes). A new
+short search completed in 2,854, but replaying that one input passed only 1/8.
+The accepted continuations are therefore explicitly conditioned on each seed's
+reference Thwomp RNG. They are separate offline proofs, not one robust open-loop
+or learned policy. No demonstrations or searched controls enter RL.
+
+Current coverage is 36 fixed recordings and two objectives with separately
+planned seed cohorts, leaving 74 of 112 terminal objectives unverified. DS has
+fourteen evidenced objective/clock combinations and 28 still unverified. The DS
+random clock, full actor RNG order and original-game equivalence remain open.
 
 ## Primary sources
 

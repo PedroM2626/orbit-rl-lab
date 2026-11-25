@@ -30,6 +30,11 @@ except (ImportError, FileNotFoundError):
 
 @unittest.skipUnless(READY, "needs Gymnasium and a built native library")
 class CourseSequences(unittest.TestCase):
+    def test_seed_specific_ds_thwomp_plans_finish_from_their_original_spawn(self):
+        for seed in range(8):
+            with self.subTest(seed=seed):
+                self.replay(f"ttc_ds_luigi_star_4_fast_seed{seed}", episodes=1, seed=seed)
+
     def test_seed_specific_random_clock_plans_finish_from_their_original_spawn(self):
         for seed in range(8):
             with self.subTest(seed=seed):

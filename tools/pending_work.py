@@ -52,6 +52,20 @@ def evidence_index(root, reports):
         if document.get("full_start") is not True:
             errors.append(f"Report does not attest full-start replay: {filename}")
             continue
+        if kind == "separate_seed_plan" and "required_seeds" in document:
+            required = document["required_seeds"]
+            if (not isinstance(required, list) or not required
+                    or any(type(seed) is not int or not 0 <= seed < 2**64 for seed in required)
+                    or len(set(required)) != len(required)):
+                errors.append(f"Invalid required seed cohort: {filename}")
+                continue
+            groups = {}
+            for row in document["results"]:
+                key = (row["level"], row["variant"])
+                groups.setdefault(key, []).extend(r["seed"] for r in row["results"])
+            if not groups or any(len(seeds) != len(required) or set(seeds) != set(required) for seeds in groups.values()):
+                errors.append(f"Incomplete required seed coverage: {filename}")
+                continue
         for row in document["results"]:
             failures = replay_errors(root, [row])
             if kind == "fixed_recording" and row["episodes"] < 8:
@@ -117,6 +131,7 @@ def inventory(root):
         (
             ("benchmarks/course_sequences.json", "fixed_recording"),
             ("benchmarks/ttc_random_clock_plans.json", "separate_seed_plan"),
+            ("benchmarks/ttc_ds_thwomp_seed_plans_20261125.json", "separate_seed_plan"),
         ),
     )
     levels, objectives, nonterminal = [], [], []

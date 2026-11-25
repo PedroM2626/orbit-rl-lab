@@ -15,7 +15,7 @@ CI checks this generated summary; narrative claims are reviewed manually and are
 not proved by the structural check.
 
 <!-- verified-summary:start -->
-- **36 fixed simulator recordings**, each with 8 verified full-start replay episodes; 8 separate random-clock plans. These are offline searches, not learned policies.
+- **36 fixed simulator recordings**, each with 8 verified full-start replay episodes; 8 separate random-clock plans and 8 separate DS Thwomp-seed plans. These are offline searches, not learned policies.
 - **1 nonterminal collection recording**, with 8 accepted full-start episodes; no Shine or terminal success asserted.
 - Sunshine: **20 scenes / 42 variants**, FLUDD enabled in 32 variants, 35 moving NormalLift and 38 RailBlock adapters; 11 source-backed nominal red-coin timers.
 - TTC DS: **42 objective/clock variants and 51 collectibles**.

@@ -169,6 +169,12 @@ CLI measurements on the occupied replacement computer: stopped/slow/fast clocks,
 one/four threads and three repetitions. It includes physics/observations/resets,
 without rendering, training, full-course traversal or isolated hardware claims.
 
+[DS fast-clock Thwomp seed plans](ttc_ds_thwomp_seed_plans_20261125.json) records
+eight different full-spawn inputs, independently replayed for seeds 0–7 within
+the canonical 7,200-control cap. It preserves the longer search-only prototype,
+all failed idle cuts and the 1/8 result for one shared input. These proofs do
+not establish one robust policy, the DS random clock or original-game equivalence.
+
 ## Documentation audit
 
 [Editor mesh validation](editor_mesh_modeling_20261122.json) records browser

@@ -86,7 +86,10 @@ column controls, validates their shape/range/timing, and checks native success
 and the recorded terminal step. Failed planner prefixes are not completion evidence.
 
 The current consolidated evidence contains 36 fixed course/mission recordings
-and eight separate random-clock Cage plans. Mam ex0 `main_revisit` finishes in
+and eight separate random-clock Cage plans, plus eight
+[DS fast-clock Thwomp-seed plans](../benchmarks/ttc_ds_thwomp_seed_plans_20261125.json).
+The latter use different inputs for each recorded enemy-RNG seed; one common
+input succeeded in only 1/8 of the measured seeds. Mam ex0 `main_revisit` finishes in
 4,490 controls, and a separately searched first visit without FLUDD finishes in
 4,845 after respecting Sunshine's no-wall-jump surfaces. Both pass 8/8 raw full-start replays. See
 [LEVEL_COMPLETION_PROGRESS](LEVEL_COMPLETION_PROGRESS.md) for the current
@@ -100,7 +103,10 @@ limits, not level modifications or physics changes.
 Mare ex0's red-coin mission completes in 4,094 controls, with 8/8 full-start
 replays after correcting the imported water depth. `tools/plan_water_course.py`
 uses free-space voxel proposals and actual native swim inputs. The original air
-meter and drowning are not implemented, so this remains simulator reachability.
+meter was absent at that search date. A later [air adapter](../benchmarks/sunshine_air_20261123.json)
+implements source-based consumption/recovery and native drowning termination/respawn.
+Original head/helmet, swim strokes and drowning animation remain incomplete;
+the traversal remains simulator reachability.
 
 Sirena ex1 `main_revisit` completes in 4,841 controls, with 8/8 raw full-start
 replays. Its first visit without FLUDD remains unverified.

@@ -24,6 +24,7 @@ from action_noise_evidence import evidence_errors as action_noise_errors
 from ds_star_switch_evidence import evidence_errors as ds_switch_deadline_errors
 from ds_thwomp_evidence import evidence_errors as ds_thwomp_errors
 from native_ds_evidence import evidence_errors as native_ds_errors
+from ds_star4_evidence import evidence_errors as ds_star4_errors
 
 START = "<!-- verified-summary:start -->"
 END = "<!-- verified-summary:end -->"
@@ -144,6 +145,9 @@ def evidence_facts(root):
         (root / "benchmarks/ttc_random_clock_plans.json").read_text(encoding="utf8")
     )
     errors = replay_errors(root, report["results"] + random_report["results"])
+    ds_seed_report = json.loads((root / "benchmarks/ttc_ds_thwomp_seed_plans_20261125.json").read_text(encoding="utf8"))
+    errors.extend(replay_errors(root, ds_seed_report["results"]))
+    errors.extend(ds_star4_errors(root, ds_seed_report))
     collection_report = json.loads((root / "benchmarks/nonterminal_collections.json").read_text(encoding="utf8"))
     if collection_report.get("full_start") is not True:
         errors.append("Collection report does not attest full-start replay")
@@ -221,6 +225,7 @@ def evidence_facts(root):
             {r["native_sha256"] for r in report["results"]}
         ),
         "separately_planned_random_clock_seeds": len(random_report["results"]),
+        "separately_planned_ds_thwomp_seeds": len(ds_seed_report["results"]),
         "nonterminal_collection_recordings": len(collection_report["results"]),
         "nonterminal_collection_episodes": sum(r["episodes"] for r in collection_report["results"]),
         "tutorial_nominal_greedy": {r["variant"]: next(n for n in r["original_nominal"] if n["policy"] == "greedy") for r in tutorial["results"]},
@@ -248,7 +253,8 @@ def summary(facts):
     return (
         f"- **{facts['fixed_recordings']} fixed simulator recordings**, each with "
         f"{episodes} verified full-start replay episodes; "
-        f"{facts['separately_planned_random_clock_seeds']} separate random-clock plans. These are offline searches, not learned policies.\n"
+        f"{facts['separately_planned_random_clock_seeds']} separate random-clock plans and "
+        f"{facts['separately_planned_ds_thwomp_seeds']} separate DS Thwomp-seed plans. These are offline searches, not learned policies.\n"
         f"- **{facts['nonterminal_collection_recordings']} nonterminal collection recording**, with "
         f"{facts['nonterminal_collection_episodes']} accepted full-start episodes; no Shine or terminal success asserted.\n"
         f"- Sunshine: **{facts['sunshine_scenes']} scenes / {facts['sunshine_variants']} variants**, "
