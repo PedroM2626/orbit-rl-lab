@@ -1,8 +1,8 @@
 # Continuous verification and SDK delivery
 
-Every push and pull request runs Rust formatting, Clippy, physics tests, Python
-contracts, editor checks, and closed-loop tutorial controllers on Linux and
-Windows MSVC. A third job uses Rust 1.100.0 / Windows GNU and executes the saved
+The workflow is configured to run Rust formatting, Clippy, physics tests, Python
+contracts, editor checks, and closed-loop tutorial controllers on each push and
+pull request, on Linux and Windows MSVC. A third job uses Rust 1.100.0 / Windows GNU and executes the saved
 full-course open-loop recordings, including Center and Sunshine Coro ex1. `MARIO_RL_REQUIRE_REPLAYS=1` makes a wrong
 native build fail that job rather than silently skipping its recordings.
 
@@ -11,6 +11,16 @@ and visual-randomization tests run there. CUDA parity is conditional on an actua
 GPU; the local RTX 4070 run is separate evidence. Editor runtime, water/mesh
 authoring helper tests and the native authored-mesh integration run in all
 three verification jobs.
+
+On 25 November 2026, run `45544010933` for commit `b648d87` was rejected
+before any job steps started: GitHub reported failed recent account payments
+or a spending limit that needs increasing. This is a hosted-runner availability
+block, not a test result. The same commit passed 377 local Python tests without
+skips, including eight separately seeded DS fast-clock Thwomp plans. Its local
+Windows GNU SDK passed all 39 file checksums and native render/raycast checks.
+The latest completed five-job hosted verification is run `45512840426` for
+`6641c86`; it does not validate the later commit. Account billing or the spending
+limit must be resolved before a new hosted verification and SDK build can run.
 
 The pinned CPU requirements file also participates in the pip cache key. In the
 first learner-enabled run, the old key was restored, the 174.6 MB Torch wheel
@@ -29,7 +39,8 @@ batch when the live state drifts. Native collisions and the requirement to
 collect the star remain enforced on every target. The controlled environment
 is never teleported or restored to advance the course. The traces are test fixtures,
 never inputs to the RL training pipeline. TTC's slow Cage, fast N64 red coins,
-fast DS Get a Hand and eight separately seeded random Cage plans now have these
+fast DS Get a Hand, eight separately seeded random Cage plans and the DS star-4
+fast/slow seed cohorts now have these
 feedback fixtures too: CI exposed raw divergences, including DS Get a Hand on
 both Windows runtimes. Original raw-control verification remains a separate,
 build-fingerprinted report in `benchmarks/`. The feedback regressions still

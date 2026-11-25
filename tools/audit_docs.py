@@ -148,6 +148,9 @@ def evidence_facts(root):
     ds_seed_report = json.loads((root / "benchmarks/ttc_ds_thwomp_seed_plans_20261125.json").read_text(encoding="utf8"))
     errors.extend(replay_errors(root, ds_seed_report["results"]))
     errors.extend(ds_star4_errors(root, ds_seed_report))
+    ds_slow_seed_report = json.loads((root / "benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json").read_text(encoding="utf8"))
+    errors.extend(replay_errors(root, ds_slow_seed_report["results"]))
+    errors.extend(ds_star4_errors(root, ds_slow_seed_report))
     collection_report = json.loads((root / "benchmarks/nonterminal_collections.json").read_text(encoding="utf8"))
     if collection_report.get("full_start") is not True:
         errors.append("Collection report does not attest full-start replay")
@@ -225,7 +228,7 @@ def evidence_facts(root):
             {r["native_sha256"] for r in report["results"]}
         ),
         "separately_planned_random_clock_seeds": len(random_report["results"]),
-        "separately_planned_ds_thwomp_seeds": len(ds_seed_report["results"]),
+        "separately_planned_ds_thwomp_seeds": len(ds_seed_report["results"]) + len(ds_slow_seed_report["results"]),
         "nonterminal_collection_recordings": len(collection_report["results"]),
         "nonterminal_collection_episodes": sum(r["episodes"] for r in collection_report["results"]),
         "tutorial_nominal_greedy": {r["variant"]: next(n for n in r["original_nominal"] if n["policy"] == "greedy") for r in tutorial["results"]},

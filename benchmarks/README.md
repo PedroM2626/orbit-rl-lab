@@ -175,6 +175,13 @@ the canonical 7,200-control cap. It preserves the longer search-only prototype,
 all failed idle cuts and the 1/8 result for one shared input. These proofs do
 not establish one robust policy, the DS random clock or original-game equivalence.
 
+[DS slow-clock Thwomp seed plans](ttc_ds_thwomp_slow_seed_plans_20261125.json)
+adds another eight separate full-spawn inputs, each independently replayed with
+full health and no deaths in 3,694–3,939 controls. The archive retains fourteen
+failed upper-landing phase proposals, the accepted 420-control wait, two failed
+upper-route prefixes and the 1/8 result for the shared seed-0 input. It includes
+Windows MSVC bounded-feedback regression, not raw cross-build parity or RL data.
+
 ## Documentation audit
 
 [Editor mesh validation](editor_mesh_modeling_20261122.json) records browser

@@ -132,6 +132,7 @@ def inventory(root):
             ("benchmarks/course_sequences.json", "fixed_recording"),
             ("benchmarks/ttc_random_clock_plans.json", "separate_seed_plan"),
             ("benchmarks/ttc_ds_thwomp_seed_plans_20261125.json", "separate_seed_plan"),
+            ("benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json", "separate_seed_plan"),
         ),
     )
     levels, objectives, nonterminal = [], [], []

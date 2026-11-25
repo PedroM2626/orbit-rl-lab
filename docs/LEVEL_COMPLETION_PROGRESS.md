@@ -13,7 +13,7 @@ No imitation or demonstration labels are supplied to RL learners.
 | Spinning Spinning | 1,810 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy and original-game trajectory calibration |
 | Double Time | 2,594 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy; original Yoshi behavior/calibration |
 | TTC N64 | Cage: 3,321 controls stopped, 1,506 slow, 2,941 fast; Get a Hand: 1,467 stopped, 1,291 slow, 1,617 fast; red coins: 2,332 stopped, 2,980 slow, 4,900 fast. Each fixed recording passes 8/8 seeded full-start replays. Random Cage has eight separately planned and replayed seeds. Nine source mechanism families and four clock settings | Remaining stars/settings, original player/enemy behavior, complete RNG actor order |
-| TTC DS | Get a Hand: 5,628 controls stopped, 2,319 slow, 3,973 fast; red-coin mission stopped: 2,786; Luigi in the Cage: 6,440 stopped, 5,427 slow, 5,148 fast; star-ID 5: 6,659 stopped, 5,606 slow, 5,340 fast; star-ID 2: 6,132 stopped, 5,121 slow, 4,988 fast, with a source-derived nominal lifetime of 300 controls (original switch phases remain approximate). Each passes 8/8 seeded full-start replays. Star-ID 4 fast adds eight separately searched seed-conditioned plans, each independently replayed within 7,200 controls. ROM jump/combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
+| TTC DS | Get a Hand: 5,628 controls stopped, 2,319 slow, 3,973 fast; red-coin mission stopped: 2,786; Luigi in the Cage: 6,440 stopped, 5,427 slow, 5,148 fast; star-ID 5: 6,659 stopped, 5,606 slow, 5,340 fast; star-ID 2: 6,132 stopped, 5,121 slow, 4,988 fast, with a source-derived nominal lifetime of 300 controls (original switch phases remain approximate). Each passes 8/8 seeded full-start replays. Star-ID 4 fast and slow each add eight separately searched seed-conditioned plans, each independently replayed within 7,200 controls. ROM jump/combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
 | Center course | Complete spawn-to-boundary traversal: 10,688 controls, 8/8 independent seeded replays, all five tractor beams, final launcher and stairs; native success with zero stars | Remaining original actor details and calibration. Original Bowser fight stays outside this work's scope |
 | Sunshine | All 20 files regenerated, 42 variants; 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors; 32 explicit dummy rails remain static. `rico_ex0` main/main_2: 43 controls; `coro_ex1` main/revisit: 1,651; `coro_ex4` main/revisit: 6,781; `dolpic_ex1` main: 9,350; `mam_ex0` main/revisit: 4,845/4,490; `mare_ex0` red coins: 4,094; `sirena_ex1` revisit: 4,841. All eleven variants pass 8/8 full-start replays | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
 
@@ -1269,6 +1269,29 @@ Current coverage is 36 fixed recordings and two objectives with separately
 planned seed cohorts, leaving 74 of 112 terminal objectives unverified. DS has
 fourteen evidenced objective/clock combinations and 28 still unverified. The DS
 random clock, full actor RNG order and original-game equivalence remain open.
+
+## Seed-conditioned DS slow-clock star 4 — 25 November 2026
+
+The [slow-clock cohort](../benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json)
+now supplies eight separate Luigi plans, independently replayed from the original
+spawn for seeds 0–7. Terminal controls are 3,748 / 3,694 / 3,728 / 3,815 / 3,703 /
+3,923 / 3,939 / 3,766. All collect the actual star with eight health and no deaths.
+The level, physics, clock speed and 7,200-control limit are unchanged.
+
+Two direct upper-route searches stopped before the five-metre step. A declared
+phase grid tried waits of 0, 30, …, 420 controls from the same live ledge;
+fourteen proposals failed before a native grounded landing after the 420-control
+wait. The archive preserves all fifteen cases and the earlier failed prefixes.
+The complete seed-0 input passed only 1/8 seeds. The other seven continuations
+were searched separately, and all accepted inputs were replayed independently.
+Windows MSVC bounded-feedback regression also passes both eight-seed cohorts;
+it uses the earlier verified SDK with unchanged native source and does not claim
+raw cross-build parity or hosted verification of the current commit.
+
+Current coverage is 36 fixed recordings and three objectives with separate seed
+cohorts: 73 of 112 terminal objectives remain unverified. DS has fifteen evidenced
+combinations and 27 unverified. The stopped star-4 mission, DS random clock,
+original-game equivalence and robust learned policies remain open.
 
 ## Primary sources
 

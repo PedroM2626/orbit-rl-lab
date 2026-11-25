@@ -28,7 +28,7 @@ FRAME_RATE_EVIDENCE = ("objectdb.xml (Blue Coin Switch): parameter bits 8..15 ar
                        "per tick (CT_MECHA10 step -1092).")
 TAU = math.tau
 CLOCKS = ("slow", "fast", "stopped")
-CLOCK_SETTING = {"slow": 0, "fast": 1, "stopped": 3}  # setting 2 (random) uses the game RNG and is not reproducible
+CLOCK_SETTING = {"slow": 0, "fast": 1, "stopped": 3}  # setting 2 needs game RNG/state integration, not implemented here
 
 # (overlay anchor strings -> decompilation address of the string). Both must give the same base.
 OVERLAY_ANCHORS = {

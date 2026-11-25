@@ -6,14 +6,15 @@
     "benchmarks/course_sequences.json": "35744e5de3cfb075fb84f208b74a9b7db63d8aa0508ee728d900dab83d6a93b5",
     "benchmarks/ttc_random_clock_plans.json": "5f5c52294df9c19f5db1736fab5168d42ac772c654b4ed701c3d97396f05fa5d",
     "benchmarks/ttc_ds_thwomp_seed_plans_20261125.json": "d2bcd976fd96a668d5995a40a6969e9a8073a3e487f16ea37944da0fa04981d7",
+    "benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json": "802a231fb64fad21d9133274543bd948043528cde9837b348e3e2868e80a1ec9",
     "benchmarks/nonterminal_collections.json": "ae8f75f3a57050d3b1820d5923ce89532434c2f53b93ab53822ff45b2506c996"
   },
   "summary": {
     "level_files_inventoried": 68,
     "requested_terminal_objectives": 112,
     "fixed_recording_verified_objectives": 36,
-    "objectives_with_separate_seed_plans_only": 2,
-    "unverified_terminal_objectives": 74,
+    "objectives_with_separate_seed_plans_only": 3,
+    "unverified_terminal_objectives": 73,
     "nonterminal_requested_variants": 7,
     "nonterminal_collections_verified": 1
   },
@@ -1338,8 +1339,89 @@
       "name": "Star-ID filter 4, clock slow",
       "scope": "requested_terminal_objective",
       "goal": "ds_ttc_star_4_a0_t1_002",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "separate_seed_plans_only",
+      "evidence": [
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_4_slow_seed0.json",
+          "episodes": 1,
+          "seeds": [
+            0
+          ],
+          "character": "luigi",
+          "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_4_slow_seed1.json",
+          "episodes": 1,
+          "seeds": [
+            1
+          ],
+          "character": "luigi",
+          "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_4_slow_seed2.json",
+          "episodes": 1,
+          "seeds": [
+            2
+          ],
+          "character": "luigi",
+          "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_4_slow_seed3.json",
+          "episodes": 1,
+          "seeds": [
+            3
+          ],
+          "character": "luigi",
+          "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_4_slow_seed4.json",
+          "episodes": 1,
+          "seeds": [
+            4
+          ],
+          "character": "luigi",
+          "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_4_slow_seed5.json",
+          "episodes": 1,
+          "seeds": [
+            5
+          ],
+          "character": "luigi",
+          "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_4_slow_seed6.json",
+          "episodes": 1,
+          "seeds": [
+            6
+          ],
+          "character": "luigi",
+          "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_4_slow_seed7.json",
+          "episodes": 1,
+          "seeds": [
+            7
+          ],
+          "character": "luigi",
+          "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+        }
+      ]
     },
     {
       "level": "levels/ttc_ds_original.json",
@@ -8206,8 +8288,89 @@
           "name": "Star-ID filter 4, clock slow",
           "scope": "requested_terminal_objective",
           "goal": "ds_ttc_star_4_a0_t1_002",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "separate_seed_plans_only",
+          "evidence": [
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_4_slow_seed0.json",
+              "episodes": 1,
+              "seeds": [
+                0
+              ],
+              "character": "luigi",
+              "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_4_slow_seed1.json",
+              "episodes": 1,
+              "seeds": [
+                1
+              ],
+              "character": "luigi",
+              "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_4_slow_seed2.json",
+              "episodes": 1,
+              "seeds": [
+                2
+              ],
+              "character": "luigi",
+              "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_4_slow_seed3.json",
+              "episodes": 1,
+              "seeds": [
+                3
+              ],
+              "character": "luigi",
+              "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_4_slow_seed4.json",
+              "episodes": 1,
+              "seeds": [
+                4
+              ],
+              "character": "luigi",
+              "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_4_slow_seed5.json",
+              "episodes": 1,
+              "seeds": [
+                5
+              ],
+              "character": "luigi",
+              "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_4_slow_seed6.json",
+              "episodes": 1,
+              "seeds": [
+                6
+              ],
+              "character": "luigi",
+              "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_4_slow_seed7.json",
+              "episodes": 1,
+              "seeds": [
+                7
+              ],
+              "character": "luigi",
+              "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+            }
+          ]
         },
         {
           "level": "levels/ttc_ds_original.json",
