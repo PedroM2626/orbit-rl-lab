@@ -190,6 +190,15 @@ the untrained sampled baseline is 21/144. Training uses no demonstrations or
 archive starts. The goal is near the entrance; failed seeds, noisy outcomes and
 external caps remain in the report. It is not a long-course or game-transfer claim.
 
+[Matched Rico Ex0 BTR-style controls](sunshine_rico_btr_pure_rl_20261125.json)
+retain all three final models' 108-cell / 1,728-episode grid: nominal greedy
+completion is 0/144 despite successes during training. The [frozen NoisyNet
+extension](sunshine_rico_btr_noisy_eval_20261125.json) adds 36 cells / 576 episodes,
+54/144 nominal successes versus an untrained 16/144, with no weight updates or
+uniform exploration epsilon. All failures, baseline models and parameter/file
+identity checks are retained. This is a short-scene control, not a long-course
+or general algorithm-superiority result.
+
 ## Documentation audit
 
 [Editor mesh validation](editor_mesh_modeling_20261122.json) records browser

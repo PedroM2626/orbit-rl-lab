@@ -454,3 +454,55 @@ input comparisons and failure cases are archived. All three final models, the
 three untrained initial models and sidecars have a second private copy: 21 files
 with verified checksums. The audit checks those archived contracts; it does not
 retrain or execute the private checkpoint weights in CI.
+
+## Matched Rico Ex0 BTR control and explicit NoisyNet evaluation
+
+The [BTR follow-up](../benchmarks/sunshine_rico_btr_pure_rl_20261125.json) freezes
+the PPO report before starting three new BTR-style vector controls. Each uses
+the same 524,288-transition budget, seeds 0/1/2, 16 environments, compact21 actions,
+128-wide network, original entrance, reward, level and native library. The value
+learner uses eight quantiles, n-step=3, replay ratio=4, batch size=256 and a
+300,000-transition epsilon decay. This remains the project's adaptation, not an
+unchanged reproduction of the BTR paper.
+
+Training reports 7 / 611 / 902 full-start successes. The final mean-network greedy
+policies nevertheless give **0/144** nominal original-level completions. With
+1% / 5% / 10% action replacement they give 1 / 7 / 5 out of 144. Every final model
+and failed evaluation is retained in the 108-cell / 1,728-episode grid, including
+untrained controls. Training successes do not establish a frozen greedy solution.
+
+A separately declared [NoisyNet extension](../benchmarks/sunshine_rico_btr_noisy_eval_20261125.json)
+evaluates those same final files without training or uniform exploration epsilon.
+The existing `ValueAgent.act(deterministic=False)` resamples the learned NoisyNet
+noise and IQN quantile locations. Learned parameters and checkpoint file hashes
+are checked before/after. This is a stochastic frozen policy mode, distinct from
+the greedy mean network and external uniform action replacement.
+
+| Training seed | BTR greedy nominal | BTR NoisyNet nominal |
+| --- | --- | --- |
+| 0 | 0/48 | 0/48 |
+| 1 | 0/48 | 7/48 |
+| 2 | 0/48 | 47/48 |
+| All three | 0/144 | 54/144 |
+
+NoisyNet's matching untrained baseline gives 16/144. With 10% external action
+replacement, trained/untrained NoisyNet totals are 64/144 and 12/144. All
+successful episodes are death-free. The extension has 36 cells / 576 episodes
+with every model and baseline; it does not resolve the failed training seed,
+long-course learning or original-game transfer. Repeated starts, correlated
+network noise across vector slots and the finite three-seed protocol limit the
+comparison; these counts do not establish general algorithm superiority.
+
+The controlled evaluator now exposes `--eval-noisy-network` with `--evaluate`;
+`tools/evaluate_robustness.py` exposes `--noisy-network`. They select seeded BTR
+network/quantile resampling with zero uniform exploration epsilon. The default
+remains greedy. PPO's `--sample` remains separate, and incompatible checkpoint
+modes are rejected. RNG-isolation/repeatability and unchanged checkpoint bytes
+are tested. These CLIs evaluate the checkpoint's frozen training level; the
+archived Rico grid separately tests the unmodified original level.
+
+All six new final PPO/BTR models and their untrained baselines have private
+second copies (21 files for each learner study). The three experiments retain
+360 cells / 5,760 evaluation episodes in total, including failures and external
+caps. Their CPU times were collected under concurrent load, without an isolated
+hardware or speed comparison.

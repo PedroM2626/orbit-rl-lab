@@ -57,6 +57,13 @@ untrained sampled baselines give 21/144. All training seeds, failed/capped
 evaluations and noisy conditions are retained. The goal is close to the entrance;
 this does not resolve the long-course policy or robustness requirements.
 
+The [matched BTR follow-up](../benchmarks/sunshine_rico_btr_pure_rl_20261125.json)
+adds three final controls at the same budget, with 0/144 nominal greedy successes.
+The [separate frozen NoisyNet mode](../benchmarks/sunshine_rico_btr_noisy_eval_20261125.json)
+gives 54/144 versus an untrained 16/144, without weight updates or uniform
+exploration epsilon. One training seed still fails; long-course and cross-seed
+robustness remain open. Explicit seeded NoisyNet evaluation is now supported.
+
 The [new Twisty comparison](../benchmarks/twisty_matched_20261122.json) completed
 six million pure-RL transitions across six runs, with no full-start completions.
 Its [81-cell robustness evaluation](../benchmarks/twisty_robustness_20261122.json)

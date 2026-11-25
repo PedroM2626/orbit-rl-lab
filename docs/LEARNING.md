@@ -278,3 +278,32 @@ evaluates seeds 0, 1 and 2 per task, with all final checkpoints retained. It
 includes a `main` policy that fails its derived-task greedy evaluation and needs
 respawns on the original map. Matching the target field alone does not ensure
 death-free completion or general robustness.
+
+## Frozen policy modes on short imported Sunshine Rico Ex0
+
+The [25 November PPO pilot](../benchmarks/sunshine_rico_pure_rl_20261125.json)
+learns the short imported `main` scene from its entrance without demonstrations
+or archive starts: sampled nominal success is 141/144, while greedy is 48/144
+across all three final training seeds. The [matched BTR controls](../benchmarks/sunshine_rico_btr_pure_rl_20261125.json)
+give 0/144 greedy nominal success. A [separate NoisyNet evaluation](../benchmarks/sunshine_rico_btr_noisy_eval_20261125.json)
+of those same BTR files gives 54/144, with weights frozen and no uniform exploration
+epsilon. Full outcomes, failures and untrained baselines are retained.
+
+The default controlled evaluation remains greedy. PPO `--sample` selects its
+categorical policy; BTR `--eval-noisy-network` selects seeded network-noise and
+IQN-quantile resampling. `tools/evaluate_robustness.py --noisy-network` runs the
+same explicit BTR mode across a grid. These switches are separate from external
+`--eval-action-noise` / `--noise` replacement, and unsupported combinations are
+rejected. The checkpoint files and learned parameters are not updated.
+
+When the private pilot artifacts are present, for example:
+
+```powershell
+python examples/train_learner_comparison.py --evaluate runs/experiments/sunshine-rico-btr-20261125-v1/btr-vector-seed-2/checkpoint.pt --eval-noisy-network --eval-episodes 16 --eval-cap 1800 --seed 100 --device cpu
+```
+
+This CLI uses the matching frozen training level beside the checkpoint (or its
+stored path); select the matching native library with `--library` when reproducing
+a build. The archived pilot separately evaluates the unmodified original level.
+Rico Ex0's goal is near its entrance. These results do not solve the long imported
+courses, the failed training seeds, pixel policies or transfer to the games.

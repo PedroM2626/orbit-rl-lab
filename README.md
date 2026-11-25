@@ -100,6 +100,8 @@ A [three-training-seed follow-up](benchmarks/tutorial_training_seeds_20261123.js
 
 A [25 November pure-RL pilot on imported Sunshine Rico Ex0](benchmarks/sunshine_rico_pure_rl_20261125.json) trains three PPO models from the original entrance without demonstrations or archive starts. Their final sampled policies finish 141/144 nominal episodes on the unchanged original level, all successful episodes without deaths; greedy policies finish 48/144, and untrained sampled baselines finish 21/144. All seeds and failures are retained. This is a short scene with a nearby goal, not a long-course or original-game transfer result.
 
+The [matched BTR-style controls](benchmarks/sunshine_rico_btr_pure_rl_20261125.json) have 0/144 nominal greedy completions on Rico Ex0. A [separate seeded NoisyNet evaluation](benchmarks/sunshine_rico_btr_noisy_eval_20261125.json), with frozen weights and no uniform exploration epsilon, gives 54/144 versus an untrained 16/144. All three training seeds are retained; one still fails. The evaluator now supports this explicit stochastic BTR mode, while greedy remains the default.
+
 To use the original SM64 controller, build the optional dependency and select the `sm64` backend with one instance. The backend shares native global state and its observations differ from the Rust ones; checkpoints keep the backend identification.
 
 ```powershell

@@ -1304,6 +1304,12 @@ so it does not remove another objective from the 73 still lacking canonical
 evidence. Long-course learning, cross-seed greedy stability and game transfer
 remain separate requirements; the full policy grid includes all failures.
 
+The [matched BTR control](../benchmarks/sunshine_rico_btr_pure_rl_20261125.json)
+retains three additional final models: nominal greedy success is 0/144. The
+[frozen NoisyNet extension](../benchmarks/sunshine_rico_btr_noisy_eval_20261125.json)
+gives 54/144 without weight updates or uniform exploration epsilon, versus
+16/144 from the matching untrained models. Cross-seed stability remains open.
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

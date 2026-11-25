@@ -288,6 +288,14 @@ repetir; os cursos longos, robustez entre treinos e transferência seguem aberto
 Esse objetivo já tinha replay canônico, portanto o inventário continua com 73
 objetivos sem comprovação. A melhoria aqui é a política aprendida.
 
+O [controle BTR com orçamento igual](../benchmarks/sunshine_rico_btr_pure_rl_20261125.json)
+também foi executado em três sementes, mantendo todos os modelos finais: 0/144
+conclusões nominais no modo guloso. A [avaliação separada com NoisyNet](../benchmarks/sunshine_rico_btr_noisy_eval_20261125.json),
+sem atualizar pesos nem aplicar epsilon de exploração uniforme, faz 54/144,
+contra 16/144 dos modelos iniciais. A semente de treino 0 continua sem concluir.
+As opções de avaliação desse modo foram implementadas e testadas; isso não
+encerra a pendência de robustez nem o aprendizado dos cursos longos.
+
 A [comparação controlada de Twisty](../benchmarks/twisty_matched_20261122.json)
 foi concluída: PPO/BTR, três sementes, um milhão de transições por execução,
 mesmas tarefas/observações/ações/orçamentos e avaliação congelada. Todas as seis

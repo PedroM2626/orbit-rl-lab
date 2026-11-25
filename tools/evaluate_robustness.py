@@ -29,6 +29,7 @@ def main():
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--library", type=Path)
     parser.add_argument("--sample", action="store_true")
+    parser.add_argument("--noisy-network", action="store_true", help="Seeded frozen BTR NoisyNet policy without uniform exploration epsilon")
     parser.add_argument(
         "--appearance", choices=["nominal", "randomized", "both"], default="nominal"
     )
@@ -85,6 +86,7 @@ def main():
                     randomize=randomize,
                     action_noise=noise,
                     library=library,
+                    noisy_network=args.noisy_network,
                 )
                 rows.append(row)
                 print(

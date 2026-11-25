@@ -85,6 +85,7 @@ def evaluate(
     randomize=False,
     action_noise=0.0,
     library=None,
+    noisy_network=False,
 ):
     """A seeded frozen-policy evaluation that leaves the caller's RNG intact."""
     target = torch.device(device)
@@ -99,12 +100,12 @@ def evaluate(
             with torch.cuda.device(devices[0]):
                 torch.cuda.manual_seed(seed)
         return _evaluate(
-            path, episodes, cap, device, seed, sample, randomize, action_noise, library
+            path, episodes, cap, device, seed, sample, randomize, action_noise, library, noisy_network
         )
 
 
 def _evaluate(
-    path, episodes, cap, device, seed, sample, randomize, action_noise, library
+    path, episodes, cap, device, seed, sample, randomize, action_noise, library, noisy_network=False
 ):
     if (
         episodes < 1
@@ -114,9 +115,11 @@ def _evaluate(
     ):
         raise ValueError("Use positive evaluation counts and action noise in [0,1]")
     agent, saved = load_agent(path, device)
+    if not isinstance(noisy_network, bool) or noisy_network and saved["algorithm"] != "btr":
+        raise ValueError("Noisy-network evaluation is defined only for BTR checkpoints")
     if sample and saved["algorithm"] != "ppo":
         raise ValueError(
-            "BTR evaluation uses frozen greedy quantiles; sampled is a PPO policy mode"
+            "--sample is a PPO mode; BTR supports greedy or --eval-noisy-network"
         )
     level = Path(saved["frozen_level"])
     relocated = not level.is_file()
@@ -165,7 +168,7 @@ def _evaluate(
                     sensor_range=config.get("sensor_range", 20.0),
                 )
             )
-            action = agent.act(observation, deterministic=not sample)
+            action = agent.act(observation, deterministic=not (sample or noisy_network))
             if action_noise:
                 noisy = (action_rng.random(episodes) < action_noise) & ~done
                 replacement = action_rng.integers(len(table), size=int(noisy.sum()))
@@ -192,7 +195,8 @@ def _evaluate(
             "algorithm": saved["algorithm"],
             "start": "full_spawn",
             "archive_used": False,
-            "policy": "sampled" if sample else "greedy",
+            "policy": "noisy_net" if noisy_network else ("sampled" if sample else "greedy"),
+            **({"network_noise": True, "uniform_exploration_epsilon": 0.0} if noisy_network else {}),
             "episodes": episodes,
             "successes": int(wins.sum()),
             "success_rate": float(wins.mean()),
@@ -470,6 +474,7 @@ def main():
     parser.add_argument("--library", type=Path)
     parser.add_argument("--evaluate", type=Path)
     parser.add_argument("--sample", action="store_true")
+    parser.add_argument("--eval-noisy-network", action="store_true", help="Frozen BTR weights with seeded NoisyNet/quantile resampling; no uniform exploration epsilon")
     parser.add_argument(
         "--visual-randomization",
         action="store_true",
@@ -488,6 +493,8 @@ def main():
     parser.add_argument("--eval-episodes", type=int, default=16)
     parser.add_argument("--eval-cap", type=int, default=3000)
     args = parser.parse_args()
+    if args.eval_noisy_network and not args.evaluate:
+        parser.error("--eval-noisy-network requires --evaluate")
     if args.recurrent and args.algorithm != "ppo":
         parser.error("--recurrent selects the PPO control")
     if args.visual_randomization and args.obs != "pixels":
@@ -543,6 +550,7 @@ def main():
                     args.sample,
                     randomize=args.eval_randomized,
                     action_noise=args.eval_action_noise,
+                    noisy_network=args.eval_noisy_network,
                 )
             )
         )

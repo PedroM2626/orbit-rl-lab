@@ -206,6 +206,29 @@ class LearnerComparisonTests(unittest.TestCase):
                 self.assertGreater(noisy["changed_action_labels"], 0)
                 with self.assertRaises(ValueError):
                     trainer.evaluate(root / "ppo.pt", episodes=2, cap=8, randomize=True)
+                btr_before = (root / "btr.pt").read_bytes()
+                calls = []
+                original_act = ValueAgent.act
+
+                def record_mode(agent, observations, deterministic=False):
+                    calls.append(deterministic)
+                    return original_act(agent, observations, deterministic=deterministic)
+
+                with patch.object(ValueAgent, "act", record_mode):
+                    btr_first = trainer.evaluate(root / "btr.pt", episodes=2, cap=8, seed=11, noisy_network=True)
+                    btr_again = trainer.evaluate(root / "btr.pt", episodes=2, cap=8, seed=11, noisy_network=True)
+                self.assertTrue(calls and not any(calls))
+                self.assertEqual(btr_first["action_sha256"], btr_again["action_sha256"])
+                self.assertEqual(btr_first["policy"], "noisy_net")
+                self.assertTrue(btr_first["network_noise"])
+                self.assertEqual(btr_first["uniform_exploration_epsilon"], 0)
+                self.assertEqual(btr_first["random_action_draws"], 0)
+                self.assertEqual((root / "btr.pt").read_bytes(), btr_before)
+                self.assertTrue(torch.equal(before, torch.random.get_rng_state()))
+                with self.assertRaises(ValueError):
+                    trainer.evaluate(root / "ppo.pt", episodes=2, cap=8, noisy_network=True)
+                with self.assertRaises(ValueError):
+                    trainer.evaluate(root / "btr.pt", episodes=2, cap=8, sample=True)
 
     def test_native_pixels_train_both_algorithms_with_uint8_replay(self):
         with tempfile.TemporaryDirectory() as folder:
