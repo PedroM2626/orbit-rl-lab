@@ -1310,6 +1310,13 @@ retains three additional final models: nominal greedy success is 0/144. The
 gives 54/144 without weight updates or uniform exploration epsilon, versus
 16/144 from the matching untrained models. Cross-seed stability remains open.
 
+The [own-command-history ablation](../benchmarks/rico_action_history_20261125.json)
+keeps six additional final PPO models at equal input size/initial parameters:
+sampled nominal history/control is 143/144 versus 141/144, but greedy is worse
+at 48/144 versus 96/144. It adds input/evaluation capability and finite learning
+evidence, without changing the 73-objective canonical-replay backlog or solving
+long-course/deterministic stability.
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

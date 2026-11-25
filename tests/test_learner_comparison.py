@@ -103,17 +103,21 @@ class LearnerComparisonTests(unittest.TestCase):
             np.testing.assert_array_equal(*recorded)
 
     def test_zero_noise_preserves_legacy_signature_and_invalid_noise_creates_no_run(self):
-        from dataclasses import asdict
-
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             source = root / "source.json"
             source.write_text(json.dumps(FLAT))
             config = TaskConfig(num_envs=2, start_fraction=1, seed=13)
             with RLTask(source, root / "zero", config) as task:
-                legacy = asdict(config)
-                legacy.pop("action_noise")
-                legacy["variant"] = "v"
+                # Pin the actual pre-noise/history layout, not today's dataclass.
+                legacy = {
+                    "variant": "v", "num_envs": 2, "observation": "vector", "action_preset": "compact21",
+                    "size": 64, "stack": 4, "seed": 13, "start_fraction": 1, "archive_cell": 4.0,
+                    "archive_interval": 16, "archive_limit": 2048, "segment": 600,
+                    "grounded_progress": .1, "death_penalty": 1.0, "damage_penalty": 1.0,
+                    "idle_penalty": 1.0, "success_bonus": 0.0, "visual_randomization": False,
+                    "sensor_range": 20.0,
+                }
                 self.assertEqual(task.signature["task"], legacy)
                 before = json.dumps(task.action_rng.bit_generator.state, sort_keys=True)
                 labels = np.zeros(2, dtype=int)

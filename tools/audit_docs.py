@@ -26,6 +26,7 @@ from ds_thwomp_evidence import evidence_errors as ds_thwomp_errors
 from native_ds_evidence import evidence_errors as native_ds_errors
 from ds_star4_evidence import evidence_errors as ds_star4_errors
 from sunshine_rico_evidence import evidence_errors as rico_policy_errors, noisy_evaluation_errors as rico_noisy_errors
+from action_history_evidence import evidence_errors as action_history_errors
 
 START = "<!-- verified-summary:start -->"
 END = "<!-- verified-summary:end -->"
@@ -185,6 +186,8 @@ def evidence_facts(root):
     errors.extend(rico_policy_errors(root, rico_btr))
     rico_noisy = json.loads((root / "benchmarks/sunshine_rico_btr_noisy_eval_20261125.json").read_text(encoding="utf8"))
     errors.extend(rico_noisy_errors(root, rico_noisy))
+    history_study = json.loads((root / "benchmarks/rico_action_history_20261125.json").read_text(encoding="utf8"))
+    errors.extend(action_history_errors(root, history_study))
     electric_rail = json.loads((root / "benchmarks/electric_rail_gravity_20261123.json").read_text(encoding="utf8"))
     errors.extend(electric_rail_errors(root, electric_rail))
     collapse = json.loads((root / "benchmarks/collapse_shrink_20261124.json").read_text(encoding="utf8"))
@@ -252,6 +255,12 @@ def evidence_facts(root):
             "greedy": next({k: row[k] for k in ("episodes", "successes")} for row in rico_btr["summary"] if row["weights"] == "trained_final" and row["target"] == "canonical_original" and row["action_noise"] == 0),
             "noisy_net": next({k: row[k] for k in ("episodes", "successes")} for row in rico_noisy["summary"] if row["weights"] == "trained_final" and row["action_noise"] == 0),
         },
+        "rico_action_history": {
+            mode: {policy: next({k: row[k] for k in ("episodes", "successes")} for row in history_study["summary"]
+                                if row["action_history"] == mode and row["weights"] == "trained_final"
+                                and row["target"] == "canonical_original" and row["policy"] == policy and row["action_noise"] == 0)
+                   for policy in ("greedy", "sampled")} for mode in ("zero", "requested")
+        },
         "electric_rail_gravity_evidence": {"authored_cases": len(electric_rail["native_probe"]["results"]), "unchanged_owned_imports": len(electric_rail["owned_reimports"]["scenes"])},
         "collapse_shrink_evidence": {"imported_tiles": sum(r["meshes_updated"] for r in collapse["level_updates"]), "authored_cases": len(collapse["probe"]["results"])},
         "lava_prominence_evidence": {"imported_actors": sum(r["new_actor_count"] for r in lava["level_updates"]), "authored_cases": len(lava["probe"]["results"])},
@@ -290,6 +299,7 @@ def summary(facts):
         f"- Matched tutorial training action corruption: {facts['tutorial_action_noise_evidence']['runs']} new final models, {facts['tutorial_action_noise_evidence']['cells']} cells / {facts['tutorial_action_noise_evidence']['episodes']} episodes; no uniform robustness benefit in the [complete finite study](../benchmarks/tutorial_action_noise_20261124.json).\n"
         f"- Short imported Sunshine Rico Ex0 `main`, {facts['sunshine_rico_policy']['training_seeds']} PPO training seeds: nominal sampled {facts['sunshine_rico_policy']['sampled']['successes']}/{facts['sunshine_rico_policy']['sampled']['episodes']}, greedy {facts['sunshine_rico_policy']['greedy']['successes']}/{facts['sunshine_rico_policy']['greedy']['episodes']} on the unchanged original level; every successful episode is death-free. All final models and failures are retained in the [finite pilot](../benchmarks/sunshine_rico_pure_rl_20261125.json).\n"
         f"- Matched Rico Ex0 BTR-style controls: nominal greedy {facts['sunshine_rico_btr']['greedy']['successes']}/{facts['sunshine_rico_btr']['greedy']['episodes']}; frozen seeded NoisyNet policy {facts['sunshine_rico_btr']['noisy_net']['successes']}/{facts['sunshine_rico_btr']['noisy_net']['episodes']}. All three training seeds and their failures remain in the [greedy report](../benchmarks/sunshine_rico_btr_pure_rl_20261125.json) and [NoisyNet extension](../benchmarks/sunshine_rico_btr_noisy_eval_20261125.json).\n"
+        f"- Parameter-matched Rico Ex0 own-command-history study: requested-history nominal sampled {facts['rico_action_history']['requested']['sampled']['successes']}/144 versus zero-input {facts['rico_action_history']['zero']['sampled']['successes']}/144; greedy {facts['rico_action_history']['requested']['greedy']['successes']}/144 versus {facts['rico_action_history']['zero']['greedy']['successes']}/144. The [six-model finite ablation](../benchmarks/rico_action_history_20261125.json) does not establish a uniform benefit; default inputs remain unchanged.\n"
         "- Full original-game equivalence, robust pure-RL policies for long imported courses and transfer to the games remain unverified.\n"
     )
 

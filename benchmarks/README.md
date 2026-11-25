@@ -199,6 +199,14 @@ uniform exploration epsilon. All failures, baseline models and parameter/file
 identity checks are retained. This is a short-scene control, not a long-course
 or general algorithm-superiority result.
 
+[Parameter-matched Rico Ex0 previous-command study](rico_action_history_20261125.json)
+retains six final PPO models, paired initial parameter identities and 432 cells /
+6,912 episodes. Both conditions have 69 inputs and 28,310 parameters: five zero
+channels versus the policy's previous requested controls. Sampled nominal success
+is 141/144 versus 143/144; greedy is 96/144 versus 48/144. This mixed result is not
+a uniform benefit. All baselines, failed seeds and corrupt-action conditions are
+kept; the new input suffix stays optional and does not expose replaced actions.
+
 ## Documentation audit
 
 [Editor mesh validation](editor_mesh_modeling_20261122.json) records browser

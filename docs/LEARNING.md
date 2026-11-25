@@ -307,3 +307,28 @@ stored path); select the matching native library with `--library` when reproduci
 a build. The archived pilot separately evaluates the unmodified original level.
 Rico Ex0's goal is near its entrance. These results do not solve the long imported
 courses, the failed training seeds, pixel policies or transfer to the games.
+
+## Optional previous-command observation
+
+The controlled trainer accepts `--action-history requested` for vector inputs.
+The suffix contains the previous command selected by that policy, before action
+replacement. It starts at zero, clears at full episode resets and is saved with
+self-discovered archive states. Actual terminal successors keep the preceding
+request before the collector returns a fresh reset observation. This supplies
+own-command memory, without loading external recordings or observing corruption.
+
+Five/eight-control presets append five/eight values; a base64 vector becomes
+69/72. The saved task mode is restored automatically at frozen evaluation.
+`--action-history zero` supplies an identically sized zero suffix for controlled
+comparisons. `none`, the default, preserves previous model layouts and identities.
+Pixel observations do not support this suffix.
+
+```powershell
+python examples/train_learner_comparison.py --algorithm ppo --level levels/sms_rico_ex0_original.json --variant main --obs vector --action-history requested --start-fraction 1 --run-dir runs/rico-own-command-policy --transitions 1048576 --device cpu
+```
+
+Choose a fresh run directory. The [six-model paired evaluation](../benchmarks/rico_action_history_20261125.json)
+uses equal parameter counts and initial weights per seed, retaining all failures.
+It finds mixed results: nominal sampled 143/144 with history versus 141/144 for
+zero channels; greedy 48/144 versus 96/144. History therefore remains opt-in and
+does not resolve the long-course or deterministic-policy requirements.

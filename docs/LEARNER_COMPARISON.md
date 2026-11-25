@@ -506,3 +506,53 @@ second copies (21 files for each learner study). The three experiments retain
 360 cells / 5,760 evaluation episodes in total, including failures and external
 caps. Their CPU times were collected under concurrent load, without an isolated
 hardware or speed comparison.
+
+## Parameter-matched previous-command observation — 25 November 2026
+
+A [separate paired study](../benchmarks/rico_action_history_20261125.json) follows
+the frozen-policy diagnostics. Several failed policies repeatedly hold jump or
+other commands while stationary. The native jump controller detects a rising
+button edge, and base64 observations do not expose its held-button latch.
+This motivates testing history; it does not establish that this is the only
+cause of failure or that exposing history will solve it.
+
+The collector now supports a suffix containing the last **requested** policy
+controls, before external action replacement. Full resets clear it; archived
+self-discovered states restore their own suffix; actual pre-reset successors
+retain it. No demonstrations or planner recordings supply history. The feature
+is opt-in for vector observations. A `zero` mode supplies the same number of
+constant-zero channels as a control, preserving network size and initialization.
+The disabled mode keeps the previous shapes and task identity.
+
+Six new PPO policies use three seeds per condition, 1,048,576 transitions each,
+the same 69-value inputs, compact21 actions, 128-wide MLP and 28,310 parameters.
+Initial parameter fingerprints match within each seed pair. The 6,291,456
+training transitions use episodes that start at the original entrance; the
+canonical scene, goal and physics are unchanged. Only the training copy's existing generic reward shaping differs
+from the original level. All six final models and matching untrained controls
+are evaluated, without selecting a best checkpoint.
+
+| Nominal original-level condition | Zero-input control | Previous requested input |
+| --- | --- | --- |
+| Greedy, training seed 0 | 0/48 | 0/48 |
+| Greedy, training seed 1 | 48/48 | 0/48 |
+| Greedy, training seed 2 | 48/48 | 48/48 |
+| Greedy, all three | 96/144 | 48/144 |
+| Sampled, all three | 141/144 | 143/144 |
+| Sampled, 10% action replacement | 137/144 | 142/144 |
+
+Every successful episode is death-free. Matching untrained sampled policies give
+22/144 and 21/144 nominal successes, respectively. History has a small advantage
+in some sampled counts and worse greedy results; it does not establish a uniform
+benefit or resolve deterministic stability. The default therefore remains `none`.
+The earlier 64-value, 524,288-transition pilot is a different protocol, not the
+capacity/budget-matched control for this comparison.
+
+The complete grid has 432 cells / 6,912 episodes: both input modes, all training
+seeds, frozen/original targets, greedy/sampled policies, three evaluation seed
+cohorts and four action-noise levels, plus untrained controls on the original.
+The external cap is 1,800 controls; neither native 18,000-control cap is relaxed.
+Nominal starts repeat and conditions are correlated. This is one short scene
+with a nearby goal, not a long-course, pixel-policy or original-game result.
+Timing remains a loaded-host record. Forty model/sidecar files have verified
+second private copies; the archive retains every evaluation and failure.

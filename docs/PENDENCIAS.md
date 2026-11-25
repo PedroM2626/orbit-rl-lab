@@ -296,6 +296,16 @@ contra 16/144 dos modelos iniciais. A semente de treino 0 continua sem concluir.
 As opções de avaliação desse modo foram implementadas e testadas; isso não
 encerra a pendência de robustez nem o aprendizado dos cursos longos.
 
+O [estudo de histórico do próprio comando](../benchmarks/rico_action_history_20261125.json)
+acrescentou seis treinos PPO pareados, com 6.291.456 transições e os mesmos pesos
+iniciais/tamanho de rede por semente. As entradas de histórico fazem 143/144
+conclusões amostradas nominais contra 141/144 do controle com zeros; com 10% de
+corrupção, 142/144 contra 137/144. No modo guloso o resultado é pior: 48/144 contra
+96/144. A opção foi implementada e testada, mas permanece desativada por padrão.
+Os 6.912 episódios incluem todos os modelos finais, baselines e falhas. Isso não
+resolve a estabilidade determinística, os cursos longos ou os 73 objetivos sem
+replay canônico.
+
 A [comparação controlada de Twisty](../benchmarks/twisty_matched_20261122.json)
 foi concluída: PPO/BTR, três sementes, um milhão de transições por execução,
 mesmas tarefas/observações/ações/orçamentos e avaliação congelada. Todas as seis

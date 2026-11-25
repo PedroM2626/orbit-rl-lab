@@ -28,6 +28,7 @@ not proved by the structural check.
 - Matched tutorial training action corruption: 6 new final models, 324 cells / 5184 episodes; no uniform robustness benefit in the [complete finite study](../benchmarks/tutorial_action_noise_20261124.json).
 - Short imported Sunshine Rico Ex0 `main`, 3 PPO training seeds: nominal sampled 141/144, greedy 48/144 on the unchanged original level; every successful episode is death-free. All final models and failures are retained in the [finite pilot](../benchmarks/sunshine_rico_pure_rl_20261125.json).
 - Matched Rico Ex0 BTR-style controls: nominal greedy 0/144; frozen seeded NoisyNet policy 54/144. All three training seeds and their failures remain in the [greedy report](../benchmarks/sunshine_rico_btr_pure_rl_20261125.json) and [NoisyNet extension](../benchmarks/sunshine_rico_btr_noisy_eval_20261125.json).
+- Parameter-matched Rico Ex0 own-command-history study: requested-history nominal sampled 143/144 versus zero-input 141/144; greedy 48/144 versus 96/144. The [six-model finite ablation](../benchmarks/rico_action_history_20261125.json) does not establish a uniform benefit; default inputs remain unchanged.
 - Full original-game equivalence, robust pure-RL policies for long imported courses and transfer to the games remain unverified.
 <!-- verified-summary:end -->
 

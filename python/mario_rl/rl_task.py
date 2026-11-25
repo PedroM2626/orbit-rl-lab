@@ -29,18 +29,33 @@ DEFAULT_REWARD = {
 }
 
 
-def native_vector_observation(env, mode, *, sensor_range=20.0):
+def initial_control_history(mode, num_envs, action_dim):
+    """Previous requested policy input, never post-corruption actuator feedback."""
+    if mode not in ("none", "zero", "requested"):
+        raise ValueError("Choose action_history none, zero or requested")
+    return None if mode == "none" else np.zeros((num_envs, action_dim), np.float32)
+
+
+def native_vector_observation(env, mode, *, sensor_range=20.0, last_controls=None):
     """The identical native feature layout for collection and frozen evaluation."""
     if mode == "vector":
-        return env.observations.copy()
-    if mode not in ("features", "avatar", "lidar"):
+        observation = env.observations.copy()
+    elif mode not in ("features", "avatar", "lidar"):
         raise ValueError("Choose vector, features, avatar or lidar observations")
-    parts = [env.observations, env.state_features()]
-    if mode in ("avatar", "lidar"):
-        parts.append(env.avatar_features())
-    if mode == "lidar":
-        parts.append(env.sense(max_distance=sensor_range) / sensor_range)
-    return np.concatenate(parts, axis=1)
+    else:
+        parts = [env.observations, env.state_features()]
+        if mode in ("avatar", "lidar"):
+            parts.append(env.avatar_features())
+        if mode == "lidar":
+            parts.append(env.sense(max_distance=sensor_range) / sensor_range)
+        observation = np.concatenate(parts, axis=1)
+    if last_controls is None:
+        return observation
+    controls = np.asarray(last_controls, dtype=np.float32)
+    if (controls.ndim != 2 or controls.shape[0] != env.num_envs or controls.shape[1] not in (5, 8)
+            or not np.isfinite(controls).all() or (np.abs(controls) > 1).any()):
+        raise ValueError("Previous requested controls need shape (num_envs, 5 or 8) in [-1,1]")
+    return np.concatenate([observation, controls], axis=1)
 
 
 @dataclass
@@ -65,6 +80,7 @@ class TaskConfig:
     visual_randomization: bool = False
     sensor_range: float = 20.0
     action_noise: float = 0.0
+    action_history: str = "none"
 
 
 def freeze_level(source, output, config, reward=None):
@@ -124,6 +140,8 @@ class RLTask:
             raise ValueError("Invalid task configuration")
         if c.visual_randomization and c.observation != "pixels":
             raise ValueError("Visual domain randomization requires pixel observations")
+        if c.action_history not in ("none", "zero", "requested") or c.action_history != "none" and c.observation == "pixels":
+            raise ValueError("Action history requires vector observations and mode none, zero or requested")
         if not np.isfinite(c.sensor_range) or not 0 < c.sensor_range <= 10000:
             raise ValueError("Use finite sensor_range in (0,10000]")
         if not np.isfinite(c.action_noise) or not 0 <= c.action_noise <= 1:
@@ -142,6 +160,7 @@ class RLTask:
         self.action_rng = np.random.default_rng(np.random.SeedSequence([c.seed, 0xA710]))
         self.random_action_draws = self.changed_action_labels = 0
         self.table = action_table(c.action_preset)
+        self.previous_controls = initial_control_history(c.action_history, c.num_envs, self.table.shape[1])
         self.archive = {}
         self.env = BatchEnv(
             self.level, variant=self.variant, num_envs=c.num_envs, seed=c.seed
@@ -178,9 +197,11 @@ class RLTask:
     @property
     def signature(self):
         task = asdict(self.config)
-        # Keep the legacy deterministic-task identity when corruption is disabled.
+        # Keep the legacy task identity when optional inputs/corruption are disabled.
         if not self.config.action_noise:
             task.pop("action_noise")
+        if self.config.action_history == "none":
+            task.pop("action_history")
         task["variant"] = self.variant
         return {
             "task": task,
@@ -200,7 +221,8 @@ class RLTask:
 
     def _vector_observation(self):
         return native_vector_observation(
-            self.env, self.config.observation, sensor_range=self.config.sensor_range
+            self.env, self.config.observation, sensor_range=self.config.sensor_range,
+            last_controls=self.previous_controls,
         )
 
     def _offer(self, index, position, distance):
@@ -229,6 +251,7 @@ class RLTask:
             "health": health,
             "elapsed": elapsed,
             "chosen": chosen,
+            **({"previous_controls": self.previous_controls[index].copy()} if self.previous_controls is not None else {}),
         }
 
     def step(self, labels):
@@ -243,6 +266,8 @@ class RLTask:
             self.changed_action_labels += int((commands[mask] != replacements).sum())
             commands[mask] = replacements
         _, native_reward, term, trunc, _ = self.env.step(self.table[commands])
+        if c.action_history == "requested":
+            self.previous_controls[:] = self.table[labels]
         reward, term, trunc = native_reward.copy(), term.copy(), trunc.copy()
         successor_vector = self.env.observations.copy()
         position = successor_vector[:, :3] * 50
@@ -279,7 +304,7 @@ class RLTask:
         if self.stack is not None:
             self.stack = np.concatenate([self.stack[:, 1:], self._render()], axis=1)
         successor = self.stack.copy() if self.stack is not None else successor_vector
-        if c.observation in ("features", "avatar", "lidar"):
+        if c.observation in ("features", "avatar", "lidar") or self.previous_controls is not None:
             successor = self._vector_observation()
         ended = []
         for i in np.flatnonzero(term | trunc):
@@ -305,9 +330,13 @@ class RLTask:
                 )
                 entry = entries[self.rng.choice(len(entries), p=weight / weight.sum())]
                 self.env.restore(entry["snapshot"], mask)
+                if self.previous_controls is not None:
+                    self.previous_controls[i] = entry["previous_controls"]
                 entry["chosen"] += 1
             else:
                 self.env.reset_done(mask, seed=int(self.rng.integers(2**63)))
+                if self.previous_controls is not None:
+                    self.previous_controls[i] = 0
             self.from_archive[i] = use_archive
             self.lengths[i], self.returns[i] = 0, 0
             self.best[i] = np.linalg.norm(self.env.observations[i, :3] * 50 - self.goal)

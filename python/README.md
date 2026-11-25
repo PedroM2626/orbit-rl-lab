@@ -116,3 +116,30 @@ Use the target contract and availability established by the saved training
 input. It does not select moving/dormant goals or adapt the separate `sm64`
 backend's observation layout. Policy decisions can change as the supplied
 target changes. See the [paired frozen-policy audit](../benchmarks/tutorial_goal_contract_20261123.json).
+
+## Previous requested controls in the controlled learner
+
+`TaskConfig(action_history="requested")` and the controlled trainer's
+`--action-history requested` append the policy's previous requested continuous
+controls to vector observations. Inputs start at zero; full episode resets clear
+them, and self-discovered archive restores recover the matching stored controls.
+The terminal/truncated successor retains the preceding episode's request before
+the next reset observation is created. History is maintained from that policy's
+own commands, before optional action replacement, so corruption is not revealed
+as actuator feedback.
+
+Five-control presets append 5 values; extended Sunshine presets append 8.
+For `--obs vector`, those layouts have 69 and 72 values. Mechanics/avatar/lidar
+vectors can use the same suffix. Pixel observations reject this option.
+`--action-history zero` appends identically sized zero channels for an ablation.
+The default `none` keeps previous shapes and task identifiers. Frozen evaluation
+restores the checkpoint's saved mode automatically; new history checkpoints
+require an evaluator that supports this layout.
+
+`native_vector_observation(env, mode, last_controls=...)` provides the shared
+composition used by training and evaluation. Custom callers must supply an
+`(N,5)` or `(N,8)` float array in `[-1,1]` and maintain the requested-input/reset
+semantics themselves. Omitting it preserves the original vector interface.
+The [paired Rico Ex0 study](../benchmarks/rico_action_history_20261125.json)
+records mixed results, including worse greedy performance; this option is not
+enabled by default or claimed to solve long-course learning.

@@ -64,6 +64,13 @@ gives 54/144 versus an untrained 16/144, without weight updates or uniform
 exploration epsilon. One training seed still fails; long-course and cross-seed
 robustness remain open. Explicit seeded NoisyNet evaluation is now supported.
 
+The [parameter-matched own-command-history study](../benchmarks/rico_action_history_20261125.json)
+adds six PPO runs and an opt-in vector observation suffix. On the original short
+scene, requested history gives 143/144 sampled nominal successes versus 141/144
+for identically sized zero inputs, but greedy is worse: 48/144 versus 96/144.
+All initial parameter pairs match; the full 432-cell grid is retained. History
+is supported and measured, while deterministic stability remains unresolved.
+
 The [new Twisty comparison](../benchmarks/twisty_matched_20261122.json) completed
 six million pure-RL transitions across six runs, with no full-start completions.
 Its [81-cell robustness evaluation](../benchmarks/twisty_robustness_20261122.json)

@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / "python"))
 from mario_rl import BatchEnv
 from mario_rl.policy_baseline import PolicyAgent, PolicyConfig
 from mario_rl.observation_randomization import PixelRandomizer
-from mario_rl.rl_task import RLTask, TaskConfig, native_vector_observation
+from mario_rl.rl_task import RLTask, TaskConfig, native_vector_observation, initial_control_history
 from mario_rl.value_learning import NStep, Replay, ValueAgent, ValueConfig
 from mario_rl.wrappers import action_table
 
@@ -33,6 +33,16 @@ def atomic_json(path, data):
         json.dumps(data, indent=2, allow_nan=False) + "\n", encoding="utf8"
     )
     os.replace(pending, path)
+
+
+def parameter_fingerprint(model):
+    """Initialization identity independent of checkpoint paths/serialization."""
+    digest = hashlib.sha256()
+    for name, parameter in model.named_parameters():
+        value = parameter.detach().cpu().contiguous()
+        digest.update(json.dumps([name, str(value.dtype), list(value.shape)]).encode())
+        digest.update(value.numpy().tobytes())
+    return digest.hexdigest()
 
 
 def checkpoint(path, algorithm, agent, task, metadata):
@@ -145,6 +155,10 @@ def _evaluate(
     action_rng = np.random.default_rng(np.random.SeedSequence([seed, 0xA710]))
     random_draws = changed_labels = 0
     table = action_table(saved["task_signature"].get("action_preset", "compact21"))
+    history_mode = config.get("action_history", "none")
+    if history_mode != "none" and config["observation"] == "pixels":
+        raise ValueError("Action history requires vector observations")
+    previous_controls = initial_control_history(history_mode, episodes, table.shape[1])
     with BatchEnv(
         level, variant=config["variant"], num_envs=episodes, seed=seed, library=library
     ) as env:
@@ -166,9 +180,11 @@ def _evaluate(
                     env,
                     config["observation"],
                     sensor_range=config.get("sensor_range", 20.0),
+                    last_controls=previous_controls,
                 )
             )
             action = agent.act(observation, deterministic=not (sample or noisy_network))
+            requested = action.copy() if history_mode == "requested" else None
             if action_noise:
                 noisy = (action_rng.random(episodes) < action_noise) & ~done
                 replacement = action_rng.integers(len(table), size=int(noisy.sum()))
@@ -177,6 +193,8 @@ def _evaluate(
                 action[noisy] = replacement
             action_digest.update(action.astype("<i8", copy=False).tobytes())
             _, _, terminated, truncated, _ = env.step(table[action])
+            if requested is not None:
+                previous_controls[~done] = table[requested[~done]]
             length += ~done
             newly = ~done & (terminated | truncated)
             for i in np.flatnonzero(newly):
@@ -195,6 +213,7 @@ def _evaluate(
             "algorithm": saved["algorithm"],
             "start": "full_spawn",
             "archive_used": False,
+            **({"action_history": history_mode} if history_mode != "none" else {}),
             "policy": "noisy_net" if noisy_network else ("sampled" if sample else "greedy"),
             **({"network_noise": True, "uniform_exploration_epsilon": 0.0} if noisy_network else {}),
             "episodes": episodes,
@@ -241,6 +260,7 @@ def train(args):
         visual_randomization=args.visual_randomization,
         sensor_range=args.sensor_range,
         action_noise=getattr(args, "train_action_noise", 0.0),
+        action_history=getattr(args, "action_history", "none"),
     )
     rng = np.random.default_rng(args.seed)
     torch.manual_seed(args.seed)
@@ -330,6 +350,9 @@ def train(args):
             for p in (
                 agent.online if args.algorithm == "btr" else agent.model
             ).parameters()
+        )
+        metadata["initial_parameters_sha256"] = parameter_fingerprint(
+            agent.online if args.algorithm == "btr" else agent.model
         )
         atomic_json(directory / "manifest.json", metadata)
         latest = directory / "checkpoint.pt"
@@ -441,6 +464,7 @@ def main():
     parser.add_argument("--size", type=int, default=64)
     parser.add_argument("--stack", type=int, default=4)
     parser.add_argument("--sensor-range", type=float, default=20.0)
+    parser.add_argument("--action-history", choices=("none", "zero", "requested"), default="none", help="Append the previous requested controls to vector observations; zero is a size-matched ablation")
     parser.add_argument("--hidden", type=int, default=256)
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--gamma", type=float, default=0.997)
@@ -499,6 +523,8 @@ def main():
         parser.error("--recurrent selects the PPO control")
     if args.visual_randomization and args.obs != "pixels":
         parser.error("--visual-randomization requires --obs pixels")
+    if args.action_history != "none" and args.obs == "pixels" and not args.evaluate:
+        parser.error("--action-history requires vector observations")
     if not np.isfinite(args.sensor_range) or not 0 < args.sensor_range <= 10000:
         parser.error("--sensor-range must be in (0,10000]")
     if not np.isfinite(args.eval_action_noise) or not 0 <= args.eval_action_noise <= 1:
