@@ -328,4 +328,12 @@ CLPS types 4/5 no longer turn the bottom death plane into walkable terrain.
 Native lethal contact is implemented; the source proximity death rule and exact
 burn reactions are not. Original CLPS indices and raw blocks remain available.
 
-The [current completion ledger](LEVEL_COMPLETION_PROGRESS.md) records five DS mission/clock combinations: Get a Hand with slow/fast/stopped clocks, stopped-clock red coins, and stopped-clock Luigi Roll into the Cage. Each passes eight full-start native replays. The Luigi Cage recording uses 6,440 controls, poles and Power Flower Vanish. These are planner reachability results, not trained RL policies or proof of original-game equivalence. The other 37 objective/clock combinations remain unverified.
+The [current completion ledger](LEVEL_COMPLETION_PROGRESS.md) records fifteen DS
+objective/clock combinations. Thirteen have fixed inputs passing eight full-start
+native replays each: star-IDs 1, 2, 3 and 5 with slow/fast/stopped clocks, plus
+stopped-clock red coins. Star-ID 4 with fast and slow clocks adds eight separately
+searched seed-conditioned plans per clock. The stopped Luigi Cage recording uses
+6,440 controls, poles and Power Flower Vanish. These are planner reachability
+results, not trained RL policies or proof of original-game equivalence. The other
+27 of the 42 terminal objective/clock combinations remain unverified, including
+all 21 hundred-coin variants.

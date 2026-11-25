@@ -207,6 +207,12 @@ is 141/144 versus 143/144; greedy is 96/144 versus 48/144. This mixed result is 
 a uniform benefit. All baselines, failed seeds and corrupt-action conditions are
 kept; the new input suffix stays optional and does not expose replaced actions.
 
+`ds_redcoin_native_probes_20261125.json` preserves seven finite failed DS
+slow-clock red-coin continuations and their complete source archive. Independent
+full-start replays confirm every retained prefix; the best has four red coins,
+full health and no deaths. None collects the star or adds a canonical completion.
+These are privileged offline searches, excluded from RL training.
+
 ## Documentation audit
 
 [Editor mesh validation](editor_mesh_modeling_20261122.json) records browser

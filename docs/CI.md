@@ -22,6 +22,12 @@ The latest completed five-job hosted verification is run `45512840426` for
 `6641c86`; it does not validate the later commit. Account billing or the spending
 limit must be resolved before a new hosted verification and SDK build can run.
 
+The same block remains on 25 November run `45632027432` for `cf641c3`:
+all three test jobs failed before starting a step and SDK delivery was skipped.
+That commit passed all 385 local Python tests without skips, the 33-document
+audit and private SDK isolation/relocation checks. These local results do not
+replace hosted Linux/MSVC verification of the changed Python code.
+
 The pinned CPU requirements file also participates in the pip cache key. In the
 first learner-enabled run, the old key was restored, the 174.6 MB Torch wheel
 was downloaded, and the already-matched primary key prevented saving the new

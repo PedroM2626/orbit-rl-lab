@@ -1,10 +1,19 @@
 # Documentation and replacement-computer audit
 
 Initially reviewed on **22 November 2026**, with follow-up corrections on
-**23 and 24 November 2026**, against repository code, committed level data, replay
+**23–25 November 2026**, against repository code, committed level data, replay
 reports and recorded CI results. The documentation was not fully
 current before this audit. Concrete contradictions were corrected; completeness
 of the original games and freedom from every possible error are not established.
+
+The 25 November prose review found two further stale DS claims beyond the
+automated link/evidence checks: the import guide still said five evidenced
+objectives and 37 unverified, and the pending list still included the now-evidenced
+slow-clock Thwomp. Both now match the inventory: fifteen evidenced DS objectives
+(thirteen fixed recordings and two seed-conditioned cohorts), 27 unverified.
+The complete core inventory remains 36 fixed objectives plus three separate-plan
+objectives, with 73 unverified. Historical continuation counts below describe
+their recorded stages. The automated audit does not verify every prose sentence.
 
 ## Corrections made
 

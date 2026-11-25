@@ -146,6 +146,13 @@ também terminaram sem o objetivo solicitado. A retomada da estrela 2 N64 chegou
 alcançaram a estrela. A estrela incidental da Cage não foi contada como a missão
 2, e nenhum desses prefixos reduz o inventário de objetivos sem comprovação.
 
+Em 25 de novembro, [sete buscas adicionais das moedas vermelhas DS no relógio
+lento](../benchmarks/ds_redcoin_native_probes_20261125.json) preservaram todos os
+resultados e seus controles. Os sete prefixos foram reproduzidos independentemente
+desde o spawn, sem dano ou morte; o melhor coleta quatro das oito moedas, mas
+nenhum coleta a estrela. Os prefixos são continuação de busca privilegiada, não
+políticas aprendidas nem dados de treino de RL. O objetivo permanece pendente.
+
 ## 2. Física, colisão e reprodução dos jogos
 
 - Comparar trajetórias de corrida, salto simples/duplo/triplo, salto longo,
@@ -233,9 +240,9 @@ alcançaram a estrela. A estrela incidental da Cage não foi contada como a miss
 - Completar as interações do Thwomp: ovos de Yoshi, Mega, clipping/wake,
   esmagamento/dano e contato originais, efeitos e consumo global do RNG. A
   [malha própria e o ciclo nominal sem gatilho](../benchmarks/ds_thwomp_20261124.json)
-  estão implementados; o apoio usa a física de referência. A estrela 4 rápida tem
-  oito provas condicionadas à semente; os modos lento e parado continuam sem
-  replay canônico verificado.
+  estão implementados; o apoio usa a física de referência. A estrela 4 nos modos
+  rápido e lento tem oito provas condicionadas à semente em cada modo; o relógio
+  parado continua sem replay canônico verificado.
 - Portar Amps, Flame Chomp, Heave-Ho, placas e Enemy Switch/Spawner.
 - Completar o relógio aleatório do DS e sua integração com o gerador/atores.
 - Completar IA dos inimigos e a máquina de movimentação original dos personagens.

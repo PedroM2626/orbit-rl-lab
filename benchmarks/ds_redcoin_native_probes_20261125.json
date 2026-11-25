@@ -1,0 +1,288 @@
+{
+  "kind": "finite_failed_privileged_native_reachability_not_rl",
+  "date": "2026-11-25",
+  "variant": "star_6_slow",
+  "level": "levels/ttc_ds_original.json",
+  "level_sha256": "a28dba350e8ce57cf9b61ada9f0b65e6e4ebdf26e601a0d193cb4040493eefb1",
+  "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21",
+  "trials": 7,
+  "successes": 0,
+  "maximum_red_coins": 4,
+  "new_canonical_completions": 0,
+  "all_final_prefixes_independently_replayed": true,
+  "all_final_prefixes_full_health_without_deaths": true,
+  "all_trials_retained": true,
+  "demonstrations_or_planner_data_entered_rl": false,
+  "limits": "Seven finite offline searches on one seed, not a learned policy, robust controller, impossibility result or completed mission. The search helper was extended between trials; the final helper and declared per-trial options are archived, not exact per-trial script bytes. Existing scene/physics/goals/caps were unchanged. Loaded-host timings are not an isolated speed comparison.",
+  "source_archive": "benchmarks/sources/ds_redcoin_native_probes_20261125.zip",
+  "source_archive_sha256": "febcca1ade534181b5d9954847e8f3c735e86f2b9cf8304ec211221fb8dfd945",
+  "archive_sha256": {
+    "inputs/level.json": "a28dba350e8ce57cf9b61ada9f0b65e6e4ebdf26e601a0d193cb4040493eefb1",
+    "inputs/original_prefix.json": "092ea767b30989f17561e709ce2a9ae8ef2531062f70c67652e5b501d516afcc",
+    "raw/ttc-ds-redcoin-slow-direct-20261125.json": "3c94e703fbbe5e0f8fcb6dca0c5a3ed43cefbfd3b8b7b091f63c67a971bf9aec",
+    "raw/ttc-ds-redcoin-slow-direct-20261125.log": "ccb8e36a53e616fe4a4ddf0a32ee3048d305b75ccd18e1755b30f066338ec845",
+    "raw/ttc-ds-redcoin-slow-direct-20261125.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/ttc-ds-redcoin-slow-direct-trim-30-20261125.json": "251b4082f147f5132809caa4fabf2c2ce62fdfbfdfb6d3c05d8301394a8a223a",
+    "raw/ttc-ds-redcoin-slow-direct-trim-30-20261125.log": "c21b496f735a79e89491eae18c12fc368b98bbe1806d82f66eb4fbf6bf6820c8",
+    "raw/ttc-ds-redcoin-slow-direct-trim-30-20261125.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/ttc-ds-redcoin-slow-direct-trim-30-early-landing-20261125.json": "688fc233b76ec5a5e7946c40a25bca9a9c12204cf495fd66c5ed2ec125b76a95",
+    "raw/ttc-ds-redcoin-slow-direct-trim-30-early-landing-20261125.log": "42e821f112f3f430833d83be3922a82709979b83a3cf8f16ceff0394b44fd94b",
+    "raw/ttc-ds-redcoin-slow-direct-trim-30-early-landing-20261125.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/ttc-ds-redcoin-slow-direct-trim-30-landing-20261125.json": "5b99b94aafa05a6a85a8aa4b7d10f4bba414fe3b76cfd5f4c0717ab895288fa9",
+    "raw/ttc-ds-redcoin-slow-direct-trim-30-landing-20261125.log": "e5356563c7fc3d56cb6c7b8e1f01e062054e1dc545f71ab60a7a97032b3c9cc8",
+    "raw/ttc-ds-redcoin-slow-direct-trim-30-landing-20261125.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/ttc-ds-redcoin-slow-direct-trim-45-early-landing-20261125.json": "8cc30dce333f558f2311c0a35246d8d3936ab3c1e8f632270888459361109474",
+    "raw/ttc-ds-redcoin-slow-direct-trim-45-early-landing-20261125.log": "b1bb8e8ca016a2a812db49ad44db43ee126ca87e81c7c6314056d81a6639963e",
+    "raw/ttc-ds-redcoin-slow-direct-trim-45-early-landing-20261125.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/ttc-ds-redcoin-slow-direct-trim-60-early-landing-20261125.json": "8fb541e2f41f428e18fc626c58bec782942604110899e9ee10e79e93b8e1a699",
+    "raw/ttc-ds-redcoin-slow-direct-trim-60-early-landing-20261125.log": "e71ff3823f3cb093cc0cfb264431d13107c6204840e9cbd0257c33068d16e0c2",
+    "raw/ttc-ds-redcoin-slow-direct-trim-60-early-landing-20261125.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw/ttc-ds-redcoin-slow-direct-trim-90-early-landing-20261125.json": "487d3dc23060dc89dca0881d20d8d659c08ab15c44c8be07e6eb3d528a9c7c79",
+    "raw/ttc-ds-redcoin-slow-direct-trim-90-early-landing-20261125.log": "bd26ea0c0d9a9938bd55e5a29e57f3ea36585135cc36135f5c5052c4dc513d41",
+    "raw/ttc-ds-redcoin-slow-direct-trim-90-early-landing-20261125.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source/final_search_helper.py": "41837ec71dc954e37f34a7b06f8c1fa96c380d56b3e2977f4e941825e84f2c54",
+    "source/freeze.py": "7217f72338b97acbca7322c28ee2c15fab77697896d3619ace1c9e6b05270f6f",
+    "source/plan_course.py": "38cf996dd82f502b77b535b12fc40a5633d68a3fad33baf1aba4ba0db4ac06b2",
+    "source/rl_env.py": "3b909b4cbeec0c9cafc81662b58d09d2528f896e72ff4f11320347ef217906a4"
+  },
+  "results": [
+    {
+      "raw": "raw/ttc-ds-redcoin-slow-direct-20261125.json",
+      "simulation_seed": 0,
+      "trimmed_prefix_controls": 0,
+      "search_attempts": 18,
+      "elapsed_seconds": 14.0,
+      "replayed_from_original_spawn": true,
+      "replayed_state": {
+        "steps": 886,
+        "position": [
+          8.807260513305664,
+          -34.555171966552734,
+          17.058605194091797
+        ],
+        "velocity": [
+          0.8608561158180237,
+          -22.5,
+          -0.33919668197631836
+        ],
+        "grounded": false,
+        "red_coins": 2,
+        "collected": [
+          "ds_ttc_red_coin_a0_t1_011",
+          "ds_ttc_red_coin_a0_t1_014"
+        ],
+        "deaths": 0,
+        "health": 8,
+        "success": false,
+        "terminated": false,
+        "truncated": false
+      },
+      "failure": "No safe native collection candidate within finite target/phase budget"
+    },
+    {
+      "raw": "raw/ttc-ds-redcoin-slow-direct-trim-30-20261125.json",
+      "simulation_seed": 0,
+      "trimmed_prefix_controls": 30,
+      "search_attempts": 19,
+      "elapsed_seconds": 13.765999999828637,
+      "replayed_from_original_spawn": true,
+      "replayed_state": {
+        "steps": 880,
+        "position": [
+          7.983127593994141,
+          -28.463607788085938,
+          19.213809967041016
+        ],
+        "velocity": [
+          -0.17313960194587708,
+          -5.400001049041748,
+          0.1265207976102829
+        ],
+        "grounded": false,
+        "red_coins": 3,
+        "collected": [
+          "ds_ttc_red_coin_a0_t1_011",
+          "ds_ttc_red_coin_a0_t1_014",
+          "ds_ttc_red_coin_a0_t1_016"
+        ],
+        "deaths": 0,
+        "health": 8,
+        "success": false,
+        "terminated": false,
+        "truncated": false
+      },
+      "failure": "No safe native collection candidate within finite target/phase budget"
+    },
+    {
+      "raw": "raw/ttc-ds-redcoin-slow-direct-trim-30-early-landing-20261125.json",
+      "simulation_seed": 0,
+      "trimmed_prefix_controls": 30,
+      "search_attempts": 20,
+      "elapsed_seconds": 15.030999999959022,
+      "replayed_from_original_spawn": true,
+      "replayed_state": {
+        "steps": 870,
+        "position": [
+          8.19091510772705,
+          -28.61360740661621,
+          18.675079345703125
+        ],
+        "velocity": [
+          -0.9333444237709045,
+          6.600000381469727,
+          3.978247880935669
+        ],
+        "grounded": false,
+        "red_coins": 3,
+        "collected": [
+          "ds_ttc_red_coin_a0_t1_011",
+          "ds_ttc_red_coin_a0_t1_014",
+          "ds_ttc_red_coin_a0_t1_016"
+        ],
+        "deaths": 0,
+        "health": 8,
+        "success": false,
+        "terminated": false,
+        "truncated": false
+      },
+      "failure": "No safe native collection candidate within finite target/phase budget"
+    },
+    {
+      "raw": "raw/ttc-ds-redcoin-slow-direct-trim-30-landing-20261125.json",
+      "simulation_seed": 0,
+      "trimmed_prefix_controls": 30,
+      "search_attempts": 20,
+      "elapsed_seconds": 14.547000000020489,
+      "replayed_from_original_spawn": true,
+      "replayed_state": {
+        "steps": 880,
+        "position": [
+          7.983127593994141,
+          -28.463607788085938,
+          19.213809967041016
+        ],
+        "velocity": [
+          -0.17313960194587708,
+          -5.400001049041748,
+          0.1265207976102829
+        ],
+        "grounded": false,
+        "red_coins": 3,
+        "collected": [
+          "ds_ttc_red_coin_a0_t1_011",
+          "ds_ttc_red_coin_a0_t1_014",
+          "ds_ttc_red_coin_a0_t1_016"
+        ],
+        "deaths": 0,
+        "health": 8,
+        "success": false,
+        "terminated": false,
+        "truncated": false
+      },
+      "failure": "No safe native collection candidate within finite target/phase budget"
+    },
+    {
+      "raw": "raw/ttc-ds-redcoin-slow-direct-trim-45-early-landing-20261125.json",
+      "simulation_seed": 0,
+      "trimmed_prefix_controls": 45,
+      "search_attempts": 20,
+      "elapsed_seconds": 15.452999999979511,
+      "replayed_from_original_spawn": true,
+      "replayed_state": {
+        "steps": 859,
+        "position": [
+          8.032485008239746,
+          -29.023696899414062,
+          18.71024513244629
+        ],
+        "velocity": [
+          -0.4877976179122925,
+          5.399999618530273,
+          4.007368087768555
+        ],
+        "grounded": false,
+        "red_coins": 3,
+        "collected": [
+          "ds_ttc_red_coin_a0_t1_011",
+          "ds_ttc_red_coin_a0_t1_014",
+          "ds_ttc_red_coin_a0_t1_016"
+        ],
+        "deaths": 0,
+        "health": 8,
+        "success": false,
+        "terminated": false,
+        "truncated": false
+      },
+      "failure": "No safe native collection candidate within finite target/phase budget"
+    },
+    {
+      "raw": "raw/ttc-ds-redcoin-slow-direct-trim-60-early-landing-20261125.json",
+      "simulation_seed": 0,
+      "trimmed_prefix_controls": 60,
+      "search_attempts": 24,
+      "elapsed_seconds": 18.218999999808148,
+      "replayed_from_original_spawn": true,
+      "replayed_state": {
+        "steps": 882,
+        "position": [
+          7.838883876800537,
+          -41.1116828918457,
+          19.200428009033203
+        ],
+        "velocity": [
+          6.199965953826904,
+          -15.886043548583984,
+          -0.019516026601195335
+        ],
+        "grounded": false,
+        "red_coins": 4,
+        "collected": [
+          "ds_ttc_red_coin_a0_t1_011",
+          "ds_ttc_red_coin_a0_t1_012",
+          "ds_ttc_red_coin_a0_t1_013",
+          "ds_ttc_red_coin_a0_t1_014"
+        ],
+        "deaths": 0,
+        "health": 8,
+        "success": false,
+        "terminated": false,
+        "truncated": false
+      },
+      "failure": "No safe native collection candidate within finite target/phase budget"
+    },
+    {
+      "raw": "raw/ttc-ds-redcoin-slow-direct-trim-90-early-landing-20261125.json",
+      "simulation_seed": 0,
+      "trimmed_prefix_controls": 90,
+      "search_attempts": 20,
+      "elapsed_seconds": 15.641000000061467,
+      "replayed_from_original_spawn": true,
+      "replayed_state": {
+        "steps": 815,
+        "position": [
+          7.948034286499023,
+          -40.89719009399414,
+          19.103979110717773
+        ],
+        "velocity": [
+          0.10887521505355835,
+          -19.230257034301758,
+          0.4737302362918854
+        ],
+        "grounded": false,
+        "red_coins": 3,
+        "collected": [
+          "ds_ttc_red_coin_a0_t1_011",
+          "ds_ttc_red_coin_a0_t1_012",
+          "ds_ttc_red_coin_a0_t1_014"
+        ],
+        "deaths": 0,
+        "health": 8,
+        "success": false,
+        "terminated": false,
+        "truncated": false
+      },
+      "failure": "No safe native collection candidate within finite target/phase budget"
+    }
+  ]
+}
