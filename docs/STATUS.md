@@ -4,9 +4,31 @@ The list of pending work and requested additions is in [ROADMAP](ROADMAP.md).
 Recurrent PPO (GRU), seeded frozen-policy perturbation evaluation and per-episode
 pixel randomization have implementation/integration tests. Their full-course
 learning and transfer results remain unverified; see [learner controls](LEARNER_COMPARISON.md).
-The completed three-seed PPO/BTR comparison used six million transitions without
+The completed three-seed Twisty Trials PPO/BTR comparison used six million transitions without
 full-start completions. Native body-frame range sensors are available as
 `--obs lidar` (120 values); their full-course learning benefit remains unmeasured.
+
+## Fidelity to the original games
+
+**Full equivalence is not implemented or established.** Known differences include
+the reference player/collision controller, approximate machinery and water
+interactions, missing enemy/character states, cameras, animations and mission
+scripts. Original geometry, placements and decoded parameters do not establish
+matching trajectories or interactions. The detailed family-specific limits are
+listed below and in [PENDENCIAS](PENDENCIAS.md).
+
+Native unit tests, seeded full-start completions and GNU/MSVC replays check the
+recorded simulator's mechanics and consistency. They do not certify original-game
+equivalence. Source-method oracles and the isolated Dolphin comparison provide
+limited evidence for their measured conditions; they are not a comprehensive
+validation of entire courses or learned-policy transfer. No overall fidelity
+percentage or guarantee follows from the completion counts.
+
+Closing that gap requires paired original-game/simulator observations using
+identified ROM/disc revisions, matched initial states, inputs and timing. Position,
+velocity, contacts, actor phases and mission events need predefined tolerances,
+recorded comparisons and retained failures. Until the relevant comparisons pass,
+each feature keeps its declared adaptation or unverified status.
 
 ## Verified evidence summary
 
@@ -15,7 +37,7 @@ CI checks this generated summary; narrative claims are reviewed manually and are
 not proved by the structural check.
 
 <!-- verified-summary:start -->
-- **37 fixed simulator recordings**, each with 8 verified full-start replay episodes; 8 separate random-clock plans and 16 separate DS Thwomp-seed plans. These are offline searches, not learned policies.
+- **38 fixed simulator recordings**, each with 8 verified full-start replay episodes; 8 separate random-clock plans and 16 separate DS Thwomp-seed plans. These are offline searches, not learned policies.
 - **1 nonterminal collection recording**, with 8 accepted full-start episodes; no Shine or terminal success asserted.
 - Sunshine: **20 scenes / 42 variants**, FLUDD enabled in 32 variants, 35 moving NormalLift and 38 RailBlock adapters; 11 source-backed nominal red-coin timers.
 - TTC DS: **42 objective/clock variants and 51 collectibles**.

@@ -4,7 +4,7 @@ A local reinforcement-learning framework with a **Rust** core, render-free physi
 
 There are two simulation paths: **batched Rust**, with its own physics and local gravity, and an optional **SM64** backend, which runs the controller ported from the decompilation, compiled locally, with the user's US ROM. The original levels were imported from local data, and the authored maps remain as curricula.
 
-**State of this version:** it is a runnable framework with original data and training support, not a complete port of the four games; [ROADMAP](docs/ROADMAP.md) lists what is pending and what could be added. The Rust physics is approximate; several actors, switches, the Bowser sequence and the original DS missions are still incomplete. See [the content and fidelity matrix](docs/STATUS.md) before treating an imported level as a full reproduction.
+**State of this version:** it is a runnable framework with original data and training support. Complete equivalence with the original games has **not** been achieved or demonstrated. Rust player/collision physics and several actor interactions are adaptations; cameras, animations and mission behavior remain incomplete. The original Bowser fight is excluded from the requested scope. See [the content and fidelity matrix](docs/STATUS.md) and [pending work](docs/PENDENCIAS.md). Simulator completions and passing regression tests establish behavior of the recorded simulator builds, not transfer of those completions to the games.
 
 The current continuation adds DS Mario/Luigi/Wario/Yoshi and Galaxy Mario/Luigi, reference power-up abilities, optional native avatar features, and browser-only procedural animation with a local-gravity facing marker. See [characters and powers](docs/AVATARS.md). Full-course regression checks use native lookahead feedback across platforms; [CI and SDK delivery](docs/CI.md) describes verification and automatic private SDK artifacts. PPO and BTR examples use reinforcement learning; reported training results and limits are documented in [Sweet Sweet progress](docs/SWEET_SWEET_AGENT.md) and [learning tools](docs/LEARNING.md).
 
@@ -89,8 +89,11 @@ The [slow-clock DS red-coin proof](benchmarks/ds_redcoin_slow_completion_2026112
 collects all eight coins and the actual star in 1,207 controls. The same input
 passes eight full-start seeds on both recorded Windows GNU/MSVC runtimes, with
 full health and no deaths. This is offline simulator reachability, not learned
-RL or original-game completion. The core inventory now has 37 fixed proofs,
-three objectives with separate seed plans and 72 objectives still unverified.
+RL or original-game completion. The subsequent [fast-clock proof](benchmarks/ds_redcoin_fast_completion_20261125.json)
+finishes in 4,315 controls on GNU. Its identical raw input fails on MSVC; the
+existing bounded-feedback controller completes on both recorded Windows runtimes.
+Both successes and failures are preserved. The core inventory now has 38 fixed
+proofs, three objectives with separate seed plans and 71 still unverified.
 
 ## Train
 

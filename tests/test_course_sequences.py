@@ -94,6 +94,13 @@ class CourseSequences(unittest.TestCase):
             with self.subTest(sequence=name):
                 self.replay(name)
 
+    @unittest.skipUnless(
+        CENTER_REPLAY_READY,
+        "Fast DS red-coin regression is verified on Windows GNU/MSVC; Linux execution remains unverified",
+    )
+    def test_fast_ds_red_coins_finish_from_spawn_in_eight_seeded_replays(self):
+        self.replay("ttc_ds_red_coins_fast")
+
     def replay(self, name, *, episodes=8, seed=0):
         sequence = json.loads(
             (ROOT / "examples/sequences" / f"{name}.json").read_text()

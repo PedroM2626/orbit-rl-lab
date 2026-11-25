@@ -227,6 +227,15 @@ None completes and the maximum endpoint count is one red coin. The source archiv
 raw endpoint and the unchanged input; this finite reuse grid does not prove
 impossibility or add a canonical objective.
 
+`ds_redcoin_fast_completion_20261125.json` closes the fast-clock red-coin
+objective with 8/8 raw GNU successes in 4,315 controls. The same input gives
+0/8 MSVC raw successes; those failures are retained. Captured bounded-feedback
+replays complete 8/8 on each recorded Windows runtime, without restoring the
+controlled world. MSVC selects 445 nondefault plans and emits 442 changed control
+vectors. Its archive retains 82 new alternatives and both complete feedback
+input streams. This is model reachability, with original-game fidelity and Linux
+execution still unverified.
+
 ## Documentation audit
 
 [Editor mesh validation](editor_mesh_modeling_20261122.json) records browser

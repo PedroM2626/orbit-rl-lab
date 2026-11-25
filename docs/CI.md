@@ -60,8 +60,11 @@ the native target triple for reproducibility reports.
 The full Center open-loop sequence passes Windows GNU and MSVC but diverges
 in Linux's math runtime. That recording's regression explicitly runs on the
 two verified Windows targets; all native transport/gravity/snapshot mechanics
-and synthetic controller tests continue to run on Linux. The other saved
-course regressions remain enabled on all three targets. Qualifying this long
+and synthetic controller tests continue to run on Linux. The new fast DS red-coin
+regression is also qualified for the recorded Windows targets: GNU raw input
+passes, MSVC raw input fails, and native bounded feedback completes on both.
+Its Linux execution remains unverified. The other saved course regressions remain
+enabled on all three targets. Qualifying these recordings
 recording does not claim game transfer or learned-policy robustness.
 
 After all three jobs pass on `main`, the reusable packaging workflow builds and

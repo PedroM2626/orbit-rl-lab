@@ -328,15 +328,19 @@ CLPS types 4/5 no longer turn the bottom death plane into walkable terrain.
 Native lethal contact is implemented; the source proximity death rule and exact
 burn reactions are not. Original CLPS indices and raw blocks remain available.
 
-The [current completion ledger](LEVEL_COMPLETION_PROGRESS.md) records sixteen DS
-objective/clock combinations. Fourteen have fixed inputs passing eight full-start
+The [current completion ledger](LEVEL_COMPLETION_PROGRESS.md) records seventeen DS
+objective/clock combinations. Fifteen have fixed inputs passing eight full-start
 native replays each: star-IDs 1, 2, 3 and 5 with slow/fast/stopped clocks, plus
-stopped- and slow-clock red coins. The slow-clock input finishes in 1,207 controls
+red coins in all three fixed clocks. The slow-clock input finishes in 1,207 controls
 with all eight coins, full health and no deaths on both recorded GNU/MSVC DLLs;
 the [complete evidence](../benchmarks/ds_redcoin_slow_completion_20261125.json)
-retains sixteen raw episodes. Star-ID 4 with fast and slow clocks adds eight separately
+retains sixteen raw episodes. The [fast-clock input](../benchmarks/ds_redcoin_fast_completion_20261125.json)
+finishes in 4,315 controls, with 8/8 GNU raw successes and 0/8 MSVC raw successes.
+The existing bounded-feedback controller passes 8/8 on both recorded runtimes,
+with 442 changed MSVC control vectors and no restores of the controlled environment.
+Star-ID 4 with fast and slow clocks adds eight separately
 searched seed-conditioned plans per clock. The stopped Luigi Cage recording uses
 6,440 controls, poles and Power Flower Vanish. These are planner reachability
 results, not trained RL policies or proof of original-game equivalence. The other
-26 of the 42 terminal objective/clock combinations remain unverified, including
+25 of the 42 terminal objective/clock combinations remain unverified, including
 all 21 hundred-coin variants.

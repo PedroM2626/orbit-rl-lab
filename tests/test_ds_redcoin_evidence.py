@@ -8,10 +8,40 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from ds_redcoin_evidence import evidence_errors
+from ds_redcoin_evidence import evidence_errors, fast_evidence_errors
 
 
 class DSRedCoinEvidence(unittest.TestCase):
+    def test_fast_proof_retains_raw_msvc_failures_and_real_feedback_successes(self):
+        report = json.loads((ROOT / "benchmarks/ds_redcoin_fast_completion_20261125.json").read_text(encoding="utf8"))
+        self.assertEqual(fast_evidence_errors(ROOT, report), [])
+        for kind in ("claimed_raw_portability", "missing_raw", "missing_feedback", "restore", "incomplete_goal", "original_game"):
+            bad = copy.deepcopy(report)
+            if kind == "claimed_raw_portability":
+                bad["raw_replays"][1]["successes"] = 8
+            elif kind == "missing_raw":
+                bad["raw_replays"].pop()
+            elif kind == "missing_feedback":
+                bad["feedback_replays"].pop()
+            elif kind == "restore":
+                bad["feedback_replays"][1]["controlled_restore_calls"] = 1
+            elif kind == "incomplete_goal":
+                bad["feedback_replays"][1]["states"][0]["red_coins"] = 7
+            else:
+                bad["original_game_equivalence"] = True
+            with self.subTest(kind=kind):
+                self.assertTrue(fast_evidence_errors(ROOT, bad))
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = Path(folder)
+            for name in ("levels/ttc_ds_original.json", "examples/sequences/ttc_ds_red_coins_fast.json",
+                         "examples/sequences/ttc_ds_red_coins_fast.npz", "benchmarks/course_sequences.json",
+                         report["source_archive"]):
+                destination = fixture / name
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                content = (ROOT / name).read_bytes()
+                destination.write_bytes(content.replace(b"\r\n", b"\n") if name.endswith(".json") else content)
+            self.assertEqual(fast_evidence_errors(fixture, report), [])
+
     def test_actual_replays_pass_and_partial_or_unsafe_claims_fail(self):
         report = json.loads((ROOT / "benchmarks/ds_redcoin_slow_completion_20261125.json").read_text(encoding="utf8"))
         self.assertEqual(evidence_errors(ROOT, report), [])

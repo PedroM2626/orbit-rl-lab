@@ -13,7 +13,7 @@ No imitation or demonstration labels are supplied to RL learners.
 | Spinning Spinning | 1,810 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy and original-game trajectory calibration |
 | Double Time | 2,594 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy; original Yoshi behavior/calibration |
 | TTC N64 | Cage: 3,321 controls stopped, 1,506 slow, 2,941 fast; Get a Hand: 1,467 stopped, 1,291 slow, 1,617 fast; red coins: 2,332 stopped, 2,980 slow, 4,900 fast. Each fixed recording passes 8/8 seeded full-start replays. Random Cage has eight separately planned and replayed seeds. Nine source mechanism families and four clock settings | Remaining stars/settings, original player/enemy behavior, complete RNG actor order |
-| TTC DS | Get a Hand: 5,628 controls stopped, 2,319 slow, 3,973 fast; red-coin missions: 2,786 stopped and 1,207 slow; Luigi in the Cage: 6,440 stopped, 5,427 slow, 5,148 fast; star-ID 5: 6,659 stopped, 5,606 slow, 5,340 fast; star-ID 2: 6,132 stopped, 5,121 slow, 4,988 fast, with a source-derived nominal lifetime of 300 controls (original switch phases remain approximate). Each passes 8/8 seeded full-start replays. Star-ID 4 fast and slow each add eight separately searched seed-conditioned plans, each independently replayed within 7,200 controls. ROM jump/combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
+| TTC DS | Get a Hand: 5,628 controls stopped, 2,319 slow, 3,973 fast; red-coin missions: 2,786 stopped, 1,207 slow and 4,315 fast on GNU; Luigi in the Cage: 6,440 stopped, 5,427 slow, 5,148 fast; star-ID 5: 6,659 stopped, 5,606 slow, 5,340 fast; star-ID 2: 6,132 stopped, 5,121 slow, 4,988 fast, with a source-derived nominal lifetime of 300 controls (original switch phases remain approximate). Each passes 8/8 seeded full-start replays. Star-ID 4 fast and slow each add eight separately searched seed-conditioned plans, each independently replayed within 7,200 controls. ROM jump/combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
 | Center course | Complete spawn-to-boundary traversal: 10,688 controls, 8/8 independent seeded replays, all five tractor beams, final launcher and stairs; native success with zero stars | Remaining original actor details and calibration. Original Bowser fight stays outside this work's scope |
 | Sunshine | All 20 files regenerated, 42 variants; 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors; 32 explicit dummy rails remain static. `rico_ex0` main/main_2: 43 controls; `coro_ex1` main/revisit: 1,651; `coro_ex4` main/revisit: 6,781; `dolpic_ex1` main: 9,350; `mam_ex0` main/revisit: 4,845/4,490; `mare_ex0` red coins: 4,094; `sirena_ex1` revisit: 4,841. All eleven variants pass 8/8 full-start replays | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
 
@@ -1345,11 +1345,46 @@ independent `minimum_survival` window continues to reject failed/damaged rollout
 when health preservation is selected. Source inputs and the old/new planner are
 archived, including the unsuccessful transitions.
 
-Current coverage is **37 fixed objectives plus three objectives with separate
+At that continuation, coverage was **37 fixed objectives plus three objectives with separate
 seed plans**, leaving **72 of 112 terminal objectives** without canonical proof.
-DS has sixteen evidenced combinations and 26 unverified. Fast-clock red coins,
+At that stage, DS had sixteen evidenced combinations and 26 unverified. Fast-clock red coins,
 stopped-clock star 4, the DS random clock and robust learned long-course policies
 remain open; this proof does not establish original-game equivalence.
+
+## DS fast-clock red coins and fidelity limits — 25 November 2026
+
+The [fast-clock continuation](../benchmarks/ds_redcoin_fast_completion_20261125.json)
+collects all eight red coins and the actual star in **4,315 controls**. Raw replay
+from the original entrance passes **8/8 GNU seeds**, with eight health and no
+deaths. The identical input has **0/8 MSVC raw successes**, ending with zero red
+coins; those failed terminal states remain in the report.
+
+| Recorded check | Windows GNU | Windows MSVC |
+| --- | --- | --- |
+| Identical raw input | 8/8 | 0/8 |
+| Existing bounded-feedback controller | 8/8 | 8/8 |
+
+Both captured feedback cohorts finish at control 4,315. Health remains eight at
+every observed control boundary, and no controlled-world restore is allowed.
+The MSVC controller selects 445 nondefault lookahead plans; **442 emitted control
+vectors differ from the raw input**. Three selected plans share the original
+first control, so those two counts are kept distinct. Only separate lookahead
+copies use restored snapshots. GNU feedback emits the raw input unchanged.
+
+The archive retains 82 newly produced alternatives, both failed/successful raw
+cohorts, the two captured feedback input streams, the original 7,200-control cap
+and unchanged level/physics/goal. Linux execution remains unverified; the new
+course regression is qualified for the two recorded Windows targets. No searched
+inputs or correction traces enter RL training, and no learned-policy success is
+claimed for this mission.
+
+Current coverage is **38 fixed proofs plus three objectives with separate seed
+plans**, leaving **71 of 112 terminal objectives** unverified. DS has seventeen
+evidenced combinations and 25 still unverified. Completion in this reference
+model does not establish completion in the original game. Known physics,
+collision, actor, camera, animation and mission differences remain in
+[STATUS](STATUS.md#fidelity-to-the-original-games); comprehensive paired original-game
+validation and robust learned long-course policies are still open.
 
 ## Primary sources
 
