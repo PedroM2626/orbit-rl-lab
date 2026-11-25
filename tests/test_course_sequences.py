@@ -62,6 +62,7 @@ class CourseSequences(unittest.TestCase):
             "sunshine_rico_ex0_main_2",
             "sunshine_coro_ex1_main",
             "ttc_ds_red_coins_stopped",
+            "ttc_ds_red_coins_slow",
             "ttc_n64_red_coins_stopped",
             "ttc_n64_roll_into_the_cage_fast",
             "ttc_n64_roll_into_the_cage_slow",
@@ -132,6 +133,10 @@ class CourseSequences(unittest.TestCase):
                     self.assertIn(item_id, state["activated_switches"])
                 if "expected_red_coins" in sequence:
                     self.assertEqual(state["red_coins"], sequence["expected_red_coins"])
+                if "expected_health" in sequence:
+                    self.assertEqual(state["health"], sequence["expected_health"])
+                if "expected_deaths" in sequence:
+                    self.assertEqual(state["deaths"], sequence["expected_deaths"])
 
 
 if __name__ == "__main__":

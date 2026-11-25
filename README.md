@@ -85,6 +85,13 @@ python tools/import_roms.py --roms roms --dolphin-tool C:\path\to\Dolphin-x64\Do
 
 Use `--dry-run` to see the commands and `--force` to explicitly regenerate the files. The Sunshine image (ISO or RVZ) is read directly, without DolphinTool; Galaxy 1/2 still need it. On a fresh install, the N64 import requires a local checkout of `n64decomp/sm64` in `local_assets/sm64_source` or `--sm64-source <folder>`. The importers never modify the ROMs. There are specific instructions for [static SM64](docs/IMPORT.md), [TTC with mechanisms](docs/IMPORT_SM64_DYNAMIC.md), [DS](docs/IMPORT_DS.md), [Galaxy 1/2](docs/IMPORT_GALAXY.md) (including Luigi's Purple Coins and Chaos), the [Sunshine secret courses](docs/IMPORT_SUNSHINE.md) and the [slide courses](docs/IMPORT_SLIDES.md) [Rainbow Ride](docs/IMPORT_RAINBOW_RIDE.md) and the [other N64 courses](docs/IMPORT_COURSES.md). Learning tools (discrete actions, extra features, pixels, a reverse curriculum, a level sweep and a route search, with a table of steps per second by observation) are in [LEARNING](docs/LEARNING.md); the Sweet Sweet Galaxy attempt, what worked and what did not, is in [SWEET_SWEET_AGENT](docs/SWEET_SWEET_AGENT.md). Recorded human routes can validate the imported levels and become waypoints: see [ROUTES](docs/ROUTES.md).
 
+The [slow-clock DS red-coin proof](benchmarks/ds_redcoin_slow_completion_20261125.json)
+collects all eight coins and the actual star in 1,207 controls. The same input
+passes eight full-start seeds on both recorded Windows GNU/MSVC runtimes, with
+full health and no deaths. This is offline simulator reachability, not learned
+RL or original-game completion. The core inventory now has 37 fixed proofs,
+three objectives with separate seed plans and 72 objectives still unverified.
+
 ## Train
 
 ```powershell

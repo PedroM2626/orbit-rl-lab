@@ -13,7 +13,7 @@ No imitation or demonstration labels are supplied to RL learners.
 | Spinning Spinning | 1,810 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy and original-game trajectory calibration |
 | Double Time | 2,594 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy; original Yoshi behavior/calibration |
 | TTC N64 | Cage: 3,321 controls stopped, 1,506 slow, 2,941 fast; Get a Hand: 1,467 stopped, 1,291 slow, 1,617 fast; red coins: 2,332 stopped, 2,980 slow, 4,900 fast. Each fixed recording passes 8/8 seeded full-start replays. Random Cage has eight separately planned and replayed seeds. Nine source mechanism families and four clock settings | Remaining stars/settings, original player/enemy behavior, complete RNG actor order |
-| TTC DS | Get a Hand: 5,628 controls stopped, 2,319 slow, 3,973 fast; red-coin mission stopped: 2,786; Luigi in the Cage: 6,440 stopped, 5,427 slow, 5,148 fast; star-ID 5: 6,659 stopped, 5,606 slow, 5,340 fast; star-ID 2: 6,132 stopped, 5,121 slow, 4,988 fast, with a source-derived nominal lifetime of 300 controls (original switch phases remain approximate). Each passes 8/8 seeded full-start replays. Star-ID 4 fast and slow each add eight separately searched seed-conditioned plans, each independently replayed within 7,200 controls. ROM jump/combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
+| TTC DS | Get a Hand: 5,628 controls stopped, 2,319 slow, 3,973 fast; red-coin missions: 2,786 stopped and 1,207 slow; Luigi in the Cage: 6,440 stopped, 5,427 slow, 5,148 fast; star-ID 5: 6,659 stopped, 5,606 slow, 5,340 fast; star-ID 2: 6,132 stopped, 5,121 slow, 4,988 fast, with a source-derived nominal lifetime of 300 controls (original switch phases remain approximate). Each passes 8/8 seeded full-start replays. Star-ID 4 fast and slow each add eight separately searched seed-conditioned plans, each independently replayed within 7,200 controls. ROM jump/combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
 | Center course | Complete spawn-to-boundary traversal: 10,688 controls, 8/8 independent seeded replays, all five tractor beams, final launcher and stairs; native success with zero stars | Remaining original actor details and calibration. Original Bowser fight stays outside this work's scope |
 | Sunshine | All 20 files regenerated, 42 variants; 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors; 32 explicit dummy rails remain static. `rico_ex0` main/main_2: 43 controls; `coro_ex1` main/revisit: 1,651; `coro_ex4` main/revisit: 6,781; `dolpic_ex1` main: 9,350; `mam_ex0` main/revisit: 4,845/4,490; `mare_ex0` red coins: 4,094; `sirena_ex1` revisit: 4,841. All eleven variants pass 8/8 full-start replays | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
 
@@ -1265,7 +1265,7 @@ The accepted continuations are therefore explicitly conditioned on each seed's
 reference Thwomp RNG. They are separate offline proofs, not one robust open-loop
 or learned policy. No demonstrations or searched controls enter RL.
 
-Current coverage is 36 fixed recordings and two objectives with separately
+At that continuation, coverage was 36 fixed recordings and two objectives with separately
 planned seed cohorts, leaving 74 of 112 terminal objectives unverified. DS has
 fourteen evidenced objective/clock combinations and 28 still unverified. The DS
 random clock, full actor RNG order and original-game equivalence remain open.
@@ -1288,7 +1288,7 @@ Windows MSVC bounded-feedback regression also passes both eight-seed cohorts;
 it uses the earlier verified SDK with unchanged native source and does not claim
 raw cross-build parity or hosted verification of the current commit.
 
-Current coverage is 36 fixed recordings and three objectives with separate seed
+At that continuation, coverage was 36 fixed recordings and three objectives with separate seed
 cohorts: 73 of 112 terminal objectives remain unverified. DS has fifteen evidenced
 combinations and 27 unverified. The stopped star-4 mission, DS random clock,
 original-game equivalence and robust learned policies remain open.
@@ -1300,7 +1300,7 @@ adds learned PPO completion of the short imported Sunshine `main` scene: all
 three final training seeds are retained, with 141/144 sampled nominal successes
 and 48/144 greedy successes on the unmodified original level, all successful
 episodes without deaths. This objective already had a fixed searched recording,
-so it does not remove another objective from the 73 still lacking canonical
+so it did not remove another objective from the then-73 still lacking canonical
 evidence. Long-course learning, cross-seed greedy stability and game transfer
 remain separate requirements; the full policy grid includes all failures.
 
@@ -1314,8 +1314,42 @@ The [own-command-history ablation](../benchmarks/rico_action_history_20261125.js
 keeps six additional final PPO models at equal input size/initial parameters:
 sampled nominal history/control is 143/144 versus 141/144, but greedy is worse
 at 48/144 versus 96/144. It adds input/evaluation capability and finite learning
-evidence, without changing the 73-objective canonical-replay backlog or solving
+evidence, without changing the then-73-objective canonical-replay backlog or solving
 long-course/deterministic stability.
+
+## DS slow-clock red coins — 25 November 2026
+
+One [new fixed input](../examples/sequences/ttc_ds_red_coins_slow.json) now
+collects all eight red coins and the actual star from the original entrance in
+**1,207 controls**. Independent raw replays pass **8/8 seeds on Windows GNU and
+8/8 on the separately recorded Windows MSVC DLL**, always with eight health,
+zero deaths, one star and the same terminal step. The scene, physics, goal and
+7,200-control native cap are unchanged. Linux raw replay is not yet verified;
+the separate compact trace supports the existing bounded-feedback regression.
+
+The [complete evidence](../benchmarks/ds_redcoin_slow_completion_20261125.json)
+retains both native cohorts, all eight actual coin IDs and the star, the source
+archive and 84 intermediate/alternative files. The earlier seven failed probes
+remain historical. Planning uses exact snapshots in isolated search only; the
+final sixteen raw episodes execute recorded controls from spawn with no restore
+or teleport. These controls and traces never enter RL training.
+The separately archived control-boundary health trace records 1,208 samples per
+episode including spawn: health remains eight in all sixteen episodes. It does
+not observe events between the native control boundaries.
+
+`HopSearch` can now opt into positive finite steering gains and a shorter native
+support dwell with `grounded_frames=1`. Defaults remain gains `(1.6, 2.8, 4.5)`
+and four grounded frames. The shorter dwell accepts actual brief rotor contacts;
+it does not change native collision or the terminal success requirement. The
+independent `minimum_survival` window continues to reject failed/damaged rollouts
+when health preservation is selected. Source inputs and the old/new planner are
+archived, including the unsuccessful transitions.
+
+Current coverage is **37 fixed objectives plus three objectives with separate
+seed plans**, leaving **72 of 112 terminal objectives** without canonical proof.
+DS has sixteen evidenced combinations and 26 unverified. Fast-clock red coins,
+stopped-clock star 4, the DS random clock and robust learned long-course policies
+remain open; this proof does not establish original-game equivalence.
 
 ## Primary sources
 

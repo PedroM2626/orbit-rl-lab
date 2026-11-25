@@ -97,9 +97,16 @@ class HopSearch:
         character=None,
         secondary_nozzle=None,
         preserve_health=False,
+        gains=(1.6, 2.8, 4.5),
     ):
         if not isinstance(preserve_health, bool):
             raise ValueError("preserve_health must be a boolean")
+        try:
+            gains = tuple(float(gain) for gain in gains)
+        except (TypeError, ValueError) as error:
+            raise ValueError("Use nonempty finite positive steering gains") from error
+        if not gains or any(not math.isfinite(gain) or gain <= 0 for gain in gains):
+            raise ValueError("Use nonempty finite positive steering gains")
         self.preserve_health = preserve_health
         # Repeated normal jumps prepare a double/triple on the source platform.
         document = json.loads(Path(level).read_text(encoding="utf-8-sig"))
@@ -152,7 +159,7 @@ class HopSearch:
                 if mode.removeprefix("spin_").removeprefix("hover_") == "long"
                 else (0, 4, 7, 12)
             )
-            for gain in (1.6, 2.8, 4.5)
+            for gain in gains
             for offset in ((-2.0, 0.0, 2.0) if "wall" in mode else (-0.25, 0.0, 0.25))
             for preparation in (
                 ("retreat", "forward")
@@ -216,7 +223,10 @@ class HopSearch:
         collectible_id=None,
         collectible_radius=0.5,
         interaction=None,
+        grounded_frames=4,
     ):
+        if type(grounded_frames) is not int or grounded_frames < 1:
+            raise ValueError("grounded_frames must be a positive integer")
         n = len(self.specs)
         if collectible_id is not None:
             if interaction is not None:
@@ -475,7 +485,7 @@ class HopSearch:
             if arrival_radius is not None:
                 eligible &= distance <= arrival_radius
             if require_grounded:
-                eligible &= stable >= 4
+                eligible &= stable >= grounded_frames
             score[~eligible] = math.inf
             scores.append(score)
             distances.append(distance)

@@ -22,7 +22,7 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **36** com gravação fixa verificada, **3** com planos distintos por semente e **73 ainda sem replay canônico verificado**.
+Há **112 objetivos com término definido** no escopo principal: **37** com gravação fixa verificada, **3** com planos distintos por semente e **72 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
@@ -75,7 +75,6 @@ Há **112 objetivos com término definido** no escopo principal: **36** com grav
 | `tick_tock_clock_original.json` | `hundred_coins_stopped` | 100-Coin Star · clock stopped |
 | `tick_tock_clock_original.json` | `hundred_coins_random` | 100-Coin Star · clock random |
 | `ttc_ds_original.json` | `star_4_stopped` | Star-ID filter 4, clock stopped |
-| `ttc_ds_original.json` | `star_6_slow` | Star-ID filter 6, clock slow |
 | `ttc_ds_original.json` | `star_6_fast` | Star-ID filter 6, clock fast |
 | `ttc_ds_original.json` | `star_7_slow` | Star-ID filter 7, clock slow |
 | `ttc_ds_original.json` | `star_7_fast` | Star-ID filter 7, clock fast |
@@ -151,7 +150,16 @@ lento](../benchmarks/ds_redcoin_native_probes_20261125.json) preservaram todos o
 resultados e seus controles. Os sete prefixos foram reproduzidos independentemente
 desde o spawn, sem dano ou morte; o melhor coleta quatro das oito moedas, mas
 nenhum coleta a estrela. Os prefixos são continuação de busca privilegiada, não
-políticas aprendidas nem dados de treino de RL. O objetivo permanece pendente.
+políticas aprendidas nem dados de treino de RL. Essa etapa histórica foi superada
+pela [continuação completa](../benchmarks/ds_redcoin_slow_completion_20261125.json):
+uma entrada de 1.207 controles coleta as oito moedas e a estrela no relógio lento,
+com oito replays GNU e oito MSVC, todos com vida cheia e sem mortes. O nível,
+a física, a entrada e o limite de controles não mudaram. O relógio rápido ainda
+precisa de prova; esta é busca offline, não uma política de RL aprendida.
+Uma [grade posterior no relógio rápido](../benchmarks/ds_redcoin_fast_input_reuse_20261125.json)
+reaplicou a nova entrada lenta com 55 esperas iniciais de 0 a 108 controles:
+nenhuma concluiu, e a maior contagem no encerramento foi uma moeda. Todos os casos foram preservados;
+isso não demonstra impossibilidade nem substitui uma busca própria desse relógio.
 
 ## 2. Física, colisão e reprodução dos jogos
 
@@ -292,7 +300,7 @@ aleatória das ações, o modo amostrado faz 137/144. A grade completa tem 216 c
 e 3.456 episódios, incluindo modelos sem treino e nível congelado/original.
 O objetivo fica perto da entrada original, e as condições nominais podem se
 repetir; os cursos longos, robustez entre treinos e transferência seguem abertos.
-Esse objetivo já tinha replay canônico, portanto o inventário continua com 73
+Esse objetivo já tinha replay canônico, portanto esse experimento não reduz os
 objetivos sem comprovação. A melhoria aqui é a política aprendida.
 
 O [controle BTR com orçamento igual](../benchmarks/sunshine_rico_btr_pure_rl_20261125.json)
@@ -310,7 +318,7 @@ conclusões amostradas nominais contra 141/144 do controle com zeros; com 10% de
 corrupção, 142/144 contra 137/144. No modo guloso o resultado é pior: 48/144 contra
 96/144. A opção foi implementada e testada, mas permanece desativada por padrão.
 Os 6.912 episódios incluem todos os modelos finais, baselines e falhas. Isso não
-resolve a estabilidade determinística, os cursos longos ou os 73 objetivos sem
+resolve a estabilidade determinística, os cursos longos ou os 72 objetivos sem
 replay canônico.
 
 A [comparação controlada de Twisty](../benchmarks/twisty_matched_20261122.json)

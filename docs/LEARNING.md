@@ -147,6 +147,14 @@ The [23 November pure-RL tutorial pilots](LEARNER_COMPARISON.md#authored-tutoria
 
 `--segment N` switches to a **staged search**: the best prefix found so far is fixed and only the next `N` macro actions are searched (each candidate is followed by 8 idle macro actions, so a jump that cannot land is discarded before it is chosen). It needs a level with a route reward and solved Sweet Sweet Galaxy, which the plain search could not: see [SWEET_SWEET_AGENT](SWEET_SWEET_AGENT.md), together with current imitation results, negative PPO/nearest-neighbour attempts and their limits. Staged search uses exact prefix checkpoints; `--prefix-sequence` and `--prefix-macros` can reuse a verified nonterminal prefix.
 
+`tools.plan_course.HopSearch` also accepts an optional `gains` sequence and
+`choose(..., grounded_frames=N)`. Defaults remain `(1.6, 2.8, 4.5)` and four
+native grounded frames. A shorter dwell can propose continuations from brief
+rotor contacts; native collision and full-start terminal replay remain required.
+These options belong to privileged offline reachability searches and do not
+supply inputs, labels or checkpoints to the RL trainers. The independent
+survival window and health-preservation option still apply.
+
 ## Historical steps per second by observation (before native batch rendering)
 
 `tools/benchmark_observations.py` (results in `benchmarks/observations.json`) on Sweet Sweet Galaxy, one machine (16 logical CPUs, Windows 11, Python 3.13), 6 s per row. A step is one agent action, 1/30 s of game time (4 simulation substeps).

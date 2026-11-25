@@ -88,7 +88,11 @@ def evidence_errors(root, report):
         errors.append("DS Thwomp complete nominal cycle check is missing")
     rows = report["ds_raw_replays"]["results"]
     current = json.loads((root / "benchmarks/course_sequences.json").read_text(encoding="utf-8"))
-    current_rows = [r for r in current["results"] if r["level"] == "levels/ttc_ds_original.json"]
+    # This frozen adapter study checked thirteen named recordings. Later proofs
+    # have their own evidence; appending one must not invalidate that cohort.
+    recorded_names = {r["sequence"] for r in rows}
+    current_rows = [r for r in current["results"]
+                    if r["level"] == "levels/ttc_ds_original.json" and r["sequence"] in recorded_names]
     if frozen_replays != report["ds_raw_replays"] or rows != current_rows:
         errors.append("DS Thwomp current canonical replays differ from the archived checks")
     if (len(rows) != 13 or len({r["sequence"] for r in rows}) != 13

@@ -4214,6 +4214,125 @@
           "return": 25.641294867149554
         }
       ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_red_coins_slow.json",
+      "sequence_sha256": "78e0a360a370bc5c71d1a4e16df5c77620d9c741b634ec550eef27211406b9c7",
+      "sequence_semantic_sha256": "983146069129f0a31ff899fd168e04c7c32a96cab22881b96e21e05c514f7ac6",
+      "level": "levels/ttc_ds_original.json",
+      "level_sha256": "a28dba350e8ce57cf9b61ada9f0b65e6e4ebdf26e601a0d193cb4040493eefb1",
+      "level_semantic_sha256": "ddc51afe34bae686a675daf327ca9e134e6b6183a4702d245a14cd733988db7a",
+      "variant": "star_6_slow",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-ff050192dcfce980.dll",
+      "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 1207,
+          "stars": 1,
+          "position": [
+            16.1513614654541,
+            -46.649898529052734,
+            8.151179313659668
+          ],
+          "return": 34.43878061126452
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 1207,
+          "stars": 1,
+          "position": [
+            16.1513614654541,
+            -46.649898529052734,
+            8.151179313659668
+          ],
+          "return": 34.43878061126452
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 1207,
+          "stars": 1,
+          "position": [
+            16.1513614654541,
+            -46.649898529052734,
+            8.151179313659668
+          ],
+          "return": 34.43878061126452
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 1207,
+          "stars": 1,
+          "position": [
+            16.1513614654541,
+            -46.649898529052734,
+            8.151179313659668
+          ],
+          "return": 34.43878061126452
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 1207,
+          "stars": 1,
+          "position": [
+            16.1513614654541,
+            -46.649898529052734,
+            8.151179313659668
+          ],
+          "return": 34.43878061126452
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 1207,
+          "stars": 1,
+          "position": [
+            16.1513614654541,
+            -46.649898529052734,
+            8.151179313659668
+          ],
+          "return": 34.43878061126452
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 1207,
+          "stars": 1,
+          "position": [
+            16.1513614654541,
+            -46.649898529052734,
+            8.151179313659668
+          ],
+          "return": 34.43878061126452
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 1207,
+          "stars": 1,
+          "position": [
+            16.1513614654541,
+            -46.649898529052734,
+            8.151179313659668
+          ],
+          "return": 34.43878061126452
+        }
+      ],
+      "all_full_health_without_deaths": true,
+      "all_eight_red_coins_and_target_star": true
     }
   ]
 }

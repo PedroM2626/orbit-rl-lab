@@ -9,17 +9,18 @@ of the original games and freedom from every possible error are not established.
 The 25 November prose review found two further stale DS claims beyond the
 automated link/evidence checks: the import guide still said five evidenced
 objectives and 37 unverified, and the pending list still included the now-evidenced
-slow-clock Thwomp. Both now match the inventory: fifteen evidenced DS objectives
-(thirteen fixed recordings and two seed-conditioned cohorts), 27 unverified.
-The complete core inventory remains 36 fixed objectives plus three separate-plan
-objectives, with 73 unverified. Historical continuation counts below describe
+slow-clock Thwomp. The subsequent slow-clock red-coin proof advances the current
+inventory to sixteen evidenced DS objectives (fourteen fixed recordings and two
+seed-conditioned cohorts), 26 unverified. The complete core inventory now has
+37 fixed objectives plus three separate-plan objectives, with 72 unverified.
+Historical continuation counts below describe
 their recorded stages. The automated audit does not verify every prose sentence.
 
 ## Corrections made
 
 | Previous statement | Evidence-based correction |
 | --- | --- |
-| 27 completed course/mission recordings | 36 fixed recordings, each passing 8/8 full-start native replays; eight separately planned random-clock seeds are counted separately. |
+| 27 completed course/mission recordings | 37 fixed recordings, each passing 8/8 full-start native replays; separate random-clock and DS Thwomp seed plans are counted separately. |
 | DS Cage still open | Luigi recordings complete stopped/slow/fast in 6,440/5,427/5,148 controls, with Power Flower Vanish and 8/8 raw replays each. |
 | FLUDD in four Sunshine courses | 20 scenes / 42 variants: 32 FLUDD-enabled visits and 10 first visits without it. Every scene has at least one FLUDD-enabled variant. |
 | 28 lifts / 45 generic rail actors; RailBlock unported | 35 moving NormalLift, 38 RailBlock state machines and 32 TRollBlock rotations; 32 DummyRail records remain static. |

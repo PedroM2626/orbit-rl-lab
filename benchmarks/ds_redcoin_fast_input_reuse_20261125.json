@@ -1,0 +1,1091 @@
+{
+  "kind": "finite_fast_clock_input_reuse_not_rl",
+  "full_start": true,
+  "variant": "star_6_fast",
+  "source_sequence": "examples/sequences/ttc_ds_red_coins_slow.json",
+  "source_sequence_sha256": "78e0a360a370bc5c71d1a4e16df5c77620d9c741b634ec550eef27211406b9c7",
+  "level_sha256": "a28dba350e8ce57cf9b61ada9f0b65e6e4ebdf26e601a0d193cb4040493eefb1",
+  "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21",
+  "wait_controls": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28,
+    30,
+    32,
+    34,
+    36,
+    38,
+    40,
+    42,
+    44,
+    46,
+    48,
+    50,
+    52,
+    54,
+    56,
+    58,
+    60,
+    62,
+    64,
+    66,
+    68,
+    70,
+    72,
+    74,
+    76,
+    78,
+    80,
+    82,
+    84,
+    86,
+    88,
+    90,
+    92,
+    94,
+    96,
+    98,
+    100,
+    102,
+    104,
+    106,
+    108
+  ],
+  "cases": 55,
+  "successes": 0,
+  "maximum_red_coins": 1,
+  "limits": "Finite reuse of one slow-clock input, not an impossibility proof, learned policy or causal phase experiment. Waiting also changes player state. Every case starts from the same original fast-clock seed-0 native snapshot, executes only native controls and captures its own terminal/input-budget endpoint. No sampled planner data enters RL.",
+  "results": [
+    {
+      "initial_wait_controls": 0,
+      "simulation_seed": 0,
+      "steps": 1052,
+      "position": [
+        8.614755630493164,
+        -79.54989624023438,
+        1.6846787929534912
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": true,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 2,
+      "simulation_seed": 0,
+      "steps": 1054,
+      "position": [
+        8.179182052612305,
+        -79.54989624023438,
+        1.2571086883544922
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": true,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 4,
+      "simulation_seed": 0,
+      "steps": 1056,
+      "position": [
+        8.164191246032715,
+        -79.54989624023438,
+        1.2421274185180664
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": true,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 6,
+      "simulation_seed": 0,
+      "steps": 1058,
+      "position": [
+        8.42055892944336,
+        -79.54989624023438,
+        1.4866211414337158
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": true,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 8,
+      "simulation_seed": 0,
+      "steps": 1059,
+      "position": [
+        8.895118713378906,
+        -79.54989624023438,
+        1.928387999534607
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": true,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 10,
+      "simulation_seed": 0,
+      "steps": 1061,
+      "position": [
+        8.895118713378906,
+        -79.54989624023438,
+        1.928387999534607
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 1,
+      "stars": 0,
+      "success": false,
+      "terminated": true,
+      "truncated": false,
+      "collected": [
+        "ds_ttc_red_coin_a0_t1_011"
+      ]
+    },
+    {
+      "initial_wait_controls": 12,
+      "simulation_seed": 0,
+      "steps": 1064,
+      "position": [
+        8.782377243041992,
+        -79.54989624023438,
+        1.8603143692016602
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 1,
+      "stars": 0,
+      "success": false,
+      "terminated": true,
+      "truncated": false,
+      "collected": [
+        "ds_ttc_red_coin_a0_t1_011"
+      ]
+    },
+    {
+      "initial_wait_controls": 14,
+      "simulation_seed": 0,
+      "steps": 1065,
+      "position": [
+        8.895118713378906,
+        -79.54989624023438,
+        1.928387999534607
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 1,
+      "stars": 0,
+      "success": false,
+      "terminated": true,
+      "truncated": false,
+      "collected": [
+        "ds_ttc_red_coin_a0_t1_011"
+      ]
+    },
+    {
+      "initial_wait_controls": 16,
+      "simulation_seed": 0,
+      "steps": 1068,
+      "position": [
+        8.809650421142578,
+        -79.54989624023438,
+        1.8875869512557983
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": true,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 18,
+      "simulation_seed": 0,
+      "steps": 1069,
+      "position": [
+        8.895118713378906,
+        -79.54989624023438,
+        1.928387999534607
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": true,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 20,
+      "simulation_seed": 0,
+      "steps": 1071,
+      "position": [
+        8.895118713378906,
+        -79.54989624023438,
+        1.928387999534607
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": true,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 22,
+      "simulation_seed": 0,
+      "steps": 1229,
+      "position": [
+        -2.7071621417999268,
+        -46.1599006652832,
+        3.826622724533081
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 24,
+      "simulation_seed": 0,
+      "steps": 1231,
+      "position": [
+        -3.286491870880127,
+        -46.1599006652832,
+        3.247293710708618
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 26,
+      "simulation_seed": 0,
+      "steps": 1233,
+      "position": [
+        -2.2118184566497803,
+        -46.1599006652832,
+        4.321964740753174
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 28,
+      "simulation_seed": 0,
+      "steps": 1235,
+      "position": [
+        -3.6890387535095215,
+        -46.1599006652832,
+        2.8447461128234863
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 30,
+      "simulation_seed": 0,
+      "steps": 1237,
+      "position": [
+        -2.95727801322937,
+        -46.1599006652832,
+        3.5765061378479004
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 32,
+      "simulation_seed": 0,
+      "steps": 1239,
+      "position": [
+        -3.293041706085205,
+        -46.1599006652832,
+        3.2407419681549072
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 34,
+      "simulation_seed": 0,
+      "steps": 1241,
+      "position": [
+        -3.1276259422302246,
+        -46.1599006652832,
+        3.4061670303344727
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 36,
+      "simulation_seed": 0,
+      "steps": 1243,
+      "position": [
+        -3.5133280754089355,
+        -46.1599006652832,
+        3.0204575061798096
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 38,
+      "simulation_seed": 0,
+      "steps": 1245,
+      "position": [
+        -3.1075944900512695,
+        -46.1599006652832,
+        3.426189661026001
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 1,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": [
+        "ds_ttc_red_coin_a0_t1_011"
+      ]
+    },
+    {
+      "initial_wait_controls": 40,
+      "simulation_seed": 0,
+      "steps": 1247,
+      "position": [
+        -2.6282289028167725,
+        -46.1599006652832,
+        3.905552387237549
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 1,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": [
+        "ds_ttc_red_coin_a0_t1_011"
+      ]
+    },
+    {
+      "initial_wait_controls": 42,
+      "simulation_seed": 0,
+      "steps": 1249,
+      "position": [
+        -2.6992743015289307,
+        -46.1599006652832,
+        3.8345096111297607
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 1,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": [
+        "ds_ttc_red_coin_a0_t1_011"
+      ]
+    },
+    {
+      "initial_wait_controls": 44,
+      "simulation_seed": 0,
+      "steps": 1251,
+      "position": [
+        8.100937843322754,
+        -48.53773498535156,
+        8.737475395202637
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 46,
+      "simulation_seed": 0,
+      "steps": 1253,
+      "position": [
+        -2.1751980781555176,
+        -46.1599006652832,
+        4.358593463897705
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 48,
+      "simulation_seed": 0,
+      "steps": 1255,
+      "position": [
+        -3.2762105464935303,
+        -46.1599006652832,
+        3.2575807571411133
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 50,
+      "simulation_seed": 0,
+      "steps": 1257,
+      "position": [
+        -3.4437148571014404,
+        -46.1599006652832,
+        3.090070962905884
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 52,
+      "simulation_seed": 0,
+      "steps": 1259,
+      "position": [
+        -3.5058236122131348,
+        -46.1599006652832,
+        3.0279629230499268
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 54,
+      "simulation_seed": 0,
+      "steps": 1106,
+      "position": [
+        8.628032684326172,
+        -79.54989624023438,
+        1.7059656381607056
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": true,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 56,
+      "simulation_seed": 0,
+      "steps": 1108,
+      "position": [
+        8.162520408630371,
+        -79.54989624023438,
+        1.2404510974884033
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": true,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 58,
+      "simulation_seed": 0,
+      "steps": 1110,
+      "position": [
+        8.0223970413208,
+        -79.54989624023438,
+        1.1003395318984985
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": true,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 60,
+      "simulation_seed": 0,
+      "steps": 1112,
+      "position": [
+        8.157966613769531,
+        -79.54989624023438,
+        1.2359058856964111
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": true,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 62,
+      "simulation_seed": 0,
+      "steps": 1113,
+      "position": [
+        8.895118713378906,
+        -79.54989624023438,
+        1.928387999534607
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": true,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 64,
+      "simulation_seed": 0,
+      "steps": 1115,
+      "position": [
+        8.895118713378906,
+        -79.54989624023438,
+        1.928387999534607
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": true,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 66,
+      "simulation_seed": 0,
+      "steps": 1118,
+      "position": [
+        8.774516105651855,
+        -79.54989624023438,
+        1.8524587154388428
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 1,
+      "stars": 0,
+      "success": false,
+      "terminated": true,
+      "truncated": false,
+      "collected": [
+        "ds_ttc_red_coin_a0_t1_011"
+      ]
+    },
+    {
+      "initial_wait_controls": 68,
+      "simulation_seed": 0,
+      "steps": 1120,
+      "position": [
+        8.686261177062988,
+        -79.54989624023438,
+        1.6986074447631836
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": true,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 70,
+      "simulation_seed": 0,
+      "steps": 1121,
+      "position": [
+        8.895118713378906,
+        -79.54989624023438,
+        1.928387999534607
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": true,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 72,
+      "simulation_seed": 0,
+      "steps": 1123,
+      "position": [
+        8.895118713378906,
+        -79.54989624023438,
+        1.928387999534607
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": true,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 74,
+      "simulation_seed": 0,
+      "steps": 1125,
+      "position": [
+        8.895118713378906,
+        -79.54989624023438,
+        1.928387999534607
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": true,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 76,
+      "simulation_seed": 0,
+      "steps": 1127,
+      "position": [
+        8.895118713378906,
+        -79.54989624023438,
+        1.928387999534607
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": true,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 78,
+      "simulation_seed": 0,
+      "steps": 1285,
+      "position": [
+        -3.079047203063965,
+        -46.1599006652832,
+        3.4547369480133057
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 80,
+      "simulation_seed": 0,
+      "steps": 1287,
+      "position": [
+        -2.6471798419952393,
+        -46.1599006652832,
+        3.886610269546509
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 82,
+      "simulation_seed": 0,
+      "steps": 1289,
+      "position": [
+        -2.2087666988372803,
+        -46.1599006652832,
+        4.325016498565674
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 84,
+      "simulation_seed": 0,
+      "steps": 1291,
+      "position": [
+        -3.176445245742798,
+        -46.1599006652832,
+        3.357340097427368
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 86,
+      "simulation_seed": 0,
+      "steps": 1293,
+      "position": [
+        -3.38069486618042,
+        -46.1599006652832,
+        3.153089761734009
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 88,
+      "simulation_seed": 0,
+      "steps": 1295,
+      "position": [
+        -3.3114829063415527,
+        -46.1599006652832,
+        3.222301721572876
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 90,
+      "simulation_seed": 0,
+      "steps": 1297,
+      "position": [
+        -3.29451322555542,
+        -46.1599006652832,
+        3.239271402359009
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 92,
+      "simulation_seed": 0,
+      "steps": 1299,
+      "position": [
+        -3.3710856437683105,
+        -46.1599006652832,
+        3.162698984146118
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 94,
+      "simulation_seed": 0,
+      "steps": 1301,
+      "position": [
+        -2.5449347496032715,
+        -46.1599006652832,
+        3.9888510704040527
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 1,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": [
+        "ds_ttc_red_coin_a0_t1_011"
+      ]
+    },
+    {
+      "initial_wait_controls": 96,
+      "simulation_seed": 0,
+      "steps": 1303,
+      "position": [
+        -2.6863462924957275,
+        -46.1599006652832,
+        3.847442865371704
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 1,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": [
+        "ds_ttc_red_coin_a0_t1_011"
+      ]
+    },
+    {
+      "initial_wait_controls": 98,
+      "simulation_seed": 0,
+      "steps": 1305,
+      "position": [
+        -2.3272159099578857,
+        -46.1599006652832,
+        4.206567287445068
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 100,
+      "simulation_seed": 0,
+      "steps": 1307,
+      "position": [
+        -2.2008473873138428,
+        -46.1599006652832,
+        4.332935810089111
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 102,
+      "simulation_seed": 0,
+      "steps": 1309,
+      "position": [
+        -2.3272159099578857,
+        -46.1599006652832,
+        4.206567287445068
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 104,
+      "simulation_seed": 0,
+      "steps": 1311,
+      "position": [
+        -2.7072203159332275,
+        -46.1599006652832,
+        3.8265597820281982
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 106,
+      "simulation_seed": 0,
+      "steps": 1313,
+      "position": [
+        -3.4437148571014404,
+        -46.1599006652832,
+        3.090070962905884
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": false,
+      "truncated": false,
+      "collected": []
+    },
+    {
+      "initial_wait_controls": 108,
+      "simulation_seed": 0,
+      "steps": 1196,
+      "position": [
+        12.857210159301758,
+        -79.54989624023438,
+        -3.3689157962799072
+      ],
+      "health": 8,
+      "deaths": 0,
+      "red_coins": 0,
+      "stars": 0,
+      "success": false,
+      "terminated": true,
+      "truncated": false,
+      "collected": []
+    }
+  ],
+  "source_archive": "benchmarks/sources/ds_redcoin_fast_input_reuse_20261125.zip",
+  "source_archive_sha256": "f5305894eb389bbe0c4f4dbc88ec5d20d5f6d7c2fde116519b928f7a1416bb0b",
+  "archive_sha256": {
+    "raw.json": "b44641cd5de2eaade34dfdf70ec923eda4742afb6a2d2e5df727224715003697",
+    "search.py": "2e374c08929bc55a3fe8fa5b1b46ad360dbfd38ab32132782573669f6983d7a2",
+    "freeze.py": "c85960578729458d905d0febafede245618780137c38beeaf787db1912525398",
+    "input.json": "78e0a360a370bc5c71d1a4e16df5c77620d9c741b634ec550eef27211406b9c7",
+    "level.json": "a28dba350e8ce57cf9b61ada9f0b65e6e4ebdf26e601a0d193cb4040493eefb1"
+  },
+  "new_canonical_completions": 0,
+  "entered_rl_training": false
+}

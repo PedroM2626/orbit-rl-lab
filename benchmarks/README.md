@@ -213,6 +213,20 @@ full-start replays confirm every retained prefix; the best has four red coins,
 full health and no deaths. None collects the star or adds a canonical completion.
 These are privileged offline searches, excluded from RL training.
 
+`ds_redcoin_slow_completion_20261125.json` adds a fixed 1,207-control DS
+slow-clock red-coin completion, with all eight coins and the actual star.
+Raw GNU and MSVC cohorts each pass 8/8 full-start episodes, with full health and
+no deaths. Its frozen archive retains 84 intermediate/alternative files and both
+full terminal-state cohorts. It supersedes the earlier failed probes for this
+objective; those reports remain unchanged. Linux raw parity, learned policies
+and original-game equivalence are not established.
+
+`ds_redcoin_fast_input_reuse_20261125.json` retains all 55 initial-wait
+alternatives that reuse the slow input on the unchanged fast-clock variant.
+None completes and the maximum endpoint count is one red coin. The source archive keeps every
+raw endpoint and the unchanged input; this finite reuse grid does not prove
+impossibility or add a canonical objective.
+
 ## Documentation audit
 
 [Editor mesh validation](editor_mesh_modeling_20261122.json) records browser
