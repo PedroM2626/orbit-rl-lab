@@ -1,0 +1,497 @@
+{
+  "schema_version": 1,
+  "complete": true,
+  "started_utc": "2026-11-25T20:42:53.884195+00:00",
+  "finished_utc": "2026-11-25T20:43:05.579461+00:00",
+  "cli_sha256": "9fb8ddb3ce2be919d40b725339063abb80ce6c1a278c051090114de7dfa12d71",
+  "level_sha256": "a28dba350e8ce57cf9b61ada9f0b65e6e4ebdf26e601a0d193cb4040493eefb1",
+  "host": {
+    "system": "Windows-10-10.0.26200-SP0",
+    "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel"
+  },
+  "sampling": {
+    "repetitions": 3,
+    "environments": 256,
+    "batch_steps": 128,
+    "warmup_steps": 20,
+    "threads": [
+      1,
+      2
+    ]
+  },
+  "conditions": "Sequential below-normal-priority child processes on the current loaded host. Other training preserved. Not isolated hardware scaling or policy performance.",
+  "scope": "Current Silver Star native build; star_7 variants, physics/observations/resets. No rendering or learner.",
+  "measurements": [
+    {
+      "repetition": 0,
+      "clock": "stopped",
+      "threads": 1,
+      "measurement": {
+        "batch_steps": 128,
+        "build": "release",
+        "episode_resets": 93,
+        "includes_observations": true,
+        "includes_resets": true,
+        "level": "tick_tock_clock_ds_original_overlay_data",
+        "num_envs": 256,
+        "physics_substeps_per_second": 753958.1190622462,
+        "rendering": false,
+        "reward_checksum": -530.5359896228183,
+        "seconds": 0.1738452,
+        "threads": 1,
+        "transitions": 32768.0,
+        "transitions_per_second": 188489.52976556154,
+        "variant": "star_7_stopped"
+      }
+    },
+    {
+      "repetition": 0,
+      "clock": "stopped",
+      "threads": 2,
+      "measurement": {
+        "batch_steps": 128,
+        "build": "release",
+        "episode_resets": 93,
+        "includes_observations": true,
+        "includes_resets": true,
+        "level": "tick_tock_clock_ds_original_overlay_data",
+        "num_envs": 256,
+        "physics_substeps_per_second": 1176692.3840696937,
+        "rendering": false,
+        "reward_checksum": -530.5359896228183,
+        "seconds": 0.1113902,
+        "threads": 2,
+        "transitions": 32768.0,
+        "transitions_per_second": 294173.09601742344,
+        "variant": "star_7_stopped"
+      }
+    },
+    {
+      "repetition": 0,
+      "clock": "slow",
+      "threads": 1,
+      "measurement": {
+        "batch_steps": 128,
+        "build": "release",
+        "episode_resets": 91,
+        "includes_observations": true,
+        "includes_resets": true,
+        "level": "tick_tock_clock_ds_original_overlay_data",
+        "num_envs": 256,
+        "physics_substeps_per_second": 192814.414948766,
+        "rendering": false,
+        "reward_checksum": -520.5359899129253,
+        "seconds": 0.6797832,
+        "threads": 1,
+        "transitions": 32768.0,
+        "transitions_per_second": 48203.6037371915,
+        "variant": "star_7_slow"
+      }
+    },
+    {
+      "repetition": 0,
+      "clock": "slow",
+      "threads": 2,
+      "measurement": {
+        "batch_steps": 128,
+        "build": "release",
+        "episode_resets": 91,
+        "includes_observations": true,
+        "includes_resets": true,
+        "level": "tick_tock_clock_ds_original_overlay_data",
+        "num_envs": 256,
+        "physics_substeps_per_second": 314473.0742986784,
+        "rendering": false,
+        "reward_checksum": -520.5359899129253,
+        "seconds": 0.4167988,
+        "threads": 2,
+        "transitions": 32768.0,
+        "transitions_per_second": 78618.2685746696,
+        "variant": "star_7_slow"
+      }
+    },
+    {
+      "repetition": 0,
+      "clock": "fast",
+      "threads": 1,
+      "measurement": {
+        "batch_steps": 128,
+        "build": "release",
+        "episode_resets": 92,
+        "includes_observations": true,
+        "includes_resets": true,
+        "level": "tick_tock_clock_ds_original_overlay_data",
+        "num_envs": 256,
+        "physics_substeps_per_second": 167441.7131094117,
+        "rendering": false,
+        "reward_checksum": -525.5359897678718,
+        "seconds": 0.7827918,
+        "threads": 1,
+        "transitions": 32768.0,
+        "transitions_per_second": 41860.42827735293,
+        "variant": "star_7_fast"
+      }
+    },
+    {
+      "repetition": 0,
+      "clock": "fast",
+      "threads": 2,
+      "measurement": {
+        "batch_steps": 128,
+        "build": "release",
+        "episode_resets": 92,
+        "includes_observations": true,
+        "includes_resets": true,
+        "level": "tick_tock_clock_ds_original_overlay_data",
+        "num_envs": 256,
+        "physics_substeps_per_second": 300560.77680945396,
+        "rendering": false,
+        "reward_checksum": -525.5359897678718,
+        "seconds": 0.4360915,
+        "threads": 2,
+        "transitions": 32768.0,
+        "transitions_per_second": 75140.19420236349,
+        "variant": "star_7_fast"
+      }
+    },
+    {
+      "repetition": 1,
+      "clock": "stopped",
+      "threads": 1,
+      "measurement": {
+        "batch_steps": 128,
+        "build": "release",
+        "episode_resets": 93,
+        "includes_observations": true,
+        "includes_resets": true,
+        "level": "tick_tock_clock_ds_original_overlay_data",
+        "num_envs": 256,
+        "physics_substeps_per_second": 705568.2356487663,
+        "rendering": false,
+        "reward_checksum": -530.5359896228183,
+        "seconds": 0.185768,
+        "threads": 1,
+        "transitions": 32768.0,
+        "transitions_per_second": 176392.05891219157,
+        "variant": "star_7_stopped"
+      }
+    },
+    {
+      "repetition": 1,
+      "clock": "stopped",
+      "threads": 2,
+      "measurement": {
+        "batch_steps": 128,
+        "build": "release",
+        "episode_resets": 93,
+        "includes_observations": true,
+        "includes_resets": true,
+        "level": "tick_tock_clock_ds_original_overlay_data",
+        "num_envs": 256,
+        "physics_substeps_per_second": 1239834.918220575,
+        "rendering": false,
+        "reward_checksum": -530.5359896228183,
+        "seconds": 0.1057173,
+        "threads": 2,
+        "transitions": 32768.0,
+        "transitions_per_second": 309958.72955514374,
+        "variant": "star_7_stopped"
+      }
+    },
+    {
+      "repetition": 1,
+      "clock": "slow",
+      "threads": 1,
+      "measurement": {
+        "batch_steps": 128,
+        "build": "release",
+        "episode_resets": 91,
+        "includes_observations": true,
+        "includes_resets": true,
+        "level": "tick_tock_clock_ds_original_overlay_data",
+        "num_envs": 256,
+        "physics_substeps_per_second": 205332.48488306315,
+        "rendering": false,
+        "reward_checksum": -520.5359899129253,
+        "seconds": 0.6383403,
+        "threads": 1,
+        "transitions": 32768.0,
+        "transitions_per_second": 51333.12122076579,
+        "variant": "star_7_slow"
+      }
+    },
+    {
+      "repetition": 1,
+      "clock": "slow",
+      "threads": 2,
+      "measurement": {
+        "batch_steps": 128,
+        "build": "release",
+        "episode_resets": 91,
+        "includes_observations": true,
+        "includes_resets": true,
+        "level": "tick_tock_clock_ds_original_overlay_data",
+        "num_envs": 256,
+        "physics_substeps_per_second": 306678.1440113507,
+        "rendering": false,
+        "reward_checksum": -520.5359899129253,
+        "seconds": 0.4273927,
+        "threads": 2,
+        "transitions": 32768.0,
+        "transitions_per_second": 76669.53600283767,
+        "variant": "star_7_slow"
+      }
+    },
+    {
+      "repetition": 1,
+      "clock": "fast",
+      "threads": 1,
+      "measurement": {
+        "batch_steps": 128,
+        "build": "release",
+        "episode_resets": 92,
+        "includes_observations": true,
+        "includes_resets": true,
+        "level": "tick_tock_clock_ds_original_overlay_data",
+        "num_envs": 256,
+        "physics_substeps_per_second": 199782.0066635664,
+        "rendering": false,
+        "reward_checksum": -525.5359897678718,
+        "seconds": 0.6560751,
+        "threads": 1,
+        "transitions": 32768.0,
+        "transitions_per_second": 49945.5016658916,
+        "variant": "star_7_fast"
+      }
+    },
+    {
+      "repetition": 1,
+      "clock": "fast",
+      "threads": 2,
+      "measurement": {
+        "batch_steps": 128,
+        "build": "release",
+        "episode_resets": 92,
+        "includes_observations": true,
+        "includes_resets": true,
+        "level": "tick_tock_clock_ds_original_overlay_data",
+        "num_envs": 256,
+        "physics_substeps_per_second": 325007.3830374374,
+        "rendering": false,
+        "reward_checksum": -525.5359897678718,
+        "seconds": 0.4032893,
+        "threads": 2,
+        "transitions": 32768.0,
+        "transitions_per_second": 81251.84575935935,
+        "variant": "star_7_fast"
+      }
+    },
+    {
+      "repetition": 2,
+      "clock": "stopped",
+      "threads": 1,
+      "measurement": {
+        "batch_steps": 128,
+        "build": "release",
+        "episode_resets": 93,
+        "includes_observations": true,
+        "includes_resets": true,
+        "level": "tick_tock_clock_ds_original_overlay_data",
+        "num_envs": 256,
+        "physics_substeps_per_second": 741281.9961768598,
+        "rendering": false,
+        "reward_checksum": -530.5359896228183,
+        "seconds": 0.176818,
+        "threads": 1,
+        "transitions": 32768.0,
+        "transitions_per_second": 185320.49904421496,
+        "variant": "star_7_stopped"
+      }
+    },
+    {
+      "repetition": 2,
+      "clock": "stopped",
+      "threads": 2,
+      "measurement": {
+        "batch_steps": 128,
+        "build": "release",
+        "episode_resets": 93,
+        "includes_observations": true,
+        "includes_resets": true,
+        "level": "tick_tock_clock_ds_original_overlay_data",
+        "num_envs": 256,
+        "physics_substeps_per_second": 1213806.0810691924,
+        "rendering": false,
+        "reward_checksum": -530.5359896228183,
+        "seconds": 0.1079843,
+        "threads": 2,
+        "transitions": 32768.0,
+        "transitions_per_second": 303451.5202672981,
+        "variant": "star_7_stopped"
+      }
+    },
+    {
+      "repetition": 2,
+      "clock": "slow",
+      "threads": 1,
+      "measurement": {
+        "batch_steps": 128,
+        "build": "release",
+        "episode_resets": 91,
+        "includes_observations": true,
+        "includes_resets": true,
+        "level": "tick_tock_clock_ds_original_overlay_data",
+        "num_envs": 256,
+        "physics_substeps_per_second": 205226.96829419333,
+        "rendering": false,
+        "reward_checksum": -520.5359899129253,
+        "seconds": 0.6386685,
+        "threads": 1,
+        "transitions": 32768.0,
+        "transitions_per_second": 51306.74207354833,
+        "variant": "star_7_slow"
+      }
+    },
+    {
+      "repetition": 2,
+      "clock": "slow",
+      "threads": 2,
+      "measurement": {
+        "batch_steps": 128,
+        "build": "release",
+        "episode_resets": 91,
+        "includes_observations": true,
+        "includes_resets": true,
+        "level": "tick_tock_clock_ds_original_overlay_data",
+        "num_envs": 256,
+        "physics_substeps_per_second": 340976.1075831232,
+        "rendering": false,
+        "reward_checksum": -520.5359899129253,
+        "seconds": 0.3844023,
+        "threads": 2,
+        "transitions": 32768.0,
+        "transitions_per_second": 85244.0268957808,
+        "variant": "star_7_slow"
+      }
+    },
+    {
+      "repetition": 2,
+      "clock": "fast",
+      "threads": 1,
+      "measurement": {
+        "batch_steps": 128,
+        "build": "release",
+        "episode_resets": 92,
+        "includes_observations": true,
+        "includes_resets": true,
+        "level": "tick_tock_clock_ds_original_overlay_data",
+        "num_envs": 256,
+        "physics_substeps_per_second": 168373.77971979236,
+        "rendering": false,
+        "reward_checksum": -525.5359897678718,
+        "seconds": 0.7784585,
+        "threads": 1,
+        "transitions": 32768.0,
+        "transitions_per_second": 42093.44492994809,
+        "variant": "star_7_fast"
+      }
+    },
+    {
+      "repetition": 2,
+      "clock": "fast",
+      "threads": 2,
+      "measurement": {
+        "batch_steps": 128,
+        "build": "release",
+        "episode_resets": 92,
+        "includes_observations": true,
+        "includes_resets": true,
+        "level": "tick_tock_clock_ds_original_overlay_data",
+        "num_envs": 256,
+        "physics_substeps_per_second": 303186.263907969,
+        "rendering": false,
+        "reward_checksum": -525.5359897678718,
+        "seconds": 0.4323151,
+        "threads": 2,
+        "transitions": 32768.0,
+        "transitions_per_second": 75796.56597699225,
+        "variant": "star_7_fast"
+      }
+    }
+  ],
+  "summary": [
+    {
+      "clock": "stopped",
+      "threads": 1,
+      "median_transitions_per_second": 185320.49904421496,
+      "min": 176392.05891219157,
+      "max": 188489.52976556154
+    },
+    {
+      "clock": "stopped",
+      "threads": 2,
+      "median_transitions_per_second": 303451.5202672981,
+      "min": 294173.09601742344,
+      "max": 309958.72955514374
+    },
+    {
+      "clock": "slow",
+      "threads": 1,
+      "median_transitions_per_second": 51306.74207354833,
+      "min": 48203.6037371915,
+      "max": 51333.12122076579
+    },
+    {
+      "clock": "slow",
+      "threads": 2,
+      "median_transitions_per_second": 78618.2685746696,
+      "min": 76669.53600283767,
+      "max": 85244.0268957808
+    },
+    {
+      "clock": "fast",
+      "threads": 1,
+      "median_transitions_per_second": 42093.44492994809,
+      "min": 41860.42827735293,
+      "max": 49945.5016658916
+    },
+    {
+      "clock": "fast",
+      "threads": 2,
+      "median_transitions_per_second": 75796.56597699225,
+      "min": 75140.19420236349,
+      "max": 81251.84575935935
+    }
+  ],
+  "source_archive": {
+    "path": "benchmarks/sources/ds_silver_star_precision_20261125.zip",
+    "sha256": "7741d63a24f7a7cee4b43ae081dcc96a75b83b0cea9d05f50e1d1ed8c7fd2970"
+  },
+  "source_revision_base": "00a456d46b7107e6897d1f1952dd3b47dc5dd504",
+  "rust_source_sha256": {
+    "src/main.rs": "d716a8ac89f39a3a1284d93f42a21cbcb36baec5e19c4dd19f47e9534d323200",
+    "src/raster.rs": "923d3b9f85a100975f6003aeba7b5bc5cc2b811d6c39254a5eaa40d05aca9b69",
+    "src/avatar.rs": "14750b268bed2dd06720851634fecc8cb82fc8cd18854d78d0286595adb3c33d",
+    "src/collision.rs": "46adc27fc3d571ad369ef1b3ad6f3a145096a496885ae0de69a4a97c5b332cce",
+    "src/level.rs": "303727df6f3c25b38cbecec0fd9453e529db04ef424121c758f570990325df96",
+    "src/lib.rs": "34155fd21fe327a4f83b79a73980f5c349c7bb94dc1e8d4457e0ca0cf44428f0",
+    "src/sim.rs": "c90309d57e0083fb3f0fd30dc6dd48addecab6e13243f0bb49f9692c4a2e9451",
+    "src/spline.rs": "fe1db2ae60a552543accd06507e606d61a888fb7c2ce605a1ea1a687cb65b7a0",
+    "src/sim/launch.rs": "9179ea03b343e3245c8e7d1b956c1ea2cddc89d9141ab012364865f51a854999",
+    "src/sim/ttc.rs": "1e8b709d8201a02a2a15462bf4025eeb7fe307a2006b6fb0da32e0d281f38023",
+    "src/sim/sunshine.rs": "f049999f00a53c4e809c42ec3403a3661956704eb4c0f697d3fed9027e409dbd",
+    "src/sim/abilities.rs": "fde600ae2efcac9aa3af5da16b4505ee5144494ea723243e802c1597d7047224",
+    "src/sim/gravity_road.rs": "493b8b40cfc7d6751f273862f4a30beb098cc2410a15ff3bfde9e735e0c98a92",
+    "src/sim/normal_lift.rs": "2ee8958530bb2d5830b44982af95a92f123464e88b43bb6a6424462e783e02fd",
+    "src/sim/render.rs": "6a69d98db5c99283e65a812c70a8d4a9cd906b6562c298cebd297d458302f01d",
+    "src/sim/ride_cloud.rs": "8f4daef3a00c624286ad7f25f4596ca58dfdd193b0c89e7b15c54b999810c011",
+    "src/sim/sensors.rs": "7a65e3d1f7ecb9e4a7c4fd4030c1c9eac9406bdc17b6484db9f3263d427f2e9c",
+    "src/sim/sunshine_air.rs": "63a115c9485bcc651506316108c99b90c63728161c3e57d8461780bb7d2fe239",
+    "src/sim/lava_prominence.rs": "a25c67fa9ba4c92de5fcb067a5ec6059e9ae29a4f94f4087e669561b56c90666",
+    "src/sim/ds_thwomp.rs": "de2ce9ef5403421412da8bdea46b6fafe843e8d057d5a60c3473f09ac08c6ad3",
+    "src/sim/ds_silver_star.rs": "23dca6193f332f63cf4877365af87ea39395f25478c2e00be8e3926512890d98",
+    "Cargo.toml": "eae1c3cd6e38a85ddad8f3821966040e9e350dd7403f4c81f96441c5b387209d",
+    "Cargo.lock": "c4336e7d8dc77b8c9929ff6d6cd676105bce689eec71faa2c48107b720484f06",
+    "build.rs": "4d94d88582fe4154ffb829c4282812b76872a44e8e057fe8358565bc39b3e586"
+  }
+}

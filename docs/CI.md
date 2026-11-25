@@ -28,6 +28,13 @@ That commit passed all 385 local Python tests without skips, the 33-document
 audit and private SDK isolation/relocation checks. These local results do not
 replace hosted Linux/MSVC verification of the changed Python code.
 
+Run `45684015359` for `00a456d` encountered the same account block before any
+steps ran. The subsequent Silver Star continuation changes native Rust behavior;
+its [bounded source/native evidence](../benchmarks/ds_silver_star_20261125.json)
+and new private SDK are local Windows GNU results. They do not establish hosted
+Linux/MSVC verification of this new runtime. Earlier hosted successes and the
+older MSVC replay checks retain their recorded source and binary identities.
+
 The pinned CPU requirements file also participates in the pip cache key. In the
 first learner-enabled run, the old key was restored, the 174.6 MB Torch wheel
 was downloaded, and the already-matched primary key prevented saving the new

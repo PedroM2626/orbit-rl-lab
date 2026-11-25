@@ -16,6 +16,14 @@ has 38 fixed objectives plus three separate-plan objectives, with 71 unverified.
 Historical continuation counts below describe
 their recorded stages. The automated audit does not verify every prose sentence.
 
+The later Silver Star continuation replaces the import guide's static-star claim
+with the implemented nominal dry bounce and its explicit limits. The embedded
+level import report remains a historical snapshot; new imports emit the updated
+notice. The [bounded source-method report](../benchmarks/ds_silver_star_20261125.json)
+and [current-computer performance sample](../benchmarks/native_silver_star_build_20261125.json)
+do not add a mission completion or establish original-game equivalence. The
+private archive also retains the unsuccessful stopped-clock star-4 probes.
+
 ## Corrections made
 
 | Previous statement | Evidence-based correction |

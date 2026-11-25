@@ -1,6 +1,13 @@
 # Implemented content and fidelity limits
 
 The list of pending work and requested additions is in [ROADMAP](ROADMAP.md).
+DS Silver Stars now have a nominal dry bounce and pickup delay, with a bounded
+[source-method/native comparison](../benchmarks/ds_silver_star_20261125.json).
+Contacts and special states remain adaptations or unported; see the
+[runtime scope](IMPORT_DS.md#silver-star-runtime-adapter). This adds no verified
+full-start objective: star 7 remains open.
+The current Windows GNU build passed 400 Python tests without skips and 229
+Rust tests; hosted Linux/MSVC verification of this runtime remains outstanding.
 Recurrent PPO (GRU), seeded frozen-policy perturbation evaluation and per-episode
 pixel randomization have implementation/integration tests. Their full-course
 learning and transfer results remain unverified; see [learner controls](LEARNER_COMPARISON.md).

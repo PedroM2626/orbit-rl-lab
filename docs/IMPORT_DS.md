@@ -243,13 +243,43 @@ motion, camera/save states and exact pickup shapes remain unported. No full
 | Star 6 | type 0 marker | requires the 8 red coins |
 | Star 7 | star sphere (type 6) | requires 5 Silver Stars |
 | 100-coin star | runtime STAR `0x20`, not an object-table record | requires 100 coins and a separate pickup; available through the corresponding `hundred_coins_*` objectives |
-| 5 Silver Stars | framework stars, **not a goal** | adapter for the sphere; the bounce (type 1) is not modeled |
+| 5 Silver Stars | framework stars, **not a goal** | nominal dry type-1 bounce and pickup delay; reference contacts and sphere gating; limits below |
 | 9 coin blocks | `! Block` with content 0 | 1.5 m box broken by ground pound + the block's coins |
 | 5 Goombas, 1 Bob-omb | position and type | stationary; the original AI is not reproduced |
 | 1 Thwomp | own KCL, source load scale/yaw and nominal untriggered cycle | moving mesh; original crush/egg/mega/clipping/global RNG remain unported |
 | 150 mechanism meshes | see above | |
 
 `provenance.exact_original_runtime=false`, `original_movement_physics=false` and `original_dynamic_geometry=true`. The current `metadata.import_report` lists **114 mapped and 28 unsupported records** out of 142, with fidelity, reason, area, category, filter, offset and hash. Mapping an actor means a reference interaction exists; it does not imply the complete original state machine.
+
+### Silver Star runtime adapter
+
+The five imported Silver Stars now move. The adapter recognizes the existing
+`source.silver_star=true` and kind-1 `source.param` on non-goal DS stars, only in
+their active variants. It runs at 30 Hz even with the clock stopped. The pinned
+[actor source](https://github.com/tangosdev/sm64ds-decomp/blob/f7995e8211742ddb706266241a373e661ad4ada5/src/game/actors/d_a_star.cpp)
+and [movement base](https://github.com/tangosdev/sm64ds-decomp/blob/f7995e8211742ddb706266241a373e661ad4ada5/src/runtime/actor/d_actor.cpp)
+define the nominal dry vertical launch, gravity, terminal speed, bounce speed
+and 15-update pickup delay. Acceleration precedes translation; pickup first
+becomes eligible on update 16. At the default import scale these correspond to
+9.6 m/s initial vertical speed, 12.375 m/s² gravity, −9.6 m/s terminal speed,
+6.9 m/s dry bounce and 3.6 m/s horizontal speed after landing. This is separate
+from player gravity. Snapshots include the entire actor state.
+Free flight retains the integer position accumulator at elevated tower positions;
+only reference contact corrections cross back from floating-point geometry.
+
+The ordinary flat-floor single-player branch moves away from a player within
+12 m and toward a farther player. Horizontal direction uses floats; contacts
+use the reference sphere/meshes, and collection still uses the framework's
+distance test. Below-level/lethal-floor recovery is an explicitly counted
+reference reset, **not** the original marker-dependent return/destruction.
+Fixed-angle trig, steep-floor and CLPS-specific arcs, water, markers, Yoshi,
+hit-sensor ordering, collection animations and save states remain incomplete.
+Neither original-game equivalence nor a full-start star-7 completion is proved.
+
+The checked-in level's embedded import report is a historical import snapshot:
+its older “bounce is not modeled” notices predate this runtime adapter. The
+level geometry, placements and parameters were retained; new imports emit the
+updated notice from [the source contract](../tools/sm64ds_silver_star.py).
 
 ## Unsupported records and behavior limits
 

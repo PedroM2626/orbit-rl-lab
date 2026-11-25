@@ -832,6 +832,17 @@ class OptionalLocalOriginalDataIntegration(unittest.TestCase):
         stored["provenance"]["source_rom"].pop("path")
         fresh = json.loads(json.dumps(self.level))
         fresh["provenance"]["source_rom"].pop("path")
+        # The retained import snapshot predates the nominal Silver Star
+        # runtime. Permit only the five identified notice migrations; every
+        # geometry, placement, parameter and other report field remains exact.
+        from sm64ds_silver_star import NOTICE
+        historical = "Silver Star adapted as a non-goal star; the bounce (kind 1) is not modeled."
+        silver_records = [r for r in stored["metadata"]["import_report"]["mapped_records"]
+                          if r.get("internal_name") == "SILVER_STAR"]
+        self.assertEqual(len(silver_records), 5)
+        for record in silver_records:
+            self.assertIn(record["reason"], (historical, NOTICE))
+            record["reason"] = NOTICE
         self.assertEqual(stored, fresh)
 
     def test_rom_was_not_modified(self):

@@ -6,6 +6,7 @@ use glam::{EulerRot, Quat, Vec3};
 use rayon::prelude::*;
 
 mod abilities;
+mod ds_silver_star;
 mod ds_thwomp;
 mod gravity_road;
 mod launch;
@@ -389,6 +390,7 @@ pub struct CompiledLevel {
     pub waypoints: Vec<usize>,
     pub ordered_waypoints: Vec<usize>,
     pub coins: Vec<usize>,
+    ds_silver_stars: Vec<usize>,
     collectible_rules: Vec<CompiledSpawnRule>,
     requirement_spawns: Vec<usize>,
     timed_collectibles: Vec<usize>,
@@ -439,6 +441,7 @@ impl CompiledLevel {
     }
     pub fn new(mut level: Level, variant: &str) -> Result<Self, String> {
         level.validate()?;
+        ds_silver_star::validate_scale(&level)?;
         let player_physics = level.player_physics.unwrap_or_default();
         level.prepare_paths();
         let variant = if variant.is_empty() {
@@ -627,12 +630,21 @@ impl CompiledLevel {
             .copied()
             .filter(|&i| level.waypoints[i].ordered)
             .collect();
-        let coins = level
+        let coins: Vec<usize> = level
             .collectibles
             .iter()
             .enumerate()
             .filter(|(_, c)| active(&c.variants, &variant))
             .map(|(i, _)| i)
+            .collect();
+        let ds_silver_stars = coins
+            .iter()
+            .copied()
+            .filter(|&i| {
+                goal != Some(i)
+                    && ds_silver_star::SilverStar::from_item(&level, &level.collectibles[i])
+                        .is_some()
+            })
             .collect();
         let collectible_rules: Vec<CompiledSpawnRule> = level
             .collectibles
@@ -1018,6 +1030,7 @@ impl CompiledLevel {
             waypoints,
             ordered_waypoints,
             coins,
+            ds_silver_stars,
             collectible_rules,
             requirement_spawns,
             timed_collectibles,
@@ -1345,6 +1358,8 @@ pub struct State {
     #[serde(skip)]
     pub collectible_positions: Vec<Vec3>,
     #[serde(skip)]
+    ds_silver_stars: Vec<Option<ds_silver_star::SilverStar>>,
+    #[serde(skip)]
     pub collectible_ttl: Vec<u32>,
     #[serde(skip)]
     pub expired_collectibles: Vec<bool>,
@@ -1666,6 +1681,17 @@ impl State {
                 .map(|item| item.position)
                 .collect(),
             collectible_ttl: vec![0; c.level.collectibles.len()],
+            ds_silver_stars: c
+                .level
+                .collectibles
+                .iter()
+                .enumerate()
+                .map(|(i, item)| {
+                    (c.goal != Some(i) && active(&item.variants, &c.variant))
+                        .then(|| ds_silver_star::SilverStar::from_item(&c.level, item))
+                        .flatten()
+                })
+                .collect(),
             expired_collectibles: vec![false; c.level.collectibles.len()],
             activated_switches: vec![false; c.level.switches.len()],
             broken_breakables: vec![false; c.level.breakables.len()],
@@ -2008,6 +2034,7 @@ impl State {
         if self.collected[i]
             || !self.collectible_spawned[i]
             || !self.requirements_met(&c.level.collectibles[i])
+            || self.ds_silver_stars[i].is_some_and(|star| !star.pickup_ready)
         {
             return;
         }
@@ -2101,7 +2128,7 @@ impl State {
             _ => {
                 self.stars += 1;
                 *reward += 10.0;
-                if c.goal.is_none() || c.goal == Some(i) {
+                if self.ds_silver_stars[i].is_none() && (c.goal.is_none() || c.goal == Some(i)) {
                     self.success = true;
                     self.terminated = true;
                     *reward += 25.0;
@@ -2308,6 +2335,7 @@ impl State {
         if self.done() {
             return 0.0;
         }
+        self.advance_ds_silver_stars(c);
         let ability_reward = self.ability_begin(c, action);
         let physics = self.current_player_physics(c);
         let body_radius = self.body_radius();
@@ -4272,6 +4300,21 @@ impl State {
         if !thwomps.is_empty() {
             json["ds_thwomps"] = serde_json::json!(thwomps);
             json["ds_rng_state"] = serde_json::json!(self.ds_rng.0);
+        }
+        let silver_stars: std::collections::BTreeMap<_, _> = self
+            .ds_silver_stars
+            .iter()
+            .enumerate()
+            .filter_map(|(i, star)| {
+                let star = star.as_ref()?;
+                Some((
+                    c.level.collectibles[i].id.clone(),
+                    star.diagnostics(self.collected[i]),
+                ))
+            })
+            .collect();
+        if !silver_stars.is_empty() {
+            json["ds_silver_stars"] = serde_json::json!(silver_stars);
         }
         for &i in &c.moving {
             let platform = &c.level.platforms[i];

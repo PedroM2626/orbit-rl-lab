@@ -8,6 +8,11 @@ Boxes have XYZ Euler rotation; spheres and static or moving triangle meshes are 
 
 Reference pole climbing requires airborne contact with the original pole. Stick Y climbs or slides; jump kicks away and crouch releases. Ceiling collision clamps the hidden climbing height to the resolved body position, so repeated upward input cannot wind the anchor through a roof. Original handstand, animation and full player/pole states remain unported.
 
+DS kind-1 Silver Stars have a separate nominal 30-Hz dry bounce and pickup delay;
+they ignore player gravity and the stopped clock. They contribute to the sphere's
+counter without ending an episode themselves. Their contacts, horizontal direction
+and recovery remain adaptations; see [the exact scope and remaining gaps](IMPORT_DS.md#silver-star-runtime-adapter).
+
 The mission's `time_scale` changes mechanisms and patrols; the physics step stays fixed. `rotate` uses rad/s around a normalized global axis; `ping_pong` uses a sine, amplitude in meters and angular frequency in rad/s. `swing` uses the angle `amplitude*sin(speed*t+phase)`, with amplitude in radians. `Motion.path` holds global centers in meters, with `path_speed`, `path_phase` in meters, `path_offset` and `path_loop`. The cumulative length is prepared once; sampling uses binary search. Rails can coexist with rotation/oscillation. Loops run through the given segments and restart at the beginning; closed trajectories must repeat the first point at the end. Without a loop, the distance reflects at the ends. N64 TTC uses its imported stateful waits, accelerations and random-clock adapter; DS and other mechanism limits are detailed in LEVEL_COMPLETION_PROGRESS.md.
 
 The uniform background gravity can be replaced by `sphere`, `box`, `cylinder` or `unlimited` regions. Box/cylinder use `region_center`, `rotation` and `half_extents`; the cylinder uses `radius` and height `2*half_extents.y`. The highest `priority` that contains the character wins; tied fields add their vectors and the result is normalized to the group's largest base acceleration. `point` attracts to the center, `segment` to the closest point between `center` and `end`, `wire` to the closest point on the polyline and `uniform` uses `vector`. `inverse` inverts the vector. Fields can also be limited by `variants`.

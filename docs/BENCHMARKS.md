@@ -1,5 +1,26 @@
 # Performance measurements
 
+## Silver Star build sample: 25 November 2026
+
+A [fresh finite sample](../benchmarks/native_silver_star_build_20261125.json)
+uses the new CLI `9fb8ddb3ce2be919` and nominal Silver Star runtime
+(`b09cc6cc60894e4b7`). Each cell is the median of three sequential processes,
+256 environments and 128 measured batch actions after 20 warm-up actions.
+Units are environment transitions per second, including observations and resets.
+
+| DS star-7 clock | 1 thread | 2 threads |
+| --- | ---: | ---: |
+| stopped | 185,320 | 303,452 |
+| slow | 51,307 | 78,618 |
+| fast | 42,093 | 75,797 |
+
+These measurements describe the current loaded computer: processes ran at
+below-normal priority while other training remained active. They exclude loading,
+rendering and learning; they do not measure full-course completion or isolated
+hardware scaling. The report retains all 18 samples and ranges, the exact CLI,
+level and Rust-source hashes, and the private frozen source archive. Historical
+measurements below retain their own build identities and conditions.
+
 ## Galaxy actor sample: 24 November 2026
 
 A [fresh finite CPU sample](../benchmarks/native_lava_build_20261124.json)

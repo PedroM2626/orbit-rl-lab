@@ -251,6 +251,12 @@ políticas de RL robustas.
 
 ## 5. TTC do Nintendo DS
 
+- Completar e validar os estados originais das estrelas prateadas. O salto seco
+  nominal e o atraso de coleta já estão implementados; direção horizontal,
+  colisão, coleta e recuperação usam adaptações de referência. Água, CLPS,
+  marcadores, Yoshi, sensores, animações e save continuam incompletos; ver
+  [limites do adaptador](IMPORT_DS.md#silver-star-runtime-adapter). A missão 7
+  ainda não tem replay canônico desde a entrada original.
 - Completar as interações do Thwomp: ovos de Yoshi, Mega, clipping/wake,
   esmagamento/dano e contato originais, efeitos e consumo global do RNG. A
   [malha própria e o ciclo nominal sem gatilho](../benchmarks/ds_thwomp_20261124.json)

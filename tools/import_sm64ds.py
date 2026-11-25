@@ -654,7 +654,8 @@ def build_playable_entities(parsed, scale):
                                         "value": 1, "variants": _variant_names({fields["star_id"]}),
                                         "source": {**_source(record, sub), "silver_star": True,
                                                    "note": "Silver Star: counted as a framework star (not the goal) to gate the star sphere."}})
-            mapped(base, identifier, "Silver Star adapted as a non-goal star; the bounce (kind 1) is not modeled.", "reference_approximation")
+            from sm64ds_silver_star import NOTICE as silver_notice
+            mapped(base, identifier, silver_notice, "reference_approximation")
         elif name == "STARBASE" and fields["kind"] == 0 and fields["star_id"] in red_coins:
             needed = len(red_coins[fields["star_id"]])
             add_star(fields["star_id"], record, table, sub, base, requires={"red_coins": needed},

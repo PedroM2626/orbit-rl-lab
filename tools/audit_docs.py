@@ -28,6 +28,7 @@ from ds_star4_evidence import evidence_errors as ds_star4_errors
 from sunshine_rico_evidence import evidence_errors as rico_policy_errors, noisy_evaluation_errors as rico_noisy_errors
 from action_history_evidence import evidence_errors as action_history_errors
 from ds_redcoin_evidence import evidence_errors as ds_redcoin_errors, fast_evidence_errors as ds_redcoin_fast_errors
+from ds_silver_star_evidence import evidence_errors as ds_silver_star_errors
 
 START = "<!-- verified-summary:start -->"
 END = "<!-- verified-summary:end -->"
@@ -152,6 +153,8 @@ def evidence_facts(root):
     errors.extend(ds_redcoin_errors(root, ds_redcoin_report))
     ds_redcoin_fast_report = json.loads((root / "benchmarks/ds_redcoin_fast_completion_20261125.json").read_text(encoding="utf8"))
     errors.extend(ds_redcoin_fast_errors(root, ds_redcoin_fast_report))
+    ds_silver_star_report = json.loads((root / "benchmarks/ds_silver_star_20261125.json").read_text(encoding="utf8"))
+    errors.extend(ds_silver_star_errors(root, ds_silver_star_report))
     ds_seed_report = json.loads((root / "benchmarks/ttc_ds_thwomp_seed_plans_20261125.json").read_text(encoding="utf8"))
     errors.extend(replay_errors(root, ds_seed_report["results"]))
     errors.extend(ds_star4_errors(root, ds_seed_report))

@@ -1,0 +1,1317 @@
+{
+  "schema_version": 1,
+  "kind": "ds_silver_star_nominal_dry_adapter",
+  "complete": true,
+  "original_game_equivalence": false,
+  "primary_source": {
+    "repository": "tangosdev/sm64ds-decomp",
+    "commit": "f7995e8211742ddb706266241a373e661ad4ada5",
+    "files": {
+      "src/game/actors/d_a_star.cpp": "53e43587add46f03b4345365e455f1e2131b2051",
+      "src/runtime/actor/d_actor.cpp": "b89eef7117c2469fdfa5616424cb6a758e2cc754",
+      "src/runtime/actor/d_enemy_base.cpp": "204eca547c79cb8dd4993daf899baf6cb0341e1a",
+      "src/engine/collision/d_bg_ch_actr.cpp": "74792f6a9e82728407a027b32eb01bd6857970c2"
+    }
+  },
+  "source_files": {
+    "src/game/actors/d_a_star.cpp": {
+      "git_blob": "53e43587add46f03b4345365e455f1e2131b2051",
+      "sha256": "dea5c6f7d74bac006be7e72f32a535a3fae580c9fbe8c3115e0e59c9dfdd4020"
+    },
+    "src/runtime/actor/d_actor.cpp": {
+      "git_blob": "b89eef7117c2469fdfa5616424cb6a758e2cc754",
+      "sha256": "91e86abfd676e27c0b3015409fa556b18ccb246e9a7d0054ce5dabd0e559fd1f"
+    },
+    "src/runtime/actor/d_enemy_base.cpp": {
+      "git_blob": "204eca547c79cb8dd4993daf899baf6cb0341e1a",
+      "sha256": "c0756af6b3d8bc829af069d9f56de79a09712431945f657715d12a00f7d3ebc5"
+    },
+    "src/engine/collision/d_bg_ch_actr.cpp": {
+      "git_blob": "74792f6a9e82728407a027b32eb01bd6857970c2",
+      "sha256": "f50ad3ce09f5733691749fd86d8fd8f4e18924938ea02c27c290394d3730a9e5"
+    }
+  },
+  "scope": "Non-goal Silver Star: nominal dry kind-1 bounce at 30 Hz, integer vertical acceleration/terminal speed and 15-frame pickup delay. Float horizontal direction, reference sphere contacts/pickup and below-level recovery; original fixed-angle trig, CLPS-specific arcs/steep-floor direction, water, marker/destruction, Yoshi, hit-sensor order, collection/save/visual states remain unported. Not original-game equivalence.",
+  "source_method_oracle": {
+    "methods": [
+      "StateBounce",
+      "SetDefaultGravity",
+      "UpdatePosWithHorzSpeedAndAng"
+    ],
+    "frames": 150,
+    "native_environments": 3,
+    "field_comparisons": 1800,
+    "mismatches": 0,
+    "rows": [
+      {
+        "frame": 1,
+        "source_y_fixed": 125440,
+        "source_speed_y_fixed": 125440,
+        "source_timer": 14,
+        "source_pickup_eligible": false
+      },
+      {
+        "frame": 2,
+        "source_y_fixed": 245248,
+        "source_speed_y_fixed": 119808,
+        "source_timer": 13,
+        "source_pickup_eligible": false
+      },
+      {
+        "frame": 3,
+        "source_y_fixed": 359424,
+        "source_speed_y_fixed": 114176,
+        "source_timer": 12,
+        "source_pickup_eligible": false
+      },
+      {
+        "frame": 4,
+        "source_y_fixed": 467968,
+        "source_speed_y_fixed": 108544,
+        "source_timer": 11,
+        "source_pickup_eligible": false
+      },
+      {
+        "frame": 5,
+        "source_y_fixed": 570880,
+        "source_speed_y_fixed": 102912,
+        "source_timer": 10,
+        "source_pickup_eligible": false
+      },
+      {
+        "frame": 6,
+        "source_y_fixed": 668160,
+        "source_speed_y_fixed": 97280,
+        "source_timer": 9,
+        "source_pickup_eligible": false
+      },
+      {
+        "frame": 7,
+        "source_y_fixed": 759808,
+        "source_speed_y_fixed": 91648,
+        "source_timer": 8,
+        "source_pickup_eligible": false
+      },
+      {
+        "frame": 8,
+        "source_y_fixed": 845824,
+        "source_speed_y_fixed": 86016,
+        "source_timer": 7,
+        "source_pickup_eligible": false
+      },
+      {
+        "frame": 9,
+        "source_y_fixed": 926208,
+        "source_speed_y_fixed": 80384,
+        "source_timer": 6,
+        "source_pickup_eligible": false
+      },
+      {
+        "frame": 10,
+        "source_y_fixed": 1000960,
+        "source_speed_y_fixed": 74752,
+        "source_timer": 5,
+        "source_pickup_eligible": false
+      },
+      {
+        "frame": 11,
+        "source_y_fixed": 1070080,
+        "source_speed_y_fixed": 69120,
+        "source_timer": 4,
+        "source_pickup_eligible": false
+      },
+      {
+        "frame": 12,
+        "source_y_fixed": 1133568,
+        "source_speed_y_fixed": 63488,
+        "source_timer": 3,
+        "source_pickup_eligible": false
+      },
+      {
+        "frame": 13,
+        "source_y_fixed": 1191424,
+        "source_speed_y_fixed": 57856,
+        "source_timer": 2,
+        "source_pickup_eligible": false
+      },
+      {
+        "frame": 14,
+        "source_y_fixed": 1243648,
+        "source_speed_y_fixed": 52224,
+        "source_timer": 1,
+        "source_pickup_eligible": false
+      },
+      {
+        "frame": 15,
+        "source_y_fixed": 1290240,
+        "source_speed_y_fixed": 46592,
+        "source_timer": 0,
+        "source_pickup_eligible": false
+      },
+      {
+        "frame": 16,
+        "source_y_fixed": 1331200,
+        "source_speed_y_fixed": 40960,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 17,
+        "source_y_fixed": 1366528,
+        "source_speed_y_fixed": 35328,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 18,
+        "source_y_fixed": 1396224,
+        "source_speed_y_fixed": 29696,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 19,
+        "source_y_fixed": 1420288,
+        "source_speed_y_fixed": 24064,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 20,
+        "source_y_fixed": 1438720,
+        "source_speed_y_fixed": 18432,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 21,
+        "source_y_fixed": 1451520,
+        "source_speed_y_fixed": 12800,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 22,
+        "source_y_fixed": 1458688,
+        "source_speed_y_fixed": 7168,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 23,
+        "source_y_fixed": 1460224,
+        "source_speed_y_fixed": 1536,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 24,
+        "source_y_fixed": 1456128,
+        "source_speed_y_fixed": -4096,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 25,
+        "source_y_fixed": 1446400,
+        "source_speed_y_fixed": -9728,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 26,
+        "source_y_fixed": 1431040,
+        "source_speed_y_fixed": -15360,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 27,
+        "source_y_fixed": 1410048,
+        "source_speed_y_fixed": -20992,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 28,
+        "source_y_fixed": 1383424,
+        "source_speed_y_fixed": -26624,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 29,
+        "source_y_fixed": 1351168,
+        "source_speed_y_fixed": -32256,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 30,
+        "source_y_fixed": 1313280,
+        "source_speed_y_fixed": -37888,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 31,
+        "source_y_fixed": 1269760,
+        "source_speed_y_fixed": -43520,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 32,
+        "source_y_fixed": 1220608,
+        "source_speed_y_fixed": -49152,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 33,
+        "source_y_fixed": 1165824,
+        "source_speed_y_fixed": -54784,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 34,
+        "source_y_fixed": 1105408,
+        "source_speed_y_fixed": -60416,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 35,
+        "source_y_fixed": 1039360,
+        "source_speed_y_fixed": -66048,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 36,
+        "source_y_fixed": 967680,
+        "source_speed_y_fixed": -71680,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 37,
+        "source_y_fixed": 890368,
+        "source_speed_y_fixed": -77312,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 38,
+        "source_y_fixed": 807424,
+        "source_speed_y_fixed": -82944,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 39,
+        "source_y_fixed": 718848,
+        "source_speed_y_fixed": -88576,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 40,
+        "source_y_fixed": 624640,
+        "source_speed_y_fixed": -94208,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 41,
+        "source_y_fixed": 524800,
+        "source_speed_y_fixed": -99840,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 42,
+        "source_y_fixed": 419328,
+        "source_speed_y_fixed": -105472,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 43,
+        "source_y_fixed": 308224,
+        "source_speed_y_fixed": -111104,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 44,
+        "source_y_fixed": 191488,
+        "source_speed_y_fixed": -116736,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 45,
+        "source_y_fixed": 69120,
+        "source_speed_y_fixed": -122368,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 46,
+        "source_y_fixed": -58880,
+        "source_speed_y_fixed": -128000,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 47,
+        "source_y_fixed": -189952,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 48,
+        "source_y_fixed": -321024,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 49,
+        "source_y_fixed": -452096,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 50,
+        "source_y_fixed": -583168,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 51,
+        "source_y_fixed": -714240,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 52,
+        "source_y_fixed": -845312,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 53,
+        "source_y_fixed": -976384,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 54,
+        "source_y_fixed": -1107456,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 55,
+        "source_y_fixed": -1238528,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 56,
+        "source_y_fixed": -1369600,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 57,
+        "source_y_fixed": -1500672,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 58,
+        "source_y_fixed": -1631744,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 59,
+        "source_y_fixed": -1762816,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 60,
+        "source_y_fixed": -1893888,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 61,
+        "source_y_fixed": -2024960,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 62,
+        "source_y_fixed": -2156032,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 63,
+        "source_y_fixed": -2287104,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 64,
+        "source_y_fixed": -2418176,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 65,
+        "source_y_fixed": -2549248,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 66,
+        "source_y_fixed": -2680320,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 67,
+        "source_y_fixed": -2811392,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 68,
+        "source_y_fixed": -2942464,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 69,
+        "source_y_fixed": -3073536,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 70,
+        "source_y_fixed": -3204608,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 71,
+        "source_y_fixed": -3335680,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 72,
+        "source_y_fixed": -3466752,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 73,
+        "source_y_fixed": -3597824,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 74,
+        "source_y_fixed": -3728896,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 75,
+        "source_y_fixed": -3859968,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 76,
+        "source_y_fixed": -3991040,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 77,
+        "source_y_fixed": -4122112,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 78,
+        "source_y_fixed": -4253184,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 79,
+        "source_y_fixed": -4384256,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 80,
+        "source_y_fixed": -4515328,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 81,
+        "source_y_fixed": -4646400,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 82,
+        "source_y_fixed": -4777472,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 83,
+        "source_y_fixed": -4908544,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 84,
+        "source_y_fixed": -5039616,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 85,
+        "source_y_fixed": -5170688,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 86,
+        "source_y_fixed": -5301760,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 87,
+        "source_y_fixed": -5432832,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 88,
+        "source_y_fixed": -5563904,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 89,
+        "source_y_fixed": -5694976,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 90,
+        "source_y_fixed": -5826048,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 91,
+        "source_y_fixed": -5957120,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 92,
+        "source_y_fixed": -6088192,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 93,
+        "source_y_fixed": -6219264,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 94,
+        "source_y_fixed": -6350336,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 95,
+        "source_y_fixed": -6481408,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 96,
+        "source_y_fixed": -6612480,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 97,
+        "source_y_fixed": -6743552,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 98,
+        "source_y_fixed": -6874624,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 99,
+        "source_y_fixed": -7005696,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 100,
+        "source_y_fixed": -7136768,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 101,
+        "source_y_fixed": -7267840,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 102,
+        "source_y_fixed": -7398912,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 103,
+        "source_y_fixed": -7529984,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 104,
+        "source_y_fixed": -7661056,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 105,
+        "source_y_fixed": -7792128,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 106,
+        "source_y_fixed": -7923200,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 107,
+        "source_y_fixed": -8054272,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 108,
+        "source_y_fixed": -8185344,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 109,
+        "source_y_fixed": -8316416,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 110,
+        "source_y_fixed": -8447488,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 111,
+        "source_y_fixed": -8578560,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 112,
+        "source_y_fixed": -8709632,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 113,
+        "source_y_fixed": -8840704,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 114,
+        "source_y_fixed": -8971776,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 115,
+        "source_y_fixed": -9102848,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 116,
+        "source_y_fixed": -9233920,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 117,
+        "source_y_fixed": -9364992,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 118,
+        "source_y_fixed": -9496064,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 119,
+        "source_y_fixed": -9627136,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 120,
+        "source_y_fixed": -9758208,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 121,
+        "source_y_fixed": -9889280,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 122,
+        "source_y_fixed": -10020352,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 123,
+        "source_y_fixed": -10151424,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 124,
+        "source_y_fixed": -10282496,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 125,
+        "source_y_fixed": -10413568,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 126,
+        "source_y_fixed": -10544640,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 127,
+        "source_y_fixed": -10675712,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 128,
+        "source_y_fixed": -10806784,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 129,
+        "source_y_fixed": -10937856,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 130,
+        "source_y_fixed": -11068928,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 131,
+        "source_y_fixed": -11200000,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 132,
+        "source_y_fixed": -11331072,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 133,
+        "source_y_fixed": -11462144,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 134,
+        "source_y_fixed": -11593216,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 135,
+        "source_y_fixed": -11724288,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 136,
+        "source_y_fixed": -11855360,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 137,
+        "source_y_fixed": -11986432,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 138,
+        "source_y_fixed": -12117504,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 139,
+        "source_y_fixed": -12248576,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 140,
+        "source_y_fixed": -12379648,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 141,
+        "source_y_fixed": -12510720,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 142,
+        "source_y_fixed": -12641792,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 143,
+        "source_y_fixed": -12772864,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 144,
+        "source_y_fixed": -12903936,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 145,
+        "source_y_fixed": -13035008,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 146,
+        "source_y_fixed": -13166080,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 147,
+        "source_y_fixed": -13297152,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 148,
+        "source_y_fixed": -13428224,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 149,
+        "source_y_fixed": -13559296,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      },
+      {
+        "frame": 150,
+        "source_y_fixed": -13690368,
+        "source_speed_y_fixed": -131072,
+        "source_timer": 0,
+        "source_pickup_eligible": true
+      }
+    ],
+    "boundary": "Only zero-horizontal free flight and pickup eligibility. Collision, water, bounds, probes and effects stubbed; not an original runtime."
+  },
+  "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+  "inventory_change": 0,
+  "learner_training": false,
+  "full_start_goal_proof": false,
+  "source_revision_base": "00a456d46b7107e6897d1f1952dd3b47dc5dd504",
+  "development_history": {
+    "first_frozen_build": "0d82f857706e9bcb41adcc01c5042406f67919c79ad0c473e7421c610a995f8e",
+    "first_source_archive": "benchmarks/sources/ds_silver_star_20261125.zip",
+    "first_source_archive_sha256": "e94647a49d3cd5ae5d0b353cd62815d42a756de2c5c17d4625807fbdf9e2a9f6",
+    "precision_regression": "The earlier elevated free-flight build lost one fixed-position unit at frame 3. The retained failing regression detects the corrected float round trip.",
+    "import_regeneration": "The earlier full suite ran 399 tests with one failure: exactly five historical Silver Star notices differed. The test now permits only those five identified reason migrations; all other imported fields remain compared exactly."
+  },
+  "native_target": "x86_64-pc-windows-gnu",
+  "other_targets": "Not measured for this new adapter",
+  "source_archive": {
+    "path": "benchmarks/sources/ds_silver_star_precision_20261125.zip",
+    "sha256": "7741d63a24f7a7cee4b43ae081dcc96a75b83b0cea9d05f50e1d1ed8c7fd2970"
+  },
+  "archive_sha256": {
+    "src/main.rs": "d716a8ac89f39a3a1284d93f42a21cbcb36baec5e19c4dd19f47e9534d323200",
+    "src/raster.rs": "923d3b9f85a100975f6003aeba7b5bc5cc2b811d6c39254a5eaa40d05aca9b69",
+    "src/avatar.rs": "14750b268bed2dd06720851634fecc8cb82fc8cd18854d78d0286595adb3c33d",
+    "src/collision.rs": "46adc27fc3d571ad369ef1b3ad6f3a145096a496885ae0de69a4a97c5b332cce",
+    "src/level.rs": "303727df6f3c25b38cbecec0fd9453e529db04ef424121c758f570990325df96",
+    "src/lib.rs": "34155fd21fe327a4f83b79a73980f5c349c7bb94dc1e8d4457e0ca0cf44428f0",
+    "src/sim.rs": "c90309d57e0083fb3f0fd30dc6dd48addecab6e13243f0bb49f9692c4a2e9451",
+    "src/spline.rs": "fe1db2ae60a552543accd06507e606d61a888fb7c2ce605a1ea1a687cb65b7a0",
+    "src/sim/launch.rs": "9179ea03b343e3245c8e7d1b956c1ea2cddc89d9141ab012364865f51a854999",
+    "src/sim/ttc.rs": "1e8b709d8201a02a2a15462bf4025eeb7fe307a2006b6fb0da32e0d281f38023",
+    "src/sim/sunshine.rs": "f049999f00a53c4e809c42ec3403a3661956704eb4c0f697d3fed9027e409dbd",
+    "src/sim/abilities.rs": "fde600ae2efcac9aa3af5da16b4505ee5144494ea723243e802c1597d7047224",
+    "src/sim/gravity_road.rs": "493b8b40cfc7d6751f273862f4a30beb098cc2410a15ff3bfde9e735e0c98a92",
+    "src/sim/normal_lift.rs": "2ee8958530bb2d5830b44982af95a92f123464e88b43bb6a6424462e783e02fd",
+    "src/sim/render.rs": "6a69d98db5c99283e65a812c70a8d4a9cd906b6562c298cebd297d458302f01d",
+    "src/sim/ride_cloud.rs": "8f4daef3a00c624286ad7f25f4596ca58dfdd193b0c89e7b15c54b999810c011",
+    "src/sim/sensors.rs": "7a65e3d1f7ecb9e4a7c4fd4030c1c9eac9406bdc17b6484db9f3263d427f2e9c",
+    "src/sim/sunshine_air.rs": "63a115c9485bcc651506316108c99b90c63728161c3e57d8461780bb7d2fe239",
+    "src/sim/lava_prominence.rs": "a25c67fa9ba4c92de5fcb067a5ec6059e9ae29a4f94f4087e669561b56c90666",
+    "src/sim/ds_thwomp.rs": "de2ce9ef5403421412da8bdea46b6fafe843e8d057d5a60c3473f09ac08c6ad3",
+    "src/sim/ds_silver_star.rs": "23dca6193f332f63cf4877365af87ea39395f25478c2e00be8e3926512890d98",
+    "python/mario_rl/__init__.py": "4e0b5da863e77df704cbe942c01c2831ef66c0bb3ad4c00cd5a1433951884545",
+    "python/mario_rl/curriculum.py": "5c8e12cbedabe576e97ee5427fa8f7234173947ca300380a7aa9bd70a44c08ae",
+    "python/mario_rl/planning.py": "abf02f438d1805457c55f4e935e11ab34dd41eec7717cd09cd38ae0b40cef7c7",
+    "python/mario_rl/anchors.py": "83f67d6a2bb7338e3f9823992853b332ae0c46d07db4fbe94123445f1668b607",
+    "python/mario_rl/pixels.py": "852db759f332c402460742326ee1eda9bb1e018fc3fbeafc0299681871e5c795",
+    "python/mario_rl/policy_baseline.py": "c4290ae1699ffb694be5c59a61192220b200d1c216db02a9ca2823ea828c01ac",
+    "python/mario_rl/value_learning.py": "01378ac27e09ae0a79cfdc1da32c7ed141a20e508402152dde8c63c44f0836bb",
+    "python/mario_rl/kinematics.py": "4842ef8452a30e47b555885aba19ae91f24b7849decc64e8732f54a495cfd6d0",
+    "python/mario_rl/reference.py": "98e07b1bb09875ab54312c591f3afe4a9dce484965d79077313aa879da2c76de",
+    "python/mario_rl/build.py": "d6260c63bb9b85c2afcc4745823d2e721b7c7569ed4544fd1ad4468f6523be76",
+    "python/mario_rl/gym.py": "ed25944315126d52bab9d0dd5e0fc728e915320e4bb32f63bad347ddc95e1efe",
+    "python/mario_rl/rl_task.py": "381ab6853580fbc415946f3d915b40c4ce0cd792e0889757d1fc11ebb5dccf2d",
+    "python/mario_rl/wrappers.py": "ee5751ccde478380fa6d72755892163e0bfcdf142ba0bd25b696673ff7d63a66",
+    "python/mario_rl/env.py": "3b909b4cbeec0c9cafc81662b58d09d2528f896e72ff4f11320347ef217906a4",
+    "python/mario_rl/replay.py": "511acf94cb60fd6237101ac8cbda10cadffd33014536572885a458543cfa9182",
+    "python/mario_rl/observation_randomization.py": "0bf72f677ef6fe7f519b1956b89b39ab630ebbe74b0a61dd3f4f13e70bfade89",
+    "python/mario_rl/gpu_raster.py": "b1e865ba5c1a63c7f97343e2d363f6f02dfc894cb7ade15f1b0e6a101684dfcb",
+    "python/mario_rl/sensors.py": "1b4f75386a871ba2fcf2940d1182d1e8d0e0984ce7fa5ce2b82c3a9fd04af457",
+    "python/mario_rl/terminal.py": "0bdec8ecec5cdb763162d6bb419c27a2cccccd1e20964d9118d4b80525e840c5",
+    "python/mario_rl/observations.py": "979af02f07a05ce5a6061cf635541e0fd6ba54356bbef34d317282d5f1f2b45f",
+    "Cargo.toml": "eae1c3cd6e38a85ddad8f3821966040e9e350dd7403f4c81f96441c5b387209d",
+    "Cargo.lock": "c4336e7d8dc77b8c9929ff6d6cd676105bce689eec71faa2c48107b720484f06",
+    "build.rs": "4d94d88582fe4154ffb829c4282812b76872a44e8e057fe8358565bc39b3e586",
+    "include/mario_rl.h": "51d06ccb49602328e4caaed5ae9c726d870a8bbaa50716e78e00f4aabeb9b35e",
+    "levels/ttc_ds_original.json": "a28dba350e8ce57cf9b61ada9f0b65e6e4ebdf26e601a0d193cb4040493eefb1",
+    "tools/sm64ds_silver_star.py": "4be5dfff177996f4e2b1608c8504048dc396ea53fbf0a0299413ade2ad663dda",
+    "tools/ds_silver_star_evidence.py": "d42a9f1434ef6cb9f761b910f5a44ffbcc9eccdfce3a983ff3f681ce93a0eb2a",
+    "tools/import_sm64ds.py": "da088a93fbe8419c3cc6aa113a18a92d9639c78ee9ea9d3a6fb48538e2a0e0a3",
+    "tests/test_ds_silver_star.py": "003cf52fbf0fb41e1a1477b03fab6d3d65c4eede5939343515c0be2f1ceab839",
+    "tests/test_sm64ds.py": "b132484f1c7b78027cbb23c7b2a52d52a6f0dcdeeb68d46058c7258e08fc5686",
+    "primary-source/d_a_star.cpp": "dea5c6f7d74bac006be7e72f32a535a3fae580c9fbe8c3115e0e59c9dfdd4020",
+    "primary-source/d_actor.cpp": "91e86abfd676e27c0b3015409fa556b18ccb246e9a7d0054ce5dabd0e559fd1f",
+    "primary-source/daStar_c.h": "81c1f5a3fac63c61ebe5bfe3055315322981ed4c1d643ee307215658930ee101",
+    "primary-source/d_enemy_base.cpp": "c0756af6b3d8bc829af069d9f56de79a09712431945f657715d12a00f7d3ebc5",
+    "primary-source/d_bg_ch_actr.cpp": "f50ad3ce09f5733691749fd86d8fd8f4e18924938ea02c27c290394d3730a9e5",
+    "primary-source/freeflight_timer_oracle.cpp": "330cde252746306969c7704f0552418bb5c9f164af8eecfa9d3a1bc2764f083b",
+    "primary-source/oracle_frames.txt": "70d8d9528f16c1871d5994377d7e765e8c6edd7c9e765e8cb519013f030a958c",
+    "primary-source/freeflight_timer_oracle.exe": "a105d3e8d6863c843d1ef0584b5e29930560ba89af909404a8e917d6284a24d9",
+    "verification/native_verification.json": "3360c0ff4977755ec3494c888090182919823209ece9bddeb51774107febcea0",
+    "runs/verification/verify_ds_silver_star_20261125.py": "f3f46510bd3b70e5fcb0ee66c4b4fb4ab0c801fd63bbb529eadf662501b6fb8f",
+    "runs/verification/benchmark_ds_silver_star_20261125.py": "8a1bf60ce4c0e4480c950a9624584c15ac527a8935d70505ec20c1426599ef72",
+    "runs/verification/freeze_ds_silver_star_20261125.py": "45c0616c40000a753e58b7113020cb512b67ba8c36edcfe9135991df01f118c4",
+    "runs/verification/ds-silver-performance-20261125.json": "c50e1c3e9fb5147c935f026b01413066d91f56d197002c7ae4a19da9ce05c421",
+    "runs/verification/ds-silver-performance-20261125.log": "d29808ae64cd7aaf268a36ba19477548a08c41d33d565b3eb1a9ad02ffc0182b",
+    "runs/verification/ds-silver-native-final-build-20261125.log": "f592edba6b2703f3ebf1f58cc7cbc50d00fd1bac40e6ad883532c7f13fc808a8",
+    "runs/verification/ds-silver-native-precision-build-20261125.log": "d1fe2bb2c018d135c9541fad8953c3476860eac3b0ec20decf622e9bc27bda62",
+    "runs/verification/ds-silver-python-full-20261125.log": "63ee6d8161a7fedf4a246542342177921cda5602cdea367c8048768976ab8cb4",
+    "runs/verification/ds-silver-precision-regression-before-20261125.log": "c2bd6de232064784c2d04f55abec3d9e5c35a5b1c44047aa0d7982965fa1cf44",
+    "runs/verification/ds-silver-import-regeneration-20261125.log": "6659376625ebb2f21f047fb47a15e5e737db774259bf108c3b5c3f303c3ddf19",
+    "runs/verification/ds-silver-focused-tests-20261125.log": "59f0686085d1aa5c1cf7520cd0c8c0c90f1aced62738c880493c4542d4a97b96",
+    "runs/verification/ds-silver-focused-tests-20261125-v2.log": "a50588f89b4e0a5e397f737fa21ab7456b26eaaf723f2c5c73a1b61b48787574",
+    "runs/verification/ds-silver-focused-tests-20261125-final.log": "60b97b1c82b30b564b4afca6bdbb409ebb6f59c4ae208f97e741a7c96ed4bc24",
+    "runs/verification/ds-silver-source-oracle-20261125.log": "08db2ebd1e9b6c9fb7ab74b8124b02d57c86a51c409ad3f445b4d374b28e3e54",
+    "runs/verification/ds-silver-sdk-package-20261125.log": "10e1421eee463fd8844d7170a4215d92f89e0b538cbedd66a90c2668df694015",
+    "runs/verification/ds-silver-sdk-verify-20261125.log": "5288034a767fdcf3e0e79f0992f2f3e932ef1021784621516d83bd88f453c2ba",
+    "runs/verification/probe_ds_stopped_frontiers_20261125.py": "d8406a624d640821e21894021a4921cb7dd88220a431f6a688f93562d74d5b1e",
+    "runs/verification/probe_ds_stopped_launch_grid_20261125.py": "2d216eb0d1f317aae88bf03c83bfe7095a936ec9ab6ace1082a63e0c4073cc26",
+    "runs/verification/search_ds_stopped_pole_oriented_20261125.py": "761eb9062dd6213d856b0e180fdee2432ff60bf7c8cd3ffde9ee17473d91c1fd",
+    "runs/verification/search_ds_stopped_pole_20261125.py": "123cf051abbd2c01029f63ba50dacafc228eeb874e99fa64e916b914b8eef991",
+    "runs/verification/search_ds_stopped_long_runup_20261125.py": "0726ad9dcc9bb734f9641eeb89f80b51a0539408a3af6dd6ee8073beb5f9b6b9",
+    "runs/verification/ttc-ds-star4-stopped-live-prefix-20261125.json": "a43c48bf0544da716b94b4e75797fc123f260396a6087f609e7ea9036c8973b0",
+    "runs/verification/ttc-ds-star4-stopped-live-guided-20261125.json": "c6ac30ad424bd1a7967add4866ed8135149e5b6efab0c2d14a1254b737a4ff35",
+    "runs/verification/ttc-ds-star4-stopped-pole-top-prefix-20261125.json": "54d2be345cbf6b6d2c4f932a8ea793a8a2e42beeec268c9632ac82739fadcc32",
+    "runs/verification/ttc-ds-star4-stopped-live-route-20261125.json": "e973270f4d363557658494f92e11c413f5774b4a5437196dac0cc778dfec1cbb",
+    "runs/verification/ds-stopped-frontier-edge-20261125.log": "49770383316873c0ab0c4797c905cc57ad547c8bb7559612c71c764173904d86",
+    "runs/verification/ds-stopped-frontier-walkway-20261125.log": "0f4c80ead850b55d4d72d1516253c1822741c2dec3f10ccf91d2a4a19cf14ffc",
+    "runs/verification/ds-stopped-frontier-goal-20261125.log": "7e3784562073b12102f95f0e74ab37929d27428c79a153b9226b635baefa090d",
+    "runs/verification/ds-stopped-frontier-edge-20261125.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "runs/verification/ds-stopped-frontier-walkway-20261125.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "runs/verification/ds-stopped-frontier-goal-20261125.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "runs/verification/ds-stopped-frontier-eea8b3255db2-20261125.json": "004a5e1fc026c85771f5584ce98a1fe2bab5fce8f51d3a227f0a3c8fc77aa67c",
+    "runs/verification/ds-stopped-frontier-be02959e52af-20261125.json": "0e66fca13ef03b71b4cd3275b31ccd7b8aa4ff41a6c763b1bf85a563f9d00e88",
+    "runs/verification/ds-stopped-frontier-f43fd596183e-20261125.json": "53829f8f2304213ec4a431559f7ffe09b35e60157ef0c152f6ba5db62635847e",
+    "runs/verification/ds-stopped-launch-pole_coast-20261125.log": "ddfc9d63f045eb69ccbcee1a65c049844cdecf23710ec72afbab85ebd4c47638",
+    "runs/verification/ds-stopped-launch-base_long-20261125.log": "6ba28b14c5046edd72591183469374a0d1fd73615b2d204d56653aa7d33682c3",
+    "runs/verification/ds-stopped-launch-pole_coast-20261125.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "runs/verification/ds-stopped-launch-base_long-20261125.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "runs/verification/ds-stopped-launch-pole_coast-request-20261125.json": "3cf7456495a350cac5613236598a03629b64bebc8122d526d810a5809d95ef51",
+    "runs/verification/ds-stopped-launch-base_long-request-20261125.json": "e9140664ef2632d3de67aa72f0dfc0c8306645a5f8c6c1d8c3e62b49c5aae345",
+    "runs/verification/ds-stopped-launch-pole_coast-grid-20261125.json": "e699d1229b109364e8f6ce684ff59a00f86bea718abd5ea159f1698940b71045",
+    "runs/verification/ds-stopped-launch-base_long-grid-20261125.json": "90111755e5ef2772750d0b2d9baafbb291247eb77be63ddb2eac962db9bc2bdd",
+    "native-current/mario_rl.dll": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+    "native-current/mario-rl.exe": "9fb8ddb3ce2be919d40b725339063abb80ce6c1a278c051090114de7dfa12d71",
+    "native-stopped-search/mario_rl.dll": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+  },
+  "imported_zero_input_samples": [
+    {
+      "clock": "slow",
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "controls": "zero",
+      "steps": 300,
+      "successes": 0
+    },
+    {
+      "clock": "fast",
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "controls": "zero",
+      "steps": 300,
+      "successes": 0
+    },
+    {
+      "clock": "stopped",
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "controls": "zero",
+      "steps": 300,
+      "successes": 0
+    }
+  ],
+  "stopped_star4_search": {
+    "frontier_cases": 3,
+    "pole_coast_cases": 155,
+    "base_long_cases": 2325,
+    "saved_upper_landings": 0,
+    "canonical_completion": false,
+    "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21",
+    "scope": "Finite privileged offline probes from preserved Luigi prefixes. Not a proof of impossibility, a goal proof or learner data."
+  },
+  "local_validation": {
+    "native_target": "x86_64-pc-windows-gnu",
+    "rust_tests_passed": 229,
+    "python_tests_passed": 400,
+    "python_skips": 0,
+    "editor_tests_passed": 15,
+    "documentation_files_checked": 33,
+    "sdk_payload_files_verified": 39,
+    "sdk_sha256": "43a8e23e5069ee9ae487dc04c0e382ab6452c582683bec644434fb7913f2ffd2",
+    "scope": "Local Windows GNU. Hosted Linux/MSVC verification has not completed. Source comparison and simulator tests do not establish original-game equivalence.",
+    "archive": {
+      "path": "benchmarks/sources/ds_silver_star_validation_20261125.zip",
+      "sha256": "561a463f25087d260b54a15080718f93512eb8e5508e5fcea448c2fb56ba7101"
+    },
+    "archive_sha256": {
+      "verification/ds-silver-native-precision-build-20261125.log": "e4ff37459e27a83988d5e27053917096f342331f71d756104369a9d4343e6d1e",
+      "verification/ds-silver-precision-clippy-20261125.log": "4c7fcf8c8d8450ab5584e4afa3db26fcc834c8cf043cddc303ebfc19b11b0675",
+      "verification/ds-silver-python-precision-full-20261125.log": "b4673cda8d0bb77b603b4199fdab7e70d34bbb008553ea3880bc6eda93588ac9",
+      "verification/ds-silver-python-full-20261125.log": "63ee6d8161a7fedf4a246542342177921cda5602cdea367c8048768976ab8cb4",
+      "verification/ds-silver-focused-tests-20261125-final.log": "60b97b1c82b30b564b4afca6bdbb409ebb6f59c4ae208f97e741a7c96ed4bc24",
+      "verification/ds-silver-precision-regression-before-20261125.log": "c2bd6de232064784c2d04f55abec3d9e5c35a5b1c44047aa0d7982965fa1cf44",
+      "verification/ds-silver-import-regeneration-20261125.log": "6659376625ebb2f21f047fb47a15e5e737db774259bf108c3b5c3f303c3ddf19",
+      "verification/ds-silver-source-oracle-20261125.log": "08db2ebd1e9b6c9fb7ab74b8124b02d57c86a51c409ad3f445b4d374b28e3e54",
+      "verification/ds-silver-sdk-package-20261125.log": "10e1421eee463fd8844d7170a4215d92f89e0b538cbedd66a90c2668df694015",
+      "verification/ds-silver-sdk-verify-20261125.log": "5288034a767fdcf3e0e79f0992f2f3e932ef1021784621516d83bd88f453c2ba",
+      "verification/ds-silver-editor-tests-20261125.log": "a567bed2fadc831b8fb6548af7ad348888603d57e459e533236ee9a59ef33867",
+      "verification/ds-silver-precision-gym-smoke-20261125.log": "4d1a65d0020abaa7e38b111bd8ebb6c7e560226f4ad326f100e3ec66b17e4159",
+      "verification/ds-silver-precision-level-validation-20261125.log": "0b258560cb037b632fce0e4243819edeca003273a76f1483f14dcae5b5beb4c4",
+      "verification/ds-silver-precision-docs-final-20261125.json": "f25a27515e66171c68dc5679b9a00161682a4ab0994801d15ee726e730e3fb42",
+      "verification/finalize_ds_silver_star_20261125.py": "8c25dbc79f1ca622e5585deceefbe4a740142d33aab45dcb93f740b2d05a0368",
+      "private-sdk/mario-rl-sdk-windows-gnu.zip": "43a8e23e5069ee9ae487dc04c0e382ab6452c582683bec644434fb7913f2ffd2"
+    },
+    "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+  }
+}

@@ -167,6 +167,21 @@ mask reset restore all of these states. The layout of the 64 observations does
 not change: only collectibles that have already appeared count toward the target
 and the item count.
 
+For imported DS Silver Stars, a collectible's separate provenance object
+`source: {"silver_star": true, "param": 23}` opts an active, non-goal `star`
+into the nominal dry kind-1 bounce. Other profiles, kinds and explicitly selected
+goals keep their existing behavior. The import's `metadata.scale` converts source
+units by `scale/1000` (default scale 10; supported range 0.001–1000).
+Native state inspection adds `ds_silver_stars`, keyed by collectible ID, with
+`position_fixed` (source 20.12 coordinates), `speed_y_fixed`,
+`horizontal_speed_fixed` (source 20.12 units per 30-Hz frame), `pickup_timer`,
+`pickup_ready`, `grounded`, `reference_resets` and `collected`. The timer begins
+at 15; collection is first eligible on update 16. `reference_resets` counts the
+adapter's below-level/lethal-floor recovery. Moving positions feed the existing
+observations and renderers; the 64-value observation layout is unchanged.
+These inspection fields are privileged diagnostics, not learner inputs. See
+[the source boundary and remaining original states](IMPORT_DS.md#silver-star-runtime-adapter).
+
 ## Phase signals and FireBars
 
 Galaxy coordinates actors through *switch bits*. The simulator calls them

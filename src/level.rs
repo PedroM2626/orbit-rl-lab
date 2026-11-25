@@ -1057,6 +1057,10 @@ pub struct Collectible {
     /// Optional regeneration delay after collection (used by Cloud Flowers).
     #[serde(default)]
     pub respawn_steps: u32,
+    /// Import provenance. DS kind-1 Silver Stars opt into the nominal bounce
+    /// adapter through their existing silver_star/param fields.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<serde_json::Value>,
 }
 /// Cloud Flower reference parameters. Charge count follows the official manual;
 /// platform geometry, duration and gravity scale remain configurable approximations.
