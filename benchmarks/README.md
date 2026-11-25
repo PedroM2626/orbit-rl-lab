@@ -182,6 +182,14 @@ failed upper-landing phase proposals, the accepted 420-control wait, two failed
 upper-route prefixes and the 1/8 result for the shared seed-0 input. It includes
 Windows MSVC bounded-feedback regression, not raw cross-build parity or RL data.
 
+[Short imported Sunshine Rico Ex0 pure-RL pilot](sunshine_rico_pure_rl_20261125.json)
+retains three final PPO models' complete 216-cell / 3,456-episode evaluation and
+matching untrained baselines. On the unchanged original level, nominal sampled
+successes are 141/144 and greedy 48/144, every successful episode without deaths;
+the untrained sampled baseline is 21/144. Training uses no demonstrations or
+archive starts. The goal is near the entrance; failed seeds, noisy outcomes and
+external caps remain in the report. It is not a long-course or game-transfer claim.
+
 ## Documentation audit
 
 [Editor mesh validation](editor_mesh_modeling_20261122.json) records browser

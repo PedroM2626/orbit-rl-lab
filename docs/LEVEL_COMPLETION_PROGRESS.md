@@ -1293,6 +1293,17 @@ cohorts: 73 of 112 terminal objectives remain unverified. DS has fifteen evidenc
 combinations and 27 unverified. The stopped star-4 mission, DS random clock,
 original-game equivalence and robust learned policies remain open.
 
+## Learned policy on short imported Rico Ex0 — 25 November 2026
+
+The separate [25 November Rico Ex0 policy pilot](../benchmarks/sunshine_rico_pure_rl_20261125.json)
+adds learned PPO completion of the short imported Sunshine `main` scene: all
+three final training seeds are retained, with 141/144 sampled nominal successes
+and 48/144 greedy successes on the unmodified original level, all successful
+episodes without deaths. This objective already had a fixed searched recording,
+so it does not remove another objective from the 73 still lacking canonical
+evidence. Long-course learning, cross-seed greedy stability and game transfer
+remain separate requirements; the full policy grid includes all failures.
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

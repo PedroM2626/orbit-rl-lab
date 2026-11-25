@@ -275,6 +275,19 @@ lista de atores de jogabilidade que ainda precisam ser implementados.
 
 ## 7. Aprendizado por reforço e transferência
 
+O [piloto de Rico Ex0 de 25 de novembro](../benchmarks/sunshine_rico_pure_rl_20261125.json)
+já fornece conclusões aprendidas por PPO em uma cena importada curta: três
+treinos do zero, 1.572.864 transições e avaliação dos três modelos finais.
+No nível original, as decisões amostradas concluem 141/144 episódios nominais,
+todos sem mortes, contra 21/144 das políticas iniciais sem treino. O modo guloso
+faz 48/144: duas sementes de treino falham nessa condição. Com 10% de substituição
+aleatória das ações, o modo amostrado faz 137/144. A grade completa tem 216 células
+e 3.456 episódios, incluindo modelos sem treino e nível congelado/original.
+O objetivo fica perto da entrada original, e as condições nominais podem se
+repetir; os cursos longos, robustez entre treinos e transferência seguem abertos.
+Esse objetivo já tinha replay canônico, portanto o inventário continua com 73
+objetivos sem comprovação. A melhoria aqui é a política aprendida.
+
 A [comparação controlada de Twisty](../benchmarks/twisty_matched_20261122.json)
 foi concluída: PPO/BTR, três sementes, um milhão de transições por execução,
 mesmas tarefas/observações/ações/orçamentos e avaliação congelada. Todas as seis

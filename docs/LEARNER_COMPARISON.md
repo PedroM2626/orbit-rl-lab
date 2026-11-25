@@ -404,3 +404,53 @@ six final checkpoints, levels, manifests and source/evidence, have verified
 copies in a second private local location. This is not environment/replay resume.
 CI checks archive identity, all seeds/conditions and outcome-derived summaries;
 it does not rerun the six training jobs.
+
+## Short imported Sunshine scene: Rico Ex0 — 25 November 2026
+
+The [complete pilot](../benchmarks/sunshine_rico_pure_rl_20261125.json) trains
+three new PPO policies from scratch on `sms_rico_ex0_original.json`, variant
+`main`, with 524,288 transitions per seed (0/1/2), 16 environments, 64 native
+vector observations, compact21 actions and a 128-wide MLP. All starts are the
+original entrance. No planner controls, demonstrations, archive starts or
+hand-authored route rewards enter training. Only the selected variant's reward
+is replaced by the collector's generic goal-progress/novelty/300-idle-control
+shaping; geometry, physics, actors, goal, spawn and the 18,000-control native cap
+are unchanged. A fixed 128-control probe compares 2,064 observation vectors
+between original and training levels with zero differences, before later
+reward-driven idle termination can distinguish them.
+
+Every final checkpoint is frozen and evaluated. Original-level nominal results
+are shown below; each cell combines three 16-episode evaluation seed cohorts.
+
+| Training seed | Greedy successes | Sampled successes |
+| --- | --- | --- |
+| 0 | 0/48 | 45/48 |
+| 1 | 0/48 | 48/48 |
+| 2 | 48/48 | 48/48 |
+| All three | 48/144 | 141/144 |
+
+Every successful episode is death-free and collects the actual `shine_6603`.
+The matching untrained initial weights give 0/144 greedy and 21/144 sampled
+nominal successes. With 1% / 5% / 10% uniform action replacement, the final sampled
+policies give 140 / 138 / 137 successes out of 144; the untrained sampled baselines
+give 23 / 25 / 18. Greedy failures remain: a sampled PPO policy and its most likely
+action sequence have different behavior. Failed and externally capped episodes
+are retained, including the two failed nominal greedy training seeds.
+
+The predeclared grid has 216 cells / 3,456 episodes: three final models, original
+and frozen training levels, greedy/sampled modes, three disjoint evaluation seed
+ranges and four action-noise levels, plus untrained baselines on the original.
+Evaluation stops externally after 1,800 controls without changing either level's
+native cap. The scene's goal is close to its entrance. Nominal reset positions
+repeat; these totals are not thousands of independent initial conditions. This
+is a short imported-scene policy result, with privileged native-state/goal
+observations and approximate simulator physics. It does not establish long-course
+learning, pixel-policy success, original-game transfer or uniform robustness.
+
+Three CPU jobs ran concurrently at BelowNormal priority with Torch/OMP/MKL=1 and
+Rayon=2 while unrelated jobs remained active. Their times are workload records,
+not isolated hardware comparisons. Source, complete raw outcomes, manifests,
+input comparisons and failure cases are archived. All three final models, the
+three untrained initial models and sidecars have a second private copy: 21 files
+with verified checksums. The audit checks those archived contracts; it does not
+retrain or execute the private checkpoint weights in CI.

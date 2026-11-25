@@ -25,6 +25,7 @@ from ds_star_switch_evidence import evidence_errors as ds_switch_deadline_errors
 from ds_thwomp_evidence import evidence_errors as ds_thwomp_errors
 from native_ds_evidence import evidence_errors as native_ds_errors
 from ds_star4_evidence import evidence_errors as ds_star4_errors
+from sunshine_rico_evidence import evidence_errors as rico_policy_errors
 
 START = "<!-- verified-summary:start -->"
 END = "<!-- verified-summary:end -->"
@@ -178,6 +179,8 @@ def evidence_facts(root):
     errors.extend(native_ds_errors(root, ds_native))
     action_noise = json.loads((root / "benchmarks/tutorial_action_noise_20261124.json").read_text(encoding="utf8"))
     errors.extend(action_noise_errors(root, action_noise))
+    rico_policy = json.loads((root / "benchmarks/sunshine_rico_pure_rl_20261125.json").read_text(encoding="utf8"))
+    errors.extend(rico_policy_errors(root, rico_policy))
     electric_rail = json.loads((root / "benchmarks/electric_rail_gravity_20261123.json").read_text(encoding="utf8"))
     errors.extend(electric_rail_errors(root, electric_rail))
     collapse = json.loads((root / "benchmarks/collapse_shrink_20261124.json").read_text(encoding="utf8"))
@@ -235,6 +238,12 @@ def evidence_facts(root):
         "tutorial_goal_nominal_greedy": {r["variant"]: {key: r[key] for key in ("episodes", "successes", "clean_successes", "mean_steps")} for r in goal_contract["results"] if r["target_mode"] == "frozen_goal" and r["policy"] == "greedy" and r["seed"] == 0 and r["action_noise"] == 0},
         "tutorial_training_seed_extension": {"training_seeds_per_task": [seed_extension["protocol"]["prior_training_seed"], *seed_extension["protocol"]["training_seeds"]], "new_cells": seed_extension["cells"], "new_episodes": seed_extension["episodes"]},
         "tutorial_action_noise_evidence": {"runs": len(action_noise["runs"]), "cells": action_noise["cells"], "episodes": action_noise["episodes"]},
+        "sunshine_rico_policy": {
+            "training_seeds": len(rico_policy["runs"]),
+            **{mode: next({k: row[k] for k in ("episodes", "successes", "clean_successes")} for row in rico_policy["summary"]
+                          if row["weights"] == "trained_final" and row["target"] == "canonical_original"
+                          and row["policy"] == mode and row["action_noise"] == 0) for mode in ("sampled", "greedy")},
+        },
         "electric_rail_gravity_evidence": {"authored_cases": len(electric_rail["native_probe"]["results"]), "unchanged_owned_imports": len(electric_rail["owned_reimports"]["scenes"])},
         "collapse_shrink_evidence": {"imported_tiles": sum(r["meshes_updated"] for r in collapse["level_updates"]), "authored_cases": len(collapse["probe"]["results"])},
         "lava_prominence_evidence": {"imported_actors": sum(r["new_actor_count"] for r in lava["level_updates"]), "authored_cases": len(lava["probe"]["results"])},
@@ -271,7 +280,8 @@ def summary(facts):
         f"- Explicit final-goal target adapter, same frozen tutorial policies: `main` {facts['tutorial_goal_nominal_greedy']['main']['successes']}/16 nominal greedy completions ({facts['tutorial_goal_nominal_greedy']['main']['clean_successes']} without deaths); `coin_route` {facts['tutorial_goal_nominal_greedy']['coin_route']['successes']}/16 ({facts['tutorial_goal_nominal_greedy']['coin_route']['clean_successes']} without deaths). Perturbation failures remain.\n"
         f"- Tutorial training-seed follow-up: {len(facts['tutorial_training_seed_extension']['training_seeds_per_task'])} seeds per task, with {facts['tutorial_training_seed_extension']['new_cells']} new evaluation cells / {facts['tutorial_training_seed_extension']['new_episodes']} episodes; all final checkpoints are included in the [separate report](../benchmarks/tutorial_training_seeds_20261123.json).\n"
         f"- Matched tutorial training action corruption: {facts['tutorial_action_noise_evidence']['runs']} new final models, {facts['tutorial_action_noise_evidence']['cells']} cells / {facts['tutorial_action_noise_evidence']['episodes']} episodes; no uniform robustness benefit in the [complete finite study](../benchmarks/tutorial_action_noise_20261124.json).\n"
-        "- Full original-game equivalence, robust pure-RL policies for the imported game courses and transfer to the games remain unverified.\n"
+        f"- Short imported Sunshine Rico Ex0 `main`, {facts['sunshine_rico_policy']['training_seeds']} PPO training seeds: nominal sampled {facts['sunshine_rico_policy']['sampled']['successes']}/{facts['sunshine_rico_policy']['sampled']['episodes']}, greedy {facts['sunshine_rico_policy']['greedy']['successes']}/{facts['sunshine_rico_policy']['greedy']['episodes']} on the unchanged original level; every successful episode is death-free. All final models and failures are retained in the [finite pilot](../benchmarks/sunshine_rico_pure_rl_20261125.json).\n"
+        "- Full original-game equivalence, robust pure-RL policies for long imported courses and transfer to the games remain unverified.\n"
     )
 
 

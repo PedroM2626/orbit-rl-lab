@@ -49,6 +49,14 @@ they all represent unimplemented gameplay requirements.
 
 ## Learning evidence and remaining experiments
 
+The [25 November Rico Ex0 pilot](../benchmarks/sunshine_rico_pure_rl_20261125.json)
+adds learned PPO completions on one short imported Sunshine scene from its
+original entrance: three final models give 141/144 nominal sampled successes
+and 48/144 greedy successes, all successful episodes without deaths. Their
+untrained sampled baselines give 21/144. All training seeds, failed/capped
+evaluations and noisy conditions are retained. The goal is close to the entrance;
+this does not resolve the long-course policy or robustness requirements.
+
 The [new Twisty comparison](../benchmarks/twisty_matched_20261122.json) completed
 six million pure-RL transitions across six runs, with no full-start completions.
 Its [81-cell robustness evaluation](../benchmarks/twisty_robustness_20261122.json)
