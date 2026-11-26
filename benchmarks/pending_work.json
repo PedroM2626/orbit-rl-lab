@@ -3,22 +3,25 @@
   "scope": "Current course ledger: Twisty, TTC N64/DS, Center before Bowser, Sunshine secrets",
   "limits": "Coverage means existence of replay evidence for the recorded character/build, not every character, a learned policy, original-game equivalence or impossibility of missing routes. Raw importer diagnostics can overlap later adapters and include visuals/metadata; they are not automatically unimplemented gameplay requirements.",
   "report_semantic_sha256": {
-    "benchmarks/course_sequences.json": "a3f2dc7728b88e714ac639e9ad134acce4aaa4eeac73e991b3a885851412229d",
+    "benchmarks/course_sequences.json": "8151374cab3638f8429c1bad25a15ad693f6084daec49b53567f037aaa811a02",
     "benchmarks/ttc_random_clock_plans.json": "5f5c52294df9c19f5db1736fab5168d42ac772c654b4ed701c3d97396f05fa5d",
+    "benchmarks/ttc_n64_random_hand_seed_plans_20261126.json": "eb558d122fcc25cda391fd8798b2baca1b469cc1cdbdee30d508de6387420035",
+    "benchmarks/ttc_n64_random_red_seed_plans_20261126.json": "80cbafd6fce090aff8b39f6dfad2600f9baa9a5d53d37b1b3de28cb1143d4ebe",
+    "benchmarks/ttc_n64_random_pit_seed_plans_20261126.json": "0d2dd6f68ef0f3a6751f3e7a6fee78024c4b3fd2c949799e05c021bac9edb457",
     "benchmarks/ttc_ds_thwomp_seed_plans_20261125.json": "d2bcd976fd96a668d5995a40a6969e9a8073a3e487f16ea37944da0fa04981d7",
     "benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json": "802a231fb64fad21d9133274543bd948043528cde9837b348e3e2868e80a1ec9",
     "benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json": "e0daf30658b33730b0074d8e36c956fe4e610fc0f6e396118e88c65ed064993f",
-    "benchmarks/nonterminal_collections.json": "ae8f75f3a57050d3b1820d5923ce89532434c2f53b93ab53822ff45b2506c996",
+    "benchmarks/nonterminal_collections.json": "a8b89f085ee31f7fd4b2cac1cf42953d13546ac55d23405d8d1f914037cecc72",
     "benchmarks/nonterminal_inspections.json": "f07cb8b19f99c45e9bab0b6bf105b06e7c6d201741c6b09f17b1917f7baf844b"
   },
   "summary": {
     "level_files_inventoried": 68,
     "requested_terminal_objectives": 112,
-    "fixed_recording_verified_objectives": 71,
-    "objectives_with_separate_seed_plans_only": 4,
-    "unverified_terminal_objectives": 37,
+    "fixed_recording_verified_objectives": 88,
+    "objectives_with_separate_seed_plans_only": 7,
+    "unverified_terminal_objectives": 17,
     "nonterminal_requested_variants": 7,
-    "nonterminal_collections_verified": 1,
+    "nonterminal_collections_verified": 3,
     "nonterminal_inspections_verified": 4
   },
   "requested_objectives": [
@@ -91,8 +94,26 @@
       "name": "Red Coin Shine",
       "scope": "requested_terminal_objective",
       "goal": "shine_9596",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/sunshine_coro_ex0_red_coins.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/sms_coro_ex0_original.json",
@@ -100,8 +121,26 @@
       "name": "Main Shine (return visit)",
       "scope": "requested_terminal_objective",
       "goal": "shine_9372",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/sunshine_coro_ex0_main_revisit.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/sms_coro_ex1_original.json",
@@ -343,8 +382,26 @@
       "name": "Red Coin Shine",
       "scope": "requested_terminal_objective",
       "goal": "shine_23588",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/sunshine_coro_ex5_red_coins.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/sms_coro_ex5_original.json",
@@ -352,8 +409,26 @@
       "name": "Main Shine (return visit)",
       "scope": "requested_terminal_objective",
       "goal": "shine_23485",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/sunshine_coro_ex5_main_revisit.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/sms_dolpic_ex0_original.json",
@@ -370,8 +445,26 @@
       "name": "100-Coin Shine",
       "scope": "requested_terminal_objective",
       "goal": "shine_20759",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/sunshine_dolpic_ex0_hundred_coins.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/sms_dolpic_ex1_original.json",
@@ -433,8 +526,26 @@
       "name": "Red Coin Shine",
       "scope": "requested_terminal_objective",
       "goal": "shine_7295",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/sunshine_dolpic_ex4_red_coins.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/sms_mam_ex0_original.json",
@@ -559,8 +670,26 @@
       "name": "Red Coin Shine",
       "scope": "requested_terminal_objective",
       "goal": "shine_11462",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/sunshine_monte_ex0_red_coins.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/sms_monte_ex0_original.json",
@@ -568,8 +697,26 @@
       "name": "Main Shine (return visit)",
       "scope": "requested_terminal_objective",
       "goal": "shine_11238",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/sunshine_monte_ex0_main_revisit.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/sms_rico_ex0_original.json",
@@ -640,8 +787,26 @@
       "name": "Red Coin Shine",
       "scope": "requested_terminal_objective",
       "goal": "shine_9804",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/sunshine_rico_ex1_red_coins.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/sms_rico_ex1_original.json",
@@ -649,8 +814,26 @@
       "name": "Main Shine (return visit)",
       "scope": "requested_terminal_objective",
       "goal": "shine_9701",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/sunshine_rico_ex1_main_revisit.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/sms_sirena_ex0_original.json",
@@ -730,8 +913,26 @@
       "name": "Red Coin Shine",
       "scope": "requested_terminal_objective",
       "goal": "shine_17567",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/sunshine_sirena_ex1_red_coins.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/sms_sirena_ex1_original.json",
@@ -937,8 +1138,26 @@
       "name": "The Pit and the Pendulums · clock slow",
       "scope": "requested_terminal_objective",
       "goal": "script_collectible_001",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_slow.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/tick_tock_clock_original.json",
@@ -946,8 +1165,26 @@
       "name": "The Pit and the Pendulums · clock fast",
       "scope": "requested_terminal_objective",
       "goal": "script_collectible_001",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_fast.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/tick_tock_clock_original.json",
@@ -955,8 +1192,26 @@
       "name": "The Pit and the Pendulums · clock stopped",
       "scope": "requested_terminal_objective",
       "goal": "script_collectible_001",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_stopped.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/tick_tock_clock_original.json",
@@ -964,8 +1219,89 @@
       "name": "The Pit and the Pendulums · clock random",
       "scope": "requested_terminal_objective",
       "goal": "script_collectible_001",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "separate_seed_plans_only",
+      "evidence": [
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed0.json",
+          "episodes": 1,
+          "seeds": [
+            0
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed1.json",
+          "episodes": 1,
+          "seeds": [
+            1
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed2.json",
+          "episodes": 1,
+          "seeds": [
+            2
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed3.json",
+          "episodes": 1,
+          "seeds": [
+            3
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed4.json",
+          "episodes": 1,
+          "seeds": [
+            4
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed5.json",
+          "episodes": 1,
+          "seeds": [
+            5
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed6.json",
+          "episodes": 1,
+          "seeds": [
+            6
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed7.json",
+          "episodes": 1,
+          "seeds": [
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/tick_tock_clock_original.json",
@@ -1054,8 +1390,89 @@
       "name": "Get a Hand · clock random",
       "scope": "requested_terminal_objective",
       "goal": "script_collectible_002",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "separate_seed_plans_only",
+      "evidence": [
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_get_a_hand_random_seed0.json",
+          "episodes": 1,
+          "seeds": [
+            0
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_get_a_hand_random_seed1.json",
+          "episodes": 1,
+          "seeds": [
+            1
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_get_a_hand_random_seed2.json",
+          "episodes": 1,
+          "seeds": [
+            2
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_get_a_hand_random_seed3.json",
+          "episodes": 1,
+          "seeds": [
+            3
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_get_a_hand_random_seed4.json",
+          "episodes": 1,
+          "seeds": [
+            4
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_get_a_hand_random_seed5.json",
+          "episodes": 1,
+          "seeds": [
+            5
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_get_a_hand_random_seed6.json",
+          "episodes": 1,
+          "seeds": [
+            6
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_get_a_hand_random_seed7.json",
+          "episodes": 1,
+          "seeds": [
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/tick_tock_clock_original.json",
@@ -1099,8 +1516,26 @@
       "name": "Timed Jumps on Moving Bars · clock slow",
       "scope": "requested_terminal_objective",
       "goal": "script_collectible_004",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/ttc_n64_timed_jumps_on_moving_bars_slow.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/tick_tock_clock_original.json",
@@ -1108,8 +1543,26 @@
       "name": "Timed Jumps on Moving Bars · clock fast",
       "scope": "requested_terminal_objective",
       "goal": "script_collectible_004",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/ttc_n64_timed_jumps_on_moving_bars_fast.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/tick_tock_clock_original.json",
@@ -1117,8 +1570,26 @@
       "name": "Timed Jumps on Moving Bars · clock stopped",
       "scope": "requested_terminal_objective",
       "goal": "script_collectible_004",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/ttc_n64_timed_jumps_on_moving_bars_stopped.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/tick_tock_clock_original.json",
@@ -1216,8 +1687,89 @@
       "name": "Stop Time for Red Coins · clock random",
       "scope": "requested_terminal_objective",
       "goal": "script_collectible_005",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "separate_seed_plans_only",
+      "evidence": [
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_red_coins_random_seed0.json",
+          "episodes": 1,
+          "seeds": [
+            0
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_red_coins_random_seed1.json",
+          "episodes": 1,
+          "seeds": [
+            1
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_red_coins_random_seed2.json",
+          "episodes": 1,
+          "seeds": [
+            2
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_red_coins_random_seed3.json",
+          "episodes": 1,
+          "seeds": [
+            3
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_red_coins_random_seed4.json",
+          "episodes": 1,
+          "seeds": [
+            4
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_red_coins_random_seed5.json",
+          "episodes": 1,
+          "seeds": [
+            5
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_red_coins_random_seed6.json",
+          "episodes": 1,
+          "seeds": [
+            6
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_red_coins_random_seed7.json",
+          "episodes": 1,
+          "seeds": [
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/tick_tock_clock_original.json",
@@ -2640,8 +3192,26 @@
       "name": "Coin collection (no Shine placed in this scene)",
       "scope": "collection_without_terminal_goal",
       "goal": null,
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "nonterminal_collection_verified",
+      "evidence": [
+        {
+          "kind": "nonterminal_coin_collection",
+          "sequence": "examples/sequences/sunshine_coro_ex6_collect.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/sms_dolpic_ex3_original.json",
@@ -2676,8 +3246,26 @@
       "name": "Coin collection (no Shine placed in this scene)",
       "scope": "collection_without_terminal_goal",
       "goal": null,
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "nonterminal_collection_verified",
+      "evidence": [
+        {
+          "kind": "nonterminal_coin_collection",
+          "sequence": "examples/sequences/sunshine_mam_ex1_collect.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/tick_tock_clock_original.json",
@@ -6872,8 +7460,26 @@
           "name": "Red Coin Shine",
           "scope": "requested_terminal_objective",
           "goal": "shine_9596",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/sunshine_coro_ex0_red_coins.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/sms_coro_ex0_original.json",
@@ -6881,8 +7487,26 @@
           "name": "Main Shine (return visit)",
           "scope": "requested_terminal_objective",
           "goal": "shine_9372",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/sunshine_coro_ex0_main_revisit.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         }
       ],
       "importer_diagnostics": {
@@ -7207,8 +7831,26 @@
           "name": "Red Coin Shine",
           "scope": "requested_terminal_objective",
           "goal": "shine_23588",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/sunshine_coro_ex5_red_coins.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/sms_coro_ex5_original.json",
@@ -7216,8 +7858,26 @@
           "name": "Main Shine (return visit)",
           "scope": "requested_terminal_objective",
           "goal": "shine_23485",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/sunshine_coro_ex5_main_revisit.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         }
       ],
       "importer_diagnostics": {
@@ -7244,8 +7904,26 @@
           "name": "Coin collection (no Shine placed in this scene)",
           "scope": "collection_without_terminal_goal",
           "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "nonterminal_collection_verified",
+          "evidence": [
+            {
+              "kind": "nonterminal_coin_collection",
+              "sequence": "examples/sequences/sunshine_coro_ex6_collect.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         }
       ],
       "importer_diagnostics": {
@@ -7293,8 +7971,26 @@
           "name": "100-Coin Shine",
           "scope": "requested_terminal_objective",
           "goal": "shine_20759",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/sunshine_dolpic_ex0_hundred_coins.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         }
       ],
       "importer_diagnostics": {
@@ -7488,8 +8184,26 @@
           "name": "Red Coin Shine",
           "scope": "requested_terminal_objective",
           "goal": "shine_7295",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/sunshine_dolpic_ex4_red_coins.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         }
       ],
       "importer_diagnostics": {
@@ -7622,8 +8336,26 @@
           "name": "Coin collection (no Shine placed in this scene)",
           "scope": "collection_without_terminal_goal",
           "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "nonterminal_collection_verified",
+          "evidence": [
+            {
+              "kind": "nonterminal_coin_collection",
+              "sequence": "examples/sequences/sunshine_mam_ex1_collect.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         }
       ],
       "importer_diagnostics": {
@@ -7716,8 +8448,26 @@
           "name": "Red Coin Shine",
           "scope": "requested_terminal_objective",
           "goal": "shine_11462",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/sunshine_monte_ex0_red_coins.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/sms_monte_ex0_original.json",
@@ -7725,8 +8475,26 @@
           "name": "Main Shine (return visit)",
           "scope": "requested_terminal_objective",
           "goal": "shine_11238",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/sunshine_monte_ex0_main_revisit.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         }
       ],
       "importer_diagnostics": {
@@ -7845,8 +8613,26 @@
           "name": "Red Coin Shine",
           "scope": "requested_terminal_objective",
           "goal": "shine_9804",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/sunshine_rico_ex1_red_coins.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/sms_rico_ex1_original.json",
@@ -7854,8 +8640,26 @@
           "name": "Main Shine (return visit)",
           "scope": "requested_terminal_objective",
           "goal": "shine_9701",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/sunshine_rico_ex1_main_revisit.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         }
       ],
       "importer_diagnostics": {
@@ -7980,8 +8784,26 @@
           "name": "Red Coin Shine",
           "scope": "requested_terminal_objective",
           "goal": "shine_17567",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/sunshine_sirena_ex1_red_coins.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/sms_sirena_ex1_original.json",
@@ -8540,8 +9362,26 @@
           "name": "The Pit and the Pendulums · clock slow",
           "scope": "requested_terminal_objective",
           "goal": "script_collectible_001",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_slow.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/tick_tock_clock_original.json",
@@ -8549,8 +9389,26 @@
           "name": "The Pit and the Pendulums · clock fast",
           "scope": "requested_terminal_objective",
           "goal": "script_collectible_001",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_fast.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/tick_tock_clock_original.json",
@@ -8558,8 +9416,26 @@
           "name": "The Pit and the Pendulums · clock stopped",
           "scope": "requested_terminal_objective",
           "goal": "script_collectible_001",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_stopped.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/tick_tock_clock_original.json",
@@ -8567,8 +9443,89 @@
           "name": "The Pit and the Pendulums · clock random",
           "scope": "requested_terminal_objective",
           "goal": "script_collectible_001",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "separate_seed_plans_only",
+          "evidence": [
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed0.json",
+              "episodes": 1,
+              "seeds": [
+                0
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed1.json",
+              "episodes": 1,
+              "seeds": [
+                1
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed2.json",
+              "episodes": 1,
+              "seeds": [
+                2
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed3.json",
+              "episodes": 1,
+              "seeds": [
+                3
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed4.json",
+              "episodes": 1,
+              "seeds": [
+                4
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed5.json",
+              "episodes": 1,
+              "seeds": [
+                5
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed6.json",
+              "episodes": 1,
+              "seeds": [
+                6
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed7.json",
+              "episodes": 1,
+              "seeds": [
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/tick_tock_clock_original.json",
@@ -8657,8 +9614,89 @@
           "name": "Get a Hand · clock random",
           "scope": "requested_terminal_objective",
           "goal": "script_collectible_002",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "separate_seed_plans_only",
+          "evidence": [
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_get_a_hand_random_seed0.json",
+              "episodes": 1,
+              "seeds": [
+                0
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_get_a_hand_random_seed1.json",
+              "episodes": 1,
+              "seeds": [
+                1
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_get_a_hand_random_seed2.json",
+              "episodes": 1,
+              "seeds": [
+                2
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_get_a_hand_random_seed3.json",
+              "episodes": 1,
+              "seeds": [
+                3
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_get_a_hand_random_seed4.json",
+              "episodes": 1,
+              "seeds": [
+                4
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_get_a_hand_random_seed5.json",
+              "episodes": 1,
+              "seeds": [
+                5
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_get_a_hand_random_seed6.json",
+              "episodes": 1,
+              "seeds": [
+                6
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_get_a_hand_random_seed7.json",
+              "episodes": 1,
+              "seeds": [
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/tick_tock_clock_original.json",
@@ -8702,8 +9740,26 @@
           "name": "Timed Jumps on Moving Bars · clock slow",
           "scope": "requested_terminal_objective",
           "goal": "script_collectible_004",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/ttc_n64_timed_jumps_on_moving_bars_slow.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/tick_tock_clock_original.json",
@@ -8711,8 +9767,26 @@
           "name": "Timed Jumps on Moving Bars · clock fast",
           "scope": "requested_terminal_objective",
           "goal": "script_collectible_004",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/ttc_n64_timed_jumps_on_moving_bars_fast.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/tick_tock_clock_original.json",
@@ -8720,8 +9794,26 @@
           "name": "Timed Jumps on Moving Bars · clock stopped",
           "scope": "requested_terminal_objective",
           "goal": "script_collectible_004",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/ttc_n64_timed_jumps_on_moving_bars_stopped.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/tick_tock_clock_original.json",
@@ -8819,8 +9911,89 @@
           "name": "Stop Time for Red Coins · clock random",
           "scope": "requested_terminal_objective",
           "goal": "script_collectible_005",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "separate_seed_plans_only",
+          "evidence": [
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_red_coins_random_seed0.json",
+              "episodes": 1,
+              "seeds": [
+                0
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_red_coins_random_seed1.json",
+              "episodes": 1,
+              "seeds": [
+                1
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_red_coins_random_seed2.json",
+              "episodes": 1,
+              "seeds": [
+                2
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_red_coins_random_seed3.json",
+              "episodes": 1,
+              "seeds": [
+                3
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_red_coins_random_seed4.json",
+              "episodes": 1,
+              "seeds": [
+                4
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_red_coins_random_seed5.json",
+              "episodes": 1,
+              "seeds": [
+                5
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_red_coins_random_seed6.json",
+              "episodes": 1,
+              "seeds": [
+                6
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_red_coins_random_seed7.json",
+              "episodes": 1,
+              "seeds": [
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/tick_tock_clock_original.json",

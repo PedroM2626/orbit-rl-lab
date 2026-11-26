@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 import re
 
-from audit_docs import replay_errors, semantic_hash
+from audit_docs import N64_RANDOM_REPORTS, replay_errors, semantic_hash
 from ds_star4_evidence import DS_THWOMP_REPORTS
 from verify_collections import evidence_errors as collection_errors
 from verify_inspections import evidence_errors as inspection_errors
@@ -132,7 +132,7 @@ def inventory(root):
         root,
         (
             ("benchmarks/course_sequences.json", "fixed_recording"),
-            ("benchmarks/ttc_random_clock_plans.json", "separate_seed_plan"),
+            *((path, "separate_seed_plan") for path in N64_RANDOM_REPORTS),
             *((path, "separate_seed_plan") for path in DS_THWOMP_REPORTS),
         ),
     )

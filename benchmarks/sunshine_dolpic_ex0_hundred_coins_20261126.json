@@ -1,0 +1,88 @@
+{
+  "kind": "privileged_native_sunshine_spray_reachability",
+  "full_start": true,
+  "created_utc": "2026-11-26T19:59:45.758383+00:00",
+  "simulation_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "snapshot_restores": 0,
+  "terminal_recordings": 1,
+  "collection_recordings": 0,
+  "routes": [
+    {
+      "sequence": "examples/sequences/sunshine_dolpic_ex0_hundred_coins.json",
+      "level": "levels/sms_dolpic_ex0_original.json",
+      "variant": "hundred_coins",
+      "kind": "terminal",
+      "steps": 6472,
+      "required_collected": [
+        "shine_20759"
+      ],
+      "remaining_water_seed0": 0.0,
+      "red_coin_timing": null,
+      "hundred_coin_timing": {
+        "hundredth_coin": 5881,
+        "shine": 6472
+      }
+    }
+  ],
+  "runtime_replays": [
+    {
+      "batch": "hundred",
+      "target": "windows-gnu",
+      "mode": "raw",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "recordings": 1,
+      "accepted_episodes": 8,
+      "member": "replays/sunshine-aimed-spray-hundred-windows-gnu-raw-20261126.json"
+    },
+    {
+      "batch": "hundred",
+      "target": "windows-msvc",
+      "mode": "raw",
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "recordings": 1,
+      "accepted_episodes": 8,
+      "member": "replays/sunshine-aimed-spray-hundred-windows-msvc-raw-20261126.json"
+    },
+    {
+      "batch": "hundred",
+      "target": "linux-gnu",
+      "mode": "raw",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "recordings": 1,
+      "accepted_episodes": 8,
+      "member": "replays/sunshine-aimed-spray-hundred-linux-gnu-raw-20261126.json"
+    }
+  ],
+  "source_archive": "benchmarks/sources/sunshine_dolpic_ex0_hundred_coins_20261126.zip",
+  "source_archive_sha256": "f987a296174ac5bf183e6e904dcb43e84d2eef1087cefced0f0de243e5630392",
+  "archive_sha256": {
+    "inputs/sunshine_dolpic_ex0_hundred_coins.json": "b72fe5c39e1b3354d57cda1542044890b3b0175879b79695db12eed3bcb4e8ae",
+    "replays/sunshine-aimed-spray-hundred-linux-gnu-raw-20261126.json": "6ca5770b25716aa027d77e4ebc7ab65cca836b7bc1dd2fa04463db08126e203f",
+    "replays/sunshine-aimed-spray-hundred-windows-gnu-raw-20261126.json": "52d7345147e28034a12f653fc6bb42d34a46b7afc7452eda84270d2018481917",
+    "replays/sunshine-aimed-spray-hundred-windows-msvc-raw-20261126.json": "dcc7020038b93ae238d6109ac22f75028a203fd9f7410f945eb104affc882007",
+    "search/sunshine-spray-dolpic_ex0-hundred_coins-walk-20261126.json": "8e5abf6fdfada4b36b7c12faf1c487ac6c3b712803d833ea18b6e48e39d91348",
+    "verification/dolpic-ex4-canal-first-raised-20261126.json": "26fbd36339601b3df340b498010bba2a561dd68b4275756d3f189751fbc31b83",
+    "verification/dolpic-ex4-canal-native-probe-20261126.json": "76f74b8ee7cdc420b9fed18ff7411ed20ecddafe03df905af47ccf7bc3550a92",
+    "verification/freeze_sunshine_spray_routes_20261126.py": "b6cf9a9e4ecd9ed813d5434e2acd2d53a828a6375f0066aca7a1faa0452dcfa9",
+    "verification/probe_dolpic_ex4_canal_20261126.py": "4317abec4c086a5f3e159ca3ad8978cb6424afa9e8ddda02c88b3c8b81d6ed21",
+    "verification/probe_sunshine_portable_replays_20261126.py": "811bd3638a4395c0f8fc7fa6595aa9ac93b7a166ca8c3bbf0eeab715a87da64e",
+    "verification/search_dolpic_ex0_hundred_air_20261126.py": "f41917d8915d8bf48d4a4dcc41e1f25dfc7579ef6f4476d8079d5ff9c9740d77",
+    "verification/search_sunshine_spray_routes_20261126.py": "b161451fb067efdae8124719342c6ea13e7d268b582f7352c2e69fcbbc4e8acc",
+    "verification/sunshine-spray-coro_ex2-red_coins-pulsed-20261126.json": "8fcc7aebcf87dfd5604e53f4d8c36041f6942d22065ef7f2632002a2514b0e58",
+    "verification/sunshine-spray-coro_ex6-collect-20261126.json": "614f544d05ef1a6d6e0dbe7e5b334c4c2b731818dc94fa5d8c4d4db3a05fdee0",
+    "verification/sunshine-spray-dolpic_ex0-hundred_coins-fast-20261126.json": "0e1d49968703a52004da9112cbb38b5e146b8f4374f06ddc950a9b785698d611",
+    "verification/sunshine-spray-dolpic_ex0-hundred_coins-fastwalk-20261126.json": "b26810a84bfdc5bcfbdb2bcabdd2935ddfd13d235fc3c7bf24e40f6e1de675b8",
+    "verification/try_dolpic_ex4_canal_launch_20261126.py": "c3e4f0c6adc514773b07f283e88fd6280e36b7c5225d48d3c72b2e28f52c6d55",
+    "verification/verify_sirena_ex0_red_20261126.py": "968124ad95c131f6d71290a78832b969f9c78b3a7345c06395b2b5a610ebe939",
+    "verification/verify_sunshine_spray_routes_20261126.py": "8b80b97f597fd50b4f081da35e471eac4c7fc9d9b6641a1466269de1f3ab9bcf"
+  }
+}

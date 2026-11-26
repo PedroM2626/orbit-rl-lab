@@ -32,6 +32,12 @@ from ds_silver_star_evidence import evidence_errors as ds_silver_star_errors
 
 START = "<!-- verified-summary:start -->"
 END = "<!-- verified-summary:end -->"
+N64_RANDOM_REPORTS = (
+    "benchmarks/ttc_random_clock_plans.json",
+    "benchmarks/ttc_n64_random_hand_seed_plans_20261126.json",
+    "benchmarks/ttc_n64_random_red_seed_plans_20261126.json",
+    "benchmarks/ttc_n64_random_pit_seed_plans_20261126.json",
+)
 
 
 def semantic_hash(document):
@@ -145,10 +151,23 @@ def evidence_facts(root):
     report = json.loads(
         (root / "benchmarks/course_sequences.json").read_text(encoding="utf8")
     )
-    random_report = json.loads(
-        (root / "benchmarks/ttc_random_clock_plans.json").read_text(encoding="utf8")
-    )
-    errors = replay_errors(root, report["results"] + random_report["results"])
+    errors = replay_errors(root, report["results"])
+    random_count = 0
+    for filename in N64_RANDOM_REPORTS:
+        random_report = json.loads((root / filename).read_text(encoding="utf8"))
+        random_rows = random_report["results"]
+        errors.extend(replay_errors(root, random_rows))
+        if random_report.get("full_start") is not True:
+            errors.append(f"N64 random-clock report lacks full-start evidence: {filename}")
+        if "required_seeds" in random_report:
+            seeds = [result["seed"] for row in random_rows for result in row["results"]]
+            if seeds != random_report["required_seeds"] or seeds != list(range(8)):
+                errors.append(f"Incomplete N64 random-clock seed cohort: {filename}")
+            archive = root / random_report["source_archive"]
+            if (not archive.is_file()
+                    or hashlib.sha256(archive.read_bytes()).hexdigest() != random_report["source_archive_sha256"]):
+                errors.append(f"N64 random-clock source archive changed: {filename}")
+        random_count += len(random_rows)
     ds_redcoin_report = json.loads((root / "benchmarks/ds_redcoin_slow_completion_20261125.json").read_text(encoding="utf8"))
     errors.extend(ds_redcoin_errors(root, ds_redcoin_report))
     ds_redcoin_fast_report = json.loads((root / "benchmarks/ds_redcoin_fast_completion_20261125.json").read_text(encoding="utf8"))
@@ -245,7 +264,7 @@ def evidence_facts(root):
         "native_hashes_in_recorded_evidence": sorted(
             {r["native_sha256"] for r in report["results"]}
         ),
-        "separately_planned_random_clock_seeds": len(random_report["results"]),
+        "separately_planned_random_clock_seeds": random_count,
         "separately_planned_ds_thwomp_seeds": ds_seed_count,
         "nonterminal_collection_recordings": len(collection_report["results"]),
         "nonterminal_collection_episodes": sum(r["episodes"] for r in collection_report["results"]),
@@ -287,12 +306,14 @@ def evidence_facts(root):
 
 def summary(facts):
     episodes = ", ".join(map(str, facts["episodes_per_fixed_recording"]))
+    collection_count = facts["nonterminal_collection_recordings"]
+    collection_label = "recording" if collection_count == 1 else "recordings"
     return (
         f"- **{facts['fixed_recordings']} fixed simulator recordings**, each with "
         f"{episodes} verified full-start replay episodes; "
         f"{facts['separately_planned_random_clock_seeds']} separate random-clock plans and "
         f"{facts['separately_planned_ds_thwomp_seeds']} separate DS Thwomp-seed plans. These are offline searches, not learned policies.\n"
-        f"- **{facts['nonterminal_collection_recordings']} nonterminal collection recording**, with "
+        f"- **{collection_count} nonterminal collection {collection_label}**, with "
         f"{facts['nonterminal_collection_episodes']} accepted full-start episodes; no Shine or terminal success asserted.\n"
         f"- Sunshine: **{facts['sunshine_scenes']} scenes / {facts['sunshine_variants']} variants**, "
         f"FLUDD enabled in {facts['sunshine_fludd_enabled_variants']} variants, "

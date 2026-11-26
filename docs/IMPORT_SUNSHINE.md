@@ -296,8 +296,18 @@ cause remains unverified. [Geometry and replay report](../benchmarks/sunshine_co
 
 The collection acceptance criterion is every active coin from spawn, with
 positive health, no death/respawn, and no terminal success or truncation. It
-excludes optional 1-ups and nozzle pickups. `dolpic_ex3` has a 506-control
-recording that collects both coins in eight seeded replays. `coro_ex6` and
-`mam_ex1` still lack accepted collection recordings. The separate
+excludes optional 1-ups and nozzle pickups. All three recordings pass eight
+seeded replays. Dolpic Ex3 collects both coins in 506 controls. Coro Ex6 collects
+ten blue coins in 2,403 controls, and Mam Ex1 collects four blue coins and one
+red coin in 1,308. The latter two pass with unchanged inputs on Windows GNU,
+archived Windows MSVC and Linux GNU. The separate
 [collection report](../benchmarks/nonterminal_collections.json) and
 `tools/verify_collections.py` keep this evidence outside the Shine counts.
+
+The aimed-spray recordings use the reference FLUDD controller on variants
+that enable it. Among them, Dolpic Ex4 collects all eight red coins above
+the canal and reaches the Shine in 1,658 controls. Dolpic Ex0 reaches 100
+coins in 5,881 controls and the corresponding Shine in 6,472. Each recording
+passes eight raw full-start episodes on each of the three tested builds.
+[Aimed-spray evidence](../benchmarks/sunshine_aimed_spray_routes_20261126.json).
+[Dolpic Ex0 100-coin evidence](../benchmarks/sunshine_dolpic_ex0_hundred_coins_20261126.json).

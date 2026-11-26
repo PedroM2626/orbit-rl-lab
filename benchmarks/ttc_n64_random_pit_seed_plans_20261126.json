@@ -1,0 +1,446 @@
+{
+  "kind": "per_seed_native_planner_reachability_not_one_fixed_policy",
+  "created_utc": "2026-11-26T20:20:08.570107+00:00",
+  "full_start": true,
+  "required_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "variant": "star_02_random",
+  "results": [
+    {
+      "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed0.json",
+      "sequence_sha256": "f59112088ed538ff5b24a6e4d9874a976eeea7aa9c49efbc2ad0d55d0b410d05",
+      "sequence_semantic_sha256": "b39710472774f02be868d59dc0444817e7a87c29552afc67a2a0ab4e26c55915",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "star_02_random",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-b09cc6cc60894e4b.dll",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 1642,
+          "stars": 1,
+          "position": [
+            -17.686471939086914,
+            3.0395824909210205,
+            -8.933570861816406
+          ],
+          "return": 32.904619612381794
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed1.json",
+      "sequence_sha256": "4f7626aec9be27b5a00d1654ec0893f1d670df2657bbdbcd42870cda4436a6a2",
+      "sequence_semantic_sha256": "553e3f00333d1baa9cc956e6a828ce063cfddd47f12e39ac956edca479284bc3",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "star_02_random",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-b09cc6cc60894e4b.dll",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "results": [
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 1628,
+          "stars": 1,
+          "position": [
+            -17.94290542602539,
+            3.6932947635650635,
+            -9.0783052444458
+          ],
+          "return": 32.93277656391729
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed2.json",
+      "sequence_sha256": "eb78584d28fa424cd51ca39fbfeaf88b88b19294d2e7a2afb5d712c77c73bb47",
+      "sequence_semantic_sha256": "b518696fa2660cc75c245aae89a8b1bcf96f4c1791757754a4b43f2bd3753dca",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "star_02_random",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-b09cc6cc60894e4b.dll",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "results": [
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 1513,
+          "stars": 1,
+          "position": [
+            -18.04551124572754,
+            2.3580453395843506,
+            -8.915525436401367
+          ],
+          "return": 33.162861392251216
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed3.json",
+      "sequence_sha256": "fa91fb44d7214ef22a9f19143468a5d5f617ea6f5c529df01a392be8780bc2e8",
+      "sequence_semantic_sha256": "ec0e459fec8681a14e79a07ad78ea41136af3ced007ea81dcb456f3f8b4f0335",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "star_02_random",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-b09cc6cc60894e4b.dll",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "results": [
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 1544,
+          "stars": 1,
+          "position": [
+            -18.13447380065918,
+            3.8876638412475586,
+            -9.753793716430664
+          ],
+          "return": 33.100601757876575
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed4.json",
+      "sequence_sha256": "ee6d32227e0c15b48f2df82db9bff1922e4a5f4741923da61dd765b7fe3d8521",
+      "sequence_semantic_sha256": "3df067bf8a7b8500ee36c3f4e288111ac24328ad9421dd3efc440d2769d16369",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "star_02_random",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-b09cc6cc60894e4b.dll",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "results": [
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 1517,
+          "stars": 1,
+          "position": [
+            -18.20590591430664,
+            2.488370180130005,
+            -8.692888259887695
+          ],
+          "return": 33.15446275472641
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed5.json",
+      "sequence_sha256": "6184c9d0d28f91a095d4425b86f23e87c57a5a9544ee295ba6b653773a0e31b3",
+      "sequence_semantic_sha256": "3e11d6dd1aaa7e917f78f6a0c2eaee090ffc127ae03e2a1f726421168b2c52c9",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "star_02_random",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-b09cc6cc60894e4b.dll",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "results": [
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 1336,
+          "stars": 1,
+          "position": [
+            -18.399629592895508,
+            2.302600383758545,
+            -10.156927108764648
+          ],
+          "return": 33.51719581033103
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed6.json",
+      "sequence_sha256": "a44fc0e170217efbadad58d776026476b9eeac3cec73490773dd1634cd8f2910",
+      "sequence_semantic_sha256": "dab8499f3513cb905c57324869aa8ce018aaa38842efd44f55ad668794f98f45",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "star_02_random",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-b09cc6cc60894e4b.dll",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "results": [
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 1563,
+          "stars": 1,
+          "position": [
+            -18.230045318603516,
+            3.851022243499756,
+            -9.505353927612305
+          ],
+          "return": 33.06460366153624
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed7.json",
+      "sequence_sha256": "7b8ea787173a30c74fac36a62dd400b559d74bea1b69f70f608646a7a067e5b9",
+      "sequence_semantic_sha256": "85cdfbb3da98074ebd1b89e1bf4d074f092781466c01e8fe43a5e8f70c3075b2",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "star_02_random",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-b09cc6cc60894e4b.dll",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "results": [
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 1534,
+          "stars": 1,
+          "position": [
+            -18.597393035888672,
+            3.9323480129241943,
+            -9.729127883911133
+          ],
+          "return": 33.12116150034126
+        }
+      ]
+    }
+  ],
+  "runtime_verification": [
+    {
+      "runtime": "windows-gnu",
+      "mode": "raw",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "accepted_seeds": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "adjustments_by_seed": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "member": "replays/n64-random-pit-windows-gnu-raw-20261126.json"
+    },
+    {
+      "runtime": "windows-msvc",
+      "mode": "raw",
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "accepted_seeds": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "adjustments_by_seed": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "member": "replays/n64-random-pit-windows-msvc-raw-20261126.json"
+    },
+    {
+      "runtime": "linux-gnu",
+      "mode": "raw",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "accepted_seeds": [
+        2,
+        5,
+        6,
+        7
+      ],
+      "adjustments_by_seed": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "member": "replays/n64-random-pit-linux-gnu-raw-20261126.json"
+    },
+    {
+      "runtime": "linux-gnu",
+      "mode": "feedback",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "accepted_seeds": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "adjustments_by_seed": [
+        81,
+        123,
+        0,
+        136,
+        89,
+        0,
+        0,
+        0
+      ],
+      "member": "replays/n64-random-pit-linux-gnu-feedback-20261126.json"
+    }
+  ],
+  "source_archive": "benchmarks/sources/ttc_n64_random_pit_seed_plans_20261126.zip",
+  "source_archive_sha256": "990f66ae4ab5499b1e22790f4b52e8f86c55b7eceb4de3e89aeae091cb625a1d",
+  "archive_sha256": {
+    "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed0.json": "f59112088ed538ff5b24a6e4d9874a976eeea7aa9c49efbc2ad0d55d0b410d05",
+    "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed0.npz": "2d021e23e7489e3ddb96e822459e65633dd0ca15f39868cb26c5e64e53957c07",
+    "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed1.json": "4f7626aec9be27b5a00d1654ec0893f1d670df2657bbdbcd42870cda4436a6a2",
+    "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed1.npz": "7a4785aa9a2a14b07bb3de6a95f60630394810420cd482d806ae6729c6b072d8",
+    "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed2.json": "eb78584d28fa424cd51ca39fbfeaf88b88b19294d2e7a2afb5d712c77c73bb47",
+    "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed3.json": "fa91fb44d7214ef22a9f19143468a5d5f617ea6f5c529df01a392be8780bc2e8",
+    "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed3.npz": "47af719d7919c5c35f5a970f3921fc93838f728ce5a0a69cb7d814737dc24e35",
+    "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed4.json": "ee6d32227e0c15b48f2df82db9bff1922e4a5f4741923da61dd765b7fe3d8521",
+    "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed4.npz": "5b9515a2885be4441981d3d059859476e1cd6652159e887f464f12ace0494790",
+    "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed5.json": "6184c9d0d28f91a095d4425b86f23e87c57a5a9544ee295ba6b653773a0e31b3",
+    "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed6.json": "a44fc0e170217efbadad58d776026476b9eeac3cec73490773dd1634cd8f2910",
+    "examples/sequences/ttc_n64_pit_and_the_pendulums_random_seed7.json": "7b8ea787173a30c74fac36a62dd400b559d74bea1b69f70f608646a7a067e5b9",
+    "replays/n64-random-pit-linux-gnu-feedback-20261126.json": "770a7f257e70face643615b6f96676ff5db31bf4e7f17b90f34646d87a93a05a",
+    "replays/n64-random-pit-linux-gnu-raw-20261126.json": "0a0b991b25b06fed6a6c359f32bf391ddf66e58d0cefec42cf58d1cdcfa89ae6",
+    "replays/n64-random-pit-windows-gnu-raw-20261126.json": "6a1976b21db0efb1375c71af5963775415968fd290004d3fba68895670414831",
+    "replays/n64-random-pit-windows-msvc-raw-20261126.json": "3dca85ef6855a504cea948409423a75befe96b144de0ed4ad32e77d4c2a6712a",
+    "search/ttc-n64-random-pit-seed0-20261126.json": "d2c0bd0c0893d0bd5028683f210011220afa0e796eda57528b98872295b87bd6",
+    "search/ttc-n64-random-pit-seed1-20261126.json": "bf9c46c5e61522a6589fd0e11339c17043bbcd20abee995763f45ffcb82a8e90",
+    "search/ttc-n64-random-pit-seed2-20261126.json": "902b3fb24f9597952fbace015551bc7205b64e24103eeeb782cbb4f4a2022568",
+    "search/ttc-n64-random-pit-seed3-20261126.json": "90876cefaafe1fb7de799b0bc5d827575ea6ce26c5ede2106be39ed3ab177ac1",
+    "search/ttc-n64-random-pit-seed4-20261126.json": "c805f957bb65eaf0f761241f5f05157c1c69a6a05f2966614e335a85339235f4",
+    "search/ttc-n64-random-pit-seed5-20261126.json": "94fa0f206d18f92e4201648395751e8715f92e25c0748d14db19d3c7b7512aa5",
+    "search/ttc-n64-random-pit-seed6-20261126.json": "f339b7b2d7151426ac7dd4c50c2188368dd3179d5a6f4284e2e93bd1b8135a21",
+    "search/ttc-n64-random-pit-seed7-20261126.json": "9999ced3ad32a85fa40e5dcb8cae9d198d93cd05309fdd429e1c2d2d341fe66f",
+    "verification/finish_n64_random_pit_20261126.py": "a1525dc95f19b5bd7cf5bfc74e51ffdefa2e489f9fd42601c7ff468f800908bd",
+    "verification/freeze_n64_random_mission_20261126.py": "ac7ec4f444d155bffe1278a749b511d5a02528aac0ae458b27611d997f970549",
+    "verification/n64-pit-random-finish-set0-20261126.log": "d3f735148f8440072ee969ae480d7f8a9808cfa432b2520030d17ca52936e395",
+    "verification/n64-pit-random-finish-set2-20261126.log": "9cc1a00067cdb4aac8d689bb1d05403e4636b5379ffc1614a599d40233a7a598",
+    "verification/n64-pit-random-reuse-summary-20261126.json": "45bb9990a54b9f5d9690b40b5e8ec7229f98fc2972ac4be7aa364f89a2ce04f0",
+    "verification/n64-pit-random-seed0-reuse-20261126.json": "2aca7e40789e5b89ccbcf74017de198d08bf7e550ad76ad979b8a0067425eecf",
+    "verification/n64-pit-random-seed0-upper-wall-20261126.json": "c5fd4662aab88b9f8be235eb2ca15cc1a851ddc82ae73ac23544426c2adcd0e9",
+    "verification/n64-pit-random-seed0-upper-wall-20261126.log": "71554fd2bd8685f36d044692b252c5719959662c839fb9f8e3d45b34f45ceae5",
+    "verification/n64-pit-random-seed1-reuse-20261126.json": "96bc6ee7b00b9143f11ff3515927db54d325c3867e01cc1497104f840b63d79c",
+    "verification/n64-pit-random-seed1-upper-wall-20261126.json": "f4fd5cbccafd5797783d87f40b0f7472b9a473ee1f2082acdf399fc6e86ce7cb",
+    "verification/n64-pit-random-seed1-upper-wall-20261126.log": "39fd4530f5deeddd1749ded63a0f2bc1b66d36e190444ab13837cfc785613f0d",
+    "verification/n64-pit-random-seed2-reuse-20261126.json": "7160614127ba8c3a0c46e3a9f10747294309162bb4383c86d5d62ff5c22ee235",
+    "verification/n64-pit-random-seed2-upper-wall-20261126.json": "5cfc50b2ba51900278e1e248610058158107dd35b64e8b31bc848904c1ff349d",
+    "verification/n64-pit-random-seed2-upper-wall-20261126.log": "79330a3fe5eef3310c78108bbe54f21d16d0df212293404622d9a3dddcbb8ad4",
+    "verification/n64-pit-random-seed3-reuse-20261126.json": "9871c4ced2f5d46c90198251e21b1f76c3f0bed9faa9af7857fc8775c98cd9d7",
+    "verification/n64-pit-random-seed3-upper-wall-20261126.json": "867c957dc143d89c7348d15b65e6c1161fe1280118cec996b1ad3adb37c1ae89",
+    "verification/n64-pit-random-seed3-upper-wall-20261126.log": "01ae6214ebe63fc8dcbcbdfd9464ccf18cded7d0e2d9f1bbd070ffaed55f91f9",
+    "verification/n64-pit-random-seed4-reuse-20261126.json": "eb83c3af00949b3d6f5272c6569780e7e4b7de55d62b42fb940ba285d8225d5b",
+    "verification/n64-pit-random-seed4-upper-wall-20261126.json": "2e3e9c5ae6ea74cd388957e473dd708e6969862ebae572c0ce9d3e449ac1735b",
+    "verification/n64-pit-random-seed4-upper-wall-20261126.log": "dd2a9d1223f32d9a41951681c56ca2f16fcab9b92f8103af23777792d11aa9f4",
+    "verification/n64-pit-random-seed5-reuse-20261126.json": "4975b3d18fb6a977703e7dfd1687763c00bb30340e02679f290032eef5118333",
+    "verification/n64-pit-random-seed5-upper-wall-20261126.json": "007c4fa45fc3788e579acc80154e967748c3f9a48390b5443cc0f9834e9221b4",
+    "verification/n64-pit-random-seed5-upper-wall-20261126.log": "ae75b608f115bef1757ba0c799b0b1fa503b262e7c11e17dd5841b2367551eb4",
+    "verification/n64-pit-random-seed6-reuse-20261126.json": "8ce315ee54a56d80ff66abedfc0a848c6db4d6fa16753df299a3a44092d5226a",
+    "verification/n64-pit-random-seed6-upper-wall-20261126.json": "1cd16731f0c313bddcc9eed1a92e59a35df230535de2fce286952251ac065e48",
+    "verification/n64-pit-random-seed6-upper-wall-20261126.log": "139668c3cfcd6cd45c2e5a0db0d227b0ce9f48227ebfed208a60dd68cdcd8abd",
+    "verification/n64-pit-random-seed7-reuse-20261126.json": "1ef74109b832b1ea5cb530b43b903d3c39daaa109beff1a84e84947607c1f5e8",
+    "verification/n64-pit-random-seed7-upper-wall-20261126.json": "0979e7de556f42d7d0ad5c99844f047fc8bbb315bf1e31f72f241be679945122",
+    "verification/n64-pit-random-seed7-upper-wall-20261126.log": "fbdbd940b0aa7fb03cd2380904ec4f6f9f1f6e43e69f6ca992aead19296fc3d0",
+    "verification/probe_n64_pit_upper_hop_20261126.py": "e2647bc203cf4fe00a85a3f243c374f0a702fd56660013e4a6563e11810d84ec",
+    "verification/probe_n64_random_pit_prefixes_20261126.py": "d53ac7590971b3d690891b2e0ddb1c1463c82f5c29507a8625ed22776b80c708",
+    "verification/probe_sunshine_portable_replays_20261126.py": "811bd3638a4395c0f8fc7fa6595aa9ac93b7a166ca8c3bbf0eeab715a87da64e",
+    "verification/ttc-n64-random-clock-fixed-reuse-20261126.json": "6ff2988ac4dc11729d10fa402c3d19a80de65777f23624425e79576788a25a2e",
+    "verification/verify_n64_random_missions_20261126.py": "dc5503ad74abab488416f813ed2517d099a68f1e0c4ad3cdf433f717da062f4c"
+  }
+}

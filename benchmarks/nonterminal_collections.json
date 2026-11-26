@@ -168,6 +168,435 @@
           ]
         }
       ]
+    },
+    {
+      "sequence": "examples/sequences/sunshine_mam_ex1_collect.json",
+      "sequence_sha256": "fb446f7e3f6c81e7a70bafca6725f75c2e2a5ea5bb3bd99f826d9a533b12ed75",
+      "sequence_semantic_sha256": "ee59045f075672a2e3a6020d1021037600a85e8dcfc75c97dfba4e0dd54ebd16",
+      "level": "levels/sms_mam_ex1_original.json",
+      "level_sha256": "01e1e761a3fbc770528d7ed8fe02b6ba6057f473d1d2db66700f25279090408f",
+      "level_semantic_sha256": "5853877d721b5f1c420f12f93a7ba89d984294280077918c17c0402121235418",
+      "variant": "collect",
+      "character": null,
+      "secondary_nozzle": null,
+      "required_coins": [
+        "coinblue_4825",
+        "coinblue_4927",
+        "coinblue_5029",
+        "coinblue_5131",
+        "coinred_4731"
+      ],
+      "episodes": 8,
+      "accepted_episodes": 8,
+      "native_library": "mario_rl-native-b09cc6cc60894e4b.dll",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "results": [
+        {
+          "seed": 0,
+          "collected": [
+            "coinred_4731",
+            "coinblue_4825",
+            "coinblue_4927",
+            "coinblue_5029",
+            "coinblue_5131"
+          ],
+          "steps": 1308,
+          "health": 8,
+          "deaths": 0,
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "position": [
+            6.068339824676514,
+            150.99989318847656,
+            -0.9900232553482056
+          ]
+        },
+        {
+          "seed": 1,
+          "collected": [
+            "coinred_4731",
+            "coinblue_4825",
+            "coinblue_4927",
+            "coinblue_5029",
+            "coinblue_5131"
+          ],
+          "steps": 1308,
+          "health": 8,
+          "deaths": 0,
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "position": [
+            6.068339824676514,
+            150.99989318847656,
+            -0.9900232553482056
+          ]
+        },
+        {
+          "seed": 2,
+          "collected": [
+            "coinred_4731",
+            "coinblue_4825",
+            "coinblue_4927",
+            "coinblue_5029",
+            "coinblue_5131"
+          ],
+          "steps": 1308,
+          "health": 8,
+          "deaths": 0,
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "position": [
+            6.068339824676514,
+            150.99989318847656,
+            -0.9900232553482056
+          ]
+        },
+        {
+          "seed": 3,
+          "collected": [
+            "coinred_4731",
+            "coinblue_4825",
+            "coinblue_4927",
+            "coinblue_5029",
+            "coinblue_5131"
+          ],
+          "steps": 1308,
+          "health": 8,
+          "deaths": 0,
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "position": [
+            6.068339824676514,
+            150.99989318847656,
+            -0.9900232553482056
+          ]
+        },
+        {
+          "seed": 4,
+          "collected": [
+            "coinred_4731",
+            "coinblue_4825",
+            "coinblue_4927",
+            "coinblue_5029",
+            "coinblue_5131"
+          ],
+          "steps": 1308,
+          "health": 8,
+          "deaths": 0,
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "position": [
+            6.068339824676514,
+            150.99989318847656,
+            -0.9900232553482056
+          ]
+        },
+        {
+          "seed": 5,
+          "collected": [
+            "coinred_4731",
+            "coinblue_4825",
+            "coinblue_4927",
+            "coinblue_5029",
+            "coinblue_5131"
+          ],
+          "steps": 1308,
+          "health": 8,
+          "deaths": 0,
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "position": [
+            6.068339824676514,
+            150.99989318847656,
+            -0.9900232553482056
+          ]
+        },
+        {
+          "seed": 6,
+          "collected": [
+            "coinred_4731",
+            "coinblue_4825",
+            "coinblue_4927",
+            "coinblue_5029",
+            "coinblue_5131"
+          ],
+          "steps": 1308,
+          "health": 8,
+          "deaths": 0,
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "position": [
+            6.068339824676514,
+            150.99989318847656,
+            -0.9900232553482056
+          ]
+        },
+        {
+          "seed": 7,
+          "collected": [
+            "coinred_4731",
+            "coinblue_4825",
+            "coinblue_4927",
+            "coinblue_5029",
+            "coinblue_5131"
+          ],
+          "steps": 1308,
+          "health": 8,
+          "deaths": 0,
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "position": [
+            6.068339824676514,
+            150.99989318847656,
+            -0.9900232553482056
+          ]
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/sunshine_coro_ex6_collect.json",
+      "sequence_sha256": "2186571c438d27f010fa760a0187164b4fcd12d0a98ea5bfac74c19299a2de61",
+      "sequence_semantic_sha256": "aabce49a547f542ae4d1446c1391b42acd9fddcb81706b2b6833d947fdac5180",
+      "level": "levels/sms_coro_ex6_original.json",
+      "level_sha256": "fec60a17ef162540046e048b7903948489496873bcd8bf2778b09eba65ea0327",
+      "level_semantic_sha256": "55bdd67e20922cdfdcd5e4006e002a5d419818c3ead31aa1b97880d945e08763",
+      "variant": "collect",
+      "character": null,
+      "secondary_nozzle": null,
+      "required_coins": [
+        "coinblue_10067",
+        "coinblue_9149",
+        "coinblue_9251",
+        "coinblue_9353",
+        "coinblue_9455",
+        "coinblue_9557",
+        "coinblue_9659",
+        "coinblue_9761",
+        "coinblue_9863",
+        "coinblue_9965"
+      ],
+      "episodes": 8,
+      "accepted_episodes": 8,
+      "native_library": "mario_rl-native-b09cc6cc60894e4b.dll",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "results": [
+        {
+          "seed": 0,
+          "collected": [
+            "coinblue_9149",
+            "coinblue_9251",
+            "coinblue_9353",
+            "coinblue_9455",
+            "coinblue_9557",
+            "coinblue_9659",
+            "coinblue_9761",
+            "coinblue_9863",
+            "coinblue_9965",
+            "coinblue_10067"
+          ],
+          "steps": 2403,
+          "health": 8,
+          "deaths": 0,
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "position": [
+            26.817113876342773,
+            2.0400726795196533,
+            -250.8844451904297
+          ]
+        },
+        {
+          "seed": 1,
+          "collected": [
+            "coinblue_9149",
+            "coinblue_9251",
+            "coinblue_9353",
+            "coinblue_9455",
+            "coinblue_9557",
+            "coinblue_9659",
+            "coinblue_9761",
+            "coinblue_9863",
+            "coinblue_9965",
+            "coinblue_10067"
+          ],
+          "steps": 2403,
+          "health": 8,
+          "deaths": 0,
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "position": [
+            26.817113876342773,
+            2.0400726795196533,
+            -250.8844451904297
+          ]
+        },
+        {
+          "seed": 2,
+          "collected": [
+            "coinblue_9149",
+            "coinblue_9251",
+            "coinblue_9353",
+            "coinblue_9455",
+            "coinblue_9557",
+            "coinblue_9659",
+            "coinblue_9761",
+            "coinblue_9863",
+            "coinblue_9965",
+            "coinblue_10067"
+          ],
+          "steps": 2403,
+          "health": 8,
+          "deaths": 0,
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "position": [
+            26.817113876342773,
+            2.0400726795196533,
+            -250.8844451904297
+          ]
+        },
+        {
+          "seed": 3,
+          "collected": [
+            "coinblue_9149",
+            "coinblue_9251",
+            "coinblue_9353",
+            "coinblue_9455",
+            "coinblue_9557",
+            "coinblue_9659",
+            "coinblue_9761",
+            "coinblue_9863",
+            "coinblue_9965",
+            "coinblue_10067"
+          ],
+          "steps": 2403,
+          "health": 8,
+          "deaths": 0,
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "position": [
+            26.817113876342773,
+            2.0400726795196533,
+            -250.8844451904297
+          ]
+        },
+        {
+          "seed": 4,
+          "collected": [
+            "coinblue_9149",
+            "coinblue_9251",
+            "coinblue_9353",
+            "coinblue_9455",
+            "coinblue_9557",
+            "coinblue_9659",
+            "coinblue_9761",
+            "coinblue_9863",
+            "coinblue_9965",
+            "coinblue_10067"
+          ],
+          "steps": 2403,
+          "health": 8,
+          "deaths": 0,
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "position": [
+            26.817113876342773,
+            2.0400726795196533,
+            -250.8844451904297
+          ]
+        },
+        {
+          "seed": 5,
+          "collected": [
+            "coinblue_9149",
+            "coinblue_9251",
+            "coinblue_9353",
+            "coinblue_9455",
+            "coinblue_9557",
+            "coinblue_9659",
+            "coinblue_9761",
+            "coinblue_9863",
+            "coinblue_9965",
+            "coinblue_10067"
+          ],
+          "steps": 2403,
+          "health": 8,
+          "deaths": 0,
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "position": [
+            26.817113876342773,
+            2.0400726795196533,
+            -250.8844451904297
+          ]
+        },
+        {
+          "seed": 6,
+          "collected": [
+            "coinblue_9149",
+            "coinblue_9251",
+            "coinblue_9353",
+            "coinblue_9455",
+            "coinblue_9557",
+            "coinblue_9659",
+            "coinblue_9761",
+            "coinblue_9863",
+            "coinblue_9965",
+            "coinblue_10067"
+          ],
+          "steps": 2403,
+          "health": 8,
+          "deaths": 0,
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "position": [
+            26.817113876342773,
+            2.0400726795196533,
+            -250.8844451904297
+          ]
+        },
+        {
+          "seed": 7,
+          "collected": [
+            "coinblue_9149",
+            "coinblue_9251",
+            "coinblue_9353",
+            "coinblue_9455",
+            "coinblue_9557",
+            "coinblue_9659",
+            "coinblue_9761",
+            "coinblue_9863",
+            "coinblue_9965",
+            "coinblue_10067"
+          ],
+          "steps": 2403,
+          "health": 8,
+          "deaths": 0,
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "position": [
+            26.817113876342773,
+            2.0400726795196533,
+            -250.8844451904297
+          ]
+        }
+      ]
     }
   ]
 }

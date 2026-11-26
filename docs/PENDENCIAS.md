@@ -22,45 +22,25 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **71** com gravação fixa verificada, **4** com planos distintos por semente e **37 ainda sem replay canônico verificado**.
+Há **112 objetivos com término definido** no escopo principal: **88** com gravação fixa verificada, **7** com planos distintos por semente e **17 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
 | Arquivo | Variante | Missão |
 | --- | --- | --- |
 | `sms_coro_ex0_original.json` | `main` | Main Shine |
-| `sms_coro_ex0_original.json` | `red_coins` | Red Coin Shine |
-| `sms_coro_ex0_original.json` | `main_revisit` | Main Shine (return visit) |
 | `sms_coro_ex2_original.json` | `red_coins` | Red Coin Shine |
 | `sms_coro_ex5_original.json` | `main` | Main Shine |
-| `sms_coro_ex5_original.json` | `red_coins` | Red Coin Shine |
-| `sms_coro_ex5_original.json` | `main_revisit` | Main Shine (return visit) |
 | `sms_dolpic_ex0_original.json` | `red_coins` | Red Coin Shine |
-| `sms_dolpic_ex0_original.json` | `hundred_coins` | 100-Coin Shine |
-| `sms_dolpic_ex4_original.json` | `red_coins` | Red Coin Shine |
 | `sms_monte_ex0_original.json` | `main` | Main Shine |
-| `sms_monte_ex0_original.json` | `red_coins` | Red Coin Shine |
-| `sms_monte_ex0_original.json` | `main_revisit` | Main Shine (return visit) |
 | `sms_rico_ex1_original.json` | `main` | Main Shine |
-| `sms_rico_ex1_original.json` | `red_coins` | Red Coin Shine |
-| `sms_rico_ex1_original.json` | `main_revisit` | Main Shine (return visit) |
 | `sms_sirena_ex0_original.json` | `main` | Main Shine |
 | `sms_sirena_ex1_original.json` | `main` | Main Shine |
-| `sms_sirena_ex1_original.json` | `red_coins` | Red Coin Shine |
-| `tick_tock_clock_original.json` | `star_02_slow` | The Pit and the Pendulums · clock slow |
-| `tick_tock_clock_original.json` | `star_02_fast` | The Pit and the Pendulums · clock fast |
-| `tick_tock_clock_original.json` | `star_02_stopped` | The Pit and the Pendulums · clock stopped |
-| `tick_tock_clock_original.json` | `star_02_random` | The Pit and the Pendulums · clock random |
-| `tick_tock_clock_original.json` | `star_03_random` | Get a Hand · clock random |
 | `tick_tock_clock_original.json` | `star_04_slow` | Stomp on the Thwomp · clock slow |
 | `tick_tock_clock_original.json` | `star_04_fast` | Stomp on the Thwomp · clock fast |
 | `tick_tock_clock_original.json` | `star_04_stopped` | Stomp on the Thwomp · clock stopped |
 | `tick_tock_clock_original.json` | `star_04_random` | Stomp on the Thwomp · clock random |
-| `tick_tock_clock_original.json` | `star_05_slow` | Timed Jumps on Moving Bars · clock slow |
-| `tick_tock_clock_original.json` | `star_05_fast` | Timed Jumps on Moving Bars · clock fast |
-| `tick_tock_clock_original.json` | `star_05_stopped` | Timed Jumps on Moving Bars · clock stopped |
 | `tick_tock_clock_original.json` | `star_05_random` | Timed Jumps on Moving Bars · clock random |
-| `tick_tock_clock_original.json` | `star_06_random` | Stop Time for Red Coins · clock random |
 | `tick_tock_clock_original.json` | `hundred_coins_slow` | 100-Coin Star · clock slow |
 | `tick_tock_clock_original.json` | `hundred_coins_fast` | 100-Coin Star · clock fast |
 | `tick_tock_clock_original.json` | `hundred_coins_stopped` | 100-Coin Star · clock stopped |
@@ -72,9 +52,9 @@ Estas variantes não entram na contagem de missões com estrela. A coleta exige 
 
 | Arquivo | Variante | Tipo | Evidência |
 | --- | --- | --- | --- |
-| `sms_coro_ex6_original.json` | `collect` | Coleta sem Shine | Pendente |
+| `sms_coro_ex6_original.json` | `collect` | Coleta sem Shine | Coleta verificada em 8 sementes |
 | `sms_dolpic_ex3_original.json` | `collect` | Coleta sem Shine | Coleta verificada em 8 sementes |
-| `sms_mam_ex1_original.json` | `collect` | Coleta sem Shine | Pendente |
+| `sms_mam_ex1_original.json` | `collect` | Coleta sem Shine | Coleta verificada em 8 sementes |
 | `tick_tock_clock_original.json` | `static_slow` | Inspeção de colisão | Inspeção nativa verificada em 8 sementes |
 | `tick_tock_clock_original.json` | `static_fast` | Inspeção de colisão | Inspeção nativa verificada em 8 sementes |
 | `tick_tock_clock_original.json` | `static_stopped` | Inspeção de colisão | Inspeção nativa verificada em 8 sementes |
@@ -88,7 +68,9 @@ as poses ficaram fixas. No aleatório, as oito sementes geraram poses distintas.
 [Evidência da inspeção](../benchmarks/nonterminal_inspections.json).
 
 Ainda falta demonstrar robustez de uma única estratégia nos relógios aleatórios:
-os oito planos da Cage N64 foram pesquisados separadamente. A estrela 4 DS
+os oito planos de cada missão foram pesquisados separadamente para Cage,
+Get a Hand, Stop Time for Red Coins e The Pit and the Pendulums no N64.
+A estrela 4 DS
 também usa oito planos por semente em cada relógio. A entrada única
 testada passou em 1/8 das sementes no [rápido](../benchmarks/ttc_ds_thwomp_seed_plans_20261125.json)
 e no [lento](../benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json),
@@ -248,11 +230,14 @@ políticas de RL robustas.
   botão, atraso do evento e regras de imunidade/expiração dos itens. A
   [duração nominal](../benchmarks/sunshine_red_coin_timing_20261123.json) já está
   confirmada por fonte primária, incluindo o padrão de 10 s para valor zero.
-- Verificar a coleta de todas as moedas ativas desde o spawn em `coro_ex6` e
-  `mam_ex1`, sem morte/respawn; 1-ups e equipamentos opcionais ficam fora desse
-  critério. `dolpic_ex3` já tem [coleta verificada](../benchmarks/nonterminal_collections.json)
-  das duas moedas em oito sementes, sem inventar Shine ou sucesso terminal.
-  As buscas diretas finitas nas outras duas cenas não coletaram todas as moedas.
+
+Dolpic Ex4 coleta a oitava moeda vermelha no controle 1.620 e o Shine no
+1.658. Em Dolpic Ex0, a centésima moeda chega no controle 5.881 e o Shine
+no 6.472. Coro Ex6 e Mam Ex1 completaram a coleta de moedas desde a entrada
+e permanecem jogáveis ao fim do replay. Os quatro percursos passaram nas
+oito sementes de cada build testado, com saúde cheia e zero mortes.
+[Rotas com FLUDD](../benchmarks/sunshine_aimed_spray_routes_20261126.json).
+[Dolpic Ex0](../benchmarks/sunshine_dolpic_ex0_hundred_coins_20261126.json).
 
 ## 5. TTC do Nintendo DS
 

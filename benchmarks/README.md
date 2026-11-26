@@ -314,6 +314,38 @@ a shared feedback trace that adjusts 187 controls per replay.
 archives the shared north-catwalk approach and eight seed-conditioned finish
 plans. Each tested runtime passes eight raw replays within 7,200 controls.
 
+[Sunshine aimed-spray routes](sunshine_aimed_spray_routes_20261126.json) record
+ten Shine pickups and two all-active-coin collections. Each recording passes
+eight raw full-start replays on Windows GNU, Windows MSVC and Linux GNU.
+
+[Dolpic Ex0 100-coin Shine](sunshine_dolpic_ex0_hundred_coins_20261126.json)
+records the hundredth coin at control 5,881 and the Shine at 6,472. Each of
+the three builds passes eight replays with the same inputs.
+
+[TTC N64 random-clock Get a Hand](ttc_n64_random_hand_seed_plans_20261126.json)
+records one plan per seed. Both Windows builds pass all eight raw replays.
+Linux GNU passes five raw and eight with selective bounded adjustments.
+
+[TTC N64 random-clock red coins](ttc_n64_random_red_seed_plans_20261126.json)
+records eight full-start plans that collect all eight coins and the star. Both
+Windows builds pass all eight raw replays. Linux GNU passes one raw and all
+eight using the feedback suite.
+
+[TTC N64 fixed-clock Pit](ttc_n64_pit_fixed_clocks_20261126.json) records
+three approaches using native wall kicks from the lower landing. The same
+inputs pass 24 full-start episodes on each build, with the slow-clock
+star collected one control earlier on Linux GNU.
+
+[TTC N64 random-clock Pit](ttc_n64_random_pit_seed_plans_20261126.json)
+records eight seed-specific wall-kick routes. Both Windows builds pass eight
+raw replays. Linux GNU passes four raw and eight with feedback enabled for
+seeds 0, 1, 3 and 4.
+
+[TTC N64 fixed-clock Moving Bars](ttc_n64_moving_bars_fixed_clocks_20261126.json)
+records three routes from spawn to the star. Both Windows builds pass 24 raw
+episodes. The Linux stopped clock uses raw inputs, and the slow and fast clocks
+use bounded feedback.
+
 [Audit snapshot](documentation_audit_20261122.json) records local links/anchors,
 selected corpus counts, replay semantic fingerprints and document hashes.
 It does not prove every sentence, validate external websites, or rerun all

@@ -40,6 +40,10 @@ Ex2 main Shine visits successfully from spawn in all eight seeds. The hosted
 run stopped before the first step of each test job because of the billing or
 spending-limit block. The SDK job was skipped. [Hosted verification](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45747703369).
 
+Run `45852340888` for `9aaadaa` again stopped before a test step ran in
+any of the three jobs. All three jobs reported the billing or spending-limit
+block, and the SDK job was skipped. [Hosted verification](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45852340888).
+
 The pinned CPU requirements file also participates in the pip cache key. In the
 first learner-enabled run, the old key was restored, the 174.6 MB Torch wheel
 was downloaded, and the already-matched primary key prevented saving the new
@@ -106,6 +110,30 @@ with raw inputs. [Earlier tracks on Linux and Windows](../benchmarks/sunshine_li
 [Sirena Ex0 return visit](../benchmarks/sunshine_sirena_ex0_main_revisit_20261126.json)
 and [red-coin replay](../benchmarks/sunshine_sirena_ex0_red_coins_20261126.json).
 The replay results measure simulator reachability with saved inputs.
+
+The aimed-spray regressions cover eleven terminal recordings and two
+collection-only recordings. Each passes eight raw replays on Windows GNU,
+archived Windows MSVC and local Ubuntu GNU. The TTC N64 random-clock Get a
+Hand suite passes eight seed-specific plans on both Windows builds. On Linux
+GNU, five plans pass unchanged and seeds 1, 4 and 6 pass with bounded feedback.
+Stop Time for Red Coins passes eight seed-specific raw replays on each Windows
+build. On Linux GNU, seed 2 passes raw and the other seven pass using feedback.
+[Aimed-spray evidence](../benchmarks/sunshine_aimed_spray_routes_20261126.json).
+[Dolpic Ex0 100-coin evidence](../benchmarks/sunshine_dolpic_ex0_hundred_coins_20261126.json).
+[Get a Hand cohorts](../benchmarks/ttc_n64_random_hand_seed_plans_20261126.json).
+[Red-coin cohorts](../benchmarks/ttc_n64_random_red_seed_plans_20261126.json).
+
+The fixed-clock Pit test collects the star in 24 raw episodes on each of
+the three tested builds. Identical slow-clock controls collect it at step
+1,666 on Windows and 1,665 on local Linux GNU. The test checks the measured
+step for each build. [Fixed-clock Pit cohorts](../benchmarks/ttc_n64_pit_fixed_clocks_20261126.json).
+
+The random-clock Pit plans pass eight raw replays on each Windows build. On
+Linux GNU, four pass raw and four need bounded feedback. The fixed-clock
+Moving Bars cases pass raw on both Windows builds. On Linux GNU the stopped
+clock passes unchanged and the slow and fast clocks use bounded feedback.
+[Random-clock Pit cohorts](../benchmarks/ttc_n64_random_pit_seed_plans_20261126.json).
+[Fixed-clock Moving Bars cohorts](../benchmarks/ttc_n64_moving_bars_fixed_clocks_20261126.json).
 
 The optional TTC DS regeneration check on the local ROM compares motion-axis
 components at the binary32 precision the native loader consumes. Windows and

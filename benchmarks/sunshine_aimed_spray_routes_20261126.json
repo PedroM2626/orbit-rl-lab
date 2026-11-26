@@ -1,0 +1,356 @@
+{
+  "kind": "privileged_native_sunshine_spray_reachability",
+  "full_start": true,
+  "created_utc": "2026-11-26T19:54:42.137891+00:00",
+  "simulation_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "snapshot_restores": 0,
+  "terminal_recordings": 10,
+  "collection_recordings": 2,
+  "routes": [
+    {
+      "sequence": "examples/sequences/sunshine_dolpic_ex4_red_coins.json",
+      "level": "levels/sms_dolpic_ex4_original.json",
+      "variant": "red_coins",
+      "kind": "terminal",
+      "steps": 1658,
+      "required_collected": [
+        "shine_7295",
+        "coinred_6351",
+        "coinred_6447",
+        "coinred_6543",
+        "coinred_6639",
+        "coinred_6735",
+        "coinred_6831",
+        "coinred_6927",
+        "coinred_7023"
+      ],
+      "remaining_water_seed0": 33.917362213134766,
+      "red_coin_timing": {
+        "switch": null,
+        "eighth_coin": 1620,
+        "shine": 1658,
+        "timer_controls": null
+      }
+    },
+    {
+      "sequence": "examples/sequences/sunshine_coro_ex0_main_revisit.json",
+      "level": "levels/sms_coro_ex0_original.json",
+      "variant": "main_revisit",
+      "kind": "terminal",
+      "steps": 1182,
+      "required_collected": [
+        "shine_9372"
+      ],
+      "remaining_water_seed0": 53.35409927368164,
+      "red_coin_timing": null
+    },
+    {
+      "sequence": "examples/sequences/sunshine_coro_ex5_main_revisit.json",
+      "level": "levels/sms_coro_ex5_original.json",
+      "variant": "main_revisit",
+      "kind": "terminal",
+      "steps": 1261,
+      "required_collected": [
+        "shine_23485"
+      ],
+      "remaining_water_seed0": 49.82469177246094,
+      "red_coin_timing": null
+    },
+    {
+      "sequence": "examples/sequences/sunshine_monte_ex0_main_revisit.json",
+      "level": "levels/sms_monte_ex0_original.json",
+      "variant": "main_revisit",
+      "kind": "terminal",
+      "steps": 1100,
+      "required_collected": [
+        "shine_11238"
+      ],
+      "remaining_water_seed0": 56.46357727050781,
+      "red_coin_timing": null
+    },
+    {
+      "sequence": "examples/sequences/sunshine_rico_ex1_main_revisit.json",
+      "level": "levels/sms_rico_ex1_original.json",
+      "variant": "main_revisit",
+      "kind": "terminal",
+      "steps": 483,
+      "required_collected": [
+        "shine_9701"
+      ],
+      "remaining_water_seed0": 80.75588989257812,
+      "red_coin_timing": null
+    },
+    {
+      "sequence": "examples/sequences/sunshine_coro_ex0_red_coins.json",
+      "level": "levels/sms_coro_ex0_original.json",
+      "variant": "red_coins",
+      "kind": "terminal",
+      "steps": 1344,
+      "required_collected": [
+        "shine_9596",
+        "coinred_7880",
+        "coinred_7976",
+        "coinred_8072",
+        "coinred_8168",
+        "coinred_8264",
+        "coinred_8360",
+        "coinred_8456",
+        "coinred_8552"
+      ],
+      "remaining_water_seed0": 74.51455688476562,
+      "red_coin_timing": {
+        "switch": 91,
+        "eighth_coin": 1179,
+        "shine": 1344,
+        "timer_controls": 2700
+      }
+    },
+    {
+      "sequence": "examples/sequences/sunshine_monte_ex0_red_coins.json",
+      "level": "levels/sms_monte_ex0_original.json",
+      "variant": "red_coins",
+      "kind": "terminal",
+      "steps": 1007,
+      "required_collected": [
+        "shine_11462",
+        "coinred_6409",
+        "coinred_6505",
+        "coinred_6601",
+        "coinred_6697",
+        "coinred_6793",
+        "coinred_6889",
+        "coinred_6985",
+        "coinred_7081"
+      ],
+      "remaining_water_seed0": 81.58606719970703,
+      "red_coin_timing": {
+        "switch": 119,
+        "eighth_coin": 974,
+        "shine": 1007,
+        "timer_controls": 2700
+      }
+    },
+    {
+      "sequence": "examples/sequences/sunshine_rico_ex1_red_coins.json",
+      "level": "levels/sms_rico_ex1_original.json",
+      "variant": "red_coins",
+      "kind": "terminal",
+      "steps": 1328,
+      "required_collected": [
+        "shine_9804",
+        "coinred_8272",
+        "coinred_8368",
+        "coinred_8464",
+        "coinred_8560",
+        "coinred_8656",
+        "coinred_8752",
+        "coinred_8848",
+        "coinred_8944"
+      ],
+      "remaining_water_seed0": 75.71481323242188,
+      "red_coin_timing": {
+        "switch": 422,
+        "eighth_coin": 1144,
+        "shine": 1328,
+        "timer_controls": 2700
+      }
+    },
+    {
+      "sequence": "examples/sequences/sunshine_mam_ex1_collect.json",
+      "level": "levels/sms_mam_ex1_original.json",
+      "variant": "collect",
+      "kind": "collection",
+      "steps": 1308,
+      "required_collected": [
+        "coinblue_4825",
+        "coinblue_4927",
+        "coinblue_5029",
+        "coinblue_5131",
+        "coinred_4731"
+      ],
+      "remaining_water_seed0": 47.675052642822266,
+      "red_coin_timing": null
+    },
+    {
+      "sequence": "examples/sequences/sunshine_coro_ex6_collect.json",
+      "level": "levels/sms_coro_ex6_original.json",
+      "variant": "collect",
+      "kind": "collection",
+      "steps": 2403,
+      "required_collected": [
+        "coinblue_10067",
+        "coinblue_9149",
+        "coinblue_9251",
+        "coinblue_9353",
+        "coinblue_9455",
+        "coinblue_9557",
+        "coinblue_9659",
+        "coinblue_9761",
+        "coinblue_9863",
+        "coinblue_9965"
+      ],
+      "remaining_water_seed0": 55.59372329711914,
+      "red_coin_timing": null
+    },
+    {
+      "sequence": "examples/sequences/sunshine_coro_ex5_red_coins.json",
+      "level": "levels/sms_coro_ex5_original.json",
+      "variant": "red_coins",
+      "kind": "terminal",
+      "steps": 1673,
+      "required_collected": [
+        "shine_23588",
+        "coinred_4800",
+        "coinred_4896",
+        "coinred_4992",
+        "coinred_5088",
+        "coinred_5184",
+        "coinred_5280",
+        "coinred_5376",
+        "coinred_5472"
+      ],
+      "remaining_water_seed0": 69.7535400390625,
+      "red_coin_timing": {
+        "switch": 477,
+        "eighth_coin": 1575,
+        "shine": 1673,
+        "timer_controls": 2700
+      }
+    },
+    {
+      "sequence": "examples/sequences/sunshine_sirena_ex1_red_coins.json",
+      "level": "levels/sms_sirena_ex1_original.json",
+      "variant": "red_coins",
+      "kind": "terminal",
+      "steps": 1761,
+      "required_collected": [
+        "shine_17567",
+        "coinred_8950",
+        "coinred_9046",
+        "coinred_9142",
+        "coinred_9238",
+        "coinred_9334",
+        "coinred_9430",
+        "coinred_9526",
+        "coinred_9622"
+      ],
+      "remaining_water_seed0": 66.19277954101562,
+      "red_coin_timing": {
+        "switch": 233,
+        "eighth_coin": 1714,
+        "shine": 1761,
+        "timer_controls": 3600
+      }
+    }
+  ],
+  "runtime_replays": [
+    {
+      "batch": "initial",
+      "target": "windows-gnu",
+      "mode": "raw",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "recordings": 10,
+      "accepted_episodes": 80,
+      "member": "replays/sunshine-aimed-spray-initial-windows-gnu-raw-20261126.json"
+    },
+    {
+      "batch": "initial",
+      "target": "windows-msvc",
+      "mode": "raw",
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "recordings": 10,
+      "accepted_episodes": 80,
+      "member": "replays/sunshine-aimed-spray-initial-windows-msvc-raw-20261126.json"
+    },
+    {
+      "batch": "initial",
+      "target": "linux-gnu",
+      "mode": "raw",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "recordings": 10,
+      "accepted_episodes": 80,
+      "member": "replays/sunshine-aimed-spray-initial-linux-gnu-raw-20261126.json"
+    },
+    {
+      "batch": "continuation",
+      "target": "windows-gnu",
+      "mode": "raw",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "recordings": 2,
+      "accepted_episodes": 16,
+      "member": "replays/sunshine-aimed-spray-continuation-windows-gnu-raw-20261126.json"
+    },
+    {
+      "batch": "continuation",
+      "target": "windows-msvc",
+      "mode": "raw",
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "recordings": 2,
+      "accepted_episodes": 16,
+      "member": "replays/sunshine-aimed-spray-continuation-windows-msvc-raw-20261126.json"
+    },
+    {
+      "batch": "continuation",
+      "target": "linux-gnu",
+      "mode": "raw",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "recordings": 2,
+      "accepted_episodes": 16,
+      "member": "replays/sunshine-aimed-spray-continuation-linux-gnu-raw-20261126.json"
+    }
+  ],
+  "source_archive": "benchmarks/sources/sunshine_aimed_spray_routes_20261126.zip",
+  "source_archive_sha256": "4a0498315b0196944835cda6ddbc2c99d601d4db446ea4737d3a257f5152af9d",
+  "archive_sha256": {
+    "inputs/sunshine_coro_ex0_main_revisit.json": "adc595ec2a1aa7b017d88760dbb51fab5a2183ead719c0078e09c694b5786b27",
+    "inputs/sunshine_coro_ex0_red_coins.json": "26a127e4f43b2dfd6a18ee84113318062dab137ebe73019003ea22f8df6febb1",
+    "inputs/sunshine_coro_ex5_main_revisit.json": "b5106304b68d6361ca2cd8e02ce6d4cda034ea143c11f1dcc6d6a05ccb5058d9",
+    "inputs/sunshine_coro_ex5_red_coins.json": "38c775a73bfe30ea7e0670d7f9dccd576bb31149264c9339dcee0bc8dd481871",
+    "inputs/sunshine_coro_ex6_collect.json": "2186571c438d27f010fa760a0187164b4fcd12d0a98ea5bfac74c19299a2de61",
+    "inputs/sunshine_dolpic_ex4_red_coins.json": "67ef860ab32760e3b959d1646a6a8c9017c57ab645227857278997f045721902",
+    "inputs/sunshine_mam_ex1_collect.json": "fb446f7e3f6c81e7a70bafca6725f75c2e2a5ea5bb3bd99f826d9a533b12ed75",
+    "inputs/sunshine_monte_ex0_main_revisit.json": "f7fadd4b81bfbf07f196187a5d848b94c5826663dca5fc50e1c52e983e8f917c",
+    "inputs/sunshine_monte_ex0_red_coins.json": "57771e89ab24372958e7271900b5e57df7749dc66d75624cd698051e40479a21",
+    "inputs/sunshine_rico_ex1_main_revisit.json": "52fc624b1c1877449073eaabc661d265f9b2e6c5aa57b028d02249ea860ca049",
+    "inputs/sunshine_rico_ex1_red_coins.json": "90f3b41b38ccb1572a59b5c29552dbfa02fd2f74561a217a9b74f7fbae3ae3af",
+    "inputs/sunshine_sirena_ex1_red_coins.json": "22626499ea590c22fb8d023d32de4cc27d7bf3abc97d3f8cd35989b85338a84d",
+    "replays/sunshine-aimed-spray-continuation-linux-gnu-raw-20261126.json": "589f4a6791ae6280bb4fa8ddeaf0c6b278cda64636ad49e367a982011433f3ba",
+    "replays/sunshine-aimed-spray-continuation-windows-gnu-raw-20261126.json": "526473530695f5e6025a858b8599f4e123516ce7eac64b08a4eff0c135d5df24",
+    "replays/sunshine-aimed-spray-continuation-windows-msvc-raw-20261126.json": "b2e88e27ec4db3ca9142838ef37452f445cfdd77935cca4ddbe1c1ca7f7a5a46",
+    "replays/sunshine-aimed-spray-initial-linux-gnu-raw-20261126.json": "05b5716dfe3236a52bbdd6dfd36a7d0693368896057f1638c006eec40321b084",
+    "replays/sunshine-aimed-spray-initial-windows-gnu-raw-20261126.json": "2d9a1e5e54d0278c737860c5cdea86a8bed94cee0377f62817aedfbc2ca06543",
+    "replays/sunshine-aimed-spray-initial-windows-msvc-raw-20261126.json": "be182e9ed321a0b137bc0d50cd7e928deee28311e025b22b314f3690496c2913",
+    "search/sunshine-spray-coro_ex0-main_revisit-20261126.json": "c34d79c40d1732419de26509cd31600784652da4f0e4b2e56ab7d107cd68c081",
+    "search/sunshine-spray-coro_ex0-red_coins-pulsed-20261126.json": "ee1f4e25fe188b4dfc1576ebd374d6c4e565e5fdcefe89cf135274967479273c",
+    "search/sunshine-spray-coro_ex5-main_revisit-20261126.json": "0485c94520cb3be6fc25592b2b37c6b088b59d52922ef909c6e0eac83909548a",
+    "search/sunshine-spray-coro_ex5-red_coins-pulsed-v4-20261126.json": "8fc46df17547929bde6c34ba18cc6896ab81dab71793b70b0de3fb00a7e7ae26",
+    "search/sunshine-spray-coro_ex6-collect-pulsed-20261126.json": "0064b9c21e55076ae25df989a1e35070d59575115c63407d9f04011a9e9231a3",
+    "search/sunshine-spray-dolpic_ex4-red_coins-20261126.json": "8e574169bbf0e1fb35c73513968c2d356db982828a94334a90d5e5d6a108a23b",
+    "search/sunshine-spray-mam_ex1-collect-20261126.json": "9d914bbe225e94463821a2f9f5ba78b487b6cf8c08e6cab0d85f8e85a7571a21",
+    "search/sunshine-spray-monte_ex0-main_revisit-20261126.json": "413523c245f8455c9f64f863b8622fd1a23d0969a0788f59c4186b841ba30522",
+    "search/sunshine-spray-monte_ex0-red_coins-pulsed-20261126.json": "2987e93bb63962cf53440e73e44fcb30dc15d3aec4ea9dc3ece180155372fd9e",
+    "search/sunshine-spray-rico_ex1-main_revisit-20261126.json": "b26a9cc72d9feee731f9ed5aa56d096cb72c169bb55d44aeb7e6c4a3866441e1",
+    "search/sunshine-spray-rico_ex1-red_coins-pulsed-20261126.json": "59690d71c37d09cfe6117502088c81ee4fcc103b3f72c21534c96ad2817661dc",
+    "search/sunshine-spray-sirena_ex1-red_coins-pulsed-v2-20261126.json": "73c485e0c35c422930ccd8129e2da6b008b2b3161f642a71e095dd61b27b7191",
+    "verification/dolpic-ex4-canal-first-raised-20261126.json": "26fbd36339601b3df340b498010bba2a561dd68b4275756d3f189751fbc31b83",
+    "verification/dolpic-ex4-canal-native-probe-20261126.json": "76f74b8ee7cdc420b9fed18ff7411ed20ecddafe03df905af47ccf7bc3550a92",
+    "verification/freeze_sunshine_spray_routes_20261126.py": "93c2337211d78a68f1c6db14aa750bf7937a7045f090111dcd1d37f9b2c7a123",
+    "verification/probe_dolpic_ex4_canal_20261126.py": "4317abec4c086a5f3e159ca3ad8978cb6424afa9e8ddda02c88b3c8b81d6ed21",
+    "verification/probe_sunshine_portable_replays_20261126.py": "811bd3638a4395c0f8fc7fa6595aa9ac93b7a166ca8c3bbf0eeab715a87da64e",
+    "verification/search_sunshine_spray_routes_20261126.py": "b161451fb067efdae8124719342c6ea13e7d268b582f7352c2e69fcbbc4e8acc",
+    "verification/sunshine-spray-coro_ex2-red_coins-pulsed-20261126.json": "8fcc7aebcf87dfd5604e53f4d8c36041f6942d22065ef7f2632002a2514b0e58",
+    "verification/sunshine-spray-coro_ex6-collect-20261126.json": "614f544d05ef1a6d6e0dbe7e5b334c4c2b731818dc94fa5d8c4d4db3a05fdee0",
+    "verification/try_dolpic_ex4_canal_launch_20261126.py": "c3e4f0c6adc514773b07f283e88fd6280e36b7c5225d48d3c72b2e28f52c6d55",
+    "verification/verify_sirena_ex0_red_20261126.py": "968124ad95c131f6d71290a78832b969f9c78b3a7345c06395b2b5a610ebe939",
+    "verification/verify_sunshine_spray_routes_20261126.py": "a97f36ca81f4f1c8f5d73dc8ab7b81e3a2e405ce78cc07b9892c399a91a7d595"
+  }
+}

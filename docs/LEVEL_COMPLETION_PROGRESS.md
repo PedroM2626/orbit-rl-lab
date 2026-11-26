@@ -12,10 +12,10 @@ No imitation or demonstration labels are supplied to RL learners.
 | --- | --- | --- |
 | Spinning Spinning | 1,810 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy and original-game trajectory calibration |
 | Double Time | 2,594 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy; original Yoshi behavior/calibration |
-| TTC N64 | Cage: 3,321 controls stopped, 1,506 slow, 2,941 fast; Get a Hand: 1,467 stopped, 1,291 slow, 1,617 fast; red coins: 2,332 stopped, 2,980 slow, 4,900 fast. Each fixed recording passes 8/8 seeded full-start replays. Random Cage has eight separately planned and replayed seeds. Nine source mechanism families and four clock settings | Remaining stars/settings, original player/enemy behavior, complete RNG actor order |
+| TTC N64 | Cage, Get a Hand, red coins, the Pit and Moving Bars are verified on all three fixed clocks. Each recording passes eight seeded full-start replays on its recorded build. Cage, Get a Hand, Stop Time for Red Coins and the Pit each have eight separately planned and verified random-clock replays. Nine source mechanism families and four clock settings | Remaining stars/settings, original player/enemy behavior, complete RNG actor order |
 | TTC DS | Get a Hand uses 5,628/2,319/3,973 controls with stopped/slow/fast clocks. Red coins use 2,786/1,207/4,315 on GNU. Luigi in the Cage uses 6,440/5,427/5,148. Star-ID 5 uses 6,659/5,606/5,340. Star-ID 2 uses 6,132/5,121/4,988 with a source-derived 300-control lifetime. Luigi's Star-ID 7 uses 2,779 stopped, 5,139 slow and 5,390 fast on Windows GNU. The Linux GNU fast recording uses 5,720 controls. All 21 100-coin variants are verified. The fast variants finish in 4,773 controls. Each fixed recording passes 8/8 seeded full-start replays on its recorded build. Star-ID 4 has eight seed plans per clock within 7,200 controls. All 42 objectives have simulator evidence. ROM jump parameters, lethal CLPS mapping, source pole dimensions, switches and heart healing are implemented | Original-game calibration, approximate mechanisms, random clock, other CLPS effects, missing actors and abilities |
 | Center course | Complete spawn-to-boundary traversal: 10,688 controls, 8/8 independent seeded replays, all five tractor beams, final launcher and stairs; native success with zero stars | Remaining original actor details and calibration. Original Bowser fight stays outside this work's scope |
-| Sunshine | All 20 files regenerated, 42 variants with 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors. The 32 explicit dummy rails remain static. Main Shine recordings in controls: Bia Ex1 7,527, Rico Ex0 main/main_2 43/43, Coro Ex1 main/revisit 1,651/1,651, Coro Ex2 main/revisit 2,930/2,739, Coro Ex4 main/revisit 6,781/6,781, Dolpic Ex1 9,350, Mam Ex0 main/revisit 4,845/4,490, Sirena Ex0 revisit 1,836 and Sirena Ex1 revisit 4,841. Red coins: Coro Ex1 1,963, Coro Ex4 1,901, Dolpic Ex2 2,239, Mam Ex0 1,727, Mare Ex0 4,094 and Sirena Ex0 1,944. All twenty variants pass 8/8 full-start replays on their recorded runtimes | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
+| Sunshine | All 20 files regenerated, 42 variants with 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors. The 32 explicit dummy rails remain static. 31 Shine variants pass eight full-start replays on their recorded runtimes. All three collection-only variants meet their all-active-coins criterion. The new [aimed-spray routes](#sunshine-aimed-spray-and-coin-collections--26-november-2026) include four Shine revisits, six red-coin Shines and the Dolpic Ex0 100-coin Shine | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
 
 The Twisty and TTC results are searched control sequences, not learned policies
 or proof of transfer to a Nintendo game. Their controls are stored in
@@ -1559,9 +1559,99 @@ to the Thwomp's measured phase adds accepted plans for seeds 2, 3, 4, 6 and
 GNU, archived Windows MSVC and Linux GNU each pass eight raw full-start
 replays, at full health with zero deaths. [Stopped Thwomp seed plans](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
 
-All 42 TTC DS objectives in the inventory now have simulator evidence. The
-core inventory has 71 fixed recordings, four objectives with separate seed
-plans and 37 terminal objectives without a verified recording.
+All 42 TTC DS objectives in the inventory now have simulator evidence. At that
+stage the core inventory had 71 fixed recordings, four objectives with
+separate seed plans and 37 terminal objectives without a verified recording.
+
+## Sunshine aimed spray and coin collections — 26 November 2026
+
+The routes use the existing aimed FLUDD spray to control height. Pulsing spray
+conserves water on longer routes. Dolpic Ex4 stays above the canal to collect
+the two raised red coins missed by the six-coin swim. All recordings start at
+the variant's entrance and use the unmodified native level and controller.
+Each passes eight raw replays on Windows GNU, archived Windows MSVC and Linux
+GNU with full health and zero deaths.
+
+| Scene | Main Shine on revisit | Red-coin Shine | Other recording |
+| --- | ---: | ---: | --- |
+| Coro Ex0 | 1,182 | 1,344 | |
+| Coro Ex5 | 1,261 | 1,673 | |
+| Coro Ex6 | | | Ten blue coins in 2,403 controls |
+| Dolpic Ex0 | | | 100th coin at 5,881, Shine at 6,472 |
+| Dolpic Ex4 | | 1,658 | Eighth red coin at 1,620 |
+| Mam Ex1 | | | Four blue coins and one red coin in 1,308 controls |
+| Monte Ex0 | 1,100 | 1,007 | |
+| Rico Ex1 | 483 | 1,328 | |
+| Sirena Ex1 | | 1,761 | |
+
+Coro Ex6 and Mam Ex1 remain live after the last active coin is collected.
+Together with Dolpic Ex3, they complete the three collection-only variants.
+The first visits that disable FLUDD require separate evidence.
+[Aimed-spray recordings and timer measurements](../benchmarks/sunshine_aimed_spray_routes_20261126.json).
+[Dolpic Ex0 100-coin evidence](../benchmarks/sunshine_dolpic_ex0_hundred_coins_20261126.json).
+[Nonterminal collection report](../benchmarks/nonterminal_collections.json).
+
+## TTC N64 random-clock Get a Hand — 26 November 2026
+
+Three recorded fixed-clock routes were tried on the eight random-clock seeds.
+None reached the star. A separately searched route for each seed reaches
+`script_collectible_002` in 1,391–1,619 controls on both Windows builds. Five
+of those inputs pass unchanged on Linux GNU. Bounded replay feedback adjusts
+52, 40 and 35 actions on seeds 1, 4 and 6 respectively. Seed 1 reaches the star
+in 1,439 controls with feedback, and the other two keep their recorded steps.
+All accepted episodes start at the entrance, keep full health and have zero
+deaths. [Per-seed plans and native results](../benchmarks/ttc_n64_random_hand_seed_plans_20261126.json).
+
+## TTC N64 random-clock red coins — 26 November 2026
+
+The first reference route produces successful plans for seeds 1, 2, 3, 5 and 6.
+The slow-clock projection provides routes for seeds 0 and 4. A search guided
+by the fast-clock projection reaches the star for seed 7. Every accepted run
+collects eight distinct red coins and `script_collectible_005`, maintains
+full health and has zero deaths. Both Windows builds pass all eight raw
+replays in 1,503–5,837 controls.
+
+On Linux GNU, seed 2 passes raw. Seven plans pass with bounded feedback,
+which changes between 83 and 1,107 inputs per affected seed. Seed 4 collects
+the star 70 controls earlier and the other seeds keep the recorded finish
+steps. [Per-seed plans and native results](../benchmarks/ttc_n64_random_red_seed_plans_20261126.json).
+
+## TTC N64 fixed-clock Pit and the Pendulums — 26 November 2026
+
+Wall kicks from the lower landing reach the upper chamber. The slow-clock
+approach collects `script_collectible_001` directly. The stopped and fast
+approaches continue from an upper ledge to collect it. All three recordings
+keep full health and zero deaths and pass eight raw full-start replays per
+build.
+
+| Clock | Windows GNU and MSVC | Linux GNU |
+| --- | ---: | ---: |
+| Stopped | 3,306 | 3,306 |
+| Slow | 1,666 | 1,665 |
+| Fast | 1,723 | 1,723 |
+
+[Fixed-clock recordings and replay measurements](../benchmarks/ttc_n64_pit_fixed_clocks_20261126.json).
+
+## TTC N64 random-clock Pit and fixed-clock Moving Bars — 26 November 2026
+
+The random-clock Pit routes start with prefixes from the seed-conditioned Cage
+or Get a Hand recordings. Each prefix reaches the lower landing in the Pit
+variant. A wall-kick continuation picks up `script_collectible_001` in
+1,336–1,642 controls. Both Windows builds pass eight raw replays. Linux GNU
+passes four raw and four with feedback. Seed 0 picks up the star nine controls
+earlier on Linux, and the other seven match their Windows timing.
+[Random-clock Pit evidence](../benchmarks/ttc_n64_random_pit_seed_plans_20261126.json).
+
+The timed-bar routes climb from the upper Pit chamber to
+`script_collectible_004` in 3,895 controls with the clock stopped, 2,463 slow
+and 2,640 fast. Both Windows builds pass eight raw replays per variant.
+Linux GNU uses raw input for stopped, 128 adjusted controls for slow and 168
+for fast. Each Linux replay matches its Windows finish step. All accepted
+episodes keep full health with zero deaths.
+[Fixed-clock Moving Bars evidence](../benchmarks/ttc_n64_moving_bars_fixed_clocks_20261126.json).
+
+The core inventory now has 88 fixed recordings, seven objectives with
+separate seed plans and 17 terminal objectives without a verified recording.
 
 ## Primary sources
 

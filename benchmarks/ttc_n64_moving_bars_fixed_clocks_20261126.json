@@ -1,0 +1,504 @@
+{
+  "kind": "native_fixed_clock_reachability",
+  "created_utc": "2026-11-26T20:20:09.142534+00:00",
+  "full_start": true,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "snapshot_restores": 0,
+  "results": [
+    {
+      "sequence": "examples/sequences/ttc_n64_timed_jumps_on_moving_bars_slow.json",
+      "sequence_sha256": "8b571efcba605fde771430c6d70d25290836851240d83e46551d1689e4cfaa4f",
+      "sequence_semantic_sha256": "b12fa99c5f695c12b9a40d5f3b018d9b112541b3cc0baecd62323d00cb45ce9b",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "star_05_slow",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-b09cc6cc60894e4b.dll",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 2463,
+          "stars": 1,
+          "position": [
+            -11.369775772094727,
+            23.855615615844727,
+            -8.322561264038086
+          ],
+          "return": 31.57116065232549
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 2463,
+          "stars": 1,
+          "position": [
+            -11.369775772094727,
+            23.855615615844727,
+            -8.322561264038086
+          ],
+          "return": 31.57116065232549
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 2463,
+          "stars": 1,
+          "position": [
+            -11.369775772094727,
+            23.855615615844727,
+            -8.322561264038086
+          ],
+          "return": 31.57116065232549
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 2463,
+          "stars": 1,
+          "position": [
+            -11.369775772094727,
+            23.855615615844727,
+            -8.322561264038086
+          ],
+          "return": 31.57116065232549
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 2463,
+          "stars": 1,
+          "position": [
+            -11.369775772094727,
+            23.855615615844727,
+            -8.322561264038086
+          ],
+          "return": 31.57116065232549
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 2463,
+          "stars": 1,
+          "position": [
+            -11.369775772094727,
+            23.855615615844727,
+            -8.322561264038086
+          ],
+          "return": 31.57116065232549
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 2463,
+          "stars": 1,
+          "position": [
+            -11.369775772094727,
+            23.855615615844727,
+            -8.322561264038086
+          ],
+          "return": 31.57116065232549
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 2463,
+          "stars": 1,
+          "position": [
+            -11.369775772094727,
+            23.855615615844727,
+            -8.322561264038086
+          ],
+          "return": 31.57116065232549
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_timed_jumps_on_moving_bars_stopped.json",
+      "sequence_sha256": "11fb55e648b8d3525844a168faf34b8c7a9b0e896bd938aba0410ee520105ae2",
+      "sequence_semantic_sha256": "7bdc330c0b30a7e991e5eb6bd57fb09f9cb9a8ad04fdc8d1ac9358200848edf6",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "star_05_stopped",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-b09cc6cc60894e4b.dll",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 3895,
+          "stars": 1,
+          "position": [
+            -11.367627143859863,
+            23.855770111083984,
+            -8.326455116271973
+          ],
+          "return": 28.70716476405505
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 3895,
+          "stars": 1,
+          "position": [
+            -11.367627143859863,
+            23.855770111083984,
+            -8.326455116271973
+          ],
+          "return": 28.70716476405505
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 3895,
+          "stars": 1,
+          "position": [
+            -11.367627143859863,
+            23.855770111083984,
+            -8.326455116271973
+          ],
+          "return": 28.70716476405505
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 3895,
+          "stars": 1,
+          "position": [
+            -11.367627143859863,
+            23.855770111083984,
+            -8.326455116271973
+          ],
+          "return": 28.70716476405505
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 3895,
+          "stars": 1,
+          "position": [
+            -11.367627143859863,
+            23.855770111083984,
+            -8.326455116271973
+          ],
+          "return": 28.70716476405505
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 3895,
+          "stars": 1,
+          "position": [
+            -11.367627143859863,
+            23.855770111083984,
+            -8.326455116271973
+          ],
+          "return": 28.70716476405505
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 3895,
+          "stars": 1,
+          "position": [
+            -11.367627143859863,
+            23.855770111083984,
+            -8.326455116271973
+          ],
+          "return": 28.70716476405505
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 3895,
+          "stars": 1,
+          "position": [
+            -11.367627143859863,
+            23.855770111083984,
+            -8.326455116271973
+          ],
+          "return": 28.70716476405505
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_timed_jumps_on_moving_bars_fast.json",
+      "sequence_sha256": "3615bbfd697b5a5dfcc5b7da3b05e3e5c53ca1323f2af15907f4858958978e60",
+      "sequence_semantic_sha256": "a0535fbec2031b5729818bc2ed887b2fe63602c8bfb0bbf9ed46bf6c8c5ab745",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "star_05_fast",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-b09cc6cc60894e4b.dll",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 2640,
+          "stars": 1,
+          "position": [
+            -10.930173873901367,
+            23.565099716186523,
+            -8.655818939208984
+          ],
+          "return": 31.217267024796456
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 2640,
+          "stars": 1,
+          "position": [
+            -10.930173873901367,
+            23.565099716186523,
+            -8.655818939208984
+          ],
+          "return": 31.217267024796456
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 2640,
+          "stars": 1,
+          "position": [
+            -10.930173873901367,
+            23.565099716186523,
+            -8.655818939208984
+          ],
+          "return": 31.217267024796456
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 2640,
+          "stars": 1,
+          "position": [
+            -10.930173873901367,
+            23.565099716186523,
+            -8.655818939208984
+          ],
+          "return": 31.217267024796456
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 2640,
+          "stars": 1,
+          "position": [
+            -10.930173873901367,
+            23.565099716186523,
+            -8.655818939208984
+          ],
+          "return": 31.217267024796456
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 2640,
+          "stars": 1,
+          "position": [
+            -10.930173873901367,
+            23.565099716186523,
+            -8.655818939208984
+          ],
+          "return": 31.217267024796456
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 2640,
+          "stars": 1,
+          "position": [
+            -10.930173873901367,
+            23.565099716186523,
+            -8.655818939208984
+          ],
+          "return": 31.217267024796456
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 2640,
+          "stars": 1,
+          "position": [
+            -10.930173873901367,
+            23.565099716186523,
+            -8.655818939208984
+          ],
+          "return": 31.217267024796456
+        }
+      ]
+    }
+  ],
+  "runtime_verification": [
+    {
+      "target": "windows-gnu",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "mode": "raw",
+      "variants": [
+        {
+          "variant": "star_05_slow",
+          "accepted": 8,
+          "steps": 2463,
+          "modified_actions": 0
+        },
+        {
+          "variant": "star_05_stopped",
+          "accepted": 8,
+          "steps": 3895,
+          "modified_actions": 0
+        },
+        {
+          "variant": "star_05_fast",
+          "accepted": 8,
+          "steps": 2640,
+          "modified_actions": 0
+        }
+      ],
+      "member": "replays/n64-bars-slow-stopped-fast-windows-gnu-raw-20261126.json"
+    },
+    {
+      "target": "windows-msvc",
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "mode": "raw",
+      "variants": [
+        {
+          "variant": "star_05_slow",
+          "accepted": 8,
+          "steps": 2463,
+          "modified_actions": 0
+        },
+        {
+          "variant": "star_05_stopped",
+          "accepted": 8,
+          "steps": 3895,
+          "modified_actions": 0
+        },
+        {
+          "variant": "star_05_fast",
+          "accepted": 8,
+          "steps": 2640,
+          "modified_actions": 0
+        }
+      ],
+      "member": "replays/n64-bars-slow-stopped-fast-windows-msvc-raw-20261126.json"
+    },
+    {
+      "target": "linux-gnu",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "mode": "raw",
+      "variants": [
+        {
+          "variant": "star_05_slow",
+          "accepted": 0,
+          "steps": 1975,
+          "modified_actions": 0
+        },
+        {
+          "variant": "star_05_stopped",
+          "accepted": 8,
+          "steps": 3895,
+          "modified_actions": 0
+        },
+        {
+          "variant": "star_05_fast",
+          "accepted": 0,
+          "steps": 2151,
+          "modified_actions": 0
+        }
+      ],
+      "member": "replays/n64-bars-slow-stopped-fast-linux-gnu-raw-20261126.json"
+    },
+    {
+      "target": "linux-gnu",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "mode": "feedback",
+      "variants": [
+        {
+          "variant": "star_05_slow",
+          "accepted": 8,
+          "steps": 2463,
+          "modified_actions": 128
+        },
+        {
+          "variant": "star_05_stopped",
+          "accepted": 8,
+          "steps": 3895,
+          "modified_actions": 0
+        },
+        {
+          "variant": "star_05_fast",
+          "accepted": 8,
+          "steps": 2640,
+          "modified_actions": 168
+        }
+      ],
+      "member": "replays/n64-bars-slow-stopped-fast-linux-gnu-feedback-20261126.json"
+    }
+  ],
+  "source_archive": "benchmarks/sources/ttc_n64_moving_bars_fixed_clocks_20261126.zip",
+  "source_archive_sha256": "a9dda83be5d9c20b157234899267d6c1e488b3edd5d937d5ab31e8316f740eb4",
+  "archive_sha256": {
+    "inputs/ttc_n64_timed_jumps_on_moving_bars_fast.json": "3615bbfd697b5a5dfcc5b7da3b05e3e5c53ca1323f2af15907f4858958978e60",
+    "inputs/ttc_n64_timed_jumps_on_moving_bars_fast.npz": "cf22d85eb565dc4c8ec0af3feae7dcdb941bdb843e204c466a5d0511e4dda9c9",
+    "inputs/ttc_n64_timed_jumps_on_moving_bars_slow.json": "8b571efcba605fde771430c6d70d25290836851240d83e46551d1689e4cfaa4f",
+    "inputs/ttc_n64_timed_jumps_on_moving_bars_slow.npz": "f186640f86d73a612cd053de055b92dbcea83d16c6e7aafeb6e6be564a130a6b",
+    "inputs/ttc_n64_timed_jumps_on_moving_bars_stopped.json": "11fb55e648b8d3525844a168faf34b8c7a9b0e896bd938aba0410ee520105ae2",
+    "replays/n64-bars-slow-stopped-fast-linux-gnu-feedback-20261126.json": "2ff18cbb9abb8d6f0ce2b6946eceea9982eb9bc7969883b7aea8b830a5ed4549",
+    "replays/n64-bars-slow-stopped-fast-linux-gnu-raw-20261126.json": "86c5b8f825ccee20b64bbe2c59831caa1d8763f3603837cdd78b683dcd33175c",
+    "replays/n64-bars-slow-stopped-fast-windows-gnu-raw-20261126.json": "18426a34d2ea4643bbf8d7eb3911b0ccc124ce265c1c864ec3924e048abba213",
+    "replays/n64-bars-slow-stopped-fast-windows-msvc-raw-20261126.json": "b9a0db36b7ac14376052abb9a2decb0a569ab76b64edefb080688b39e226af77",
+    "search/n64-bars-stopped-slow-guided-20261126.json": "a885bc62b5a8881170dcb32830b081cefba6ffb241c804b33a93e7ef4fac3216",
+    "search/n64-star-05-fast-from-upper-20261126.json": "49acd7f3cac2a5aaaa9d6b3c0c2d6913fb7b14cc71feb3d3f301c9fe09cd16b2",
+    "search/n64-star-05-slow-from-upper-20261126.json": "c000bc8f69aa9c11e85b4e7314059dcbf8abbe3790776d39107682bea31ed62c",
+    "verification/freeze_n64_bars_fixed_20261126.py": "a8c22d05a216cebb176e50d488b8d1ce39152a5f0e7a32d5e684abb35dfd8c0e",
+    "verification/n64-bars-stopped-fast-reference-20261126.json": "dfdd9a0d9b54bb002bea471586123611af01bb1f077e556244acad5e1c0e85e3",
+    "verification/n64-bars-stopped-fast-search-20261126.log": "2534e2ecc3d1a22db4a72ff8ad9a370215e26cd5b0ceb619ff8c97dac3c76f13",
+    "verification/n64-bars-stopped-guided-prefix-20261126.json": "d9e10ecb2f1980ecf2ba6dcbe32039b5fd49a8ae9d816658b2b1d83ccbc3d34f",
+    "verification/n64-bars-stopped-slow-reference-20261126.json": "5ff6678ded4a6d0ebcbfc2f68bc7bf6a37759609e5888a0b62424520221139ba",
+    "verification/n64-bars-stopped-slow-search-20261126.log": "9ed39cd93ec80f6f530a3e63eecdc7039629e03238d586f29bda9aa482b26558",
+    "verification/n64-pit-retarget-05-fast-20261126.json": "32de477fac50b3fb75f7a5b09ed84c9c4a060ba226db64c2c0515ba14e867c91",
+    "verification/n64-pit-retarget-05-slow-20261126.json": "35971086f8508223e61c808d80cafc5d887b13c097e2ce2e48662cddf457fa91",
+    "verification/n64-star-05-fast-from-upper-20261126.log": "9ce94f433fd2ff43150061dd0c5dd83e537b6525fbfb2663715c937eda1d6e9c",
+    "verification/n64-star-05-slow-from-upper-20261126.log": "33703f067748163be39e1da7eb89007d45dd970c03376ac2616d715aa2d774b1",
+    "verification/n64-star-05-stopped-from-upper-20261126.log": "0ec93a15ddbf7c0754c470e1dd42b8ad869d70b1b6390ee6410036d01d568522",
+    "verification/probe_sunshine_portable_replays_20261126.py": "811bd3638a4395c0f8fc7fa6595aa9ac93b7a166ca8c3bbf0eeab715a87da64e",
+    "verification/verify_n64_pit_upper_20261126.py": "f4e80177497e7d86dbebf476e95626db37d7c73528794086dacfcf7fbfb2953c"
+  }
+}

@@ -86,9 +86,10 @@ The verifier accepts discrete preset labels or normalized continuous five/eight
 column controls, validates their shape/range/timing, and checks native success
 and the recorded terminal step. Failed planner prefixes are not completion evidence.
 
-The current consolidated evidence contains 71 fixed course/mission recordings
-and eight separate random-clock Cage plans, plus eight DS Thwomp-seed plans
-for each of the [fast](../benchmarks/ttc_ds_thwomp_seed_plans_20261125.json),
+The current consolidated evidence contains 88 fixed course/mission recordings
+and eight N64 random-clock plans each for Cage, Get a Hand, Stop Time for Red
+Coins and The Pit and the Pendulums. There are eight DS Thwomp-seed plans for each of the
+[fast](../benchmarks/ttc_ds_thwomp_seed_plans_20261125.json),
 [slow](../benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json) and
 [stopped](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json) clocks.
 Luigi's fast Silver Star mission uses separate Windows GNU and Linux GNU

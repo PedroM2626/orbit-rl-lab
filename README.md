@@ -107,8 +107,9 @@ recorded inputs on Linux GNU. All 21 DS 100-coin variants pass eight full-start
 replays on each of the three tested runtimes. The slow and fast routes use
 bounded feedback on Linux. All 42 TTC DS objectives have simulator evidence,
 including the stopped Thwomp with separate timings for eight seeds. The core
-inventory has 71 fixed recordings, four objectives with separate seed plans
-and 37 still unverified. [Completion ledger](docs/LEVEL_COMPLETION_PROGRESS.md).
+inventory has 88 fixed recordings, seven objectives with separate seed plans
+and 17 still unverified. All three Sunshine collection-only variants meet their
+all-active-coins criterion. [Completion ledger](docs/LEVEL_COMPLETION_PROGRESS.md).
 
 ## Train
 
