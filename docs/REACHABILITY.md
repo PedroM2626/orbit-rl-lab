@@ -86,7 +86,7 @@ The verifier accepts discrete preset labels or normalized continuous five/eight
 column controls, validates their shape/range/timing, and checks native success
 and the recorded terminal step. Failed planner prefixes are not completion evidence.
 
-The current consolidated evidence contains 88 fixed course/mission recordings
+The current consolidated evidence contains 89 fixed course/mission recordings
 and eight N64 random-clock plans each for Cage, Get a Hand, Stop Time for Red
 Coins, The Pit and the Pendulums, and Timed Jumps on Moving Bars.
 There are eight DS Thwomp-seed plans for each of the

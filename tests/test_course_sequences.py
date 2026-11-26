@@ -68,6 +68,10 @@ class CourseSequences(unittest.TestCase):
             with self.subTest(seed=seed):
                 self.replay(f"ttc_n64_timed_jumps_on_moving_bars_random_seed{seed}", episodes=1, seed=seed)
 
+    @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
+    def test_ttc_n64_slow_hundred_coins_finish_from_spawn(self):
+        self.replay("ttc_n64_hundred_coins_slow")
+
     @unittest.skipUnless(
         PORTABLE_REPLAY_READY,
         "Center's final-stair replay has evidence on Windows GNU/MSVC and Linux GNU",

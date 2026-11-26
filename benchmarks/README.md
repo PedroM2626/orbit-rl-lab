@@ -350,6 +350,10 @@ use bounded feedback.
 extends eight seed-specific Pit starts to the Moving Bars star. Both Windows
 builds pass all eight raw. Linux GNU passes three raw and five using feedback.
 
+[TTC N64 slow-clock 100 coins](ttc_n64_hundred_coins_slow_20261126.json)
+records the 100th coin and star pickup at control 7,189. Each Windows build
+passes eight raw runs, and Linux GNU passes eight with bounded feedback.
+
 [Audit snapshot](documentation_audit_20261122.json) records local links/anchors,
 selected corpus counts, replay semantic fingerprints and document hashes.
 It does not prove every sentence, validate external websites, or rerun all

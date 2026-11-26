@@ -27,9 +27,10 @@ cohort brought it to 71 fixed, four with separate seed plans and 37 unverified.
 Eleven more Sunshine Shine routes and the random-clock Get a Hand and red-coin
 cohorts brought the core inventory to 82 fixed, six with separate seed plans
 and 24 unverified. The six fixed-clock Pit and Moving Bars replays and the
-random-clock Pit and Moving Bars cohorts advance it to 88 fixed, eight with
-separate seed plans and 16 unverified. All three collection-only variants have verified simulator
-recordings. [Current inventory](PENDENCIAS.md).
+random-clock Pit and Moving Bars cohorts advanced it to 88 fixed, eight with
+separate seed plans and 16 unverified. The slow-clock N64 100-coin proof
+advances it to 89 fixed and 15 unverified. All three collection-only variants
+have verified simulator recordings. [Current inventory](PENDENCIAS.md).
 
 The local Linux run exposed a Windows absolute path in the slow TTC DS red-coin
 recording. The canonical input now resolves its level relative to the checkout.
@@ -63,7 +64,7 @@ private archive also retains the unsuccessful stopped-clock star-4 probes.
 
 | Previous statement | Evidence-based correction |
 | --- | --- |
-| 27 completed course/mission recordings | 88 fixed recordings, each passing 8/8 full-start native replays on its recorded runtime. Eight additional objectives use separate seed plans. |
+| 27 completed course/mission recordings | 89 fixed recordings, each passing 8/8 full-start native replays on its recorded runtime. Eight additional objectives use separate seed plans. |
 | DS Cage still open | Luigi recordings complete stopped/slow/fast in 6,440/5,427/5,148 controls, with Power Flower Vanish and 8/8 raw replays each. |
 | FLUDD in four Sunshine courses | 20 scenes / 42 variants: 32 FLUDD-enabled visits and 10 first visits without it. Every scene has at least one FLUDD-enabled variant. |
 | 28 lifts / 45 generic rail actors; RailBlock unported | 35 moving NormalLift, 38 RailBlock state machines and 32 TRollBlock rotations; 32 DummyRail records remain static. |
