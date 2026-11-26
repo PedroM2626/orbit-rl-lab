@@ -96,6 +96,13 @@ Linux differed by one binary64 rounding unit in 24 axis components. Their
 binary32 values matched exactly. Geometry, placements and other fields still
 use exact equality after the documented historical notice migration.
 
+The local Ubuntu suite ran 416 Python tests with seven skips and zero failures.
+The current native source also passed 229 Rust tests, Rustfmt, Clippy and level
+validation on Ubuntu. The 15 editor JavaScript tests passed on Windows. The
+TTC N64 inspection tool runs its four collision variants without a finish
+target. Each validated runtime loads all 58 mechanisms per variant and reports
+a valid support ray after 120 neutral controls per seed. [Inspection evidence](../benchmarks/nonterminal_inspections.json).
+
 After all three jobs pass on `main`, the reusable packaging workflow builds and
 verifies native SDK archives on Linux and Windows MSVC and uploads them
 as workflow artifacts subject to repository access. No ROMs or extracted game assets are packaged.

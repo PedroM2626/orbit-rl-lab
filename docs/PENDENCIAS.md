@@ -91,18 +91,24 @@ Há **112 objetivos com término definido** no escopo principal: **49** com grav
 
 ### Variantes sem objetivo terminal
 
-Estas variantes não contam como missões com estrela concluível. A coleta exige todas as moedas ativas desde o spawn, sem morte/respawn ou sucesso terminal; itens opcionais ficam fora desse critério.
+Estas variantes não entram na contagem de missões com estrela. A coleta exige todas as moedas ativas desde a entrada, sem morte, respawn ou sucesso terminal. Itens opcionais ficam fora desse critério.
 
 | Arquivo | Variante | Tipo | Evidência |
 | --- | --- | --- | --- |
 | `sms_coro_ex6_original.json` | `collect` | Coleta sem Shine | Pendente |
 | `sms_dolpic_ex3_original.json` | `collect` | Coleta sem Shine | Coleta verificada em 8 sementes |
 | `sms_mam_ex1_original.json` | `collect` | Coleta sem Shine | Pendente |
-| `tick_tock_clock_original.json` | `static_slow` | Inspeção de colisão | Pendente |
-| `tick_tock_clock_original.json` | `static_fast` | Inspeção de colisão | Pendente |
-| `tick_tock_clock_original.json` | `static_stopped` | Inspeção de colisão | Pendente |
-| `tick_tock_clock_original.json` | `static_random` | Inspeção de colisão | Pendente |
+| `tick_tock_clock_original.json` | `static_slow` | Inspeção de colisão | Inspeção nativa verificada em 8 sementes |
+| `tick_tock_clock_original.json` | `static_fast` | Inspeção de colisão | Inspeção nativa verificada em 8 sementes |
+| `tick_tock_clock_original.json` | `static_stopped` | Inspeção de colisão | Inspeção nativa verificada em 8 sementes |
+| `tick_tock_clock_original.json` | `static_random` | Inspeção de colisão | Inspeção nativa verificada em 8 sementes |
 <!-- pending-objectives:end -->
+
+As quatro variantes de inspeção de colisão do TTC N64 passaram em oito sementes.
+O teste executou 120 controles neutros desde a entrada, mediu o chão por raio
+e verificou a presença dos 58 mecanismos de cada variante. No relógio parado,
+as poses ficaram fixas. No aleatório, as oito sementes geraram poses distintas.
+[Evidência da inspeção](../benchmarks/nonterminal_inspections.json).
 
 Ainda falta demonstrar robustez de uma única estratégia nos relógios aleatórios:
 os oito planos da Cage N64 foram pesquisados separadamente. A estrela 4 DS nos

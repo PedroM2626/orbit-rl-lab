@@ -9,9 +9,21 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from audit_docs import semantic_hash
 from pending_work import evidence_index, level_scope
+from verify_inspections import evidence_errors as inspection_errors
 
 
 class PendingWork(unittest.TestCase):
+    def test_inspection_evidence_checks_collision_and_preserves_nonterminal_scope(self):
+        root = Path(__file__).resolve().parents[1]
+        report = json.loads((root / "benchmarks/nonterminal_inspections.json").read_bytes())
+        self.assertEqual(inspection_errors(root, report), [])
+        stopped = next(row for row in report["results"] if row["variant"] == "static_stopped")
+        stopped["seeds"][0]["changed_poses"] = 1
+        self.assertTrue(inspection_errors(root, report))
+        stopped["seeds"][0]["changed_poses"] = 0
+        stopped["seeds"][0]["success"] = True
+        self.assertTrue(inspection_errors(root, report))
+
     def test_inspection_collection_and_bowser_do_not_inflate_objectives(self):
         self.assertEqual(
             level_scope("tick_tock_clock_original.json", {"id": "static_slow"}),

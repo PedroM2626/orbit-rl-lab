@@ -7,7 +7,8 @@
     "benchmarks/ttc_random_clock_plans.json": "5f5c52294df9c19f5db1736fab5168d42ac772c654b4ed701c3d97396f05fa5d",
     "benchmarks/ttc_ds_thwomp_seed_plans_20261125.json": "d2bcd976fd96a668d5995a40a6969e9a8073a3e487f16ea37944da0fa04981d7",
     "benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json": "802a231fb64fad21d9133274543bd948043528cde9837b348e3e2868e80a1ec9",
-    "benchmarks/nonterminal_collections.json": "ae8f75f3a57050d3b1820d5923ce89532434c2f53b93ab53822ff45b2506c996"
+    "benchmarks/nonterminal_collections.json": "ae8f75f3a57050d3b1820d5923ce89532434c2f53b93ab53822ff45b2506c996",
+    "benchmarks/nonterminal_inspections.json": "f07cb8b19f99c45e9bab0b6bf105b06e7c6d201741c6b09f17b1917f7baf844b"
   },
   "summary": {
     "level_files_inventoried": 68,
@@ -16,7 +17,8 @@
     "objectives_with_separate_seed_plans_only": 3,
     "unverified_terminal_objectives": 60,
     "nonterminal_requested_variants": 7,
-    "nonterminal_collections_verified": 1
+    "nonterminal_collections_verified": 1,
+    "nonterminal_inspections_verified": 4
   },
   "requested_objectives": [
     {
@@ -2205,8 +2207,24 @@
       "name": "Collision inspection · clock slow",
       "scope": "inspection_without_terminal_goal",
       "goal": null,
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "nonterminal_inspection_verified",
+      "evidence": [
+        {
+          "kind": "nonterminal_collision_inspection",
+          "report": "benchmarks/nonterminal_inspections.json",
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        }
+      ]
     },
     {
       "level": "levels/tick_tock_clock_original.json",
@@ -2214,8 +2232,24 @@
       "name": "Collision inspection · clock fast",
       "scope": "inspection_without_terminal_goal",
       "goal": null,
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "nonterminal_inspection_verified",
+      "evidence": [
+        {
+          "kind": "nonterminal_collision_inspection",
+          "report": "benchmarks/nonterminal_inspections.json",
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        }
+      ]
     },
     {
       "level": "levels/tick_tock_clock_original.json",
@@ -2223,8 +2257,24 @@
       "name": "Collision inspection · clock stopped",
       "scope": "inspection_without_terminal_goal",
       "goal": null,
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "nonterminal_inspection_verified",
+      "evidence": [
+        {
+          "kind": "nonterminal_collision_inspection",
+          "report": "benchmarks/nonterminal_inspections.json",
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        }
+      ]
     },
     {
       "level": "levels/tick_tock_clock_original.json",
@@ -2232,8 +2282,24 @@
       "name": "Collision inspection · clock random",
       "scope": "inspection_without_terminal_goal",
       "goal": null,
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "nonterminal_inspection_verified",
+      "evidence": [
+        {
+          "kind": "nonterminal_collision_inspection",
+          "report": "benchmarks/nonterminal_inspections.json",
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        }
+      ]
     }
   ],
   "levels": [
@@ -7725,8 +7791,24 @@
           "name": "Collision inspection · clock slow",
           "scope": "inspection_without_terminal_goal",
           "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "nonterminal_inspection_verified",
+          "evidence": [
+            {
+              "kind": "nonterminal_collision_inspection",
+              "report": "benchmarks/nonterminal_inspections.json",
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ]
+            }
+          ]
         },
         {
           "level": "levels/tick_tock_clock_original.json",
@@ -7734,8 +7816,24 @@
           "name": "Collision inspection · clock fast",
           "scope": "inspection_without_terminal_goal",
           "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "nonterminal_inspection_verified",
+          "evidence": [
+            {
+              "kind": "nonterminal_collision_inspection",
+              "report": "benchmarks/nonterminal_inspections.json",
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ]
+            }
+          ]
         },
         {
           "level": "levels/tick_tock_clock_original.json",
@@ -7743,8 +7841,24 @@
           "name": "Collision inspection · clock stopped",
           "scope": "inspection_without_terminal_goal",
           "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "nonterminal_inspection_verified",
+          "evidence": [
+            {
+              "kind": "nonterminal_collision_inspection",
+              "report": "benchmarks/nonterminal_inspections.json",
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ]
+            }
+          ]
         },
         {
           "level": "levels/tick_tock_clock_original.json",
@@ -7752,8 +7866,24 @@
           "name": "Collision inspection · clock random",
           "scope": "inspection_without_terminal_goal",
           "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "nonterminal_inspection_verified",
+          "evidence": [
+            {
+              "kind": "nonterminal_collision_inspection",
+              "report": "benchmarks/nonterminal_inspections.json",
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ]
+            }
+          ]
         },
         {
           "level": "levels/tick_tock_clock_original.json",

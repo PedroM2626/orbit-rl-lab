@@ -12,6 +12,8 @@ the final star. The fast setting still needs a verified route.
 The Windows GNU adapter build passed 400 Python tests without skips and 229
 Rust tests. The matching current Linux source also passed 229 local Rust tests.
 Hosted verification remains blocked. [CI status](CI.md).
+All four nonterminal TTC N64 inspection variants pass native spawn, support-ray
+and clock-pose checks in eight seeds on each tested runtime. [Inspection evidence](../benchmarks/nonterminal_inspections.json).
 Recurrent PPO (GRU), seeded frozen-policy perturbation evaluation and per-episode
 pixel randomization have implementation/integration tests. Their full-course
 learning and transfer results remain unverified; see [learner controls](LEARNER_COMPARISON.md).

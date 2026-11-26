@@ -13,6 +13,7 @@ import re
 
 from audit_docs import replay_errors, semantic_hash
 from verify_collections import evidence_errors as collection_errors
+from verify_inspections import evidence_errors as inspection_errors
 
 START = "<!-- pending-objectives:start -->"
 END = "<!-- pending-objectives:end -->"
@@ -154,6 +155,25 @@ def inventory(root):
                         "seeds": [r["seed"] for r in row["results"]],
                         "character": row.get("character"), "native_sha256": row["native_sha256"],
                     })
+    inspection_relative = "benchmarks/nonterminal_inspections.json"
+    inspection_path = root / inspection_relative
+    if inspection_path.is_file():
+        report = json.loads(inspection_path.read_bytes())
+        inputs[inspection_relative] = semantic_hash(report)
+        failures = inspection_errors(root, report)
+        errors.extend(failures)
+        if not failures:
+            for row in report["results"]:
+                key = (report["level"], row["variant"])
+                evidence.setdefault(key, []).append({
+                    "kind": "nonterminal_collision_inspection", "report": inspection_relative,
+                    "native_sha256": report["native_sha256"], "seeds": [r["seed"] for r in row["seeds"]],
+                })
+    evidence_states = {
+        "fixed_recording": "fixed_recording_verified",
+        "nonterminal_coin_collection": "nonterminal_collection_verified",
+        "nonterminal_collision_inspection": "nonterminal_inspection_verified",
+    }
     seen = set()
     for path in sorted((root / "levels").glob("*.json")):
         document = json.loads(path.read_text(encoding="utf-8-sig"))
@@ -165,14 +185,10 @@ def inventory(root):
             seen.add(key)
             scope = level_scope(path.name, variant)
             found = evidence.get(key, [])
-            state = (
-                "fixed_recording_verified"
-                if any(e["kind"] == "fixed_recording" for e in found)
-                else (
-                    "nonterminal_collection_verified"
-                    if any(e["kind"] == "nonterminal_coin_collection" for e in found)
-                    else ("separate_seed_plans_only" if found else "no_current_canonical_replay")
-                )
+            kinds = {entry["kind"] for entry in found}
+            state = next(
+                (status for kind, status in evidence_states.items() if kind in kinds),
+                "separate_seed_plans_only" if found else "no_current_canonical_replay",
             )
             row = {
                 "level": relative,
@@ -223,6 +239,7 @@ def inventory(root):
             "unverified_terminal_objectives": counts["no_current_canonical_replay"],
             "nonterminal_requested_variants": len(nonterminal),
             "nonterminal_collections_verified": sum(r["evidence_status"] == "nonterminal_collection_verified" for r in nonterminal),
+            "nonterminal_inspections_verified": sum(r["evidence_status"] == "nonterminal_inspection_verified" for r in nonterminal),
         },
         "requested_objectives": objectives,
         "nonterminal_requested_variants": nonterminal,
@@ -255,7 +272,7 @@ def markdown(report):
         "",
         "### Variantes sem objetivo terminal",
         "",
-        "Estas variantes não contam como missões com estrela concluível. A coleta exige todas as moedas ativas desde o spawn, sem morte/respawn ou sucesso terminal; itens opcionais ficam fora desse critério.",
+        "Estas variantes não entram na contagem de missões com estrela. A coleta exige todas as moedas ativas desde a entrada, sem morte, respawn ou sucesso terminal. Itens opcionais ficam fora desse critério.",
         "",
         "| Arquivo | Variante | Tipo | Evidência |",
         "| --- | --- | --- | --- |",
@@ -266,7 +283,10 @@ def markdown(report):
             if row["scope"] == "collection_without_terminal_goal"
             else "Inspeção de colisão"
         )
-        proof = "Coleta verificada em 8 sementes" if row["evidence_status"] == "nonterminal_collection_verified" else "Pendente"
+        proof = {
+            "nonterminal_collection_verified": "Coleta verificada em 8 sementes",
+            "nonterminal_inspection_verified": "Inspeção nativa verificada em 8 sementes",
+        }.get(row["evidence_status"], "Pendente")
         lines.append(f"| `{Path(row['level']).name}` | `{row['variant']}` | {label} | {proof} |")
     return "\n".join(lines + [END])
 
