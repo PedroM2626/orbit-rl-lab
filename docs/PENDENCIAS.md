@@ -22,7 +22,7 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **64** com gravação fixa verificada, **3** com planos distintos por semente e **45 ainda sem replay canônico verificado**.
+Há **112 objetivos com término definido** no escopo principal: **71** com gravação fixa verificada, **4** com planos distintos por semente e **37 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
@@ -65,14 +65,6 @@ Há **112 objetivos com término definido** no escopo principal: **64** com grav
 | `tick_tock_clock_original.json` | `hundred_coins_fast` | 100-Coin Star · clock fast |
 | `tick_tock_clock_original.json` | `hundred_coins_stopped` | 100-Coin Star · clock stopped |
 | `tick_tock_clock_original.json` | `hundred_coins_random` | 100-Coin Star · clock random |
-| `ttc_ds_original.json` | `star_4_stopped` | Star-ID filter 4, clock stopped |
-| `ttc_ds_original.json` | `hundred_coins_star_1_fast` | 100 coins · Star-ID filter 1, clock fast |
-| `ttc_ds_original.json` | `hundred_coins_star_2_fast` | 100 coins · Star-ID filter 2, clock fast |
-| `ttc_ds_original.json` | `hundred_coins_star_3_fast` | 100 coins · Star-ID filter 3, clock fast |
-| `ttc_ds_original.json` | `hundred_coins_star_4_fast` | 100 coins · Star-ID filter 4, clock fast |
-| `ttc_ds_original.json` | `hundred_coins_star_5_fast` | 100 coins · Star-ID filter 5, clock fast |
-| `ttc_ds_original.json` | `hundred_coins_star_6_fast` | 100 coins · Star-ID filter 6, clock fast |
-| `ttc_ds_original.json` | `hundred_coins_star_7_fast` | 100 coins · Star-ID filter 7, clock fast |
 
 ### Variantes sem objetivo terminal
 
@@ -96,14 +88,13 @@ as poses ficaram fixas. No aleatório, as oito sementes geraram poses distintas.
 [Evidência da inspeção](../benchmarks/nonterminal_inspections.json).
 
 Ainda falta demonstrar robustez de uma única estratégia nos relógios aleatórios:
-os oito planos da Cage N64 foram pesquisados separadamente. A estrela 4 DS nos
-relógios [rápido](../benchmarks/ttc_ds_thwomp_seed_plans_20261125.json) e
-[lento](../benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json) também usa oito
-planos distintos por semente em cada relógio. Uma única entrada testada em cada
-relógio concluiu só 1/8 das sementes do RNG do Thwomp. Isso não implementa
-o relógio aleatório do DS nem demonstra uma política aprendida robusta. As missões já
-verificadas também continuam sujeitas à calibração e ao aprendizado descritos
-abaixo. Ausência de replay não significa impossibilidade de completar a missão.
+os oito planos da Cage N64 foram pesquisados separadamente. A estrela 4 DS
+também usa oito planos por semente em cada relógio. A entrada única
+testada passou em 1/8 das sementes no [rápido](../benchmarks/ttc_ds_thwomp_seed_plans_20261125.json)
+e no [lento](../benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json),
+e em 3/8 no [parado](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
+As missões verificadas continuam sujeitas à calibração e ao aprendizado
+descritos abaixo.
 
 Dolpic Ex2 agora tem um replay desde a entrada com as oito moedas vermelhas
 e o Shine em 2.239 controles. A descida lateral parte do prefixo preservado
@@ -278,9 +269,9 @@ políticas de RL robustas.
 - Completar as interações do Thwomp: ovos de Yoshi, Mega, clipping/wake,
   esmagamento/dano e contato originais, efeitos e consumo global do RNG. A
   [malha própria e o ciclo nominal sem gatilho](../benchmarks/ds_thwomp_20261124.json)
-  estão implementados; o apoio usa a física de referência. A estrela 4 nos modos
-  rápido e lento tem oito provas condicionadas à semente em cada modo; o relógio
-  parado continua sem replay canônico verificado.
+  estão implementados, com apoio pela física de referência. A estrela 4
+  tem oito provas condicionadas à semente em cada um dos três relógios.
+  [Percursos com o relógio parado](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
 - Portar Amps, Flame Chomp, Heave-Ho, placas e Enemy Switch/Spawner.
 - Completar o relógio aleatório do DS e sua integração com o gerador/atores.
 - Completar IA dos inimigos e a máquina de movimentação original dos personagens.
@@ -290,10 +281,10 @@ políticas de RL robustas.
 - Completar CLPS: atrito, som, água, câmera e reações precisas a morte/queimadura.
 - Substituir aproximações da mão, cubos, pêndulos e plungers por comportamento
   equivalente e verificado.
-- Verificar as sete variantes de 100 moedas com relógio rápido e validar
-  o lançamento, o pouso, a coleta e os estados de câmera/save no jogo original.
-  As 14 variantes com os relógios parado e lento passam em oito sementes em
-  cada runtime testado. No Linux GNU, as rotas lentas usam correção de controles.
+- Validar o lançamento, o pouso, a coleta da estrela de 100 moedas e os estados
+  de câmera e save no jogo original. As 21 variantes do simulador passam
+  em oito sementes por runtime testado. No Linux GNU, as rotas lentas e
+  rápidas usam correção de controles.
   [Evidências de coleta](IMPORT_DS.md#objectives-and-mission-filters).
 - Resolver o descritor e a entrada inferida da Princess's Secret Slide do DS;
   ela ainda não tem moedas importadas.

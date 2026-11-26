@@ -198,8 +198,8 @@ previous DS proofs. The source LCG is environment-seeded and consumed only by
 ported DS Thwomps. This does not reproduce the original global RNG order or
 implement the DS random clock. Ground probing excludes other moving actors.
 Yoshi-egg triggering, Mega kills, clipping/wake, original crushing/damage/contact,
-shadows, sounds and texture rendering remain unported. Original-game trajectory
-equivalence and the stopped star-4 mission are still unverified.
+shadows, sounds and texture rendering remain unported. Comparison against
+original-game trajectories is still open.
 The [25 November fast-clock proof](../benchmarks/ttc_ds_thwomp_seed_plans_20261125.json)
 contains eight separately searched Luigi inputs for seeds 0–7, each independently
 replayed within the unchanged 7,200-control budget with full health and no deaths.
@@ -212,6 +212,10 @@ also with full health, no deaths and the unchanged cap. A bounded phase search
 retains fourteen failed upper-landing proposals before a successful proposal
 after 420 idle controls. The shared seed-0 input again passed only 1/8 seeds;
 these plans supply no training data or original-game equivalence claim.
+
+The [stopped-clock proof](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json)
+uses a shared north-catwalk approach and eight seed-timed finishes. All eight
+pass on each tested runtime within the existing 7,200-control limit.
 
 ## Generated playable level (`levels/ttc_ds_original.json`)
 
@@ -248,6 +252,14 @@ filters. A shared continuation descends to the missing ten-coin box, reaches
 The six variants pass eight raw replays on both tested Windows builds and
 eight feedback replays on Linux GNU. [Slow filter 6 evidence](../benchmarks/ttc_ds_hundred_coins_star_6_slow_20261126.json)
 and [six other slow filters](../benchmarks/ttc_ds_hundred_coins_slow_filters_20261126.json).
+
+On the fast clock, one recording works on all seven filters. Mario reaches
+102 coins and spawns the star at control 4,747, then picks it up at 4,773.
+The total comes from the common coins and boxes, so the route also works in
+filter 6 without collecting its red coins. Both Windows builds pass eight
+raw episodes per variant. Linux GNU passes eight per variant with feedback
+that changes 187 inputs per run after the raw replays fail.
+[Fast-clock 100-coin evidence](../benchmarks/ttc_ds_hundred_coins_fast_filters_20261126.json).
 
 | Entity | Source | Note |
 | --- | --- | --- |
@@ -376,10 +388,10 @@ CLPS types 4/5 no longer turn the bottom death plane into walkable terrain.
 Native lethal contact is implemented; the source proximity death rule and exact
 burn reactions are not. Original CLPS indices and raw blocks remain available.
 
-The [current completion ledger](LEVEL_COMPLETION_PROGRESS.md) records 34 DS
-objective/clock combinations. Thirty-two have fixed inputs passing eight
+The [current completion ledger](LEVEL_COMPLETION_PROGRESS.md) records all 42
+DS objective/clock combinations. Thirty-nine have fixed inputs passing eight
 full-start native replays each. These cover Star-IDs 1, 2, 3, 5, 6 and 7 with
-all three clocks and all fourteen stopped- and slow-clock 100-coin variants.
+all three clocks and all 21 100-coin variants.
 Luigi collects all five moving Silver Stars and the final star in 2,779
 controls. The raw path passes 8/8 on the current Windows GNU and Linux GNU
 builds. The preserved MSVC build predates Silver Star movement and its five
@@ -408,9 +420,12 @@ fast recordings each pass 8/8 with feedback on the local Linux build, with
 87 and 372 controls changed respectively. The raw runs each finish 0/8 on that
 build. All successful Linux episodes preserve full health, have zero deaths
 and collect the eight coins and the actual star. [Local Linux replay report](../benchmarks/ds_redcoin_linux_20261126.json).
-Star-ID 4 with fast and slow clocks adds eight separately
-searched seed-conditioned plans per clock. The stopped Luigi Cage recording uses
-6,440 controls, poles and Power Flower Vanish. These are planner reachability
-results limited to the simulator. Eight of the 42 terminal objective/clock
-combinations remain unverified. These are the seven fast-clock 100-coin
-variants and stopped-clock Star-ID 4.
+Star-ID 4 adds eight separately timed seed plans per clock. On the stopped
+clock, Luigi reaches the upper walkway with a runway jump from the north
+catwalk. The last approach shares its first 6,523 controls across all eight
+seeds. The accepted plans finish in 6,673–6,781 controls and each passes on
+Windows GNU, archived Windows MSVC and Linux GNU. A single input passed
+three of the eight stopped-clock seeds. [Stopped Thwomp evidence](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
+
+The stopped Luigi Cage recording uses 6,440 controls, poles and Power
+Flower Vanish. These results establish reachability in the simulator.

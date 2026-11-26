@@ -35,7 +35,7 @@ except (ImportError, FileNotFoundError):
 @unittest.skipUnless(READY, "needs Gymnasium and a built native library")
 class CourseSequences(unittest.TestCase):
     def test_seed_specific_ds_thwomp_plans_finish_from_their_original_spawn(self):
-        for clock in ("fast", "slow"):
+        for clock in ("fast", "slow", "stopped"):
             for seed in range(8):
                 with self.subTest(clock=clock, seed=seed):
                     self.replay(f"ttc_ds_luigi_star_4_{clock}_seed{seed}", episodes=1, seed=seed)
@@ -139,6 +139,13 @@ class CourseSequences(unittest.TestCase):
         for star_filter in (1, 2, 3, 4, 5, 7):
             with self.subTest(star_filter=star_filter):
                 self.replay(f"ttc_ds_hundred_coins_star_{star_filter}_slow", trace_name=shared_trace)
+
+    @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
+    def test_ds_fast_hundred_coins_finish_from_spawn_in_eight_seeded_replays(self):
+        shared_trace = "ttc_ds_hundred_coins_star_1_fast"
+        for star_filter in range(1, 8):
+            with self.subTest(star_filter=star_filter):
+                self.replay(f"ttc_ds_hundred_coins_star_{star_filter}_fast", trace_name=shared_trace)
 
     @unittest.skipUnless(
         PORTABLE_REPLAY_READY,

@@ -305,6 +305,15 @@ share the continuation from 92 to 102 coins and finish at 5,589.
 The two Windows builds each pass 48 raw episodes. Linux GNU passes 48
 episodes with a shared feedback trace.
 
+[All fast TTC DS 100-coin filters](ttc_ds_hundred_coins_fast_filters_20261126.json)
+use the same 4,773-control recording and collect the star with 102 coins.
+Each Windows build passes 56 raw episodes. Linux GNU passes 56 episodes with
+a shared feedback trace that adjusts 187 controls per replay.
+
+[Stopped TTC DS Thwomp](ttc_ds_thwomp_stopped_seed_plans_20261126.json)
+archives the shared north-catwalk approach and eight seed-conditioned finish
+plans. Each tested runtime passes eight raw replays within 7,200 controls.
+
 [Audit snapshot](documentation_audit_20261122.json) records local links/anchors,
 selected corpus counts, replay semantic fingerprints and document hashes.
 It does not prove every sentence, validate external websites, or rerun all

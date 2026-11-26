@@ -92,6 +92,10 @@ Each of the seven slow 100-coin variants passes eight raw replays on both
 Windows builds and eight replays with bounded feedback on Linux GNU.
 [Slow filter 6](../benchmarks/ttc_ds_hundred_coins_star_6_slow_20261126.json)
 and [six other slow filters](../benchmarks/ttc_ds_hundred_coins_slow_filters_20261126.json).
+For each of the seven fast 100-coin variants, both Windows builds pass eight
+raw replays and Linux GNU passes eight with feedback. All eight stopped
+Thwomp plans pass raw on the same three builds. [Fast 100-coin evidence](../benchmarks/ttc_ds_hundred_coins_fast_filters_20261126.json)
+and [stopped Thwomp cohort](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
 
 The Sunshine regressions for Bia Ex1, both Coro Ex2 main Shine visits, the
 Sirena Ex0 return visit and the Coro Ex1, Coro Ex4, Dolpic Ex2, Mam Ex0 and Sirena Ex0 red-coin

@@ -24,7 +24,7 @@ from action_noise_evidence import evidence_errors as action_noise_errors
 from ds_star_switch_evidence import evidence_errors as ds_switch_deadline_errors
 from ds_thwomp_evidence import evidence_errors as ds_thwomp_errors
 from native_ds_evidence import evidence_errors as native_ds_errors
-from ds_star4_evidence import evidence_errors as ds_star4_errors
+from ds_star4_evidence import DS_THWOMP_REPORTS, evidence_errors as ds_star4_errors
 from sunshine_rico_evidence import evidence_errors as rico_policy_errors, noisy_evaluation_errors as rico_noisy_errors
 from action_history_evidence import evidence_errors as action_history_errors
 from ds_redcoin_evidence import evidence_errors as ds_redcoin_errors, fast_evidence_errors as ds_redcoin_fast_errors
@@ -155,12 +155,12 @@ def evidence_facts(root):
     errors.extend(ds_redcoin_fast_errors(root, ds_redcoin_fast_report))
     ds_silver_star_report = json.loads((root / "benchmarks/ds_silver_star_20261125.json").read_text(encoding="utf8"))
     errors.extend(ds_silver_star_errors(root, ds_silver_star_report))
-    ds_seed_report = json.loads((root / "benchmarks/ttc_ds_thwomp_seed_plans_20261125.json").read_text(encoding="utf8"))
-    errors.extend(replay_errors(root, ds_seed_report["results"]))
-    errors.extend(ds_star4_errors(root, ds_seed_report))
-    ds_slow_seed_report = json.loads((root / "benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json").read_text(encoding="utf8"))
-    errors.extend(replay_errors(root, ds_slow_seed_report["results"]))
-    errors.extend(ds_star4_errors(root, ds_slow_seed_report))
+    ds_seed_count = 0
+    for filename in DS_THWOMP_REPORTS:
+        ds_seed_report = json.loads((root / filename).read_text(encoding="utf8"))
+        errors.extend(replay_errors(root, ds_seed_report["results"]))
+        errors.extend(ds_star4_errors(root, ds_seed_report))
+        ds_seed_count += len(ds_seed_report["results"])
     collection_report = json.loads((root / "benchmarks/nonterminal_collections.json").read_text(encoding="utf8"))
     if collection_report.get("full_start") is not True:
         errors.append("Collection report does not attest full-start replay")
@@ -246,7 +246,7 @@ def evidence_facts(root):
             {r["native_sha256"] for r in report["results"]}
         ),
         "separately_planned_random_clock_seeds": len(random_report["results"]),
-        "separately_planned_ds_thwomp_seeds": len(ds_seed_report["results"]) + len(ds_slow_seed_report["results"]),
+        "separately_planned_ds_thwomp_seeds": ds_seed_count,
         "nonterminal_collection_recordings": len(collection_report["results"]),
         "nonterminal_collection_episodes": sum(r["episodes"] for r in collection_report["results"]),
         "tutorial_nominal_greedy": {r["variant"]: next(n for n in r["original_nominal"] if n["policy"] == "greedy") for r in tutorial["results"]},

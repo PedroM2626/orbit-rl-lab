@@ -8,9 +8,12 @@ full-start replays for all five Silver Stars and the final star at all three
 clock settings. Fast-clock Windows GNU and Linux GNU use separate recordings.
 [Runtime scope](IMPORT_DS.md#silver-star-runtime-adapter) and
 [fast-clock replay evidence](../benchmarks/ttc_ds_luigi_star_7_fast_20261126.json).
-All 14 stopped- and slow-clock 100-coin variants pass from spawn on Windows
-GNU, archived Windows MSVC and Linux GNU. The slow routes use bounded
-feedback on Linux. [100-coin replay evidence](IMPORT_DS.md#objectives-and-mission-filters).
+All 21 100-coin variants pass from spawn on Windows GNU, archived Windows
+MSVC and Linux GNU. The slow and fast routes use bounded feedback on Linux.
+The stopped Thwomp uses separate inputs per seed on all three tested builds.
+All 42 TTC DS objectives have simulator replay evidence.
+[100-coin replays](IMPORT_DS.md#objectives-and-mission-filters) and
+[stopped Thwomp seed plans](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
 The Windows GNU adapter build passed 400 Python tests without skips and 229
 Rust tests. The matching current Linux source also passed 229 local Rust tests.
 Hosted verification remains blocked. [CI status](CI.md).
@@ -52,7 +55,7 @@ CI checks this generated summary; narrative claims are reviewed manually and are
 not proved by the structural check.
 
 <!-- verified-summary:start -->
-- **64 fixed simulator recordings**, each with 8 verified full-start replay episodes; 8 separate random-clock plans and 16 separate DS Thwomp-seed plans. These are offline searches, not learned policies.
+- **71 fixed simulator recordings**, each with 8 verified full-start replay episodes; 8 separate random-clock plans and 24 separate DS Thwomp-seed plans. These are offline searches, not learned policies.
 - **1 nonterminal collection recording**, with 8 accepted full-start episodes; no Shine or terminal success asserted.
 - Sunshine: **20 scenes / 42 variants**, FLUDD enabled in 32 variants, 35 moving NormalLift and 38 RailBlock adapters; 11 source-backed nominal red-coin timers.
 - TTC DS: **42 objective/clock variants and 51 collectibles**.

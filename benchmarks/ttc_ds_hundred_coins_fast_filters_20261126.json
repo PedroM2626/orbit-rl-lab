@@ -1,0 +1,202 @@
+{
+  "kind": "privileged_native_reachability",
+  "created_utc": "2026-11-26T15:35:39.183266+00:00",
+  "level": "levels/ttc_ds_original.json",
+  "level_sha256": "a28dba350e8ce57cf9b61ada9f0b65e6e4ebdf26e601a0d193cb4040493eefb1",
+  "effective_character": "mario",
+  "variants": [
+    {
+      "sequence": "examples/sequences/ttc_ds_hundred_coins_star_1_fast.json",
+      "sequence_sha256": "30c395aa31e0dd6fd43ce551eb270f0d47affd916c79009aa6b1fc75b12f9b04",
+      "variant": "hundred_coins_star_1_fast"
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_hundred_coins_star_2_fast.json",
+      "sequence_sha256": "3ba3cc5d2cb422a6ad9fec94f2fb49d0540e5df14f81437475b7c15ad00db598",
+      "variant": "hundred_coins_star_2_fast"
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_hundred_coins_star_3_fast.json",
+      "sequence_sha256": "a12c0479c42c2e043a3618309a748f42e8df811888c38396cdd553515bf5f755",
+      "variant": "hundred_coins_star_3_fast"
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_hundred_coins_star_4_fast.json",
+      "sequence_sha256": "6f753cf5317076045ba1fc88cca01c4eb1de39818bef5b84e61bcf8a82eacfb0",
+      "variant": "hundred_coins_star_4_fast"
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_hundred_coins_star_5_fast.json",
+      "sequence_sha256": "34ed938c1afe9915a2f4d5560d1ce880eebd6e2e8e551b7d64b23dc5efa686e0",
+      "variant": "hundred_coins_star_5_fast"
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_hundred_coins_star_6_fast.json",
+      "sequence_sha256": "e548ebc8e88f435004765a6afbf0f3f5b246ca5b522f4bd5d21c7e686be2f7ee",
+      "variant": "hundred_coins_star_6_fast"
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_hundred_coins_star_7_fast.json",
+      "sequence_sha256": "b6cf2f96f3e81ab9f2fdefdac9babd975605bad0047c50c585a7c4ab2a7ff152",
+      "variant": "hundred_coins_star_7_fast"
+    }
+  ],
+  "full_start": true,
+  "simulation_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "snapshot_restores": 0,
+  "steps": 4773,
+  "coins": 102,
+  "red_coins": 0,
+  "minimum_control_health": 8,
+  "deaths": 0,
+  "required_star": "ds_ttc_hundred_coin_star",
+  "shared_controls": true,
+  "events_seed0_windows_gnu": {
+    "threshold_control": 4747,
+    "coins_at_threshold": 102,
+    "star_spawn": 4747,
+    "star_pickup": 4773
+  },
+  "feedback_sequence": "examples/sequences/ttc_ds_hundred_coins_star_1_fast.json",
+  "trials": [
+    {
+      "runtime": "windows-gnu",
+      "mode": "raw",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "seeds_per_variant": 8,
+      "accepted_by_variant": {
+        "hundred_coins_star_1_fast": 8,
+        "hundred_coins_star_2_fast": 8,
+        "hundred_coins_star_3_fast": 8,
+        "hundred_coins_star_4_fast": 8,
+        "hundred_coins_star_5_fast": 8,
+        "hundred_coins_star_6_fast": 8,
+        "hundred_coins_star_7_fast": 8
+      },
+      "accepted_episodes": 56,
+      "result_file": "ttc-ds-fast-coin-filters-common-windows-gnu-raw-20261126.json",
+      "adjustments_by_variant": {
+        "hundred_coins_star_1_fast": 0,
+        "hundred_coins_star_2_fast": 0,
+        "hundred_coins_star_3_fast": 0,
+        "hundred_coins_star_4_fast": 0,
+        "hundred_coins_star_5_fast": 0,
+        "hundred_coins_star_6_fast": 0,
+        "hundred_coins_star_7_fast": 0
+      }
+    },
+    {
+      "runtime": "windows-msvc",
+      "mode": "raw",
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "seeds_per_variant": 8,
+      "accepted_by_variant": {
+        "hundred_coins_star_1_fast": 8,
+        "hundred_coins_star_2_fast": 8,
+        "hundred_coins_star_3_fast": 8,
+        "hundred_coins_star_4_fast": 8,
+        "hundred_coins_star_5_fast": 8,
+        "hundred_coins_star_6_fast": 8,
+        "hundred_coins_star_7_fast": 8
+      },
+      "accepted_episodes": 56,
+      "result_file": "ttc-ds-fast-coin-filters-common-windows-msvc-raw-20261126.json",
+      "adjustments_by_variant": {
+        "hundred_coins_star_1_fast": 0,
+        "hundred_coins_star_2_fast": 0,
+        "hundred_coins_star_3_fast": 0,
+        "hundred_coins_star_4_fast": 0,
+        "hundred_coins_star_5_fast": 0,
+        "hundred_coins_star_6_fast": 0,
+        "hundred_coins_star_7_fast": 0
+      }
+    },
+    {
+      "runtime": "linux-gnu",
+      "mode": "raw",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "seeds_per_variant": 8,
+      "accepted_by_variant": {
+        "hundred_coins_star_1_fast": 0,
+        "hundred_coins_star_2_fast": 0,
+        "hundred_coins_star_3_fast": 0,
+        "hundred_coins_star_4_fast": 0,
+        "hundred_coins_star_5_fast": 0,
+        "hundred_coins_star_6_fast": 0,
+        "hundred_coins_star_7_fast": 0
+      },
+      "accepted_episodes": 0,
+      "result_file": "ttc-ds-fast-coin-filters-common-linux-gnu-raw-20261126.json",
+      "adjustments_by_variant": {
+        "hundred_coins_star_1_fast": 0,
+        "hundred_coins_star_2_fast": 0,
+        "hundred_coins_star_3_fast": 0,
+        "hundred_coins_star_4_fast": 0,
+        "hundred_coins_star_5_fast": 0,
+        "hundred_coins_star_6_fast": 0,
+        "hundred_coins_star_7_fast": 0
+      }
+    },
+    {
+      "runtime": "linux-gnu",
+      "mode": "feedback",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "seeds_per_variant": 8,
+      "accepted_by_variant": {
+        "hundred_coins_star_1_fast": 8,
+        "hundred_coins_star_2_fast": 8,
+        "hundred_coins_star_3_fast": 8,
+        "hundred_coins_star_4_fast": 8,
+        "hundred_coins_star_5_fast": 8,
+        "hundred_coins_star_6_fast": 8,
+        "hundred_coins_star_7_fast": 8
+      },
+      "accepted_episodes": 56,
+      "result_file": "ttc-ds-fast-coin-filters-common-linux-gnu-feedback-20261126.json",
+      "adjustments_by_variant": {
+        "hundred_coins_star_1_fast": 187,
+        "hundred_coins_star_2_fast": 187,
+        "hundred_coins_star_3_fast": 187,
+        "hundred_coins_star_4_fast": 187,
+        "hundred_coins_star_5_fast": 187,
+        "hundred_coins_star_6_fast": 187,
+        "hundred_coins_star_7_fast": 187
+      }
+    }
+  ],
+  "archive": "benchmarks/sources/ttc_ds_hundred_coins_fast_filters_20261126.zip",
+  "archive_sha256": "1f4e0d1403f932bd78872ca532236d2d8897f846f511ddad8a193546a6266599",
+  "members_sha256": {
+    "inputs/feedback.npz": "b7f5c9e4c3d7a98bc73fcd89cfe6056a3f21aef849f7b9f6dc2aa3cf76a68657",
+    "inputs/ttc_ds_hundred_coins_star_1_fast.json": "30c395aa31e0dd6fd43ce551eb270f0d47affd916c79009aa6b1fc75b12f9b04",
+    "inputs/ttc_ds_hundred_coins_star_2_fast.json": "3ba3cc5d2cb422a6ad9fec94f2fb49d0540e5df14f81437475b7c15ad00db598",
+    "inputs/ttc_ds_hundred_coins_star_3_fast.json": "a12c0479c42c2e043a3618309a748f42e8df811888c38396cdd553515bf5f755",
+    "inputs/ttc_ds_hundred_coins_star_4_fast.json": "6f753cf5317076045ba1fc88cca01c4eb1de39818bef5b84e61bcf8a82eacfb0",
+    "inputs/ttc_ds_hundred_coins_star_5_fast.json": "34ed938c1afe9915a2f4d5560d1ce880eebd6e2e8e551b7d64b23dc5efa686e0",
+    "inputs/ttc_ds_hundred_coins_star_6_fast.json": "e548ebc8e88f435004765a6afbf0f3f5b246ca5b522f4bd5d21c7e686be2f7ee",
+    "inputs/ttc_ds_hundred_coins_star_7_fast.json": "b6cf2f96f3e81ab9f2fdefdac9babd975605bad0047c50c585a7c4ab2a7ff152",
+    "verification/freeze_ttc_ds_fast_hundred_20261126.py": "687070a66955c9cd8a47809fa5458233d5302f5b0855eb1b8adf082716aa1015",
+    "verification/probe_sunshine_portable_replays_20261126.py": "811bd3638a4395c0f8fc7fa6595aa9ac93b7a166ca8c3bbf0eeab715a87da64e",
+    "verification/ttc-ds-fast-coin-filters-common-linux-gnu-feedback-20261126.json": "592fefc109b7d1d8028da5c03c96eed83e78a8bd3746ebab6bed565e69efa636",
+    "verification/ttc-ds-fast-coin-filters-common-linux-gnu-raw-20261126.json": "0e530ce80b9fdec150dc34f7ca16ffc1266439e5d7785e4177dec23b9d6a5c96",
+    "verification/ttc-ds-fast-coin-filters-common-windows-gnu-raw-20261126.json": "4889fad696de609089d2f259d5a875a03d3f831910743fc3e7365a5159fecbd6",
+    "verification/ttc-ds-fast-coin-filters-common-windows-gnu-seed0-20261126.json": "d3bbff15c3b7114c3459de05bc178f30211f15052226805f310b423224930e2c",
+    "verification/ttc-ds-fast-coin-filters-common-windows-msvc-raw-20261126.json": "26ada18504d90f49eca6cd4dd2a9dd4eaaa5db1dbffaa8051f5959956cea072e",
+    "verification/ttc-ds-hundred-fast-filter-one-search-20261126.json": "6b6aa2f7b1ee32bd3fd9ff9861a165317146ce535df47e351c8881449e82c39c",
+    "verification/ttc-ds-hundred-fast-filter-one-search-20261126.log": "0138d1baf8969f03de1c67d0254f343f1b1239f718d6fbd4234cb9501ced165c",
+    "verification/ttc-ds-hundred-fast-red-prefix-20261126.json": "a3b7f79ff1a3e7783b57cdc74ff13f36c56e4f968ec28b372452beb5907c88b4",
+    "verification/ttc-ds-hundred-fast-red-search-20261126.json": "9bdfa4d8a10a946c675fabf75c94b0a5747041e584e17b8edab8f344dba632b6",
+    "verification/ttc-ds-hundred-fast-red-search-20261126.log": "7f7464dcd7337d0f9f0ffe302adf2e6e9d8894358efb3ce73793fd1d5bbde159",
+    "verification/verify_sirena_ex0_red_20261126.py": "968124ad95c131f6d71290a78832b969f9c78b3a7345c06395b2b5a610ebe939",
+    "verification/verify_ttc_ds_fast_hundred_filters_20261126.py": "a1f9fd13a2cab9d2c59c0838dd0cf76918a79c9d0498abf154b2341938cca295"
+  }
+}
