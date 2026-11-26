@@ -35,6 +35,11 @@ and new private SDK are local Windows GNU results. They do not establish hosted
 Linux/MSVC verification of this new runtime. Earlier hosted successes and the
 older MSVC replay checks retain their recorded source and binary identities.
 
+For `2e5e705`, local Windows GNU and MSVC each replayed Bia Ex1 and both Coro
+Ex2 main Shine visits successfully from spawn in all eight seeds. The hosted
+run stopped before the first step of each test job because of the billing or
+spending-limit block. The SDK job was skipped. [Hosted verification](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45747703369).
+
 The pinned CPU requirements file also participates in the pip cache key. In the
 first learner-enabled run, the old key was restored, the 174.6 MB Torch wheel
 was downloaded, and the already-matched primary key prevented saving the new
@@ -67,12 +72,13 @@ the native target triple for reproducibility reports.
 The full Center open-loop sequence passes Windows GNU and MSVC but diverges
 in Linux's math runtime. That recording's regression explicitly runs on the
 two verified Windows targets; all native transport/gravity/snapshot mechanics
-and synthetic controller tests continue to run on Linux. The new fast DS red-coin
-regression is also qualified for the recorded Windows targets: GNU raw input
+and synthetic controller tests continue to run on Linux. The fast DS red-coin
+regression is also qualified for the recorded Windows targets. GNU raw input
 passes, MSVC raw input fails, and native bounded feedback completes on both.
-Its Linux execution remains unverified. The other saved course regressions remain
-enabled on all three targets. Qualifying these recordings
-recording does not claim game transfer or learned-policy robustness.
+The Sunshine regressions for Bia Ex1, the two Coro Ex2 main Shine visits, and
+the Coro Ex1, Coro Ex4, Dolpic Ex2 and Mam Ex0 red-coin routes use the Windows
+replay guard as well. Linux coverage of these inputs remains unverified.
+The replay results measure simulator reachability with saved inputs.
 
 After all three jobs pass on `main`, the reusable packaging workflow builds and
 verifies native SDK archives on Linux and Windows MSVC and uploads them
