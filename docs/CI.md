@@ -73,11 +73,18 @@ The full Center open-loop sequence passes Windows GNU and MSVC but diverges
 in Linux's math runtime. That recording's regression explicitly runs on the
 two verified Windows targets; all native transport/gravity/snapshot mechanics
 and synthetic controller tests continue to run on Linux. The fast DS red-coin
-regression is also qualified for the recorded Windows targets. GNU raw input
-passes, MSVC raw input fails, and native bounded feedback completes on both.
-The Sunshine regressions for Bia Ex1, the two Coro Ex2 main Shine visits, and
-the Coro Ex1, Coro Ex4, Dolpic Ex2 and Mam Ex0 red-coin routes use the Windows
-replay guard as well. Linux coverage of these inputs remains unverified.
+regression runs on Windows GNU, Windows MSVC and Linux GNU. Windows GNU raw
+input passes. MSVC and Linux raw inputs fail, and native bounded feedback
+completes on all three tested builds. The slow recording now points to the
+level with a repository-relative path and also passes with feedback on Linux.
+[DS local Linux replay evidence](../benchmarks/ds_redcoin_linux_20261126.json).
+The Sunshine regressions for Bia Ex1, both Coro Ex2 main Shine visits, the
+Sirena Ex0 return visit and the Coro Ex1, Coro Ex4, Dolpic Ex2 and Mam Ex0 red-coin
+routes run on Linux GNU, Windows GNU and Windows MSVC. A local Ubuntu 24.04
+WSL2 build confirms that Coro Ex1 red coins and the Coro Ex2 return visit need
+the feedback fixtures on the recorded Linux library. The other six complete
+with raw inputs. [Earlier tracks on Linux and Windows](../benchmarks/sunshine_linux_replay_portability_20261126.json).
+[Sirena Ex0 replay evidence](../benchmarks/sunshine_sirena_ex0_main_revisit_20261126.json).
 The replay results measure simulator reachability with saved inputs.
 
 After all three jobs pass on `main`, the reusable packaging workflow builds and

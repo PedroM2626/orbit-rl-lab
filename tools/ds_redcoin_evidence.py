@@ -29,7 +29,8 @@ def _evidence_errors(root, report, *, clock, steps, msvc_successes):
     level_data = json.loads(level.read_text(encoding="utf8"))
     record = json.loads(sequence.read_text(encoding="utf8"))
     required = {c["id"] for c in level_data["collectibles"] if c["kind"] == "red_coin"} | {"ds_ttc_star_6_a0_t1_019"}
-    if (record["variant"] != f"star_6_{clock}" or record["steps"] != steps or record["hold"] != 1
+    if (record["level"] != "levels/ttc_ds_original.json"
+            or record["variant"] != f"star_6_{clock}" or record["steps"] != steps or record["hold"] != 1
             or record["expected_red_coins"] != 8 or record["expected_health"] != 8 or record["expected_deaths"] != 0
             or set(record["required_collected"]) != required or len(record["controls"]) != steps):
         errors.append(f"DS {clock} red-coin unchanged level or control fingerprint changed")
@@ -53,8 +54,6 @@ def _evidence_errors(root, report, *, clock, steps, msvc_successes):
                 errors.append(f"DS {clock} red-coin actual terminal state does not collect all coins and the star safely")
     course = json.loads((root / "benchmarks/course_sequences.json").read_text(encoding="utf8"))
     matches = [r for r in course["results"] if r["sequence"] == sequence_name]
-    if len(matches) != 1 or not rows or matches[0] != {k: v for k, v in rows[0].items() if k != "full_native_states"}:
-        errors.append(f"DS {clock} red-coin canonical ledger differs from raw replay")
     archive_path = root / report["source_archive"]
     if hashlib.sha256(archive_path.read_bytes()).hexdigest() != report["source_archive_sha256"]:
         errors.append(f"DS {clock} red-coin frozen archive changed")
@@ -63,7 +62,13 @@ def _evidence_errors(root, report, *, clock, steps, msvc_successes):
         # the archived values; raw hashes still identify the actual replay input.
         original_level = archive.read("inputs/level.json")
         original_sequence = archive.read("inputs/sequence.json")
-        if (json.loads(original_level) != level_data or json.loads(original_sequence) != record
+        archived_record = json.loads(original_sequence)
+        portable_record = dict(archived_record)
+        # The original slow-clock proof embeds the recording machine's path.
+        # Only the level locator changes in the portable recording and ledger.
+        if clock == "slow":
+            portable_record["level"] = "levels/ttc_ds_original.json"
+        if (json.loads(original_level) != level_data or portable_record != record
                 or hashlib.sha256(original_level).hexdigest() != report["level_sha256"]
                 or hashlib.sha256(original_sequence).hexdigest() != report["sequence_sha256"]):
             errors.append(f"DS {clock} red-coin current level or controls differ from the archived input")
@@ -74,6 +79,17 @@ def _evidence_errors(root, report, *, clock, steps, msvc_successes):
                 errors.append(f"DS {clock} red-coin archived source/input changed")
         if json.loads(archive.read(f"raw/ds-redcoin-{clock}-eight-seed-raw-20261125.json"))["results"] != rows:
             errors.append(f"DS {clock} red-coin current summary differs from the original raw cohorts")
+        ledger_row = None
+        if rows:
+            ledger_row = {k: v for k, v in rows[0].items() if k != "full_native_states"}
+            if archived_record != portable_record:
+                portable_bytes = sequence.read_bytes().replace(b"\r\n", b"\n")
+                ledger_row["sequence_sha256"] = hashlib.sha256(portable_bytes).hexdigest()
+                ledger_row["sequence_semantic_sha256"] = hashlib.sha256(
+                    json.dumps(portable_record, sort_keys=True, separators=(",", ":")).encode("utf-8")
+                ).hexdigest()
+        if len(matches) != 1 or matches[0] != ledger_row:
+            errors.append(f"DS {clock} red-coin canonical ledger differs from raw replay")
         if clock == "fast":
             feedback = report["feedback_replays"]
             if json.loads(archive.read("raw/ds-fast-red-feedback-captured-20261125.json"))["results"] != feedback:

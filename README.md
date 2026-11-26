@@ -96,9 +96,12 @@ Both successes and failures are preserved. The red-coin Shines in Coro Ex1,
 Coro Ex4, Dolpic Ex2 and Mam Ex0 finish in 1,963, 1,901, 2,239 and 1,727
 controls respectively on both tested Windows runtimes. Bia Ex1 finishes in
 7,527 controls and Coro Ex2's first and return visits finish in 2,930 and 2,739.
-Each of these three [recordings](docs/LEVEL_COMPLETION_PROGRESS.md) passes all
-eight seeds on each tested Windows runtime. The core inventory now has 45 fixed
-recordings, three objectives with separate seed plans and 64 still unverified.
+Each passes all eight seeds on the tested Windows runtimes. Sirena Ex0's return
+visit finishes in 1,836 controls on the same Windows runtimes and on Linux.
+The [local Linux run](benchmarks/sunshine_linux_replay_portability_20261126.json)
+also completes five earlier recordings with raw inputs and two with bounded
+feedback. The core inventory now has 46 fixed recordings, three objectives
+with separate seed plans and 63 still unverified.
 
 ## Train
 

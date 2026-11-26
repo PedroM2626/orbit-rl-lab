@@ -4217,8 +4217,8 @@
     },
     {
       "sequence": "examples/sequences/ttc_ds_red_coins_slow.json",
-      "sequence_sha256": "78e0a360a370bc5c71d1a4e16df5c77620d9c741b634ec550eef27211406b9c7",
-      "sequence_semantic_sha256": "983146069129f0a31ff899fd168e04c7c32a96cab22881b96e21e05c514f7ac6",
+      "sequence_sha256": "21f2ab770faa1e771c39c27caa9576f2884e8cc970ae3cb9154a696b84352920",
+      "sequence_semantic_sha256": "2d82f1bc19605809bb97f42cd426be1f569cd2562a1b4193db36dafe871d2b64",
       "level": "levels/ttc_ds_original.json",
       "level_sha256": "a28dba350e8ce57cf9b61ada9f0b65e6e4ebdf26e601a0d193cb4040493eefb1",
       "level_semantic_sha256": "ddc51afe34bae686a675daf327ca9e134e6b6183a4702d245a14cd733988db7a",
@@ -5269,6 +5269,123 @@
             54.33888626098633
           ],
           "return": 39.280023941304535
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/sunshine_sirena_ex0_main_revisit.json",
+      "sequence_sha256": "46457c3f8e37924532fe3a2636a7f97e904ccdb5a42c717f849383fb458e9885",
+      "sequence_semantic_sha256": "629402dff2f0162226f0e437be982692a435654c7f43fe757a7e69387f40e3d9",
+      "level": "levels/sms_sirena_ex0_original.json",
+      "level_sha256": "613cd2752500c356371c533aad0825b892a6d8ec327e91fcc9fc259341b44921",
+      "level_semantic_sha256": "369924fa43f9a34212d377cd7b7ec6f0a5c9fc8ac5cba5361f4b59ddc783cfb0",
+      "variant": "main_revisit",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 8,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-b09cc6cc60894e4b.dll",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 1836,
+          "stars": 1,
+          "position": [
+            4.029607225675136e-08,
+            40.713253021240234,
+            -137.62176513671875
+          ],
+          "return": 37.2413957422832
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 1836,
+          "stars": 1,
+          "position": [
+            4.029607225675136e-08,
+            40.713253021240234,
+            -137.62176513671875
+          ],
+          "return": 37.2413957422832
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 1836,
+          "stars": 1,
+          "position": [
+            4.029607225675136e-08,
+            40.713253021240234,
+            -137.62176513671875
+          ],
+          "return": 37.2413957422832
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 1836,
+          "stars": 1,
+          "position": [
+            4.029607225675136e-08,
+            40.713253021240234,
+            -137.62176513671875
+          ],
+          "return": 37.2413957422832
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 1836,
+          "stars": 1,
+          "position": [
+            4.029607225675136e-08,
+            40.713253021240234,
+            -137.62176513671875
+          ],
+          "return": 37.2413957422832
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 1836,
+          "stars": 1,
+          "position": [
+            4.029607225675136e-08,
+            40.713253021240234,
+            -137.62176513671875
+          ],
+          "return": 37.2413957422832
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 1836,
+          "stars": 1,
+          "position": [
+            4.029607225675136e-08,
+            40.713253021240234,
+            -137.62176513671875
+          ],
+          "return": 37.2413957422832
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 1836,
+          "stars": 1,
+          "position": [
+            4.029607225675136e-08,
+            40.713253021240234,
+            -137.62176513671875
+          ],
+          "return": 37.2413957422832
         }
       ]
     }

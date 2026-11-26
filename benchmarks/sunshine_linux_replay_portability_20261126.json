@@ -1,0 +1,273 @@
+{
+  "kind": "local_linux_sunshine_replay_portability",
+  "created_utc": "2026-11-26T03:39:22.546678+00:00",
+  "native_source_revision": "14b2e97009f6790e4462325dd571d45c6b10a05e",
+  "linux_environment": "Ubuntu 24.04 x86_64 in WSL2",
+  "rust": "1.100.0",
+  "python": "3.12.3",
+  "numpy": "2.2.6",
+  "full_start": true,
+  "snapshot_restores_to_advance": 0,
+  "linux_canonical_raw_successes": 5,
+  "linux_canonical_inputs_tested": 7,
+  "linux_feedback_recovered_courses": 2,
+  "counts_new_terminal_objectives": 0,
+  "outcomes": [
+    {
+      "runtime": "linux-gnu",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "input": "examples/sequences/sunshine_bia_ex1_main.json",
+      "variant": "main",
+      "input_variant": "main",
+      "feedback_trace": null,
+      "feedback_trace_sha256": null,
+      "successes": 8,
+      "episodes": 8,
+      "steps": [
+        7527
+      ],
+      "modified_actions": 0
+    },
+    {
+      "runtime": "linux-gnu",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "input": "examples/sequences/sunshine_coro_ex2_main.json",
+      "variant": "main",
+      "input_variant": "main",
+      "feedback_trace": null,
+      "feedback_trace_sha256": null,
+      "successes": 8,
+      "episodes": 8,
+      "steps": [
+        2930
+      ],
+      "modified_actions": 0
+    },
+    {
+      "runtime": "linux-gnu",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "input": "examples/sequences/sunshine_coro_ex4_red_coins.json",
+      "variant": "red_coins",
+      "input_variant": "red_coins",
+      "feedback_trace": null,
+      "feedback_trace_sha256": null,
+      "successes": 8,
+      "episodes": 8,
+      "steps": [
+        1901
+      ],
+      "modified_actions": 0
+    },
+    {
+      "runtime": "linux-gnu",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "input": "examples/sequences/sunshine_dolpic_ex2_red_coins.json",
+      "variant": "red_coins",
+      "input_variant": "red_coins",
+      "feedback_trace": null,
+      "feedback_trace_sha256": null,
+      "successes": 8,
+      "episodes": 8,
+      "steps": [
+        2239
+      ],
+      "modified_actions": 0
+    },
+    {
+      "runtime": "linux-gnu",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "input": "examples/sequences/sunshine_mam_ex0_red_coins.json",
+      "variant": "red_coins",
+      "input_variant": "red_coins",
+      "feedback_trace": null,
+      "feedback_trace_sha256": null,
+      "successes": 8,
+      "episodes": 8,
+      "steps": [
+        1727
+      ],
+      "modified_actions": 0
+    },
+    {
+      "runtime": "linux-gnu",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "input": "examples/sequences/sunshine_coro_ex1_red_coins.json",
+      "variant": "red_coins",
+      "input_variant": "red_coins",
+      "feedback_trace": null,
+      "feedback_trace_sha256": null,
+      "successes": 0,
+      "episodes": 8,
+      "steps": [
+        1963
+      ],
+      "modified_actions": 0
+    },
+    {
+      "runtime": "linux-gnu",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "input": "examples/sequences/sunshine_coro_ex2_main_revisit.json",
+      "variant": "main_revisit",
+      "input_variant": "main_revisit",
+      "feedback_trace": null,
+      "feedback_trace_sha256": null,
+      "successes": 0,
+      "episodes": 8,
+      "steps": [
+        1985
+      ],
+      "modified_actions": 0
+    },
+    {
+      "runtime": "linux-gnu",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "input": "examples/sequences/sunshine_coro_ex1_red_coins.json",
+      "variant": "red_coins",
+      "input_variant": "red_coins",
+      "feedback_trace": "examples/sequences/sunshine_coro_ex1_red_coins.npz",
+      "feedback_trace_sha256": "dccc8e6d4d87e5f24b947f128ed708e2f60149bd9a3b9202eb4857f01b617527",
+      "successes": 8,
+      "episodes": 8,
+      "steps": [
+        1963
+      ],
+      "modified_actions": 23
+    },
+    {
+      "runtime": "linux-gnu",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "input": "examples/sequences/sunshine_coro_ex2_main_revisit.json",
+      "variant": "main_revisit",
+      "input_variant": "main_revisit",
+      "feedback_trace": "examples/sequences/sunshine_coro_ex2_main_revisit.npz",
+      "feedback_trace_sha256": "a9393483dde26b14e4dae6da6575ecb67ac35edee278112a4e968dcc720eb970",
+      "successes": 8,
+      "episodes": 8,
+      "steps": [
+        2739
+      ],
+      "modified_actions": 77
+    },
+    {
+      "runtime": "linux-gnu",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "input": "examples/sequences/sunshine_coro_ex2_main.json",
+      "variant": "main_revisit",
+      "input_variant": "main",
+      "feedback_trace": null,
+      "feedback_trace_sha256": null,
+      "successes": 8,
+      "episodes": 8,
+      "steps": [
+        2930
+      ],
+      "modified_actions": 0
+    },
+    {
+      "runtime": "windows-gnu",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "input": "examples/sequences/sunshine_coro_ex1_red_coins.json",
+      "variant": "red_coins",
+      "input_variant": "red_coins",
+      "feedback_trace": "examples/sequences/sunshine_coro_ex1_red_coins.npz",
+      "feedback_trace_sha256": "dccc8e6d4d87e5f24b947f128ed708e2f60149bd9a3b9202eb4857f01b617527",
+      "successes": 8,
+      "episodes": 8,
+      "steps": [
+        1963
+      ],
+      "modified_actions": 0
+    },
+    {
+      "runtime": "windows-gnu",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "input": "examples/sequences/sunshine_coro_ex2_main_revisit.json",
+      "variant": "main_revisit",
+      "input_variant": "main_revisit",
+      "feedback_trace": "examples/sequences/sunshine_coro_ex2_main_revisit.npz",
+      "feedback_trace_sha256": "a9393483dde26b14e4dae6da6575ecb67ac35edee278112a4e968dcc720eb970",
+      "successes": 8,
+      "episodes": 8,
+      "steps": [
+        2739
+      ],
+      "modified_actions": 0
+    },
+    {
+      "runtime": "windows-gnu",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "input": "examples/sequences/sunshine_coro_ex2_main.json",
+      "variant": "main_revisit",
+      "input_variant": "main",
+      "feedback_trace": null,
+      "feedback_trace_sha256": null,
+      "successes": 8,
+      "episodes": 8,
+      "steps": [
+        2930
+      ],
+      "modified_actions": 0
+    },
+    {
+      "runtime": "windows-msvc",
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "input": "examples/sequences/sunshine_coro_ex1_red_coins.json",
+      "variant": "red_coins",
+      "input_variant": "red_coins",
+      "feedback_trace": "examples/sequences/sunshine_coro_ex1_red_coins.npz",
+      "feedback_trace_sha256": "dccc8e6d4d87e5f24b947f128ed708e2f60149bd9a3b9202eb4857f01b617527",
+      "successes": 8,
+      "episodes": 8,
+      "steps": [
+        1963
+      ],
+      "modified_actions": 0
+    },
+    {
+      "runtime": "windows-msvc",
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "input": "examples/sequences/sunshine_coro_ex2_main_revisit.json",
+      "variant": "main_revisit",
+      "input_variant": "main_revisit",
+      "feedback_trace": "examples/sequences/sunshine_coro_ex2_main_revisit.npz",
+      "feedback_trace_sha256": "a9393483dde26b14e4dae6da6575ecb67ac35edee278112a4e968dcc720eb970",
+      "successes": 8,
+      "episodes": 8,
+      "steps": [
+        2739
+      ],
+      "modified_actions": 0
+    },
+    {
+      "runtime": "windows-msvc",
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "input": "examples/sequences/sunshine_coro_ex2_main.json",
+      "variant": "main_revisit",
+      "input_variant": "main",
+      "feedback_trace": null,
+      "feedback_trace_sha256": null,
+      "successes": 8,
+      "episodes": 8,
+      "steps": [
+        2930
+      ],
+      "modified_actions": 0
+    }
+  ],
+  "archive": "benchmarks/sources/sunshine_linux_replay_portability_20261126.zip",
+  "archive_sha256": "6f0e87847080e10d8ce744035e533557e94cc24bb0ce19f067f502b3b2ed503d",
+  "members_sha256": {
+    "verification/freeze_sunshine_revisit_and_portability_20261126.py": "6cd73a3c29f5dd48d2ae366869ebcac4cab052f8f37d5102b5a99ace91971428",
+    "verification/linux_local_build_20261126.log": "ec5ab655223c5146ba08e9a9d42d10cbccc7c62c7e7fedcd40addf819c01d529",
+    "verification/linux_local_build_20261126.sh": "387c5e803f8002665366ceca758942dc978846ca1d035b662fdc762eb183a943",
+    "verification/linux_local_check_20261126.sh": "8f71fcedca7a6beafcbc4a7de8db1e09122b6f92c2f9376e93a81871689e24bf",
+    "verification/probe_sunshine_portable_replays_20261126.py": "8cde75dd91e8873da52cdeb2801e8d41d44de2c00ce0a2efcb7531de3573a01a",
+    "verification/sunshine-linux-raw-replays-20261126.json": "00e955950a2cf983316ab796da1735e99a9d77908c1adb583b3143c8df8df3dc",
+    "verification/sunshine-linux-strict-portability-20261126.json": "069cd4554f1c8898fbeb7ae38200a65868430d305a3843d785d893833d3f4505",
+    "verification/sunshine-linux-strict-portability-20261126.log": "d47810003bf1e541dab216e81ab61514c2a5fda83f0e983d2335c01fb2efbf01",
+    "verification/sunshine-windows-gnu-feedback-20261126.json": "271b02539f39d0868c7f473e8fe2b1d3024a52edcff17b46b8453f7492361be6",
+    "verification/sunshine-windows-msvc-feedback-20261126.json": "b43be604c7486b30381d0371b7f5cab9671ef0d30a23da50caa3b344865bd062",
+    "verification/sunshine_coro_ex1_red_coins_linux_trial.npz": "dccc8e6d4d87e5f24b947f128ed708e2f60149bd9a3b9202eb4857f01b617527",
+    "verification/sunshine_coro_ex2_main_revisit_linux_trial.npz": "a9393483dde26b14e4dae6da6575ecb67ac35edee278112a4e968dcc720eb970"
+  }
+}

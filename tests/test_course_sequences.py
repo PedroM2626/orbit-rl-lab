@@ -19,13 +19,15 @@ try:
     from verify_sequences import saved_controls
 
     READY = _find_library(None).is_file()
+    NATIVE_TARGET = native_build_target() if READY else "unknown"
     CENTER_REPLAY_READY = READY and (
-        recorded_replays_available()
-        or native_build_target() == "x86_64-pc-windows-msvc"
+        recorded_replays_available() or NATIVE_TARGET == "x86_64-pc-windows-msvc"
     )
+    PORTABLE_REPLAY_READY = CENTER_REPLAY_READY or NATIVE_TARGET == "x86_64-unknown-linux-gnu"
 except (ImportError, FileNotFoundError):
     READY = False
     CENTER_REPLAY_READY = False
+    PORTABLE_REPLAY_READY = False
 
 
 @unittest.skipUnless(READY, "needs Gymnasium and a built native library")
@@ -95,60 +97,67 @@ class CourseSequences(unittest.TestCase):
                 self.replay(name)
 
     @unittest.skipUnless(
-        CENTER_REPLAY_READY,
-        "Fast DS red-coin regression is verified on Windows GNU/MSVC; Linux execution remains unverified",
+        PORTABLE_REPLAY_READY,
+        "Fast DS red coins have feedback replay evidence on Windows GNU/MSVC and Linux GNU",
     )
     def test_fast_ds_red_coins_finish_from_spawn_in_eight_seeded_replays(self):
         self.replay("ttc_ds_red_coins_fast")
 
     @unittest.skipUnless(
-        CENTER_REPLAY_READY,
-        "Coro Ex1 red coins have raw replay evidence on Windows GNU/MSVC",
+        PORTABLE_REPLAY_READY,
+        "Coro Ex1 red coins have feedback replay evidence on Windows GNU/MSVC and Linux GNU",
     )
     def test_coro_ex1_red_coins_finish_from_spawn_in_eight_seeded_replays(self):
         self.replay("sunshine_coro_ex1_red_coins")
 
     @unittest.skipUnless(
-        CENTER_REPLAY_READY,
-        "Dolpic Ex2 red coins have raw replay evidence on Windows GNU/MSVC",
+        PORTABLE_REPLAY_READY,
+        "Dolpic Ex2 red coins have raw replay evidence on Windows GNU/MSVC and Linux GNU",
     )
     def test_dolpic_ex2_red_coins_finish_from_spawn_in_eight_seeded_replays(self):
         self.replay("sunshine_dolpic_ex2_red_coins")
 
     @unittest.skipUnless(
-        CENTER_REPLAY_READY,
-        "Coro Ex4 red coins have raw replay evidence on Windows GNU/MSVC",
+        PORTABLE_REPLAY_READY,
+        "Coro Ex4 red coins have raw replay evidence on Windows GNU/MSVC and Linux GNU",
     )
     def test_coro_ex4_red_coins_finish_from_spawn_in_eight_seeded_replays(self):
         self.replay("sunshine_coro_ex4_red_coins")
 
     @unittest.skipUnless(
-        CENTER_REPLAY_READY,
-        "Mam Ex0 red coins have raw replay evidence on Windows GNU/MSVC",
+        PORTABLE_REPLAY_READY,
+        "Mam Ex0 red coins have raw replay evidence on Windows GNU/MSVC and Linux GNU",
     )
     def test_mam_ex0_red_coins_finish_from_spawn_in_eight_seeded_replays(self):
         self.replay("sunshine_mam_ex0_red_coins")
 
     @unittest.skipUnless(
-        CENTER_REPLAY_READY,
-        "Bia Ex1 has raw replay evidence on Windows GNU/MSVC",
+        PORTABLE_REPLAY_READY,
+        "Bia Ex1 has raw replay evidence on Windows GNU/MSVC and Linux GNU",
     )
     def test_bia_ex1_finishes_from_spawn_in_eight_seeded_replays(self):
         self.replay("sunshine_bia_ex1_main")
 
     @unittest.skipUnless(
-        CENTER_REPLAY_READY,
-        "Coro Ex2's first visit has raw replay evidence on Windows GNU/MSVC",
+        PORTABLE_REPLAY_READY,
+        "Coro Ex2's first visit has raw replay evidence on Windows GNU/MSVC and Linux GNU",
     )
     def test_coro_ex2_first_visit_finishes_from_spawn_in_eight_seeded_replays(self):
         self.replay("sunshine_coro_ex2_main")
 
     @unittest.skipUnless(
-        CENTER_REPLAY_READY,
-        "Coro Ex2's return visit has raw replay evidence on Windows GNU/MSVC",
+        PORTABLE_REPLAY_READY,
+        "Coro Ex2's return visit has feedback replay evidence on Windows GNU/MSVC and Linux GNU",
     )
     def test_coro_ex2_revisit_finishes_from_spawn_in_eight_seeded_replays(self):
         self.replay("sunshine_coro_ex2_main_revisit")
+
+    @unittest.skipUnless(
+        PORTABLE_REPLAY_READY,
+        "Sirena Ex0's return visit has raw replay evidence on Windows GNU/MSVC and Linux GNU",
+    )
+    def test_sirena_ex0_revisit_finishes_from_spawn_in_eight_seeded_replays(self):
+        self.replay("sunshine_sirena_ex0_main_revisit")
 
     def replay(self, name, *, episodes=8, seed=0):
         sequence = json.loads(

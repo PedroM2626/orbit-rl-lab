@@ -15,7 +15,7 @@ No imitation or demonstration labels are supplied to RL learners.
 | TTC N64 | Cage: 3,321 controls stopped, 1,506 slow, 2,941 fast; Get a Hand: 1,467 stopped, 1,291 slow, 1,617 fast; red coins: 2,332 stopped, 2,980 slow, 4,900 fast. Each fixed recording passes 8/8 seeded full-start replays. Random Cage has eight separately planned and replayed seeds. Nine source mechanism families and four clock settings | Remaining stars/settings, original player/enemy behavior, complete RNG actor order |
 | TTC DS | Get a Hand: 5,628 controls stopped, 2,319 slow, 3,973 fast; red-coin missions: 2,786 stopped, 1,207 slow and 4,315 fast on GNU; Luigi in the Cage: 6,440 stopped, 5,427 slow, 5,148 fast; star-ID 5: 6,659 stopped, 5,606 slow, 5,340 fast; star-ID 2: 6,132 stopped, 5,121 slow, 4,988 fast, with a source-derived nominal lifetime of 300 controls (original switch phases remain approximate). Each passes 8/8 seeded full-start replays. Star-ID 4 fast and slow each add eight separately searched seed-conditioned plans, each independently replayed within 7,200 controls. ROM jump/combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
 | Center course | Complete spawn-to-boundary traversal: 10,688 controls, 8/8 independent seeded replays, all five tractor beams, final launcher and stairs; native success with zero stars | Remaining original actor details and calibration. Original Bowser fight stays outside this work's scope |
-| Sunshine | All 20 files regenerated, 42 variants; 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors; 32 explicit dummy rails remain static. `bia_ex1` main: 7,527 controls; `rico_ex0` main/main_2: 43; `coro_ex1` main/revisit: 1,651 and red coins: 1,963; `coro_ex2` main/revisit: 2,930/2,739; `coro_ex4` main/revisit: 6,781 and red coins: 1,901; `dolpic_ex1` main: 9,350; `dolpic_ex2` red coins: 2,239; `mam_ex0` main/revisit: 4,845/4,490 and red coins: 1,727; `mare_ex0` red coins: 4,094; `sirena_ex1` revisit: 4,841. All eighteen variants pass 8/8 full-start replays | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
+| Sunshine | All 20 files regenerated, 42 variants with 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors. The 32 explicit dummy rails remain static. Main Shine recordings in controls: Bia Ex1 7,527, Rico Ex0 main/main_2 43/43, Coro Ex1 main/revisit 1,651/1,651, Coro Ex2 main/revisit 2,930/2,739, Coro Ex4 main/revisit 6,781/6,781, Dolpic Ex1 9,350, Mam Ex0 main/revisit 4,845/4,490, Sirena Ex0 revisit 1,836 and Sirena Ex1 revisit 4,841. Red coins: Coro Ex1 1,963, Coro Ex4 1,901, Dolpic Ex2 2,239, Mam Ex0 1,727 and Mare Ex0 4,094. All nineteen variants pass 8/8 full-start replays on their recorded runtimes | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
 
 The Twisty and TTC results are searched control sequences, not learned policies
 or proof of transfer to a Nintendo game. Their controls are stored in
@@ -1445,8 +1445,30 @@ collision mesh at every phase. The native pickup distance is 0.95 m. The
 red-coin variant remains unverified while this simulator discrepancy is
 investigated. [Coro Ex2 replays and geometry diagnosis](../benchmarks/sunshine_coro_ex2_visits_20261126.json).
 
-The inventory now has 45 fixed recordings, three objectives with separate
-seed plans and 64 terminal objectives without a verified recording.
+At this stage, the inventory had 45 fixed recordings, three objectives with
+separate seed plans and 64 terminal objectives without a verified recording.
+
+## Sirena Ex0 return visit and local Linux verification — 26 November 2026
+
+In Sirena Ex0, the native search extends a 1,048-control prefix onto the first
+moving lift at control 1,192. The route advances through the moving platforms.
+A jump, Hover and dive from the last rolling platform reach `shine_7117` at
+control 1,836. The recorded inputs complete all eight seeds on Windows GNU,
+Windows MSVC and local Linux GNU, with full health at each control boundary
+and zero deaths. The first visit and the red-coin variant still need
+verified replays. [Sirena Ex0 replay and search archive](../benchmarks/sunshine_sirena_ex0_main_revisit_20261126.json).
+
+Ubuntu 24.04 under WSL2 replayed seven earlier Windows recordings. Bia Ex1,
+the Coro Ex2 first visit and red coins in Coro Ex4, Dolpic Ex2 and Mam Ex0
+finish with their original inputs. The Coro Ex1 red-coin route and the Coro Ex2
+return visit fail with raw inputs and finish with bounded feedback. The
+controller changes 23 and 77 inputs on Linux respectively and leaves the
+eight-seed input streams intact on both tested Windows runtimes. Recorded
+failures and the alternative 2,930-control input for the Coro Ex2 return
+visit are in the [cross-runtime report](../benchmarks/sunshine_linux_replay_portability_20261126.json).
+
+The inventory now has 46 fixed recordings, three objectives with separate
+seed plans and 63 terminal objectives without a verified recording.
 
 ## Primary sources
 

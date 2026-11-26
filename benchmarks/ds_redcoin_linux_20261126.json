@@ -1,0 +1,933 @@
+{
+  "created_utc": "2026-11-26T03:43:23.921615+00:00",
+  "full_start": true,
+  "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+  "variant_scope": "TTC DS fixed slow and fast red coins, local Linux GNU",
+  "snapshot_restores_to_advance": 0,
+  "trials": [
+    {
+      "clock": "slow",
+      "feedback": false,
+      "controls": "examples/sequences/ttc_ds_red_coins_slow.json",
+      "variant": "star_6_slow",
+      "input_variant": "star_6_slow",
+      "controls_sha256": "21f2ab770faa1e771c39c27caa9576f2884e8cc970ae3cb9154a696b84352920",
+      "level_sha256": "a28dba350e8ce57cf9b61ada9f0b65e6e4ebdf26e601a0d193cb4040493eefb1",
+      "initial_water": 0.0,
+      "trace_sha256": null,
+      "modified_actions": 0,
+      "expected_steps": 1207,
+      "successes": 0,
+      "results": [
+        {
+          "steps": 1207,
+          "position": [
+            12.514922142028809,
+            -46.649898529052734,
+            8.412948608398438
+          ],
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 0,
+          "red_coins": 6,
+          "collected": [
+            "ds_ttc_red_coin_a0_t1_011",
+            "ds_ttc_red_coin_a0_t1_013",
+            "ds_ttc_red_coin_a0_t1_014",
+            "ds_ttc_red_coin_a0_t1_015",
+            "ds_ttc_red_coin_a0_t1_016",
+            "ds_ttc_red_coin_a0_t1_017"
+          ],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 0,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 1207,
+          "position": [
+            12.514922142028809,
+            -46.649898529052734,
+            8.412948608398438
+          ],
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 0,
+          "red_coins": 6,
+          "collected": [
+            "ds_ttc_red_coin_a0_t1_011",
+            "ds_ttc_red_coin_a0_t1_013",
+            "ds_ttc_red_coin_a0_t1_014",
+            "ds_ttc_red_coin_a0_t1_015",
+            "ds_ttc_red_coin_a0_t1_016",
+            "ds_ttc_red_coin_a0_t1_017"
+          ],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 1,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 1207,
+          "position": [
+            12.514922142028809,
+            -46.649898529052734,
+            8.412948608398438
+          ],
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 0,
+          "red_coins": 6,
+          "collected": [
+            "ds_ttc_red_coin_a0_t1_011",
+            "ds_ttc_red_coin_a0_t1_013",
+            "ds_ttc_red_coin_a0_t1_014",
+            "ds_ttc_red_coin_a0_t1_015",
+            "ds_ttc_red_coin_a0_t1_016",
+            "ds_ttc_red_coin_a0_t1_017"
+          ],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 2,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 1207,
+          "position": [
+            12.514922142028809,
+            -46.649898529052734,
+            8.412948608398438
+          ],
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 0,
+          "red_coins": 6,
+          "collected": [
+            "ds_ttc_red_coin_a0_t1_011",
+            "ds_ttc_red_coin_a0_t1_013",
+            "ds_ttc_red_coin_a0_t1_014",
+            "ds_ttc_red_coin_a0_t1_015",
+            "ds_ttc_red_coin_a0_t1_016",
+            "ds_ttc_red_coin_a0_t1_017"
+          ],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 3,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 1207,
+          "position": [
+            12.514922142028809,
+            -46.649898529052734,
+            8.412948608398438
+          ],
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 0,
+          "red_coins": 6,
+          "collected": [
+            "ds_ttc_red_coin_a0_t1_011",
+            "ds_ttc_red_coin_a0_t1_013",
+            "ds_ttc_red_coin_a0_t1_014",
+            "ds_ttc_red_coin_a0_t1_015",
+            "ds_ttc_red_coin_a0_t1_016",
+            "ds_ttc_red_coin_a0_t1_017"
+          ],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 4,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 1207,
+          "position": [
+            12.514922142028809,
+            -46.649898529052734,
+            8.412948608398438
+          ],
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 0,
+          "red_coins": 6,
+          "collected": [
+            "ds_ttc_red_coin_a0_t1_011",
+            "ds_ttc_red_coin_a0_t1_013",
+            "ds_ttc_red_coin_a0_t1_014",
+            "ds_ttc_red_coin_a0_t1_015",
+            "ds_ttc_red_coin_a0_t1_016",
+            "ds_ttc_red_coin_a0_t1_017"
+          ],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 5,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 1207,
+          "position": [
+            12.514922142028809,
+            -46.649898529052734,
+            8.412948608398438
+          ],
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 0,
+          "red_coins": 6,
+          "collected": [
+            "ds_ttc_red_coin_a0_t1_011",
+            "ds_ttc_red_coin_a0_t1_013",
+            "ds_ttc_red_coin_a0_t1_014",
+            "ds_ttc_red_coin_a0_t1_015",
+            "ds_ttc_red_coin_a0_t1_016",
+            "ds_ttc_red_coin_a0_t1_017"
+          ],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 6,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 1207,
+          "position": [
+            12.514922142028809,
+            -46.649898529052734,
+            8.412948608398438
+          ],
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 0,
+          "red_coins": 6,
+          "collected": [
+            "ds_ttc_red_coin_a0_t1_011",
+            "ds_ttc_red_coin_a0_t1_013",
+            "ds_ttc_red_coin_a0_t1_014",
+            "ds_ttc_red_coin_a0_t1_015",
+            "ds_ttc_red_coin_a0_t1_016",
+            "ds_ttc_red_coin_a0_t1_017"
+          ],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 7,
+          "minimum_control_health": 8
+        }
+      ]
+    },
+    {
+      "clock": "slow",
+      "feedback": true,
+      "controls": "examples/sequences/ttc_ds_red_coins_slow.json",
+      "variant": "star_6_slow",
+      "input_variant": "star_6_slow",
+      "controls_sha256": "21f2ab770faa1e771c39c27caa9576f2884e8cc970ae3cb9154a696b84352920",
+      "level_sha256": "a28dba350e8ce57cf9b61ada9f0b65e6e4ebdf26e601a0d193cb4040493eefb1",
+      "initial_water": 0.0,
+      "trace_sha256": "cabb9234eff616ad6b1802ef558ceae812f5bb8f04e04c4798525741ded28305",
+      "modified_actions": 87,
+      "expected_steps": 1207,
+      "successes": 8,
+      "results": [
+        {
+          "steps": 1207,
+          "position": [
+            16.15837287902832,
+            -46.649898529052734,
+            8.14141845703125
+          ],
+          "success": true,
+          "terminated": true,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 1,
+          "red_coins": 8,
+          "collected": [
+            "ds_ttc_red_coin_a0_t1_011",
+            "ds_ttc_red_coin_a0_t1_012",
+            "ds_ttc_red_coin_a0_t1_013",
+            "ds_ttc_red_coin_a0_t1_014",
+            "ds_ttc_red_coin_a0_t1_015",
+            "ds_ttc_red_coin_a0_t1_016",
+            "ds_ttc_red_coin_a0_t1_017",
+            "ds_ttc_red_coin_a0_t1_018",
+            "ds_ttc_star_6_a0_t1_019"
+          ],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 0,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 1207,
+          "position": [
+            16.15837287902832,
+            -46.649898529052734,
+            8.14141845703125
+          ],
+          "success": true,
+          "terminated": true,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 1,
+          "red_coins": 8,
+          "collected": [
+            "ds_ttc_red_coin_a0_t1_011",
+            "ds_ttc_red_coin_a0_t1_012",
+            "ds_ttc_red_coin_a0_t1_013",
+            "ds_ttc_red_coin_a0_t1_014",
+            "ds_ttc_red_coin_a0_t1_015",
+            "ds_ttc_red_coin_a0_t1_016",
+            "ds_ttc_red_coin_a0_t1_017",
+            "ds_ttc_red_coin_a0_t1_018",
+            "ds_ttc_star_6_a0_t1_019"
+          ],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 1,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 1207,
+          "position": [
+            16.15837287902832,
+            -46.649898529052734,
+            8.14141845703125
+          ],
+          "success": true,
+          "terminated": true,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 1,
+          "red_coins": 8,
+          "collected": [
+            "ds_ttc_red_coin_a0_t1_011",
+            "ds_ttc_red_coin_a0_t1_012",
+            "ds_ttc_red_coin_a0_t1_013",
+            "ds_ttc_red_coin_a0_t1_014",
+            "ds_ttc_red_coin_a0_t1_015",
+            "ds_ttc_red_coin_a0_t1_016",
+            "ds_ttc_red_coin_a0_t1_017",
+            "ds_ttc_red_coin_a0_t1_018",
+            "ds_ttc_star_6_a0_t1_019"
+          ],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 2,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 1207,
+          "position": [
+            16.15837287902832,
+            -46.649898529052734,
+            8.14141845703125
+          ],
+          "success": true,
+          "terminated": true,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 1,
+          "red_coins": 8,
+          "collected": [
+            "ds_ttc_red_coin_a0_t1_011",
+            "ds_ttc_red_coin_a0_t1_012",
+            "ds_ttc_red_coin_a0_t1_013",
+            "ds_ttc_red_coin_a0_t1_014",
+            "ds_ttc_red_coin_a0_t1_015",
+            "ds_ttc_red_coin_a0_t1_016",
+            "ds_ttc_red_coin_a0_t1_017",
+            "ds_ttc_red_coin_a0_t1_018",
+            "ds_ttc_star_6_a0_t1_019"
+          ],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 3,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 1207,
+          "position": [
+            16.15837287902832,
+            -46.649898529052734,
+            8.14141845703125
+          ],
+          "success": true,
+          "terminated": true,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 1,
+          "red_coins": 8,
+          "collected": [
+            "ds_ttc_red_coin_a0_t1_011",
+            "ds_ttc_red_coin_a0_t1_012",
+            "ds_ttc_red_coin_a0_t1_013",
+            "ds_ttc_red_coin_a0_t1_014",
+            "ds_ttc_red_coin_a0_t1_015",
+            "ds_ttc_red_coin_a0_t1_016",
+            "ds_ttc_red_coin_a0_t1_017",
+            "ds_ttc_red_coin_a0_t1_018",
+            "ds_ttc_star_6_a0_t1_019"
+          ],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 4,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 1207,
+          "position": [
+            16.15837287902832,
+            -46.649898529052734,
+            8.14141845703125
+          ],
+          "success": true,
+          "terminated": true,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 1,
+          "red_coins": 8,
+          "collected": [
+            "ds_ttc_red_coin_a0_t1_011",
+            "ds_ttc_red_coin_a0_t1_012",
+            "ds_ttc_red_coin_a0_t1_013",
+            "ds_ttc_red_coin_a0_t1_014",
+            "ds_ttc_red_coin_a0_t1_015",
+            "ds_ttc_red_coin_a0_t1_016",
+            "ds_ttc_red_coin_a0_t1_017",
+            "ds_ttc_red_coin_a0_t1_018",
+            "ds_ttc_star_6_a0_t1_019"
+          ],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 5,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 1207,
+          "position": [
+            16.15837287902832,
+            -46.649898529052734,
+            8.14141845703125
+          ],
+          "success": true,
+          "terminated": true,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 1,
+          "red_coins": 8,
+          "collected": [
+            "ds_ttc_red_coin_a0_t1_011",
+            "ds_ttc_red_coin_a0_t1_012",
+            "ds_ttc_red_coin_a0_t1_013",
+            "ds_ttc_red_coin_a0_t1_014",
+            "ds_ttc_red_coin_a0_t1_015",
+            "ds_ttc_red_coin_a0_t1_016",
+            "ds_ttc_red_coin_a0_t1_017",
+            "ds_ttc_red_coin_a0_t1_018",
+            "ds_ttc_star_6_a0_t1_019"
+          ],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 6,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 1207,
+          "position": [
+            16.15837287902832,
+            -46.649898529052734,
+            8.14141845703125
+          ],
+          "success": true,
+          "terminated": true,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 1,
+          "red_coins": 8,
+          "collected": [
+            "ds_ttc_red_coin_a0_t1_011",
+            "ds_ttc_red_coin_a0_t1_012",
+            "ds_ttc_red_coin_a0_t1_013",
+            "ds_ttc_red_coin_a0_t1_014",
+            "ds_ttc_red_coin_a0_t1_015",
+            "ds_ttc_red_coin_a0_t1_016",
+            "ds_ttc_red_coin_a0_t1_017",
+            "ds_ttc_red_coin_a0_t1_018",
+            "ds_ttc_star_6_a0_t1_019"
+          ],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 7,
+          "minimum_control_health": 8
+        }
+      ]
+    },
+    {
+      "clock": "fast",
+      "feedback": false,
+      "controls": "examples/sequences/ttc_ds_red_coins_fast.json",
+      "variant": "star_6_fast",
+      "input_variant": "star_6_fast",
+      "controls_sha256": "96d33da0e5a4e4743a29eb5f83524ed83d899da9a5daaf6801b759942856f4da",
+      "level_sha256": "a28dba350e8ce57cf9b61ada9f0b65e6e4ebdf26e601a0d193cb4040493eefb1",
+      "initial_water": 0.0,
+      "trace_sha256": null,
+      "modified_actions": 0,
+      "expected_steps": 4315,
+      "successes": 0,
+      "results": [
+        {
+          "steps": 4315,
+          "position": [
+            19.171802520751953,
+            -46.649898529052734,
+            -3.1451616287231445
+          ],
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 0,
+          "red_coins": 0,
+          "collected": [],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 0,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 4315,
+          "position": [
+            19.171802520751953,
+            -46.649898529052734,
+            -3.1451616287231445
+          ],
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 0,
+          "red_coins": 0,
+          "collected": [],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 1,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 4315,
+          "position": [
+            19.171802520751953,
+            -46.649898529052734,
+            -3.1451616287231445
+          ],
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 0,
+          "red_coins": 0,
+          "collected": [],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 2,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 4315,
+          "position": [
+            19.171802520751953,
+            -46.649898529052734,
+            -3.1451616287231445
+          ],
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 0,
+          "red_coins": 0,
+          "collected": [],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 3,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 4315,
+          "position": [
+            19.171802520751953,
+            -46.649898529052734,
+            -3.1451616287231445
+          ],
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 0,
+          "red_coins": 0,
+          "collected": [],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 4,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 4315,
+          "position": [
+            19.171802520751953,
+            -46.649898529052734,
+            -3.1451616287231445
+          ],
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 0,
+          "red_coins": 0,
+          "collected": [],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 5,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 4315,
+          "position": [
+            19.171802520751953,
+            -46.649898529052734,
+            -3.1451616287231445
+          ],
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 0,
+          "red_coins": 0,
+          "collected": [],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 6,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 4315,
+          "position": [
+            19.171802520751953,
+            -46.649898529052734,
+            -3.1451616287231445
+          ],
+          "success": false,
+          "terminated": false,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 0,
+          "red_coins": 0,
+          "collected": [],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 7,
+          "minimum_control_health": 8
+        }
+      ]
+    },
+    {
+      "clock": "fast",
+      "feedback": true,
+      "controls": "examples/sequences/ttc_ds_red_coins_fast.json",
+      "variant": "star_6_fast",
+      "input_variant": "star_6_fast",
+      "controls_sha256": "96d33da0e5a4e4743a29eb5f83524ed83d899da9a5daaf6801b759942856f4da",
+      "level_sha256": "a28dba350e8ce57cf9b61ada9f0b65e6e4ebdf26e601a0d193cb4040493eefb1",
+      "initial_water": 0.0,
+      "trace_sha256": "54a8de07f25de25393442ee3af9a2d6c5814a408e9873c62acf15e1bf637bd54",
+      "modified_actions": 372,
+      "expected_steps": 4315,
+      "successes": 8,
+      "results": [
+        {
+          "steps": 4315,
+          "position": [
+            16.497257232666016,
+            -45.29416275024414,
+            7.253183364868164
+          ],
+          "success": true,
+          "terminated": true,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 1,
+          "red_coins": 8,
+          "collected": [
+            "ds_ttc_red_coin_a0_t1_011",
+            "ds_ttc_red_coin_a0_t1_012",
+            "ds_ttc_red_coin_a0_t1_013",
+            "ds_ttc_red_coin_a0_t1_014",
+            "ds_ttc_red_coin_a0_t1_015",
+            "ds_ttc_red_coin_a0_t1_016",
+            "ds_ttc_red_coin_a0_t1_017",
+            "ds_ttc_red_coin_a0_t1_018",
+            "ds_ttc_star_6_a0_t1_019"
+          ],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 0,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 4315,
+          "position": [
+            16.497257232666016,
+            -45.29416275024414,
+            7.253183364868164
+          ],
+          "success": true,
+          "terminated": true,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 1,
+          "red_coins": 8,
+          "collected": [
+            "ds_ttc_red_coin_a0_t1_011",
+            "ds_ttc_red_coin_a0_t1_012",
+            "ds_ttc_red_coin_a0_t1_013",
+            "ds_ttc_red_coin_a0_t1_014",
+            "ds_ttc_red_coin_a0_t1_015",
+            "ds_ttc_red_coin_a0_t1_016",
+            "ds_ttc_red_coin_a0_t1_017",
+            "ds_ttc_red_coin_a0_t1_018",
+            "ds_ttc_star_6_a0_t1_019"
+          ],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 1,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 4315,
+          "position": [
+            16.497257232666016,
+            -45.29416275024414,
+            7.253183364868164
+          ],
+          "success": true,
+          "terminated": true,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 1,
+          "red_coins": 8,
+          "collected": [
+            "ds_ttc_red_coin_a0_t1_011",
+            "ds_ttc_red_coin_a0_t1_012",
+            "ds_ttc_red_coin_a0_t1_013",
+            "ds_ttc_red_coin_a0_t1_014",
+            "ds_ttc_red_coin_a0_t1_015",
+            "ds_ttc_red_coin_a0_t1_016",
+            "ds_ttc_red_coin_a0_t1_017",
+            "ds_ttc_red_coin_a0_t1_018",
+            "ds_ttc_star_6_a0_t1_019"
+          ],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 2,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 4315,
+          "position": [
+            16.497257232666016,
+            -45.29416275024414,
+            7.253183364868164
+          ],
+          "success": true,
+          "terminated": true,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 1,
+          "red_coins": 8,
+          "collected": [
+            "ds_ttc_red_coin_a0_t1_011",
+            "ds_ttc_red_coin_a0_t1_012",
+            "ds_ttc_red_coin_a0_t1_013",
+            "ds_ttc_red_coin_a0_t1_014",
+            "ds_ttc_red_coin_a0_t1_015",
+            "ds_ttc_red_coin_a0_t1_016",
+            "ds_ttc_red_coin_a0_t1_017",
+            "ds_ttc_red_coin_a0_t1_018",
+            "ds_ttc_star_6_a0_t1_019"
+          ],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 3,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 4315,
+          "position": [
+            16.497257232666016,
+            -45.29416275024414,
+            7.253183364868164
+          ],
+          "success": true,
+          "terminated": true,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 1,
+          "red_coins": 8,
+          "collected": [
+            "ds_ttc_red_coin_a0_t1_011",
+            "ds_ttc_red_coin_a0_t1_012",
+            "ds_ttc_red_coin_a0_t1_013",
+            "ds_ttc_red_coin_a0_t1_014",
+            "ds_ttc_red_coin_a0_t1_015",
+            "ds_ttc_red_coin_a0_t1_016",
+            "ds_ttc_red_coin_a0_t1_017",
+            "ds_ttc_red_coin_a0_t1_018",
+            "ds_ttc_star_6_a0_t1_019"
+          ],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 4,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 4315,
+          "position": [
+            16.497257232666016,
+            -45.29416275024414,
+            7.253183364868164
+          ],
+          "success": true,
+          "terminated": true,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 1,
+          "red_coins": 8,
+          "collected": [
+            "ds_ttc_red_coin_a0_t1_011",
+            "ds_ttc_red_coin_a0_t1_012",
+            "ds_ttc_red_coin_a0_t1_013",
+            "ds_ttc_red_coin_a0_t1_014",
+            "ds_ttc_red_coin_a0_t1_015",
+            "ds_ttc_red_coin_a0_t1_016",
+            "ds_ttc_red_coin_a0_t1_017",
+            "ds_ttc_red_coin_a0_t1_018",
+            "ds_ttc_star_6_a0_t1_019"
+          ],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 5,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 4315,
+          "position": [
+            16.497257232666016,
+            -45.29416275024414,
+            7.253183364868164
+          ],
+          "success": true,
+          "terminated": true,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 1,
+          "red_coins": 8,
+          "collected": [
+            "ds_ttc_red_coin_a0_t1_011",
+            "ds_ttc_red_coin_a0_t1_012",
+            "ds_ttc_red_coin_a0_t1_013",
+            "ds_ttc_red_coin_a0_t1_014",
+            "ds_ttc_red_coin_a0_t1_015",
+            "ds_ttc_red_coin_a0_t1_016",
+            "ds_ttc_red_coin_a0_t1_017",
+            "ds_ttc_red_coin_a0_t1_018",
+            "ds_ttc_star_6_a0_t1_019"
+          ],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 6,
+          "minimum_control_health": 8
+        },
+        {
+          "steps": 4315,
+          "position": [
+            16.497257232666016,
+            -45.29416275024414,
+            7.253183364868164
+          ],
+          "success": true,
+          "terminated": true,
+          "truncated": false,
+          "health": 8,
+          "deaths": 0,
+          "stars": 1,
+          "red_coins": 8,
+          "collected": [
+            "ds_ttc_red_coin_a0_t1_011",
+            "ds_ttc_red_coin_a0_t1_012",
+            "ds_ttc_red_coin_a0_t1_013",
+            "ds_ttc_red_coin_a0_t1_014",
+            "ds_ttc_red_coin_a0_t1_015",
+            "ds_ttc_red_coin_a0_t1_016",
+            "ds_ttc_red_coin_a0_t1_017",
+            "ds_ttc_red_coin_a0_t1_018",
+            "ds_ttc_star_6_a0_t1_019"
+          ],
+          "expired_collectibles": [],
+          "activated_switches": [],
+          "seed": 7,
+          "minimum_control_health": 8
+        }
+      ]
+    }
+  ],
+  "kind": "local_linux_fixed_clock_replays",
+  "native_source_revision": "14b2e97009f6790e4462325dd571d45c6b10a05e",
+  "linux_build_report": "benchmarks/sunshine_linux_replay_portability_20261126.json",
+  "counts_new_terminal_objectives": 0
+}

@@ -22,7 +22,7 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **45** com gravação fixa verificada, **3** com planos distintos por semente e **64 ainda sem replay canônico verificado**.
+Há **112 objetivos com término definido** no escopo principal: **46** com gravação fixa verificada, **3** com planos distintos por semente e **63 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
@@ -46,7 +46,6 @@ Há **112 objetivos com término definido** no escopo principal: **45** com grav
 | `sms_rico_ex1_original.json` | `main_revisit` | Main Shine (return visit) |
 | `sms_sirena_ex0_original.json` | `main` | Main Shine |
 | `sms_sirena_ex0_original.json` | `red_coins` | Red Coin Shine |
-| `sms_sirena_ex0_original.json` | `main_revisit` | Main Shine (return visit) |
 | `sms_sirena_ex1_original.json` | `main` | Main Shine |
 | `sms_sirena_ex1_original.json` | `red_coins` | Red Coin Shine |
 | `tick_tock_clock_original.json` | `star_02_slow` | The Pit and the Pendulums · clock slow |
@@ -139,6 +138,15 @@ O percurso parcial coletou seis moedas e a seguinte fica pelo menos 2,88 m
 dentro do bloco giratório durante toda a rotação. A distância de coleta do
 simulador é 0,95 m. [Registro de Bia Ex1](../benchmarks/sunshine_bia_ex1_main_20261126.json).
 [Registros e diagnóstico de Coro Ex2](../benchmarks/sunshine_coro_ex2_visits_20261126.json).
+
+A revisita de Sirena Ex0 chega ao Shine em 1.836 controles. O percurso completo
+passou nas oito sementes de Windows GNU, Windows MSVC e Ubuntu no WSL, com
+saúde cheia e zero mortes. A primeira visita e as moedas vermelhas de Sirena Ex0
+continuam pendentes. [Registro de Sirena Ex0](../benchmarks/sunshine_sirena_ex0_main_revisit_20261126.json).
+
+No Ubuntu, cinco gravações anteriores passaram com os comandos originais.
+Coro Ex1 (moedas vermelhas) e Coro Ex2 (revisita) passaram com correções de
+controle. As tentativas brutas que falharam foram preservadas. [Relatório de portabilidade](../benchmarks/sunshine_linux_replay_portability_20261126.json).
 
 As [tentativas desta continuação](../benchmarks/pending_attempts_20261122.json)
 registram dez reaplicações de controles sem sucesso e três etapas de busca da

@@ -368,6 +368,12 @@ retains sixteen raw episodes. The [fast-clock input](../benchmarks/ds_redcoin_fa
 finishes in 4,315 controls, with 8/8 GNU raw successes and 0/8 MSVC raw successes.
 The existing bounded-feedback controller passes 8/8 on both recorded runtimes,
 with 442 changed MSVC control vectors and no restores of the controlled environment.
+The slow-clock recording now uses a repository-relative level path. Its frozen
+Windows proof retains the original input and file hashes. The portable slow and
+fast recordings each pass 8/8 with feedback on the local Linux build, with
+87 and 372 controls changed respectively. The raw runs each finish 0/8 on that
+build. All successful Linux episodes preserve full health, have zero deaths
+and collect the eight coins and the actual star. [Local Linux replay report](../benchmarks/ds_redcoin_linux_20261126.json).
 Star-ID 4 with fast and slow clocks adds eight separately
 searched seed-conditioned plans per clock. The stopped Luigi Cage recording uses
 6,440 controls, poles and Power Flower Vanish. These are planner reachability

@@ -233,8 +233,19 @@ objective with 8/8 raw GNU successes in 4,315 controls. The same input gives
 replays complete 8/8 on each recorded Windows runtime, without restoring the
 controlled world. MSVC selects 445 nondefault plans and emits 442 changed control
 vectors. Its archive retains 82 new alternatives and both complete feedback
-input streams. This is model reachability, with original-game fidelity and Linux
-execution still unverified.
+input streams. Original-game fidelity remains unverified.
+
+[TTC DS local Linux replays](ds_redcoin_linux_20261126.json) records the slow and
+fast red-coin runs on Ubuntu 24.04 under WSL2. Both raw streams finish 0/8 and
+both feedback runs finish 8/8. The slow-clock input now uses a relative level
+path, while the historical proof retains the original archive and hashes.
+
+[Sirena Ex0 return visit](sunshine_sirena_ex0_main_revisit_20261126.json) records
+1,836 controls and eight successful full-start seeds on each of Windows GNU,
+Windows MSVC and Linux GNU. [Sunshine replay portability](sunshine_linux_replay_portability_20261126.json)
+records seven earlier routes on the same local Linux build, including raw
+failures and successful feedback for Coro Ex1 red coins and the Coro Ex2 return
+visit.
 
 ## Documentation audit
 

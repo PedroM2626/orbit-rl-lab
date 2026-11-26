@@ -1,0 +1,86 @@
+{
+  "kind": "privileged_native_reachability",
+  "created_utc": "2026-11-26T03:39:22.183505+00:00",
+  "level": "levels/sms_sirena_ex0_original.json",
+  "variant": "main_revisit",
+  "sequence": "examples/sequences/sunshine_sirena_ex0_main_revisit.json",
+  "full_start": true,
+  "entered_learner_training": false,
+  "level_modified": false,
+  "steps": 1836,
+  "shine": "shine_7117",
+  "first_gap": {
+    "prefix_controls": 1048,
+    "landing_control": 1192,
+    "parameters": [
+      0,
+      43.45,
+      1,
+      0,
+      16,
+      4
+    ]
+  },
+  "final_gap": {
+    "prefix_controls": 1660,
+    "parameters": [
+      3,
+      0,
+      0,
+      -118,
+      0
+    ]
+  },
+  "raw_replays": [
+    {
+      "runtime": "windows-gnu",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "successes": 8,
+      "episodes": 8,
+      "minimum_control_health": 8,
+      "deaths": 0
+    },
+    {
+      "runtime": "windows-msvc",
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "successes": 8,
+      "episodes": 8,
+      "minimum_control_health": 8,
+      "deaths": 0
+    },
+    {
+      "runtime": "linux-gnu",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "successes": 8,
+      "episodes": 8,
+      "minimum_control_health": 8,
+      "deaths": 0
+    }
+  ],
+  "archive": "benchmarks/sources/sunshine_sirena_ex0_main_revisit_20261126.zip",
+  "archive_sha256": "89275d634532a3a18f603c03953edf1831d4bfd5c085fae9799f13617e992998",
+  "members_sha256": {
+    "verification/freeze_sunshine_revisit_and_portability_20261126.py": "6cd73a3c29f5dd48d2ae366869ebcac4cab052f8f37d5102b5a99ace91971428",
+    "verification/probe_coro_ex2_red_wall_chain_20261126.py": "cd6483846b58f23d421fca8af8266412fdd783df3015797f2d14631bda3ebb9c",
+    "verification/probe_sirena_ex0_final_ride_20261126.py": "101330834eab85255e22c5614ac960fd94344790d3d1a193cecf2dd2aef1bd96",
+    "verification/probe_sirena_ex0_finish_20261126.py": "9eaa4589a170a97824c62ba885b0386828f6118e0cb777a1a091765b5bc9f474",
+    "verification/probe_sirena_ex0_gap_20261126.py": "ec7ff508b9e680c69963d4147bd148f7afd851d3f3abc8cdd184cb1e0d383c41",
+    "verification/probe_sunshine_portable_replays_20261126.py": "8cde75dd91e8873da52cdeb2801e8d41d44de2c00ce0a2efcb7531de3573a01a",
+    "verification/sirena-ex0-final-ride-trials-20261126.json": "d94590c39faf0f64bab2fb5a79be5bf863d8377945f2098d03f0e1750c41314d",
+    "verification/sirena-ex0-final-ride-trials-20261126.log": "45bebf8ac96bc3ddc71fb4c196a384ebdbd46f2ebe5b5098ffbb2864eb412a79",
+    "verification/sirena-ex0-first-lift-prefix-20261126.json": "2064df7174fc3090b0b3805855841d685755f99baa760848fbcf83173a93ebf2",
+    "verification/sirena-ex0-first-lift-trials-20261126.json": "8ef2d37af10dfcfc67fec42ecebd55fabe49e55dd551dde7f7926582722ae31f",
+    "verification/sirena-ex0-first-lift-trials-20261126.log": "5adbe19b2d9f5f40aaa0c524a8e2fdf5c67eadf37a6fa567d3fe255da468b029",
+    "verification/sirena-ex0-return-linux-gnu-20261126.json": "5bb0873311edfd616e265a78f5682594407118d31a70a1f8ea1cbf1be75fcb02",
+    "verification/sirena-ex0-return-windows-gnu-20261126.json": "6be4305391f75ebaa2c5d65738c43ae0ffa58e34c768d96061531828d1e14170",
+    "verification/sirena-ex0-return-windows-msvc-20261126.json": "e26e462dbf808158338eedc61d6f203a940b483416d1866f16a86c5300ccb6d5",
+    "verification/sirena-ex0-revisit-final-success-20261126.json": "2ec5a7efff5821536485990f8591411d1d8768a33ea853f07012cf6ce4c4613e",
+    "verification/sirena-ex0-revisit-final-trials-20261126.json": "2766259beb86c118a8ed69847c10e3de1babe2b7e2edb645441087e38249652e",
+    "verification/sirena-ex0-revisit-final-trials-20261126.log": "74d62aa2152e87e0ca13eb3a6dd0a8d6ccb6610da67d0fedf6d3c2c5f2bacfdb",
+    "verification/sunshine-sirena-ex0-revisit-after-gap-20261126.json": "96ff7292ac775c30f306db23532920ec78776046cf98835efb7f4ecd975fabf0",
+    "verification/sunshine-sirena-ex0-revisit-after-gap-20261126.log": "71642ce319f96dcce0a82ea5220127693f9e62db6578885e0004ec5328a879a3",
+    "verification/sunshine-sirena-ex0-revisit-search-20261126.json": "a677c5bb62ce0d92fccd87939b6dfe920674ca30c10415c1e6094803934dccae",
+    "verification/sunshine-sirena-ex0-revisit-search-20261126.log": "902613f2bdcfe4e72d13ea76478e84e21ce57c6b5aed4f59e7c3b56fa896cce2",
+    "verification/verify_sirena_ex0_visit_20261126.py": "1b8b78ecc00be80564f262bbf2920dddb0719ce5249d9c78fd26831f94b50ac2"
+  }
+}

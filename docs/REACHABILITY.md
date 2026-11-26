@@ -86,7 +86,7 @@ The verifier accepts discrete preset labels or normalized continuous five/eight
 column controls, validates their shape/range/timing, and checks native success
 and the recorded terminal step. Failed planner prefixes are not completion evidence.
 
-The current consolidated evidence contains 45 fixed course/mission recordings
+The current consolidated evidence contains 46 fixed course/mission recordings
 and eight separate random-clock Cage plans, plus eight DS Thwomp-seed plans
 for each of the [fast](../benchmarks/ttc_ds_thwomp_seed_plans_20261125.json) and
 [slow](../benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json) clocks.
@@ -140,6 +140,18 @@ first visit without FLUDD and 2,739 on a return visit. All three inputs passed
 eight full-start seeds per tested Windows library, with full health at every
 control boundary and zero deaths. [Bia Ex1 evidence](../benchmarks/sunshine_bia_ex1_main_20261126.json).
 [Coro Ex2 evidence](../benchmarks/sunshine_coro_ex2_visits_20261126.json).
+
+Sirena Ex0's return visit reaches the Shine at control 1,836. The saved input
+crosses onto a moving lift, then uses a jump, sustained Hover and a dive from
+the last rolling platform to the final floor. All eight seeds pass on each of
+the Windows GNU, Windows MSVC and local Linux GNU runtimes with full health
+and zero deaths. The revisit's loadout includes FLUDD. [Sirena Ex0 evidence](../benchmarks/sunshine_sirena_ex0_main_revisit_20261126.json).
+
+Local Linux GNU replay of seven earlier Windows recordings gives five raw
+successes and two raw failures. The existing feedback controller finishes the
+Coro Ex1 red-coin route and Coro Ex2 return visit in all eight seeds. The Linux
+controller changes 23 and 77 actions respectively, while both tested Windows
+runtimes use the original controls for these two routes. [Portability evidence](../benchmarks/sunshine_linux_replay_portability_20261126.json).
 
 Mare ex0's red-coin mission completes in 4,094 controls, with 8/8 full-start
 replays after correcting the imported water depth. `tools/plan_water_course.py`
