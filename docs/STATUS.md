@@ -9,8 +9,11 @@ clock settings. Fast-clock Windows GNU and Linux GNU use separate recordings.
 [Runtime scope](IMPORT_DS.md#silver-star-runtime-adapter) and
 [fast-clock replay evidence](../benchmarks/ttc_ds_luigi_star_7_fast_20261126.json).
 All seven stopped-clock 100-coin variants pass from spawn on Windows GNU,
-archived Windows MSVC and Linux GNU. [Filter 6](../benchmarks/ttc_ds_luigi_hundred_coins_star_6_stopped_20261126.json)
-and [six other filters](../benchmarks/ttc_ds_hundred_coins_stopped_filters_20261126.json).
+archived Windows MSVC and Linux GNU. Slow filter 6 also passes on both Windows
+builds and with bounded feedback on Linux.
+[Stopped filter 6](../benchmarks/ttc_ds_luigi_hundred_coins_star_6_stopped_20261126.json),
+[six other stopped filters](../benchmarks/ttc_ds_hundred_coins_stopped_filters_20261126.json)
+and [slow filter 6](../benchmarks/ttc_ds_hundred_coins_star_6_slow_20261126.json).
 The Windows GNU adapter build passed 400 Python tests without skips and 229
 Rust tests. The matching current Linux source also passed 229 local Rust tests.
 Hosted verification remains blocked. [CI status](CI.md).
@@ -52,7 +55,7 @@ CI checks this generated summary; narrative claims are reviewed manually and are
 not proved by the structural check.
 
 <!-- verified-summary:start -->
-- **57 fixed simulator recordings**, each with 8 verified full-start replay episodes; 8 separate random-clock plans and 16 separate DS Thwomp-seed plans. These are offline searches, not learned policies.
+- **58 fixed simulator recordings**, each with 8 verified full-start replay episodes; 8 separate random-clock plans and 16 separate DS Thwomp-seed plans. These are offline searches, not learned policies.
 - **1 nonterminal collection recording**, with 8 accepted full-start episodes; no Shine or terminal success asserted.
 - Sunshine: **20 scenes / 42 variants**, FLUDD enabled in 32 variants, 35 moving NormalLift and 38 RailBlock adapters; 11 source-backed nominal red-coin timers.
 - TTC DS: **42 objective/clock variants and 51 collectibles**.

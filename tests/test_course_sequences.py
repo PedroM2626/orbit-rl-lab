@@ -132,6 +132,10 @@ class CourseSequences(unittest.TestCase):
             with self.subTest(star_filter=star_filter):
                 self.replay(f"ttc_ds_luigi_hundred_coins_star_{star_filter}_stopped")
 
+    @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
+    def test_ds_slow_hundred_coins_finish_from_spawn_in_eight_seeded_replays(self):
+        self.replay("ttc_ds_hundred_coins_star_6_slow")
+
     @unittest.skipUnless(
         PORTABLE_REPLAY_READY,
         "Coro Ex1 red coins have feedback replay evidence on Windows GNU/MSVC and Linux GNU",

@@ -237,6 +237,12 @@ with 84 coins, reaches 107 and spawns the star at 5,063, and picks it up at
 [Filter 6 evidence](../benchmarks/ttc_ds_luigi_hundred_coins_star_6_stopped_20261126.json)
 and [other stopped-filter evidence](../benchmarks/ttc_ds_hundred_coins_stopped_filters_20261126.json).
 
+With the slow clock and filter 6, Mario collects 108 coins and the
+100-coin star in 5,217 controls. Both Windows builds pass eight raw replays.
+Linux GNU passes all eight with 180 adjusted controls after zero raw
+successes. The unchanged Windows inputs reach 92 coins on the six other slow
+filters. [Slow filter 6 evidence](../benchmarks/ttc_ds_hundred_coins_star_6_slow_20261126.json).
+
 | Entity | Source | Note |
 | --- | --- | --- |
 | Spawn | entry 0, player 0; original yaw; +0.55 center | in the air (17 units above the static floor; with no actions the agent lands at y = −46.65 with health 8) |
@@ -364,10 +370,11 @@ CLPS types 4/5 no longer turn the bottom death plane into walkable terrain.
 Native lethal contact is implemented; the source proximity death rule and exact
 burn reactions are not. Original CLPS indices and raw blocks remain available.
 
-The [current completion ledger](LEVEL_COMPLETION_PROGRESS.md) records 27 DS
-objective/clock combinations. Twenty-five have fixed inputs passing eight
+The [current completion ledger](LEVEL_COMPLETION_PROGRESS.md) records 28 DS
+objective/clock combinations. Twenty-six have fixed inputs passing eight
 full-start native replays each. These cover Star-IDs 1, 2, 3, 5, 6 and 7 with
-all three clocks and the seven stopped-clock 100-coin variants.
+all three clocks, the seven stopped-clock 100-coin variants and slow
+100-coin filter 6.
 Luigi collects all five moving Silver Stars and the final star in 2,779
 controls. The raw path passes 8/8 on the current Windows GNU and Linux GNU
 builds. The preserved MSVC build predates Silver Star movement and its five
@@ -399,6 +406,6 @@ and collect the eight coins and the actual star. [Local Linux replay report](../
 Star-ID 4 with fast and slow clocks adds eight separately
 searched seed-conditioned plans per clock. The stopped Luigi Cage recording uses
 6,440 controls, poles and Power Flower Vanish. These are planner reachability
-results limited to the simulator. Fifteen of the 42 terminal objective/clock
-combinations remain unverified, including the fourteen 100-coin variants
-with the slow and fast clocks.
+results limited to the simulator. Fourteen of the 42 terminal objective/clock
+combinations remain unverified, including thirteen slow or fast 100-coin
+variants and stopped-clock Star-ID 4.

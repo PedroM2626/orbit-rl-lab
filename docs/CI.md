@@ -88,6 +88,8 @@ on Windows GNU, the archived Windows MSVC build and Linux GNU.
 [Fast Silver Stars](../benchmarks/ttc_ds_luigi_star_7_fast_20261126.json),
 [100 coins, filter 6](../benchmarks/ttc_ds_luigi_hundred_coins_star_6_stopped_20261126.json)
 and [six other stopped filters](../benchmarks/ttc_ds_hundred_coins_stopped_filters_20261126.json).
+The slow 100-coin filter 6 passes eight raw replays on both Windows builds
+and eight replays with bounded feedback on Linux GNU. [Slow filter-6 evidence](../benchmarks/ttc_ds_hundred_coins_star_6_slow_20261126.json).
 
 The Sunshine regressions for Bia Ex1, both Coro Ex2 main Shine visits, the
 Sirena Ex0 return visit and the Coro Ex1, Coro Ex4, Dolpic Ex2, Mam Ex0 and Sirena Ex0 red-coin

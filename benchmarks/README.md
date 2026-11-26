@@ -295,6 +295,11 @@ records the native star spawn at 4,088 and pickup at 4,124. The
 use one continuation to reach 107 coins and finish at 5,066. Each of the seven
 variants passes eight raw replays on Windows GNU, archived MSVC and Linux GNU.
 
+[Slow TTC DS 100 coins, filter 6](ttc_ds_hundred_coins_star_6_slow_20261126.json)
+records 108 coins and actual star pickup at control 5,217. Windows GNU and
+archived MSVC pass eight raw replays. Linux GNU requires bounded feedback and
+passes the same eight seeds.
+
 [Audit snapshot](documentation_audit_20261122.json) records local links/anchors,
 selected corpus counts, replay semantic fingerprints and document hashes.
 It does not prove every sentence, validate external websites, or rerun all

@@ -1,0 +1,144 @@
+{
+  "kind": "privileged_native_reachability",
+  "created_utc": "2026-11-26T14:01:31.035467+00:00",
+  "level": "levels/ttc_ds_original.json",
+  "level_sha256": "a28dba350e8ce57cf9b61ada9f0b65e6e4ebdf26e601a0d193cb4040493eefb1",
+  "variant": "hundred_coins_star_6_slow",
+  "character": null,
+  "sequence": "examples/sequences/ttc_ds_hundred_coins_star_6_slow.json",
+  "sequence_sha256": "5399b487f30d0ed283f83d0c59ffd3493ecc14c964dc0c1f7e267361cd563150",
+  "full_start": true,
+  "steps": 5217,
+  "simulation_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "snapshot_restores": 0,
+  "effective_character": "mario",
+  "minimum_control_health": 8,
+  "deaths": 0,
+  "coins": 108,
+  "red_coins": 8,
+  "star": "ds_ttc_hundred_coin_star",
+  "events_seed0_windows": {
+    "threshold_control": 5191,
+    "coins_at_threshold": 108,
+    "star_spawn": 5191,
+    "star_pickup": 5217
+  },
+  "unchanged_input_reuse": {
+    "other_variants_tested": 7,
+    "successful_variants": 0,
+    "result_file": "ttc-ds-100-slow-input-reuse-20261126.json"
+  },
+  "trials": [
+    {
+      "runtime": "windows-gnu",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "episodes": 8,
+      "successes": 8,
+      "mode": "raw",
+      "modified_actions": 0,
+      "sequence": "examples/sequences/ttc_ds_hundred_coins_star_6_slow.json",
+      "sequence_sha256": "5399b487f30d0ed283f83d0c59ffd3493ecc14c964dc0c1f7e267361cd563150",
+      "steps": [
+        5217,
+        5217,
+        5217,
+        5217,
+        5217,
+        5217,
+        5217,
+        5217
+      ],
+      "result_file": "ttc-ds-hundred-slow-windows-gnu-20261126.json"
+    },
+    {
+      "runtime": "windows-msvc",
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "episodes": 8,
+      "successes": 8,
+      "mode": "raw",
+      "modified_actions": 0,
+      "sequence": "examples/sequences/ttc_ds_hundred_coins_star_6_slow.json",
+      "sequence_sha256": "5399b487f30d0ed283f83d0c59ffd3493ecc14c964dc0c1f7e267361cd563150",
+      "steps": [
+        5217,
+        5217,
+        5217,
+        5217,
+        5217,
+        5217,
+        5217,
+        5217
+      ],
+      "result_file": "ttc-ds-hundred-slow-windows-msvc-20261126.json"
+    },
+    {
+      "runtime": "linux-gnu",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "episodes": 8,
+      "successes": 0,
+      "mode": "raw",
+      "modified_actions": 0,
+      "sequence": "examples/sequences/ttc_ds_hundred_coins_star_6_slow.json",
+      "sequence_sha256": "5399b487f30d0ed283f83d0c59ffd3493ecc14c964dc0c1f7e267361cd563150",
+      "steps": [
+        2373,
+        2373,
+        2373,
+        2373,
+        2373,
+        2373,
+        2373,
+        2373
+      ],
+      "result_file": "ttc-ds-hundred-slow-linux-gnu-20261126.json"
+    },
+    {
+      "runtime": "linux-gnu",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "episodes": 8,
+      "successes": 8,
+      "mode": "feedback",
+      "modified_actions": 180,
+      "sequence": "examples/sequences/ttc_ds_hundred_coins_star_6_slow.json",
+      "sequence_sha256": "5399b487f30d0ed283f83d0c59ffd3493ecc14c964dc0c1f7e267361cd563150",
+      "steps": [
+        5217,
+        5217,
+        5217,
+        5217,
+        5217,
+        5217,
+        5217,
+        5217
+      ],
+      "result_file": "ttc-ds-hundred-slow-linux-gnu-feedback-20261126.json"
+    }
+  ],
+  "archive": "benchmarks/sources/ttc_ds_hundred_coins_star_6_slow_20261126.zip",
+  "archive_sha256": "7f2b49ff75b0c3ce779d5fea25a101226149cf1adfd628dea011815d934322ac",
+  "members_sha256": {
+    "inputs/feedback.npz": "4119c676f58a2f51b0be3e6105226988484e40440210bddbf43458325fc2275a",
+    "inputs/sequence.json": "5399b487f30d0ed283f83d0c59ffd3493ecc14c964dc0c1f7e267361cd563150",
+    "verification/freeze_ttc_ds_new_routes_20261126.py": "04b4f400dfc281d54fa488cf8640eccbbb29d64e30cbe4118b3c6e66a263851d",
+    "verification/probe_sunshine_portable_replays_20261126.py": "811bd3638a4395c0f8fc7fa6595aa9ac93b7a166ca8c3bbf0eeab715a87da64e",
+    "verification/ttc-ds-100-slow-input-reuse-20261126.json": "825e0a470372d7732d351457984f70e63f4fcf6e20664d40ed07aee192cd59b8",
+    "verification/ttc-ds-hundred-slow-linux-gnu-20261126.json": "ca6f4664bced637df66b6bfffc17a36f79298e4d52c0120f0078f34383b2ade9",
+    "verification/ttc-ds-hundred-slow-linux-gnu-feedback-20261126.json": "d7bfb90266478a5b955413a613120ce50f13a4075f6200eaa78fd5048efb8253",
+    "verification/ttc-ds-hundred-slow-red-continuation-20261126.json": "0c02152cd7c267bcb2f6a229d63cde2ee8d0ac21068e05069b4af7e4a7f46d5e",
+    "verification/ttc-ds-hundred-slow-red-matching-character-20261126.log": "2d0484f8f218e9e652758cc10e190adced9d2fa1aecdf4eaf2268d439b8b7495",
+    "verification/ttc-ds-hundred-slow-red-prefix-20261126.json": "04f009bd1fd21dbcc465ff805fa0145cca0df8364755430b994f7b41ae035183",
+    "verification/ttc-ds-hundred-slow-windows-gnu-20261126.json": "47c44322a036a34f986cb1a90cd90d8013e16791b86bcd3544e30420dc6783fb",
+    "verification/ttc-ds-hundred-slow-windows-msvc-20261126.json": "67ab1e2d0689044b5eacbd43983f51dcfa3757ee59688babf6009a2ac7d2ee2d",
+    "verification/verify_sirena_ex0_red_20261126.py": "968124ad95c131f6d71290a78832b969f9c78b3a7345c06395b2b5a610ebe939",
+    "verification/verify_ttc_ds_hundred_slow_20261126.py": "9fac7b873bc797000c492aa2c972f5acb78755ea55ce944d2cd9be7d4e418f9e"
+  }
+}

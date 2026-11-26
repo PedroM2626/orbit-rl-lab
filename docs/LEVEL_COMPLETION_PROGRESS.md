@@ -1503,7 +1503,7 @@ eight with zero deaths. [Slow-clock replay evidence](../benchmarks/ttc_ds_luigi_
 At that stage the inventory had 49 fixed recordings, three objectives with
 separate seed plans and 60 terminal objectives without a verified recording.
 
-## Fast Silver Stars and stopped-clock 100 coins in TTC DS — 26 November 2026
+## TTC DS fast Silver Stars and 100-coin routes — 26 November 2026
 
 On Windows GNU, Luigi catches the fifth moving Silver Star at control 3,734
 and reaches the final star at 5,390. On Linux GNU, applying the Windows inputs
@@ -1523,8 +1523,16 @@ full-start replays on Windows GNU, the archived Windows MSVC build and Linux
 GNU, at full health and with zero deaths. [Filter 6 evidence](../benchmarks/ttc_ds_luigi_hundred_coins_star_6_stopped_20261126.json)
 and [six-filter evidence](../benchmarks/ttc_ds_hundred_coins_stopped_filters_20261126.json).
 
-The inventory has 57 fixed recordings, three objectives with separate seed
-plans and 52 terminal objectives without a verified recording.
+Mario's slow filter-6 100-coin route starts with the existing red-coin path and
+climbs to the top box. On Windows, the star spawns at control 5,191 when the
+coin total reaches 108. Mario collects it at 5,217. Both Windows builds pass
+eight raw replays. Linux GNU fails with raw inputs and passes all eight with
+180 bounded control adjustments. The eight red coins count for 16 of the 108.
+The same Windows inputs reach 92 coins on the other slow filters.
+[Slow filter-6 evidence](../benchmarks/ttc_ds_hundred_coins_star_6_slow_20261126.json).
+
+The inventory has 58 fixed recordings, three objectives with separate seed
+plans and 51 terminal objectives without a verified recording.
 
 ## Primary sources
 

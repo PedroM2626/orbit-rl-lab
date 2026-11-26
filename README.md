@@ -104,9 +104,10 @@ also completes five earlier recordings with raw inputs and two with bounded
 feedback. Luigi completes the Silver Star mission with all three clock settings.
 The fast route takes 5,390 controls on Windows GNU and 5,720 with separate
 recorded inputs on Linux GNU. All seven stopped-clock 100-coin variants pass
-eight full-start replays on each of the three tested runtimes. The core
-inventory has 57 fixed recordings, three objectives with separate seed plans
-and 52 still unverified. [Completion ledger](docs/LEVEL_COMPLETION_PROGRESS.md).
+eight full-start replays on each of the three tested runtimes. Filter 6 also
+finishes at the slow setting in 5,217 controls, with bounded feedback on Linux.
+The core inventory has 58 fixed recordings, three objectives with separate
+seed plans and 51 still unverified. [Completion ledger](docs/LEVEL_COMPLETION_PROGRESS.md).
 
 ## Train
 

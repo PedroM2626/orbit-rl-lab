@@ -22,7 +22,7 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **57** com gravação fixa verificada, **3** com planos distintos por semente e **52 ainda sem replay canônico verificado**.
+Há **112 objetivos com término definido** no escopo principal: **58** com gravação fixa verificada, **3** com planos distintos por semente e **51 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
@@ -76,7 +76,6 @@ Há **112 objetivos com término definido** no escopo principal: **57** com grav
 | `ttc_ds_original.json` | `hundred_coins_star_4_fast` | 100 coins · Star-ID filter 4, clock fast |
 | `ttc_ds_original.json` | `hundred_coins_star_5_slow` | 100 coins · Star-ID filter 5, clock slow |
 | `ttc_ds_original.json` | `hundred_coins_star_5_fast` | 100 coins · Star-ID filter 5, clock fast |
-| `ttc_ds_original.json` | `hundred_coins_star_6_slow` | 100 coins · Star-ID filter 6, clock slow |
 | `ttc_ds_original.json` | `hundred_coins_star_6_fast` | 100 coins · Star-ID filter 6, clock fast |
 | `ttc_ds_original.json` | `hundred_coins_star_7_slow` | 100 coins · Star-ID filter 7, clock slow |
 | `ttc_ds_original.json` | `hundred_coins_star_7_fast` | 100 coins · Star-ID filter 7, clock fast |
@@ -297,11 +296,13 @@ políticas de RL robustas.
 - Completar CLPS: atrito, som, água, câmera e reações precisas a morte/queimadura.
 - Substituir aproximações da mão, cubos, pêndulos e plungers por comportamento
   equivalente e verificado.
-- Verificar as 14 variantes de 100 moedas com relógio lento ou rápido e validar
+- Verificar as 13 variantes restantes de 100 moedas com relógio lento ou rápido e validar
   o lançamento, o pouso, a coleta e os estados de câmera/save no jogo original.
-  As sete variantes com o relógio parado já passam em oito sementes em cada
-  runtime testado. [Filtro 6](../benchmarks/ttc_ds_luigi_hundred_coins_star_6_stopped_20261126.json)
-  e [outros seis filtros](../benchmarks/ttc_ds_hundred_coins_stopped_filters_20261126.json).
+  As sete variantes com o relógio parado e o filtro 6 com relógio lento
+  passam em oito sementes em cada runtime testado. No Linux GNU, o filtro
+  lento usa correção de controles. [Variante lenta](../benchmarks/ttc_ds_hundred_coins_star_6_slow_20261126.json),
+  [filtro 6 parado](../benchmarks/ttc_ds_luigi_hundred_coins_star_6_stopped_20261126.json)
+  e [outros seis filtros parados](../benchmarks/ttc_ds_hundred_coins_stopped_filters_20261126.json).
 - Resolver o descritor e a entrada inferida da Princess's Secret Slide do DS;
   ela ainda não tem moedas importadas.
 
