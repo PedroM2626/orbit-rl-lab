@@ -86,10 +86,16 @@ The verifier accepts discrete preset labels or normalized continuous five/eight
 column controls, validates their shape/range/timing, and checks native success
 and the recorded terminal step. Failed planner prefixes are not completion evidence.
 
-The current consolidated evidence contains 49 fixed course/mission recordings
+The current consolidated evidence contains 57 fixed course/mission recordings
 and eight separate random-clock Cage plans, plus eight DS Thwomp-seed plans
 for each of the [fast](../benchmarks/ttc_ds_thwomp_seed_plans_20261125.json) and
 [slow](../benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json) clocks.
+Luigi's fast Silver Star mission uses separate Windows GNU and Linux GNU
+recordings. All seven stopped-clock 100-coin objectives have an eight-seed
+raw replay on each tested Windows GNU, archived Windows MSVC and Linux GNU
+build. [Fast Silver Stars](../benchmarks/ttc_ds_luigi_star_7_fast_20261126.json),
+[stopped filter 6](../benchmarks/ttc_ds_luigi_hundred_coins_star_6_stopped_20261126.json)
+and [the other stopped filters](../benchmarks/ttc_ds_hundred_coins_stopped_filters_20261126.json).
 The DS plans use different inputs for each recorded enemy-RNG seed; one common
 input per clock succeeded in only 1/8 of the measured seeds. Mam ex0 `main_revisit` finishes in
 4,490 controls, and a separately searched first visit without FLUDD finishes in

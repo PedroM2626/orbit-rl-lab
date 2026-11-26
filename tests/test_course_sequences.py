@@ -19,12 +19,16 @@ try:
     from verify_sequences import saved_controls
 
     READY = _find_library(None).is_file()
+    WINDOWS_GNU_REPLAY_READY = READY and recorded_replays_available()
+    NATIVE_TARGET = native_build_target() if READY else "unknown"
     PORTABLE_REPLAY_READY = READY and (
-        recorded_replays_available()
-        or native_build_target() in ("x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu")
+        WINDOWS_GNU_REPLAY_READY
+        or NATIVE_TARGET in ("x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu")
     )
 except (ImportError, FileNotFoundError):
     READY = False
+    WINDOWS_GNU_REPLAY_READY = False
+    NATIVE_TARGET = "unknown"
     PORTABLE_REPLAY_READY = False
 
 
@@ -111,6 +115,22 @@ class CourseSequences(unittest.TestCase):
         for clock in ("stopped", "slow"):
             with self.subTest(clock=clock):
                 self.replay(f"ttc_ds_luigi_star_7_{clock}")
+
+    @unittest.skipUnless(
+        WINDOWS_GNU_REPLAY_READY or NATIVE_TARGET == "x86_64-unknown-linux-gnu",
+        "Fast DS Silver Stars have separate Windows GNU and Linux GNU recordings",
+    )
+    def test_fast_ds_silver_stars_finish_from_spawn_in_eight_seeded_replays(self):
+        name = "ttc_ds_luigi_star_7_fast"
+        if NATIVE_TARGET == "x86_64-unknown-linux-gnu":
+            name += "_linux"
+        self.replay(name)
+
+    @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
+    def test_ds_hundred_coins_finish_from_spawn_in_eight_seeded_replays(self):
+        for star_filter in range(1, 8):
+            with self.subTest(star_filter=star_filter):
+                self.replay(f"ttc_ds_luigi_hundred_coins_star_{star_filter}_stopped")
 
     @unittest.skipUnless(
         PORTABLE_REPLAY_READY,
@@ -205,13 +225,17 @@ class CourseSequences(unittest.TestCase):
                     self.assertEqual(state["steps"], sequence["steps"])
                 else:
                     self.assertLessEqual(abs(state["steps"] - sequence["steps"]), 90)
-                self.assertEqual(state["stars"], sequence.get("expected_stars", 1))
+                expected_stars = sequence.get("expected_stars", 1)
+                if expected_stars is not None:
+                    self.assertEqual(state["stars"], expected_stars)
                 if "expected_power" in sequence:
                     self.assertEqual(state["avatar"]["power"], sequence["expected_power"])
                 for item_id in sequence.get("required_collected", []):
                     self.assertIn(item_id, state["collected"])
                 for item_id in sequence.get("required_activated_switches", []):
                     self.assertIn(item_id, state["activated_switches"])
+                if "expected_coins" in sequence:
+                    self.assertEqual(state["coins"], sequence["expected_coins"])
                 if "expected_red_coins" in sequence:
                     self.assertEqual(state["red_coins"], sequence["expected_red_coins"])
                 if "expected_health" in sequence:

@@ -22,7 +22,7 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **49** com gravação fixa verificada, **3** com planos distintos por semente e **60 ainda sem replay canônico verificado**.
+Há **112 objetivos com término definido** no escopo principal: **57** com gravação fixa verificada, **3** com planos distintos por semente e **52 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
@@ -66,28 +66,20 @@ Há **112 objetivos com término definido** no escopo principal: **49** com grav
 | `tick_tock_clock_original.json` | `hundred_coins_stopped` | 100-Coin Star · clock stopped |
 | `tick_tock_clock_original.json` | `hundred_coins_random` | 100-Coin Star · clock random |
 | `ttc_ds_original.json` | `star_4_stopped` | Star-ID filter 4, clock stopped |
-| `ttc_ds_original.json` | `star_7_fast` | Star-ID filter 7, clock fast |
 | `ttc_ds_original.json` | `hundred_coins_star_1_slow` | 100 coins · Star-ID filter 1, clock slow |
 | `ttc_ds_original.json` | `hundred_coins_star_1_fast` | 100 coins · Star-ID filter 1, clock fast |
-| `ttc_ds_original.json` | `hundred_coins_star_1_stopped` | 100 coins · Star-ID filter 1, clock stopped |
 | `ttc_ds_original.json` | `hundred_coins_star_2_slow` | 100 coins · Star-ID filter 2, clock slow |
 | `ttc_ds_original.json` | `hundred_coins_star_2_fast` | 100 coins · Star-ID filter 2, clock fast |
-| `ttc_ds_original.json` | `hundred_coins_star_2_stopped` | 100 coins · Star-ID filter 2, clock stopped |
 | `ttc_ds_original.json` | `hundred_coins_star_3_slow` | 100 coins · Star-ID filter 3, clock slow |
 | `ttc_ds_original.json` | `hundred_coins_star_3_fast` | 100 coins · Star-ID filter 3, clock fast |
-| `ttc_ds_original.json` | `hundred_coins_star_3_stopped` | 100 coins · Star-ID filter 3, clock stopped |
 | `ttc_ds_original.json` | `hundred_coins_star_4_slow` | 100 coins · Star-ID filter 4, clock slow |
 | `ttc_ds_original.json` | `hundred_coins_star_4_fast` | 100 coins · Star-ID filter 4, clock fast |
-| `ttc_ds_original.json` | `hundred_coins_star_4_stopped` | 100 coins · Star-ID filter 4, clock stopped |
 | `ttc_ds_original.json` | `hundred_coins_star_5_slow` | 100 coins · Star-ID filter 5, clock slow |
 | `ttc_ds_original.json` | `hundred_coins_star_5_fast` | 100 coins · Star-ID filter 5, clock fast |
-| `ttc_ds_original.json` | `hundred_coins_star_5_stopped` | 100 coins · Star-ID filter 5, clock stopped |
 | `ttc_ds_original.json` | `hundred_coins_star_6_slow` | 100 coins · Star-ID filter 6, clock slow |
 | `ttc_ds_original.json` | `hundred_coins_star_6_fast` | 100 coins · Star-ID filter 6, clock fast |
-| `ttc_ds_original.json` | `hundred_coins_star_6_stopped` | 100 coins · Star-ID filter 6, clock stopped |
 | `ttc_ds_original.json` | `hundred_coins_star_7_slow` | 100 coins · Star-ID filter 7, clock slow |
 | `ttc_ds_original.json` | `hundred_coins_star_7_fast` | 100 coins · Star-ID filter 7, clock fast |
-| `ttc_ds_original.json` | `hundred_coins_star_7_stopped` | 100 coins · Star-ID filter 7, clock stopped |
 
 ### Variantes sem objetivo terminal
 
@@ -284,12 +276,12 @@ políticas de RL robustas.
   nominal e o atraso de coleta já estão implementados; direção horizontal,
   colisão, coleta e recuperação usam adaptações de referência. Água, CLPS,
   marcadores, Yoshi, sensores, animações e save continuam incompletos; ver
-  [limites do adaptador](IMPORT_DS.md#silver-star-runtime-adapter). Luigi já
-  conclui a missão 7 no relógio parado com as cinco estrelas prateadas e a
-  estrela final em 2.779 controles. No relógio lento, o percurso completo leva
-  5.139 controles. O relógio rápido continua em aberto.
-  [Replay do relógio parado](../benchmarks/ttc_ds_luigi_star_7_stopped_20261126.json)
-  e [replay do relógio lento](../benchmarks/ttc_ds_luigi_star_7_slow_20261126.json).
+  [limites do adaptador](IMPORT_DS.md#silver-star-runtime-adapter). Luigi
+  coleta as cinco estrelas prateadas e a estrela final nos três relógios.
+  No relógio rápido, são 5.390 controles no Windows GNU e 5.720 no Linux GNU,
+  com gravações próprias. [Replay do relógio parado](../benchmarks/ttc_ds_luigi_star_7_stopped_20261126.json),
+  [lento](../benchmarks/ttc_ds_luigi_star_7_slow_20261126.json) e
+  [rápido](../benchmarks/ttc_ds_luigi_star_7_fast_20261126.json).
 - Completar as interações do Thwomp: ovos de Yoshi, Mega, clipping/wake,
   esmagamento/dano e contato originais, efeitos e consumo global do RNG. A
   [malha própria e o ciclo nominal sem gatilho](../benchmarks/ds_thwomp_20261124.json)
@@ -305,8 +297,11 @@ políticas de RL robustas.
 - Completar CLPS: atrito, som, água, câmera e reações precisas a morte/queimadura.
 - Substituir aproximações da mão, cubos, pêndulos e plungers por comportamento
   equivalente e verificado.
-- Validar o lançamento/pouso e coleta da estrela de 100 moedas, além dos estados
-  de câmera/save e dos percursos completos de coleta.
+- Verificar as 14 variantes de 100 moedas com relógio lento ou rápido e validar
+  o lançamento, o pouso, a coleta e os estados de câmera/save no jogo original.
+  As sete variantes com o relógio parado já passam em oito sementes em cada
+  runtime testado. [Filtro 6](../benchmarks/ttc_ds_luigi_hundred_coins_star_6_stopped_20261126.json)
+  e [outros seis filtros](../benchmarks/ttc_ds_hundred_coins_stopped_filters_20261126.json).
 - Resolver o descritor e a entrada inferida da Princess's Secret Slide do DS;
   ela ainda não tem moedas importadas.
 

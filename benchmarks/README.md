@@ -284,6 +284,17 @@ each variant, canonical evidence and raw importer diagnostics. The
 verification, fidelity/learning gaps and the newly requested additions. Refresh explicitly
 with `python tools/pending_work.py --write`; CI checks for drift.
 
+[Fast TTC DS Silver Stars](ttc_ds_luigi_star_7_fast_20261126.json) preserves
+separate Windows GNU and Linux GNU recordings. Each passes eight raw replays
+on its recorded runtime. The archive includes the unsuccessful attempts to
+reuse the Windows controls on Linux.
+
+[Stopped TTC DS 100 coins, filter 6](ttc_ds_luigi_hundred_coins_star_6_stopped_20261126.json)
+records the native star spawn at 4,088 and pickup at 4,124. The
+[other six stopped filters](ttc_ds_hundred_coins_stopped_filters_20261126.json)
+use one continuation to reach 107 coins and finish at 5,066. Each of the seven
+variants passes eight raw replays on Windows GNU, archived MSVC and Linux GNU.
+
 [Audit snapshot](documentation_audit_20261122.json) records local links/anchors,
 selected corpus counts, replay semantic fingerprints and document hashes.
 It does not prove every sentence, validate external websites, or rerun all

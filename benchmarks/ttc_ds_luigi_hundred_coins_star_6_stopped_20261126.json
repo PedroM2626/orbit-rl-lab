@@ -1,0 +1,123 @@
+{
+  "kind": "privileged_native_reachability",
+  "created_utc": "2026-11-26T13:47:16.995766+00:00",
+  "level": "levels/ttc_ds_original.json",
+  "level_sha256": "a28dba350e8ce57cf9b61ada9f0b65e6e4ebdf26e601a0d193cb4040493eefb1",
+  "variant": "hundred_coins_star_6_stopped",
+  "character": "luigi",
+  "sequence": "examples/sequences/ttc_ds_luigi_hundred_coins_star_6_stopped.json",
+  "sequence_sha256": "73bc5c1313f69280e91157f8dc33554e033208264b01cab446e03dcde7562bc8",
+  "full_start": true,
+  "steps": 4124,
+  "simulation_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "snapshot_restores": 0,
+  "minimum_control_health": 8,
+  "deaths": 0,
+  "coins": 100,
+  "red_coins": 8,
+  "star": "ds_ttc_hundred_coin_star",
+  "events_seed0": {
+    "box": 4088,
+    "coins_100": 4088,
+    "star_spawn": 4088,
+    "star_pickup": 4124
+  },
+  "unchanged_input_reuse": {
+    "other_variants_tested": 20,
+    "successful_variants": 0,
+    "result_file": "ttc-ds-100-stopped-input-reuse-20261126.json"
+  },
+  "trials": [
+    {
+      "runtime": "windows-gnu",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "episodes": 8,
+      "successes": 8,
+      "mode": "raw",
+      "modified_actions": 0,
+      "steps": [
+        4124,
+        4124,
+        4124,
+        4124,
+        4124,
+        4124,
+        4124,
+        4124
+      ],
+      "result_file": "ttc-ds-hundred-stopped-windows-gnu-20261126.json"
+    },
+    {
+      "runtime": "windows-msvc",
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "episodes": 8,
+      "successes": 8,
+      "mode": "raw",
+      "modified_actions": 0,
+      "steps": [
+        4124,
+        4124,
+        4124,
+        4124,
+        4124,
+        4124,
+        4124,
+        4124
+      ],
+      "result_file": "ttc-ds-hundred-stopped-windows-msvc-20261126.json"
+    },
+    {
+      "runtime": "linux-gnu",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "episodes": 8,
+      "successes": 8,
+      "mode": "raw",
+      "modified_actions": 0,
+      "steps": [
+        4124,
+        4124,
+        4124,
+        4124,
+        4124,
+        4124,
+        4124,
+        4124
+      ],
+      "result_file": "ttc-ds-hundred-stopped-linux-gnu-20261126.json"
+    }
+  ],
+  "archive": "benchmarks/sources/ttc_ds_luigi_hundred_coins_star_6_stopped_20261126.zip",
+  "archive_sha256": "0d836c8faa43ee0d35d0db4499574b494e39f5c04ea7c0cec6197a879482d68e",
+  "members_sha256": {
+    "inputs/sequence.json": "73bc5c1313f69280e91157f8dc33554e033208264b01cab446e03dcde7562bc8",
+    "verification/enter_ttc_coin_box_side_20261126.py": "82f9d75fad390f569eb2a2f6fabf419fb35aaeecf3f4811edb23a0b58673374c",
+    "verification/freeze_ttc_ds_new_routes_20261126.py": "150bda9c963abb9ee254441c4c7a47ccd43ee5d9b601322cf6bfa7f7d3516d42",
+    "verification/probe_sunshine_portable_replays_20261126.py": "811bd3638a4395c0f8fc7fa6595aa9ac93b7a166ca8c3bbf0eeab715a87da64e",
+    "verification/probe_ttc_frontiers_20261126.py": "2018c87047913c074a021699e9c8a87980a5f00df3795a211f098607c04ca379",
+    "verification/probe_ttc_new_routes_20261126.py": "4ff985e2c003a66e2ee177330fa69c904b158f2d6217d8172b54232faba0ce58",
+    "verification/sweep_ttc_ten_coin_jump_20261126.py": "3121dd8e7e9d6ca4b3a7619b25d90c2aeb783b897fd25970d1f8016ed20cb853",
+    "verification/ttc-ds-100-luigi-stop-ordered-20261126.json": "4f2438e26476b21466fadaa5f4ca32becbb63dba185e0c871e5d5d43a4c0eb7a",
+    "verification/ttc-ds-100-luigi-stop-ordered-20261126.log": "72aae61677947d46f7e9e16ac4238b6449ce7428f98975bdeab4dd5e5dd2a2a2",
+    "verification/ttc-ds-100-raised-box-trials-20261126.json": "87926998a0cd669aa244f3d5180997f9c21d69806c823e70a331ae993f653eb7",
+    "verification/ttc-ds-100-stopped-input-reuse-20261126.json": "0b622472170e894f8a0d90f1f76820ab9230c61b97a4df27e46d9ee51b03203b",
+    "verification/ttc-ds-hundred-stopped-linux-gnu-20261126.json": "19a4516042dc295be9e82aa95b79d2cce76e82b30732713aadfd29829b30789b",
+    "verification/ttc-ds-hundred-stopped-side-box-20261126.json": "f8dc64ae164dba6f6ff9fc4ad61949c9564846d7884da51cfd31bc87fc295412",
+    "verification/ttc-ds-hundred-stopped-side-box-20261126.log": "8c5834be716cc148ec64a4ccbc336af6396eee000aecea0b714d028ba37dc969",
+    "verification/ttc-ds-hundred-stopped-windows-gnu-20261126.json": "ff34a840669f88c18ec468248f1761c00632f1ab368f02d14eb783101bfff80f",
+    "verification/ttc-ds-hundred-stopped-windows-msvc-20261126.json": "d08e0cc630b9f0b91d18bde7a94ef1acd7fc85372a4f4f1030ac5d51f9d94c49",
+    "verification/ttc-ds-stop-box-support-map-20261126.json": "fd042770c1b9e03c6f40519973bb2cb218d98b01bb8032a3a41de8d079062045",
+    "verification/ttc-ds-ten-coin-jump-20261126.log": "cd25d702aaea3043b1fae2321738aa45b90025c45a99ebd3f1ce84489bf13567",
+    "verification/ttc-ds-ten-coin-jump-trials-20261126.json": "bebfff05e1f80e24f3d3354c5b8c267cb75101a768c84c509b8243a2a0193e9b",
+    "verification/verify_sirena_ex0_red_20261126.py": "968124ad95c131f6d71290a78832b969f9c78b3a7345c06395b2b5a610ebe939",
+    "verification/verify_ttc_ds_hundred_stopped_20261126.py": "9ded50577fd649b14bee588d3f737ef8139f35c029ad20900973225dd3e13332"
+  }
+}

@@ -1,0 +1,141 @@
+{
+  "kind": "privileged_native_reachability",
+  "created_utc": "2026-11-26T13:51:08.502391+00:00",
+  "level": "levels/ttc_ds_original.json",
+  "level_sha256": "a28dba350e8ce57cf9b61ada9f0b65e6e4ebdf26e601a0d193cb4040493eefb1",
+  "character": "luigi",
+  "variants": [
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_hundred_coins_star_1_stopped.json",
+      "variant": "hundred_coins_star_1_stopped",
+      "sequence_sha256": "8dcc340cefc245a6aae831187003b22264aa20df340daf9fcbb213cf14f8b47e"
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_hundred_coins_star_2_stopped.json",
+      "variant": "hundred_coins_star_2_stopped",
+      "sequence_sha256": "2266094d3084fbd5fb28686c0309de123dfd56643f9ed824bb1f8d5f1ccfe875"
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_hundred_coins_star_3_stopped.json",
+      "variant": "hundred_coins_star_3_stopped",
+      "sequence_sha256": "f7c5825699495c27b431dfb7d7041fb6f254f47c45213d3d8f16d70926dab9d5"
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_hundred_coins_star_4_stopped.json",
+      "variant": "hundred_coins_star_4_stopped",
+      "sequence_sha256": "5cca262712fad69015916a6980bc95f6b18a0f32c95ca9cc33f9d7686638f264"
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_hundred_coins_star_5_stopped.json",
+      "variant": "hundred_coins_star_5_stopped",
+      "sequence_sha256": "40cf35aaff07a62b22858a65ff39aba27de2da3e86b22efc2de722b070111dcb"
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_hundred_coins_star_7_stopped.json",
+      "variant": "hundred_coins_star_7_stopped",
+      "sequence_sha256": "bbc8d272e24461027baaf4e1d9c1e62f54411d85f67a85acc636ce884b4256c0"
+    }
+  ],
+  "shared_controls": true,
+  "full_start": true,
+  "simulation_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "snapshot_restores": 0,
+  "steps": 5066,
+  "coins": 107,
+  "red_coins": 0,
+  "required_star": "ds_ttc_hundred_coin_star",
+  "minimum_control_health": 8,
+  "deaths": 0,
+  "events_filter_one_seed0": {
+    "reused_prefix_coins": 84,
+    "threshold_control": 5063,
+    "coins_at_threshold": 107,
+    "star_spawn": 5063,
+    "star_pickup": 5066
+  },
+  "trials": [
+    {
+      "runtime": "windows-gnu",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "mode": "raw",
+      "seeds_per_variant": 8,
+      "successes": 48,
+      "result_file": "ttc-ds-stopped-coin-filters-windows-gnu-20261126.json",
+      "filter_seven_total_stars": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ]
+    },
+    {
+      "runtime": "windows-msvc",
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "mode": "raw",
+      "seeds_per_variant": 8,
+      "successes": 48,
+      "result_file": "ttc-ds-stopped-coin-filters-windows-msvc-20261126.json",
+      "filter_seven_total_stars": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "runtime": "linux-gnu",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "mode": "raw",
+      "seeds_per_variant": 8,
+      "successes": 48,
+      "result_file": "ttc-ds-stopped-coin-filters-linux-gnu-20261126.json",
+      "filter_seven_total_stars": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ]
+    }
+  ],
+  "archive": "benchmarks/sources/ttc_ds_hundred_coins_stopped_filters_20261126.zip",
+  "archive_sha256": "cffad649901e1a3fc4ec11725af3a6e329a032de3b8c2fc2cac17c2bd7d78f23",
+  "members_sha256": {
+    "inputs/ttc_ds_luigi_hundred_coins_star_1_stopped.json": "8dcc340cefc245a6aae831187003b22264aa20df340daf9fcbb213cf14f8b47e",
+    "inputs/ttc_ds_luigi_hundred_coins_star_2_stopped.json": "2266094d3084fbd5fb28686c0309de123dfd56643f9ed824bb1f8d5f1ccfe875",
+    "inputs/ttc_ds_luigi_hundred_coins_star_3_stopped.json": "f7c5825699495c27b431dfb7d7041fb6f254f47c45213d3d8f16d70926dab9d5",
+    "inputs/ttc_ds_luigi_hundred_coins_star_4_stopped.json": "5cca262712fad69015916a6980bc95f6b18a0f32c95ca9cc33f9d7686638f264",
+    "inputs/ttc_ds_luigi_hundred_coins_star_5_stopped.json": "40cf35aaff07a62b22858a65ff39aba27de2da3e86b22efc2de722b070111dcb",
+    "inputs/ttc_ds_luigi_hundred_coins_star_7_stopped.json": "bbc8d272e24461027baaf4e1d9c1e62f54411d85f67a85acc636ce884b4256c0",
+    "verification/freeze_ttc_ds_new_routes_20261126.py": "fa81a88eb4da94618fc1542b65106ce67d149eb1759eb4d3a8c199c92695f141",
+    "verification/probe_sunshine_portable_replays_20261126.py": "811bd3638a4395c0f8fc7fa6595aa9ac93b7a166ca8c3bbf0eeab715a87da64e",
+    "verification/ttc-ds-100-84-filter-one-prefix-20261126.json": "049304e2f64fbec13e301fe59506afd5d92147b158cb3fb22c5d31f52f2c6122",
+    "verification/ttc-ds-hundred-stopped-filter-one-continuation-20261126.json": "b2ec91631de5b009ba6fde88756d4619582d984b3fa6e4483e9a6655d7d79432",
+    "verification/ttc-ds-hundred-stopped-filter-one-validated-search-20261126.log": "8524751366ffe384ce95c68e9b67c81f09b957940b1bfe1c2a79e63f55cb2dfe",
+    "verification/ttc-ds-stopped-coin-filters-linux-gnu-20261126.json": "b7bdd09fd4121f7c611a450804e8aa46c0e6c41865961cd59e84010ccc1d61e7",
+    "verification/ttc-ds-stopped-coin-filters-windows-gnu-20261126.json": "2f062fc0eb46c08e6c961e73d86f39a0f130c99332444880166c0fcb17b782af",
+    "verification/ttc-ds-stopped-coin-filters-windows-msvc-20261126.json": "f1bc76080c2f5147e08c6c73fc2aef926b91d608fe1b885ba07b1322fde7a1a6",
+    "verification/verify_sirena_ex0_red_20261126.py": "968124ad95c131f6d71290a78832b969f9c78b3a7345c06395b2b5a610ebe939",
+    "verification/verify_ttc_ds_stopped_coin_filters_20261126.py": "52cefd1213c6418bbfd3eba851ec850b5051bc81df7eeddc907b774e7beca980"
+  }
+}

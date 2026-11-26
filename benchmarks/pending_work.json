@@ -3,7 +3,7 @@
   "scope": "Current course ledger: Twisty, TTC N64/DS, Center before Bowser, Sunshine secrets",
   "limits": "Coverage means existence of replay evidence for the recorded character/build, not every character, a learned policy, original-game equivalence or impossibility of missing routes. Raw importer diagnostics can overlap later adapters and include visuals/metadata; they are not automatically unimplemented gameplay requirements.",
   "report_semantic_sha256": {
-    "benchmarks/course_sequences.json": "c34ae6cbc07f9af59372ed8d13e1a112e571b0e22662d5326e4f33808e6e29a5",
+    "benchmarks/course_sequences.json": "9a2b733a4c8cf167b6d4ae4d5067976a2f9894c94d276ebf3093a8776f01a9b7",
     "benchmarks/ttc_random_clock_plans.json": "5f5c52294df9c19f5db1736fab5168d42ac772c654b4ed701c3d97396f05fa5d",
     "benchmarks/ttc_ds_thwomp_seed_plans_20261125.json": "d2bcd976fd96a668d5995a40a6969e9a8073a3e487f16ea37944da0fa04981d7",
     "benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json": "802a231fb64fad21d9133274543bd948043528cde9837b348e3e2868e80a1ec9",
@@ -13,9 +13,9 @@
   "summary": {
     "level_files_inventoried": 68,
     "requested_terminal_objectives": 112,
-    "fixed_recording_verified_objectives": 49,
+    "fixed_recording_verified_objectives": 57,
     "objectives_with_separate_seed_plans_only": 3,
-    "unverified_terminal_objectives": 60,
+    "unverified_terminal_objectives": 52,
     "nonterminal_requested_variants": 7,
     "nonterminal_collections_verified": 1,
     "nonterminal_inspections_verified": 4
@@ -1881,8 +1881,26 @@
       "name": "Star-ID filter 7, clock fast",
       "scope": "requested_terminal_objective",
       "goal": "ds_ttc_star_7_a0_t3_005",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_7_fast.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": "luigi",
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/ttc_ds_original.json",
@@ -1935,8 +1953,26 @@
       "name": "100 coins · Star-ID filter 1, clock stopped",
       "scope": "requested_terminal_objective",
       "goal": "ds_ttc_hundred_coin_star",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/ttc_ds_luigi_hundred_coins_star_1_stopped.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": "luigi",
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/ttc_ds_original.json",
@@ -1962,8 +1998,26 @@
       "name": "100 coins · Star-ID filter 2, clock stopped",
       "scope": "requested_terminal_objective",
       "goal": "ds_ttc_hundred_coin_star",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/ttc_ds_luigi_hundred_coins_star_2_stopped.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": "luigi",
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/ttc_ds_original.json",
@@ -1989,8 +2043,26 @@
       "name": "100 coins · Star-ID filter 3, clock stopped",
       "scope": "requested_terminal_objective",
       "goal": "ds_ttc_hundred_coin_star",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/ttc_ds_luigi_hundred_coins_star_3_stopped.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": "luigi",
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/ttc_ds_original.json",
@@ -2016,8 +2088,26 @@
       "name": "100 coins · Star-ID filter 4, clock stopped",
       "scope": "requested_terminal_objective",
       "goal": "ds_ttc_hundred_coin_star",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/ttc_ds_luigi_hundred_coins_star_4_stopped.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": "luigi",
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/ttc_ds_original.json",
@@ -2043,8 +2133,26 @@
       "name": "100 coins · Star-ID filter 5, clock stopped",
       "scope": "requested_terminal_objective",
       "goal": "ds_ttc_hundred_coin_star",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/ttc_ds_luigi_hundred_coins_star_5_stopped.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": "luigi",
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/ttc_ds_original.json",
@@ -2070,8 +2178,26 @@
       "name": "100 coins · Star-ID filter 6, clock stopped",
       "scope": "requested_terminal_objective",
       "goal": "ds_ttc_hundred_coin_star",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/ttc_ds_luigi_hundred_coins_star_6_stopped.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": "luigi",
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/ttc_ds_original.json",
@@ -2097,8 +2223,26 @@
       "name": "100 coins · Star-ID filter 7, clock stopped",
       "scope": "requested_terminal_objective",
       "goal": "ds_ttc_hundred_coin_star",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/ttc_ds_luigi_hundred_coins_star_7_stopped.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": "luigi",
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/twisty_trials_original.json",
@@ -9192,8 +9336,26 @@
           "name": "Star-ID filter 7, clock fast",
           "scope": "requested_terminal_objective",
           "goal": "ds_ttc_star_7_a0_t3_005",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_7_fast.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": "luigi",
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/ttc_ds_original.json",
@@ -9246,8 +9408,26 @@
           "name": "100 coins · Star-ID filter 1, clock stopped",
           "scope": "requested_terminal_objective",
           "goal": "ds_ttc_hundred_coin_star",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/ttc_ds_luigi_hundred_coins_star_1_stopped.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": "luigi",
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/ttc_ds_original.json",
@@ -9273,8 +9453,26 @@
           "name": "100 coins · Star-ID filter 2, clock stopped",
           "scope": "requested_terminal_objective",
           "goal": "ds_ttc_hundred_coin_star",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/ttc_ds_luigi_hundred_coins_star_2_stopped.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": "luigi",
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/ttc_ds_original.json",
@@ -9300,8 +9498,26 @@
           "name": "100 coins · Star-ID filter 3, clock stopped",
           "scope": "requested_terminal_objective",
           "goal": "ds_ttc_hundred_coin_star",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/ttc_ds_luigi_hundred_coins_star_3_stopped.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": "luigi",
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/ttc_ds_original.json",
@@ -9327,8 +9543,26 @@
           "name": "100 coins · Star-ID filter 4, clock stopped",
           "scope": "requested_terminal_objective",
           "goal": "ds_ttc_hundred_coin_star",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/ttc_ds_luigi_hundred_coins_star_4_stopped.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": "luigi",
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/ttc_ds_original.json",
@@ -9354,8 +9588,26 @@
           "name": "100 coins · Star-ID filter 5, clock stopped",
           "scope": "requested_terminal_objective",
           "goal": "ds_ttc_hundred_coin_star",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/ttc_ds_luigi_hundred_coins_star_5_stopped.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": "luigi",
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/ttc_ds_original.json",
@@ -9381,8 +9633,26 @@
           "name": "100 coins · Star-ID filter 6, clock stopped",
           "scope": "requested_terminal_objective",
           "goal": "ds_ttc_hundred_coin_star",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/ttc_ds_luigi_hundred_coins_star_6_stopped.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": "luigi",
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/ttc_ds_original.json",
@@ -9408,8 +9678,26 @@
           "name": "100 coins · Star-ID filter 7, clock stopped",
           "scope": "requested_terminal_objective",
           "goal": "ds_ttc_hundred_coin_star",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/ttc_ds_luigi_hundred_coins_star_7_stopped.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": "luigi",
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         }
       ],
       "importer_diagnostics": {
