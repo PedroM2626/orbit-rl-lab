@@ -62,6 +62,12 @@ class CourseSequences(unittest.TestCase):
             with self.subTest(clock=clock):
                 self.replay(f"ttc_n64_timed_jumps_on_moving_bars_{clock}")
 
+    @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
+    def test_ttc_n64_moving_bars_finish_with_each_random_clock_seed(self):
+        for seed in range(8):
+            with self.subTest(seed=seed):
+                self.replay(f"ttc_n64_timed_jumps_on_moving_bars_random_seed{seed}", episodes=1, seed=seed)
+
     @unittest.skipUnless(
         PORTABLE_REPLAY_READY,
         "Center's final-stair replay has evidence on Windows GNU/MSVC and Linux GNU",

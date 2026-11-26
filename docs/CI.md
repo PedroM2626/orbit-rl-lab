@@ -44,6 +44,10 @@ Run `45852340888` for `9aaadaa` again stopped before a test step ran in
 any of the three jobs. All three jobs reported the billing or spending-limit
 block, and the SDK job was skipped. [Hosted verification](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45852340888).
 
+Run `45890801532` for `f02fc0f` reported the same block on all three test
+jobs with zero steps executed. The SDK job was skipped.
+[Hosted verification](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45890801532).
+
 The pinned CPU requirements file also participates in the pip cache key. In the
 first learner-enabled run, the old key was restored, the 174.6 MB Torch wheel
 was downloaded, and the already-matched primary key prevented saving the new
@@ -134,6 +138,10 @@ Moving Bars cases pass raw on both Windows builds. On Linux GNU the stopped
 clock passes unchanged and the slow and fast clocks use bounded feedback.
 [Random-clock Pit cohorts](../benchmarks/ttc_n64_random_pit_seed_plans_20261126.json).
 [Fixed-clock Moving Bars cohorts](../benchmarks/ttc_n64_moving_bars_fixed_clocks_20261126.json).
+
+Random-clock Moving Bars passes eight raw replays on each Windows build.
+Linux GNU uses raw input for seeds 5–7 and bounded feedback for seeds 0–4.
+[Random-clock Moving Bars cohorts](../benchmarks/ttc_n64_random_bars_seed_plans_20261126.json).
 
 The optional TTC DS regeneration check on the local ROM compares motion-axis
 components at the binary32 precision the native loader consumes. Windows and

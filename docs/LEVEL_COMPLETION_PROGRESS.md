@@ -12,7 +12,7 @@ No imitation or demonstration labels are supplied to RL learners.
 | --- | --- | --- |
 | Spinning Spinning | 1,810 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy and original-game trajectory calibration |
 | Double Time | 2,594 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy; original Yoshi behavior/calibration |
-| TTC N64 | Cage, Get a Hand, red coins, the Pit and Moving Bars are verified on all three fixed clocks. Each recording passes eight seeded full-start replays on its recorded build. Cage, Get a Hand, Stop Time for Red Coins and the Pit each have eight separately planned and verified random-clock replays. Nine source mechanism families and four clock settings | Remaining stars/settings, original player/enemy behavior, complete RNG actor order |
+| TTC N64 | Cage, Get a Hand, red coins, the Pit and Moving Bars are verified on all three fixed clocks and each has eight separately planned and verified random-clock replays. Nine source mechanism families and four clock settings | Thwomp and 100-coin objectives, original player/enemy behavior, complete RNG actor order |
 | TTC DS | Get a Hand uses 5,628/2,319/3,973 controls with stopped/slow/fast clocks. Red coins use 2,786/1,207/4,315 on GNU. Luigi in the Cage uses 6,440/5,427/5,148. Star-ID 5 uses 6,659/5,606/5,340. Star-ID 2 uses 6,132/5,121/4,988 with a source-derived 300-control lifetime. Luigi's Star-ID 7 uses 2,779 stopped, 5,139 slow and 5,390 fast on Windows GNU. The Linux GNU fast recording uses 5,720 controls. All 21 100-coin variants are verified. The fast variants finish in 4,773 controls. Each fixed recording passes 8/8 seeded full-start replays on its recorded build. Star-ID 4 has eight seed plans per clock within 7,200 controls. All 42 objectives have simulator evidence. ROM jump parameters, lethal CLPS mapping, source pole dimensions, switches and heart healing are implemented | Original-game calibration, approximate mechanisms, random clock, other CLPS effects, missing actors and abilities |
 | Center course | Complete spawn-to-boundary traversal: 10,688 controls, 8/8 independent seeded replays, all five tractor beams, final launcher and stairs; native success with zero stars | Remaining original actor details and calibration. Original Bowser fight stays outside this work's scope |
 | Sunshine | All 20 files regenerated, 42 variants with 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors. The 32 explicit dummy rails remain static. 31 Shine variants pass eight full-start replays on their recorded runtimes. All three collection-only variants meet their all-active-coins criterion. The new [aimed-spray routes](#sunshine-aimed-spray-and-coin-collections--26-november-2026) include four Shine revisits, six red-coin Shines and the Dolpic Ex0 100-coin Shine | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
@@ -1650,8 +1650,20 @@ for fast. Each Linux replay matches its Windows finish step. All accepted
 episodes keep full health with zero deaths.
 [Fixed-clock Moving Bars evidence](../benchmarks/ttc_n64_moving_bars_fixed_clocks_20261126.json).
 
-The core inventory now has 88 fixed recordings, seven objectives with
-separate seed plans and 17 terminal objectives without a verified recording.
+## TTC N64 random-clock Moving Bars — 26 November 2026
+
+The eight plans start at the entrance and collect the optional Pit star in
+the Moving Bars variant before collecting the terminal `script_collectible_004`.
+Four plans reach the upper bar directly. Four use a wall-kick continuation
+from the lower bar, including an 84-control wait on seed 0.
+
+Both Windows builds pass all eight raw episodes in 1,941–2,603 controls.
+Linux GNU passes three raw and five using bounded feedback. All accepted
+episodes maintain full health and have zero deaths.
+[Random-clock plans and runtime results](../benchmarks/ttc_n64_random_bars_seed_plans_20261126.json).
+
+The core inventory has 88 fixed recordings, eight objectives with separate
+seed plans and 16 terminal objectives without a verified recording.
 
 ## Primary sources
 

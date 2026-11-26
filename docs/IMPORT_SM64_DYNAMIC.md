@@ -135,8 +135,7 @@ sequence, verified in eight of eight seeded native replays:
 reachability evidence. The [current ledger](LEVEL_COMPLETION_PROGRESS.md) now
 records fifteen fixed combinations across stopped, slow and fast clocks for
 Cage, Get a Hand, Stop Time for Red Coins, The Pit and the Pendulums and Timed
-Jumps on Moving Bars. The first four missions also have eight separately
-planned random-clock seeds each.
+Jumps on Moving Bars. Each also has eight separately planned random-clock seeds.
 Each fixed recording passes 8/8 full-start replays. The Get a Hand and Stop
 Time for Red Coins plans pass raw on both Windows builds. On the local
 Linux GNU build, three Get a Hand seeds and seven red-coin seeds require
@@ -146,3 +145,9 @@ bounded feedback. Other objectives and settings still need traversal checks.
 [Fixed-clock Pit replays](../benchmarks/ttc_n64_pit_fixed_clocks_20261126.json).
 [Random-clock Pit plans](../benchmarks/ttc_n64_random_pit_seed_plans_20261126.json).
 [Fixed-clock Moving Bars replays](../benchmarks/ttc_n64_moving_bars_fixed_clocks_20261126.json).
+[Random-clock Moving Bars plans](../benchmarks/ttc_n64_random_bars_seed_plans_20261126.json).
+
+The simulator's random-clock Moving Bars routes collect the optional Pit star
+before the terminal Moving Bars star. In Stomp on the Thwomp the imported
+Thwomp is a stationary reference enemy. The 100-coin and Thwomp mission
+combinations still need traversal evidence.

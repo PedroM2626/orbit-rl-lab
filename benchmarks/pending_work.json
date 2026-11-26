@@ -8,6 +8,7 @@
     "benchmarks/ttc_n64_random_hand_seed_plans_20261126.json": "eb558d122fcc25cda391fd8798b2baca1b469cc1cdbdee30d508de6387420035",
     "benchmarks/ttc_n64_random_red_seed_plans_20261126.json": "80cbafd6fce090aff8b39f6dfad2600f9baa9a5d53d37b1b3de28cb1143d4ebe",
     "benchmarks/ttc_n64_random_pit_seed_plans_20261126.json": "0d2dd6f68ef0f3a6751f3e7a6fee78024c4b3fd2c949799e05c021bac9edb457",
+    "benchmarks/ttc_n64_random_bars_seed_plans_20261126.json": "69550bde50c29be1bb66089a3fff897a71f28ad5b2bb3c76fdbe8c807d1e2693",
     "benchmarks/ttc_ds_thwomp_seed_plans_20261125.json": "d2bcd976fd96a668d5995a40a6969e9a8073a3e487f16ea37944da0fa04981d7",
     "benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json": "802a231fb64fad21d9133274543bd948043528cde9837b348e3e2868e80a1ec9",
     "benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json": "e0daf30658b33730b0074d8e36c956fe4e610fc0f6e396118e88c65ed064993f",
@@ -18,8 +19,8 @@
     "level_files_inventoried": 68,
     "requested_terminal_objectives": 112,
     "fixed_recording_verified_objectives": 88,
-    "objectives_with_separate_seed_plans_only": 7,
-    "unverified_terminal_objectives": 17,
+    "objectives_with_separate_seed_plans_only": 8,
+    "unverified_terminal_objectives": 16,
     "nonterminal_requested_variants": 7,
     "nonterminal_collections_verified": 3,
     "nonterminal_inspections_verified": 4
@@ -1597,8 +1598,89 @@
       "name": "Timed Jumps on Moving Bars · clock random",
       "scope": "requested_terminal_objective",
       "goal": "script_collectible_004",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "separate_seed_plans_only",
+      "evidence": [
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_timed_jumps_on_moving_bars_random_seed0.json",
+          "episodes": 1,
+          "seeds": [
+            0
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_timed_jumps_on_moving_bars_random_seed1.json",
+          "episodes": 1,
+          "seeds": [
+            1
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_timed_jumps_on_moving_bars_random_seed2.json",
+          "episodes": 1,
+          "seeds": [
+            2
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_timed_jumps_on_moving_bars_random_seed3.json",
+          "episodes": 1,
+          "seeds": [
+            3
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_timed_jumps_on_moving_bars_random_seed4.json",
+          "episodes": 1,
+          "seeds": [
+            4
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_timed_jumps_on_moving_bars_random_seed5.json",
+          "episodes": 1,
+          "seeds": [
+            5
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_timed_jumps_on_moving_bars_random_seed6.json",
+          "episodes": 1,
+          "seeds": [
+            6
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_timed_jumps_on_moving_bars_random_seed7.json",
+          "episodes": 1,
+          "seeds": [
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/tick_tock_clock_original.json",
@@ -9821,8 +9903,89 @@
           "name": "Timed Jumps on Moving Bars · clock random",
           "scope": "requested_terminal_objective",
           "goal": "script_collectible_004",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "separate_seed_plans_only",
+          "evidence": [
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_timed_jumps_on_moving_bars_random_seed0.json",
+              "episodes": 1,
+              "seeds": [
+                0
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_timed_jumps_on_moving_bars_random_seed1.json",
+              "episodes": 1,
+              "seeds": [
+                1
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_timed_jumps_on_moving_bars_random_seed2.json",
+              "episodes": 1,
+              "seeds": [
+                2
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_timed_jumps_on_moving_bars_random_seed3.json",
+              "episodes": 1,
+              "seeds": [
+                3
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_timed_jumps_on_moving_bars_random_seed4.json",
+              "episodes": 1,
+              "seeds": [
+                4
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_timed_jumps_on_moving_bars_random_seed5.json",
+              "episodes": 1,
+              "seeds": [
+                5
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_timed_jumps_on_moving_bars_random_seed6.json",
+              "episodes": 1,
+              "seeds": [
+                6
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_timed_jumps_on_moving_bars_random_seed7.json",
+              "episodes": 1,
+              "seeds": [
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/tick_tock_clock_original.json",

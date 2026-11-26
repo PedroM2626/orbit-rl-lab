@@ -346,6 +346,10 @@ records three routes from spawn to the star. Both Windows builds pass 24 raw
 episodes. The Linux stopped clock uses raw inputs, and the slow and fast clocks
 use bounded feedback.
 
+[TTC N64 random-clock Moving Bars](ttc_n64_random_bars_seed_plans_20261126.json)
+extends eight seed-specific Pit starts to the Moving Bars star. Both Windows
+builds pass all eight raw. Linux GNU passes three raw and five using feedback.
+
 [Audit snapshot](documentation_audit_20261122.json) records local links/anchors,
 selected corpus counts, replay semantic fingerprints and document hashes.
 It does not prove every sentence, validate external websites, or rerun all

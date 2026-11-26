@@ -22,7 +22,7 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **88** com gravação fixa verificada, **7** com planos distintos por semente e **17 ainda sem replay canônico verificado**.
+Há **112 objetivos com término definido** no escopo principal: **88** com gravação fixa verificada, **8** com planos distintos por semente e **16 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
@@ -40,7 +40,6 @@ Há **112 objetivos com término definido** no escopo principal: **88** com grav
 | `tick_tock_clock_original.json` | `star_04_fast` | Stomp on the Thwomp · clock fast |
 | `tick_tock_clock_original.json` | `star_04_stopped` | Stomp on the Thwomp · clock stopped |
 | `tick_tock_clock_original.json` | `star_04_random` | Stomp on the Thwomp · clock random |
-| `tick_tock_clock_original.json` | `star_05_random` | Timed Jumps on Moving Bars · clock random |
 | `tick_tock_clock_original.json` | `hundred_coins_slow` | 100-Coin Star · clock slow |
 | `tick_tock_clock_original.json` | `hundred_coins_fast` | 100-Coin Star · clock fast |
 | `tick_tock_clock_original.json` | `hundred_coins_stopped` | 100-Coin Star · clock stopped |
@@ -68,9 +67,8 @@ as poses ficaram fixas. No aleatório, as oito sementes geraram poses distintas.
 [Evidência da inspeção](../benchmarks/nonterminal_inspections.json).
 
 Ainda falta demonstrar robustez de uma única estratégia nos relógios aleatórios:
-os oito planos de cada missão foram pesquisados separadamente para Cage,
-Get a Hand, Stop Time for Red Coins e The Pit and the Pendulums no N64.
-A estrela 4 DS
+cada uma das cinco missões verificadas no N64 usa oito planos pesquisados
+separadamente. A estrela 4 DS
 também usa oito planos por semente em cada relógio. A entrada única
 testada passou em 1/8 das sementes no [rápido](../benchmarks/ttc_ds_thwomp_seed_plans_20261125.json)
 e no [lento](../benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json),

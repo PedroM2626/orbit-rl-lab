@@ -88,7 +88,8 @@ and the recorded terminal step. Failed planner prefixes are not completion evide
 
 The current consolidated evidence contains 88 fixed course/mission recordings
 and eight N64 random-clock plans each for Cage, Get a Hand, Stop Time for Red
-Coins and The Pit and the Pendulums. There are eight DS Thwomp-seed plans for each of the
+Coins, The Pit and the Pendulums, and Timed Jumps on Moving Bars.
+There are eight DS Thwomp-seed plans for each of the
 [fast](../benchmarks/ttc_ds_thwomp_seed_plans_20261125.json),
 [slow](../benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json) and
 [stopped](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json) clocks.

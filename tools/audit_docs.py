@@ -37,6 +37,7 @@ N64_RANDOM_REPORTS = (
     "benchmarks/ttc_n64_random_hand_seed_plans_20261126.json",
     "benchmarks/ttc_n64_random_red_seed_plans_20261126.json",
     "benchmarks/ttc_n64_random_pit_seed_plans_20261126.json",
+    "benchmarks/ttc_n64_random_bars_seed_plans_20261126.json",
 )
 
 
