@@ -97,11 +97,14 @@ Coro Ex4, Dolpic Ex2 and Mam Ex0 finish in 1,963, 1,901, 2,239 and 1,727
 controls respectively on both tested Windows runtimes. Bia Ex1 finishes in
 7,527 controls and Coro Ex2's first and return visits finish in 2,930 and 2,739.
 Each passes all eight seeds on the tested Windows runtimes. Sirena Ex0's return
-visit finishes in 1,836 controls on the same Windows runtimes and on Linux.
+visit finishes in 1,836 controls and its red-coin mission finishes in 1,944 on
+the same Windows runtimes and on Linux.
 The [local Linux run](benchmarks/sunshine_linux_replay_portability_20261126.json)
 also completes five earlier recordings with raw inputs and two with bounded
-feedback. The core inventory now has 46 fixed recordings, three objectives
-with separate seed plans and 63 still unverified.
+feedback. Luigi's stopped-clock Silver Star mission reaches the actual star in
+2,779 controls on current Windows GNU and Linux GNU builds. The core inventory
+now has 48 fixed recordings, three objectives with separate seed plans and 61
+still unverified.
 
 ## Train
 

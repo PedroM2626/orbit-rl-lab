@@ -19,14 +19,12 @@ try:
     from verify_sequences import saved_controls
 
     READY = _find_library(None).is_file()
-    NATIVE_TARGET = native_build_target() if READY else "unknown"
-    CENTER_REPLAY_READY = READY and (
-        recorded_replays_available() or NATIVE_TARGET == "x86_64-pc-windows-msvc"
+    PORTABLE_REPLAY_READY = READY and (
+        recorded_replays_available()
+        or native_build_target() in ("x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu")
     )
-    PORTABLE_REPLAY_READY = CENTER_REPLAY_READY or NATIVE_TARGET == "x86_64-unknown-linux-gnu"
 except (ImportError, FileNotFoundError):
     READY = False
-    CENTER_REPLAY_READY = False
     PORTABLE_REPLAY_READY = False
 
 
@@ -48,8 +46,8 @@ class CourseSequences(unittest.TestCase):
                 )
 
     @unittest.skipUnless(
-        CENTER_REPLAY_READY,
-        "Center's long open-loop recording is verified on Windows GNU/MSVC; mechanics are tested on every target",
+        PORTABLE_REPLAY_READY,
+        "Center's final-stair replay has evidence on Windows GNU/MSVC and Linux GNU",
     )
     def test_center_course_finishes_from_spawn_in_eight_seeded_replays(self):
         self.replay("center_course_before_bowser")
@@ -102,6 +100,15 @@ class CourseSequences(unittest.TestCase):
     )
     def test_fast_ds_red_coins_finish_from_spawn_in_eight_seeded_replays(self):
         self.replay("ttc_ds_red_coins_fast")
+
+    @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
+    def test_ds_stopped_silver_stars_finish_from_spawn_in_eight_seeded_replays(self):
+        with BatchEnv(
+            ROOT / "levels/ttc_ds_original.json", variant="star_7_stopped", character="luigi"
+        ) as env:
+            if not env.state().get("ds_silver_stars"):
+                self.skipTest("This native library predates Silver Star movement")
+        self.replay("ttc_ds_luigi_star_7_stopped")
 
     @unittest.skipUnless(
         PORTABLE_REPLAY_READY,
@@ -158,6 +165,13 @@ class CourseSequences(unittest.TestCase):
     )
     def test_sirena_ex0_revisit_finishes_from_spawn_in_eight_seeded_replays(self):
         self.replay("sunshine_sirena_ex0_main_revisit")
+
+    @unittest.skipUnless(
+        PORTABLE_REPLAY_READY,
+        "Sirena Ex0 red coins have raw replay evidence on Windows GNU/MSVC and Linux GNU",
+    )
+    def test_sirena_ex0_red_coins_finish_from_spawn_in_eight_seeded_replays(self):
+        self.replay("sunshine_sirena_ex0_red_coins")
 
     def replay(self, name, *, episodes=8, seed=0):
         sequence = json.loads(

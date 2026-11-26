@@ -22,7 +22,7 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **46** com gravação fixa verificada, **3** com planos distintos por semente e **63 ainda sem replay canônico verificado**.
+Há **112 objetivos com término definido** no escopo principal: **48** com gravação fixa verificada, **3** com planos distintos por semente e **61 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
@@ -45,7 +45,6 @@ Há **112 objetivos com término definido** no escopo principal: **46** com grav
 | `sms_rico_ex1_original.json` | `red_coins` | Red Coin Shine |
 | `sms_rico_ex1_original.json` | `main_revisit` | Main Shine (return visit) |
 | `sms_sirena_ex0_original.json` | `main` | Main Shine |
-| `sms_sirena_ex0_original.json` | `red_coins` | Red Coin Shine |
 | `sms_sirena_ex1_original.json` | `main` | Main Shine |
 | `sms_sirena_ex1_original.json` | `red_coins` | Red Coin Shine |
 | `tick_tock_clock_original.json` | `star_02_slow` | The Pit and the Pendulums · clock slow |
@@ -69,7 +68,6 @@ Há **112 objetivos com término definido** no escopo principal: **46** com grav
 | `ttc_ds_original.json` | `star_4_stopped` | Star-ID filter 4, clock stopped |
 | `ttc_ds_original.json` | `star_7_slow` | Star-ID filter 7, clock slow |
 | `ttc_ds_original.json` | `star_7_fast` | Star-ID filter 7, clock fast |
-| `ttc_ds_original.json` | `star_7_stopped` | Star-ID filter 7, clock stopped |
 | `ttc_ds_original.json` | `hundred_coins_star_1_slow` | 100 coins · Star-ID filter 1, clock slow |
 | `ttc_ds_original.json` | `hundred_coins_star_1_fast` | 100 coins · Star-ID filter 1, clock fast |
 | `ttc_ds_original.json` | `hundred_coins_star_1_stopped` | 100 coins · Star-ID filter 1, clock stopped |
@@ -141,8 +139,11 @@ simulador é 0,95 m. [Registro de Bia Ex1](../benchmarks/sunshine_bia_ex1_main_2
 
 A revisita de Sirena Ex0 chega ao Shine em 1.836 controles. O percurso completo
 passou nas oito sementes de Windows GNU, Windows MSVC e Ubuntu no WSL, com
-saúde cheia e zero mortes. A primeira visita e as moedas vermelhas de Sirena Ex0
-continuam pendentes. [Registro de Sirena Ex0](../benchmarks/sunshine_sirena_ex0_main_revisit_20261126.json).
+saúde cheia e zero mortes. A variante de moedas vermelhas ativa o botão no
+controle 47, coleta a oitava moeda no 1.534 e alcança o Shine no 1.944. O mesmo
+replay passou nas oito sementes dos três ambientes. A primeira visita segue
+pendente. [Revisita](../benchmarks/sunshine_sirena_ex0_main_revisit_20261126.json)
+e [moedas vermelhas](../benchmarks/sunshine_sirena_ex0_red_coins_20261126.json).
 
 No Ubuntu, cinco gravações anteriores passaram com os comandos originais.
 Coro Ex1 (moedas vermelhas) e Coro Ex2 (revisita) passaram com correções de
@@ -278,8 +279,10 @@ políticas de RL robustas.
   nominal e o atraso de coleta já estão implementados; direção horizontal,
   colisão, coleta e recuperação usam adaptações de referência. Água, CLPS,
   marcadores, Yoshi, sensores, animações e save continuam incompletos; ver
-  [limites do adaptador](IMPORT_DS.md#silver-star-runtime-adapter). A missão 7
-  ainda não tem replay canônico desde a entrada original.
+  [limites do adaptador](IMPORT_DS.md#silver-star-runtime-adapter). Luigi já
+  conclui a missão 7 no relógio parado com as cinco estrelas prateadas e a
+  estrela final em 2.779 controles. Os relógios lento e rápido continuam em
+  aberto. [Replay do relógio parado](../benchmarks/ttc_ds_luigi_star_7_stopped_20261126.json).
 - Completar as interações do Thwomp: ovos de Yoshi, Mega, clipping/wake,
   esmagamento/dano e contato originais, efeitos e consumo global do RNG. A
   [malha própria e o ciclo nominal sem gatilho](../benchmarks/ds_thwomp_20261124.json)

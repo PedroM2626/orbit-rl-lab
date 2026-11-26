@@ -86,7 +86,7 @@ The verifier accepts discrete preset labels or normalized continuous five/eight
 column controls, validates their shape/range/timing, and checks native success
 and the recorded terminal step. Failed planner prefixes are not completion evidence.
 
-The current consolidated evidence contains 46 fixed course/mission recordings
+The current consolidated evidence contains 48 fixed course/mission recordings
 and eight separate random-clock Cage plans, plus eight DS Thwomp-seed plans
 for each of the [fast](../benchmarks/ttc_ds_thwomp_seed_plans_20261125.json) and
 [slow](../benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json) clocks.
@@ -146,6 +146,11 @@ crosses onto a moving lift, then uses a jump, sustained Hover and a dive from
 the last rolling platform to the final floor. All eight seeds pass on each of
 the Windows GNU, Windows MSVC and local Linux GNU runtimes with full health
 and zero deaths. The revisit's loadout includes FLUDD. [Sirena Ex0 evidence](../benchmarks/sunshine_sirena_ex0_main_revisit_20261126.json).
+
+Sirena Ex0's red-coin route activates its switch at control 47 and collects
+the last coin at 1,534, within the 1,800-control timer. It reaches the Shine
+at 1,944. The same controls pass eight seeds per tested Windows and Linux
+runtime, with full health and zero deaths. [Timed Sirena Ex0 replay](../benchmarks/sunshine_sirena_ex0_red_coins_20261126.json).
 
 Local Linux GNU replay of seven earlier Windows recordings gives five raw
 successes and two raw failures. The existing feedback controller finishes the

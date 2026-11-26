@@ -3,11 +3,14 @@
 The list of pending work and requested additions is in [ROADMAP](ROADMAP.md).
 DS Silver Stars now have a nominal dry bounce and pickup delay, with a bounded
 [source-method/native comparison](../benchmarks/ds_silver_star_20261125.json).
-Contacts and special states remain adaptations or unported; see the
-[runtime scope](IMPORT_DS.md#silver-star-runtime-adapter). This adds no verified
-full-start objective: star 7 remains open.
-The current Windows GNU build passed 400 Python tests without skips and 229
-Rust tests; hosted Linux/MSVC verification of this runtime remains outstanding.
+Contacts and special states remain adaptations or unported. Luigi's stopped
+Star-ID 7 now has a full-start replay covering all five Silver Stars and the
+final star. The slow and fast settings still need their own verified inputs.
+[Runtime scope](IMPORT_DS.md#silver-star-runtime-adapter) and
+[stopped-clock evidence](../benchmarks/ttc_ds_luigi_star_7_stopped_20261126.json).
+The Windows GNU adapter build passed 400 Python tests without skips and 229
+Rust tests. The matching current Linux source also passed 229 local Rust tests.
+Hosted verification remains blocked. [CI status](CI.md).
 Recurrent PPO (GRU), seeded frozen-policy perturbation evaluation and per-episode
 pixel randomization have implementation/integration tests. Their full-course
 learning and transfer results remain unverified; see [learner controls](LEARNER_COMPARISON.md).
@@ -44,7 +47,7 @@ CI checks this generated summary; narrative claims are reviewed manually and are
 not proved by the structural check.
 
 <!-- verified-summary:start -->
-- **46 fixed simulator recordings**, each with 8 verified full-start replay episodes; 8 separate random-clock plans and 16 separate DS Thwomp-seed plans. These are offline searches, not learned policies.
+- **48 fixed simulator recordings**, each with 8 verified full-start replay episodes; 8 separate random-clock plans and 16 separate DS Thwomp-seed plans. These are offline searches, not learned policies.
 - **1 nonterminal collection recording**, with 8 accepted full-start episodes; no Shine or terminal success asserted.
 - Sunshine: **20 scenes / 42 variants**, FLUDD enabled in 32 variants, 35 moving NormalLift and 38 RailBlock adapters; 11 source-backed nominal red-coin timers.
 - TTC DS: **42 objective/clock variants and 51 collectibles**.

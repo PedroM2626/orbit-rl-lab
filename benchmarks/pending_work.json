@@ -3,7 +3,7 @@
   "scope": "Current course ledger: Twisty, TTC N64/DS, Center before Bowser, Sunshine secrets",
   "limits": "Coverage means existence of replay evidence for the recorded character/build, not every character, a learned policy, original-game equivalence or impossibility of missing routes. Raw importer diagnostics can overlap later adapters and include visuals/metadata; they are not automatically unimplemented gameplay requirements.",
   "report_semantic_sha256": {
-    "benchmarks/course_sequences.json": "a5dc8e09c4715c1e76ec435afc872e902feec3a6c12b8782e17323485cdb4a86",
+    "benchmarks/course_sequences.json": "479ca438be9955d15db84ba449982f218ce60bde691898cc98394125cc992b55",
     "benchmarks/ttc_random_clock_plans.json": "5f5c52294df9c19f5db1736fab5168d42ac772c654b4ed701c3d97396f05fa5d",
     "benchmarks/ttc_ds_thwomp_seed_plans_20261125.json": "d2bcd976fd96a668d5995a40a6969e9a8073a3e487f16ea37944da0fa04981d7",
     "benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json": "802a231fb64fad21d9133274543bd948043528cde9837b348e3e2868e80a1ec9",
@@ -12,9 +12,9 @@
   "summary": {
     "level_files_inventoried": 68,
     "requested_terminal_objectives": 112,
-    "fixed_recording_verified_objectives": 46,
+    "fixed_recording_verified_objectives": 48,
     "objectives_with_separate_seed_plans_only": 3,
-    "unverified_terminal_objectives": 63,
+    "unverified_terminal_objectives": 61,
     "nonterminal_requested_variants": 7,
     "nonterminal_collections_verified": 1
   },
@@ -664,8 +664,26 @@
       "name": "Red Coin Shine",
       "scope": "requested_terminal_objective",
       "goal": "shine_7341",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/sunshine_sirena_ex0_red_coins.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/sms_sirena_ex0_original.json",
@@ -1852,8 +1870,26 @@
       "name": "Star-ID filter 7, clock stopped",
       "scope": "requested_terminal_objective",
       "goal": "ds_ttc_star_7_a0_t3_005",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_7_stopped.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": "luigi",
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/ttc_ds_original.json",
@@ -7297,8 +7333,26 @@
           "name": "Red Coin Shine",
           "scope": "requested_terminal_objective",
           "goal": "shine_7341",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/sunshine_sirena_ex0_red_coins.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/sms_sirena_ex0_original.json",
@@ -8981,8 +9035,26 @@
           "name": "Star-ID filter 7, clock stopped",
           "scope": "requested_terminal_objective",
           "goal": "ds_ttc_star_7_a0_t3_005",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_7_stopped.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": "luigi",
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/ttc_ds_original.json",

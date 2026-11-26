@@ -1,0 +1,1468 @@
+{
+  "kind": "existing_center_boundary_cross_runtime_validation",
+  "scope": "Final stairs and native course_finish_before_bowser event",
+  "native_source_reference": "a073a7707597053530d86bd2dfe802a2f610925c",
+  "linux_build": "benchmarks/sunshine_linux_replay_portability_20261126.json",
+  "added_objectives": 0,
+  "steps": 10688,
+  "runtimes": [
+    {
+      "kind": "center_before_bowser_portability",
+      "created_utc": "2026-11-26T05:25:56.029304+00:00",
+      "target": "windows-gnu",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "full_start": true,
+      "snapshot_restores_to_advance": 0,
+      "outcomes": [
+        {
+          "controls": "examples/sequences/center_course_before_bowser.json",
+          "variant": "course_before_bowser",
+          "input_variant": "course_before_bowser",
+          "controls_sha256": "e832f818a868d14cf366bbf0ea98a3491c7cae6d103c83f72f999add8e8d051e",
+          "level_sha256": "c47c71783a563cf67f7a69615225955bbae7024bcc7054593a4ac4d2d6849a7e",
+          "initial_water": 0.0,
+          "trace_sha256": null,
+          "modified_actions": 0,
+          "expected_steps": 10688,
+          "successes": 8,
+          "results": [
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 0,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 1,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 2,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 3,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 4,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 5,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 6,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 7,
+              "minimum_control_health": 1
+            }
+          ]
+        },
+        {
+          "controls": "examples/sequences/center_course_before_bowser.json",
+          "variant": "course_before_bowser",
+          "input_variant": "course_before_bowser",
+          "controls_sha256": "e832f818a868d14cf366bbf0ea98a3491c7cae6d103c83f72f999add8e8d051e",
+          "level_sha256": "c47c71783a563cf67f7a69615225955bbae7024bcc7054593a4ac4d2d6849a7e",
+          "initial_water": 0.0,
+          "trace_sha256": "7807f454252f66854090b6a3e352a76c5c02ca0af19910ce3ef1d79e69b96aa0",
+          "modified_actions": 0,
+          "expected_steps": 10688,
+          "successes": 8,
+          "results": [
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 0,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 1,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 2,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 3,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 4,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 5,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 6,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 7,
+              "minimum_control_health": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "center_before_bowser_portability",
+      "created_utc": "2026-11-26T05:26:03.205619+00:00",
+      "target": "windows-msvc",
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "full_start": true,
+      "snapshot_restores_to_advance": 0,
+      "outcomes": [
+        {
+          "controls": "examples/sequences/center_course_before_bowser.json",
+          "variant": "course_before_bowser",
+          "input_variant": "course_before_bowser",
+          "controls_sha256": "e832f818a868d14cf366bbf0ea98a3491c7cae6d103c83f72f999add8e8d051e",
+          "level_sha256": "c47c71783a563cf67f7a69615225955bbae7024bcc7054593a4ac4d2d6849a7e",
+          "initial_water": 0.0,
+          "trace_sha256": null,
+          "modified_actions": 0,
+          "expected_steps": 10688,
+          "successes": 8,
+          "results": [
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 0,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 1,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 2,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 3,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 4,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 5,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 6,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 7,
+              "minimum_control_health": 1
+            }
+          ]
+        },
+        {
+          "controls": "examples/sequences/center_course_before_bowser.json",
+          "variant": "course_before_bowser",
+          "input_variant": "course_before_bowser",
+          "controls_sha256": "e832f818a868d14cf366bbf0ea98a3491c7cae6d103c83f72f999add8e8d051e",
+          "level_sha256": "c47c71783a563cf67f7a69615225955bbae7024bcc7054593a4ac4d2d6849a7e",
+          "initial_water": 0.0,
+          "trace_sha256": "7807f454252f66854090b6a3e352a76c5c02ca0af19910ce3ef1d79e69b96aa0",
+          "modified_actions": 0,
+          "expected_steps": 10688,
+          "successes": 8,
+          "results": [
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 0,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 1,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 2,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 3,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 4,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 5,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 6,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 7,
+              "minimum_control_health": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "center_before_bowser_portability",
+      "created_utc": "2026-11-26T05:25:54.923010+00:00",
+      "target": "linux-gnu",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "full_start": true,
+      "snapshot_restores_to_advance": 0,
+      "outcomes": [
+        {
+          "controls": "examples/sequences/center_course_before_bowser.json",
+          "variant": "course_before_bowser",
+          "input_variant": "course_before_bowser",
+          "controls_sha256": "e832f818a868d14cf366bbf0ea98a3491c7cae6d103c83f72f999add8e8d051e",
+          "level_sha256": "c47c71783a563cf67f7a69615225955bbae7024bcc7054593a4ac4d2d6849a7e",
+          "initial_water": 0.0,
+          "trace_sha256": null,
+          "modified_actions": 0,
+          "expected_steps": 10688,
+          "successes": 8,
+          "results": [
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 0,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 1,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 2,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 3,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 4,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 5,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 6,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 7,
+              "minimum_control_health": 1
+            }
+          ]
+        },
+        {
+          "controls": "examples/sequences/center_course_before_bowser.json",
+          "variant": "course_before_bowser",
+          "input_variant": "course_before_bowser",
+          "controls_sha256": "e832f818a868d14cf366bbf0ea98a3491c7cae6d103c83f72f999add8e8d051e",
+          "level_sha256": "c47c71783a563cf67f7a69615225955bbae7024bcc7054593a4ac4d2d6849a7e",
+          "initial_water": 0.0,
+          "trace_sha256": "7807f454252f66854090b6a3e352a76c5c02ca0af19910ce3ef1d79e69b96aa0",
+          "modified_actions": 0,
+          "expected_steps": 10688,
+          "successes": 8,
+          "results": [
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 0,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 1,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 2,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 3,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 4,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 5,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 6,
+              "minimum_control_health": 1
+            },
+            {
+              "steps": 10688,
+              "position": [
+                602.6669311523438,
+                356.2060546875,
+                1300.0020751953125
+              ],
+              "success": true,
+              "terminated": true,
+              "truncated": false,
+              "health": 4,
+              "deaths": 0,
+              "stars": 0,
+              "red_coins": 0,
+              "collected": [
+                "coin_20ea96ffbfbf",
+                "coin_fd864e8efed8",
+                "coin_bb41cebd23df",
+                "coin_3734c4390d52",
+                "coin_e637c2349f12",
+                "coin_4593eefaa96e",
+                "course_finish_before_bowser"
+              ],
+              "expired_collectibles": [],
+              "activated_switches": [],
+              "seed": 7,
+              "minimum_control_health": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

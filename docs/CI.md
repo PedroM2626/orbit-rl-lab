@@ -69,22 +69,25 @@ inputs preserve an existing output.
 Cross-target bitwise determinism is not promised. `mrl_build_target()` reports
 the native target triple for reproducibility reports.
 
-The full Center open-loop sequence passes Windows GNU and MSVC but diverges
-in Linux's math runtime. That recording's regression explicitly runs on the
-two verified Windows targets; all native transport/gravity/snapshot mechanics
-and synthetic controller tests continue to run on Linux. The fast DS red-coin
+An earlier Linux build diverged on the full Center open-loop sequence. The
+current local Ubuntu build and both tested Windows builds replay the original
+input to `course_finish_before_bowser` in 10,688 controls in all eight seeds.
+The regression now also runs on Linux GNU. [Center replay evidence](../benchmarks/center_final_stairs_cross_runtime_20261126.json).
+
+The fast DS red-coin
 regression runs on Windows GNU, Windows MSVC and Linux GNU. Windows GNU raw
 input passes. MSVC and Linux raw inputs fail, and native bounded feedback
 completes on all three tested builds. The slow recording now points to the
 level with a repository-relative path and also passes with feedback on Linux.
 [DS local Linux replay evidence](../benchmarks/ds_redcoin_linux_20261126.json).
 The Sunshine regressions for Bia Ex1, both Coro Ex2 main Shine visits, the
-Sirena Ex0 return visit and the Coro Ex1, Coro Ex4, Dolpic Ex2 and Mam Ex0 red-coin
+Sirena Ex0 return visit and the Coro Ex1, Coro Ex4, Dolpic Ex2, Mam Ex0 and Sirena Ex0 red-coin
 routes run on Linux GNU, Windows GNU and Windows MSVC. A local Ubuntu 24.04
 WSL2 build confirms that Coro Ex1 red coins and the Coro Ex2 return visit need
-the feedback fixtures on the recorded Linux library. The other six complete
+the feedback fixtures on the recorded Linux library. The other seven complete
 with raw inputs. [Earlier tracks on Linux and Windows](../benchmarks/sunshine_linux_replay_portability_20261126.json).
-[Sirena Ex0 replay evidence](../benchmarks/sunshine_sirena_ex0_main_revisit_20261126.json).
+[Sirena Ex0 return visit](../benchmarks/sunshine_sirena_ex0_main_revisit_20261126.json)
+and [red-coin replay](../benchmarks/sunshine_sirena_ex0_red_coins_20261126.json).
 The replay results measure simulator reachability with saved inputs.
 
 After all three jobs pass on `main`, the reusable packaging workflow builds and

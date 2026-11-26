@@ -1,0 +1,69 @@
+{
+  "kind": "privileged_native_reachability",
+  "created_utc": "2026-11-26T05:28:10.421022+00:00",
+  "full_start": true,
+  "level": "levels/sms_sirena_ex0_original.json",
+  "variant": "red_coins",
+  "sequence": "examples/sequences/sunshine_sirena_ex0_red_coins.json",
+  "steps": 1944,
+  "coin_timer": 1800,
+  "coins_before_expiry": 8,
+  "events_seed0": {
+    "redcoinswitch_4049": 47,
+    "coinred_6845": 78,
+    "coinred_6173": 173,
+    "coinred_6653": 433,
+    "coinred_6269": 948,
+    "coinred_6461": 1131,
+    "coinred_6557": 1230,
+    "coinred_6365": 1346,
+    "coinred_6749": 1534,
+    "shine_7341": 1944
+  },
+  "last_coin_after_switch": 1487,
+  "shine": "shine_7341",
+  "raw_replays": [
+    {
+      "target": "windows-gnu",
+      "successes": 8,
+      "episodes": 8,
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "terminal_step": 1944,
+      "minimum_control_health": 8,
+      "deaths": 0
+    },
+    {
+      "target": "windows-msvc",
+      "successes": 8,
+      "episodes": 8,
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "terminal_step": 1944,
+      "minimum_control_health": 8,
+      "deaths": 0
+    },
+    {
+      "target": "linux-gnu",
+      "successes": 8,
+      "episodes": 8,
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "terminal_step": 1944,
+      "minimum_control_health": 8,
+      "deaths": 0
+    }
+  ],
+  "archive": "benchmarks/sources/sunshine_sirena_ex0_red_coins_20261126.zip",
+  "archive_sha256": "a5d6cd87afef7a2dc8f0962e7eb64ffde950bd7fe5574b573fabc7833e7b38d0",
+  "members_sha256": {
+    "inputs/sequence.json": "8f764a8327e44929061b1cb770004d81e32a93ddcef215e3b94e905d195fb5bc",
+    "tools/plan_course.py": "0116fc52a57df42894f6842b1090f56e46e4c91321da63e472b599604747d099",
+    "verification/freeze_sirena_red_and_center_20261126.py": "b26f55bfe51d4828388d44521728009b7802797e5bc04183920666ef7dbd5e07",
+    "verification/probe_sunshine_portable_replays_20261126.py": "8cde75dd91e8873da52cdeb2801e8d41d44de2c00ce0a2efcb7531de3573a01a",
+    "verification/sirena-ex0-red-linux-20261126.log": "74505f1091ce535f7fedcceeaa513a65157587861caa51199ff9ffa290b40962",
+    "verification/sirena-ex0-red-linux-gnu-20261126.json": "e25a92bf6218bd4685c72ea9272136063d3a90f850ac842719e10a7c7a0325c9",
+    "verification/sirena-ex0-red-timed-20261126.json": "019f38f7af3bb72d2899e0e4a37f112e4cec843d95e97b287d59560064a03fcb",
+    "verification/sirena-ex0-red-timed-20261126.log": "cb9c405908bbe472ed5706f5e9e5e2453ee97dd39637fdfff7fc506f81623643",
+    "verification/sirena-ex0-red-windows-gnu-20261126.json": "6012cbc510af6260470c2163e8bbd52c4bdfde172207b78e2f7160d6def2879b",
+    "verification/sirena-ex0-red-windows-msvc-20261126.json": "00b728649b95f25de582f94e1083038c8260549a94ebd5d476b036d956af76cd",
+    "verification/verify_sirena_ex0_red_20261126.py": "968124ad95c131f6d71290a78832b969f9c78b3a7345c06395b2b5a610ebe939"
+  }
+}

@@ -13,9 +13,9 @@ No imitation or demonstration labels are supplied to RL learners.
 | Spinning Spinning | 1,810 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy and original-game trajectory calibration |
 | Double Time | 2,594 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy; original Yoshi behavior/calibration |
 | TTC N64 | Cage: 3,321 controls stopped, 1,506 slow, 2,941 fast; Get a Hand: 1,467 stopped, 1,291 slow, 1,617 fast; red coins: 2,332 stopped, 2,980 slow, 4,900 fast. Each fixed recording passes 8/8 seeded full-start replays. Random Cage has eight separately planned and replayed seeds. Nine source mechanism families and four clock settings | Remaining stars/settings, original player/enemy behavior, complete RNG actor order |
-| TTC DS | Get a Hand: 5,628 controls stopped, 2,319 slow, 3,973 fast; red-coin missions: 2,786 stopped, 1,207 slow and 4,315 fast on GNU; Luigi in the Cage: 6,440 stopped, 5,427 slow, 5,148 fast; star-ID 5: 6,659 stopped, 5,606 slow, 5,340 fast; star-ID 2: 6,132 stopped, 5,121 slow, 4,988 fast, with a source-derived nominal lifetime of 300 controls (original switch phases remain approximate). Each passes 8/8 seeded full-start replays. Star-ID 4 fast and slow each add eight separately searched seed-conditioned plans, each independently replayed within 7,200 controls. ROM jump/combo/long-jump parameters, lethal CLPS mapping, source pole dimensions, step switches and heart healing | Remaining stars/settings, approximate mechanisms/random clock, other CLPS effects, missing actors/abilities |
+| TTC DS | Get a Hand uses 5,628/2,319/3,973 controls with stopped/slow/fast clocks. Red coins use 2,786/1,207/4,315 on GNU. Luigi in the Cage uses 6,440/5,427/5,148. Star-ID 5 uses 6,659/5,606/5,340. Star-ID 2 uses 6,132/5,121/4,988 with a source-derived 300-control lifetime. The stopped Star-ID 7 uses 2,779 controls with Luigi and moving Silver Stars. Each fixed recording passes 8/8 seeded full-start replays on its recorded build. Star-ID 4 fast and slow each have eight separate seed plans that finish within 7,200 controls. ROM jump parameters, lethal CLPS mapping, source pole dimensions, switches and heart healing are implemented | Remaining stars/settings, approximate mechanisms, random clock, other CLPS effects, missing actors and abilities |
 | Center course | Complete spawn-to-boundary traversal: 10,688 controls, 8/8 independent seeded replays, all five tractor beams, final launcher and stairs; native success with zero stars | Remaining original actor details and calibration. Original Bowser fight stays outside this work's scope |
-| Sunshine | All 20 files regenerated, 42 variants with 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors. The 32 explicit dummy rails remain static. Main Shine recordings in controls: Bia Ex1 7,527, Rico Ex0 main/main_2 43/43, Coro Ex1 main/revisit 1,651/1,651, Coro Ex2 main/revisit 2,930/2,739, Coro Ex4 main/revisit 6,781/6,781, Dolpic Ex1 9,350, Mam Ex0 main/revisit 4,845/4,490, Sirena Ex0 revisit 1,836 and Sirena Ex1 revisit 4,841. Red coins: Coro Ex1 1,963, Coro Ex4 1,901, Dolpic Ex2 2,239, Mam Ex0 1,727 and Mare Ex0 4,094. All nineteen variants pass 8/8 full-start replays on their recorded runtimes | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
+| Sunshine | All 20 files regenerated, 42 variants with 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors. The 32 explicit dummy rails remain static. Main Shine recordings in controls: Bia Ex1 7,527, Rico Ex0 main/main_2 43/43, Coro Ex1 main/revisit 1,651/1,651, Coro Ex2 main/revisit 2,930/2,739, Coro Ex4 main/revisit 6,781/6,781, Dolpic Ex1 9,350, Mam Ex0 main/revisit 4,845/4,490, Sirena Ex0 revisit 1,836 and Sirena Ex1 revisit 4,841. Red coins: Coro Ex1 1,963, Coro Ex4 1,901, Dolpic Ex2 2,239, Mam Ex0 1,727, Mare Ex0 4,094 and Sirena Ex0 1,944. All twenty variants pass 8/8 full-start replays on their recorded runtimes | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
 
 The Twisty and TTC results are searched control sequences, not learned policies
 or proof of transfer to a Nintendo game. Their controls are stored in
@@ -1455,8 +1455,8 @@ moving lift at control 1,192. The route advances through the moving platforms.
 A jump, Hover and dive from the last rolling platform reach `shine_7117` at
 control 1,836. The recorded inputs complete all eight seeds on Windows GNU,
 Windows MSVC and local Linux GNU, with full health at each control boundary
-and zero deaths. The first visit and the red-coin variant still need
-verified replays. [Sirena Ex0 replay and search archive](../benchmarks/sunshine_sirena_ex0_main_revisit_20261126.json).
+and zero deaths. The first visit needs its own verified replay.
+[Sirena Ex0 replay and search archive](../benchmarks/sunshine_sirena_ex0_main_revisit_20261126.json).
 
 Ubuntu 24.04 under WSL2 replayed seven earlier Windows recordings. Bia Ex1,
 the Coro Ex2 first visit and red coins in Coro Ex4, Dolpic Ex2 and Mam Ex0
@@ -1467,8 +1467,34 @@ eight-seed input streams intact on both tested Windows runtimes. Recorded
 failures and the alternative 2,930-control input for the Coro Ex2 return
 visit are in the [cross-runtime report](../benchmarks/sunshine_linux_replay_portability_20261126.json).
 
-The inventory now has 46 fixed recordings, three objectives with separate
-seed plans and 63 terminal objectives without a verified recording.
+At this stage the inventory had 46 fixed recordings, three objectives with
+separate seed plans and 63 terminal objectives without a verified recording.
+
+## Sirena Ex0 red coins and Center retest — 26 November 2026
+
+Sirena Ex0's red-coin route activates the switch at control 47, collects the
+eighth coin at 1,534 and picks up `shine_7341` at 1,944. The 1,800-control
+deadline applies to the coins. The original input succeeds in all eight seeds
+on the tested Windows GNU, Windows MSVC and Linux GNU runtimes with full
+health and zero deaths. [Sirena Ex0 red-coin recording](../benchmarks/sunshine_sirena_ex0_red_coins_20261126.json).
+
+The existing Center route also reaches `course_finish_before_bowser` on all
+three tested runtimes in 10,688 controls and eight seeds per runtime. Both raw
+and feedback replays use the same controls on this build. The minimum health
+is one, the final health is four, and all episodes have zero deaths. This
+retest extends platform coverage of the already-counted objective. [Center replay evidence](../benchmarks/center_final_stairs_cross_runtime_20261126.json).
+
+## Stopped-clock Silver Stars in TTC DS — 26 November 2026
+
+Luigi collects the five moving Silver Stars and `ds_ttc_star_7_a0_t3_005`
+with the clock stopped in 2,779 controls. The raw route passes eight seeds
+from spawn on both current GNU runtimes with full health and zero deaths.
+On the archived MSVC runtime, all five stars hold their authored positions
+and the same route collects none. The slow and fast variants also reject
+the stopped-clock controls. [Silver Star replay evidence](../benchmarks/ttc_ds_luigi_star_7_stopped_20261126.json).
+
+The inventory now has 48 fixed recordings, three objectives with separate
+seed plans and 61 terminal objectives without a verified recording.
 
 ## Primary sources
 

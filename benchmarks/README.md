@@ -247,6 +247,13 @@ records seven earlier routes on the same local Linux build, including raw
 failures and successful feedback for Coro Ex1 red coins and the Coro Ex2 return
 visit.
 
+[Sirena Ex0 red coins](sunshine_sirena_ex0_red_coins_20261126.json) records
+the last coin at control 1,534 and the Shine at 1,944, with eight successful
+seeds on each Windows and Linux runtime tested. [Stopped TTC DS Silver Stars](ttc_ds_luigi_star_7_stopped_20261126.json)
+preserves both successful current GNU cohorts and the archived MSVC build's
+immobile-star behavior. [Center final-stair replay](center_final_stairs_cross_runtime_20261126.json)
+extends the existing pre-Bowser endpoint evidence to the current Linux build.
+
 ## Documentation audit
 
 [Editor mesh validation](editor_mesh_modeling_20261122.json) records browser
