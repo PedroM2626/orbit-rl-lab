@@ -19,6 +19,12 @@ with 64 unverified.
 Historical continuation counts below describe
 their recorded stages. The automated audit does not verify every prose sentence.
 
+The 26 November simulator replay changes were verified locally on Windows
+GNU and MSVC. In the hosted verification for `2e5e705`, GitHub reported an
+account billing or spending-limit issue before running any test steps. The
+replay report therefore records the two local Windows runtimes.
+[Hosted verification run](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45747703369).
+
 The later Silver Star continuation replaces the import guide's static-star claim
 with the implemented nominal dry bounce and its explicit limits. The embedded
 level import report remains a historical snapshot; new imports emit the updated
