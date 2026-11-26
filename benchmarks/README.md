@@ -254,6 +254,12 @@ preserves both successful current GNU cohorts and the archived MSVC build's
 immobile-star behavior. [Center final-stair replay](center_final_stairs_cross_runtime_20261126.json)
 extends the existing pre-Bowser endpoint evidence to the current Linux build.
 
+[Slow TTC DS Silver Stars](ttc_ds_luigi_star_7_slow_20261126.json) records all
+five moving pickups and the final star in 5,139 controls. Windows GNU passes
+eight raw seeds. Linux GNU passes eight seeds with feedback after the raw
+replays fail. The archive preserves the previous failed searches and the
+successful continuation using live pickup positions.
+
 ## Documentation audit
 
 [Editor mesh validation](editor_mesh_modeling_20261122.json) records browser

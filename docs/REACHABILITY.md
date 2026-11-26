@@ -86,7 +86,7 @@ The verifier accepts discrete preset labels or normalized continuous five/eight
 column controls, validates their shape/range/timing, and checks native success
 and the recorded terminal step. Failed planner prefixes are not completion evidence.
 
-The current consolidated evidence contains 48 fixed course/mission recordings
+The current consolidated evidence contains 49 fixed course/mission recordings
 and eight separate random-clock Cage plans, plus eight DS Thwomp-seed plans
 for each of the [fast](../benchmarks/ttc_ds_thwomp_seed_plans_20261125.json) and
 [slow](../benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json) clocks.

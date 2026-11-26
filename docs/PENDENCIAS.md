@@ -22,7 +22,7 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **48** com gravação fixa verificada, **3** com planos distintos por semente e **61 ainda sem replay canônico verificado**.
+Há **112 objetivos com término definido** no escopo principal: **49** com gravação fixa verificada, **3** com planos distintos por semente e **60 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
@@ -66,7 +66,6 @@ Há **112 objetivos com término definido** no escopo principal: **48** com grav
 | `tick_tock_clock_original.json` | `hundred_coins_stopped` | 100-Coin Star · clock stopped |
 | `tick_tock_clock_original.json` | `hundred_coins_random` | 100-Coin Star · clock random |
 | `ttc_ds_original.json` | `star_4_stopped` | Star-ID filter 4, clock stopped |
-| `ttc_ds_original.json` | `star_7_slow` | Star-ID filter 7, clock slow |
 | `ttc_ds_original.json` | `star_7_fast` | Star-ID filter 7, clock fast |
 | `ttc_ds_original.json` | `hundred_coins_star_1_slow` | 100 coins · Star-ID filter 1, clock slow |
 | `ttc_ds_original.json` | `hundred_coins_star_1_fast` | 100 coins · Star-ID filter 1, clock fast |
@@ -281,8 +280,10 @@ políticas de RL robustas.
   marcadores, Yoshi, sensores, animações e save continuam incompletos; ver
   [limites do adaptador](IMPORT_DS.md#silver-star-runtime-adapter). Luigi já
   conclui a missão 7 no relógio parado com as cinco estrelas prateadas e a
-  estrela final em 2.779 controles. Os relógios lento e rápido continuam em
-  aberto. [Replay do relógio parado](../benchmarks/ttc_ds_luigi_star_7_stopped_20261126.json).
+  estrela final em 2.779 controles. No relógio lento, o percurso completo leva
+  5.139 controles. O relógio rápido continua em aberto.
+  [Replay do relógio parado](../benchmarks/ttc_ds_luigi_star_7_stopped_20261126.json)
+  e [replay do relógio lento](../benchmarks/ttc_ds_luigi_star_7_slow_20261126.json).
 - Completar as interações do Thwomp: ovos de Yoshi, Mega, clipping/wake,
   esmagamento/dano e contato originais, efeitos e consumo global do RNG. A
   [malha própria e o ciclo nominal sem gatilho](../benchmarks/ds_thwomp_20261124.json)

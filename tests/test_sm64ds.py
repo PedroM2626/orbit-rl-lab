@@ -843,6 +843,18 @@ class OptionalLocalOriginalDataIntegration(unittest.TestCase):
         for record in silver_records:
             self.assertIn(record["reason"], (historical, NOTICE))
             record["reason"] = NOTICE
+        for committed_mesh, fresh_mesh in zip(stored["meshes"], fresh["meshes"]):
+            committed_motion = committed_mesh.get("motion", {})
+            fresh_motion = fresh_mesh.get("motion", {})
+            if "axis" in committed_motion and "axis" in fresh_motion:
+                # The runtime reads motion axes into f32 components. A libm
+                # rounding difference smaller than that precision is invisible.
+                self.assertEqual(
+                    struct.pack("<3f", *committed_motion["axis"]),
+                    struct.pack("<3f", *fresh_motion["axis"]),
+                    committed_mesh["id"],
+                )
+                committed_motion["axis"] = fresh_motion["axis"]
         self.assertEqual(stored, fresh)
 
     def test_rom_was_not_modified(self):

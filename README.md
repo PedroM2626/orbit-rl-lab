@@ -101,10 +101,9 @@ visit finishes in 1,836 controls and its red-coin mission finishes in 1,944 on
 the same Windows runtimes and on Linux.
 The [local Linux run](benchmarks/sunshine_linux_replay_portability_20261126.json)
 also completes five earlier recordings with raw inputs and two with bounded
-feedback. Luigi's stopped-clock Silver Star mission reaches the actual star in
-2,779 controls on current Windows GNU and Linux GNU builds. The core inventory
-now has 48 fixed recordings, three objectives with separate seed plans and 61
-still unverified.
+feedback. Luigi's Silver Star missions finish in 2,779 controls with the clock
+stopped and 5,139 with the slow clock. The core inventory now has 49 fixed
+recordings, three objectives with separate seed plans and 60 still unverified.
 
 ## Train
 

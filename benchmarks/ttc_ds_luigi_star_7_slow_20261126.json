@@ -1,0 +1,72 @@
+{
+  "kind": "privileged_native_reachability",
+  "created_utc": "2026-11-26T05:47:15.754851+00:00",
+  "level": "levels/ttc_ds_original.json",
+  "variant": "star_7_slow",
+  "character": "luigi",
+  "sequence": "examples/sequences/ttc_ds_luigi_star_7_slow.json",
+  "full_start": true,
+  "steps": 5139,
+  "silvers_collected": 5,
+  "actual_star": "ds_ttc_star_7_a0_t3_005",
+  "three_collected_at_preserved_prefix": 3828,
+  "all_five_by_control": 3936,
+  "trials": [
+    {
+      "runtime": "windows-gnu",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "episodes": 8,
+      "successes": 8,
+      "mode": "raw",
+      "modified_actions": 0,
+      "result_file": "ttc-ds-silver-seven-slow-windows-gnu-20261126.json"
+    },
+    {
+      "runtime": "linux-gnu",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "episodes": 8,
+      "successes": 0,
+      "mode": "raw",
+      "modified_actions": 0,
+      "result_file": "ttc-ds-silver-seven-slow-linux-gnu-20261126.json"
+    },
+    {
+      "runtime": "linux-gnu",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "episodes": 8,
+      "successes": 8,
+      "mode": "feedback",
+      "modified_actions": 122,
+      "result_file": "ttc-ds-silver-seven-slow-linux-gnu-feedback-20261126.json"
+    }
+  ],
+  "archive": "benchmarks/sources/ttc_ds_luigi_star_7_slow_20261126.zip",
+  "archive_sha256": "14583f221348075c6968c05be37c08b0a9694bb100ad945474cefb601df61cf8",
+  "members_sha256": {
+    "inputs/feedback.npz": "9b27614728188e5e2adfe65130b1281507dc39b6ae6d8e4e685a80e5ff05ed52",
+    "inputs/sequence.json": "da1ce0a0b1818fdd3acc24a04dcd91cb949148bcdf8743b8c1feb7e48a6d3c6d",
+    "verification/continue_slow_silver_live_original_20261126.py": "483c43adfb0a10c4fc8e17ef52c1951a2d950230cc09ba66e3f939e7fad4f140",
+    "verification/diagnose_ds_silver_approaches_20261126.py": "8c3755e213d03de7df83cf0ec4efcde7fc71dde5db2574c25644384fd5b39e73",
+    "verification/freeze_ds_silver_seven_slow_20261126.py": "a91ee098d2d589c79b418e10d061b094580a9e7ba49456f16d95156989a9dc52",
+    "verification/prepare_silver_warmup_prefixes_20261126.py": "0918bcabdbf0105b315637cc9605fcb25f69ba835cd3f2f3e58af812008bed5c",
+    "verification/probe_sunshine_portable_replays_20261126.py": "8cde75dd91e8873da52cdeb2801e8d41d44de2c00ce0a2efcb7531de3573a01a",
+    "verification/ttc-ds-silver-seven-slow-20261126.json": "1764de6c33c11e0957f2e1895b31b3d00d2745c5b4f4e19cbcbb957673f08e3c",
+    "verification/ttc-ds-silver-seven-slow-20261126.log": "dbea48bd2de193ba52803465a16dce235fadbe97ba35ac9fe1143ab68b82da6d",
+    "verification/ttc-ds-silver-seven-slow-closest-prefix-20261126.json": "83e8a7376e1dc1c6afe4c3559613d09789db3b097eaaed014c03116c2fe75178",
+    "verification/ttc-ds-silver-seven-slow-closest-progress-20261126.json": "c93fe1f9a107a8e49346ca6f1802a3f416dab601cd12416ed274a090f4adc4f0",
+    "verification/ttc-ds-silver-seven-slow-feedback-linux-20261126.log": "13c8a122515e05db7509d34e3cd54cfd0b79c9bf82e2dc92ebdf1a2171215583",
+    "verification/ttc-ds-silver-seven-slow-finish-20261126.json": "de50f7b62aa62a1ed099cd07ff32dc1d83d09d11bbdcdb5319128f20e390850e",
+    "verification/ttc-ds-silver-seven-slow-finish-20261126.log": "47b6e770ee24a3c2139049ff3834666e46b87c932837e72b66a8b728fc643fcc",
+    "verification/ttc-ds-silver-seven-slow-linux-20261126.log": "55682536ff94eaab7641dfc67f521c1ce3402ec559e4dae06df0d3439db477c4",
+    "verification/ttc-ds-silver-seven-slow-linux-gnu-20261126.json": "925d838c83e1d7e4290f8ac53c94bb38cb7ddce52c4ff897951702af269058f1",
+    "verification/ttc-ds-silver-seven-slow-linux-gnu-feedback-20261126.json": "86e337bdf545ab33567c1a732a49c3e220aad6811006f0ce43c1700ce284c9c7",
+    "verification/ttc-ds-silver-seven-slow-settled-20261126.json": "e3da146548838f72b191d5abdd20aa6bc4b6815aed7f8417442232e3fb2b512e",
+    "verification/ttc-ds-silver-seven-slow-settled-20261126.log": "e2c6afa676145b40cb544928cac8cc0cc95096f20f1607d57791a84498d66bdd",
+    "verification/ttc-ds-silver-seven-slow-windows-gnu-20261126.json": "1cc2281f09d8a3c308af25c21cbbee3cf13a258af46a17373c4f13fa81b470b7",
+    "verification/ttc-ds-silver-slow-live-continuation-20261126.json": "3f6f13ef9ad98dc93d93fd015a70f2d294d7462b6d79b931c6b9468e62a38eb9",
+    "verification/ttc-ds-silver-slow-live-continuation-20261126.log": "0cc4ad579dac1109e68a43b4d9c77d8413afb0bcb67d1fa1fe0af61ad597eaf2",
+    "verification/ttc-ds-silver-slow-neutral-900-20261126.json": "74c93cd69d2a1b67b6bb548364d1105e383b036c455849e6d53b289800c6c759",
+    "verification/verify_sirena_ex0_red_20261126.py": "968124ad95c131f6d71290a78832b969f9c78b3a7345c06395b2b5a610ebe939",
+    "verification/verify_ttc_ds_silver_seven_20261126.py": "dcfbf8460ff242fa97fe3ed8e8540395fda0eb441b75ac70ad23deaba975fea3"
+  }
+}

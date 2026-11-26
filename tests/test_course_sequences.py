@@ -102,13 +102,15 @@ class CourseSequences(unittest.TestCase):
         self.replay("ttc_ds_red_coins_fast")
 
     @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
-    def test_ds_stopped_silver_stars_finish_from_spawn_in_eight_seeded_replays(self):
+    def test_ds_silver_stars_finish_from_spawn_in_eight_seeded_replays(self):
         with BatchEnv(
             ROOT / "levels/ttc_ds_original.json", variant="star_7_stopped", character="luigi"
         ) as env:
             if not env.state().get("ds_silver_stars"):
                 self.skipTest("This native library predates Silver Star movement")
-        self.replay("ttc_ds_luigi_star_7_stopped")
+        for clock in ("stopped", "slow"):
+            with self.subTest(clock=clock):
+                self.replay(f"ttc_ds_luigi_star_7_{clock}")
 
     @unittest.skipUnless(
         PORTABLE_REPLAY_READY,

@@ -358,14 +358,19 @@ CLPS types 4/5 no longer turn the bottom death plane into walkable terrain.
 Native lethal contact is implemented; the source proximity death rule and exact
 burn reactions are not. Original CLPS indices and raw blocks remain available.
 
-The [current completion ledger](LEVEL_COMPLETION_PROGRESS.md) records eighteen DS
-objective/clock combinations. Sixteen have fixed inputs passing eight full-start
+The [current completion ledger](LEVEL_COMPLETION_PROGRESS.md) records nineteen DS
+objective/clock combinations. Seventeen have fixed inputs passing eight full-start
 native replays each: star-IDs 1, 2, 3 and 5 with slow/fast/stopped clocks, plus
-red coins in all three fixed clocks and Star-ID 7 with the stopped clock.
+red coins in all three fixed clocks and Star-ID 7 with the stopped and slow clocks.
 Luigi collects all five moving Silver Stars and the final star in 2,779
 controls. The raw path passes 8/8 on the current Windows GNU and Linux GNU
 builds. The preserved MSVC build predates Silver Star movement and its five
 stars stay at their authored positions. [Stopped-clock Silver Star evidence](../benchmarks/ttc_ds_luigi_star_7_stopped_20261126.json).
+
+The slow-clock route collects its last two Silver Stars using their live native
+positions, then reaches the final star at control 5,139. Windows GNU passes all
+eight raw replays. Linux fails with raw controls and passes all eight with the
+existing feedback controller, which changes 122 inputs in this test. [Slow-clock Silver Star evidence](../benchmarks/ttc_ds_luigi_star_7_slow_20261126.json).
 
 The slow-clock red-coin input finishes in 1,207 controls
 with all eight coins, full health and no deaths on both recorded GNU/MSVC DLLs;
@@ -384,5 +389,5 @@ Star-ID 4 with fast and slow clocks adds eight separately
 searched seed-conditioned plans per clock. The stopped Luigi Cage recording uses
 6,440 controls, poles and Power Flower Vanish. These are planner reachability
 results, not trained RL policies or proof of original-game equivalence. The other
-24 of the 42 terminal objective/clock combinations remain unverified, including
+23 of the 42 terminal objective/clock combinations remain unverified, including
 all 21 hundred-coin variants.

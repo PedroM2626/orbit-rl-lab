@@ -90,6 +90,12 @@ with raw inputs. [Earlier tracks on Linux and Windows](../benchmarks/sunshine_li
 and [red-coin replay](../benchmarks/sunshine_sirena_ex0_red_coins_20261126.json).
 The replay results measure simulator reachability with saved inputs.
 
+The optional TTC DS regeneration check on the local ROM compares motion-axis
+components at the binary32 precision the native loader consumes. Windows and
+Linux differed by one binary64 rounding unit in 24 axis components. Their
+binary32 values matched exactly. Geometry, placements and other fields still
+use exact equality after the documented historical notice migration.
+
 After all three jobs pass on `main`, the reusable packaging workflow builds and
 verifies native SDK archives on Linux and Windows MSVC and uploads them
 as workflow artifacts subject to repository access. No ROMs or extracted game assets are packaged.
