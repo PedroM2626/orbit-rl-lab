@@ -86,7 +86,7 @@ The verifier accepts discrete preset labels or normalized continuous five/eight
 column controls, validates their shape/range/timing, and checks native success
 and the recorded terminal step. Failed planner prefixes are not completion evidence.
 
-The current consolidated evidence contains 42 fixed course/mission recordings
+The current consolidated evidence contains 45 fixed course/mission recordings
 and eight separate random-clock Cage plans, plus eight DS Thwomp-seed plans
 for each of the [fast](../benchmarks/ttc_ds_thwomp_seed_plans_20261125.json) and
 [slow](../benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json) clocks.
@@ -133,6 +133,13 @@ seeds with full health and zero deaths. [Coro Ex4 replay evidence](../benchmarks
 Mam Ex0 activates its switch at control 253, collects the eighth coin at 1,550
 and reaches the Shine at 1,727. Both tested Windows libraries finished in all
 eight seeds using the same controls. [Mam Ex0 replay evidence](../benchmarks/sunshine_mam_ex0_red_coins_20261125.json).
+
+Bia Ex1 crosses its final gap with one sustained Hover input and collects the
+Shine at control 7,527. Coro Ex2 reaches the main Shine in 2,930 controls on the
+first visit without FLUDD and 2,739 on a return visit. All three inputs passed
+eight full-start seeds per tested Windows library, with full health at every
+control boundary and zero deaths. [Bia Ex1 evidence](../benchmarks/sunshine_bia_ex1_main_20261126.json).
+[Coro Ex2 evidence](../benchmarks/sunshine_coro_ex2_visits_20261126.json).
 
 Mare ex0's red-coin mission completes in 4,094 controls, with 8/8 full-start
 replays after correcting the imported water depth. `tools/plan_water_course.py`

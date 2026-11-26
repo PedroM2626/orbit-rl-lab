@@ -1,0 +1,73 @@
+{
+  "kind": "privileged_native_reachability",
+  "created_utc": "2026-11-26T03:03:18.049738+00:00",
+  "full_start": true,
+  "level_modified": false,
+  "original_game_equivalence": false,
+  "entered_learner_training": false,
+  "level": "levels/sms_bia_ex1_original.json",
+  "variant": "main",
+  "sequence": "examples/sequences/sunshine_bia_ex1_main.json",
+  "steps": 7527,
+  "shine": "shine_4220",
+  "preserved_prefix_controls": 7280,
+  "final_leg_hover_activation_edges": 1,
+  "final_gap_search": {
+    "configurations_simulated": 540,
+    "planned_configurations": 1620,
+    "selected": [
+      -172.0,
+      -174.1,
+      "normal",
+      14,
+      -213,
+      -0.5
+    ],
+    "columns": [
+      "run_from_z",
+      "launch_z",
+      "jump",
+      "hover_after_apex",
+      "dive_z",
+      "lateral_x"
+    ]
+  },
+  "raw_replays": [
+    {
+      "runtime": "gnu",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "successes": 8,
+      "episodes": 8,
+      "control_boundary_health": 8,
+      "deaths": 0
+    },
+    {
+      "runtime": "msvc",
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "successes": 8,
+      "episodes": 8,
+      "control_boundary_health": 8,
+      "deaths": 0
+    }
+  ],
+  "archive": "benchmarks/sources/sunshine_bia_ex1_main_20261126.zip",
+  "archive_sha256": "6839bc20ad9c681482cb6124967b12e994a0ed37dadffb356f4747eb8b66dbf2",
+  "members_sha256": {
+    "inputs/sequence.json": "f69acec1031f43b4be24ea0312c412a6d79290a7cc1419764859c72013b2b7ed",
+    "verification/bia-ex1-fludd-falls-resumed.json": "d6bcb7b846231abcff6d5d2633f3e2bc89c1a27c3353f578b9c9535b34de78be",
+    "verification/bia-ex1-fludd-falls-v2.json": "511b2504229067e6cea2e1db458cca377a73fba0262053115e251ad6730e9da5",
+    "verification/bia-ex1-raw-gnu-20261125.json": "883c77097db7ba3c47ff39359a1723107bad0fad600430caf9703f999b5e6eaa",
+    "verification/bia-ex1-raw-msvc-20261125.json": "2e41c2900b957ed9c96d97a277bb42df5ecd07d0a1e110c7c5e17a34b2ca84ea",
+    "verification/bia-ex1-raw-verified-20261125.json": "b0462a5a0f306fcb5414e9c3d7fe157fab7ee3662bf4af65aeb5b13d2792c594",
+    "verification/bia-ex1-raw-verified-20261125.log": "8e3d0572f3ae9a29e6d3b4e0cea12e4d6a81102db0a31738e7de6e50127e3eb4",
+    "verification/freeze_bia_ex1_20261126.py": "56c757ea58c237a171a8ad75c16b1aac854cbe5935fcaf9f28bd89b72e822393",
+    "verification/probe_bia_ex1_final_gap_20261125.py": "cab9a6f463b53f8365d6f94bd2806c792212def556ae5af32e9eb538b17a207d",
+    "verification/sunshine-bia-ex1-live-final-gap-20261125.json": "7003c125eb17e63a5c6e731391448602bbd4f1a0c21f1bdbd94affa8949113fa",
+    "verification/sunshine-bia-ex1-live-final-gap-20261125.log": "e22eed470870e5572f925e3e018c2d16a0e71707d7ecc4a1f9e4749c9c23090e",
+    "verification/sunshine-bia-ex1-single-gap-success-20261125.json": "74505405b63666d9208315510a6d326a4cb5ceb092c429670c58a54373dd344b",
+    "verification/sunshine-bia-ex1-single-gap-trials-20261125.json": "eb75a28556023475b97d24fbcc0cc82f50a2d64c1a527defe5cc2406f31f1ea6",
+    "verification/sunshine-bia-ex1-single-gap-trials-20261125.log": "c2f2121458b9d0deb54ec71813166e02e10b8615aeaa2f5cfa541225366c8e1b",
+    "verification/sunshine-saved-prefix-current-native-20261125.json": "cbdf826cdc6ca03e45611779a7bf97dc4b1d69d9998575923ce3ba86b9c37703",
+    "verification/verify_bia_ex1_full_health_20261125.py": "96d77b719f76d2e6659010eb01885a0589e570a4f65d3cfd105451f412b6cb02"
+  }
+}

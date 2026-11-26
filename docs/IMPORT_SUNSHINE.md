@@ -288,6 +288,12 @@ original collision. Those checks do not prove full-course Shine reachability.
 Three scenes have only an explicit collection variant because no Shine is placed
 in their scene data; no completion target is fabricated for them.
 
+In Coro Ex2, the current red-coin variant leaves `coinred_5915` at least 2.88 m
+inside the rotating `umaibou_5138_collision` core, beyond the 0.95 m native
+pickup distance from the exterior. The archived partial replay reaches six
+coins. The discrepancy is measured in the simulator and its original-game
+cause remains unverified. [Geometry and replay report](../benchmarks/sunshine_coro_ex2_visits_20261126.json).
+
 The collection acceptance criterion is every active coin from spawn, with
 positive health, no death/respawn, and no terminal success or truncation. It
 excludes optional 1-ups and nozzle pickups. `dolpic_ex3` has a 506-control

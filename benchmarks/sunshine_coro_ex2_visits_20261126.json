@@ -1,0 +1,141 @@
+{
+  "kind": "privileged_native_reachability",
+  "created_utc": "2026-11-26T03:11:44.397420+00:00",
+  "level": "levels/sms_coro_ex2_original.json",
+  "full_start": true,
+  "level_modified": false,
+  "entered_learner_training": false,
+  "original_game_equivalence": false,
+  "visits": [
+    {
+      "variant": "main",
+      "steps": 2930,
+      "initial_water": 0,
+      "shine": "shine_7548",
+      "sequence": "examples/sequences/sunshine_coro_ex2_main.json",
+      "raw_replays": [
+        {
+          "runtime": "gnu",
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+          "successes": 8,
+          "episodes": 8,
+          "minimum_control_health": 8,
+          "deaths": 0
+        },
+        {
+          "runtime": "msvc",
+          "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+          "successes": 8,
+          "episodes": 8,
+          "minimum_control_health": 8,
+          "deaths": 0
+        }
+      ]
+    },
+    {
+      "variant": "main_revisit",
+      "steps": 2739,
+      "initial_water": 100,
+      "shine": "shine_7548",
+      "sequence": "examples/sequences/sunshine_coro_ex2_main_revisit.json",
+      "raw_replays": [
+        {
+          "runtime": "gnu",
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+          "successes": 8,
+          "episodes": 8,
+          "minimum_control_health": 8,
+          "deaths": 0
+        },
+        {
+          "runtime": "msvc",
+          "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+          "successes": 8,
+          "episodes": 8,
+          "minimum_control_health": 8,
+          "deaths": 0
+        }
+      ]
+    }
+  ],
+  "red_coin_partial": {
+    "variant": "red_coins",
+    "complete": false,
+    "switch_control": 38,
+    "collection_controls": [
+      {
+        "id": "coinred_5627",
+        "steps": 368
+      },
+      {
+        "id": "coinred_5531",
+        "steps": 711
+      },
+      {
+        "id": "coinred_6107",
+        "steps": 955
+      },
+      {
+        "id": "coinred_5435",
+        "steps": 979
+      },
+      {
+        "id": "coinred_5819",
+        "steps": 1140
+      },
+      {
+        "id": "coinred_5723",
+        "steps": 1639
+      }
+    ],
+    "state": {
+      "steps": 2163,
+      "position": [
+        252.8402557373047,
+        32.80409622192383,
+        19.88116455078125
+      ],
+      "red_coins": 6,
+      "health": 8,
+      "deaths": 0,
+      "expired_collectibles": [],
+      "success": false
+    },
+    "coin": "coinred_5915",
+    "mesh": "umaibou_5138_collision",
+    "lower_bound_depth_inside_core": 2.8811746404508387,
+    "native_pickup_center_distance": 0.95
+  },
+  "archive": "benchmarks/sources/sunshine_coro_ex2_visits_20261126.zip",
+  "archive_sha256": "d818d49a61cc23e9ce3fdf8c066acd7629a6c19a4533cc77f08c4a7d3ce33b98",
+  "members_sha256": {
+    "inputs/sunshine_coro_ex2_main.json": "078a3bcf9ae294c7f7706f5881ea018280c664521f879eb6ecb78de05394c07c",
+    "inputs/sunshine_coro_ex2_main_revisit.json": "12cea64d996b0dbbe028f6319c278622c1a641ccaef11643a85455434ae58297",
+    "verification/coro-ex2-main-raw-20261126.log": "f3e55907513674e480d13d8406c636ff936d84d11fc5e685bc70fc532bc91e20",
+    "verification/coro-ex2-main-raw-verified-20261126.json": "de7487f0ca2771098a24d5c420fe6a9e3dec050efc8d6367b444d60b4c2a7b02",
+    "verification/coro-ex2-main_revisit-raw-20261126.log": "176224ba7d42261274334f48c99a5504eb2874e76da2ee5bfc4121b0bddd3b3c",
+    "verification/coro-ex2-main_revisit-raw-verified-20261126.json": "3402e51958ca3193e082e5f204378ae5f33368edf8b697294bca7851db76f82c",
+    "verification/coro-ex2-red-pickup-geometry-20261126.json": "599e588600f3b5b207e91190ca0e2c478426abc97d6284d0092a5f49631f4470",
+    "verification/coro-ex2-red-pickup-geometry-20261126.log": "87aae7393c1b8972697b024f410f7ca8384d7ff3466189d5c5d55eccfa13320e",
+    "verification/freeze_coro_ex2_20261126.py": "b432bd2f4f175ccd02c275c8bee5ea392613162a72231861214de7a59581a0e4",
+    "verification/inspect_coro_ex2_red_pickup_20261126.py": "4fc2dc4c191355fe25c1eaf0f9e08d9bc5402ab196b395e0f1e502d8344c0178",
+    "verification/probe_coro_ex2_red_wall_chain_20261126.py": "cd6483846b58f23d421fca8af8266412fdd783df3015797f2d14631bda3ebb9c",
+    "verification/probe_coro_ex2_revisit_prefix_20261126.py": "14872f50a0a2b891aed1f4ee3d7a6c05fb6a2c42c6f94f3b2330f36299aa3624",
+    "verification/sunshine-coro-ex2-first-visit-20261126.json": "498e317be32efff9f4452889d4b0a66ea80db0bb2c97cc501a7077e30b7983e7",
+    "verification/sunshine-coro-ex2-first-visit-20261126.log": "fb0fef89cd2ed78bf3d600a6caab1867704eb25c003e2739a4abb03e6cd3a175",
+    "verification/sunshine-coro-ex2-red-after-walls-20261126.json": "0d825f5a2081d9eb7e8675ac640a5b9c2902610740cc7ea4c3a574164bffc644",
+    "verification/sunshine-coro-ex2-red-after-walls-20261126.log": "be11dc920351d33711410b3cd2c8feff9664ff29482bc713eaed75539940c647",
+    "verification/sunshine-coro-ex2-red-four-coins-20261126.json": "715632d6fd8bb65e7e0645f0b67a298f1be8501c68068b3d5bee0eb4622d12fb",
+    "verification/sunshine-coro-ex2-red-lookahead-20261125.json": "a8119fecb9566222e3f296f1d7f50031e480dfc7888c2b3400723227aa1f40d4",
+    "verification/sunshine-coro-ex2-red-lookahead-20261125.log": "96b8fb37b0b5bf11537fce30606a6732889e912734104b08de6609477ad73fec",
+    "verification/sunshine-coro-ex2-red-ordered-20261125.json": "954e8b94bd31bb6e1bebe682ff1ed304aad14eaea95479cdc307d9e3dadf67da",
+    "verification/sunshine-coro-ex2-red-ordered-20261125.log": "ff72accb5b1367c81736c47fbbf90851314623273a4353da16a6c6f12c2c4c9e",
+    "verification/sunshine-coro-ex2-red-wall-base-20261126.json": "09e8797930b528cf8888a928fd8436f75a6b1254865288c49bb316fcc41b457c",
+    "verification/sunshine-coro-ex2-red-wall-chain-trials-20261126.json": "4215e98dc3c00de95bca882ccd8dc381fa4d0f1b0413981c77dea23c9a254fd6",
+    "verification/sunshine-coro-ex2-red-wall-chain-trials-20261126.log": "3887795f344b154598d9974ffc1538c5dc6f55f7c7e43379b4a8b8aedadff485",
+    "verification/sunshine-coro-ex2-revisit-from-prefix-20261126.json": "da947bc8f6d1eaae0f5cbc7362e2b2bf3e8bf963066a2d78be032ad88b080015",
+    "verification/sunshine-coro-ex2-revisit-from-prefix-20261126.log": "4afd813cae4b4fd3a48623455bfcb564d5a64091fb115d7fa3069d9dd35702b2",
+    "verification/sunshine-coro-ex2-revisit-prefix-20261126.json": "a5a5f2fb7dfe1b4642e5cc9718813d7a05ed06daeede762fe0ea7f92fbaf4f13",
+    "verification/verify_coro_ex2_replays_20261126.py": "033d68dbbe0d3699d65b9a5cb39e4805ae92786bf562f3ba80f89684b7207e32"
+  }
+}

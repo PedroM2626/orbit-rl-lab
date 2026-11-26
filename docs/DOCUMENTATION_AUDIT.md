@@ -1,7 +1,7 @@
 # Documentation and replacement-computer audit
 
 Initially reviewed on **22 November 2026**, with follow-up corrections on
-**23–25 November 2026**, against repository code, committed level data, replay
+**23–26 November 2026**, against repository code, committed level data, replay
 reports and recorded CI results. The documentation was not fully
 current before this audit. Concrete contradictions were corrected; completeness
 of the original games and freedom from every possible error are not established.
@@ -10,11 +10,12 @@ The 25 November prose review found two further stale DS claims beyond the
 automated link/evidence checks: the import guide still said five evidenced
 objectives and 37 unverified, and the pending list still included the now-evidenced
 slow-clock Thwomp. The subsequent slow- and fast-clock red-coin proofs advance the
-current inventory to seventeen evidenced DS objectives (fifteen fixed recordings
-and two seed-conditioned cohorts), 25 unverified. The complete core inventory now
-had 38 fixed objectives plus three separate-plan objectives at that stage.
-The Coro Ex1, Coro Ex4, Dolpic Ex2 and Mam Ex0 red-coin replays raise the
-current count to 42 fixed objectives, leaving 67 unverified.
+DS inventory to seventeen evidenced objectives (fifteen fixed recordings and
+two seed-conditioned cohorts), with 25 unverified. The core inventory had 38
+fixed objectives plus three separate-plan objectives at that stage. The Coro Ex1,
+Coro Ex4, Dolpic Ex2 and Mam Ex0 red-coin replays raised the count to 42 fixed.
+Bia Ex1 and both main Shine visits of Coro Ex2 bring it to 45 fixed objectives,
+with 64 unverified.
 Historical continuation counts below describe
 their recorded stages. The automated audit does not verify every prose sentence.
 
@@ -30,7 +31,7 @@ private archive also retains the unsuccessful stopped-clock star-4 probes.
 
 | Previous statement | Evidence-based correction |
 | --- | --- |
-| 27 completed course/mission recordings | 42 fixed recordings, each passing 8/8 full-start native replays on its recorded runtime. Three additional objectives use separate seed plans. |
+| 27 completed course/mission recordings | 45 fixed recordings, each passing 8/8 full-start native replays on its recorded runtime. Three additional objectives use separate seed plans. |
 | DS Cage still open | Luigi recordings complete stopped/slow/fast in 6,440/5,427/5,148 controls, with Power Flower Vanish and 8/8 raw replays each. |
 | FLUDD in four Sunshine courses | 20 scenes / 42 variants: 32 FLUDD-enabled visits and 10 first visits without it. Every scene has at least one FLUDD-enabled variant. |
 | 28 lifts / 45 generic rail actors; RailBlock unported | 35 moving NormalLift, 38 RailBlock state machines and 32 TRollBlock rotations; 32 DummyRail records remain static. |

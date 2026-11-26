@@ -22,19 +22,16 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **42** com gravação fixa verificada, **3** com planos distintos por semente e **67 ainda sem replay canônico verificado**.
+Há **112 objetivos com término definido** no escopo principal: **45** com gravação fixa verificada, **3** com planos distintos por semente e **64 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
 | Arquivo | Variante | Missão |
 | --- | --- | --- |
-| `sms_bia_ex1_original.json` | `main` | Main Shine |
 | `sms_coro_ex0_original.json` | `main` | Main Shine |
 | `sms_coro_ex0_original.json` | `red_coins` | Red Coin Shine |
 | `sms_coro_ex0_original.json` | `main_revisit` | Main Shine (return visit) |
-| `sms_coro_ex2_original.json` | `main` | Main Shine |
 | `sms_coro_ex2_original.json` | `red_coins` | Red Coin Shine |
-| `sms_coro_ex2_original.json` | `main_revisit` | Main Shine (return visit) |
 | `sms_coro_ex5_original.json` | `main` | Main Shine |
 | `sms_coro_ex5_original.json` | `red_coins` | Red Coin Shine |
 | `sms_coro_ex5_original.json` | `main_revisit` | Main Shine (return visit) |
@@ -133,6 +130,15 @@ sementes em cada biblioteca Windows testada. [Registro de Coro Ex4](../benchmark
 Em Mam Ex0, o botão foi acionado no controle 253 e a oitava moeda foi coletada
 no 1.550. O percurso termina no controle 1.727 e passou nas oito sementes
 testadas em cada biblioteca Windows. [Registro de Mam Ex0](../benchmarks/sunshine_mam_ex0_red_coins_20261125.json).
+
+Bia Ex1 chega ao Shine no controle 7.527. Em Coro Ex2, o Shine principal foi
+coletado em 2.930 controles na primeira visita, sem FLUDD, e em 2.739 na revisita.
+Cada percurso passou nas oito sementes das duas bibliotecas Windows testadas,
+com saúde cheia e zero mortes. A variante de moedas de Coro Ex2 segue pendente.
+O percurso parcial coletou seis moedas e a seguinte fica pelo menos 2,88 m
+dentro do bloco giratório durante toda a rotação. A distância de coleta do
+simulador é 0,95 m. [Registro de Bia Ex1](../benchmarks/sunshine_bia_ex1_main_20261126.json).
+[Registros e diagnóstico de Coro Ex2](../benchmarks/sunshine_coro_ex2_visits_20261126.json).
 
 As [tentativas desta continuação](../benchmarks/pending_attempts_20261122.json)
 registram dez reaplicações de controles sem sucesso e três etapas de busca da
@@ -339,8 +345,8 @@ conclusões amostradas nominais contra 141/144 do controle com zeros; com 10% de
 corrupção, 142/144 contra 137/144. No modo guloso o resultado é pior: 48/144 contra
 96/144. A opção foi implementada e testada, mas permanece desativada por padrão.
 Os 6.912 episódios incluem todos os modelos finais, baselines e falhas. Isso não
-resolve a estabilidade determinística, os cursos longos ou os 67 objetivos sem
-replay canônico.
+resolve a estabilidade determinística, os cursos longos ou os objetivos sem
+replay canônico listados acima.
 
 A [comparação controlada de Twisty](../benchmarks/twisty_matched_20261122.json)
 foi concluída: PPO/BTR, três sementes, um milhão de transições por execução,
