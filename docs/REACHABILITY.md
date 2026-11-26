@@ -72,9 +72,10 @@ not RL policies or original-game replays. No demonstration data is fed to RL.
 surfaces, tries normal/combo/backflip/long-jump arcs, and evaluates feedback
 controls in an isolated native snapshot batch. Rejected portals do not advance
 the controlled state. The sampler currently requires uniform downward Y gravity
-and cannot navigate Center's changing local gravity. Moving-platform timing,
-wall-jump chains, collection/switch prerequisites and alternate routes need more
-planning support. Failure to find a route does not establish impossibility.
+and cannot navigate Center's changing local gravity. The planner can track
+collection and switch prerequisites, test alternate landings and replan as
+platforms move. Long wall-jump chains and precise moving-platform timing can
+still require a course-specific search. A failed search leaves the objective open.
 
 ```powershell
 python tools/plan_course.py --level levels/ttc_ds_original.json --variant star_3_stopped --output runs/ttc-search.json
@@ -85,7 +86,7 @@ The verifier accepts discrete preset labels or normalized continuous five/eight
 column controls, validates their shape/range/timing, and checks native success
 and the recorded terminal step. Failed planner prefixes are not completion evidence.
 
-The current consolidated evidence contains 36 fixed course/mission recordings
+The current consolidated evidence contains 39 fixed course/mission recordings
 and eight separate random-clock Cage plans, plus eight DS Thwomp-seed plans
 for each of the [fast](../benchmarks/ttc_ds_thwomp_seed_plans_20261125.json) and
 [slow](../benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json) clocks.
@@ -100,6 +101,22 @@ For large worlds, `--bounds MIN_X MIN_Y MIN_Z MAX_X MAX_Y MAX_Z` limits standing
 proposals while preserving all world collision. `--portal-candidates` defaults
 to 96; smaller budgets trade search coverage for time. These are offline search
 limits, not level modifications or physics changes.
+
+For timed objectives, `--walk-lookahead` combines longer stretches of clear,
+level walking. Its default is 2.5 metres. `--route-lookahead` tests several
+route endpoints from the same snapshot, starting with the farthest and stopping
+at the first verified candidate. A pole waypoint remains a required route
+boundary. `--direct-interaction-distance` tries the actual pickup or trigger
+when nearby, before sampling approach waypoints. `--step-cost` favors shorter
+control sequences among eligible endpoints. `--preserve-health` rejects damage
+in candidate rollouts. `--allow-air-collectibles` accepts a verified pickup
+while airborne if the candidate survives the following 12 controls.
+
+Coro Ex1's red-coin route uses these offline search options to collect all
+eight coins by control 1,439 and the Shine at control 1,963. The 1,800-control
+timer starts at control 38 and applies to the coins. Both Windows runtimes
+replayed the same inputs from spawn in all eight seeds without losing health.
+See the [replay results and failed searches](../benchmarks/sunshine_coro_ex1_red_coins_20261125.json).
 
 Mare ex0's red-coin mission completes in 4,094 controls, with 8/8 full-start
 replays after correcting the imported water depth. `tools/plan_water_course.py`

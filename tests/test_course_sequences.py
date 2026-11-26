@@ -101,6 +101,13 @@ class CourseSequences(unittest.TestCase):
     def test_fast_ds_red_coins_finish_from_spawn_in_eight_seeded_replays(self):
         self.replay("ttc_ds_red_coins_fast")
 
+    @unittest.skipUnless(
+        CENTER_REPLAY_READY,
+        "Coro Ex1 red coins have raw replay evidence on Windows GNU/MSVC",
+    )
+    def test_coro_ex1_red_coins_finish_from_spawn_in_eight_seeded_replays(self):
+        self.replay("sunshine_coro_ex1_red_coins")
+
     def replay(self, name, *, episodes=8, seed=0):
         sequence = json.loads(
             (ROOT / "examples/sequences" / f"{name}.json").read_text()

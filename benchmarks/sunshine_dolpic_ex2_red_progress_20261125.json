@@ -1,0 +1,72 @@
+{
+  "level": "levels/sms_dolpic_ex2_original.json",
+  "variant": "red_coins",
+  "level_sha256": "a0cd60cccf5b1e1d1231c72bcd120f0fd75af74017860ecf3c233161ae274a7c",
+  "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+  "full_start_goal_proof": false,
+  "entered_learner_training": false,
+  "prefixes": [
+    {
+      "source": "sunshine-dolpic-ex2-red-lookahead-20261125.json",
+      "position": [
+        -20.511459350585938,
+        -20.54990005493164,
+        -0.4946937561035156
+      ],
+      "steps": 1153,
+      "health": 8,
+      "coins": 16,
+      "red_coins": 8,
+      "stars": 0,
+      "success": false,
+      "planner_failure": "ValueError: No collision-clear route to a pending mission collectible; shine_9200: No collision-clear route to a floor from which the goal can be intercepted"
+    },
+    {
+      "source": "sunshine-dolpic-ex2-red-low-first-20261125.json",
+      "position": [
+        -0.41350820660591125,
+        35.5217399597168,
+        -1.8514996767044067
+      ],
+      "steps": 2112,
+      "health": 8,
+      "coins": 16,
+      "red_coins": 8,
+      "stars": 0,
+      "success": false,
+      "planner_failure": "ValueError: No collision-clear route to a pending mission collectible; shine_9200: No collision-clear route to a floor from which the goal can be intercepted"
+    }
+  ],
+  "upper_prefix_native_state": {
+    "position": [
+      -0.41350820660591125,
+      35.5217399597168,
+      -1.8514996767044067
+    ],
+    "steps": 2112,
+    "health": 8,
+    "deaths": 0,
+    "red_coins": 8,
+    "success": false
+  },
+  "upper_prefix_search": {
+    "direct_candidate_sets": 13,
+    "two_target_descent_trials": 810,
+    "successes": 0,
+    "best_recorded_descent_distance": 6.392832539211606
+  },
+  "source_archive": "benchmarks/sources/sunshine_dolpic_ex2_red_progress_20261125.zip",
+  "source_archive_sha256": "aa73db2b38aef6581c3edda5df209bc895e35b064aeb2415a9163f7e51dfc889",
+  "source_hashes": {
+    "verification/probe_dolpic_ex2_descent_20261125.py": "75c0f86b9997f7eb060a7764029da660c81c3b2c7021b8814db3d51cd9e6e0f5",
+    "verification/probe_dolpic_ex2_shine_20261125.py": "3702b076061ad4fe8dd19c543fbbfd0c2b85138717e2c48cdd6b1956f4da9576",
+    "verification/sunshine-dolpic-ex2-red-descent-grid-20261125.json": "47cb9d9593cd252c47b2ddb60569acac4de90326e89497bef6efe6b5fc994cd8",
+    "verification/sunshine-dolpic-ex2-red-descent-grid-20261125.log": "3fed1fffaa52a18bbd1124fbc8e44ba8ec36d2b5263aa48e1c781e9fbbee910c",
+    "verification/sunshine-dolpic-ex2-red-direct-shine-20261125.log": "9df2f8f4e018bb26f0a691a215d37695af47d5755126b0264702e56f81748b82",
+    "verification/sunshine-dolpic-ex2-red-direct-shine-trials-20261125.json": "b497527c71e617ce0552902848c5f1243a54e13d4f37c58f51efae4a89c83c1e",
+    "verification/sunshine-dolpic-ex2-red-lookahead-20261125.json": "6164c4ef6c1c90bdbac323074cca42ed1fb9b241f2d82f4de096f1af37054e29",
+    "verification/sunshine-dolpic-ex2-red-lookahead-20261125.log": "4ca889565f5bde0a47372d53516e281452d6894d39a76032c4a0bf3f4385640e",
+    "verification/sunshine-dolpic-ex2-red-low-first-20261125.json": "05d2e08255b51e778285dc44c9d78a19afaefc2cbb7148a2a6a962edfb1c7c10",
+    "verification/sunshine-dolpic-ex2-red-low-first-20261125.log": "dbe854a1d9a4b8b10c39d60db4baf04a661d37e18c2f97a6386e4cbb59ae853b"
+  }
+}

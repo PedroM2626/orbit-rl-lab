@@ -23,6 +23,8 @@ from surface_navigation import SurfaceGraph, world_geometry, avatar_geometry
 from pole_navigation import PoleSurfaceGraph
 from gravity_navigation import tangent_frames
 
+DEFAULT_STEP_COST = 0.0002
+
 
 def jump_modes(document, physics=None, *, hover_seconds=0):
     p = document.get("player_physics", {}) if physics is None else physics
@@ -224,7 +226,10 @@ class HopSearch:
         collectible_radius=0.5,
         interaction=None,
         grounded_frames=4,
+        step_cost=DEFAULT_STEP_COST,
     ):
+        if not math.isfinite(step_cost) or step_cost < 0:
+            raise ValueError("Step cost must be finite and nonnegative")
         if type(grounded_frames) is not int or grounded_frames < 1:
             raise ValueError("grounded_frames must be a positive integer")
         n = len(self.specs)
@@ -461,12 +466,12 @@ class HopSearch:
                         "bound_actor": state.get("gravity_road")
                         or state.get("launcher"),
                     }
-            score = distance + 0.08 * speed + t * 0.0002
+            score = distance + 0.08 * speed + t * step_cost
             if air_continuation and not require_grounded:
                 onward = target - start
                 onward /= max(np.linalg.norm(onward), 1e-9)
                 progress_speed = (obs[:, 3:6] * 20) @ onward
-                score = distance + 0.01 * speed - 0.15 * progress_speed + t * 0.0002
+                score = distance + 0.01 * speed - 0.15 * progress_speed + t * step_cost
             eligible = ~term & ~trunc & ~damaged
             if interaction is not None:
                 # Coin counters cannot identify a particular coin. Inspect only
@@ -844,6 +849,40 @@ def mission_route(
     )
 
 
+def coalesced_walk_end(graph, route, cursor, start, distance=2.5):
+    """Extend only level, collision-clear walk edges before native testing."""
+    end = cursor
+    start = np.asarray(start)
+    while (
+        end + 1 < len(route)
+        and not route[end]["jump"]
+        and not route[end + 1]["jump"]
+        and "pole" not in route[end]
+        and "pole" not in route[end + 1]
+    ):
+        point = np.asarray(route[end + 1]["position"])
+        if (
+            np.linalg.norm(point - start) > distance
+            or abs(point[1] - start[1]) > 0.3
+            or not graph.path_clear([start, point])
+        ):
+            break
+        end += 1
+    return end
+
+
+def route_end_candidates(graph, route, cursor, start, walk_distance, lookahead):
+    end = coalesced_walk_end(graph, route, cursor, start, walk_distance)
+    if lookahead == 1:
+        return [end]
+    far = min(cursor + lookahead - 1, len(route) - 1)
+    for index in range(cursor, far + 1):
+        if "pole" in route[index]:
+            far = min(far, max(cursor, index - 1))
+            break
+    return sorted({end, *range(cursor, far + 1)}, reverse=True)
+
+
 def plan(
     level,
     variant,
@@ -865,6 +904,12 @@ def plan(
     frontiers=False,
     target_candidates=1,
     poles=False,
+    walk_lookahead=2.5,
+    preserve_health=False,
+    step_cost=DEFAULT_STEP_COST,
+    route_lookahead=1,
+    allow_air_collectibles=False,
+    direct_interaction_distance=0,
 ):
     if (
         cell <= 0
@@ -875,8 +920,17 @@ def plan(
         or tolerance <= 0
         or type(target_candidates) is not int
         or target_candidates < 1
+        or not math.isfinite(walk_lookahead)
+        or walk_lookahead <= 0
+        or not math.isfinite(step_cost)
+        or step_cost < 0
+        or type(route_lookahead) is not int
+        or route_lookahead < 1
+        or not isinstance(allow_air_collectibles, bool)
+        or not math.isfinite(direct_interaction_distance)
+        or direct_interaction_distance < 0
     ):
-        raise ValueError("Navigation budgets and cell size must be positive")
+        raise ValueError("Invalid navigation budget, distance, tolerance or step cost")
     level_bytes = Path(level).read_bytes()
     document = json.loads(level_bytes.decode("utf-8-sig"))
     identity = {
@@ -927,11 +981,16 @@ def plan(
         )
 
     active_goal = goal
-    controls, log, replans = [], [], []
+    controls, log, replans, lookahead_attempts = [], [], [], []
     last_state = {}
     failure = None
     search = HopSearch(
-        level, variant, library, character=character, secondary_nozzle=secondary_nozzle
+        level,
+        variant,
+        library,
+        character=character,
+        secondary_nozzle=secondary_nozzle,
+        preserve_health=preserve_health,
     )
     try:
         with BatchEnv(
@@ -1091,56 +1150,69 @@ def plan(
                     graph, route, graph_state = rebuild("reached_frontier")
                     cursor, failures = 1, 0
                     continue
-                if cursor >= len(route):
-                    target, is_jump = active_goal["position"], True
-                else:
-                    # Coalesce only line-clear, approximately level walking
-                    # edges; vertical steps remain explicit native trials.
-                    end = cursor
-                    start = np.array(source.state()["position"])
-                    while (
-                        end + 1 < len(route)
-                        and not route[end]["jump"]
-                        and not route[end + 1]["jump"]
-                    ):
-                        point = np.array(route[end + 1]["position"])
+                with source.snapshot() as snapshot:
+                    ends = [None]
+                    if cursor < len(route):
+                        ends = route_end_candidates(
+                            graph, route, cursor, current["position"],
+                            walk_lookahead, route_lookahead,
+                        )
                         if (
-                            np.linalg.norm(point - start) > 2.5
-                            or abs(point[1] - start[1]) > 0.3
-                            or not graph.path_clear([start, point])
+                            direct_interaction_distance > 0
+                            and not active_goal.get("_frontier_route")
+                            and not any("pole" in point for point in route[cursor:])
+                            and np.linalg.norm(np.asarray(active_goal["position"]) - current["position"])
+                            <= direct_interaction_distance
+                        ):
+                            ends.insert(0, None)
+                    pole_waypoint = (
+                        route[cursor] if cursor < len(route) and "pole" in route[cursor] else None
+                    )
+                    trials = []
+                    for candidate_end in ends:
+                        final_target = candidate_end is None
+                        if candidate_end is not None:
+                            end = candidate_end
+                            target = route[end]["position"]
+                            is_jump = any(point["jump"] for point in route[cursor:end + 1])
+                        else:
+                            target, is_jump = active_goal["position"], True
+                            end = len(route) - 1
+                        if pole_waypoint:
+                            result = search.climb_pole(snapshot, pole_waypoint)
+                        else:
+                            field = active_goal.get("native_field")
+                            result = search.choose(
+                                snapshot,
+                                target,
+                                horizon=180 if is_jump else 120,
+                                collectible_id=active_goal["id"] if final_target and field is None else None,
+                                interaction=(field, active_goal["id"]) if final_target and field else None,
+                                collectible_radius=active_goal.get("radius", 0.5),
+                                minimum_survival=12 if final_target else 0,
+                                require_grounded=not (allow_air_collectibles and final_target and field is None),
+                                air_continuation=allow_air_collectibles and not current["grounded"],
+                                step_cost=step_cost,
+                                # With a higher time cost, score only positions
+                                # that already satisfy the waypoint tolerance.
+                                arrival_radius=tolerance if not final_target and step_cost != DEFAULT_STEP_COST else None,
+                            )
+                        trials.append({
+                            "route_index": candidate_end,
+                            "target": target,
+                            "result": dict(result[1]) if result else None,
+                        })
+                        if result is not None and (
+                            result[1]["distance"] <= tolerance
+                            or result[1]["success"]
+                            or result[1].get("collected_target")
+                            or result[1].get("interacted_target")
                         ):
                             break
-                        end += 1
-                    target, is_jump = route[end]["position"], route[cursor]["jump"]
-                with source.snapshot() as snapshot:
-                    pole_waypoint = (
-                        route[cursor]
-                        if cursor < len(route) and "pole" in route[cursor]
-                        else None
-                    )
-                    result = (
-                        search.climb_pole(snapshot, pole_waypoint)
-                        if pole_waypoint
-                        else search.choose(
-                            snapshot,
-                            target,
-                            horizon=180 if is_jump else 120,
-                            collectible_id=(
-                                active_goal["id"]
-                                if cursor >= len(route)
-                                and "native_field" not in active_goal
-                                else None
-                            ),
-                            interaction=(
-                                (active_goal["native_field"], active_goal["id"])
-                                if cursor >= len(route)
-                                and "native_field" in active_goal
-                                else None
-                            ),
-                            collectible_radius=active_goal.get("radius", 0.5),
-                            minimum_survival=12 if cursor >= len(route) else 0,
-                        )
-                    )
+                    if route_lookahead > 1 or direct_interaction_distance > 0:
+                        lookahead_attempts.append({
+                            "hop": hop, "source_steps": len(controls), "trials": trials,
+                        })
                     if result is None or (
                         result[1]["distance"] > tolerance
                         and not result[1]["success"]
@@ -1244,7 +1316,12 @@ def plan(
                     "frontier_search": frontiers,
                     "target_candidate_budget": target_candidates,
                     "pole_search": poles,
-                    "search_parameters": {"cell": cell, "max_hops": max_hops, "max_replans": max_replans, "wait_frames": wait_frames},
+                    "search_parameters": {"cell": cell, "max_hops": max_hops, "max_replans": max_replans, "wait_frames": wait_frames,
+                                          "walk_lookahead": walk_lookahead, "preserve_health": preserve_health,
+                                          "step_cost": step_cost},
+                    "route_lookahead": route_lookahead,
+                    "allow_air_collectibles": allow_air_collectibles,
+                    "direct_interaction_distance": direct_interaction_distance,
                     "hold": 1,
                     "controls": packed_controls(controls),
                     "steps": len(controls),
@@ -1264,6 +1341,7 @@ def plan(
                         if k in last_state
                     },
                     "search_log": log,
+                    "lookahead_attempts": lookahead_attempts,
                     "replans": replans,
                 },
                 indent=2,
@@ -1313,6 +1391,18 @@ def main():
     )
     parser.add_argument("--max-replans", type=int, default=24)
     parser.add_argument("--wait-frames", type=int, default=30)
+    parser.add_argument("--walk-lookahead", type=float, default=2.5,
+                        help="Maximum metres of level, collision-clear walk edges to combine before native testing")
+    parser.add_argument("--preserve-health", action="store_true",
+                        help="Reject native candidate rollouts that lose health, including their survival interval")
+    parser.add_argument("--step-cost", type=float, default=DEFAULT_STEP_COST,
+                        help="Per-control cost in the offline candidate score; larger values favor shorter accepted rollouts")
+    parser.add_argument("--route-lookahead", type=int, default=1,
+                        help="Try farther route points first using separate native rollouts, then fall back; never skips a pole waypoint")
+    parser.add_argument("--allow-air-collectibles", action="store_true",
+                        help="Accept an actual native item pickup before landing, with the normal survival interval")
+    parser.add_argument("--direct-interaction-distance", type=float, default=0,
+                        help="Within this many metres, try the real native pickup/trigger before its geometric approach route")
     parser.add_argument("--character", choices=("mario", "luigi", "wario", "yoshi"))
     parser.add_argument("--secondary-nozzle", choices=("hover", "rocket", "turbo"))
     parser.add_argument(
@@ -1349,6 +1439,12 @@ def main():
         frontiers=args.frontiers,
         target_candidates=args.target_candidates,
         poles=args.poles,
+        walk_lookahead=args.walk_lookahead,
+        preserve_health=args.preserve_health,
+        step_cost=args.step_cost,
+        route_lookahead=args.route_lookahead,
+        allow_air_collectibles=args.allow_air_collectibles,
+        direct_interaction_distance=args.direct_interaction_distance,
     )
 
 

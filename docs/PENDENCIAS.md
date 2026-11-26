@@ -22,7 +22,7 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **38** com gravação fixa verificada, **3** com planos distintos por semente e **71 ainda sem replay canônico verificado**.
+Há **112 objetivos com término definido** no escopo principal: **39** com gravação fixa verificada, **3** com planos distintos por semente e **70 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
@@ -32,7 +32,6 @@ Há **112 objetivos com término definido** no escopo principal: **38** com grav
 | `sms_coro_ex0_original.json` | `main` | Main Shine |
 | `sms_coro_ex0_original.json` | `red_coins` | Red Coin Shine |
 | `sms_coro_ex0_original.json` | `main_revisit` | Main Shine (return visit) |
-| `sms_coro_ex1_original.json` | `red_coins` | Red Coin Shine |
 | `sms_coro_ex2_original.json` | `main` | Main Shine |
 | `sms_coro_ex2_original.json` | `red_coins` | Red Coin Shine |
 | `sms_coro_ex2_original.json` | `main_revisit` | Main Shine (return visit) |
@@ -124,6 +123,12 @@ relógio concluiu só 1/8 das sementes do RNG do Thwomp. Isso não implementa
 o relógio aleatório do DS nem demonstra uma política aprendida robusta. As missões já
 verificadas também continuam sujeitas à calibração e ao aprendizado descritos
 abaixo. Ausência de replay não significa impossibilidade de completar a missão.
+
+Em Dolpic Ex2, duas buscas desde a entrada coletaram as oito moedas vermelhas
+com saúde cheia. A segunda terminou no alto, após 2.112 controles, e deixou um
+prefixo para continuar a descida. As 13 propostas de aproximação e 810
+alternativas de descida testadas a partir desse prefixo não alcançaram o Shine.
+[Resultados de Dolpic Ex2](../benchmarks/sunshine_dolpic_ex2_red_progress_20261125.json).
 
 As [tentativas desta continuação](../benchmarks/pending_attempts_20261122.json)
 registram dez reaplicações de controles sem sucesso e três etapas de busca da
@@ -330,7 +335,7 @@ conclusões amostradas nominais contra 141/144 do controle com zeros; com 10% de
 corrupção, 142/144 contra 137/144. No modo guloso o resultado é pior: 48/144 contra
 96/144. A opção foi implementada e testada, mas permanece desativada por padrão.
 Os 6.912 episódios incluem todos os modelos finais, baselines e falhas. Isso não
-resolve a estabilidade determinística, os cursos longos ou os 71 objetivos sem
+resolve a estabilidade determinística, os cursos longos ou os 70 objetivos sem
 replay canônico.
 
 A [comparação controlada de Twisty](../benchmarks/twisty_matched_20261122.json)

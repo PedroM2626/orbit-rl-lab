@@ -1,0 +1,131 @@
+{
+  "kind": "privileged_native_reachability",
+  "created_utc": "2026-11-25T23:54:08.249199+00:00",
+  "full_start": true,
+  "original_game_equivalence": false,
+  "entered_learner_training": false,
+  "level": "levels/sms_coro_ex1_original.json",
+  "variant": "red_coins",
+  "level_modified": false,
+  "sequence": "examples/sequences/sunshine_coro_ex1_red_coins.json",
+  "steps": 1963,
+  "timer_controls": 1800,
+  "switch_control": 38,
+  "last_red_coin_control": 1439,
+  "raw_replays": [
+    {
+      "runtime": "windows_gnu",
+      "successes": 8,
+      "episodes": 8,
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "control_boundary_health": 8,
+      "deaths": 0
+    },
+    {
+      "runtime": "windows_msvc",
+      "successes": 8,
+      "episodes": 8,
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "control_boundary_health": 8,
+      "deaths": 0
+    }
+  ],
+  "search_attempts": [
+    {
+      "case": "first",
+      "steps": 1956,
+      "red_coins": 2,
+      "success": false,
+      "failure": "RuntimeError: Native episode ended while waiting for a route"
+    },
+    {
+      "case": "walk20",
+      "steps": 2109,
+      "red_coins": 5,
+      "success": false,
+      "failure": "ValueError: No spawned collectibles satisfy the pending prerequisites: ['red_coins']"
+    },
+    {
+      "case": "fastscore",
+      "steps": 1948,
+      "red_coins": 6,
+      "success": false,
+      "failure": "ValueError: No spawned collectibles satisfy the pending prerequisites: ['red_coins']"
+    },
+    {
+      "case": "cell2",
+      "steps": 1408,
+      "red_coins": 5,
+      "success": false,
+      "failure": "ValueError: No collision-clear route to a pending mission collectible; coinred_8284: No collision-clear route to a floor from which the goal can be intercepted; coinred_8188: No collision-clear route to a floor from which the goal can be intercepted; coinred_8380: No collision-clear route to a floor from which the goal can be intercepted"
+    },
+    {
+      "case": "lookahead8",
+      "steps": 1962,
+      "red_coins": 6,
+      "success": false,
+      "failure": "ValueError: No spawned collectibles satisfy the pending prerequisites: ['red_coins']"
+    },
+    {
+      "case": "air",
+      "steps": 739,
+      "red_coins": 4,
+      "success": false,
+      "failure": "RuntimeError: Native episode ended while waiting for a route"
+    },
+    {
+      "case": "direct",
+      "steps": 1963,
+      "red_coins": 8,
+      "success": true,
+      "failure": null
+    },
+    {
+      "case": "final",
+      "steps": 1963,
+      "red_coins": 8,
+      "success": true,
+      "failure": null
+    }
+  ],
+  "ds_stopped_star_4": {
+    "tested_pole_exits": 360,
+    "saved_landings": 24,
+    "any_success": false,
+    "closest_saved_distance_to_walkway": 21.284781672300976
+  },
+  "archive": "benchmarks/sources/sunshine_coro_ex1_red_coins_20261125.zip",
+  "archive_sha256": "402138bb0ab64bc257bd5813174d1642b8a6102e464f7b8ad7fb0f825f81d8b2",
+  "members_sha256": {
+    "inputs/sequence.json": "e6fb760b5ebc29da0a65ab6a19fce3c01f0cc2195af9ec086c721e9182b4b956",
+    "search/sunshine-coro-ex1-red-air-20261125.json": "4288b8367e6220cbc554cb24dc51b94a9cb5e4047f199525384d5836b7d57f2f",
+    "search/sunshine-coro-ex1-red-air-20261125.log": "e84df4ed30bde6f9564108adc5560c1a07e184a0562c6b13339f2c99f2f55c7a",
+    "search/sunshine-coro-ex1-red-cell2-20261125.json": "3545210a397206d950837794cf13bcda5f7e26648cee29caeed3f24ea6468885",
+    "search/sunshine-coro-ex1-red-cell2-20261125.log": "b8959846b848d62502dee58f5d7b72fa6e993d4d7060635e25f6b056214080f6",
+    "search/sunshine-coro-ex1-red-direct-20261125.json": "939aadba73e6a616f008056bfd790e7d6fb6ecc307b584986026b18b62376bbf",
+    "search/sunshine-coro-ex1-red-direct-20261125.log": "a5ba473fe70518a9f25322e620b11a307c4ccf899467c6287e610a6b69395248",
+    "search/sunshine-coro-ex1-red-fastscore-20261125.json": "37c06497be42ef81e237a3ed1e39928d6ca105515352507327fa26b6520d9deb",
+    "search/sunshine-coro-ex1-red-fastscore-20261125.log": "f15464ce0c5545f301e663218cc98cca90b64d519411fff96b3cd04ea4416a10",
+    "search/sunshine-coro-ex1-red-final-20261125.json": "74922ee1b0cac0dfec11205dcbe5f8091092a80974213ef7506526f9b8146e61",
+    "search/sunshine-coro-ex1-red-final-20261125.log": "9c60606102438ce57937654460fb45dad926e007663e6212d70cd9ed2a37aeaa",
+    "search/sunshine-coro-ex1-red-first-20261125.json": "ad23c6871ed1252c88ddeac87c5afc462d449f15fdcadcf946cd7fff6654288e",
+    "search/sunshine-coro-ex1-red-first-20261125.log": "de9f03a066cd14e05b462b7f998fd06fa5f974d0ecc0c2c7758a507c958318ca",
+    "search/sunshine-coro-ex1-red-lookahead8-20261125.json": "069b9a631ce860ce763b6f9dea3973b6a6ea2bef82ba496dbebfac7bf5b4221b",
+    "search/sunshine-coro-ex1-red-lookahead8-20261125.log": "af83a332cb71942d2abf626a1910dc49db117a2b438fb1b180db4780987dbd3f",
+    "search/sunshine-coro-ex1-red-walk20-20261125.json": "206eaa00842a30ee2c1d28d20dcfcede11d999d56d23c7debf7768c3cbf6fea4",
+    "search/sunshine-coro-ex1-red-walk20-20261125.log": "8625aaf053d6f4891dd0e9d474b428322a79d7e6dfbd57519756c0a6b9832820",
+    "tools/plan_course.py": "0116fc52a57df42894f6842b1090f56e46e4c91321da63e472b599604747d099",
+    "verification/capture_coro1_red_progress_20261125.py": "559ff89ed9e10f3ed939716abd53e482c400b36931fb04597902645e3a47fbbe",
+    "verification/ds-stopped-pole-fan-20261125.json": "6fbd132c9027de2f91e5a63b68cddc4d7f75ff2d442cdb506105135aab75cc02",
+    "verification/ds-stopped-pole-fan-landing0-20261125.json": "fef5c154d7cfd0f846bd7082038b22e88e54cbd85563b45c8c4c3874438afa73",
+    "verification/ds-stopped-release-diagnostic-20261125.json": "8505cf910521b16d3f0427c1da3129108c54e0a59bb700cbb47e8ca74c44781b",
+    "verification/freeze_coro_ex1_red_20261125.py": "5b569194f89316ee1393fe70c557c147562e408638230bedff78f826cd4c20b1",
+    "verification/probe_ds_stopped_pole_fan_20261125.py": "d76bd0a20eb8387e82a64ef6efb09791b6eab1b95c6f6f9fca037ca9cb9e5d88",
+    "verification/probe_ds_stopped_release_20261125.py": "c6857071df560915623e4279067b9a879695a7a9d4b62b9541ea0ea62eafed6d",
+    "verification/raw_replays.json": "579d0c3faf3e3ef09604f3456a31021922e482984111d1bd8f28d5985cdf5292",
+    "verification/sunshine-coro-ex1-red-events-20261125.json": "02aca85bdb7de2c837f7dfb62d8bbea6f0cfaaddcd869883763cc96eb90f7278",
+    "verification/ttc-ds-star4-stopped-live-guided-20261125.json": "c6ac30ad424bd1a7967add4866ed8135149e5b6efab0c2d14a1254b737a4ff35",
+    "verification/ttc-ds-star4-stopped-pole-top-prefix-20261125.json": "54d2be345cbf6b6d2c4f932a8ea793a8a2e42beeec268c9632ac82739fadcc32",
+    "verification/verify_coro_ex1_red_20261125.py": "5e6a1e5548f62b589b0201af2dee3d7457b3a74543a81ee44cd6a9a3f48ac48c"
+  }
+}
