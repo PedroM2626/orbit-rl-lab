@@ -1,0 +1,156 @@
+{
+  "kind": "privileged_native_reachability",
+  "created_utc": "2026-11-26T14:08:58.102265+00:00",
+  "level": "levels/ttc_ds_original.json",
+  "level_sha256": "a28dba350e8ce57cf9b61ada9f0b65e6e4ebdf26e601a0d193cb4040493eefb1",
+  "effective_character": "mario",
+  "variants": [
+    {
+      "sequence": "examples/sequences/ttc_ds_hundred_coins_star_1_slow.json",
+      "variant": "hundred_coins_star_1_slow",
+      "sequence_sha256": "1a5fcc510e727122f67b4348d8c7ebae4460ceff7ac6f45d9d9dca782beadbcc"
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_hundred_coins_star_2_slow.json",
+      "variant": "hundred_coins_star_2_slow",
+      "sequence_sha256": "e6751fdd41f9a18354f0e4e80fbb5ff3458e8e713545d8034b863be04bca2bb3"
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_hundred_coins_star_3_slow.json",
+      "variant": "hundred_coins_star_3_slow",
+      "sequence_sha256": "56c81e7050db0069c830e1d423f549ca5a353c1d4983d63626ab34f1932f594a"
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_hundred_coins_star_4_slow.json",
+      "variant": "hundred_coins_star_4_slow",
+      "sequence_sha256": "3b8006552d2adffbba6d0af74cfc60964cf749fb212f2266a3ea0253bd83cb66"
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_hundred_coins_star_5_slow.json",
+      "variant": "hundred_coins_star_5_slow",
+      "sequence_sha256": "d89f6ac709a58f588029d2e506d7f73ec76512b5f51087303027612bd93d5dd7"
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_hundred_coins_star_7_slow.json",
+      "variant": "hundred_coins_star_7_slow",
+      "sequence_sha256": "d41e8f16fb05182a598d6ecff5d431da86ceed3989103954bbdb9935a3de6b86"
+    }
+  ],
+  "shared_controls": true,
+  "full_start": true,
+  "simulation_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "snapshot_restores": 0,
+  "steps": 5589,
+  "coins": 102,
+  "red_coins": 0,
+  "required_star": "ds_ttc_hundred_coin_star",
+  "minimum_control_health": 8,
+  "deaths": 0,
+  "events_filter_one_seed0_windows": {
+    "reused_prefix_coins": 92,
+    "threshold_control": 5564,
+    "coins_at_threshold": 102,
+    "star_spawn": 5564,
+    "star_pickup": 5589
+  },
+  "trials": [
+    {
+      "runtime": "windows-gnu",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "mode": "raw",
+      "seeds_per_variant": 8,
+      "successes": 48,
+      "result_file": "ttc-ds-slow-coin-filters-windows-gnu-20261126.json",
+      "modifications_by_variant": {
+        "hundred_coins_star_1_slow": 0,
+        "hundred_coins_star_2_slow": 0,
+        "hundred_coins_star_3_slow": 0,
+        "hundred_coins_star_4_slow": 0,
+        "hundred_coins_star_5_slow": 0,
+        "hundred_coins_star_7_slow": 0
+      }
+    },
+    {
+      "runtime": "windows-msvc",
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "mode": "raw",
+      "seeds_per_variant": 8,
+      "successes": 48,
+      "result_file": "ttc-ds-slow-coin-filters-windows-msvc-20261126.json",
+      "modifications_by_variant": {
+        "hundred_coins_star_1_slow": 0,
+        "hundred_coins_star_2_slow": 0,
+        "hundred_coins_star_3_slow": 0,
+        "hundred_coins_star_4_slow": 0,
+        "hundred_coins_star_5_slow": 0,
+        "hundred_coins_star_7_slow": 0
+      }
+    },
+    {
+      "runtime": "linux-gnu",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "mode": "raw",
+      "seeds_per_variant": 8,
+      "successes": 0,
+      "result_file": "ttc-ds-slow-coin-filters-linux-gnu-20261126.json",
+      "modifications_by_variant": {
+        "hundred_coins_star_1_slow": 0,
+        "hundred_coins_star_2_slow": 0,
+        "hundred_coins_star_3_slow": 0,
+        "hundred_coins_star_4_slow": 0,
+        "hundred_coins_star_5_slow": 0,
+        "hundred_coins_star_7_slow": 0
+      }
+    },
+    {
+      "runtime": "linux-gnu",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "mode": "feedback",
+      "seeds_per_variant": 8,
+      "successes": 48,
+      "result_file": "ttc-ds-slow-coin-filters-linux-gnu-feedback-20261126.json",
+      "modifications_by_variant": {
+        "hundred_coins_star_1_slow": 181,
+        "hundred_coins_star_2_slow": 181,
+        "hundred_coins_star_3_slow": 181,
+        "hundred_coins_star_4_slow": 181,
+        "hundred_coins_star_5_slow": 181,
+        "hundred_coins_star_7_slow": 181
+      }
+    }
+  ],
+  "feedback_sequence": "examples/sequences/ttc_ds_hundred_coins_star_1_slow.json",
+  "archive": "benchmarks/sources/ttc_ds_hundred_coins_slow_filters_20261126.zip",
+  "archive_sha256": "c679b19a24927017dea5d920eaa61ae433cb434f762363b1ed4b0a580d498d36",
+  "members_sha256": {
+    "inputs/feedback.npz": "5970fb62e6d9da719403774891a8a26e32f9dcdcabb5970fe45aec03d7a088d5",
+    "inputs/ttc_ds_hundred_coins_star_1_slow.json": "1a5fcc510e727122f67b4348d8c7ebae4460ceff7ac6f45d9d9dca782beadbcc",
+    "inputs/ttc_ds_hundred_coins_star_2_slow.json": "e6751fdd41f9a18354f0e4e80fbb5ff3458e8e713545d8034b863be04bca2bb3",
+    "inputs/ttc_ds_hundred_coins_star_3_slow.json": "56c81e7050db0069c830e1d423f549ca5a353c1d4983d63626ab34f1932f594a",
+    "inputs/ttc_ds_hundred_coins_star_4_slow.json": "3b8006552d2adffbba6d0af74cfc60964cf749fb212f2266a3ea0253bd83cb66",
+    "inputs/ttc_ds_hundred_coins_star_5_slow.json": "d89f6ac709a58f588029d2e506d7f73ec76512b5f51087303027612bd93d5dd7",
+    "inputs/ttc_ds_hundred_coins_star_7_slow.json": "d41e8f16fb05182a598d6ecff5d431da86ceed3989103954bbdb9935a3de6b86",
+    "verification/freeze_ttc_ds_new_routes_20261126.py": "5cd433d3af2d8418fadd08cc50b7d4c0c9205c9eea985476664093ca2fe4f3fe",
+    "verification/probe_ds_slow_blue_route_20261126.py": "c29666b4f97053216b2c01a2cd0f4fa4781658951f231c20f1f09ab14d65a37e",
+    "verification/probe_sunshine_portable_replays_20261126.py": "811bd3638a4395c0f8fc7fa6595aa9ac93b7a166ca8c3bbf0eeab715a87da64e",
+    "verification/ttc-ds-hundred-slow-filter-one-92-prefix-20261126.json": "7bdd96b929d78b71ab2fb64e5256dc6c9a671942eaf3b3254903ad2c1742562d",
+    "verification/ttc-ds-hundred-slow-filter-one-continued-20261126.json": "fd3894de6e40c283ea345ad53efb6a42f04c7a6b577f55f2a32b3e8c7d254997",
+    "verification/ttc-ds-hundred-slow-filter-one-next-box-20261126.log": "f53fe0ee8d5c16ba64e27f56045f3c1eed3b28f2cb7db61e06a4bccdac825663",
+    "verification/ttc-ds-slow-blue-timing-20261126.json": "b1c5074dff62c8d6e1ebf1ac204e0f62efaf2cb97fda8e80f009339180f284ef",
+    "verification/ttc-ds-slow-coin-filters-linux-gnu-20261126.json": "c214422f3a42100c47fbcd4f4909ce30ba6697ea7201ea2467d4f01b8c6a8cdf",
+    "verification/ttc-ds-slow-coin-filters-linux-gnu-feedback-20261126.json": "ecec5a6e22ab55b3e3470c6360ba1e05cda43717cacbe1da1da7f19fa8979bc9",
+    "verification/ttc-ds-slow-coin-filters-windows-gnu-20261126.json": "f69e0d51efb3fd53d4f620f5d5f5ebc8b016d7cc50deba39659bac029cd0d6fc",
+    "verification/ttc-ds-slow-coin-filters-windows-msvc-20261126.json": "f52b922221594da8ad7a8fea3399a35f0f6e9516e12d1c29df646108606fe95d",
+    "verification/verify_sirena_ex0_red_20261126.py": "968124ad95c131f6d71290a78832b969f9c78b3a7345c06395b2b5a610ebe939",
+    "verification/verify_ttc_ds_stopped_coin_filters_20261126.py": "af5166b4f55eb8ff8f697c68bca002856451cf90b04c51d1a5c1197e05e16119"
+  }
+}

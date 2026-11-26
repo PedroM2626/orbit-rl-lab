@@ -13,7 +13,7 @@ No imitation or demonstration labels are supplied to RL learners.
 | Spinning Spinning | 1,810 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy and original-game trajectory calibration |
 | Double Time | 2,594 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy; original Yoshi behavior/calibration |
 | TTC N64 | Cage: 3,321 controls stopped, 1,506 slow, 2,941 fast; Get a Hand: 1,467 stopped, 1,291 slow, 1,617 fast; red coins: 2,332 stopped, 2,980 slow, 4,900 fast. Each fixed recording passes 8/8 seeded full-start replays. Random Cage has eight separately planned and replayed seeds. Nine source mechanism families and four clock settings | Remaining stars/settings, original player/enemy behavior, complete RNG actor order |
-| TTC DS | Get a Hand uses 5,628/2,319/3,973 controls with stopped/slow/fast clocks. Red coins use 2,786/1,207/4,315 on GNU. Luigi in the Cage uses 6,440/5,427/5,148. Star-ID 5 uses 6,659/5,606/5,340. Star-ID 2 uses 6,132/5,121/4,988 with a source-derived 300-control lifetime. Luigi's Star-ID 7 uses 2,779 stopped, 5,139 slow and 5,390 fast on Windows GNU. The Linux GNU fast recording uses 5,720 controls. All seven stopped-clock 100-coin variants finish in 4,124 controls for filter 6 or 5,066 for the other filters. Each fixed recording passes 8/8 seeded full-start replays on its recorded build. Star-ID 4 fast and slow each have eight separate seed plans that finish within 7,200 controls. ROM jump parameters, lethal CLPS mapping, source pole dimensions, switches and heart healing are implemented | Remaining stars/settings, approximate mechanisms, random clock, other CLPS effects, missing actors and abilities |
+| TTC DS | Get a Hand uses 5,628/2,319/3,973 controls with stopped/slow/fast clocks. Red coins use 2,786/1,207/4,315 on GNU. Luigi in the Cage uses 6,440/5,427/5,148. Star-ID 5 uses 6,659/5,606/5,340. Star-ID 2 uses 6,132/5,121/4,988 with a source-derived 300-control lifetime. Luigi's Star-ID 7 uses 2,779 stopped, 5,139 slow and 5,390 fast on Windows GNU. The Linux GNU fast recording uses 5,720 controls. All 14 stopped- and slow-clock 100-coin variants are verified, finishing in 4,124 or 5,066 controls when stopped and 5,217 or 5,589 when slow. Each fixed recording passes 8/8 seeded full-start replays on its recorded build. Star-ID 4 fast and slow each have eight separate seed plans that finish within 7,200 controls. ROM jump parameters, lethal CLPS mapping, source pole dimensions, switches and heart healing are implemented | Remaining stars/settings, approximate mechanisms, random clock, other CLPS effects, missing actors and abilities |
 | Center course | Complete spawn-to-boundary traversal: 10,688 controls, 8/8 independent seeded replays, all five tractor beams, final launcher and stairs; native success with zero stars | Remaining original actor details and calibration. Original Bowser fight stays outside this work's scope |
 | Sunshine | All 20 files regenerated, 42 variants with 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors. The 32 explicit dummy rails remain static. Main Shine recordings in controls: Bia Ex1 7,527, Rico Ex0 main/main_2 43/43, Coro Ex1 main/revisit 1,651/1,651, Coro Ex2 main/revisit 2,930/2,739, Coro Ex4 main/revisit 6,781/6,781, Dolpic Ex1 9,350, Mam Ex0 main/revisit 4,845/4,490, Sirena Ex0 revisit 1,836 and Sirena Ex1 revisit 4,841. Red coins: Coro Ex1 1,963, Coro Ex4 1,901, Dolpic Ex2 2,239, Mam Ex0 1,727, Mare Ex0 4,094 and Sirena Ex0 1,944. All twenty variants pass 8/8 full-start replays on their recorded runtimes | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
 
@@ -1531,8 +1531,15 @@ eight raw replays. Linux GNU fails with raw inputs and passes all eight with
 The same Windows inputs reach 92 coins on the other slow filters.
 [Slow filter-6 evidence](../benchmarks/ttc_ds_hundred_coins_star_6_slow_20261126.json).
 
-The inventory has 58 fixed recordings, three objectives with separate seed
-plans and 51 terminal objectives without a verified recording.
+The other six slow filters use that 92-coin prefix and descend to the
+remaining ten-coin box. On Windows, breaking it reaches 102 coins and
+spawns the star at 5,564. Mario collects it at 5,589. Each filter passes
+eight raw replays on Windows GNU and archived MSVC and eight replays with
+181 bounded input adjustments on Linux GNU. Accepted episodes preserve
+full health and have zero deaths. [Six slow-filter evidence](../benchmarks/ttc_ds_hundred_coins_slow_filters_20261126.json).
+
+The inventory has 64 fixed recordings, three objectives with separate seed
+plans and 45 terminal objectives without a verified recording.
 
 ## Primary sources
 

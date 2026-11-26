@@ -20,8 +20,8 @@ routes brought the count to 47 fixed and 62 unverified. The stopped-clock
 and slow-clock Silver Star missions in TTC DS brought it to 49 fixed and 60
 unverified. The fast-clock Silver Stars and seven stopped-clock 100-coin
 variants brought it to 57 fixed and 52 unverified. The Linux-specific
-fast-clock input expands runtime coverage of its existing objective. Slow
-100-coin filter 6 brings the count to 58 fixed and 51 unverified.
+fast-clock input expands runtime coverage of its existing objective. The
+seven slow-clock 100-coin variants bring the count to 64 fixed and 45 unverified.
 
 The local Linux run exposed a Windows absolute path in the slow TTC DS red-coin
 recording. The canonical input now resolves its level relative to the checkout.
@@ -55,7 +55,7 @@ private archive also retains the unsuccessful stopped-clock star-4 probes.
 
 | Previous statement | Evidence-based correction |
 | --- | --- |
-| 27 completed course/mission recordings | 58 fixed recordings, each passing 8/8 full-start native replays on its recorded runtime. Three additional objectives use separate seed plans. |
+| 27 completed course/mission recordings | 64 fixed recordings, each passing 8/8 full-start native replays on its recorded runtime. Three additional objectives use separate seed plans. |
 | DS Cage still open | Luigi recordings complete stopped/slow/fast in 6,440/5,427/5,148 controls, with Power Flower Vanish and 8/8 raw replays each. |
 | FLUDD in four Sunshine courses | 20 scenes / 42 variants: 32 FLUDD-enabled visits and 10 first visits without it. Every scene has at least one FLUDD-enabled variant. |
 | 28 lifts / 45 generic rail actors; RailBlock unported | 35 moving NormalLift, 38 RailBlock state machines and 32 TRollBlock rotations; 32 DummyRail records remain static. |

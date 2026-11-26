@@ -22,7 +22,7 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **58** com gravação fixa verificada, **3** com planos distintos por semente e **51 ainda sem replay canônico verificado**.
+Há **112 objetivos com término definido** no escopo principal: **64** com gravação fixa verificada, **3** com planos distintos por semente e **45 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
@@ -66,18 +66,12 @@ Há **112 objetivos com término definido** no escopo principal: **58** com grav
 | `tick_tock_clock_original.json` | `hundred_coins_stopped` | 100-Coin Star · clock stopped |
 | `tick_tock_clock_original.json` | `hundred_coins_random` | 100-Coin Star · clock random |
 | `ttc_ds_original.json` | `star_4_stopped` | Star-ID filter 4, clock stopped |
-| `ttc_ds_original.json` | `hundred_coins_star_1_slow` | 100 coins · Star-ID filter 1, clock slow |
 | `ttc_ds_original.json` | `hundred_coins_star_1_fast` | 100 coins · Star-ID filter 1, clock fast |
-| `ttc_ds_original.json` | `hundred_coins_star_2_slow` | 100 coins · Star-ID filter 2, clock slow |
 | `ttc_ds_original.json` | `hundred_coins_star_2_fast` | 100 coins · Star-ID filter 2, clock fast |
-| `ttc_ds_original.json` | `hundred_coins_star_3_slow` | 100 coins · Star-ID filter 3, clock slow |
 | `ttc_ds_original.json` | `hundred_coins_star_3_fast` | 100 coins · Star-ID filter 3, clock fast |
-| `ttc_ds_original.json` | `hundred_coins_star_4_slow` | 100 coins · Star-ID filter 4, clock slow |
 | `ttc_ds_original.json` | `hundred_coins_star_4_fast` | 100 coins · Star-ID filter 4, clock fast |
-| `ttc_ds_original.json` | `hundred_coins_star_5_slow` | 100 coins · Star-ID filter 5, clock slow |
 | `ttc_ds_original.json` | `hundred_coins_star_5_fast` | 100 coins · Star-ID filter 5, clock fast |
 | `ttc_ds_original.json` | `hundred_coins_star_6_fast` | 100 coins · Star-ID filter 6, clock fast |
-| `ttc_ds_original.json` | `hundred_coins_star_7_slow` | 100 coins · Star-ID filter 7, clock slow |
 | `ttc_ds_original.json` | `hundred_coins_star_7_fast` | 100 coins · Star-ID filter 7, clock fast |
 
 ### Variantes sem objetivo terminal
@@ -296,13 +290,11 @@ políticas de RL robustas.
 - Completar CLPS: atrito, som, água, câmera e reações precisas a morte/queimadura.
 - Substituir aproximações da mão, cubos, pêndulos e plungers por comportamento
   equivalente e verificado.
-- Verificar as 13 variantes restantes de 100 moedas com relógio lento ou rápido e validar
+- Verificar as sete variantes de 100 moedas com relógio rápido e validar
   o lançamento, o pouso, a coleta e os estados de câmera/save no jogo original.
-  As sete variantes com o relógio parado e o filtro 6 com relógio lento
-  passam em oito sementes em cada runtime testado. No Linux GNU, o filtro
-  lento usa correção de controles. [Variante lenta](../benchmarks/ttc_ds_hundred_coins_star_6_slow_20261126.json),
-  [filtro 6 parado](../benchmarks/ttc_ds_luigi_hundred_coins_star_6_stopped_20261126.json)
-  e [outros seis filtros parados](../benchmarks/ttc_ds_hundred_coins_stopped_filters_20261126.json).
+  As 14 variantes com os relógios parado e lento passam em oito sementes em
+  cada runtime testado. No Linux GNU, as rotas lentas usam correção de controles.
+  [Evidências de coleta](IMPORT_DS.md#objectives-and-mission-filters).
 - Resolver o descritor e a entrada inferida da Princess's Secret Slide do DS;
   ela ainda não tem moedas importadas.
 

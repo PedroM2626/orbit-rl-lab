@@ -135,6 +135,10 @@ class CourseSequences(unittest.TestCase):
     @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
     def test_ds_slow_hundred_coins_finish_from_spawn_in_eight_seeded_replays(self):
         self.replay("ttc_ds_hundred_coins_star_6_slow")
+        shared_trace = "ttc_ds_hundred_coins_star_1_slow"
+        for star_filter in (1, 2, 3, 4, 5, 7):
+            with self.subTest(star_filter=star_filter):
+                self.replay(f"ttc_ds_hundred_coins_star_{star_filter}_slow", trace_name=shared_trace)
 
     @unittest.skipUnless(
         PORTABLE_REPLAY_READY,
@@ -199,12 +203,12 @@ class CourseSequences(unittest.TestCase):
     def test_sirena_ex0_red_coins_finish_from_spawn_in_eight_seeded_replays(self):
         self.replay("sunshine_sirena_ex0_red_coins")
 
-    def replay(self, name, *, episodes=8, seed=0):
+    def replay(self, name, *, episodes=8, seed=0, trace_name=None):
         sequence = json.loads(
             (ROOT / "examples/sequences" / f"{name}.json").read_text()
         )
         controls = np.repeat(saved_controls(sequence), sequence["hold"], axis=0)
-        trace = ROOT / "examples/sequences" / f"{name}.npz"
+        trace = ROOT / "examples/sequences" / f"{trace_name or name}.npz"
         controller = ReplayController(trace) if trace.is_file() else None
         with BatchEnv(
             ROOT / sequence["level"],

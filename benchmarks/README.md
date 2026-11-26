@@ -300,6 +300,11 @@ records 108 coins and actual star pickup at control 5,217. Windows GNU and
 archived MSVC pass eight raw replays. Linux GNU requires bounded feedback and
 passes the same eight seeds.
 
+[Six other slow TTC DS 100-coin filters](ttc_ds_hundred_coins_slow_filters_20261126.json)
+share the continuation from 92 to 102 coins and finish at 5,589.
+The two Windows builds each pass 48 raw episodes. Linux GNU passes 48
+episodes with a shared feedback trace.
+
 [Audit snapshot](documentation_audit_20261122.json) records local links/anchors,
 selected corpus counts, replay semantic fingerprints and document hashes.
 It does not prove every sentence, validate external websites, or rerun all
