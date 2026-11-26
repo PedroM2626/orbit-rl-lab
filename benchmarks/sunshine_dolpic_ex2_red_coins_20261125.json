@@ -1,0 +1,75 @@
+{
+  "kind": "privileged_native_reachability",
+  "created_utc": "2026-11-26T02:38:40.067986+00:00",
+  "full_start": true,
+  "original_game_equivalence": false,
+  "entered_learner_training": false,
+  "level": "levels/sms_dolpic_ex2_original.json",
+  "variant": "red_coins",
+  "level_modified": false,
+  "sequence": "examples/sequences/sunshine_dolpic_ex2_red_coins.json",
+  "steps": 2239,
+  "last_red_coin_control": 2105,
+  "shine_control": 2239,
+  "prefix_controls": 2112,
+  "raw_replays": [
+    {
+      "runtime": "windows_gnu",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "successes": 8,
+      "episodes": 8,
+      "control_boundary_health": 8,
+      "deaths": 0
+    },
+    {
+      "runtime": "windows_msvc",
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "successes": 8,
+      "episodes": 8,
+      "control_boundary_health": 8,
+      "deaths": 0
+    }
+  ],
+  "previous_probes_report": "benchmarks/sunshine_dolpic_ex2_red_progress_20261125.json",
+  "previous_probes_archive_sha256": "aa73db2b38aef6581c3edda5df209bc895e35b064aeb2415a9163f7e51dfc889",
+  "geometry_scope": "Body-clear geometric proposals only. The whole input stream was replayed from spawn on each measured runtime.",
+  "native_search": [
+    {
+      "kind": "tunnel",
+      "configurations": 750,
+      "native_completion_found": false
+    },
+    {
+      "kind": "tunnel-hover",
+      "configurations": 750,
+      "native_completion_found": false
+    },
+    {
+      "kind": "side-descent",
+      "configurations": 1024,
+      "native_completion_found": true
+    }
+  ],
+  "archive": "benchmarks/sources/sunshine_dolpic_ex2_red_coins_20261125.zip",
+  "archive_sha256": "b0f8c9011ebc2955902d5351ef2e0807bee43c95de4d75c0e93cf112db937154",
+  "members_sha256": {
+    "inputs/sequence.json": "1717660d82c84a62a94e63edae866ee5a10c3aba24d78b2a66a33c828de16bee",
+    "tools/freeze_dolpic_ex2_red_20261125.py": "3de43a2cd32297a5fd6df62a5ddb1ba2201b599f4c981811c4349bc14cddd9ad",
+    "tools/probe_dolpic_ex2_clearance_20261125.py": "9b7bc59ef6be26ff569c56b7053becbd22a6a14397208949c733d785188514c7",
+    "tools/probe_dolpic_ex2_side_descent_20261125.py": "593d21b4c9ba9acf88d147f9dac25c1c2a0804985d05bd1053a0bf9043d366f8",
+    "tools/probe_dolpic_ex2_tunnel_20261125.py": "257b5c0f80fb5ae2c0b59fa5e4263728c9fa75048bc52d4913efcb214e9445b8",
+    "tools/verify_dolpic_ex2_red_20261125.py": "0d6f8634256591a23bb561b8db911dbcc54b461fdf9b5282ab720c545ba08ae4",
+    "verification/sunshine-dolpic-ex2-red-clearance-20261125.json": "dccaffbf1f8ae22e48e29b6ac668a53dc21f097140393dba671135d8d6903bea",
+    "verification/sunshine-dolpic-ex2-red-clearance-20261125.log": "196be62bfa73a7647b68ba6a39dc2dc9a2f078b50a921c1132bf018f7fe505f0",
+    "verification/sunshine-dolpic-ex2-red-low-first-20261125.json": "05d2e08255b51e778285dc44c9d78a19afaefc2cbb7148a2a6a962edfb1c7c10",
+    "verification/sunshine-dolpic-ex2-red-raw-20261125.json": "c27c076c6d0d21ee83c5c43af5e972ac0e03e4ce5b65ec41a55aef2c07cc10a0",
+    "verification/sunshine-dolpic-ex2-red-raw-20261125.log": "342ec18970d65936ad57627cb5dbab1671d8de8663e8191a106ae778f2c27c74",
+    "verification/sunshine-dolpic-ex2-red-side-descent-success-20261125.json": "50ce1187d83e487b2692eda8c751c2e97cc5db40822c276c5a48d9b073ad6e06",
+    "verification/sunshine-dolpic-ex2-red-side-descent-trials-20261125.json": "3e3903ab78be002b36711b0abb9bb3e947fff4085dbddcdd040b93bdd630b225",
+    "verification/sunshine-dolpic-ex2-red-side-descent-trials-20261125.log": "c6dca54730e83d1df62c88ccbd258f95980bfd346eeb3f58c03ff0cf511e975f",
+    "verification/sunshine-dolpic-ex2-red-tunnel-hover-trials-20261125.json": "91c45afa932cb0887b19f9fd11d9734170db428eb68a8e053b50fcf35edf1b86",
+    "verification/sunshine-dolpic-ex2-red-tunnel-hover-trials-20261125.log": "f6377bedde97004727712c71c503fc9252231c4f1782060a0cecc52069487507",
+    "verification/sunshine-dolpic-ex2-red-tunnel-trials-20261125.json": "73f91580fa1cef581adc48965bbbbe2cd9fe1109738a76fe3c7689df07d21338",
+    "verification/sunshine-dolpic-ex2-red-tunnel-trials-20261125.log": "845e5d5e4968a9f65c8215e1944e2932e27fd0d9cda81002801e0ffb8c16478a"
+  }
+}

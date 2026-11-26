@@ -1,0 +1,56 @@
+{
+  "kind": "privileged_native_reachability",
+  "created_utc": "2026-11-26T02:47:22.866127+00:00",
+  "full_start": true,
+  "original_game_equivalence": false,
+  "entered_learner_training": false,
+  "level": "levels/sms_mam_ex0_original.json",
+  "variant": "red_coins",
+  "level_modified": false,
+  "sequence": "examples/sequences/sunshine_mam_ex0_red_coins.json",
+  "steps": 1727,
+  "timer_controls": 1800,
+  "switch_control": 253,
+  "last_red_coin_control": 1550,
+  "last_red_coin_control_since_switch": 1297,
+  "shine_control": 1727,
+  "search_attempts": [
+    {
+      "case": "lookahead",
+      "controls": 1727,
+      "red_coins": 8,
+      "success": true,
+      "failure": null
+    }
+  ],
+  "raw_replays": [
+    {
+      "runtime": "windows_gnu",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "successes": 8,
+      "episodes": 8,
+      "control_boundary_health": 8,
+      "deaths": 0
+    },
+    {
+      "runtime": "windows_msvc",
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "successes": 8,
+      "episodes": 8,
+      "control_boundary_health": 8,
+      "deaths": 0
+    }
+  ],
+  "archive": "benchmarks/sources/sunshine_mam_ex0_red_coins_20261125.zip",
+  "archive_sha256": "1d38f5e1a95846d883f63f7ec426a453ebc6a2dd24e0b9c365af733e73a798e7",
+  "members_sha256": {
+    "inputs/sequence.json": "09c63acf997976f2fec65f52b7583164a73d71aaac8e55d61f5a7a752ba80dfb",
+    "search/sunshine-mam-ex0-red-lookahead-20261125.json": "c222a9c5c77f05c66d5f02ad195d07952b2d0a91113ee21f00ada4db3b21ae7e",
+    "search/sunshine-mam-ex0-red-lookahead-20261125.log": "eb49f9d90cf035a7b2b14a04e58e21ccc97f79c5b440681ff2dd530fcb2aa7b6",
+    "tools/plan_course.py": "0116fc52a57df42894f6842b1090f56e46e4c91321da63e472b599604747d099",
+    "verification/freeze_mam_ex0_red_20261125.py": "3698154979cd5dcb9bf978677ea833ba833a4149f18a7acc7ac75f90b39c3ac9",
+    "verification/raw_replays.json": "ad514ba80a5ea4d5da3977f83a1417b175126292a018430f6ff46ee4685f952e",
+    "verification/sunshine-mam-ex0-red-raw-20261125.log": "9d64eb673b2f0c2baf4d2145000ef17d5cb35aadcb8375624790229149eeb480",
+    "verification/verify_mam_ex0_red_20261125.py": "f9b3632b4f94986a251d174597978dbae0a4fcc4eb373773384345a56e59b121"
+  }
+}

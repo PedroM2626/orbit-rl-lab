@@ -92,10 +92,11 @@ full health and no deaths. This is offline simulator reachability, not learned
 RL or original-game completion. The subsequent [fast-clock proof](benchmarks/ds_redcoin_fast_completion_20261125.json)
 finishes in 4,315 controls on GNU. Its identical raw input fails on MSVC; the
 existing bounded-feedback controller completes on both recorded Windows runtimes.
-Both successes and failures are preserved. Coro Ex1's red-coin Shine finishes
-in 1,963 controls on both tested Windows runtimes. The core inventory now has
-39 fixed recordings, three objectives with separate seed plans and 70 still
-unverified.
+Both successes and failures are preserved. The red-coin Shines in Coro Ex1,
+Coro Ex4, Dolpic Ex2 and Mam Ex0 finish in 1,963, 1,901, 2,239 and 1,727
+controls respectively on both tested Windows runtimes. The core inventory now
+has 42 fixed recordings, three objectives with separate seed plans and 67
+still unverified.
 
 ## Train
 

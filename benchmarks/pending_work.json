@@ -3,7 +3,7 @@
   "scope": "Current course ledger: Twisty, TTC N64/DS, Center before Bowser, Sunshine secrets",
   "limits": "Coverage means existence of replay evidence for the recorded character/build, not every character, a learned policy, original-game equivalence or impossibility of missing routes. Raw importer diagnostics can overlap later adapters and include visuals/metadata; they are not automatically unimplemented gameplay requirements.",
   "report_semantic_sha256": {
-    "benchmarks/course_sequences.json": "78c0f9af9b64be9cb971d7b6f46be5f601b62e7377d027f080590d5dfaca6dc9",
+    "benchmarks/course_sequences.json": "2b2b40fdc258a071397967982b0f8ccfe4aad3d0aa9f41e4cc93b65053c9871e",
     "benchmarks/ttc_random_clock_plans.json": "5f5c52294df9c19f5db1736fab5168d42ac772c654b4ed701c3d97396f05fa5d",
     "benchmarks/ttc_ds_thwomp_seed_plans_20261125.json": "d2bcd976fd96a668d5995a40a6969e9a8073a3e487f16ea37944da0fa04981d7",
     "benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json": "802a231fb64fad21d9133274543bd948043528cde9837b348e3e2868e80a1ec9",
@@ -12,9 +12,9 @@
   "summary": {
     "level_files_inventoried": 68,
     "requested_terminal_objectives": 112,
-    "fixed_recording_verified_objectives": 39,
+    "fixed_recording_verified_objectives": 42,
     "objectives_with_separate_seed_plans_only": 3,
-    "unverified_terminal_objectives": 70,
+    "unverified_terminal_objectives": 67,
     "nonterminal_requested_variants": 7,
     "nonterminal_collections_verified": 1
   },
@@ -223,8 +223,26 @@
       "name": "Red Coin Shine",
       "scope": "requested_terminal_objective",
       "goal": "shine_11884",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/sunshine_coro_ex4_red_coins.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/sms_coro_ex4_original.json",
@@ -331,8 +349,26 @@
       "name": "Red Coin Shine",
       "scope": "requested_terminal_objective",
       "goal": "shine_9200",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/sunshine_dolpic_ex2_red_coins.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/sms_dolpic_ex4_original.json",
@@ -376,8 +412,26 @@
       "name": "Red Coin Shine",
       "scope": "requested_terminal_objective",
       "goal": "shine_28572",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/sunshine_mam_ex0_red_coins.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/sms_mam_ex0_original.json",
@@ -6345,8 +6399,26 @@
           "name": "Red Coin Shine",
           "scope": "requested_terminal_objective",
           "goal": "shine_11884",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/sunshine_coro_ex4_red_coins.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/sms_coro_ex4_original.json",
@@ -6595,8 +6667,26 @@
           "name": "Red Coin Shine",
           "scope": "requested_terminal_objective",
           "goal": "shine_9200",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/sunshine_dolpic_ex2_red_coins.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         }
       ],
       "importer_diagnostics": {
@@ -6733,8 +6823,26 @@
           "name": "Red Coin Shine",
           "scope": "requested_terminal_objective",
           "goal": "shine_28572",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/sunshine_mam_ex0_red_coins.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/sms_mam_ex0_original.json",

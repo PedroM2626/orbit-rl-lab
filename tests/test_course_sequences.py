@@ -108,6 +108,27 @@ class CourseSequences(unittest.TestCase):
     def test_coro_ex1_red_coins_finish_from_spawn_in_eight_seeded_replays(self):
         self.replay("sunshine_coro_ex1_red_coins")
 
+    @unittest.skipUnless(
+        CENTER_REPLAY_READY,
+        "Dolpic Ex2 red coins have raw replay evidence on Windows GNU/MSVC",
+    )
+    def test_dolpic_ex2_red_coins_finish_from_spawn_in_eight_seeded_replays(self):
+        self.replay("sunshine_dolpic_ex2_red_coins")
+
+    @unittest.skipUnless(
+        CENTER_REPLAY_READY,
+        "Coro Ex4 red coins have raw replay evidence on Windows GNU/MSVC",
+    )
+    def test_coro_ex4_red_coins_finish_from_spawn_in_eight_seeded_replays(self):
+        self.replay("sunshine_coro_ex4_red_coins")
+
+    @unittest.skipUnless(
+        CENTER_REPLAY_READY,
+        "Mam Ex0 red coins have raw replay evidence on Windows GNU/MSVC",
+    )
+    def test_mam_ex0_red_coins_finish_from_spawn_in_eight_seeded_replays(self):
+        self.replay("sunshine_mam_ex0_red_coins")
+
     def replay(self, name, *, episodes=8, seed=0):
         sequence = json.loads(
             (ROOT / "examples/sequences" / f"{name}.json").read_text()

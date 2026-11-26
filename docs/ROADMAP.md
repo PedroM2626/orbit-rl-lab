@@ -4,7 +4,7 @@ Updated on 25 November 2026. All work stays on the sole `main` branch.
 The user now requests the former optional additions as well, except the original
 Bowser fight. The original course counts below remain a separate evidence scope;
 they do not cover the expanded imports, renderer or editor work.
-The [completion ledger](LEVEL_COMPLETION_PROGRESS.md) records **39 fixed
+The [completion ledger](LEVEL_COMPLETION_PROGRESS.md) records **42 fixed
 course/mission recordings**, each passing 8/8 full-start native replays, plus
 eight independently planned random-clock Cage seeds and eight separate DS
 Thwomp-seed plans for each of the fast and slow clocks. This is offline simulator

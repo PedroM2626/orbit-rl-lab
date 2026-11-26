@@ -22,7 +22,7 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **39** com gravação fixa verificada, **3** com planos distintos por semente e **70 ainda sem replay canônico verificado**.
+Há **112 objetivos com término definido** no escopo principal: **42** com gravação fixa verificada, **3** com planos distintos por semente e **67 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
@@ -35,15 +35,12 @@ Há **112 objetivos com término definido** no escopo principal: **39** com grav
 | `sms_coro_ex2_original.json` | `main` | Main Shine |
 | `sms_coro_ex2_original.json` | `red_coins` | Red Coin Shine |
 | `sms_coro_ex2_original.json` | `main_revisit` | Main Shine (return visit) |
-| `sms_coro_ex4_original.json` | `red_coins` | Red Coin Shine |
 | `sms_coro_ex5_original.json` | `main` | Main Shine |
 | `sms_coro_ex5_original.json` | `red_coins` | Red Coin Shine |
 | `sms_coro_ex5_original.json` | `main_revisit` | Main Shine (return visit) |
 | `sms_dolpic_ex0_original.json` | `red_coins` | Red Coin Shine |
 | `sms_dolpic_ex0_original.json` | `hundred_coins` | 100-Coin Shine |
-| `sms_dolpic_ex2_original.json` | `red_coins` | Red Coin Shine |
 | `sms_dolpic_ex4_original.json` | `red_coins` | Red Coin Shine |
-| `sms_mam_ex0_original.json` | `red_coins` | Red Coin Shine |
 | `sms_monte_ex0_original.json` | `main` | Main Shine |
 | `sms_monte_ex0_original.json` | `red_coins` | Red Coin Shine |
 | `sms_monte_ex0_original.json` | `main_revisit` | Main Shine (return visit) |
@@ -124,11 +121,18 @@ o relógio aleatório do DS nem demonstra uma política aprendida robusta. As mi
 verificadas também continuam sujeitas à calibração e ao aprendizado descritos
 abaixo. Ausência de replay não significa impossibilidade de completar a missão.
 
-Em Dolpic Ex2, duas buscas desde a entrada coletaram as oito moedas vermelhas
-com saúde cheia. A segunda terminou no alto, após 2.112 controles, e deixou um
-prefixo para continuar a descida. As 13 propostas de aproximação e 810
-alternativas de descida testadas a partir desse prefixo não alcançaram o Shine.
-[Resultados de Dolpic Ex2](../benchmarks/sunshine_dolpic_ex2_red_progress_20261125.json).
+Dolpic Ex2 agora tem um replay desde a entrada com as oito moedas vermelhas
+e o Shine em 2.239 controles. A descida lateral parte do prefixo preservado
+de 2.112 controles. As tentativas anteriores e os replays nos dois ambientes
+Windows estão no [registro da conclusão](../benchmarks/sunshine_dolpic_ex2_red_coins_20261125.json).
+
+Em Coro Ex4, a oitava moeda foi coletada 1.749 controles após acionar o botão.
+O Shine foi coletado no controle 1.901. O percurso completo passou em oito
+sementes em cada biblioteca Windows testada. [Registro de Coro Ex4](../benchmarks/sunshine_coro_ex4_red_coins_20261125.json).
+
+Em Mam Ex0, o botão foi acionado no controle 253 e a oitava moeda foi coletada
+no 1.550. O percurso termina no controle 1.727 e passou nas oito sementes
+testadas em cada biblioteca Windows. [Registro de Mam Ex0](../benchmarks/sunshine_mam_ex0_red_coins_20261125.json).
 
 As [tentativas desta continuação](../benchmarks/pending_attempts_20261122.json)
 registram dez reaplicações de controles sem sucesso e três etapas de busca da
@@ -335,7 +339,7 @@ conclusões amostradas nominais contra 141/144 do controle com zeros; com 10% de
 corrupção, 142/144 contra 137/144. No modo guloso o resultado é pior: 48/144 contra
 96/144. A opção foi implementada e testada, mas permanece desativada por padrão.
 Os 6.912 episódios incluem todos os modelos finais, baselines e falhas. Isso não
-resolve a estabilidade determinística, os cursos longos ou os 70 objetivos sem
+resolve a estabilidade determinística, os cursos longos ou os 67 objetivos sem
 replay canônico.
 
 A [comparação controlada de Twisty](../benchmarks/twisty_matched_20261122.json)

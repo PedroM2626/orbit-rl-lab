@@ -13,8 +13,8 @@ slow-clock Thwomp. The subsequent slow- and fast-clock red-coin proofs advance t
 current inventory to seventeen evidenced DS objectives (fifteen fixed recordings
 and two seed-conditioned cohorts), 25 unverified. The complete core inventory now
 had 38 fixed objectives plus three separate-plan objectives at that stage.
-The Coro Ex1 red-coin replay raises the current count to 39 fixed objectives,
-leaving 70 unverified.
+The Coro Ex1, Coro Ex4, Dolpic Ex2 and Mam Ex0 red-coin replays raise the
+current count to 42 fixed objectives, leaving 67 unverified.
 Historical continuation counts below describe
 their recorded stages. The automated audit does not verify every prose sentence.
 
@@ -30,7 +30,7 @@ private archive also retains the unsuccessful stopped-clock star-4 probes.
 
 | Previous statement | Evidence-based correction |
 | --- | --- |
-| 27 completed course/mission recordings | 39 fixed recordings, each passing 8/8 full-start native replays on its recorded runtime. Three additional objectives use separate seed plans. |
+| 27 completed course/mission recordings | 42 fixed recordings, each passing 8/8 full-start native replays on its recorded runtime. Three additional objectives use separate seed plans. |
 | DS Cage still open | Luigi recordings complete stopped/slow/fast in 6,440/5,427/5,148 controls, with Power Flower Vanish and 8/8 raw replays each. |
 | FLUDD in four Sunshine courses | 20 scenes / 42 variants: 32 FLUDD-enabled visits and 10 first visits without it. Every scene has at least one FLUDD-enabled variant. |
 | 28 lifts / 45 generic rail actors; RailBlock unported | 35 moving NormalLift, 38 RailBlock state machines and 32 TRollBlock rotations; 32 DummyRail records remain static. |

@@ -1,0 +1,93 @@
+{
+  "kind": "privileged_native_reachability",
+  "created_utc": "2026-11-26T02:44:05.705841+00:00",
+  "full_start": true,
+  "original_game_equivalence": false,
+  "entered_learner_training": false,
+  "level": "levels/sms_coro_ex4_original.json",
+  "variant": "red_coins",
+  "level_modified": false,
+  "sequence": "examples/sequences/sunshine_coro_ex4_red_coins.json",
+  "steps": 1901,
+  "timer_controls": 1800,
+  "switch_control": 71,
+  "last_red_coin_control": 1820,
+  "last_red_coin_control_since_switch": 1749,
+  "shine_control": 1901,
+  "search_attempts": [
+    {
+      "case": "lookahead",
+      "controls": 312,
+      "red_coins": 1,
+      "success": false,
+      "failure": "RuntimeError: Native traversal blocked at route point 17: target=[-36.0, 50.0, 4.0], best=None"
+    },
+    {
+      "case": "air",
+      "controls": 988,
+      "red_coins": 6,
+      "success": false,
+      "failure": "ValueError: No collision-clear route to a pending mission collectible; coinred_7353: No collision-clear route to a floor from which the goal can be intercepted; coinred_7161: No collision-clear route to a floor from which the goal can be intercepted"
+    },
+    {
+      "case": "ordered",
+      "controls": 681,
+      "red_coins": 5,
+      "success": false,
+      "failure": "ValueError: No collision-clear route to a pending mission collectible; coinred_7257: No collision-clear route to a floor from which the goal can be intercepted"
+    },
+    {
+      "case": "upper-shortcut",
+      "controls": 1313,
+      "red_coins": 6,
+      "success": false,
+      "failure": null
+    },
+    {
+      "case": "upper-ascent",
+      "controls": 1901,
+      "red_coins": 8,
+      "success": true,
+      "failure": null
+    }
+  ],
+  "raw_replays": [
+    {
+      "runtime": "windows_gnu",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "successes": 8,
+      "episodes": 8,
+      "control_boundary_health": 8,
+      "deaths": 0
+    },
+    {
+      "runtime": "windows_msvc",
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "successes": 8,
+      "episodes": 8,
+      "control_boundary_health": 8,
+      "deaths": 0
+    }
+  ],
+  "archive": "benchmarks/sources/sunshine_coro_ex4_red_coins_20261125.zip",
+  "archive_sha256": "e5b7d6e027229b2f6b3c62ad8184edad5b3a446951e9024beb81bb42094fbe04",
+  "members_sha256": {
+    "inputs/sequence.json": "771f1f30beaecc526edc419f56ae6e8090f70a675466e824e946f64f884460c9",
+    "search/sunshine-coro-ex4-red-air-20261125.json": "d425e43467b02d03a3f3218b4f8e342d0fd14c9d00e716eef9363c06ec66d718",
+    "search/sunshine-coro-ex4-red-air-20261125.log": "213ad831d172d253d08f3a68dfa9e812e48934a492ab4e384262c4310a85fd8f",
+    "search/sunshine-coro-ex4-red-lookahead-20261125.json": "ca981be5005e19ee6923d99f3f86d02c8c51bf2c90ad3f18f3462d39639c5cf0",
+    "search/sunshine-coro-ex4-red-lookahead-20261125.log": "0862740a8f33e9f9b7266bfa8fc7d1360232cf064876b93edebc85f7065ca1ff",
+    "search/sunshine-coro-ex4-red-ordered-20261125.json": "5639c9cf85bf28b486eb01a298c1f5afde09ce815e1b1609625f651841de0d2a",
+    "search/sunshine-coro-ex4-red-ordered-20261125.log": "e5e4e2c74d985a459aa7e8899184f2c1dc28c130a45461b5d5c372933d242afa",
+    "search/sunshine-coro-ex4-red-upper-ascent-20261125.json": "106a57ef1e702d31d6130d0c617fca84201ebb97fda912b79634ab0f59387a4b",
+    "search/sunshine-coro-ex4-red-upper-ascent-20261125.log": "517df42d421a741235e6322e791b4f545cb2a6dd560c789dd01d1b252c63304c",
+    "search/sunshine-coro-ex4-red-upper-shortcut-20261125.json": "55e1709340d383016c88c31b91a0985d9eaea36777a5b9bb46402b72ec13d221",
+    "search/sunshine-coro-ex4-red-upper-shortcut-20261125.log": "b11f9fabfb76bc78e33520acd55205af91616c31a5da3e2931e94ab7e5f3bbda",
+    "verification/freeze_coro_ex4_red_20261125.py": "3457d8b40c9075c447f0de0a29f56daf411d6356b08f93bbccc9acc00e3ccfdc",
+    "verification/probe_coro_ex4_upper_red_20261125.py": "325589338d1231c673da4ec88500b809901783a5cf39d2d98f0ad8db689ef0b3",
+    "verification/raw_replays.json": "c9b2c5d32f447ed55c051227c9380e58d7a4df832c8f3eef1ada9615a6389389",
+    "verification/sunshine-coro-ex4-red-raw-20261125-v2.log": "dcbd2f00900d4db7a87e7488ea15088672b3b056f8b0f62942ec7c7a4fc335ae",
+    "verification/sunshine-coro-ex4-red-raw-20261125.log": "77013e1e067ed279b46bbc42bec7f7f06cbde35b4dd1fd45b933d263a741243f",
+    "verification/verify_coro_ex4_red_20261125.py": "06cbf5a1cc05613174a6ef197b2873d74934bae872f5702cee423d35b90aefe5"
+  }
+}
