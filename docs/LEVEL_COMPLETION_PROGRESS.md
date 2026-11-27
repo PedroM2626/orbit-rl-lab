@@ -12,7 +12,7 @@ No imitation or demonstration labels are supplied to RL learners.
 | --- | --- | --- |
 | Spinning Spinning | 1,810 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy and original-game trajectory calibration |
 | Double Time | 2,594 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy; original Yoshi behavior/calibration |
-| TTC N64 | Cage, Get a Hand, red coins, the Pit, Moving Bars and Thwomp are verified on all three fixed clocks and each has eight separately planned and verified random-clock replays. The 100-coin star is verified on slow and fast. Nine source mechanism families and four clock settings | Stopped and random 100-coin settings, original player/enemy behavior, complete RNG actor order |
+| TTC N64 | Cage, Get a Hand, red coins, the Pit, Moving Bars and Thwomp are verified on all three fixed clocks and each has eight separately planned and verified random-clock replays. The 100-coin star is verified on all three fixed clocks. Nine source mechanism families and four clock settings | Random 100-coin setting, original player/enemy behavior, complete RNG actor order |
 | TTC DS | Get a Hand uses 5,628/2,319/3,973 controls with stopped/slow/fast clocks. Red coins use 2,786/1,207/4,315 on GNU. Luigi in the Cage uses 6,440/5,427/5,148. Star-ID 5 uses 6,659/5,606/5,340. Star-ID 2 uses 6,132/5,121/4,988 with a source-derived 300-control lifetime. Luigi's Star-ID 7 uses 2,779 stopped, 5,139 slow and 5,390 fast on Windows GNU. The Linux GNU fast recording uses 5,720 controls. All 21 100-coin variants are verified. The fast variants finish in 4,773 controls. Each fixed recording passes 8/8 seeded full-start replays on its recorded build. Star-ID 4 has eight seed plans per clock within 7,200 controls. All 42 objectives have simulator evidence. ROM jump parameters, lethal CLPS mapping, source pole dimensions, switches and heart healing are implemented | Original-game calibration, approximate mechanisms, random clock, other CLPS effects, missing actors and abilities |
 | Center course | Complete spawn-to-boundary traversal: 10,688 controls, 8/8 independent seeded replays, all five tractor beams, final launcher and stairs; native success with zero stars | Remaining original actor details and calibration. Original Bowser fight stays outside this work's scope |
 | Sunshine | All 20 files regenerated, 42 variants with 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors. The 32 explicit dummy rails remain static. 33 Shine variants pass eight full-start replays on their recorded runtimes. All three collection-only variants meet their all-active-coins criterion. The [aimed-spray routes](#sunshine-aimed-spray-and-coin-collections--26-november-2026) cover revisits and coin objectives. Dolpic Ex0 red coins uses the Turbo Nozzle and door. Both visits and the red coins are verified in Sirena Ex0 | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
@@ -1732,8 +1732,17 @@ replays pass with raw inputs. Linux GNU uses 326 bounded input adjustments and
 finishes at 7,265. Archived Windows MSVC uses 309 and finishes at 7,266.
 [First-visit evidence](../benchmarks/sunshine_sirena_ex0_first_visit_20261126.json).
 
-The core inventory has 95 fixed recordings, nine objectives with separate
-seed plans and eight terminal objectives without a verified recording.
+## TTC N64 stopped-clock 100 coins — 26 November 2026
+
+Joining the earlier lower ascent to the 73-coin route saves 1,545 controls.
+The completed route collects the 74th coin at control 5,026, climbs through
+the west side, and breaks boxes 106, 104, 105 and 096. The last box brings the
+total to 100 and the star is collected at control 6,365. All three tested builds
+pass eight full-start replays with unchanged controls, full health and zero
+deaths. [Stopped 100-coin evidence](../benchmarks/ttc_n64_hundred_coins_stopped_20261126.json).
+
+The core inventory has 96 fixed recordings, nine objectives with separate
+seed plans and seven terminal objectives without a verified recording.
 
 ## Primary sources
 

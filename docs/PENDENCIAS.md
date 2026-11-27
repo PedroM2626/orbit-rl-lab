@@ -22,7 +22,7 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **95** com gravação fixa verificada, **9** com planos distintos por semente e **8 ainda sem replay canônico verificado**.
+Há **112 objetivos com término definido** no escopo principal: **96** com gravação fixa verificada, **9** com planos distintos por semente e **7 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
@@ -34,7 +34,6 @@ Há **112 objetivos com término definido** no escopo principal: **95** com grav
 | `sms_monte_ex0_original.json` | `main` | Main Shine |
 | `sms_rico_ex1_original.json` | `main` | Main Shine |
 | `sms_sirena_ex1_original.json` | `main` | Main Shine |
-| `tick_tock_clock_original.json` | `hundred_coins_stopped` | 100-Coin Star · clock stopped |
 | `tick_tock_clock_original.json` | `hundred_coins_random` | 100-Coin Star · clock random |
 
 ### Variantes sem objetivo terminal

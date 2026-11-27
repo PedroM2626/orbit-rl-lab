@@ -372,6 +372,10 @@ bounded feedback.
 100 coins and the star at control 6,983. Windows GNU passes raw. Archived
 MSVC and Linux GNU pass with bounded feedback.
 
+[Stopped-clock N64 100 coins](ttc_n64_hundred_coins_stopped_20261126.json)
+records 100 coins and the star at control 6,365. Each of the three tested
+builds passes eight raw full-start replays.
+
 [Sirena Ex0 first visit](sunshine_sirena_ex0_first_visit_20261126.json) records
 the Shine without FLUDD. Windows GNU passes eight raw replays at 7,265
 controls. The bounded-feedback finish is 7,265 on Linux GNU and 7,266 on

@@ -136,8 +136,8 @@ reachability evidence. The [current ledger](LEVEL_COMPLETION_PROGRESS.md) now
 records fifteen fixed combinations across stopped, slow and fast clocks for
 Cage, Get a Hand, Stop Time for Red Coins, The Pit and the Pendulums and Timed
 Jumps on Moving Bars. Each also has eight separately planned random-clock seeds.
-Five more fixed recordings complete the three fixed-clock Thwomp variants
-and the slow and fast 100-coin variants.
+Six more fixed recordings cover the three fixed-clock Thwomp variants and
+the 100-coin objective on all three fixed clocks.
 Each fixed recording passes 8/8 full-start replays. The Get a Hand and Stop
 Time for Red Coins plans pass raw on both Windows builds. On the local
 Linux GNU build, three Get a Hand seeds and seven red-coin seeds require
@@ -150,6 +150,7 @@ bounded feedback. Other objectives and settings still need traversal checks.
 [Random-clock Moving Bars plans](../benchmarks/ttc_n64_random_bars_seed_plans_20261126.json).
 [Slow 100-coin replays](../benchmarks/ttc_n64_hundred_coins_slow_20261126.json).
 [Fast 100-coin replays](../benchmarks/ttc_n64_hundred_coins_fast_20261126.json).
+[Stopped 100-coin replays](../benchmarks/ttc_n64_hundred_coins_stopped_20261126.json).
 [Slow and fast Thwomp routes](../benchmarks/ttc_n64_thwomp_slow_fast_20261126.json).
 [Stopped Thwomp route](../benchmarks/ttc_n64_thwomp_stopped_20261126.json).
 [Random-clock Thwomp plans](../benchmarks/ttc_n64_random_thwomp_seed_plans_20261126.json).
@@ -158,5 +159,5 @@ The simulator's random-clock Moving Bars routes collect the optional Pit star
 before the terminal Moving Bars star. In Stomp on the Thwomp the imported
 Thwomp is a stationary reference enemy. The fixed-clock routes reach the star
 using wall kicks and the upper catwalk. All eight random-clock Thwomp plans
-reach the same ledge by riding the upper clock hand. The stopped and random
-100-coin settings still need traversal evidence.
+reach the same ledge by riding the upper clock hand. The random 100-coin
+setting still needs traversal evidence.

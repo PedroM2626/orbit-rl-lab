@@ -33,7 +33,8 @@ advanced it to 89 fixed and 15 unverified. The Dolpic Ex0 Turbo-door route, the
 three N64 fixed-clock Thwomp routes and fast-clock N64 100 coins raised the
 fixed count to 94. The random-clock N64 Thwomp cohort and Sirena Ex0's first
 visit bring the inventory to 95 fixed, nine with separate seed plans and eight
-unverified. All three collection-only variants
+unverified. The stopped-clock N64 100-coin proof advances it to 96 fixed
+and seven unverified. All three collection-only variants
 have verified simulator recordings. [Current inventory](PENDENCIAS.md).
 
 The local Linux run exposed a Windows absolute path in the slow TTC DS red-coin
@@ -68,7 +69,7 @@ private archive also retains the unsuccessful stopped-clock star-4 probes.
 
 | Previous statement | Evidence-based correction |
 | --- | --- |
-| 27 completed course/mission recordings | 95 fixed recordings, each passing 8/8 full-start native replays on its recorded runtime. Nine additional objectives use separate seed plans. |
+| 27 completed course/mission recordings | 96 fixed recordings, each passing 8/8 full-start native replays on its recorded runtime. Nine additional objectives use separate seed plans. |
 | DS Cage still open | Luigi recordings complete stopped/slow/fast in 6,440/5,427/5,148 controls, with Power Flower Vanish and 8/8 raw replays each. |
 | FLUDD in four Sunshine courses | 20 scenes / 42 variants: 32 FLUDD-enabled visits and 10 first visits without it. Every scene has at least one FLUDD-enabled variant. |
 | 28 lifts / 45 generic rail actors; RailBlock unported | 35 moving NormalLift, 38 RailBlock state machines and 32 TRollBlock rotations; 32 DummyRail records remain static. |

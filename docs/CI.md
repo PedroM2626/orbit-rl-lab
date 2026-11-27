@@ -56,6 +56,10 @@ Run `45892995631` for `2bcd827` reported the same billing or spending-limit
 block before all three test jobs started. The SDK job was skipped.
 [Hosted verification](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45892995631).
 
+Run `45929795643` for `1566000` again reports the account block for all
+three test jobs. It executed zero steps and skipped the SDK job.
+[Hosted verification](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45929795643).
+
 The pinned CPU requirements file also participates in the pip cache key. In the
 first learner-enabled run, the old key was restored, the 174.6 MB Torch wheel
 was downloaded, and the already-matched primary key prevented saving the new
@@ -167,6 +171,8 @@ passes all eight seed-specific replays raw on both Windows builds. Linux GNU
 uses bounded feedback for five seeds. Sirena Ex0's first visit passes eight
 raw replays on Windows GNU and eight with bounded feedback on each of the
 other builds. [Sirena Ex0 first visit](../benchmarks/sunshine_sirena_ex0_first_visit_20261126.json).
+The stopped-clock N64 100-coin fixture passes eight raw runs on each of the
+three builds at exactly 6,365 controls. [Stopped 100-coin evidence](../benchmarks/ttc_n64_hundred_coins_stopped_20261126.json).
 [Thwomp slow and fast](../benchmarks/ttc_n64_thwomp_slow_fast_20261126.json).
 [Thwomp stopped](../benchmarks/ttc_n64_thwomp_stopped_20261126.json).
 [Fast 100 coins](../benchmarks/ttc_n64_hundred_coins_fast_20261126.json).

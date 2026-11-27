@@ -33,7 +33,7 @@ class FrontierProgress(unittest.TestCase):
             level.write_text(json.dumps(document))
             with patch('plan_course.mission_route',side_effect=stalled) as sampler:
                 with self.assertRaisesRegex(RuntimeError,'same native state without progress'):
-                    plan(level,'main',output,frontiers=True,max_hops=50)
+                    plan(level,'main',output,frontiers=True,max_hops=50,seed=912)
                 self.assertLessEqual(sampler.call_count,2)
             result=json.loads(output.read_text())
             self.assertFalse(result['validated_native_success'])
@@ -42,9 +42,12 @@ class FrontierProgress(unittest.TestCase):
             self.assertEqual(result['level_sha256'],hashlib.sha256(level.read_bytes()).hexdigest())
             self.assertEqual(result['planner_source_sha256'],hashlib.sha256((ROOT/'tools/plan_course.py').read_bytes()).hexdigest())
             self.assertEqual(result['search_parameters']['max_hops'],50)
-            with BatchEnv(level,variant='main') as env:
+            self.assertEqual(result['simulation_seed'],912)
+            with BatchEnv(level,variant='main',seed=result['simulation_seed']) as env:
                 self.assertEqual(result['native_sha256'],hashlib.sha256(env.library_path.read_bytes()).hexdigest())
                 for control in result['controls']:env.step(np.array([control],np.float32))
                 state=env.state()
                 self.assertEqual(state['steps'],result['steps'])
                 self.assertFalse(state['success'] or state['terminated'] or state['truncated'])
+            with self.assertRaisesRegex(ValueError, "Prefix simulation seed mismatch"):
+                plan(level, "main", root / "rejected.json", prefix=output, seed=913)

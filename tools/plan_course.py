@@ -894,6 +894,7 @@ def plan(
     prefix=None,
     max_replans=24,
     wait_frames=30,
+    seed=0,
     character=None,
     via_collectibles=(),
     max_drop=None,
@@ -911,6 +912,8 @@ def plan(
     allow_air_collectibles=False,
     direct_interaction_distance=0,
 ):
+    if type(seed) is not int or not 0 <= seed < 2**64:
+        raise ValueError("Simulation seed must be an unsigned 64-bit integer")
     if (
         cell <= 0
         or max_hops < 1
@@ -997,6 +1000,7 @@ def plan(
             level,
             variant=variant,
             library=search.env.library_path,
+            seed=seed,
             character=character,
             secondary_nozzle=secondary_nozzle,
         ) as source:
@@ -1013,6 +1017,8 @@ def plan(
                     raise ValueError(
                         "Prefix variant does not match the requested course"
                     )
+                if recording.get("simulation_seed", 0) != seed:
+                    raise ValueError("Prefix simulation seed mismatch")
                 for action in saved_controls(recording):
                     for _ in range(recording["hold"]):
                         source.step(action[None, :])
@@ -1303,6 +1309,7 @@ def plan(
                         else str(Path(level).resolve())
                     ),
                     "variant": variant,
+                    "simulation_seed": seed,
                     **identity,
                     "character": character,
                     "secondary_nozzle": secondary_nozzle,
@@ -1403,6 +1410,7 @@ def main():
                         help="Accept an actual native item pickup before landing, with the normal survival interval")
     parser.add_argument("--direct-interaction-distance", type=float, default=0,
                         help="Within this many metres, try the real native pickup/trigger before its geometric approach route")
+    parser.add_argument("--seed", type=int, default=0, help="Seed for the native simulation")
     parser.add_argument("--character", choices=("mario", "luigi", "wario", "yoshi"))
     parser.add_argument("--secondary-nozzle", choices=("hover", "rocket", "turbo"))
     parser.add_argument(
@@ -1427,6 +1435,7 @@ def main():
         prefix=args.prefix,
         max_replans=args.max_replans,
         wait_frames=args.wait_frames,
+        seed=args.seed,
         character=args.character,
         via_collectibles=args.via_collectible,
         max_drop=args.max_drop,

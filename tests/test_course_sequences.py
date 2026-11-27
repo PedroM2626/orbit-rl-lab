@@ -69,8 +69,8 @@ class CourseSequences(unittest.TestCase):
                 self.replay(f"ttc_n64_timed_jumps_on_moving_bars_random_seed{seed}", episodes=1, seed=seed)
 
     @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
-    def test_ttc_n64_hundred_coins_finish_on_the_slow_and_fast_clocks(self):
-        for clock in ("slow", "fast"):
+    def test_ttc_n64_hundred_coins_finish_on_all_fixed_clocks(self):
+        for clock in ("slow", "fast", "stopped"):
             with self.subTest(clock=clock):
                 self.replay(f"ttc_n64_hundred_coins_{clock}")
 

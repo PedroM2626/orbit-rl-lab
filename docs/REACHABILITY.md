@@ -86,7 +86,7 @@ The verifier accepts discrete preset labels or normalized continuous five/eight
 column controls, validates their shape/range/timing, and checks native success
 and the recorded terminal step. Failed planner prefixes are not completion evidence.
 
-The current consolidated evidence contains 95 fixed course/mission recordings
+The current consolidated evidence contains 96 fixed course/mission recordings
 and eight N64 random-clock plans each for Cage, Get a Hand, Stop Time for Red
 Coins, The Pit and the Pendulums, Timed Jumps on Moving Bars and Stomp on the Thwomp.
 There are eight DS Thwomp-seed plans for each of the
@@ -119,6 +119,11 @@ For large worlds, `--bounds MIN_X MIN_Y MIN_Z MAX_X MAX_Y MAX_Z` limits standing
 proposals while preserving all world collision. `--portal-candidates` defaults
 to 96; smaller budgets trade search coverage for time. These are offline search
 limits, not level modifications or physics changes.
+
+For a seeded course, `tools/plan_course.py --seed N` records the native seed
+with the controls. A continuation verifies that its prefix used the same
+seed. Recheck a seed-specific result with `tools/verify_sequences.py` using
+`--episodes 1 --seed N`.
 
 For timed objectives, `--walk-lookahead` combines longer stretches of clear,
 level walking. Its default is 2.5 metres. `--route-lookahead` tests several
