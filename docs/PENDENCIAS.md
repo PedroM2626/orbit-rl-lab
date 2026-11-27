@@ -22,7 +22,7 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **89** com gravação fixa verificada, **8** com planos distintos por semente e **15 ainda sem replay canônico verificado**.
+Há **112 objetivos com término definido** no escopo principal: **95** com gravação fixa verificada, **9** com planos distintos por semente e **8 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
@@ -31,16 +31,9 @@ Há **112 objetivos com término definido** no escopo principal: **89** com grav
 | `sms_coro_ex0_original.json` | `main` | Main Shine |
 | `sms_coro_ex2_original.json` | `red_coins` | Red Coin Shine |
 | `sms_coro_ex5_original.json` | `main` | Main Shine |
-| `sms_dolpic_ex0_original.json` | `red_coins` | Red Coin Shine |
 | `sms_monte_ex0_original.json` | `main` | Main Shine |
 | `sms_rico_ex1_original.json` | `main` | Main Shine |
-| `sms_sirena_ex0_original.json` | `main` | Main Shine |
 | `sms_sirena_ex1_original.json` | `main` | Main Shine |
-| `tick_tock_clock_original.json` | `star_04_slow` | Stomp on the Thwomp · clock slow |
-| `tick_tock_clock_original.json` | `star_04_fast` | Stomp on the Thwomp · clock fast |
-| `tick_tock_clock_original.json` | `star_04_stopped` | Stomp on the Thwomp · clock stopped |
-| `tick_tock_clock_original.json` | `star_04_random` | Stomp on the Thwomp · clock random |
-| `tick_tock_clock_original.json` | `hundred_coins_fast` | 100-Coin Star · clock fast |
 | `tick_tock_clock_original.json` | `hundred_coins_stopped` | 100-Coin Star · clock stopped |
 | `tick_tock_clock_original.json` | `hundred_coins_random` | 100-Coin Star · clock random |
 
@@ -66,7 +59,7 @@ as poses ficaram fixas. No aleatório, as oito sementes geraram poses distintas.
 [Evidência da inspeção](../benchmarks/nonterminal_inspections.json).
 
 Ainda falta demonstrar robustez de uma única estratégia nos relógios aleatórios:
-cada uma das cinco missões verificadas no N64 usa oito planos pesquisados
+cada uma das seis missões verificadas no N64 usa oito planos pesquisados
 separadamente. A estrela 4 DS
 também usa oito planos por semente em cada relógio. A entrada única
 testada passou em 1/8 das sementes no [rápido](../benchmarks/ttc_ds_thwomp_seed_plans_20261125.json)
@@ -80,6 +73,13 @@ dos três builds testados. A abertura da caixa final atingiu 100 moedas
 e ativou a coleta da estrela no controle 7.189. Os dois builds Windows
 repetiram os controles gravados. No Linux GNU, o replay ajustou 462 controles
 e terminou no mesmo passo. [Evidência e percursos](../benchmarks/ttc_n64_hundred_coins_slow_20261126.json).
+
+O relógio rápido também tem replay de 100 moedas desde a entrada, em 6.983
+controles. Stomp on the Thwomp tem replays nos relógios lento, rápido e parado.
+Em Dolpic Ex0, a caixa do Turbo e a porta foram abertas durante o percurso.
+A oitava moeda chegou no controle 3.508 e o Shine no 3.919. Os novos percursos
+passaram nas oito sementes dos três builds testados, com ajustes nos casos
+registrados. [Registro de conclusão](LEVEL_COMPLETION_PROGRESS.md).
 
 Dolpic Ex2 agora tem um replay desde a entrada com as oito moedas vermelhas
 e o Shine em 2.239 controles. A descida lateral parte do prefixo preservado
@@ -107,8 +107,13 @@ A revisita de Sirena Ex0 chega ao Shine em 1.836 controles. O percurso completo
 passou nas oito sementes de Windows GNU, Windows MSVC e Ubuntu no WSL, com
 saúde cheia e zero mortes. A variante de moedas vermelhas ativa o botão no
 controle 47, coleta a oitava moeda no 1.534 e alcança o Shine no 1.944. O mesmo
-replay passou nas oito sementes dos três ambientes. A primeira visita segue
-pendente. [Revisita](../benchmarks/sunshine_sirena_ex0_main_revisit_20261126.json)
+replay passou nas oito sementes dos três ambientes. Na primeira visita, Mario
+atravessa o percurso sem FLUDD e chega ao Shine em 7.265 controles no Windows
+GNU. Linux GNU repete o término no mesmo controle com correções de entrada.
+Windows MSVC, também com correções, termina no controle 7.266. Os três builds
+passaram nas oito sementes com saúde cheia e zero mortes.
+[Primeira visita](../benchmarks/sunshine_sirena_ex0_first_visit_20261126.json),
+[revisita](../benchmarks/sunshine_sirena_ex0_main_revisit_20261126.json)
 e [moedas vermelhas](../benchmarks/sunshine_sirena_ex0_red_coins_20261126.json).
 
 No Ubuntu, cinco gravações anteriores passaram com os comandos originais.

@@ -1,0 +1,214 @@
+{
+  "kind": "native_fixed_clock_reachability",
+  "created_utc": "2026-11-27T02:21:26.978813+00:00",
+  "full_start": true,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "snapshot_restores": 0,
+  "results": [
+    {
+      "sequence": "examples/sequences/ttc_n64_stomp_on_the_thwomp_stopped.json",
+      "sequence_sha256": "ac81966a74432141e0b479883935dba940b35f26e6652d78c15ef5f27d05af3e",
+      "sequence_semantic_sha256": "b0afc14c43b54485abc9193207c84f2a9a9dd6b6f85edf911711cf4ea8957ff8",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "star_04_stopped",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-b09cc6cc60894e4b.dll",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 5508,
+          "stars": 2,
+          "position": [
+            22.188867568969727,
+            73.4004135131836,
+            22.995426177978516
+          ],
+          "return": 36.44460569578223
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 5508,
+          "stars": 2,
+          "position": [
+            22.188867568969727,
+            73.4004135131836,
+            22.995426177978516
+          ],
+          "return": 36.44460569578223
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 5508,
+          "stars": 2,
+          "position": [
+            22.188867568969727,
+            73.4004135131836,
+            22.995426177978516
+          ],
+          "return": 36.44460569578223
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 5508,
+          "stars": 2,
+          "position": [
+            22.188867568969727,
+            73.4004135131836,
+            22.995426177978516
+          ],
+          "return": 36.44460569578223
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 5508,
+          "stars": 2,
+          "position": [
+            22.188867568969727,
+            73.4004135131836,
+            22.995426177978516
+          ],
+          "return": 36.44460569578223
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 5508,
+          "stars": 2,
+          "position": [
+            22.188867568969727,
+            73.4004135131836,
+            22.995426177978516
+          ],
+          "return": 36.44460569578223
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 5508,
+          "stars": 2,
+          "position": [
+            22.188867568969727,
+            73.4004135131836,
+            22.995426177978516
+          ],
+          "return": 36.44460569578223
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 5508,
+          "stars": 2,
+          "position": [
+            22.188867568969727,
+            73.4004135131836,
+            22.995426177978516
+          ],
+          "return": 36.44460569578223
+        }
+      ]
+    }
+  ],
+  "runtime_verification": [
+    {
+      "clock": "stopped",
+      "target": "windows-gnu",
+      "mode": "raw",
+      "accepted_episodes": 8,
+      "steps": [
+        5508,
+        5508,
+        5508,
+        5508,
+        5508,
+        5508,
+        5508,
+        5508
+      ],
+      "input_adjustments": 0,
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "member": "replays/n64-thwomp-stopped-windows-gnu-raw-20261126.json"
+    },
+    {
+      "clock": "stopped",
+      "target": "windows-msvc",
+      "mode": "raw",
+      "accepted_episodes": 8,
+      "steps": [
+        5508,
+        5508,
+        5508,
+        5508,
+        5508,
+        5508,
+        5508,
+        5508
+      ],
+      "input_adjustments": 0,
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "member": "replays/n64-thwomp-stopped-windows-msvc-raw-20261126.json"
+    },
+    {
+      "clock": "stopped",
+      "target": "linux-gnu",
+      "mode": "raw",
+      "accepted_episodes": 8,
+      "steps": [
+        5508,
+        5508,
+        5508,
+        5508,
+        5508,
+        5508,
+        5508,
+        5508
+      ],
+      "input_adjustments": 0,
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "member": "replays/n64-thwomp-stopped-linux-gnu-raw-20261126.json"
+    }
+  ],
+  "source_archive": "benchmarks/sources/ttc_n64_thwomp_stopped_20261126.zip",
+  "source_archive_sha256": "00e91739c66fcf321138607c67c811de45237a4bfd860d5e7de2fbcdfc38c97a",
+  "archive_sha256": {
+    "inputs/ttc_n64_stomp_on_the_thwomp_stopped.json": "ac81966a74432141e0b479883935dba940b35f26e6652d78c15ef5f27d05af3e",
+    "replays/n64-thwomp-stopped-linux-gnu-raw-20261126.json": "742b7051d8c5c3427071955cc6278b5412d51a8f5eeb8bf9af40043254e0ebd7",
+    "replays/n64-thwomp-stopped-windows-gnu-raw-20261126.json": "c03b520e2c9818fc30de4c4a0209ed97e0d6614eb766ef88359ebb8c1e43752c",
+    "replays/n64-thwomp-stopped-windows-msvc-raw-20261126.json": "76902b6b9330d0cae6549721dddf7a260048f4f1863d4182e2c9de496ceec205",
+    "search/n64-thwomp-high-landing-stopped-fast-v3.json": "9c6bd2ee3f7edb240bce47ec960b373753ce9a442ad09335b24d4192adaf87ea",
+    "verification/freeze_new_n64_fixed_replays_v2.py": "53077c3479ef3fee76b210c2cd9d1bbc646df3a5777b2bd3973462c6d240d3a1",
+    "verification/n64-thwomp-high-landing-stopped-fast-v3.log": "b2ae0f825bcf7048e846b65502ad657723a3de4a4298522e05a3145a2888ab41",
+    "verification/n64-thwomp-stopped-catwalk-fast-v3.json": "3ec1ac48f73a32f145a7550111e41f8bad3cd71759ce308074c6d54f08a9a29f",
+    "verification/n64-thwomp-stopped-catwalk-fast-v3.log": "57aededd082b31ee531ec03698beceb85417168097837afda15011c42d0f29e3",
+    "verification/n64-thwomp-stopped-fast-guided-v2.json": "4ed1136a06880fa36d2e2e38aeb8793a5367de9ab79ecb2d7a7549ceadac8002",
+    "verification/n64-thwomp-stopped-long-fast-v3.json": "a26f5452c262b25ce29e578e75394b0be88a130ee7ad457e19e575cb53ba002c",
+    "verification/n64-thwomp-stopped-long-fast-v3.log": "871018ba501985b71f1681b3470aec07d850d67a10ff110cf90290ca2ec1ed68",
+    "verification/probe_n64_high_landing_v2.py": "d4e8883444e39dc654294da5ea6dde142cc9efcfffb2374b95ead93ab882ae78",
+    "verification/probe_sunshine_portable_replays_20261126.py": "28b72ff6fd7e38940777c9a7b13d47f749ff266a6e573cc9b9923b971c2efda9",
+    "verification/try_n64_stopped_long_catwalk_v3.py": "55dbd1cafe1ef5b48270e39d643b74ac6ba529a751e557b72fdf90125e57636f",
+    "verification/verify_n64_pit_upper_20261126.py": "d2b6a3a96d9526e35731e3bf3f23d9a2d20580d18b056ea5c37130df86b93b4e"
+  }
+}

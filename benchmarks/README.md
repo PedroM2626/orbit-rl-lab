@@ -354,6 +354,29 @@ builds pass all eight raw. Linux GNU passes three raw and five using feedback.
 records the 100th coin and star pickup at control 7,189. Each Windows build
 passes eight raw runs, and Linux GNU passes eight with bounded feedback.
 
+[Dolpic Ex0 Turbo-door red coins](sunshine_dolpic_ex0_turbo_red_coins_20261126.json)
+records the nozzle pickup, lower door, eight red coins and Shine at control
+3,919. All three tested builds pass eight raw full-start episodes.
+
+[Slow and fast Thwomp](ttc_n64_thwomp_slow_fast_20261126.json) and
+[stopped Thwomp](ttc_n64_thwomp_stopped_20261126.json) record the upper-catwalk
+ascent from spawn. Each clock passes eight runs per build. Linux GNU needs
+bounded feedback for slow and fast.
+
+[Random-clock N64 Thwomp](ttc_n64_random_thwomp_seed_plans_20261126.json)
+records eight routes using the upper clock hand and catwalk. Both Windows builds
+pass raw inputs in all eight seeds. Linux GNU passes three raw and five with
+bounded feedback.
+
+[Fast-clock N64 100 coins](ttc_n64_hundred_coins_fast_20261126.json) records
+100 coins and the star at control 6,983. Windows GNU passes raw. Archived
+MSVC and Linux GNU pass with bounded feedback.
+
+[Sirena Ex0 first visit](sunshine_sirena_ex0_first_visit_20261126.json) records
+the Shine without FLUDD. Windows GNU passes eight raw replays at 7,265
+controls. The bounded-feedback finish is 7,265 on Linux GNU and 7,266 on
+archived Windows MSVC, with eight successes each.
+
 [Audit snapshot](documentation_audit_20261122.json) records local links/anchors,
 selected corpus counts, replay semantic fingerprints and document hashes.
 It does not prove every sentence, validate external websites, or rerun all

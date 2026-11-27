@@ -52,6 +52,10 @@ Run `45891762596` for `8f6e97f` also stopped with zero steps executed in
 all three test jobs, and the SDK job was skipped.
 [Hosted verification](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45891762596).
 
+Run `45892995631` for `2bcd827` reported the same billing or spending-limit
+block before all three test jobs started. The SDK job was skipped.
+[Hosted verification](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45892995631).
+
 The pinned CPU requirements file also participates in the pip cache key. In the
 first learner-enabled run, the old key was restored, the 174.6 MB Torch wheel
 was downloaded, and the already-matched primary key prevented saving the new
@@ -151,6 +155,21 @@ The slow-clock N64 100-coin recording collects the star at control 7,189
 in eight raw replays on each Windows build. Linux GNU passes eight replays
 at the same step with 462 adjusted controls after the raw inputs diverged.
 [Slow 100-coin cohorts](../benchmarks/ttc_n64_hundred_coins_slow_20261126.json).
+
+The Dolpic Ex0 Turbo-door and stopped-clock N64 Thwomp regressions pass eight
+raw runs each on Windows GNU, archived Windows MSVC and Linux GNU. In the
+slow and fast Thwomp variants, both Windows builds pass raw and Linux GNU
+passes with bounded feedback. The fast 100-coin route passes raw on Windows
+GNU and with bounded feedback on archived Windows MSVC and Linux GNU.
+[Dolpic Ex0 red coins](../benchmarks/sunshine_dolpic_ex0_turbo_red_coins_20261126.json).
+[Random-clock Thwomp](../benchmarks/ttc_n64_random_thwomp_seed_plans_20261126.json)
+passes all eight seed-specific replays raw on both Windows builds. Linux GNU
+uses bounded feedback for five seeds. Sirena Ex0's first visit passes eight
+raw replays on Windows GNU and eight with bounded feedback on each of the
+other builds. [Sirena Ex0 first visit](../benchmarks/sunshine_sirena_ex0_first_visit_20261126.json).
+[Thwomp slow and fast](../benchmarks/ttc_n64_thwomp_slow_fast_20261126.json).
+[Thwomp stopped](../benchmarks/ttc_n64_thwomp_stopped_20261126.json).
+[Fast 100 coins](../benchmarks/ttc_n64_hundred_coins_fast_20261126.json).
 
 The optional TTC DS regeneration check on the local ROM compares motion-axis
 components at the binary32 precision the native loader consumes. Windows and

@@ -311,3 +311,16 @@ coins in 5,881 controls and the corresponding Shine in 6,472. Each recording
 passes eight raw full-start episodes on each of the three tested builds.
 [Aimed-spray evidence](../benchmarks/sunshine_aimed_spray_routes_20261126.json).
 [Dolpic Ex0 100-coin evidence](../benchmarks/sunshine_dolpic_ex0_hundred_coins_20261126.json).
+
+In Dolpic Ex0 red coins, the route opens the authored Turbo Nozzle box and
+breaks the lower door before collecting the enclosed coin. The eighth coin
+is collected 3,402 controls after activating the switch, within its
+3,600-control lifetime. The Shine is picked up at control 3,919. All three
+tested builds pass eight full-start runs with the same inputs.
+[Turbo-door replay evidence](../benchmarks/sunshine_dolpic_ex0_turbo_red_coins_20261126.json).
+
+Sirena Ex0 has separate recordings for the first visit without FLUDD, the
+return visit and the red-coin variant. The first visit rides the rolling cubes
+and central lifts to the Shine. All eight seeds pass on the three tested builds,
+with bounded input adjustments on Windows MSVC and Linux GNU.
+[First-visit replay evidence](../benchmarks/sunshine_sirena_ex0_first_visit_20261126.json).

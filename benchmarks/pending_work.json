@@ -3,12 +3,13 @@
   "scope": "Current course ledger: Twisty, TTC N64/DS, Center before Bowser, Sunshine secrets",
   "limits": "Coverage means existence of replay evidence for the recorded character/build, not every character, a learned policy, original-game equivalence or impossibility of missing routes. Raw importer diagnostics can overlap later adapters and include visuals/metadata; they are not automatically unimplemented gameplay requirements.",
   "report_semantic_sha256": {
-    "benchmarks/course_sequences.json": "a3c32c638ba73b0821ee566de0a7bdbb26515fd6e42d6835b3bdaf9f9c01afe8",
+    "benchmarks/course_sequences.json": "d8123d71593186c3998e4c46cbb9a3444164709c51497f96e5f1e82e57d68a8c",
     "benchmarks/ttc_random_clock_plans.json": "5f5c52294df9c19f5db1736fab5168d42ac772c654b4ed701c3d97396f05fa5d",
     "benchmarks/ttc_n64_random_hand_seed_plans_20261126.json": "eb558d122fcc25cda391fd8798b2baca1b469cc1cdbdee30d508de6387420035",
     "benchmarks/ttc_n64_random_red_seed_plans_20261126.json": "80cbafd6fce090aff8b39f6dfad2600f9baa9a5d53d37b1b3de28cb1143d4ebe",
     "benchmarks/ttc_n64_random_pit_seed_plans_20261126.json": "0d2dd6f68ef0f3a6751f3e7a6fee78024c4b3fd2c949799e05c021bac9edb457",
     "benchmarks/ttc_n64_random_bars_seed_plans_20261126.json": "69550bde50c29be1bb66089a3fff897a71f28ad5b2bb3c76fdbe8c807d1e2693",
+    "benchmarks/ttc_n64_random_thwomp_seed_plans_20261126.json": "f414398dd50ed6f7e0aad60979130581bce455df1acf00ca7156b655520e09c5",
     "benchmarks/ttc_ds_thwomp_seed_plans_20261125.json": "d2bcd976fd96a668d5995a40a6969e9a8073a3e487f16ea37944da0fa04981d7",
     "benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json": "802a231fb64fad21d9133274543bd948043528cde9837b348e3e2868e80a1ec9",
     "benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json": "e0daf30658b33730b0074d8e36c956fe4e610fc0f6e396118e88c65ed064993f",
@@ -18,9 +19,9 @@
   "summary": {
     "level_files_inventoried": 68,
     "requested_terminal_objectives": 112,
-    "fixed_recording_verified_objectives": 89,
-    "objectives_with_separate_seed_plans_only": 8,
-    "unverified_terminal_objectives": 15,
+    "fixed_recording_verified_objectives": 95,
+    "objectives_with_separate_seed_plans_only": 9,
+    "unverified_terminal_objectives": 8,
     "nonterminal_requested_variants": 7,
     "nonterminal_collections_verified": 3,
     "nonterminal_inspections_verified": 4
@@ -437,8 +438,26 @@
       "name": "Red Coin Shine",
       "scope": "requested_terminal_objective",
       "goal": "shine_20644",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/sunshine_dolpic_ex0_red_coins.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/sms_dolpic_ex0_original.json",
@@ -842,8 +861,26 @@
       "name": "Main Shine",
       "scope": "requested_terminal_objective",
       "goal": "shine_7117",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/sunshine_sirena_ex0_main.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/sms_sirena_ex0_original.json",
@@ -1481,8 +1518,26 @@
       "name": "Stomp on the Thwomp · clock slow",
       "scope": "requested_terminal_objective",
       "goal": "script_collectible_003",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/ttc_n64_stomp_on_the_thwomp_slow.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/tick_tock_clock_original.json",
@@ -1490,8 +1545,26 @@
       "name": "Stomp on the Thwomp · clock fast",
       "scope": "requested_terminal_objective",
       "goal": "script_collectible_003",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/ttc_n64_stomp_on_the_thwomp_fast.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/tick_tock_clock_original.json",
@@ -1499,8 +1572,26 @@
       "name": "Stomp on the Thwomp · clock stopped",
       "scope": "requested_terminal_objective",
       "goal": "script_collectible_003",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/ttc_n64_stomp_on_the_thwomp_stopped.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/tick_tock_clock_original.json",
@@ -1508,8 +1599,89 @@
       "name": "Stomp on the Thwomp · clock random",
       "scope": "requested_terminal_objective",
       "goal": "script_collectible_003",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "separate_seed_plans_only",
+      "evidence": [
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_stomp_on_the_thwomp_random_seed0.json",
+          "episodes": 1,
+          "seeds": [
+            0
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_stomp_on_the_thwomp_random_seed1.json",
+          "episodes": 1,
+          "seeds": [
+            1
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_stomp_on_the_thwomp_random_seed2.json",
+          "episodes": 1,
+          "seeds": [
+            2
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_stomp_on_the_thwomp_random_seed3.json",
+          "episodes": 1,
+          "seeds": [
+            3
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_stomp_on_the_thwomp_random_seed4.json",
+          "episodes": 1,
+          "seeds": [
+            4
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_stomp_on_the_thwomp_random_seed5.json",
+          "episodes": 1,
+          "seeds": [
+            5
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_stomp_on_the_thwomp_random_seed6.json",
+          "episodes": 1,
+          "seeds": [
+            6
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_n64_stomp_on_the_thwomp_random_seed7.json",
+          "episodes": 1,
+          "seeds": [
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/tick_tock_clock_original.json",
@@ -1886,8 +2058,26 @@
       "name": "100-Coin Star · clock fast",
       "scope": "requested_terminal_objective",
       "goal": "ttc_hundred_coins_reference_star",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/ttc_n64_hundred_coins_fast.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+        }
+      ]
     },
     {
       "level": "levels/tick_tock_clock_original.json",
@@ -8062,8 +8252,26 @@
           "name": "Red Coin Shine",
           "scope": "requested_terminal_objective",
           "goal": "shine_20644",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/sunshine_dolpic_ex0_red_coins.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/sms_dolpic_ex0_original.json",
@@ -8790,8 +8998,26 @@
           "name": "Main Shine",
           "scope": "requested_terminal_objective",
           "goal": "shine_7117",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/sunshine_sirena_ex0_main.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/sms_sirena_ex0_original.json",
@@ -9804,8 +10030,26 @@
           "name": "Stomp on the Thwomp · clock slow",
           "scope": "requested_terminal_objective",
           "goal": "script_collectible_003",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/ttc_n64_stomp_on_the_thwomp_slow.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/tick_tock_clock_original.json",
@@ -9813,8 +10057,26 @@
           "name": "Stomp on the Thwomp · clock fast",
           "scope": "requested_terminal_objective",
           "goal": "script_collectible_003",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/ttc_n64_stomp_on_the_thwomp_fast.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/tick_tock_clock_original.json",
@@ -9822,8 +10084,26 @@
           "name": "Stomp on the Thwomp · clock stopped",
           "scope": "requested_terminal_objective",
           "goal": "script_collectible_003",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/ttc_n64_stomp_on_the_thwomp_stopped.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/tick_tock_clock_original.json",
@@ -9831,8 +10111,89 @@
           "name": "Stomp on the Thwomp · clock random",
           "scope": "requested_terminal_objective",
           "goal": "script_collectible_003",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "separate_seed_plans_only",
+          "evidence": [
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_stomp_on_the_thwomp_random_seed0.json",
+              "episodes": 1,
+              "seeds": [
+                0
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_stomp_on_the_thwomp_random_seed1.json",
+              "episodes": 1,
+              "seeds": [
+                1
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_stomp_on_the_thwomp_random_seed2.json",
+              "episodes": 1,
+              "seeds": [
+                2
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_stomp_on_the_thwomp_random_seed3.json",
+              "episodes": 1,
+              "seeds": [
+                3
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_stomp_on_the_thwomp_random_seed4.json",
+              "episodes": 1,
+              "seeds": [
+                4
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_stomp_on_the_thwomp_random_seed5.json",
+              "episodes": 1,
+              "seeds": [
+                5
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_stomp_on_the_thwomp_random_seed6.json",
+              "episodes": 1,
+              "seeds": [
+                6
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_n64_stomp_on_the_thwomp_random_seed7.json",
+              "episodes": 1,
+              "seeds": [
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/tick_tock_clock_original.json",
@@ -10209,8 +10570,26 @@
           "name": "100-Coin Star · clock fast",
           "scope": "requested_terminal_objective",
           "goal": "ttc_hundred_coins_reference_star",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/ttc_n64_hundred_coins_fast.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+            }
+          ]
         },
         {
           "level": "levels/tick_tock_clock_original.json",

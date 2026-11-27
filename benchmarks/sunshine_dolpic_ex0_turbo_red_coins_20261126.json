@@ -1,0 +1,101 @@
+{
+  "kind": "privileged_native_sunshine_spray_reachability",
+  "full_start": true,
+  "created_utc": "2026-11-27T02:07:54.987263+00:00",
+  "simulation_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "snapshot_restores": 0,
+  "terminal_recordings": 1,
+  "collection_recordings": 0,
+  "routes": [
+    {
+      "sequence": "examples/sequences/sunshine_dolpic_ex0_red_coins.json",
+      "level": "levels/sms_dolpic_ex0_original.json",
+      "variant": "red_coins",
+      "kind": "terminal",
+      "steps": 3919,
+      "required_collected": [
+        "shine_20644",
+        "coinred_19064",
+        "coinred_19160",
+        "coinred_19256",
+        "coinred_19352",
+        "coinred_19448",
+        "coinred_19544",
+        "coinred_19640",
+        "coinred_19736",
+        "nozzlebox_20096_item"
+      ],
+      "remaining_water_seed0": 25.189916610717773,
+      "red_coin_timing": {
+        "switch": 106,
+        "eighth_coin": 3508,
+        "shine": 3919,
+        "timer_controls": 3600
+      },
+      "hundred_coin_timing": null
+    }
+  ],
+  "runtime_replays": [
+    {
+      "batch": "turbo-door",
+      "target": "windows-gnu",
+      "mode": "raw",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "recordings": 1,
+      "accepted_episodes": 8,
+      "member": "replays/sunshine-aimed-spray-turbo-door-windows-gnu-raw-20261126.json"
+    },
+    {
+      "batch": "turbo-door",
+      "target": "windows-msvc",
+      "mode": "raw",
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "recordings": 1,
+      "accepted_episodes": 8,
+      "member": "replays/sunshine-aimed-spray-turbo-door-windows-msvc-raw-20261126.json"
+    },
+    {
+      "batch": "turbo-door",
+      "target": "linux-gnu",
+      "mode": "raw",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "recordings": 1,
+      "accepted_episodes": 8,
+      "member": "replays/sunshine-aimed-spray-turbo-door-linux-gnu-raw-20261126.json"
+    }
+  ],
+  "source_archive": "benchmarks/sources/sunshine_dolpic_ex0_turbo_red_coins_20261126.zip",
+  "source_archive_sha256": "056c1d0d8d8966cdd685bf9c977f9825ccde2e2c771b6822ed1877728317962d",
+  "archive_sha256": {
+    "inputs/sunshine_dolpic_ex0_red_coins.json": "48ea47269c2189bc41aa6ac89b0b3da7ecc78b6889a0c899eb67c9b3226beb3e",
+    "replays/sunshine-aimed-spray-turbo-door-linux-gnu-raw-20261126.json": "b0ef17fee58130209608e4bb990ddc38bfe31bbc56b7fc044a1fe0dc32afe01b",
+    "replays/sunshine-aimed-spray-turbo-door-windows-gnu-raw-20261126.json": "67771752f431d9b66eb85a009576550ce37c949207cbf0763a54841498c30bfe",
+    "replays/sunshine-aimed-spray-turbo-door-windows-msvc-raw-20261126.json": "c845754872b89492923262fdcf0f73903441566d6d0a244b54064589cfb4f3e9",
+    "search/sunshine-spray-dolpic_ex0-red_coins-turbo-v2-20261126.json": "d1ee91b6a2e5e3c559d3335c3bf1aa7ed48c6746ed5b7bfb597665ea79b13c91",
+    "verification/dolpic-ex4-canal-first-raised-20261126.json": "26fbd36339601b3df340b498010bba2a561dd68b4275756d3f189751fbc31b83",
+    "verification/dolpic-ex4-canal-native-probe-20261126.json": "76f74b8ee7cdc420b9fed18ff7411ed20ecddafe03df905af47ccf7bc3550a92",
+    "verification/freeze_sunshine_spray_routes_20261126.py": "ee1d7741a44c4b210784c2e91920bd2c0dd59d0d6824494462c2f7bf1c70ba77",
+    "verification/plan_dolpic_red_clearance_v7.py": "0dc0006d6d716a2e1bf9433a3ad6f260e68be2e8e22795a47688a3eb0db0d773",
+    "verification/probe_dolpic_ex4_canal_20261126.py": "4317abec4c086a5f3e159ca3ad8978cb6424afa9e8ddda02c88b3c8b81d6ed21",
+    "verification/probe_dolpic_red_clearance_v7.py": "78e9e35c14db34d327b1ce191458460024fe73a64de0f17eb843440d4f5310a2",
+    "verification/probe_sunshine_portable_replays_20261126.py": "28b72ff6fd7e38940777c9a7b13d47f749ff266a6e573cc9b9923b971c2efda9",
+    "verification/search_dolpic_turbo_red_v2.py": "aa0770d6ff906fab174987f0431b58c93091796a55fce1e667744beb6700adef",
+    "verification/search_sunshine_spray_routes_20261126.py": "b161451fb067efdae8124719342c6ea13e7d268b582f7352c2e69fcbbc4e8acc",
+    "verification/sunshine-spray-coro_ex2-red_coins-pulsed-20261126.json": "8fcc7aebcf87dfd5604e53f4d8c36041f6942d22065ef7f2632002a2514b0e58",
+    "verification/sunshine-spray-coro_ex6-collect-20261126.json": "614f544d05ef1a6d6e0dbe7e5b334c4c2b731818dc94fa5d8c4d4db3a05fdee0",
+    "verification/sunshine-spray-dolpic_ex0-red-turbo-v2-20261126.log": "23a5bf41142c235deac03443156e0f3bf6eb6dffde4652bbf86eed9d7721f8b5",
+    "verification/sunshine-spray-dolpic_ex0-red_coins-pulsed-v6-20261126.json": "4ec635504b534d13e2d05d9fd9acdbad442ddaeebfa9bbb1a17c43b1ba1d7f64",
+    "verification/try_dolpic_ex4_canal_launch_20261126.py": "c3e4f0c6adc514773b07f283e88fd6280e36b7c5225d48d3c72b2e28f52c6d55",
+    "verification/verify_sirena_ex0_red_20261126.py": "968124ad95c131f6d71290a78832b969f9c78b3a7345c06395b2b5a610ebe939",
+    "verification/verify_sunshine_spray_routes_20261126.py": "5bf21a823e0b5b4cd36742a6f0353fb22ea88827ec0076cb2565131f749934b1"
+  }
+}

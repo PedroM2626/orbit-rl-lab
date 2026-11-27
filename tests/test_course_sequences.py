@@ -69,8 +69,26 @@ class CourseSequences(unittest.TestCase):
                 self.replay(f"ttc_n64_timed_jumps_on_moving_bars_random_seed{seed}", episodes=1, seed=seed)
 
     @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
-    def test_ttc_n64_slow_hundred_coins_finish_from_spawn(self):
-        self.replay("ttc_n64_hundred_coins_slow")
+    def test_ttc_n64_hundred_coins_finish_on_the_slow_and_fast_clocks(self):
+        for clock in ("slow", "fast"):
+            with self.subTest(clock=clock):
+                self.replay(f"ttc_n64_hundred_coins_{clock}")
+
+    @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
+    def test_ttc_n64_thwomp_finishes_on_each_fixed_clock(self):
+        for clock in ("slow", "fast", "stopped"):
+            with self.subTest(clock=clock):
+                self.replay(f"ttc_n64_stomp_on_the_thwomp_{clock}")
+
+    @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
+    def test_ttc_n64_thwomp_finishes_with_each_random_clock_seed(self):
+        for seed in range(8):
+            with self.subTest(seed=seed):
+                self.replay(f"ttc_n64_stomp_on_the_thwomp_random_seed{seed}", episodes=1, seed=seed)
+
+    @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
+    def test_dolpic_ex0_opens_turbo_door_and_finishes_red_coins(self):
+        self.replay("sunshine_dolpic_ex0_red_coins")
 
     @unittest.skipUnless(
         PORTABLE_REPLAY_READY,
@@ -237,6 +255,10 @@ class CourseSequences(unittest.TestCase):
     def test_coro_ex2_revisit_finishes_from_spawn_in_eight_seeded_replays(self):
         self.replay("sunshine_coro_ex2_main_revisit")
 
+    @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
+    def test_sirena_ex0_first_visit_finishes_from_spawn_in_eight_seeded_replays(self):
+        self.replay("sunshine_sirena_ex0_main")
+
     @unittest.skipUnless(
         PORTABLE_REPLAY_READY,
         "Sirena Ex0's return visit has raw replay evidence on Windows GNU/MSVC and Linux GNU",
@@ -287,10 +309,9 @@ class CourseSequences(unittest.TestCase):
                     self.assertEqual(state["stars"], expected_stars)
                 if "expected_power" in sequence:
                     self.assertEqual(state["avatar"]["power"], sequence["expected_power"])
-                for item_id in sequence.get("required_collected", []):
-                    self.assertIn(item_id, state["collected"])
-                for item_id in sequence.get("required_activated_switches", []):
-                    self.assertIn(item_id, state["activated_switches"])
+                for field in ("collected", "activated_switches", "broken_breakables"):
+                    for item_id in sequence.get(f"required_{field}", []):
+                        self.assertIn(item_id, state[field])
                 if "expected_coins" in sequence:
                     self.assertEqual(state["coins"], sequence["expected_coins"])
                 if "expected_red_coins" in sequence:

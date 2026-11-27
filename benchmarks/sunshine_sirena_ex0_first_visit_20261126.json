@@ -1,0 +1,115 @@
+{
+  "kind": "native_sunshine_first_visit_without_fludd",
+  "full_start": true,
+  "created_utc": "2026-11-27T02:35:16.167396+00:00",
+  "simulation_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "snapshot_restores": 0,
+  "terminal_recordings": 1,
+  "collection_recordings": 0,
+  "routes": [
+    {
+      "sequence": "examples/sequences/sunshine_sirena_ex0_main.json",
+      "level": "levels/sms_sirena_ex0_original.json",
+      "variant": "main",
+      "kind": "terminal",
+      "steps": 7265,
+      "required_collected": [
+        "shine_7117"
+      ],
+      "remaining_water_seed0": 0.0,
+      "red_coin_timing": null,
+      "hundred_coin_timing": null
+    }
+  ],
+  "runtime_replays": [
+    {
+      "batch": "sirena-first-visit",
+      "target": "windows-gnu",
+      "mode": "raw",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "recordings": 1,
+      "accepted_episodes": 8,
+      "member": "replays/sunshine-aimed-spray-sirena-first-visit-windows-gnu-raw-20261126.json"
+    },
+    {
+      "batch": "sirena-first-visit",
+      "target": "windows-msvc",
+      "mode": "raw",
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "recordings": 1,
+      "accepted_episodes": 0,
+      "member": "replays/sunshine-aimed-spray-sirena-first-visit-windows-msvc-raw-20261126.json"
+    },
+    {
+      "batch": "sirena-first-visit",
+      "target": "windows-msvc",
+      "mode": "feedback",
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "recordings": 1,
+      "accepted_episodes": 8,
+      "member": "replays/sunshine-aimed-spray-sirena-first-visit-windows-msvc-feedback-20261126.json"
+    },
+    {
+      "batch": "sirena-first-visit",
+      "target": "linux-gnu",
+      "mode": "raw",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "recordings": 1,
+      "accepted_episodes": 0,
+      "member": "replays/sunshine-aimed-spray-sirena-first-visit-linux-gnu-raw-20261126.json"
+    },
+    {
+      "batch": "sirena-first-visit",
+      "target": "linux-gnu",
+      "mode": "feedback",
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "recordings": 1,
+      "accepted_episodes": 8,
+      "member": "replays/sunshine-aimed-spray-sirena-first-visit-linux-gnu-feedback-20261126.json"
+    }
+  ],
+  "source_archive": "benchmarks/sources/sunshine_sirena_ex0_first_visit_20261126.zip",
+  "source_archive_sha256": "62e8a5c14b6eff65b2cd3ad48657dde9af61260ec3ef6bd876f84c3b97a493f3",
+  "archive_sha256": {
+    "inputs/sunshine_sirena_ex0_main.json": "54e217f3a86adaa46ffb012b9e3a2e9ba61b191b1778be02aaee877e569408e8",
+    "inputs/sunshine_sirena_ex0_main.npz": "6bcfc27bb140fdcb20e5270ec603c2506f0b5cc6e3f55c25f981b8ec6b076eb9",
+    "replays/sunshine-aimed-spray-sirena-first-visit-linux-gnu-feedback-20261126.json": "ad61621dd20de8a01bf4913e1828e158bb3a806df5e0c86c782df668ec66b3ee",
+    "replays/sunshine-aimed-spray-sirena-first-visit-linux-gnu-raw-20261126.json": "f1fac8d4dfcccef96402a732e5a588d7f3e995b42b7df742a0613472703aa70b",
+    "replays/sunshine-aimed-spray-sirena-first-visit-windows-gnu-raw-20261126.json": "69d4fec19b2bd89b8184e4bff4a395d83c3eca1d08283a02790c8fd5f0c7868c",
+    "replays/sunshine-aimed-spray-sirena-first-visit-windows-msvc-feedback-20261126.json": "702e7111a58a2d36afbf728d0f6bac6e7a45ca0ffe4ac9b90c1ce1eec17b665a",
+    "replays/sunshine-aimed-spray-sirena-first-visit-windows-msvc-raw-20261126.json": "d30406e9318f200b5228616f7105796b8f96dd83a3412994387ee20f7cc5a0bd",
+    "search/sunshine-sirena_ex0-main-dry-v1-20261126.json": "fd948ee15515684c1a75ebb0dc2b07d8915be47ec832d674e35579e31bfbedbc",
+    "verification/cross_sirena_dry_lifts_v3.py": "5b7864bcc4ba369d68ab796f4724ec812e552b35f8528b37ebef04dd2f0bf7a0",
+    "verification/dolpic-ex4-canal-first-raised-20261126.json": "26fbd36339601b3df340b498010bba2a561dd68b4275756d3f189751fbc31b83",
+    "verification/dolpic-ex4-canal-native-probe-20261126.json": "76f74b8ee7cdc420b9fed18ff7411ed20ecddafe03df905af47ccf7bc3550a92",
+    "verification/finish_sirena_dry_roller_v1.py": "8806f17cde0c5603ae7e913bd9c0c995a294868d70f178fe76a2a43b247e912c",
+    "verification/freeze_sunshine_spray_routes_20261126.py": "35a6a5fdafbd17ec3e5ecd5876aa279baf204826f6bd855103c197e703b6728b",
+    "verification/probe_dolpic_ex4_canal_20261126.py": "4317abec4c086a5f3e159ca3ad8978cb6424afa9e8ddda02c88b3c8b81d6ed21",
+    "verification/probe_sunshine_portable_replays_20261126.py": "d1a4ade066641e8238183036361d29dc68c639dd21956ef7bb6b1682e14670d5",
+    "verification/ride_sirena_second_cube_v3.py": "9d33c3ea0082f2f16e183555d0ea8224b0836077b608d5f15e355a8ad74a9423",
+    "verification/search_sirena_dry_roller_v2.py": "3c42d4846941856974597bb2e68e851324cebe1c456b3ca026fc16dd2af67a40",
+    "verification/search_sunshine_spray_routes_20261126.py": "b161451fb067efdae8124719342c6ea13e7d268b582f7352c2e69fcbbc4e8acc",
+    "verification/sirena-ex0-dry-terminal-bridge-reference-v1.json": "8a1d002c69fa7557a3244df1789ae41a93363154ccd8a0e95c40a94360cea30b",
+    "verification/sirena-ex0-dry-terminal-bridge-v1.json": "96004de42aede4e459ed4dfaff54ce152b6ed45ea3864f0d4737c895ad24b58b",
+    "verification/sunshine-sirena_ex0-dry-central-lifts-1-v3.json": "0ba5bf49a75db78ae565dfaeebb3db8667d7063bceba02f3d9e460777c62e591",
+    "verification/sunshine-sirena_ex0-dry-first-roller-timed-v2.json": "81095e57d82544b7ced0a24fee6bab721e6e7c5de4407011056a72a09ed7b32f",
+    "verification/sunshine-sirena_ex0-dry-second-ride-1-v3.json": "096132c6b39fb57802577e7c73d56f5103294178c569af670952c0a296e7bb83",
+    "verification/sunshine-sirena_ex0-dry-second-roller-timed-1-v2.json": "79fbcb21257eea8953e0170833fc10272b8a80034d9771113a5be4d03de968bd",
+    "verification/sunshine-sirena_ex0-main-dry-v1-20261126.log": "bff0afe1ec95ced5800ae6f4cd686da89a29d0f3aaabc271ae2d2269cae26ffa",
+    "verification/sunshine-spray-coro_ex2-red_coins-pulsed-20261126.json": "8fcc7aebcf87dfd5604e53f4d8c36041f6942d22065ef7f2632002a2514b0e58",
+    "verification/sunshine-spray-coro_ex6-collect-20261126.json": "614f544d05ef1a6d6e0dbe7e5b334c4c2b731818dc94fa5d8c4d4db3a05fdee0",
+    "verification/time_sirena_dry_entrance_v2.py": "946caffa40c230ca632ddf07f293b0c124938f18da24e2d00892c0a0da1f5cbe",
+    "verification/try_dolpic_ex4_canal_launch_20261126.py": "c3e4f0c6adc514773b07f283e88fd6280e36b7c5225d48d3c72b2e28f52c6d55",
+    "verification/verify_sirena_ex0_red_20261126.py": "968124ad95c131f6d71290a78832b969f9c78b3a7345c06395b2b5a610ebe939",
+    "verification/verify_sunshine_spray_routes_20261126.py": "51e57787704a2b615b6047ef2ee92bb73e1f6569d10c5c75989260071edc97d9"
+  }
+}

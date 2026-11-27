@@ -1,0 +1,257 @@
+{
+  "kind": "native_fixed_clock_reachability",
+  "created_utc": "2026-11-27T02:17:43.185428+00:00",
+  "full_start": true,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "snapshot_restores": 0,
+  "results": [
+    {
+      "sequence": "examples/sequences/ttc_n64_hundred_coins_fast.json",
+      "sequence_sha256": "a9fe6143e402b36539718bbe3a108199591e9bec47331135b5cad4bcc343fa27",
+      "sequence_semantic_sha256": "a5c204c15831940448489b56ef1cffa45dbdcde0a3f401b34a8d52c973ae43cf",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "hundred_coins_fast",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-b09cc6cc60894e4b.dll",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 6983,
+          "stars": 1,
+          "position": [
+            -0.3957182765007019,
+            47.49831008911133,
+            -0.09914287179708481
+          ],
+          "return": 24.733999001327902
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 6983,
+          "stars": 1,
+          "position": [
+            -0.3957182765007019,
+            47.49831008911133,
+            -0.09914287179708481
+          ],
+          "return": 24.733999001327902
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 6983,
+          "stars": 1,
+          "position": [
+            -0.3957182765007019,
+            47.49831008911133,
+            -0.09914287179708481
+          ],
+          "return": 24.733999001327902
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 6983,
+          "stars": 1,
+          "position": [
+            -0.3957182765007019,
+            47.49831008911133,
+            -0.09914287179708481
+          ],
+          "return": 24.733999001327902
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 6983,
+          "stars": 1,
+          "position": [
+            -0.3957182765007019,
+            47.49831008911133,
+            -0.09914287179708481
+          ],
+          "return": 24.733999001327902
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 6983,
+          "stars": 1,
+          "position": [
+            -0.3957182765007019,
+            47.49831008911133,
+            -0.09914287179708481
+          ],
+          "return": 24.733999001327902
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 6983,
+          "stars": 1,
+          "position": [
+            -0.3957182765007019,
+            47.49831008911133,
+            -0.09914287179708481
+          ],
+          "return": 24.733999001327902
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 6983,
+          "stars": 1,
+          "position": [
+            -0.3957182765007019,
+            47.49831008911133,
+            -0.09914287179708481
+          ],
+          "return": 24.733999001327902
+        }
+      ]
+    }
+  ],
+  "runtime_verification": [
+    {
+      "clock": "fast",
+      "target": "windows-gnu",
+      "mode": "raw",
+      "accepted_episodes": 8,
+      "steps": [
+        6983,
+        6983,
+        6983,
+        6983,
+        6983,
+        6983,
+        6983,
+        6983
+      ],
+      "input_adjustments": 0,
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "member": "replays/n64-hundred-fast-windows-gnu-raw-20261126.json"
+    },
+    {
+      "clock": "fast",
+      "target": "windows-msvc",
+      "mode": "raw",
+      "accepted_episodes": 0,
+      "steps": [
+        5775,
+        5775,
+        5775,
+        5775,
+        5775,
+        5775,
+        5775,
+        5775
+      ],
+      "input_adjustments": 0,
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "member": "replays/n64-hundred-fast-windows-msvc-raw-20261126.json"
+    },
+    {
+      "clock": "fast",
+      "target": "windows-msvc",
+      "mode": "feedback",
+      "accepted_episodes": 8,
+      "steps": [
+        6983,
+        6983,
+        6983,
+        6983,
+        6983,
+        6983,
+        6983,
+        6983
+      ],
+      "input_adjustments": 105,
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "member": "replays/n64-hundred-fast-windows-msvc-feedback-20261126.json"
+    },
+    {
+      "clock": "fast",
+      "target": "linux-gnu",
+      "mode": "raw",
+      "accepted_episodes": 0,
+      "steps": [
+        3020,
+        3020,
+        3020,
+        3020,
+        3020,
+        3020,
+        3020,
+        3020
+      ],
+      "input_adjustments": 0,
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "member": "replays/n64-hundred-fast-linux-gnu-raw-20261126.json"
+    },
+    {
+      "clock": "fast",
+      "target": "linux-gnu",
+      "mode": "feedback",
+      "accepted_episodes": 8,
+      "steps": [
+        6983,
+        6983,
+        6983,
+        6983,
+        6983,
+        6983,
+        6983,
+        6983
+      ],
+      "input_adjustments": 402,
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "member": "replays/n64-hundred-fast-linux-gnu-feedback-20261126.json"
+    }
+  ],
+  "source_archive": "benchmarks/sources/ttc_n64_hundred_coins_fast_20261126.zip",
+  "source_archive_sha256": "30c6bd057d69b0dcc84b67ec30cae413df25a3dbd27d78e6757e5b6aaf1c5ce0",
+  "archive_sha256": {
+    "inputs/ttc_n64_hundred_coins_fast.json": "a9fe6143e402b36539718bbe3a108199591e9bec47331135b5cad4bcc343fa27",
+    "inputs/ttc_n64_hundred_coins_fast.npz": "dd3746488a3d6bda1880998c26aafe4059651775e79f16247e7933e40f9948e3",
+    "replays/n64-hundred-fast-linux-gnu-feedback-20261126.json": "9e2c98528f1be600c60b483a157451ec67d83bc96ce39e1df586316daa726ca4",
+    "replays/n64-hundred-fast-linux-gnu-raw-20261126.json": "f785946686c79a0219f6b3907fb19b08c546ba7a13f28a6593ca015f5de5b3eb",
+    "replays/n64-hundred-fast-windows-gnu-raw-20261126.json": "3ddc2e3b9438a2791ce48d66d13401e9cfa9a1dd0fe641a9b4013e7c8d9aff90",
+    "replays/n64-hundred-fast-windows-msvc-feedback-20261126.json": "c47ca1feaf716f797ae4d75ba545e59ba7aaebd769bb6342d66e9085611f2c4e",
+    "replays/n64-hundred-fast-windows-msvc-raw-20261126.json": "3b6f510b012e6959b83bff7b6392f05734536ee7bc4a498e0db25849b69bd6e4",
+    "search/n64-hundred-fast-west104-105-096-v2.json": "46786b60c3a1d587e0f77066bb65c8e2bd8d3f7bad3f440db0772fb3ebb91602",
+    "verification/freeze_new_n64_fixed_replays_v2.py": "09c09833583ae496146d58e4d95aa59b5901930ffe97993dfca6d1c92fe21e36",
+    "verification/n64-hundred-fast-formation-exit-v2.json": "abc0c07e664a47957fbfdd701b9fcc75dcaad9d922acd3869c6088f711f11d32",
+    "verification/n64-hundred-fast-recovered-20261126.json": "ff6cbb6b8f3a459f9f05cfce95c5f7d4faeed1b14548a93cfbf7af49869ae226",
+    "verification/n64-hundred-fast-short-west-reference-v2.json": "ffd669f47772f3af967bc1fde58096ca479ad0e5d2e48a2dc3b1bc4b079291c1",
+    "verification/n64-hundred-fast-short-west-v2.json": "3582f8195b73a9d87c7cfd4bd01c139c2bb24df6f9f4143d55391d70a310efd4",
+    "verification/n64-hundred-fast-short-west-v2.log": "7cf1f9753cce4c35000fad1153df923d4fddf3a34f83e90f9b39ba7cb51df0b9",
+    "verification/n64-hundred-fast-west104-096-105-v2.json": "6df99efbcbf0b9ce351ab484ed1e16f04eb87f8c8725b8e0db28cb1c39e129c9",
+    "verification/n64-hundred-fast-west104-105-096-v2.log": "57e1ccc3ce23cac0b7ea6aca8519dbb73886c52da603f275c634680b2ef5970c",
+    "verification/n64-hundred-fast-west104-105-096-wide-v2.json": "0cd30c601d7ada51f3ab3675b8595dc42fb243d727baa88a4ac0ffde49257c67",
+    "verification/n64-hundred-high-landing-v2.json": "f99a8485b349aa79afb9bba3249bba52aaf74d13a837e35c1a7c897ec39ba13c",
+    "verification/probe_n64_high_landing_v2.py": "37c52f342b634e7de8e5eb68146a1004fa6b76a29b37a81f0c64fd158ed3cc01",
+    "verification/probe_sunshine_portable_replays_20261126.py": "28b72ff6fd7e38940777c9a7b13d47f749ff266a6e573cc9b9923b971c2efda9",
+    "verification/verify_n64_pit_upper_20261126.py": "d2b6a3a96d9526e35731e3bf3f23d9a2d20580d18b056ea5c37130df86b93b4e"
+  }
+}
