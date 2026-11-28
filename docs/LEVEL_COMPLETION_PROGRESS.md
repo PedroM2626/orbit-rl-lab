@@ -1744,6 +1744,24 @@ deaths. [Stopped 100-coin evidence](../benchmarks/ttc_n64_hundred_coins_stopped_
 The core inventory has 96 fixed recordings, nine objectives with separate
 seed plans and seven terminal objectives without a verified recording.
 
+## Coro Ex0 first visit — 27 November 2026
+
+Mario rides the horizontal rolling cube to the central runway, boards the
+vertical rolling cube, stays on it through its turns from y=77 to y=150, then
+walks the upper floors to the Shine without FLUDD. Windows GNU passes eight raw
+full-start replays at 6,821 controls. Raw inputs fail all eight seeds on the
+archived Windows MSVC and Linux GNU builds. With bounded feedback, MSVC passes
+eight at 6,821 (941 adjustments) and Linux GNU eight at 6,810 (850
+adjustments). All accepted runs keep full health with zero deaths.
+[First-visit evidence](../benchmarks/sunshine_coro_ex0_first_visit_20261127.json).
+
+The same recording and the return visit also pass eight Windows GNU replays on
+a local candidate level with the named-rail `WoodBlock` motion described in the
+[pending list](PENDENCIAS.md); that candidate level is not committed.
+
+The core inventory has 97 fixed recordings, nine objectives with separate
+seed plans and six terminal objectives without a verified recording.
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

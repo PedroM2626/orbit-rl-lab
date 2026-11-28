@@ -22,13 +22,12 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **96** com gravação fixa verificada, **9** com planos distintos por semente e **7 ainda sem replay canônico verificado**.
+Há **112 objetivos com término definido** no escopo principal: **97** com gravação fixa verificada, **9** com planos distintos por semente e **6 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
 | Arquivo | Variante | Missão |
 | --- | --- | --- |
-| `sms_coro_ex0_original.json` | `main` | Main Shine |
 | `sms_coro_ex2_original.json` | `red_coins` | Red Coin Shine |
 | `sms_coro_ex5_original.json` | `main` | Main Shine |
 | `sms_monte_ex0_original.json` | `main` | Main Shine |
@@ -210,6 +209,28 @@ políticas de RL robustas.
   checkout incompleto de Garigari; nomes de símbolos não bastam como comportamento.
 
 ## 4. Sunshine
+
+### Defeitos de importação confirmados em 27 de novembro
+
+- **`WoodBlock` e `YoshiBlock` com trilho nomeado estão parados.** O
+  [`MarNameRefGen_MapObj.cpp`](https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/System/MarNameRefGen_MapObj.cpp)
+  cria `TWoodBlock`, subclasse de `TNormalLift`, para os dois nomes. Há trilhos
+  em `coro_ex0`, `coro_ex1`, `coro_ex4` e `sirena_ex1`; o importador atual os
+  mantém estáticos. Em um teste local com o adaptador `NormalLift` aplicado,
+  Coro Ex0 `main` e `main_revisit` continuaram passando em 8/8 no Windows GNU.
+  As outras nove gravações verificadas dessas quatro cenas falharam: Coro Ex0
+  `red_coins`, as três de Coro Ex1, as três de Coro Ex4 e as duas de Sirena
+  Ex1. Os níveis versionados não foram alterados, portanto essas nove provas
+  valem apenas para a geometria atual, com os blocos parados.
+- **Monte Ex0 não tem o arremesso dos Piantas.** As 12 instâncias de
+  `NPCMonteM` não são importadas. Há moedas sobre um vão de cerca de 20 m depois
+  de x=-48, e a busca sem FLUDD para antes dele. A interpretação de que um
+  arremesso cobre o vão ainda precisa ser confirmada na fonte e portada.
+- **Rico Ex1 não tem o poste escalável.** O `MapObjBase` `PoleNormalD` em
+  (-39, 47, -35) é descartado por não trazer arquivo de colisão. A busca sem
+  FLUDD chega a cerca de 1 m dele. Altura e raio ainda precisam de fonte.
+
+### Demais lacunas
 
 - Portar lamp traps, objetos de onda e os demais atores de jogabilidade
   ainda não implementados, conforme os diagnósticos de cada cena.

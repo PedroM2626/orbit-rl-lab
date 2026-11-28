@@ -1,0 +1,251 @@
+{
+  "kind": "native_sunshine_first_visit_without_fludd",
+  "created_utc": "2026-11-27T04:59:55.739445+00:00",
+  "full_start": true,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "snapshot_restores": 0,
+  "results": [
+    {
+      "sequence": "examples/sequences/sunshine_coro_ex0_main.json",
+      "sequence_sha256": "682614beb9b86ad5d135d3b95c7e361bef2e679051f15cb67889a13ffbc52e76",
+      "sequence_semantic_sha256": "4dcce858a4bf25222d6303bdfc55cef22c3eb9aaea3096eb1b55a2c6c9308fc6",
+      "level": "levels/sms_coro_ex0_original.json",
+      "level_sha256": "55ab5cc9391df67ac923df828d725b54c209e5924df366d2d1b772b834e5dfb4",
+      "level_semantic_sha256": "c8acd0907a071e2bf1e6508e476f39d3aa0f43bab99e49f3676d6b054c6cdc89",
+      "variant": "main",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-b09cc6cc60894e4b.dll",
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 6821,
+          "stars": 1,
+          "position": [
+            16.899930953979492,
+            155.28761291503906,
+            -129.27947998046875
+          ],
+          "return": 26.74035541235935
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 6821,
+          "stars": 1,
+          "position": [
+            16.899930953979492,
+            155.28761291503906,
+            -129.27947998046875
+          ],
+          "return": 26.74035541235935
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 6821,
+          "stars": 1,
+          "position": [
+            16.899930953979492,
+            155.28761291503906,
+            -129.27947998046875
+          ],
+          "return": 26.74035541235935
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 6821,
+          "stars": 1,
+          "position": [
+            16.899930953979492,
+            155.28761291503906,
+            -129.27947998046875
+          ],
+          "return": 26.74035541235935
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 6821,
+          "stars": 1,
+          "position": [
+            16.899930953979492,
+            155.28761291503906,
+            -129.27947998046875
+          ],
+          "return": 26.74035541235935
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 6821,
+          "stars": 1,
+          "position": [
+            16.899930953979492,
+            155.28761291503906,
+            -129.27947998046875
+          ],
+          "return": 26.74035541235935
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 6821,
+          "stars": 1,
+          "position": [
+            16.899930953979492,
+            155.28761291503906,
+            -129.27947998046875
+          ],
+          "return": 26.74035541235935
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 6821,
+          "stars": 1,
+          "position": [
+            16.899930953979492,
+            155.28761291503906,
+            -129.27947998046875
+          ],
+          "return": 26.74035541235935
+        }
+      ]
+    }
+  ],
+  "runtime_verification": [
+    {
+      "target": "windows-gnu",
+      "mode": "raw",
+      "accepted_episodes": 8,
+      "steps": [
+        6821,
+        6821,
+        6821,
+        6821,
+        6821,
+        6821,
+        6821,
+        6821
+      ],
+      "input_adjustments": 0,
+      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "member": "replays/sunshine-first-visit-coro_ex0-windows-gnu-raw-20261127.json"
+    },
+    {
+      "target": "windows-msvc",
+      "mode": "raw",
+      "accepted_episodes": 0,
+      "steps": [
+        5889,
+        5889,
+        5889,
+        5889,
+        5889,
+        5889,
+        5889,
+        5889
+      ],
+      "input_adjustments": 0,
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "member": "replays/sunshine-first-visit-coro_ex0-windows-msvc-raw-20261127.json"
+    },
+    {
+      "target": "windows-msvc",
+      "mode": "feedback",
+      "accepted_episodes": 8,
+      "steps": [
+        6821,
+        6821,
+        6821,
+        6821,
+        6821,
+        6821,
+        6821,
+        6821
+      ],
+      "input_adjustments": 941,
+      "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+      "member": "replays/sunshine-first-visit-coro_ex0-windows-msvc-feedback-20261127.json"
+    },
+    {
+      "target": "linux-gnu",
+      "mode": "raw",
+      "accepted_episodes": 0,
+      "steps": [
+        3223,
+        3223,
+        3223,
+        3223,
+        3223,
+        3223,
+        3223,
+        3223
+      ],
+      "input_adjustments": 0,
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "member": "replays/sunshine-first-visit-coro_ex0-linux-gnu-raw-20261127.json"
+    },
+    {
+      "target": "linux-gnu",
+      "mode": "feedback",
+      "accepted_episodes": 8,
+      "steps": [
+        6810,
+        6810,
+        6810,
+        6810,
+        6810,
+        6810,
+        6810,
+        6810
+      ],
+      "input_adjustments": 850,
+      "native_sha256": "f28cdc9d742e5ad915fa9632c71eb11b438fa70192bafa9b9c9ecfac92b20b3d",
+      "member": "replays/sunshine-first-visit-coro_ex0-linux-gnu-feedback-20261127.json"
+    }
+  ],
+  "source_archive": "benchmarks/sources/sunshine_coro_ex0_first_visit_20261127.zip",
+  "source_archive_sha256": "b1a6966acc0484e432567ba886af005a88c95216e5bba49cddff8b00513beb1e",
+  "archive_sha256": {
+    "inputs/sunshine_coro_ex0_main.json": "682614beb9b86ad5d135d3b95c7e361bef2e679051f15cb67889a13ffbc52e76",
+    "inputs/sunshine_coro_ex0_main.npz": "910bdac360ec095607197d3d603c995fa9d921ab09bf500cb578d003f05e0142",
+    "replays/sunshine-first-visit-coro_ex0-linux-gnu-feedback-20261127.json": "fc5373fd680b5e72f4cbc41f8aaa4332804f0fc1dda761076fc9dbc1d7a0f227",
+    "replays/sunshine-first-visit-coro_ex0-linux-gnu-raw-20261127.json": "2d4cbe8597c8a8faa93e275cf31c56a148dd35732496f3e09b706dae55418fbf",
+    "replays/sunshine-first-visit-coro_ex0-windows-gnu-raw-20261127.json": "a9fc51769f7df59434e588e5364a36eccd0ce1e2f853f4dbcaf0119c5dbc38f8",
+    "replays/sunshine-first-visit-coro_ex0-windows-msvc-feedback-20261127.json": "accfe4473c95ef15efbd18363c26af9aa10902c0211edde95817fc34477a6038",
+    "replays/sunshine-first-visit-coro_ex0-windows-msvc-raw-20261127.json": "57dd3562ed755b93d4e8813be59fa1665c72dc7ac9469393d701cdd92ef61a4a",
+    "search/coro-ex0-first-visit-elevator-v1.json": "0f60879c8eab907466a3f4cd692b0de24c860e11ce6b61e1bd2d25776d8f3b17",
+    "search/coro-ex0-first-visit-elevator-v1.log": "5c96309e80e77ab0c97406599d36638141d86f8836255c9e2608cf41d55c4bad",
+    "search/coro-ex0-first-visit-horizontal-ride-700-v2.json": "7ad9f2593fa77d73fc9693c4e10499c545398ff5820b84aee0520d0c2a01933d",
+    "search/coro-ex0-first-visit-horizontal-ride-700-v2.log": "9c50a96edcc33add1f972c4a79dce5a0c7c4c533c706d2ca5160b2154507c8b7",
+    "search/coro-ex0-first-visit-top-v1.json": "32e2a0b1c63badf313222c38e90e73b2b44a29568791fc0f965788ba33022b33",
+    "search/coro-ex0-first-visit-top-v1.log": "a0e5d61a7296d39c72dfc618b9f996ad007b2336b2557ce7e04d5c29f481c92c",
+    "search/sunshine-coro_ex0-main-native-20261126.json": "b238d9b2f72cafb543706ef7377b05cec55fe6a1082400df943f7515b74c5319",
+    "verification/freeze_coro_ex0_first_visit_20261127.py": "1ef8a9f438afb9ab7216164914d064df23925b53e4ae2c0098484996e86a85a3",
+    "verification/probe_sunshine_portable_replays_20261126.py": "d1a4ade066641e8238183036361d29dc68c639dd21956ef7bb6b1682e14670d5",
+    "verification/ride_coro_ex0_elevator_v1.py": "6392a588fff49ab59967486594661caa659dded63b948329b4f3f6bdc5eb03b2",
+    "verification/ride_coro_ex0_roller_v1.py": "9b4a4e838193ad171b63656fbef4da9c5921c7482fc4383ca43f0de30b294cff",
+    "verification/verify_sirena_ex0_red_20261126.py": "968124ad95c131f6d71290a78832b969f9c78b3a7345c06395b2b5a610ebe939",
+    "verification/verify_sunshine_first_visits_20261127.py": "8b2a4935bd926845007a25c9f213dae63040cba0f5ffe3cacfd0ed9703ac27af"
+  }
+}

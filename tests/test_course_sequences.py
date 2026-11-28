@@ -256,6 +256,11 @@ class CourseSequences(unittest.TestCase):
         self.replay("sunshine_coro_ex2_main_revisit")
 
     @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
+    def test_coro_ex0_first_visit_finishes_from_spawn_in_eight_seeded_replays(self):
+        expected_steps = 6810 if NATIVE_TARGET == "x86_64-unknown-linux-gnu" else None
+        self.replay("sunshine_coro_ex0_main", expected_steps=expected_steps)
+
+    @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
     def test_sirena_ex0_first_visit_finishes_from_spawn_in_eight_seeded_replays(self):
         self.replay("sunshine_sirena_ex0_main")
 
