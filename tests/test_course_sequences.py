@@ -12,7 +12,7 @@ try:
     from mario_rl.build import recorded_replays_available, native_build_target
 
     sys.path.insert(0, str(ROOT / "tools"))
-    from verify_replay_corpus import replay_recording
+    from verify_replay_corpus import CORO_EX2_RED, CORO_EX2_RED_MSVC, WINDOWS_MSVC, replay_recording
     from verify_collections import verify as verify_collection
 
     READY = _find_library(None).is_file()
@@ -156,10 +156,7 @@ class CourseSequences(unittest.TestCase):
             with self.subTest(clock=clock):
                 self.replay(f"ttc_ds_luigi_star_7_{clock}")
 
-    @unittest.skipUnless(
-        WINDOWS_GNU_REPLAY_READY or NATIVE_TARGET == "x86_64-unknown-linux-gnu",
-        "Fast DS Silver Stars have separate Windows GNU and Linux GNU recordings",
-    )
+    @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
     def test_fast_ds_silver_stars_finish_from_spawn_in_eight_seeded_replays(self):
         name = "ttc_ds_luigi_star_7_fast"
         if NATIVE_TARGET == "x86_64-unknown-linux-gnu":
@@ -239,7 +236,7 @@ class CourseSequences(unittest.TestCase):
 
     @unittest.skipUnless(
         PORTABLE_REPLAY_READY,
-        "Coro Ex2's first visit has raw replay evidence on Windows GNU/MSVC and Linux GNU",
+        "Coro Ex2's first visit has replay evidence on Windows GNU/MSVC and Linux GNU",
     )
     def test_coro_ex2_first_visit_finishes_from_spawn_in_eight_seeded_replays(self):
         self.replay("sunshine_coro_ex2_main")
@@ -261,7 +258,8 @@ class CourseSequences(unittest.TestCase):
 
     @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
     def test_coro_ex2_red_coins_finish_from_spawn_in_eight_seeded_replays(self):
-        self.replay("sunshine_coro_ex2_red_coins")
+        name = CORO_EX2_RED_MSVC if NATIVE_TARGET == WINDOWS_MSVC else CORO_EX2_RED
+        self.replay(name)
 
     @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
     def test_coro_ex5_first_visit_finishes_from_spawn_in_eight_seeded_replays(self):

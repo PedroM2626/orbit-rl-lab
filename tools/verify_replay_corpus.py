@@ -19,8 +19,11 @@ from mario_rl.replay import ReplayController
 SEQUENCES = ROOT / "examples" / "sequences"
 LINUX = "x86_64-unknown-linux-gnu"
 WINDOWS_GNU = "x86_64-pc-windows-gnu"
+WINDOWS_MSVC = "x86_64-pc-windows-msvc"
 FAST_SILVER = "ttc_ds_luigi_star_7_fast"
 FAST_SILVER_LINUX = FAST_SILVER + "_linux"
+CORO_EX2_RED = "sunshine_coro_ex2_red_coins"
+CORO_EX2_RED_MSVC = CORO_EX2_RED + "_msvc"
 LINUX_EXPECTED_STEPS = {
     "ttc_n64_pit_and_the_pendulums_slow": 1665,
     "sunshine_coro_ex0_main": 6810,
@@ -115,11 +118,13 @@ def verify_corpus(library):
     rows = []
     for path in sorted(SEQUENCES.glob("*.json")):
         row = {"name": path.stem}
-        if (path.stem == FAST_SILVER and target != WINDOWS_GNU
-                or path.stem == FAST_SILVER_LINUX and target != LINUX):
-            row.update(status="different_target", recording_target=recording(path)["recording_target"])
+        data = recording(path)
+        if (path.stem == FAST_SILVER and target not in (WINDOWS_GNU, WINDOWS_MSVC)
+                or path.stem == FAST_SILVER_LINUX and target != LINUX
+                or path.stem == CORO_EX2_RED and target == WINDOWS_MSVC
+                or path.stem == CORO_EX2_RED_MSVC and target != WINDOWS_MSVC):
+            row.update(status="different_target", recording_target=data["recording_target"])
         else:
-            data = recording(path)
             episodes, seed = (1, data["simulation_seed"]) if data.get("seed_specific") else (8, 0)
             if "nonterminal" in data.get("kind", ""):
                 row.update(verify_collection(path, episodes=episodes, seed=seed, library=library))

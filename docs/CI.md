@@ -12,6 +12,32 @@ GPU; the local RTX 4070 run is separate evidence. Editor runtime, water/mesh
 authoring helper tests and the native authored-mesh integration run in all
 three verification jobs.
 
+## Local Windows MSVC build on 28 November 2026
+
+The Rust engine at `334796e` was built for `x86_64-pc-windows-msvc` with Rust
+1.100.0, Microsoft's signed `link.exe` 14.44.35230.0 and Windows SDK 10.0.26100.
+The local toolchain used compiler and SDK files in the user's cache. The
+release produced `mario-rl.exe` and `mario_rl.dll`. Rustfmt, Clippy, 236 Rust
+tests, 445 Python tests and level validation passed. The 15 editor tests,
+Gymnasium checks and both scripted tutorial variants also passed. The private
+SDK ZIP passed verification of all 39 files and an isolated native rendering
+and raycast check.
+
+The MSVC replay sweep passed 186 recordings and 928 episodes. Two additional
+files are alternatives for other targets. Coro Ex2's first visit uses 109
+bounded input adjustments and finishes in 2,962 controls. The MSVC red-coin
+recording collects all eight red coins and the Shine in 2,721 controls on each
+of the eight seeds. The Windows fast DS Silver Star recording completes in
+5,390 controls on all eight seeds.
+[Replay reports, tests and checksums](../benchmarks/windows_msvc_verification_20261128.json).
+
+From an x64 Visual Studio Developer PowerShell, build in a separate directory
+with `tools/build.ps1 -TargetDir target/native-msvc -Test`. Select its release
+DLL explicitly in `tools/verify_replay_corpus.py` or `MARIO_RL_LIBRARY` when
+testing Python. The hosted workflow remains subject to account billing.
+
+## Hosted verification and historical runs
+
 On 25 November 2026, run `45544010933` for commit `b648d87` was rejected
 before any job steps started: GitHub reported failed recent account payments
 or a spending limit that needs increasing. This is a hosted-runner availability
@@ -109,8 +135,9 @@ completes on all three tested builds. The slow recording now points to the
 level with a repository-relative path and also passes with feedback on Linux.
 [DS local Linux replay evidence](../benchmarks/ds_redcoin_linux_20261126.json).
 
-The fast DS Silver Star regression selects a raw recording for Windows GNU
-or Linux GNU. Each has eight full-start successes on its measured build.
+The fast DS Silver Star regression selects one recording for Windows GNU and
+Windows MSVC and another for Linux GNU. Each build has eight full-start
+successes. The MSVC build completes the Windows recording in 5,390 controls.
 The seven stopped-clock 100-coin regressions use the same respective inputs
 on Windows GNU, the archived Windows MSVC build and Linux GNU.
 [Fast Silver Stars](../benchmarks/ttc_ds_luigi_star_7_fast_20261126.json),
@@ -122,7 +149,7 @@ to check every applicable recording on a selected build. It uses the same
 terminal replay checks as the regression suite and checks collection-only stages
 with their all-active-coins criterion. It applies shared DS 100-coin traces only
 when the saved controls match, and selects the appropriate fast DS Silver Star
-recording for the native target. The report lists recordings for a different
+and Coro Ex2 red-coin recordings for the native target. The report lists recordings for a different
 target separately from failures and counts the adjusted controls.
 
 The local replay sweep after the airborne-checkpoint hover fix passed 186
@@ -147,7 +174,11 @@ Sirena Ex0 return visit and the Coro Ex1, Coro Ex4, Dolpic Ex2, Mam Ex0 and Sire
 routes run on Linux GNU, Windows GNU and Windows MSVC. A local Ubuntu 24.04
 WSL2 build confirms that Coro Ex1 red coins and the Coro Ex2 return visit need
 the feedback fixtures on the recorded Linux library. The other seven complete
-with raw inputs. [Earlier tracks on Linux and Windows](../benchmarks/sunshine_linux_replay_portability_20261126.json).
+with raw inputs in that historical test. The current Coro Ex2 first-visit
+fixture uses bounded feedback and completes in 2,962 controls on all three
+builds. Its red-coin variant has a separate MSVC recording that completes in
+2,721 controls with all eight red coins and the Shine.
+[Earlier tracks on Linux and Windows](../benchmarks/sunshine_linux_replay_portability_20261126.json).
 [Sirena Ex0 return visit](../benchmarks/sunshine_sirena_ex0_main_revisit_20261126.json)
 and [red-coin replay](../benchmarks/sunshine_sirena_ex0_red_coins_20261126.json).
 The replay results measure simulator reachability with saved inputs.

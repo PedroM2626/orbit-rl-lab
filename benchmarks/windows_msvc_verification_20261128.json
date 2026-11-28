@@ -1,0 +1,332 @@
+{
+  "kind": "local_windows_msvc_build_verification",
+  "engine_revision": "334796eb2338fb6145de998d0053ae9d7ff1aaad",
+  "target": "x86_64-pc-windows-msvc",
+  "toolchain": {
+    "rustc": "1.100.0 (0ef1bc386 2026-11-09)",
+    "linker": "Microsoft link.exe 14.44.35230.0",
+    "linker_sha256": "49a5df25c3182a22684375b1d62a025016deffccea247894fe5ca2c85610c6a6",
+    "linker_authenticode": "Valid, Microsoft Corporation",
+    "windows_sdk": "10.0.26100"
+  },
+  "native_artifacts": {
+    "mario_rl.dll": "c90e9a7b6523d60b66aaba4ffb7efb9e6e303db724d34b5e63c5cdc7b414c2a1",
+    "mario-rl.exe": "b2b14c27f9feba5cc9dd6c7c80836b4a9aa9ae58dd3a52b2ceb8fb782b9b5ffb"
+  },
+  "private_sdk": {
+    "archive_name": "orbit-rl-sdk-windows-msvc-20261128.zip",
+    "archive_sha256": "ca5fefd8db3188fdc0f9e730cd985fb5a1687865732ad1db4eec414f51933293",
+    "files": 39,
+    "checksums_and_isolated_native_checks_passed": true
+  },
+  "tests": {
+    "rust": 236,
+    "python_total": 445,
+    "python_skipped": 0,
+    "editor_javascript": 15,
+    "level_validation": true,
+    "gymnasium_smoke": true,
+    "scripted_tutorial": true
+  },
+  "replays": {
+    "counts": {
+      "passed": 186,
+      "different_target": 2
+    },
+    "accepted_episodes": 928,
+    "selected_cases": {
+      "sunshine_coro_ex2_main": {
+        "name": "sunshine_coro_ex2_main",
+        "variant": "main",
+        "expected_steps": 2962,
+        "trace": "sunshine_coro_ex2_main.npz",
+        "adjusted_controls": 109,
+        "episodes": 8,
+        "accepted_episodes": 8,
+        "results": [
+          {
+            "seed": 0,
+            "steps": 2962,
+            "position": [
+              348.3625183105469,
+              21.267724990844727,
+              52.93403625488281
+            ],
+            "errors": []
+          },
+          {
+            "seed": 1,
+            "steps": 2962,
+            "position": [
+              348.3625183105469,
+              21.267724990844727,
+              52.93403625488281
+            ],
+            "errors": []
+          },
+          {
+            "seed": 2,
+            "steps": 2962,
+            "position": [
+              348.3625183105469,
+              21.267724990844727,
+              52.93403625488281
+            ],
+            "errors": []
+          },
+          {
+            "seed": 3,
+            "steps": 2962,
+            "position": [
+              348.3625183105469,
+              21.267724990844727,
+              52.93403625488281
+            ],
+            "errors": []
+          },
+          {
+            "seed": 4,
+            "steps": 2962,
+            "position": [
+              348.3625183105469,
+              21.267724990844727,
+              52.93403625488281
+            ],
+            "errors": []
+          },
+          {
+            "seed": 5,
+            "steps": 2962,
+            "position": [
+              348.3625183105469,
+              21.267724990844727,
+              52.93403625488281
+            ],
+            "errors": []
+          },
+          {
+            "seed": 6,
+            "steps": 2962,
+            "position": [
+              348.3625183105469,
+              21.267724990844727,
+              52.93403625488281
+            ],
+            "errors": []
+          },
+          {
+            "seed": 7,
+            "steps": 2962,
+            "position": [
+              348.3625183105469,
+              21.267724990844727,
+              52.93403625488281
+            ],
+            "errors": []
+          }
+        ],
+        "status": "passed"
+      },
+      "sunshine_coro_ex2_red_coins_msvc": {
+        "name": "sunshine_coro_ex2_red_coins_msvc",
+        "variant": "red_coins",
+        "expected_steps": 2721,
+        "trace": null,
+        "adjusted_controls": 0,
+        "episodes": 8,
+        "accepted_episodes": 8,
+        "results": [
+          {
+            "seed": 0,
+            "steps": 2721,
+            "position": [
+              340.86065673828125,
+              21.055099487304688,
+              53.717124938964844
+            ],
+            "errors": []
+          },
+          {
+            "seed": 1,
+            "steps": 2721,
+            "position": [
+              340.86065673828125,
+              21.055099487304688,
+              53.717124938964844
+            ],
+            "errors": []
+          },
+          {
+            "seed": 2,
+            "steps": 2721,
+            "position": [
+              340.86065673828125,
+              21.055099487304688,
+              53.717124938964844
+            ],
+            "errors": []
+          },
+          {
+            "seed": 3,
+            "steps": 2721,
+            "position": [
+              340.86065673828125,
+              21.055099487304688,
+              53.717124938964844
+            ],
+            "errors": []
+          },
+          {
+            "seed": 4,
+            "steps": 2721,
+            "position": [
+              340.86065673828125,
+              21.055099487304688,
+              53.717124938964844
+            ],
+            "errors": []
+          },
+          {
+            "seed": 5,
+            "steps": 2721,
+            "position": [
+              340.86065673828125,
+              21.055099487304688,
+              53.717124938964844
+            ],
+            "errors": []
+          },
+          {
+            "seed": 6,
+            "steps": 2721,
+            "position": [
+              340.86065673828125,
+              21.055099487304688,
+              53.717124938964844
+            ],
+            "errors": []
+          },
+          {
+            "seed": 7,
+            "steps": 2721,
+            "position": [
+              340.86065673828125,
+              21.055099487304688,
+              53.717124938964844
+            ],
+            "errors": []
+          }
+        ],
+        "status": "passed"
+      },
+      "ttc_ds_luigi_star_7_fast": {
+        "name": "ttc_ds_luigi_star_7_fast",
+        "variant": "star_7_fast",
+        "expected_steps": 5390,
+        "trace": null,
+        "adjusted_controls": 0,
+        "episodes": 8,
+        "accepted_episodes": 8,
+        "results": [
+          {
+            "seed": 0,
+            "steps": 5390,
+            "position": [
+              5.166747570037842,
+              15.107383728027344,
+              18.589780807495117
+            ],
+            "errors": []
+          },
+          {
+            "seed": 1,
+            "steps": 5390,
+            "position": [
+              5.166747570037842,
+              15.107383728027344,
+              18.589780807495117
+            ],
+            "errors": []
+          },
+          {
+            "seed": 2,
+            "steps": 5390,
+            "position": [
+              5.166747570037842,
+              15.107383728027344,
+              18.589780807495117
+            ],
+            "errors": []
+          },
+          {
+            "seed": 3,
+            "steps": 5390,
+            "position": [
+              5.166747570037842,
+              15.107383728027344,
+              18.589780807495117
+            ],
+            "errors": []
+          },
+          {
+            "seed": 4,
+            "steps": 5390,
+            "position": [
+              5.166747570037842,
+              15.107383728027344,
+              18.589780807495117
+            ],
+            "errors": []
+          },
+          {
+            "seed": 5,
+            "steps": 5390,
+            "position": [
+              5.166747570037842,
+              15.107383728027344,
+              18.589780807495117
+            ],
+            "errors": []
+          },
+          {
+            "seed": 6,
+            "steps": 5390,
+            "position": [
+              5.166747570037842,
+              15.107383728027344,
+              18.589780807495117
+            ],
+            "errors": []
+          },
+          {
+            "seed": 7,
+            "steps": 5390,
+            "position": [
+              5.166747570037842,
+              15.107383728027344,
+              18.589780807495117
+            ],
+            "errors": []
+          }
+        ],
+        "status": "passed"
+      }
+    }
+  },
+  "source_archive": "benchmarks/sources/windows_msvc_verification_20261128.zip",
+  "source_archive_sha256": "607d3531ef79742b07a7145db3c4bcd293d0912094d9b73dfc3614d7e3fa74b2",
+  "archive_sha256": {
+    "results/msvc-clippy-20261128.log": "f1d216648c5c8c5908cf87d308ab6848ffc985e1369ca2a4fa281b5858b5fede",
+    "results/msvc-coro-raw-before-repairs-20261128.json": "a96976bc165c432b7cdbb87e14269fc798356f0b6f31b9787fd847101211b3e2",
+    "results/msvc-fast-silver-probes-20261128.json": "12137374bb6d4b8f386c4ec9317375ad145f31403af8e8d280658ab11fe4fa3a",
+    "results/msvc-python-final-20261128.log": "95e98de6ca047d591de26a39c7fb349c848f587bf0afb077ce0abc0c161ee82f",
+    "results/msvc-recovery-20261128.log": "df493d149d2e7db43e2769e6be9ffeb96a346d3120190866ac06bdcabb62e969",
+    "results/msvc-red-original-inputs-20261128.json": "c420fa493f479919b8a04ff9cf007bb4a0f91469b99d947b25839ea195c00e0c",
+    "results/msvc-replay-corpus-final-20261128.json": "d45d3530657ab02259f504e74f135d047dbdaad09390b2cfa7e91b9b96ed9083",
+    "results/msvc-rust-20261128.log": "ac7fb997879e896dc01e7b963ea0035568246f6fffef3ea90b8376d3b6e99c4b",
+    "verification/archive-msvc-20261128.py": "8013f75605aa8bb32f5dea5b4c422915499b546576c07e9c067c6991fb23f8a6",
+    "verification/capture-coro-red-feedback-20261128.py": "285673103d027da8c0e5346ccde5febc40189f896adc025a5f2b6469e40ab02b",
+    "verification/recover-coro-red-20261128.py": "7398af0b825e09da6d8a6e4cf5800307bb99208d43eb0bb003d2cc0b05ea5ea4",
+    "verification/use-msvc-20261128.ps1": "38eb8ec167f7d1101bd3956b19253d4d2f1e5a7ca9fad2738f23aa68df512f29"
+  }
+}

@@ -393,19 +393,20 @@ DS objective/clock combinations. Thirty-nine have fixed inputs passing eight
 full-start native replays each. These cover Star-IDs 1, 2, 3, 5, 6 and 7 with
 all three clocks and all 21 100-coin variants.
 Luigi collects all five moving Silver Stars and the final star in 2,779
-controls. The raw path passes 8/8 on the current Windows GNU and Linux GNU
-builds. The preserved MSVC build predates Silver Star movement and its five
+controls. The raw path passes 8/8 on Windows GNU, Windows MSVC and Linux GNU.
+The earlier archived MSVC build predates Silver Star movement and its five
 stars stay at their authored positions. [Stopped-clock Silver Star evidence](../benchmarks/ttc_ds_luigi_star_7_stopped_20261126.json).
 
 The slow-clock route collects its last two Silver Stars using their live native
-positions, then reaches the final star at control 5,139. Windows GNU passes all
-eight raw replays. Linux fails with raw controls and passes all eight with the
+positions, then reaches the final star at control 5,139. Windows GNU and MSVC
+pass all eight raw replays. Linux fails with raw controls and passes all eight with the
 existing feedback controller, which changes 122 inputs in this test. [Slow-clock Silver Star evidence](../benchmarks/ttc_ds_luigi_star_7_slow_20261126.json).
 
-The fast-clock route takes 5,390 controls on Windows GNU and 5,720 controls
-on Linux GNU. Each runtime passes eight raw replays of its own recording.
+The fast-clock route takes 5,390 controls on Windows GNU and MSVC. Linux GNU
+has a separate recording of 5,720 controls. Each runtime passes eight raw replays.
 On Linux, the Windows inputs failed in all eight seeds both raw and with
-bounded feedback. [Fast-clock Silver Star evidence](../benchmarks/ttc_ds_luigi_star_7_fast_20261126.json).
+bounded feedback. [Fast-clock Silver Star evidence](../benchmarks/ttc_ds_luigi_star_7_fast_20261126.json)
+and [current MSVC validation](CI.md#local-windows-msvc-build-on-28-november-2026).
 
 The slow-clock red-coin input finishes in 1,207 controls
 with all eight coins, full health and no deaths on both recorded GNU/MSVC DLLs;

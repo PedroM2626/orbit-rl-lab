@@ -36,6 +36,35 @@ of about 0.965 m, followed by a landing at the same height and health 8. The
 recorded file has 241 states. Holding A for more frames changes the height,
 according to the controller's variable-jump mechanic.
 
+## Standing jumps at the Tick Tock Clock entrance
+
+```powershell
+python tools/compare_sm64_jumps.py --output runs/ttc_n64_standing_jumps.json
+```
+
+Both controllers settle for 120 controls on the same imported static collision.
+The comparison uses a neutral stick and holds A for 1, 15 or 30 controls at
+30 Hz. Rise is measured from each controller's own settled height because
+libsm64 reports feet and the simulator reports the body center. The return
+control is the first post-apex sample within 1 cm of the settled height.
+
+| A held | libsm64 rise | Simulator rise | libsm64 return | Simulator return |
+| --- | ---: | ---: | ---: | ---: |
+| 1 control | 0.965 m | 1.698 m | 12 | 20 |
+| 15 controls | 2.420 m | 2.596 m | 22 | 28 |
+| 30 controls | 2.420 m | 2.596 m | 22 | 28 |
+
+On the release control in the one-control jump, vertical speed drops from
+11.40 to 2.85 m/s in libsm64 and from 10.67 to 9.29 m/s in the simulator.
+Libsm64 divides the rising velocity by four for this release. The Rust
+controller increases gravity during the ascent.
+[Pinned libsm64 gravity code](https://github.com/libsm64/libsm64/blob/fd11813208272b4271d92bd92feb8f3fdbe61be5/src/decomp/game/mario_step.c#L529-L557).
+
+The Windows GNU and Windows MSVC builds produced identical sampled trajectories
+for these three simulator cases. The comparison covers stationary jumps at the
+imported TTC entrance using the libsm64 movement port as the reference.
+[Trajectories and build fingerprints](../benchmarks/ttc_n64_standing_jumps_20261128.json).
+
 ## Python and Gymnasium API
 
 ```python

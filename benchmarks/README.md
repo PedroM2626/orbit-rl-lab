@@ -42,6 +42,12 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 ## Current simulator reachability evidence
 
+- [Local Windows MSVC verification](windows_msvc_verification_20261128.json)
+  records 928 accepted episodes, the build and SDK hashes, and the two Coro Ex2
+  replay repairs. It includes the Windows fast DS Silver Star recording.
+- [TTC N64 standing jump comparison](ttc_n64_standing_jumps_20261128.json)
+  records three jump-button holds on shared static collision using libsm64
+  and the Rust simulator. The simulator trajectories match across GNU and MSVC.
 - [Fixed course recordings](course_sequences.json): eight full-start replays
   per objective on the recorded native build. The
   [generated inventory](pending_work.json) counts fixed and seed-specific objectives.

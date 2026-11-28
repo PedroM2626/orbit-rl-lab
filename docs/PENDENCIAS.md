@@ -64,9 +64,9 @@ novembro com uma rota por semente, entre 6.301 e 7.159 dos 7.200 controles. As
 oito passam sem correção no Windows GNU. No Linux GNU, a semente 7 passa sem
 correção e as outras sete com feedback limitado. A biblioteca MSVC arquivada
 de `6641c86` também passou nas oito sementes. A compilação MSVC atual
-segue sem verificação.
+repete os oito términos. A semente 2 usa 191 ajustes limitados.
 [Planos por semente](../benchmarks/ttc_n64_random_hundred_seed_plans_20261128.json)
-e [teste com MSVC arquivado](../benchmarks/ttc_n64_random_hundred_archived_msvc_20261128.json).
+e [teste com MSVC atual](CI.md#local-windows-msvc-build-on-28-november-2026).
 
 A missão de 100 moedas do TTC N64 com relógio lento passou nas oito sementes
 dos três builds testados. A abertura da caixa final atingiu 100 moedas
@@ -173,8 +173,8 @@ seções seguintes não se encerram com mais gravações. Em 28 de novembro eles
 dividiam assim:
 
 - **Dependem do dono do repositório:** o CI hospedado não inicia por pagamento ou
-  limite de gastos no GitHub. A verificação em MSVC precisa do CI ou da instalação
-  do Visual Studio Build Tools, que não está nesta máquina.
+  limite de gastos no GitHub. A compilação, os testes e a embalagem do SDK MSVC
+  já passaram localmente. [Registro do build MSVC](CI.md#local-windows-msvc-build-on-28-november-2026).
 - **Dependem de medições nos jogos originais:** calibração de física, câmeras,
   sensores e transferência. Discos e um Dolphin existem nesta máquina, mas a
   comparação precisa de uma campanha de medição própria.
@@ -189,6 +189,10 @@ dividiam assim:
 
 - Comparar trajetórias de corrida, salto simples/duplo/triplo, salto longo,
   cambalhota, salto de parede, queda e aterrissagem contra os jogos originais.
+  O primeiro teste em TTC N64 estático mediu o salto parado usando `libsm64`.
+  Um toque sobe 0,965 m em `libsm64` e 1,698 m no simulador. Segurar o botão
+  por 15 controles sobe 2,420 m e 2,596 m, respectivamente.
+  [Comparação de saltos](SM64_REFERENCE.md#standing-jumps-at-the-tick-tock-clock-entrance).
 - Completar os estados dos jogadores, aceleração/direção, soltura dos botões,
   contatos e formas de colisão. A esfera e os controladores atuais são adaptações.
 - Validar unidades, taxas de atualização, fases e transformações dos atores.
@@ -242,12 +246,10 @@ cria `TWoodBlock`, subclasse de `TNormalLift`, para `WoodBlock` e `YoshiBlock`.
 Os blocos com trilho nomeado de `coro_ex0`, `coro_ex1`, `coro_ex4` e
 `sirena_ex1` agora se movem, e um elevador fica sem colisão durante o atraso de
 reinício. As [12 gravações dessas cenas](../benchmarks/sunshine_wood_block_replays_20261128.json)
-foram refeitas e passam em oito sementes no Windows GNU e no Linux GNU.
+foram refeitas e passam em oito sementes no Windows GNU e no Linux GNU. Os
+percursos ativos dessas cenas também passaram na varredura MSVC local.
 Continuam em aberto:
 
-- Verificar essas 12 gravações em uma biblioteca MSVC recompilada. Não há
-  toolchain MSVC nesta máquina e o CI hospedado segue bloqueado; os testes de
-  replay dessas cenas podem falhar no alvo MSVC.
 - O esmaecimento de cor, as partículas e o estado exato do jogador sobre o
   `TWoodBlock` não foram portados.
 - **Hover repetido no ar corrigido em 28 de novembro.** O simulador reiniciava o
@@ -257,8 +259,7 @@ Continuam em aberto:
   pouso, e uma parede não inicia o deslize. Seis gravações dependiam do erro e
   [foram refeitas](../benchmarks/sunshine_hover_once_20261128.json). Um quique em
   inimigo, o arremesso de um Pianta, um poste ou a água liberam o hover de novo.
-  A carga do gatilho antes de o bico ativar não é simulada, e o MSVC não foi
-  verificado.
+  A carga do gatilho antes de o bico ativar ainda não é simulada.
 
 ### Ordem de rotação dos objetos, 28 de novembro
 
@@ -274,7 +275,7 @@ variantes concluem em 43 controles e oito sementes por variante. As 540
 condições com checkpoints treinados e controles sem treino (8.640 episódios
 por geometria) reproduzem os resultados arquivados. A auditoria exige a
 prova completa e limita a revisão à orientação e ao eixo de rotação desse
-ator. A verificação do build MSVC atual segue em aberto.
+ator. As duas gravações também passaram no build MSVC atual.
 [Comparação da rotação de Rico Ex0](../benchmarks/rico_ex0_rotation_candidate_20261128.json).
 
 ### Tijolos e areia, 28 de novembro
@@ -291,8 +292,7 @@ ator. A verificação do build MSVC atual segue em aberto.
   [Coro Ex5](../benchmarks/sunshine_coro_ex5_sand_20261129.json) e
   [Mam Ex0](../benchmarks/sunshine_mam_ex0_sand_20261129.json) foram refeitas ou
   revalidadas. Faltam partículas, som, a animação de volta, a checagem de
-  distância do bloco encolhido, o registro de colisão limitado pelo sensor e a
-  verificação em MSVC.
+  distância do bloco encolhido e o registro de colisão limitado pelo sensor.
 
 ### Defeitos de importação confirmados em 27 de novembro
 - **Monte Ex0: arremesso dos Piantas portado em 28 de novembro.** Velocidade,
@@ -301,13 +301,12 @@ ator. A verificação do build MSVC atual segue em aberto.
   [primeira visita](../benchmarks/sunshine_monte_ex0_throws_20261129.json) foi
   concluída. A conversa é representada pelo botão de ação: faltam a caixa de
   diálogo, o ângulo de aceitação, a recusa, o tempo de virada, a colisão do
-  corpo do NPC, os Piantas que não arremessam e a verificação em MSVC.
+  corpo do NPC e os Piantas que não arremessam.
 - **Rico Ex1: poste importado em 28 de novembro.** O `PoleNormal` em
   (-39, 47, -35) usa a altura de 16 m lida da cena e o raio de 0,1 m da tabela
   de colisão, e a [primeira visita](../benchmarks/sunshine_rico_ex1_pole_20261128.json)
   foi concluída. Escalada, deslize e salto de saída ainda usam o controlador de
-  referência do simulador, não os estados de poste do `TMario`; falta verificar
-  essas gravações em MSVC.
+  referência do simulador. Os estados de poste do `TMario` continuam em aberto.
 
 ### Demais lacunas
 

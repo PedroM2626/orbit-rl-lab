@@ -1969,6 +1969,15 @@ the precise actor change, and the initial observations, action fingerprints
 and full results for each evaluation.
 [Rico Ex0 revision evidence](../benchmarks/rico_ex0_rotation_candidate_20261128.json).
 
+## Windows MSVC replay validation — 28 November 2026
+
+The local MSVC build of `334796e` passes all 186 applicable recordings across
+928 episodes, including the current wood, brick, sand, pole, and hover routes.
+Coro Ex2 required a feedback fixture for the first visit and a separate MSVC
+recording for the red-coin variant. The new build also passes all eight
+random-clock N64 100-coin seeds and the Windows fast DS Silver Star recording.
+[MSVC verification and build details](CI.md#local-windows-msvc-build-on-28-november-2026).
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete
