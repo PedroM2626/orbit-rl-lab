@@ -474,13 +474,14 @@ fn a_thrower_holds_the_talking_player_then_launches_and_bounces_him() {
 fn sand_blocks_lower_their_rider_vanish_and_return() {
     let mut v = document();
     v["platforms"] = json!([{"id":"floor","position":[0,-8.5,0],"size":[80,1,80]}]);
-    v["spawn"] = json!({"position":[0,0.7,0]});
-    // A closed 3 m cube centred 1.5 m below the origin, so its top starts at y = 0.
+    v["spawn"] = json!({"position":[2,0.7,0]});
+    // The 3 m cube starts offset in X, with its top at y = 0.
     let (a, b) = (-1.5_f32, 1.5_f32);
-    v["meshes"] = json!([{"id":"sand","position":[0,-1.5,0],
+    v["meshes"] = json!([{"id":"sand","position":[0,-1.5,0],"rotation":[0,0.4,0],
         "vertices":[[a,a,a],[b,a,a],[b,b,a],[a,b,a],[a,a,b],[b,a,b],[b,b,b],[a,b,b]],
         "triangles":[[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,1,5],[0,5,4],[3,7,6],[3,6,2],[1,2,6],[1,6,5],[0,4,7],[0,7,3]],
-        "motion":{"kind":"ping_pong","axis":[0,1,0],"speed":0,"sand_block":{"initial_scale":1.5,"wait_frames":40,
+        "motion":{"kind":"ping_pong","axis":[1,0,0],"speed":0,"amplitude":2,"phase":std::f32::consts::FRAC_PI_2,
+            "sand_block":{"initial_scale":1.5,"wait_frames":40,
             "shrink_per_frame":0.0075,"minimum_scale":0.05,"gone_frames":400,"restore_per_frame":0.075}}}]);
     let c = compile(v);
     let mut s = State::new(&c, 0);
@@ -495,6 +496,11 @@ fn sand_blocks_lower_their_rider_vanish_and_return() {
     // About 70 falling frames at 0.0075 m of top travel each.
     assert!(rest - s.position.y > 0.35, "{} {}", rest, s.position.y);
     assert!(s.grounded, "the rider stays on the sinking top");
+    let (position, rotation) = c.level.meshes[0].pose(0.0);
+    let mut pose = [0.; 7];
+    s.write_motion_poses(&c, &mut pose);
+    assert_eq!(&pose[..3], &position.to_array());
+    assert_eq!(&pose[3..], &rotation.to_array());
     let mut resumed = s.clone();
     for _ in 0..150 {
         s.step(&c, &[0.; 5]);

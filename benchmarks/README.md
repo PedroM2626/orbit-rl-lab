@@ -5,6 +5,10 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 ## Current replacement-computer performance
 
+- [Sand-block pose cache](native_sand_pose_cache_20261128.json) compares the
+  previous and optimized executables on Windows GNU and Ubuntu GNU. It records
+  72 throughput samples and exact replay comparisons for Mam Ex0 and Coro Ex5.
+
 - [28 November Windows GNU sample](native_cli_imported_20261128.json) uses the
   current release CLI for TTC N64, Center before Bowser and Sunshine Mam Ex0.
   The 45 samples retain the CLI and level hashes and measured ranges. A separate

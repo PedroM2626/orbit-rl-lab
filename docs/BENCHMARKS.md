@@ -1,5 +1,32 @@
 # Performance measurements
 
+## Sand-block pose cache on 28 November 2026
+
+The simulator now computes sand-block positions and rotations when compiling
+the level. Collision scale, solidity and the crumble and recovery timers still
+advance at runtime. The comparison used the same i9-14900HX for Windows GNU
+and Ubuntu 24.04 GNU in WSL2. Each platform ran three interleaved before/after
+pairs per cell with 256 environments and 192 measured batch actions after 20
+warm-up actions. Processes used the same four logical CPUs within each platform
+and the same input and seed per pair. CPU frequency and temperature could vary.
+[Measurements, binary hashes and reproduction commands](../benchmarks/native_sand_pose_cache_20261128.json).
+
+| Platform and level | 1 thread before | 1 thread after | 4 threads before | 4 threads after |
+| --- | ---: | ---: | ---: | ---: |
+| Windows GNU, Mam Ex0 | 32,572 | 146,497 | 71,193 | 432,416 |
+| Windows GNU, Coro Ex5 | 63,390 | 173,216 | 133,821 | 492,898 |
+| Windows GNU, TTC N64 | 71,023 | 69,344 | 165,205 | 168,382 |
+| Ubuntu GNU, Mam Ex0 | 84,688 | 151,271 | 193,104 | 367,460 |
+| Ubuntu GNU, Coro Ex5 | 126,193 | 166,453 | 280,993 | 482,482 |
+| Ubuntu GNU, TTC N64 | 146,061 | 141,328 | 370,319 | 352,352 |
+
+Values are median native environment transitions per second. TTC N64 is a
+control level with other moving mechanisms. Its median rates differed by about
+2–5% between builds. On each platform the six sand-block recordings also
+matched before and after across eight seeds each. Initial observations and
+per-step observations, rewards and termination flags matched byte for byte.
+All 48 terminal debug states per platform matched and collected the Shine.
+
 ## Current Windows GNU build: 28 November 2026
 
 On the i9-14900HX, the release CLI `95bfa6a5d5050453` ran three sequential

@@ -424,6 +424,8 @@ pub struct CompiledLevel {
     hearts: Vec<usize>,
     pub moving_bounds: Vec<Aabb>,
     pub moving_meshes: Vec<MovingMesh>,
+    /// Sand blocks change collision scale and solidity while their poses stay fixed.
+    sand_block_poses: Vec<Option<(Vec3, Quat)>>,
     /// Per moving mesh: the signal index an assembly part needs to be awake.
     moving_sleep: Vec<Option<usize>>,
     collapse_meshes: Vec<CollapseMesh>,
@@ -939,6 +941,16 @@ impl CompiledLevel {
             .iter()
             .map(|m| m.sleep_name.as_deref().map(&mut intern))
             .collect();
+        let sand_block_poses = moving_meshes
+            .iter()
+            .map(|moving| {
+                let mesh = &level.meshes[moving.mesh];
+                mesh.motion
+                    .as_ref()
+                    .filter(|motion| motion.sand_block.is_some() && motion.ds_thwomp.is_none())
+                    .map(|_| mesh.pose(0.0 * time_scale))
+            })
+            .collect();
         for collapsing in collapse_meshes.iter_mut() {
             let mesh = &level.meshes[collapsing.mesh];
             collapsing.require = mesh.require_signal.as_deref().map(&mut intern);
@@ -1027,6 +1039,7 @@ impl CompiledLevel {
             moving,
             moving_bounds,
             moving_meshes,
+            sand_block_poses,
             moving_sleep,
             collapse_meshes,
             clones: level_clones,
@@ -3710,6 +3723,9 @@ impl State {
                         d.ttc.angle * std::f32::consts::TAU / 65536.0,
                     ) * base,
                 );
+            }
+            if let Some(pose) = c.sand_block_poses[j] {
+                return pose;
             }
         }
         if let Some(a) = &mesh.assembly {

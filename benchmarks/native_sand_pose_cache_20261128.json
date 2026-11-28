@@ -1,0 +1,491 @@
+{
+  "kind": "paired_native_sand_block_pose_cache_measurement",
+  "created_utc": "2026-11-28T19:03:14.233788+00:00",
+  "baseline_revision": "65f7384c21fb7fff25f1d58ebe3452c63a6efe28",
+  "measured_source_sim_sha256": "4c11f7d36002d5d6ea81537868cc1151ea38c756fe5eb7a932b0bfb0c79d1eb8",
+  "batch_envs": 256,
+  "warmup_batch_steps": 20,
+  "measured_batch_steps": 192,
+  "run_order": [
+    "before",
+    "after",
+    "after",
+    "before",
+    "before",
+    "after"
+  ],
+  "paired_indices": [
+    [
+      0,
+      1
+    ],
+    [
+      3,
+      2
+    ],
+    [
+      4,
+      5
+    ]
+  ],
+  "compared_workload": "Native simulation, observations and resets. No rendering or learner.",
+  "platforms": {
+    "windows": {
+      "cli_sha256": {
+        "before": "95bfa6a5d5050453db0216da00890f49e95b270884af8043faeee89c3a39288c",
+        "after": "49704abd7306bb8fcaaa52491db00c749df6828cb1d4a62be9d1b9e0fc6474d9"
+      },
+      "summaries": [
+        {
+          "level": "levels/sms_coro_ex5_original.json",
+          "variant": "main",
+          "threads": 1,
+          "before_median_transitions_per_second": 63389.60269684379,
+          "after_median_transitions_per_second": 173215.8262428743,
+          "paired_rate_ratios": [
+            2.73255895089399,
+            2.905653501825767,
+            2.577864884333693
+          ]
+        },
+        {
+          "level": "levels/sms_coro_ex5_original.json",
+          "variant": "main",
+          "threads": 4,
+          "before_median_transitions_per_second": 133821.296077984,
+          "after_median_transitions_per_second": 492898.1432084107,
+          "paired_rate_ratios": [
+            3.8934260632333872,
+            3.6408809030048013,
+            3.6090915165235984
+          ]
+        },
+        {
+          "level": "levels/sms_mam_ex0_original.json",
+          "variant": "main",
+          "threads": 1,
+          "before_median_transitions_per_second": 32572.441575270394,
+          "after_median_transitions_per_second": 146496.65202455202,
+          "paired_rate_ratios": [
+            4.401026835663972,
+            4.876805448861778,
+            3.2974743277624654
+          ]
+        },
+        {
+          "level": "levels/sms_mam_ex0_original.json",
+          "variant": "main",
+          "threads": 4,
+          "before_median_transitions_per_second": 71192.56232390879,
+          "after_median_transitions_per_second": 432415.69336772576,
+          "paired_rate_ratios": [
+            5.997541972966981,
+            6.364596940351135,
+            6.107195829026024
+          ]
+        },
+        {
+          "level": "levels/tick_tock_clock_original.json",
+          "variant": "star_01_slow",
+          "threads": 1,
+          "before_median_transitions_per_second": 71022.56923046023,
+          "after_median_transitions_per_second": 69343.62126012902,
+          "paired_rate_ratios": [
+            0.9926505806357316,
+            0.9818711945242579,
+            0.963209535391431
+          ]
+        },
+        {
+          "level": "levels/tick_tock_clock_original.json",
+          "variant": "star_01_slow",
+          "threads": 4,
+          "before_median_transitions_per_second": 165205.20071026945,
+          "after_median_transitions_per_second": 168382.45344662972,
+          "paired_rate_ratios": [
+            1.02410693871841,
+            1.0192321592946243,
+            1.019900246223442
+          ]
+        }
+      ],
+      "replay_comparison": {
+        "baseline_native_sha256": "7a6f320373ed766855591ea50192caef0f442d844cdb148755fde1363da70797",
+        "candidate_native_sha256": "d74d794d9969f24df04ceb2968339413b25662ed98bbb7134262b988fd9b2e13",
+        "full_start": true,
+        "compared": "initial observations, every native step output, and terminal debug states",
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "results": [
+          {
+            "sequence": "examples/sequences/sunshine_coro_ex5_main.json",
+            "sequence_sha256": "bcdb9748fe514d5141b87f62505fe34e83380e21dae1e73a51a2bc9448a86ab9",
+            "level": "levels/sms_coro_ex5_original.json",
+            "level_sha256": "6dde3d7e95cd2063a63d64715c2c83ef6c4c23a96a88a9e8877f26d1989eb84b",
+            "variant": "main",
+            "successes": 8,
+            "terminal_controls": [
+              2873,
+              2873,
+              2873,
+              2873,
+              2873,
+              2873,
+              2873,
+              2873
+            ],
+            "adjusted_controls": 0,
+            "outputs_sha256": "9ac744510493e75991fc70462b2e16d372618bab756bce649af962cf12b234ef"
+          },
+          {
+            "sequence": "examples/sequences/sunshine_coro_ex5_main_revisit.json",
+            "sequence_sha256": "b5106304b68d6361ca2cd8e02ce6d4cda034ea143c11f1dcc6d6a05ccb5058d9",
+            "level": "levels/sms_coro_ex5_original.json",
+            "level_sha256": "6dde3d7e95cd2063a63d64715c2c83ef6c4c23a96a88a9e8877f26d1989eb84b",
+            "variant": "main_revisit",
+            "successes": 8,
+            "terminal_controls": [
+              1261,
+              1261,
+              1261,
+              1261,
+              1261,
+              1261,
+              1261,
+              1261
+            ],
+            "adjusted_controls": 0,
+            "outputs_sha256": "1700a3d2c3ca9e03b78b10b70585f2ef58833f7b4b56f2464c3661766a38e659"
+          },
+          {
+            "sequence": "examples/sequences/sunshine_coro_ex5_red_coins.json",
+            "sequence_sha256": "e5f54a031807e5f32e0e69e0d7e7adf637522adb1058c5d52e770db5f47ac48f",
+            "level": "levels/sms_coro_ex5_original.json",
+            "level_sha256": "6dde3d7e95cd2063a63d64715c2c83ef6c4c23a96a88a9e8877f26d1989eb84b",
+            "variant": "red_coins",
+            "successes": 8,
+            "terminal_controls": [
+              1673,
+              1673,
+              1673,
+              1673,
+              1673,
+              1673,
+              1673,
+              1673
+            ],
+            "adjusted_controls": 0,
+            "outputs_sha256": "13e1767862ca8829cc2b66821e2ce6ca13c98e1d8224372ac2e07f6fe35b41c1"
+          },
+          {
+            "sequence": "examples/sequences/sunshine_mam_ex0_main.json",
+            "sequence_sha256": "f0032ffc11c151afc951729eacf4c37c8f192231e52783763512444efab9b61d",
+            "level": "levels/sms_mam_ex0_original.json",
+            "level_sha256": "c45a4bb325d101b0aa79a8bed239e52175df483021211edf02c4bc79468a1329",
+            "variant": "main",
+            "successes": 8,
+            "terminal_controls": [
+              4775,
+              4775,
+              4775,
+              4775,
+              4775,
+              4775,
+              4775,
+              4775
+            ],
+            "adjusted_controls": 0,
+            "outputs_sha256": "0449f568ab576d09aa87993ab9b56f3fd5260664b125cbb1595830e51ea795cb"
+          },
+          {
+            "sequence": "examples/sequences/sunshine_mam_ex0_main_revisit.json",
+            "sequence_sha256": "e82abd784188b0c925b11e8b7fb2ad6b2d7c2e22c8957cb6a41ddd172b994416",
+            "level": "levels/sms_mam_ex0_original.json",
+            "level_sha256": "c45a4bb325d101b0aa79a8bed239e52175df483021211edf02c4bc79468a1329",
+            "variant": "main_revisit",
+            "successes": 8,
+            "terminal_controls": [
+              3787,
+              3787,
+              3787,
+              3787,
+              3787,
+              3787,
+              3787,
+              3787
+            ],
+            "adjusted_controls": 0,
+            "outputs_sha256": "23db365b9bc26d5d211bf5a95aea7ca3d525042999aeae4153008dcf457f0057"
+          },
+          {
+            "sequence": "examples/sequences/sunshine_mam_ex0_red_coins.json",
+            "sequence_sha256": "9f059f7aa48ae9b970717f9620f3402a03b5f5f5efc3a4fb1982f4335691e286",
+            "level": "levels/sms_mam_ex0_original.json",
+            "level_sha256": "c45a4bb325d101b0aa79a8bed239e52175df483021211edf02c4bc79468a1329",
+            "variant": "red_coins",
+            "successes": 8,
+            "terminal_controls": [
+              1726,
+              1726,
+              1726,
+              1726,
+              1726,
+              1726,
+              1726,
+              1726
+            ],
+            "adjusted_controls": 0,
+            "outputs_sha256": "6fad8e97a314f8007bd1a7cf88b09439772a0da63bbd9cda87016312aced0d36"
+          }
+        ]
+      }
+    },
+    "linux": {
+      "cli_sha256": {
+        "before": "2c1122822d0e802d8558b6e7a558d51e2aa1e2ac9a8b4dba3972436700254ac9",
+        "after": "04837519255b71442b46b309f76cfc656d49208a3ca47a9cca3d60db7c64a18c"
+      },
+      "summaries": [
+        {
+          "level": "levels/sms_coro_ex5_original.json",
+          "variant": "main",
+          "threads": 1,
+          "before_median_transitions_per_second": 126193.4950955488,
+          "after_median_transitions_per_second": 166453.45067380476,
+          "paired_rate_ratios": [
+            1.4615043258373979,
+            1.3147035876279023,
+            1.303911133190912
+          ]
+        },
+        {
+          "level": "levels/sms_coro_ex5_original.json",
+          "variant": "main",
+          "threads": 4,
+          "before_median_transitions_per_second": 280993.4529474457,
+          "after_median_transitions_per_second": 482482.11131706106,
+          "paired_rate_ratios": [
+            1.6752129273049339,
+            1.5782014695973987,
+            1.8322887873303009
+          ]
+        },
+        {
+          "level": "levels/sms_mam_ex0_original.json",
+          "variant": "main",
+          "threads": 1,
+          "before_median_transitions_per_second": 84688.17411800382,
+          "after_median_transitions_per_second": 151271.0046669992,
+          "paired_rate_ratios": [
+            2.1706288237218003,
+            1.7451218217081568,
+            1.690984807084741
+          ]
+        },
+        {
+          "level": "levels/sms_mam_ex0_original.json",
+          "variant": "main",
+          "threads": 4,
+          "before_median_transitions_per_second": 193103.64920874056,
+          "after_median_transitions_per_second": 367459.598507925,
+          "paired_rate_ratios": [
+            2.0247553177501314,
+            2.045574325002439,
+            1.467346645925177
+          ]
+        },
+        {
+          "level": "levels/tick_tock_clock_original.json",
+          "variant": "star_01_slow",
+          "threads": 1,
+          "before_median_transitions_per_second": 146060.5836312526,
+          "after_median_transitions_per_second": 141328.01419527648,
+          "paired_rate_ratios": [
+            1.0799762989193773,
+            1.0366663340063718,
+            0.9371261221518914
+          ]
+        },
+        {
+          "level": "levels/tick_tock_clock_original.json",
+          "variant": "star_01_slow",
+          "threads": 4,
+          "before_median_transitions_per_second": 370319.0432062541,
+          "after_median_transitions_per_second": 352351.8150290608,
+          "paired_rate_ratios": [
+            0.9733268160413715,
+            0.951481760101691,
+            0.9777488244129767
+          ]
+        }
+      ],
+      "replay_comparison": {
+        "baseline_native_sha256": "0716a432eef1a70d5907e80a4c4dbaeba9d7ebea3fa5e5dd72cdf90ebda77189",
+        "candidate_native_sha256": "dac734adb12f04b75a3bd95c6dbaefd8ad408b99be31ca6abdbfefda021f5d1f",
+        "full_start": true,
+        "compared": "initial observations, every native step output, and terminal debug states",
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "results": [
+          {
+            "sequence": "examples/sequences/sunshine_coro_ex5_main.json",
+            "sequence_sha256": "bcdb9748fe514d5141b87f62505fe34e83380e21dae1e73a51a2bc9448a86ab9",
+            "level": "levels/sms_coro_ex5_original.json",
+            "level_sha256": "6dde3d7e95cd2063a63d64715c2c83ef6c4c23a96a88a9e8877f26d1989eb84b",
+            "variant": "main",
+            "successes": 8,
+            "terminal_controls": [
+              2873,
+              2873,
+              2873,
+              2873,
+              2873,
+              2873,
+              2873,
+              2873
+            ],
+            "adjusted_controls": 0,
+            "outputs_sha256": "9766dd53844b8402afbc6b64b13d18f23384a4d8941e6a9b03e991c596baebbc"
+          },
+          {
+            "sequence": "examples/sequences/sunshine_coro_ex5_main_revisit.json",
+            "sequence_sha256": "b5106304b68d6361ca2cd8e02ce6d4cda034ea143c11f1dcc6d6a05ccb5058d9",
+            "level": "levels/sms_coro_ex5_original.json",
+            "level_sha256": "6dde3d7e95cd2063a63d64715c2c83ef6c4c23a96a88a9e8877f26d1989eb84b",
+            "variant": "main_revisit",
+            "successes": 8,
+            "terminal_controls": [
+              1261,
+              1261,
+              1261,
+              1261,
+              1261,
+              1261,
+              1261,
+              1261
+            ],
+            "adjusted_controls": 0,
+            "outputs_sha256": "ed5ace0e8e49e6f0ed210bff46bdbd1b9f8f14cd88a1e8a47ec2dfd424835826"
+          },
+          {
+            "sequence": "examples/sequences/sunshine_coro_ex5_red_coins.json",
+            "sequence_sha256": "e5f54a031807e5f32e0e69e0d7e7adf637522adb1058c5d52e770db5f47ac48f",
+            "level": "levels/sms_coro_ex5_original.json",
+            "level_sha256": "6dde3d7e95cd2063a63d64715c2c83ef6c4c23a96a88a9e8877f26d1989eb84b",
+            "variant": "red_coins",
+            "successes": 8,
+            "terminal_controls": [
+              1673,
+              1673,
+              1673,
+              1673,
+              1673,
+              1673,
+              1673,
+              1673
+            ],
+            "adjusted_controls": 0,
+            "outputs_sha256": "ef35927e7533a705a7e8e2379eb4fec6e3623d4dbe7bf55a24545c662cb614d6"
+          },
+          {
+            "sequence": "examples/sequences/sunshine_mam_ex0_main.json",
+            "sequence_sha256": "f0032ffc11c151afc951729eacf4c37c8f192231e52783763512444efab9b61d",
+            "level": "levels/sms_mam_ex0_original.json",
+            "level_sha256": "c45a4bb325d101b0aa79a8bed239e52175df483021211edf02c4bc79468a1329",
+            "variant": "main",
+            "successes": 8,
+            "terminal_controls": [
+              4775,
+              4775,
+              4775,
+              4775,
+              4775,
+              4775,
+              4775,
+              4775
+            ],
+            "adjusted_controls": 0,
+            "outputs_sha256": "a3c8e3a82d9b9cf33f161e6f1f85b22cee747f50052e3ceaf8a4389b5045c572"
+          },
+          {
+            "sequence": "examples/sequences/sunshine_mam_ex0_main_revisit.json",
+            "sequence_sha256": "e82abd784188b0c925b11e8b7fb2ad6b2d7c2e22c8957cb6a41ddd172b994416",
+            "level": "levels/sms_mam_ex0_original.json",
+            "level_sha256": "c45a4bb325d101b0aa79a8bed239e52175df483021211edf02c4bc79468a1329",
+            "variant": "main_revisit",
+            "successes": 8,
+            "terminal_controls": [
+              3787,
+              3787,
+              3787,
+              3787,
+              3787,
+              3787,
+              3787,
+              3787
+            ],
+            "adjusted_controls": 0,
+            "outputs_sha256": "500dffc839eb89f71ff77efeee945323c3e2afd13ce04ee692b54946bf3f66a4"
+          },
+          {
+            "sequence": "examples/sequences/sunshine_mam_ex0_red_coins.json",
+            "sequence_sha256": "9f059f7aa48ae9b970717f9620f3402a03b5f5f5efc3a4fb1982f4335691e286",
+            "level": "levels/sms_mam_ex0_original.json",
+            "level_sha256": "c45a4bb325d101b0aa79a8bed239e52175df483021211edf02c4bc79468a1329",
+            "variant": "red_coins",
+            "successes": 8,
+            "terminal_controls": [
+              1726,
+              1726,
+              1726,
+              1726,
+              1726,
+              1726,
+              1726,
+              1726
+            ],
+            "adjusted_controls": 0,
+            "outputs_sha256": "8caa872b5087a1406ca3663d631a66056162a106e5d14d80986584439ecb65e7"
+          }
+        ]
+      }
+    }
+  },
+  "source_archive": "benchmarks/sources/native_sand_pose_cache_20261128.zip",
+  "source_archive_sha256": "fcb112c925587affb831f72917d118ac7a799662ba766fb67a43e3246cd6de1c",
+  "archive_sha256": {
+    "measurements/sand-pose-final-linux-0-before-20261128.json": "ac23a43eb53627248edb88a391c62a31cb51827fcffec86dd8cf41e93ca3d32b",
+    "measurements/sand-pose-final-linux-1-after-20261128.json": "224987e82e755f5b1f398565a907a67972c3f18125b761ae55a3f1fe795f8834",
+    "measurements/sand-pose-final-linux-2-after-20261128.json": "6ff20feaa6c9b9035b90c9497ae74e87bd43ded29909ad7e5c0e5f1806a28f57",
+    "measurements/sand-pose-final-linux-3-before-20261128.json": "f5fbe85db335d23345eb3f09a06eef0c574fc9e1a7cf13cf5460c0bd78744ad2",
+    "measurements/sand-pose-final-linux-4-before-20261128.json": "4ab786b228446b048090306123167ba16eb01d56c96b46dcc8a71d76e96e87f3",
+    "measurements/sand-pose-final-linux-5-after-20261128.json": "db941b750a079d0503f5b7d39d845062b1abc16245806d451d04bf846d3e47a9",
+    "measurements/sand-pose-final-windows-0-before-20261128.json": "f6819995f8050b4d99eafdba1e2e406717099689e81546c61520b7059f4482f8",
+    "measurements/sand-pose-final-windows-1-after-20261128.json": "6a16c2e21ee9a97080c40b216f6d91d057e46a32cb61d0e1d7838e64bd6cf576",
+    "measurements/sand-pose-final-windows-2-after-20261128.json": "e2e23fc8b1b6a32985d04f963d217dd7985f78b49a0c4455ae34fbd6a5fe2824",
+    "measurements/sand-pose-final-windows-3-before-20261128.json": "846b116152dbff1092cffb3331858308e3d1ef5d9191070b98b0041257aba8d0",
+    "measurements/sand-pose-final-windows-4-before-20261128.json": "276180298f1e7f69e25975e0201df234e0056a10e35b5c5324db6322757f264a",
+    "measurements/sand-pose-final-windows-5-after-20261128.json": "cbf9fbcb65b62be237b3797e610cb3ede75d238798f22c16ded9c1439630a5fa",
+    "replays/native-sand-pose-final-parity-linux-20261128.json": "12068b6c028be5c27c3de947ce67ce0a146b373acf37362b53909b2b224cd297",
+    "replays/native-sand-pose-final-parity-windows-20261128.json": "894289444c422ebf9912b760dac5146f04e8535b9f7735067efa5bbdec75e327",
+    "verification/archive-sand-pose-20261128.py": "7714124e92aafb2ad958fdc47fb446b1f757e8c9853a34360f338320f5802b5e",
+    "verification/bench-sand-pose-final-20261128.ps1": "f80240bd68e6903495634a39095b3a8b5b0faa78570ed8aa4474b9fcd059c953",
+    "verification/compare-sand-pose-20261128.py": "633065fb82ee469f4c7b47c47b6566d677feeb162c49240b16e79487ffb2f306"
+  }
+}
