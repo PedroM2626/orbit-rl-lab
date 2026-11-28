@@ -580,7 +580,9 @@ Each `nozzles` entry may override `drain_fraction_per_second`,
 `max_active_seconds`, `charge_seconds`, `rocket_cost_fraction`, `recoil` and
 `vertical_recoil`. Omitted values preserve the legacy reference defaults:
 hover drains in five seconds, rocket charges for 0.5 s and costs 40%, turbo drains
-in eight seconds. Imported Sunshine files supply parameter-derived nominal
+in eight seconds. In the Sunshine profile a hover that ends in the air cannot
+restart before the next landing; the state reports this as `hover_spent`.
+Imported Sunshine files supply parameter-derived nominal
 settings, subject to the update-rate/emission assumptions described in
 [IMPORT_SUNSHINE](IMPORT_SUNSHINE.md#movement-and-fludd). Rocket thrust remains
 22 m/s; refill sensors fill the tank, and swimming refills at 40 units/s.

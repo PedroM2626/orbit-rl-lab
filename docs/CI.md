@@ -193,6 +193,9 @@ runtime is also local Windows GNU and Linux GNU only
 of seven scenes were likewise checked on those two builds only, as were the
 [Monte Ex0 throw recordings](../benchmarks/sunshine_monte_ex0_throws_20261129.json)
 and the [random-clock 100-coin seed plans](../benchmarks/ttc_n64_random_hundred_seed_plans_20261128.json).
+The [one-hover-per-flight recordings](../benchmarks/sunshine_hover_once_20261128.json)
+are also Windows GNU and Linux GNU only. The run for commit `93fb20e` on 28
+November started no job: GitHub reported failed payments or a spending limit.
 [Thwomp slow and fast](../benchmarks/ttc_n64_thwomp_slow_fast_20261126.json).
 [Thwomp stopped](../benchmarks/ttc_n64_thwomp_stopped_20261126.json).
 [Fast 100 coins](../benchmarks/ttc_n64_hundred_coins_fast_20261126.json).

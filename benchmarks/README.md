@@ -381,6 +381,11 @@ MSVC and Linux GNU pass with bounded feedback.
 records 100 coins and the star at control 6,365. Each of the three tested
 builds passes eight raw full-start replays.
 
+[One hover per flight](sunshine_hover_once_20261128.json) redoes the six
+recordings that relied on restarting the hover in the air: three recovered with
+the previous trajectory and three searched again. All Sunshine recordings were
+replayed on Windows GNU and Linux GNU.
+
 [Monte Ex0 throws](sunshine_monte_ex0_throws_20261129.json) records the first
 visit that uses the ported Pianta throws, with the scene's two other replays.
 

@@ -1303,6 +1303,9 @@ pub struct State {
     /// Height the hover nozzle is rising to (NaN when not hovering).
     #[serde(skip)]
     hover_target: f32,
+    /// A hover ended in the air: the game's ROCKET_LANDING status refuses another
+    /// one, and the wall slide, until Mario lands.
+    hover_spent: bool,
     /// Per collapsible mesh: seconds left once triggered (negative: not stood on yet) and whether it is gone.
     #[serde(skip)]
     collapse_timer: Vec<f32>,
@@ -1464,7 +1467,7 @@ impl State {
                 "turbo" => 1.0,
                 _ => 0.0,
             },
-            if tank > 0.0 && self.nozzle == "hover" && hover > 0.0 {
+            if tank > 0.0 && self.nozzle == "hover" && hover > 0.0 && !self.hover_spent {
                 (1.0 - self.fludd_active_time / hover).clamp(0.0, 1.0)
             } else {
                 0.0
@@ -1563,6 +1566,7 @@ impl State {
             sunshine_air: c.sunshine.then(|| sunshine_air::SunshineAir::new(8)),
             rocket_charge: 0.0,
             hover_target: f32::NAN,
+            hover_spent: false,
             collapse_timer: vec![-1.0; c.collapse_meshes.len()],
             collapsed: vec![false; c.collapse_meshes.len()],
             mesh_dyn: c
@@ -2083,7 +2087,7 @@ impl State {
                 self.nozzle = self.secondary_nozzle.clone();
                 self.fludd_active_time = 0.0;
                 self.rocket_charge = 0.0;
-                self.hover_target = f32::NAN;
+                self.end_hover();
             }
             "finish" => {
                 if c.goal == Some(i) {
@@ -2499,6 +2503,10 @@ impl State {
                         newp + newq * (local / old_scale * new_scale)
                     };
             }
+            if self.grounded || self.in_water || self.pole.is_some() {
+                self.hover_target = f32::NAN;
+                self.hover_spent = false;
+            }
             let (pole_velocity, pole_blocks_jump) =
                 self.update_pole(c, &action, jump && sub == 0, crouch);
             let jump = jump && !pole_blocks_jump;
@@ -2587,7 +2595,7 @@ impl State {
                     self.grounded = false;
                     self.coyote = 0.0;
                     self.support = None;
-                } else if self.wall_timer > 0.0 {
+                } else if self.wall_timer > 0.0 && !self.hover_spent && self.hover_target.is_nan() {
                     self.long_jump = false;
                     if physics.combo_from_landing {
                         self.jump_combo = 0;
@@ -2640,8 +2648,10 @@ impl State {
                     self.fludd_active_time = 0.0;
                 }
                 match self.nozzle.as_str() {
+                    // TMario::rocketCheck and checkPumpEnable refuse the hover nozzle in ROCKET_LANDING.
                     "hover"
                         if pressing
+                            && !self.hover_spent
                             && !self.grounded
                             && !in_water
                             && settings
@@ -2726,7 +2736,7 @@ impl State {
                 self.water = self.water.max(0.0);
             }
             if !hovering {
-                self.hover_target = f32::NAN;
+                self.end_hover();
             }
             // Slide terrain: no ground friction and only gentle steering while moving.
             let sliding = c.slide && self.grounded && planar.length() > 1.0;
@@ -2842,6 +2852,7 @@ impl State {
             if c.sunshine
                 && !self.grounded
                 && self.wall_timer > 0.0
+                && !self.hover_spent
                 && vertical.dot(self.up) <= 0.0
                 && !in_water
                 && !hovering
@@ -3233,6 +3244,10 @@ impl State {
                         && self.invulnerable <= 0.0
                     {
                         self.enemy_health[i] -= 1;
+                        if stomp {
+                            // The bounce is TMario's TRAMPLE jump, which can hover again.
+                            self.hover_spent = false;
+                        }
                         self.velocity += self.up * (10.0 - self.velocity.dot(self.up));
                         self.invulnerable = 0.25;
                         if self.enemy_health[i] == 0 {

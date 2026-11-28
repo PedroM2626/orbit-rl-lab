@@ -82,6 +82,9 @@ impl State {
         self.coyote = 0.0;
         self.ground_pound = false;
         self.long_jump = false;
+        // THROWN_DOWN is a fresh jumping status that may hover.
+        self.hover_target = f32::NAN;
+        self.hover_spent = false;
         self.npc_throw.held = None;
         self.npc_throw.flying = Some((heading, 0));
         true

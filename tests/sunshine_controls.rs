@@ -126,6 +126,50 @@ fn hover_exhausts_its_burst_before_the_tank_and_turbo_has_a_charge() {
 }
 
 #[test]
+fn releasing_the_hover_in_the_air_spends_it_until_the_next_landing() {
+    let c = compile(document());
+    let mut s = State::new(&c, 0);
+    s.nozzle = "hover".into();
+    s.position.y = 6.;
+    s.grounded = false;
+    let hover = [0., 0., 0., 0., 1.];
+    for _ in 0..4 {
+        s.step(&c, &hover);
+    }
+    assert!(s.velocity.y > 0.);
+    s.step(&c, &[0.; 5]);
+    let (water, mut falling) = (s.water, s.velocity.y);
+    // Pressing again neither lifts nor sprays, and the gauge reads empty.
+    for _ in 0..5 {
+        s.step(&c, &hover);
+        assert!(!s.grounded && s.velocity.y < falling);
+        falling = s.velocity.y;
+    }
+    assert_eq!(s.water, water);
+    assert_eq!(s.mechanics_features(&c)[3], 0.);
+    // Switching nozzles in the air does not bring it back either.
+    for a in [[0., 0., 0., 0., 0., 0., 1., 0.], [0.; 8]] {
+        s.step(&c, &a);
+        s.step(&c, &a);
+    }
+    s.nozzle = "hover".into();
+    s.step(&c, &hover);
+    assert_eq!(s.water, water);
+    for _ in 0..90 {
+        s.step(&c, &[0.; 5]);
+    }
+    assert!(s.grounded);
+    s.step(&c, &[0., 0., 1., 0., 0.]);
+    for _ in 0..3 {
+        s.step(&c, &[0., 0., 1., 0., 0.]);
+    }
+    for _ in 0..4 {
+        s.step(&c, &hover);
+    }
+    assert!(s.water < water && s.velocity.y > 0.);
+}
+
+#[test]
 fn water_stuns_and_reveals_only_before_occluding_collision() {
     for wall in [false, true] {
         let mut v = document();

@@ -1929,6 +1929,26 @@ The core inventory has 102 fixed recordings and ten objectives with separate
 seed plans. None of the 112 terminal objectives is left without simulator
 evidence.
 
+## One hover per flight — 28 November 2026
+
+The simulator restarted the hover nozzle whenever the button was released and
+pressed again in the air, which allowed climbing without limit. In the source,
+releasing leads to `ROCKET_LANDING`. There `rocketCheck` and `checkPumpEnable`
+refuse the hover nozzle until Mario lands, and `jumpProcess` starts no wall
+slide. The native rule now does the same. An enemy bounce, a Pianta throw, a
+pole or water start a new flight. [rocketCheck](https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/Player/MarioJump.cpp).
+
+Six recordings failed. Coro Ex2's return visit (2,739), Mam Ex0 red coins
+(1,726) and Sirena Ex0 red coins (1,944) were recovered by steering toward their
+previous trajectories, and saved as plain inputs. Coro Ex4 red coins (1,589),
+Mam Ex0's return visit (3,787) and Sirena Ex1's return visit (4,670) were
+searched again. All six pass eight raw full-start replays on Windows GNU. Every
+Sunshine recording passes on Windows GNU and Linux GNU, the latter raw or with
+bounded feedback. MSVC is unverified.
+[Evidence](../benchmarks/sunshine_hover_once_20261128.json).
+
+Not simulated: the trigger pressure that builds before a nozzle activates.
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

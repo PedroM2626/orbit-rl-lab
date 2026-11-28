@@ -88,6 +88,9 @@ controle 1.901) usava blocos que deveriam se mover e foi substituída em 28 de
 novembro por um percurso de 1.692 controles. [Registro histórico](../benchmarks/sunshine_coro_ex4_red_coins_20261125.json)
 e [regravação](../benchmarks/sunshine_wood_block_replays_20261128.json).
 
+A correção do hover de 28 de novembro substituiu o percurso de 1.692 controles
+(já ajustado para 1.698) por um de 1.589. [Rotas refeitas](../benchmarks/sunshine_hover_once_20261128.json).
+
 Em Mam Ex0, a gravação das moedas vermelhas de 25 de novembro (controle 1.727)
 dependia da areia parada e foi substituída em 28 de novembro por uma de 1.726
 controles. [Registro histórico](../benchmarks/sunshine_mam_ex0_red_coins_20261125.json)
@@ -160,6 +163,27 @@ As falhas MSVC e os 442 vetores de controle modificados foram preservados. Essa 
 o replay desse objetivo no modelo, mantendo abertas a fidelidade aos jogos e as
 políticas de RL robustas.
 
+## O que o restante precisa
+
+Todos os objetivos com término definido têm evidência no simulador. Os itens das
+seções seguintes não se encerram com mais gravações. Em 28 de novembro eles se
+dividiam assim:
+
+- **Dependem do dono do repositório:** o CI hospedado não inicia por pagamento ou
+  limite de gastos no GitHub. A verificação em MSVC precisa do CI ou da instalação
+  do Visual Studio Build Tools, que não está nesta máquina. Corrigir o último
+  `RollBlockY` de Rico Ex0 exige mudar a verificação que amarra os estudos de RL
+  arquivados a esse arquivo.
+- **Dependem de medições nos jogos originais:** calibração de física, câmeras,
+  sensores e transferência. Discos e um Dolphin existem nesta máquina, mas a
+  comparação precisa de uma campanha de medição própria.
+- **Portes a partir das descompilações:** atores e estados ainda ausentes. Cada
+  um pode ser feito separadamente e pode invalidar rotas gravadas, como o hover.
+- **Pesquisa sem resultado garantido:** políticas de RL puro que concluam cursos
+  completos, inclusive por pixels.
+- **Medições de desempenho:** exigem a máquina ociosa e com condições
+  controladas.
+
 ## 2. Física, colisão e reprodução dos jogos
 
 - Comparar trajetórias de corrida, salto simples/duplo/triplo, salto longo,
@@ -225,10 +249,15 @@ Continuam em aberto:
   replay dessas cenas podem falhar no alvo MSVC.
 - O esmaecimento de cor, as partículas e o estado exato do jogador sobre o
   `TWoodBlock` não foram portados.
-- Suspeita ainda não confirmada na fonte: no simulador, soltar o jato por um
-  controle no ar reinicia o tempo de hover e a altura-alvo. Gravações antigas e
-  novas usam esse comportamento; se o jogo original não o permitir, elas
-  precisarão ser refeitas.
+- **Hover repetido no ar corrigido em 28 de novembro.** O simulador reiniciava o
+  tempo de hover e a altura-alvo quando o jato era solto no ar. No jogo, soltar
+  leva a `ROCKET_LANDING`, em que
+  [`rocketCheck`](https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/Player/MarioJump.cpp) e `checkPumpEnable` recusam o bico de hover até o
+  pouso, e uma parede não inicia o deslize. Seis gravações dependiam do erro e
+  [foram refeitas](../benchmarks/sunshine_hover_once_20261128.json). Um quique em
+  inimigo, o arremesso de um Pianta, um poste ou a água liberam o hover de novo.
+  A carga do gatilho antes de o bico ativar não é simulada, e o MSVC não foi
+  verificado.
 
 ### Ordem de rotação dos objetos, 28 de novembro
 
@@ -355,8 +384,10 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   spitters, Amps, 1-ups e caixas; comprovar rotas completas das estrelas.
 - Demais cursos N64: maquinaria específica, portas, warps, canhões, caixas de
   boné, estados de missão e comportamento original dos inimigos.
-- Slides: calibrar a física e revalidar os antigos resultados de busca na
-  biblioteca atual; testes de importação não comprovam todos os percursos.
+- Slides: calibrar a física. As buscas antigas dos seis escorregadores foram
+  repetidas na biblioteca de 28 de novembro, com os mesmos resultados: três
+  rotas encontradas e três não ([tabela](REACHABILITY.md)). Uma busca sem rota
+  não prova que a estrela é inalcançável.
 - Generalizar importação de estágios DS e importar plataformas móveis de Rainbow
   Cruise; o arquivo atual não contém a missão completa.
 - Backend opcional libsm64: completar contratos ainda não suportados, incluindo

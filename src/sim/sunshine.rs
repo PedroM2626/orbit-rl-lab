@@ -114,7 +114,7 @@ impl State {
             };
             self.rocket_charge = 0.0;
             self.fludd_active_time = 0.0;
-            self.hover_target = f32::NAN;
+            self.end_hover();
         }
         self.nozzle_switch_held = switching;
         self.aim_pitch =
@@ -153,6 +153,14 @@ impl State {
             }
         }
     }
+    /// Leaving a hover in the air spends it until the next landing.
+    pub(super) fn end_hover(&mut self) {
+        if !self.hover_target.is_nan() {
+            self.hover_spent |= !self.grounded;
+            self.hover_target = f32::NAN;
+        }
+    }
+
     pub(super) fn interact_stomp_breakables(&mut self, c: &CompiledLevel) {
         for (j, &i) in c.breakables.iter().enumerate() {
             let b = &c.level.breakables[i];
