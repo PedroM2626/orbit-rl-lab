@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 import zipfile
 
+from rico_rotation_evidence import level_errors
 from sunshine_rico_evidence import summarize as summarize_cells
 
 
@@ -77,9 +78,9 @@ def evidence_errors(root, report):
         original_bytes = archive.read("inputs/canonical-original.json")
         original = json.loads(original_bytes)
         if (hashlib.sha256(original_bytes).hexdigest() != protocol["canonical_level_sha256"]
-                or original != json.loads((root / protocol["canonical_level"]).read_text(encoding="utf-8"))
                 or original["max_steps"] != 18000):
             errors.append("Action-history original input or native cap changed")
+        errors.extend(level_errors(root, original_bytes))
         for key, run in runs.items():
             mode, train = key
             frozen_run = next(r for r in grid["runs"] if (r["action_history"], r["training_seed"]) == key)

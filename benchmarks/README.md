@@ -423,3 +423,9 @@ archived Windows MSVC, with eight successes each.
 selected corpus counts, replay semantic fingerprints and document hashes.
 It does not prove every sentence, validate external websites, or rerun all
 historical training. Recheck with `python tools/audit_docs.py --check`.
+
+[Rico Ex0 rotation revision](rico_ex0_rotation_candidate_20261128.json)
+records the change to one rolling block's orientation and motion axis.
+The 16 fixed replays and 540 evaluation cells reproduce their respective
+results on both geometries. The report records the input hashes and
+runtime for each comparison, including all trained and untrained models.

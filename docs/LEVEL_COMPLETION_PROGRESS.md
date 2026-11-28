@@ -1874,9 +1874,8 @@ coins, Coro Ex2 and Rico Ex1 first visits) finish in 1,941, 2,962 and 2,772
 controls; Coro Ex4 red coins needed a short detour for one coin (1,698); the
 others kept their controls or were recovered with feedback and saved as plain
 inputs. The new Coro Ex2 red-coin mission finishes in 2,721 controls with the
-eighth coin inside the source timer. MSVC is unverified. Rico Ex0 keeps one
-misrotated rolling block about 230 m from its spawn and Shine, because the
-archived learning studies fingerprint that file.
+eighth coin inside the source timer. MSVC is unverified. This pass deferred
+Rico Ex0 because the archived learning studies fingerprint its geometry.
 [Evidence](../benchmarks/sunshine_rotation_order_20261129.json).
 
 The core inventory has 101 fixed recordings, nine objectives with separate
@@ -1957,6 +1956,18 @@ The pressure that builds before a nozzle activates remains unmodeled.
 An airborne checkpoint now clears the hover lock and its elapsed burst time
 after death. A synthetic regression reproduces the lock carrying over from
 the previous flight and verifies that hover can engage after respawn.
+
+## Rico Ex0 actor rotation — 28 November 2026
+
+The remaining Rico Ex0 rolling block now uses the game's actor rotation
+order and revised rotation axis. Both fixed replays reach the Shine in 43
+controls on Windows GNU and Linux GNU. The 540 paired evaluations on the
+original and revised collision reproduce every archived canonical result
+for the trained models and untrained baselines, with 8,640 episodes per
+geometry. The auditor checks the archived input and the revision archive,
+the precise actor change, and the initial observations, action fingerprints
+and full results for each evaluation.
+[Rico Ex0 revision evidence](../benchmarks/rico_ex0_rotation_candidate_20261128.json).
 
 ## Primary sources
 

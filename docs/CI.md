@@ -117,6 +117,14 @@ when the saved controls match, and selects the appropriate fast DS Silver Star
 recording for the native target. The report lists recordings for a different
 target separately from failures and counts the adjusted controls.
 
+The local replay sweep after the airborne-checkpoint hover fix passed 186
+recordings and 928 episodes on each of Windows GNU and Ubuntu 24.04 GNU in
+WSL2. Each build had one additional recording for the other target.
+After the Rico Ex0 rotation update, both Rico variants also passed eight
+full-start episodes on each build in the same 43 controls. The Rico report
+includes a separate comparison with the archived policy evaluations.
+[Rico Ex0 evidence](../benchmarks/rico_ex0_rotation_candidate_20261128.json).
+
 Each of the seven slow 100-coin variants passes eight raw replays on both
 Windows builds and eight replays with bounded feedback on Linux GNU.
 [Slow filter 6](../benchmarks/ttc_ds_hundred_coins_star_6_slow_20261126.json)

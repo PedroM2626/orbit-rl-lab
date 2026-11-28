@@ -3,7 +3,7 @@
   "scope": "Current course ledger: Twisty, TTC N64/DS, Center before Bowser, Sunshine secrets",
   "limits": "Coverage means existence of replay evidence for the recorded character/build, not every character, a learned policy, original-game equivalence or impossibility of missing routes. Raw importer diagnostics can overlap later adapters and include visuals/metadata; they are not automatically unimplemented gameplay requirements.",
   "report_semantic_sha256": {
-    "benchmarks/course_sequences.json": "dfc19e3d831d28efbae2b57c9e5e5c7c76c470dabf69defd56b12b86d3e171db",
+    "benchmarks/course_sequences.json": "473a26c01f40d10782a52b12e448ee6b469806664ff01098f7837cfbe85e4e05",
     "benchmarks/ttc_random_clock_plans.json": "5f5c52294df9c19f5db1736fab5168d42ac772c654b4ed701c3d97396f05fa5d",
     "benchmarks/ttc_n64_random_hand_seed_plans_20261126.json": "eb558d122fcc25cda391fd8798b2baca1b469cc1cdbdee30d508de6387420035",
     "benchmarks/ttc_n64_random_red_seed_plans_20261126.json": "80cbafd6fce090aff8b39f6dfad2600f9baa9a5d53d37b1b3de28cb1143d4ebe",
@@ -834,7 +834,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+          "native_sha256": "7a6f320373ed766855591ea50192caef0f442d844cdb148755fde1363da70797"
         }
       ]
     },
@@ -861,7 +861,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+          "native_sha256": "7a6f320373ed766855591ea50192caef0f442d844cdb148755fde1363da70797"
         }
       ]
     },
@@ -9105,7 +9105,7 @@
     },
     {
       "level": "levels/sms_rico_ex0_original.json",
-      "level_semantic_sha256": "a74c54b071c6870bc5cf8f9acc0fce48ae327304bf967bc0daa1e3decf5a6e7d",
+      "level_semantic_sha256": "079634c41c86e12bf65d0261baac1f286c337e331979d3cb6f0f8ac7d96d30ae",
       "variants": [
         {
           "level": "levels/sms_rico_ex0_original.json",
@@ -9130,7 +9130,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+              "native_sha256": "7a6f320373ed766855591ea50192caef0f442d844cdb148755fde1363da70797"
             }
           ]
         },
@@ -9157,7 +9157,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+              "native_sha256": "7a6f320373ed766855591ea50192caef0f442d844cdb148755fde1363da70797"
             }
           ]
         }

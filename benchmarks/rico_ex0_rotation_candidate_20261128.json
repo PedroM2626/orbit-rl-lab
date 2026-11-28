@@ -1,0 +1,121 @@
+{
+  "kind": "paired_candidate_impact_experiment",
+  "created_utc": "2026-11-28T16:31:45.599587+00:00",
+  "active_level": "levels/sms_rico_ex0_original.json",
+  "archived_level_sha256": "276db956109be5845232a74522dda85658b9bec942fbf71615473e8200c4caeb",
+  "candidate_level_sha256": "cce5f9689916886d3c4fddda7f76a9f801cff94ba01e163a9cdd9210355b46e9",
+  "candidate_level_semantic_sha256": "079634c41c86e12bf65d0261baac1f286c337e331979d3cb6f0f8ac7d96d30ae",
+  "actor": "rollblocky_4138_collision",
+  "changed_actor_fields": {
+    "motion": {
+      "current": {
+        "kind": "rotate",
+        "axis": [
+          0.0,
+          -1.0,
+          6.123233995736766e-17
+        ],
+        "speed": 0.4188790204786391
+      },
+      "candidate": {
+        "kind": "rotate",
+        "axis": [
+          1.2246467991473532e-16,
+          1.0,
+          6.123233995736766e-17
+        ],
+        "speed": 0.4188790204786391
+      }
+    },
+    "rotation": {
+      "current": [
+        1.5707963267948966,
+        0.0,
+        3.141592653589793
+      ],
+      "candidate": [
+        -1.5707963267948966,
+        1.2246467991473532e-16,
+        3.141592653589793
+      ]
+    }
+  },
+  "applied_to_active_level": true,
+  "fixed_replays": {
+    "episodes_per_level": 16,
+    "identical_observations_rewards_and_terminals": true,
+    "native_sha256": "7eff75f92c738a18fc19150ce39883c8533c0045229478434e87873218acd7e3",
+    "member": "results/rico-ex0-paired-rotation-replay-20261128.json"
+  },
+  "frozen_policy_evaluations": {
+    "trained_final": {
+      "ppo": {
+        "cells": 72,
+        "episodes_per_level": 1152,
+        "equal_cells": 72,
+        "member": "results/rico-ex0-paired-rotation-ppo-20261128.json",
+        "distinct_checkpoints": 3,
+        "native_sha256": "7a6f320373ed766855591ea50192caef0f442d844cdb148755fde1363da70797"
+      },
+      "btr": {
+        "cells": 54,
+        "episodes_per_level": 864,
+        "equal_cells": 54,
+        "member": "results/rico-ex0-paired-rotation-btr-20261128.json",
+        "distinct_checkpoints": 3,
+        "native_sha256": "7a6f320373ed766855591ea50192caef0f442d844cdb148755fde1363da70797"
+      },
+      "history": {
+        "cells": 144,
+        "episodes_per_level": 2304,
+        "equal_cells": 144,
+        "member": "results/rico-ex0-paired-rotation-history-20261128.json",
+        "distinct_checkpoints": 6,
+        "native_sha256": "7a6f320373ed766855591ea50192caef0f442d844cdb148755fde1363da70797"
+      }
+    },
+    "untrained_initial": {
+      "ppo": {
+        "cells": 72,
+        "episodes_per_level": 1152,
+        "equal_cells": 72,
+        "member": "results/rico-ex0-paired-rotation-ppo-baseline-20261128.json",
+        "distinct_checkpoints": 3,
+        "native_sha256": "7a6f320373ed766855591ea50192caef0f442d844cdb148755fde1363da70797"
+      },
+      "btr": {
+        "cells": 54,
+        "episodes_per_level": 864,
+        "equal_cells": 54,
+        "member": "results/rico-ex0-paired-rotation-btr-baseline-20261128.json",
+        "distinct_checkpoints": 3,
+        "native_sha256": "7a6f320373ed766855591ea50192caef0f442d844cdb148755fde1363da70797"
+      },
+      "history": {
+        "cells": 144,
+        "episodes_per_level": 2304,
+        "equal_cells": 144,
+        "member": "results/rico-ex0-paired-rotation-history-baseline-20261128.json",
+        "distinct_checkpoints": 6,
+        "native_sha256": "7a6f320373ed766855591ea50192caef0f442d844cdb148755fde1363da70797"
+      }
+    }
+  },
+  "scope": "Current and candidate collision compared on each specified library. The archived studies reference the historical input. The comparison covers full-start evaluation on both versions of the main variant.",
+  "source_archive": "benchmarks/sources/rico_ex0_rotation_candidate_20261128.zip",
+  "source_archive_sha256": "b06abe74d1110f61087c78aa10eee8dc0307aea19f2445a9f10ad3e3dfbdd3cd",
+  "archive_sha256": {
+    "results/rico-ex0-paired-rotation-btr-20261128.json": "e0303ce3f22c97196dcd99d890f52d8a193b76cf32e93e4c25eee407f6c3d493",
+    "results/rico-ex0-paired-rotation-btr-baseline-20261128.json": "22b2ff133d635afb19daa90cf3eccdd534a3329bf62428aa70f29087f538f5d7",
+    "results/rico-ex0-paired-rotation-history-20261128.json": "db0147e96eff905894ebc8ec08478a4a20b3551ca75b72d06a43fe3f9dabcdd6",
+    "results/rico-ex0-paired-rotation-history-baseline-20261128.json": "3afe455ff882ee112e87a54f8af161e716931f0c4c7a1defe28b0697bfff1125",
+    "results/rico-ex0-paired-rotation-ppo-20261128.json": "57079e02d96e22a6f82d7fe4cdeccb447ab2b23b1d2e89606f43d050715fa965",
+    "results/rico-ex0-paired-rotation-ppo-baseline-20261128.json": "dc9b9eb1025cedbb62c7d19f79c086a6ed9c553a157e82f76e25514e33ae2a7c",
+    "results/rico-ex0-paired-rotation-replay-20261128.json": "c2d3f5b9dd66471b56b3395def00696c348e80d1556a8344e5109e388c818637",
+    "verification/archive_rico_rotation_candidate_20261128.py": "6431546f9b6ed2546de44769a67fb508c503e4e713c93579d275841d277914d8",
+    "verification/evaluate_rico_action_history_20261125.py": "0c338e9d16f8ec9e2aaf454d0c93f3dfbc1f166214315c3f1b7a896e4740a3d1",
+    "verification/evaluate_sunshine_rico_btr_20261125.py": "18d9ef43e15c6b62f35fc6c6969cf9d6806af2355589b25c9990dc893d210668",
+    "verification/evaluate_sunshine_rico_ppo_20261125.py": "4951e7696fc80d06be09da37407b5d05b25edd4699653855e591a87fe2494e71",
+    "verification/pair_rico_rotation_models_20261128.py": "2936e55b817f6024068cb77e13406ed64e813db344433c3c1cbde48f7752bb6e"
+  }
+}

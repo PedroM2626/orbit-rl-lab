@@ -174,9 +174,7 @@ dividiam assim:
 
 - **Dependem do dono do repositório:** o CI hospedado não inicia por pagamento ou
   limite de gastos no GitHub. A verificação em MSVC precisa do CI ou da instalação
-  do Visual Studio Build Tools, que não está nesta máquina. Corrigir o último
-  `RollBlockY` de Rico Ex0 exige mudar a verificação que amarra os estudos de RL
-  arquivados a esse arquivo.
+  do Visual Studio Build Tools, que não está nesta máquina.
 - **Dependem de medições nos jogos originais:** calibração de física, câmeras,
   sensores e transferência. Discos e um Dolphin existem nesta máquina, mas a
   comparação precisa de uma campanha de medição própria.
@@ -271,13 +269,13 @@ o importador compunha na ordem inversa. A correção foi aplicada a sete cenas e
 as [20 gravações delas](../benchmarks/sunshine_rotation_order_20261129.json)
 passam em oito sementes no Windows GNU e no Linux GNU. Ela soltou a moeda de
 Coro Ex2 que ficava dentro de um bloco giratório, e essa missão foi concluída.
-Continuam em aberto: um `RollBlockY` de `rico_ex0` em (-113, 1, -47), mantido
-porque os estudos de RL arquivados conferem esse arquivo, e a verificação em MSVC.
-O teste pareado da rotação corrigida em uma cópia voltou a concluir as duas
-variantes de Rico Ex0 em 43 controles e oito sementes por variante. As
-observações, recompensas e condições de término coincidiram nas duas cópias.
-A fase ativa ainda usa a rotação antiga e os estudos de RL precisam de
-validação própria para a revisão.
+O `RollBlockY` de Rico Ex0 em (-113, 1, -47) também foi corrigido. As duas
+variantes concluem em 43 controles e oito sementes por variante. As 540
+condições com checkpoints treinados e controles sem treino (8.640 episódios
+por geometria) reproduzem os resultados arquivados. A auditoria exige a
+prova completa e limita a revisão à orientação e ao eixo de rotação desse
+ator. A verificação do build MSVC atual segue em aberto.
+[Comparação da rotação de Rico Ex0](../benchmarks/rico_ex0_rotation_candidate_20261128.json).
 
 ### Tijolos e areia, 28 de novembro
 
@@ -438,8 +436,7 @@ conclusões amostradas nominais contra 141/144 do controle com zeros; com 10% de
 corrupção, 142/144 contra 137/144. No modo guloso o resultado é pior: 48/144 contra
 96/144. A opção foi implementada e testada, mas permanece desativada por padrão.
 Os 6.912 episódios incluem todos os modelos finais, baselines e falhas. Isso não
-resolve a estabilidade determinística, os cursos longos ou os objetivos sem
-replay canônico listados acima.
+resolve a estabilidade determinística nem o aprendizado dos cursos longos.
 
 A [comparação controlada de Twisty](../benchmarks/twisty_matched_20261122.json)
 foi concluída: PPO/BTR, três sementes, um milhão de transições por execução,

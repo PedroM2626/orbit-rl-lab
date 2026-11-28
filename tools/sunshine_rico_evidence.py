@@ -7,6 +7,8 @@ import math
 from pathlib import Path
 import zipfile
 
+from rico_rotation_evidence import level_errors
+
 
 def summarize(rows):
     groups = {}
@@ -88,11 +90,11 @@ def evidence_errors(root, report):
                     or protocol["learning_starts"] != 2048 or protocol["n_step"] != 3
                     or protocol["epsilon_decay"] != 300000):
                 errors.append("Rico BTR declared baseline reference or training configuration changed")
-        original = json.loads(archive.read("inputs/canonical-original.json"))
-        if (original != json.loads((root / protocol["canonical_level"]).read_text(encoding="utf-8"))
-                or original["max_steps"] != 18000
-                or hashlib.sha256(archive.read("inputs/canonical-original.json")).hexdigest() != protocol["canonical_level_sha256"]):
-            errors.append("Rico RL canonical input is stale")
+        original_bytes = archive.read("inputs/canonical-original.json")
+        original = json.loads(original_bytes)
+        if original["max_steps"] != 18000 or hashlib.sha256(original_bytes).hexdigest() != protocol["canonical_level_sha256"]:
+            errors.append("Rico RL archived input or control limit changed")
+        errors.extend(level_errors(root, original_bytes))
         equivalence = json.loads(archive.read("results/input-equivalence.json"))
         if (equivalence["maximum_absolute_difference"] != 0 or equivalence["observation_vectors_compared"] != 2064
                 or equivalence["training_data"] is not False):

@@ -2231,8 +2231,8 @@
       "sequence_sha256": "9453b6e6cbee751b72f838719ebe5f5dbd9a2c7a1f59ee6edf8f09210d876817",
       "sequence_semantic_sha256": "8f52ad2ed4a2d9c935c293025ff5a6e9578771e78e53859e78d5d492cecdf56a",
       "level": "levels/sms_rico_ex0_original.json",
-      "level_sha256": "276db956109be5845232a74522dda85658b9bec942fbf71615473e8200c4caeb",
-      "level_semantic_sha256": "a74c54b071c6870bc5cf8f9acc0fce48ae327304bf967bc0daa1e3decf5a6e7d",
+      "level_sha256": "cce5f9689916886d3c4fddda7f76a9f801cff94ba01e163a9cdd9210355b46e9",
+      "level_semantic_sha256": "079634c41c86e12bf65d0261baac1f286c337e331979d3cb6f0f8ac7d96d30ae",
       "variant": "main",
       "character": null,
       "secondary_nozzle": null,
@@ -2242,8 +2242,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-ff050192dcfce980.dll",
-      "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21",
+      "native_library": "mario_rl-native-7a6f320373ed7668.dll",
+      "native_sha256": "7a6f320373ed766855591ea50192caef0f442d844cdb148755fde1363da70797",
       "results": [
         {
           "seed": 0,
@@ -2348,8 +2348,8 @@
       "sequence_sha256": "b798aa3bbace9cd08be61e44bd145beb2062e25a231f6559995989ad7d3050ee",
       "sequence_semantic_sha256": "1fd62d4412975a11c34450e6d891a35da2fc1861a7c0d24a327cf46ca27ff91d",
       "level": "levels/sms_rico_ex0_original.json",
-      "level_sha256": "276db956109be5845232a74522dda85658b9bec942fbf71615473e8200c4caeb",
-      "level_semantic_sha256": "a74c54b071c6870bc5cf8f9acc0fce48ae327304bf967bc0daa1e3decf5a6e7d",
+      "level_sha256": "cce5f9689916886d3c4fddda7f76a9f801cff94ba01e163a9cdd9210355b46e9",
+      "level_semantic_sha256": "079634c41c86e12bf65d0261baac1f286c337e331979d3cb6f0f8ac7d96d30ae",
       "variant": "main_2",
       "character": null,
       "secondary_nozzle": null,
@@ -2359,8 +2359,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-ff050192dcfce980.dll",
-      "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21",
+      "native_library": "mario_rl-native-7a6f320373ed7668.dll",
+      "native_sha256": "7a6f320373ed766855591ea50192caef0f442d844cdb148755fde1363da70797",
       "results": [
         {
           "seed": 0,
