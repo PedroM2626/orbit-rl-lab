@@ -3,7 +3,7 @@
   "scope": "Current course ledger: Twisty, TTC N64/DS, Center before Bowser, Sunshine secrets",
   "limits": "Coverage means existence of replay evidence for the recorded character/build, not every character, a learned policy, original-game equivalence or impossibility of missing routes. Raw importer diagnostics can overlap later adapters and include visuals/metadata; they are not automatically unimplemented gameplay requirements.",
   "report_semantic_sha256": {
-    "benchmarks/course_sequences.json": "e150f8c83f3300d2ba3482cec0dabb87091bcb0bfeb5d79caec701d4b21b0229",
+    "benchmarks/course_sequences.json": "4ce30282cf8b962a445dd0597de6d164f58c3bd27c93e7cbaf9dbd2df6f38b85",
     "benchmarks/ttc_random_clock_plans.json": "5f5c52294df9c19f5db1736fab5168d42ac772c654b4ed701c3d97396f05fa5d",
     "benchmarks/ttc_n64_random_hand_seed_plans_20261126.json": "eb558d122fcc25cda391fd8798b2baca1b469cc1cdbdee30d508de6387420035",
     "benchmarks/ttc_n64_random_red_seed_plans_20261126.json": "80cbafd6fce090aff8b39f6dfad2600f9baa9a5d53d37b1b3de28cb1143d4ebe",
@@ -19,9 +19,9 @@
   "summary": {
     "level_files_inventoried": 68,
     "requested_terminal_objectives": 112,
-    "fixed_recording_verified_objectives": 98,
+    "fixed_recording_verified_objectives": 99,
     "objectives_with_separate_seed_plans_only": 9,
-    "unverified_terminal_objectives": 5,
+    "unverified_terminal_objectives": 4,
     "nonterminal_requested_variants": 7,
     "nonterminal_collections_verified": 3,
     "nonterminal_inspections_verified": 4
@@ -816,8 +816,26 @@
       "name": "Main Shine",
       "scope": "requested_terminal_objective",
       "goal": "shine_9701",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/sunshine_rico_ex1_main.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "43bfc3876c55637ecf2c29adfbb5ab3d8a165fd504bd11bf4a15a7ec8b89f5b6"
+        }
+      ]
     },
     {
       "level": "levels/sms_rico_ex1_original.json",
@@ -842,7 +860,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+          "native_sha256": "43bfc3876c55637ecf2c29adfbb5ab3d8a165fd504bd11bf4a15a7ec8b89f5b6"
         }
       ]
     },
@@ -869,7 +887,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+          "native_sha256": "43bfc3876c55637ecf2c29adfbb5ab3d8a165fd504bd11bf4a15a7ec8b89f5b6"
         }
       ]
     },
@@ -8976,7 +8994,7 @@
     },
     {
       "level": "levels/sms_rico_ex1_original.json",
-      "level_semantic_sha256": "817c561da0a7d131574e489825aceeba1d4c3afd0642b075a629584ad8bcd501",
+      "level_semantic_sha256": "1e35559c49d71aa8c723be1eb7eed4e351ce4c6099eb01c825f1327341fc81e3",
       "variants": [
         {
           "level": "levels/sms_rico_ex1_original.json",
@@ -8984,8 +9002,26 @@
           "name": "Main Shine",
           "scope": "requested_terminal_objective",
           "goal": "shine_9701",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/sunshine_rico_ex1_main.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "43bfc3876c55637ecf2c29adfbb5ab3d8a165fd504bd11bf4a15a7ec8b89f5b6"
+            }
+          ]
         },
         {
           "level": "levels/sms_rico_ex1_original.json",
@@ -9010,7 +9046,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+              "native_sha256": "43bfc3876c55637ecf2c29adfbb5ab3d8a165fd504bd11bf4a15a7ec8b89f5b6"
             }
           ]
         },
@@ -9037,7 +9073,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+              "native_sha256": "43bfc3876c55637ecf2c29adfbb5ab3d8a165fd504bd11bf4a15a7ec8b89f5b6"
             }
           ]
         }
@@ -9046,7 +9082,6 @@
         "unmapped_actor_counts": {
           "BoardNpcManager": 1,
           "EffectFire": 1,
-          "MapObjBase": 1,
           "MapObjGrassManager": 1,
           "MirrorCamera": 1,
           "NPCBoard": 1,
@@ -9056,7 +9091,8 @@
           "SunModel": 1
         },
         "warnings": [
-          "shine_9919: 100-coin Shine omitted; this scene offers only 16 coins"
+          "shine_9919: 100-coin Shine omitted; this scene offers only 16 coins",
+          "PoleNormal: source position, hit height and radius; climbing, sliding and the jump off reuse the simulator's reference pole controller, not TMario's pole states"
         ]
       }
     },

@@ -1791,6 +1791,22 @@ privileged offline reachability tools, not learned policies.
 The core inventory has 98 fixed recordings, nine objectives with separate
 seed plans and five terminal objectives without a verified recording.
 
+## Rico Ex1 pole and first visit — 28 November 2026
+
+The importer had dropped Rico Ex1's `PoleNormal` because it has no collision
+file. The actor reads its hit height (1,600 units, 16 m) from the scene and its
+hit table gives a damage radius of 10 units (0.1 m); both are now imported.
+Climbing, sliding and the jump off use the simulator's reference pole
+controller, not TMario's pole states. The first visit finishes in 2,701
+controls without FLUDD, grabbing the pole for ten controls on the way up. It
+passes eight raw full-start replays on Windows GNU and eight on Linux GNU with
+bounded feedback; the return visit (483) and red coins (1,328) pass raw on
+both. MSVC is unverified.
+[Evidence](../benchmarks/sunshine_rico_ex1_pole_20261128.json).
+
+The core inventory has 99 fixed recordings, nine objectives with separate
+seed plans and four terminal objectives without a verified recording.
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

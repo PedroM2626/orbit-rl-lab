@@ -22,7 +22,7 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **98** com gravação fixa verificada, **9** com planos distintos por semente e **5 ainda sem replay canônico verificado**.
+Há **112 objetivos com término definido** no escopo principal: **99** com gravação fixa verificada, **9** com planos distintos por semente e **4 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
@@ -31,7 +31,6 @@ Há **112 objetivos com término definido** no escopo principal: **98** com grav
 | `sms_coro_ex2_original.json` | `red_coins` | Red Coin Shine |
 | `sms_coro_ex5_original.json` | `main` | Main Shine |
 | `sms_monte_ex0_original.json` | `main` | Main Shine |
-| `sms_rico_ex1_original.json` | `main` | Main Shine |
 | `tick_tock_clock_original.json` | `hundred_coins_random` | 100-Coin Star · clock random |
 
 ### Variantes sem objetivo terminal
@@ -235,9 +234,12 @@ Continuam em aberto:
   `NPCMonteM` não são importadas. Há moedas sobre um vão de cerca de 20 m depois
   de x=-48, e a busca sem FLUDD para antes dele. A interpretação de que um
   arremesso cobre o vão ainda precisa ser confirmada na fonte e portada.
-- **Rico Ex1 não tem o poste escalável.** O `MapObjBase` `PoleNormalD` em
-  (-39, 47, -35) é descartado por não trazer arquivo de colisão. A busca sem
-  FLUDD chega a cerca de 1 m dele. Altura e raio ainda precisam de fonte.
+- **Rico Ex1: poste importado em 28 de novembro.** O `PoleNormal` em
+  (-39, 47, -35) usa a altura de 16 m lida da cena e o raio de 0,1 m da tabela
+  de colisão, e a [primeira visita](../benchmarks/sunshine_rico_ex1_pole_20261128.json)
+  foi concluída. Escalada, deslize e salto de saída ainda usam o controlador de
+  referência do simulador, não os estados de poste do `TMario`; falta verificar
+  essas gravações em MSVC.
 
 ### Demais lacunas
 

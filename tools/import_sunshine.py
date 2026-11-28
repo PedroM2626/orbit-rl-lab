@@ -106,6 +106,7 @@ RAIL_OBJECTS = NORMAL_LIFT_OBJECTS | RAIL_BLOCK_OBJECTS
 # MarNameRefGen_MapObj creates TWoodBlock, a TNormalLift subclass, for both names. Only named graphs move;
 # "(null)" instances keep their static collision.
 WOOD_BLOCK_OBJECTS = {"WoodBlock", "YoshiBlock"}
+POLE_NORMAL_DAMAGE_RADIUS = 10.0  # PoleNormal_hit_data_table in MapObjInit.cpp, scene units
 CONTAINER_TYPES = {"IdxGroup", "GroupObj"}
 LIFT_SPEED_UNITS = 1.0  # TNormalLift starts at 1 unit/frame; the next node's mYaw replaces it.
 ENEMY_TYPES = {"HamuKuri", "HaneHamuKuri", "HaneHamuKuri2"}  # Strollin' Stu and its winged variants
@@ -281,6 +282,25 @@ def decode_object(node):
     return {"id": f"{node['type'].lower()}_{node['offset']}", "type": node["type"], "name": node["name"],
             "position": list(transform[0:3]), "rotation": list(transform[3:6]), "scale": list(transform[6:9]),
             "key": key, "after_key": rest[end:], "rest": rest, "offset": node["offset"]}
+
+
+def pole_actor(obj):
+    """A climbable PoleNormal MapObjBase, or None.
+
+    PoleNormal_data sets MAP_OBJ_FLAG_LOAD_HIT_HEIGHT, so TMapObjBase::load reads
+    one trailing f32 as the attack/damage height. Its hit table has damage
+    radius 10, scaled by max(scale.x, scale.z) in setObjHitData.
+    """
+    name = b"\x00\x0aPoleNormal"
+    at = obj["rest"].find(name) if obj["type"] == "MapObjBase" else -1
+    if at < 0 or len(obj["rest"]) < at + len(name) + 4:
+        return None
+    height, = struct.unpack_from(">f", obj["rest"], at + len(name))
+    if not (math.isfinite(height) and height > 0):
+        raise ImportFailure(f"{obj['id']}: PoleNormal has no positive hit height")
+    radius = POLE_NORMAL_DAMAGE_RADIUS * max(abs(obj["scale"][0]), abs(obj["scale"][2]))
+    return {"id": obj["id"], "position": scaled(obj["position"]), "height": height * SCALE,
+            "radius": radius * SCALE}
 
 
 def nozzle_item(obj):
@@ -496,9 +516,14 @@ def build_level(scene_name, szs_bytes, source_info):
     handled_ids = {b["id"] for b in breakables}
     placed = 0
     enemies = []
+    poles = []
     rails = parse_rails(files["map/scene.ral"]) if "map/scene.ral" in files else {}
     for obj in objects:
         if obj["type"] in handled or obj["id"] in handled_ids or not (obj["key"] or obj["type"]):
+            continue
+        pole = pole_actor(obj)
+        if pole:
+            poles.append(pole)
             continue
         candidates = []
         for stem in (obj["key"], obj["type"]):
@@ -589,6 +614,10 @@ def build_level(scene_name, szs_bytes, source_info):
         meshes.append(mesh)
         placed += 1
     report["objects_with_collision"] = placed
+    if poles:
+        report["climbable_poles"] = len(poles)
+        report["warnings"].append("PoleNormal: source position, hit height and radius; climbing, sliding and the "
+                                  "jump off reuse the simulator's reference pole controller, not TMario's pole states")
     report["unmapped_actor_counts"] = dict(sorted(report["unmapped_actor_counts"].items()))
     fludd, fludd_note = fludd_for(by_type)
     refills = [{"id": f"refill_{i:02d}", "position": scaled(o["position"]), "radius": REFILL_RADIUS_M,
@@ -648,6 +677,8 @@ def build_level(scene_name, szs_bytes, source_info):
         "rules": [sms_equipment.SOURCE + "System/MarDirectorDirect.cpp", sms_equipment.SOURCE + "MoveBG/MapObjTown.cpp"],
         "notice": "Explicit first/return-visit mission states, not an emulation of the complete save manager."}
     sms_equipment.apply_visits(document, equipment, contexts)
+    if poles:
+        document["poles"] = poles
     if water_triangles:
         flat = [vertex for triangle in water_triangles for vertex in triangle]
         # thinkWaterSurface tests Mario against the water plane, not an

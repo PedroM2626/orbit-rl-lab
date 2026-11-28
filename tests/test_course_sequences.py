@@ -261,6 +261,10 @@ class CourseSequences(unittest.TestCase):
         self.replay("sunshine_coro_ex0_main", expected_steps=expected_steps)
 
     @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
+    def test_rico_ex1_first_visit_finishes_from_spawn_in_eight_seeded_replays(self):
+        self.replay("sunshine_rico_ex1_main")
+
+    @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
     def test_sirena_ex1_first_visit_finishes_from_spawn_in_eight_seeded_replays(self):
         self.replay("sunshine_sirena_ex1_main")
 

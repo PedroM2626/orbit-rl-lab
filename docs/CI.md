@@ -181,6 +181,8 @@ re-recorded replays of Coro Ex0, Ex1, Ex4 and Sirena Ex1 pass locally on Windows
 GNU and Linux GNU. They were not run on a rebuilt MSVC library, so the MSVC job
 is unverified for them.
 [Re-recording report](../benchmarks/sunshine_wood_block_replays_20261128.json).
+The [Rico Ex1 pole recordings](../benchmarks/sunshine_rico_ex1_pole_20261128.json)
+pass on the same two builds and are likewise unverified on MSVC.
 [Thwomp slow and fast](../benchmarks/ttc_n64_thwomp_slow_fast_20261126.json).
 [Thwomp stopped](../benchmarks/ttc_n64_thwomp_stopped_20261126.json).
 [Fast 100 coins](../benchmarks/ttc_n64_hundred_coins_fast_20261126.json).

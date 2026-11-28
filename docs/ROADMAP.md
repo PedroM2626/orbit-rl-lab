@@ -4,7 +4,7 @@ Updated on 28 November 2026. All work stays on the sole `main` branch.
 The user now requests the former optional additions as well, except the original
 Bowser fight. The original course counts below remain a separate evidence scope;
 they do not cover the expanded imports, renderer or editor work.
-The [completion ledger](LEVEL_COMPLETION_PROGRESS.md) records **98 fixed
+The [completion ledger](LEVEL_COMPLETION_PROGRESS.md) records **99 fixed
 course/mission recordings**, each passing 8/8 full-start native replays, plus
 eight independently planned seeds for each of the six verified objectives on
 the N64 random clock.

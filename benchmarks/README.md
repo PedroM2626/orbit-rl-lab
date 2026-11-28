@@ -376,6 +376,9 @@ MSVC and Linux GNU pass with bounded feedback.
 records 100 coins and the star at control 6,365. Each of the three tested
 builds passes eight raw full-start replays.
 
+[Rico Ex1 pole](sunshine_rico_ex1_pole_20261128.json) records the first visit
+that uses the imported pole, plus unchanged return-visit and red-coin replays.
+
 [Moving wood blocks](sunshine_wood_block_replays_20261128.json) records the 12
 re-recorded replays of Coro Ex0, Ex1, Ex4 and Sirena Ex1, including the new
 Sirena Ex1 first visit, on Windows GNU and Linux GNU. It supersedes the earlier

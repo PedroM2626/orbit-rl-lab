@@ -8787,8 +8787,8 @@
       "sequence_sha256": "52fc624b1c1877449073eaabc661d265f9b2e6c5aa57b028d02249ea860ca049",
       "sequence_semantic_sha256": "36a8657cfa16677ccb120b97d330ab243045af1ce4e8afc5dd5b305f39929220",
       "level": "levels/sms_rico_ex1_original.json",
-      "level_sha256": "1b6ad708f0a207bc3785f3f0a84a75f59f0cb5936f9ae146a98aca95081ea044",
-      "level_semantic_sha256": "817c561da0a7d131574e489825aceeba1d4c3afd0642b075a629584ad8bcd501",
+      "level_sha256": "0648c9433ec39490d1ec866eef0f9cd8db431555670f0c78be3a28144c3f35a9",
+      "level_semantic_sha256": "1e35559c49d71aa8c723be1eb7eed4e351ce4c6099eb01c825f1327341fc81e3",
       "variant": "main_revisit",
       "character": null,
       "secondary_nozzle": null,
@@ -8798,8 +8798,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-b09cc6cc60894e4b.dll",
-      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "native_library": "mario_rl-native-43bfc3876c55637e.dll",
+      "native_sha256": "43bfc3876c55637ecf2c29adfbb5ab3d8a165fd504bd11bf4a15a7ec8b89f5b6",
       "results": [
         {
           "seed": 0,
@@ -9138,8 +9138,8 @@
       "sequence_sha256": "90f3b41b38ccb1572a59b5c29552dbfa02fd2f74561a217a9b74f7fbae3ae3af",
       "sequence_semantic_sha256": "23ae1a210be37f51c160839b7417c1e8efaa6390a64167a4b67e6f70d8b1dfa5",
       "level": "levels/sms_rico_ex1_original.json",
-      "level_sha256": "1b6ad708f0a207bc3785f3f0a84a75f59f0cb5936f9ae146a98aca95081ea044",
-      "level_semantic_sha256": "817c561da0a7d131574e489825aceeba1d4c3afd0642b075a629584ad8bcd501",
+      "level_sha256": "0648c9433ec39490d1ec866eef0f9cd8db431555670f0c78be3a28144c3f35a9",
+      "level_semantic_sha256": "1e35559c49d71aa8c723be1eb7eed4e351ce4c6099eb01c825f1327341fc81e3",
       "variant": "red_coins",
       "character": null,
       "secondary_nozzle": null,
@@ -9149,8 +9149,8 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "mario_rl-native-b09cc6cc60894e4b.dll",
-      "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+      "native_library": "mario_rl-native-43bfc3876c55637e.dll",
+      "native_sha256": "43bfc3876c55637ecf2c29adfbb5ab3d8a165fd504bd11bf4a15a7ec8b89f5b6",
       "results": [
         {
           "seed": 0,
@@ -11470,6 +11470,123 @@
             -168.87588500976562
           ],
           "return": 27.491277093882672
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/sunshine_rico_ex1_main.json",
+      "sequence_sha256": "26795d2cac410c34b1c5c63e586e84d67752e128010048bf668e7bdf47de706d",
+      "sequence_semantic_sha256": "fba67b9a429db2240a0eada36e2abf0d6a4a057eeb8e86e49c5f24f45a3fd5f6",
+      "level": "levels/sms_rico_ex1_original.json",
+      "level_sha256": "0648c9433ec39490d1ec866eef0f9cd8db431555670f0c78be3a28144c3f35a9",
+      "level_semantic_sha256": "1e35559c49d71aa8c723be1eb7eed4e351ce4c6099eb01c825f1327341fc81e3",
+      "variant": "main",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-43bfc3876c55637e.dll",
+      "native_sha256": "43bfc3876c55637ecf2c29adfbb5ab3d8a165fd504bd11bf4a15a7ec8b89f5b6",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 2701,
+          "stars": 1,
+          "position": [
+            4.375713348388672,
+            131.45396423339844,
+            6.2012529373168945
+          ],
+          "return": 31.868806297774427
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 2701,
+          "stars": 1,
+          "position": [
+            4.375713348388672,
+            131.45396423339844,
+            6.2012529373168945
+          ],
+          "return": 31.868806297774427
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 2701,
+          "stars": 1,
+          "position": [
+            4.375713348388672,
+            131.45396423339844,
+            6.2012529373168945
+          ],
+          "return": 31.868806297774427
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 2701,
+          "stars": 1,
+          "position": [
+            4.375713348388672,
+            131.45396423339844,
+            6.2012529373168945
+          ],
+          "return": 31.868806297774427
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 2701,
+          "stars": 1,
+          "position": [
+            4.375713348388672,
+            131.45396423339844,
+            6.2012529373168945
+          ],
+          "return": 31.868806297774427
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 2701,
+          "stars": 1,
+          "position": [
+            4.375713348388672,
+            131.45396423339844,
+            6.2012529373168945
+          ],
+          "return": 31.868806297774427
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 2701,
+          "stars": 1,
+          "position": [
+            4.375713348388672,
+            131.45396423339844,
+            6.2012529373168945
+          ],
+          "return": 31.868806297774427
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 2701,
+          "stars": 1,
+          "position": [
+            4.375713348388672,
+            131.45396423339844,
+            6.2012529373168945
+          ],
+          "return": 31.868806297774427
         }
       ]
     }

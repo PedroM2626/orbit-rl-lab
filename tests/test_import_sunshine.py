@@ -215,6 +215,21 @@ class SceneTests(unittest.TestCase):
         self.assertEqual(level["import_report"]["wood_block_lifts"], 2)
         self.assertNotIn("rail", level["meshes"][3]["source"])
 
+    def test_pole_normal_reads_the_hit_height_and_scales_the_damage_radius(self):
+        def actor(tail, scale=(2, 1, 3), kind="MapObjBase"):
+            raw = node(kind, "pole", obj_payload((100, 200, 300), scale=scale, tail=tail))
+            return sms.decode_object(sms.scan_nodes(raw)[0])
+
+        tail = b"\0\x0aPoleNormal" + struct.pack(">f", 1600.0)
+        pole = sms.pole_actor(actor(tail))
+        self.assertEqual(pole["position"], [1, 2, 3])
+        self.assertAlmostEqual(pole["height"], 16.0)
+        self.assertAlmostEqual(pole["radius"], 0.3)
+        self.assertIsNone(sms.pole_actor(actor(tail, kind="WoodBlock")))
+        self.assertIsNone(sms.pole_actor(actor(b"\0\x0dAirportPoleEZ")))
+        with self.assertRaisesRegex(sms.ImportFailure, "hit height"):
+            sms.pole_actor(actor(b"\0\x0aPoleNormal" + struct.pack(">f", 0.0)))
+
     def test_nozzle_boxes_and_water_hidden_lives_use_source_event_contracts(self):
         def nozzle_tail(item):
             return struct.pack(">H", len(item)) + item.encode() + b"\x00\x05valid" + struct.pack(">2f",100,-1)
