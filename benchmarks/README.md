@@ -376,6 +376,11 @@ MSVC and Linux GNU pass with bounded feedback.
 records 100 coins and the star at control 6,365. Each of the three tested
 builds passes eight raw full-start replays.
 
+[Moving wood blocks](sunshine_wood_block_replays_20261128.json) records the 12
+re-recorded replays of Coro Ex0, Ex1, Ex4 and Sirena Ex1, including the new
+Sirena Ex1 first visit, on Windows GNU and Linux GNU. It supersedes the earlier
+recordings of those scenes; their reports remain as history.
+
 [Coro Ex0 first visit](sunshine_coro_ex0_first_visit_20261127.json) records
 the Shine without FLUDD. Windows GNU passes eight raw replays at 6,821
 controls. Archived MSVC (6,821) and Linux GNU (6,810) pass eight each with

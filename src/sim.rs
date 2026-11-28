@@ -3677,6 +3677,13 @@ impl State {
     /// Whether moving mesh `j` exists and is solid now (assembly parts are not while flying, asleep or gone).
     fn mesh_solid(&self, c: &CompiledLevel, j: usize) -> bool {
         let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
+        if mesh
+            .motion
+            .as_ref()
+            .is_some_and(|m| m.sunshine_rail().is_some())
+        {
+            return self.mesh_dyn[j].normal_lift.solid();
+        }
         if mesh.assembly.is_none() {
             return true;
         }

@@ -176,6 +176,11 @@ three builds at exactly 6,365 controls. [Stopped 100-coin evidence](../benchmark
 Coro Ex0's first visit passes eight raw replays on Windows GNU and eight with
 bounded feedback on each of the other builds; raw MSVC and Linux runs fail.
 [Coro Ex0 first visit](../benchmarks/sunshine_coro_ex0_first_visit_20261127.json).
+The 28 November native change removes lift collision during reset delays. The 12
+re-recorded replays of Coro Ex0, Ex1, Ex4 and Sirena Ex1 pass locally on Windows
+GNU and Linux GNU. They were not run on a rebuilt MSVC library, so the MSVC job
+is unverified for them.
+[Re-recording report](../benchmarks/sunshine_wood_block_replays_20261128.json).
 [Thwomp slow and fast](../benchmarks/ttc_n64_thwomp_slow_fast_20261126.json).
 [Thwomp stopped](../benchmarks/ttc_n64_thwomp_stopped_20261126.json).
 [Fast 100 coins](../benchmarks/ttc_n64_hundred_coins_fast_20261126.json).

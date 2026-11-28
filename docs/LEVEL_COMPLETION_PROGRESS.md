@@ -1762,6 +1762,35 @@ a local candidate level with the named-rail `WoodBlock` motion described in the
 The core inventory has 97 fixed recordings, nine objectives with separate
 seed plans and six terminal objectives without a verified recording.
 
+## Moving wood blocks and Sirena Ex1 first visit — 28 November 2026
+
+The game's actor factory builds `TWoodBlock`, a `TNormalLift` subclass, for
+`WoodBlock` and `YoshiBlock`. The importer had kept the instances with named
+rails static in Coro Ex0, Ex1, Ex4 and Sirena Ex1. They now use the lift
+adapter. Sunshine also rebuilds its moving-collision grid every frame, and a
+lift skips registration during its reset delay, so the native lift now has no
+collision then instead of staying solid while hidden.
+
+All 12 recordings of those four scenes were redone from spawn:
+
+| Scene | First visit | Return visit | Red coins |
+| --- | --- | --- | --- |
+| Coro Ex0 | 6,821, same controls | 1,182, same controls | 1,352, new search |
+| Coro Ex1 | 1,651, feedback saved as inputs | 1,651, feedback saved as inputs | 1,963, feedback saved as inputs |
+| Coro Ex4 | 3,196, new search | 3,196, same new controls | 1,692, new search |
+| Sirena Ex1 | 6,224, new objective | 4,803, feedback saved as inputs | 1,778, new search |
+
+Each passes eight raw full-start replays on Windows GNU with full health and no
+deaths. Linux GNU passes eight for each: ten with raw inputs, while the Coro Ex0
+and Sirena Ex1 first visits need bounded feedback (Coro Ex0 ends at 6,810).
+No MSVC toolchain is installed, and the archived MSVC build predates the
+collision change, so MSVC is unverified for these recordings. The searches are
+privileged offline reachability tools, not learned policies.
+[Evidence and search inputs](../benchmarks/sunshine_wood_block_replays_20261128.json).
+
+The core inventory has 98 fixed recordings, nine objectives with separate
+seed plans and five terminal objectives without a verified recording.
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

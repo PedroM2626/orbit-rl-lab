@@ -86,7 +86,7 @@ The verifier accepts discrete preset labels or normalized continuous five/eight
 column controls, validates their shape/range/timing, and checks native success
 and the recorded terminal step. Failed planner prefixes are not completion evidence.
 
-The current consolidated evidence contains 97 fixed course/mission recordings
+The current consolidated evidence contains 98 fixed course/mission recordings
 and eight N64 random-clock plans each for Cage, Get a Hand, Stop Time for Red
 Coins, The Pit and the Pendulums, Timed Jumps on Moving Bars and Stomp on the Thwomp.
 There are eight DS Thwomp-seed plans for each of the
@@ -134,6 +134,11 @@ when nearby, before sampling approach waypoints. `--step-cost` favors shorter
 control sequences among eligible endpoints. `--preserve-health` rejects damage
 in candidate rollouts. `--allow-air-collectibles` accepts a verified pickup
 while airborne if the candidate survives the following 12 controls.
+
+The Coro Ex1 and Coro Ex4 paragraphs below describe the recordings made while
+their wood blocks were static. They were replaced on 28 November; current
+controls and targets are in the
+[re-recording report](../benchmarks/sunshine_wood_block_replays_20261128.json).
 
 Coro Ex1's red-coin route uses these offline search options to collect all
 eight coins by control 1,439 and the Shine at control 1,963. The 1,800-control

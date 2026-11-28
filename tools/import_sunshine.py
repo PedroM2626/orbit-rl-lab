@@ -103,6 +103,9 @@ MAPOBJ_COLLISIONS = json.loads((Path(__file__).resolve().parent / "data" / "sms_
 NORMAL_LIFT_OBJECTS = {"NormalLift", "EXKickBoard", "Kamaboko", "Uirou", "Castella", "Hikidashi"}
 RAIL_BLOCK_OBJECTS = {"RailBlock", "RailBlockB", "RailBlockR", "RailBlockY", "EXRollCube"}
 RAIL_OBJECTS = NORMAL_LIFT_OBJECTS | RAIL_BLOCK_OBJECTS
+# MarNameRefGen_MapObj creates TWoodBlock, a TNormalLift subclass, for both names. Only named graphs move;
+# "(null)" instances keep their static collision.
+WOOD_BLOCK_OBJECTS = {"WoodBlock", "YoshiBlock"}
 CONTAINER_TYPES = {"IdxGroup", "GroupObj"}
 LIFT_SPEED_UNITS = 1.0  # TNormalLift starts at 1 unit/frame; the next node's mYaw replaces it.
 ENEMY_TYPES = {"HamuKuri", "HaneHamuKuri", "HaneHamuKuri2"}  # Strollin' Stu and its winged variants
@@ -559,6 +562,14 @@ def build_level(scene_name, szs_bytes, source_info):
                     report["spline_ride_cloud_actors"] = report.get("spline_ride_cloud_actors", 0) + 1
             else:
                 report["warnings"].append(f"RideCloud {obj['id']}: missing or undecoded graph; motion remains unsupported")
+        if obj["type"] in WOOD_BLOCK_OBJECTS and rail_name(obj) in rails:
+            motion = normal_lift_motion(rails[rail_name(obj)])
+            if motion:
+                mesh["motion"] = motion
+                mesh["source"]["rail"] = {"name": rail_name(obj), "nodes": len(rails[rail_name(obj)]),
+                    "notice": "TWoodBlock inherits TNormalLift: destination mYaw speed, mPitch stops, rider flags and the 180-frame recycle. The recycle color fade, particles, culling and exact player status checks are not ported."}
+                report["wood_block_lifts"] = report.get("wood_block_lifts", 0) + 1
+                report["moving_lifts"] = report.get("moving_lifts", 0) + 1
         name = rail_name(obj) if obj["type"] in RAIL_OBJECTS else None
         if name and name in rails:
             motion = normal_lift_motion(rails[name]) if obj["type"] in NORMAL_LIFT_OBJECTS else rail_block_motion(rails[name])

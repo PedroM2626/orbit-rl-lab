@@ -188,6 +188,33 @@ class SceneTests(unittest.TestCase):
                 self.assertNotIn(family,level["import_report"]["unmapped_actor_counts"])
                 self.assertLess(max(abs(x) for side in level["bounds"].values() for x in side),100)
 
+    def test_wood_and_yoshi_blocks_follow_named_rails_and_stay_static_without_one(self):
+        from unittest.mock import patch
+        raw = bytearray(RailTests.ral({"lift": [((0, 0, 0), 0, 0xFFFF), ((0, 1000, 0), 0, 0xFFFF)]}))
+        _, _, offset = struct.unpack_from(">3I", raw)
+        for index in range(2):
+            base = offset + index * 0x44
+            struct.pack_into(">H", raw, base + 6, 1)
+            struct.pack_into(">4H", raw, base + 0xC, 0xFFFF, 250, 0xFFFF, 0xFFFF)
+            struct.pack_into(">H", raw, base + 0x14, 1 - index)
+
+        def block(kind, rail):
+            tail = struct.pack(">H", len(rail)) + rail + b"\xbf\x80\0\0"
+            return node(kind, kind, obj_payload((0, 0, 0), key="woodblockcube", tail=tail))
+
+        parts = (node("Mario", "Mario", obj_payload((0, 200, 0), tail=struct.pack(">2I", 100, 0)))
+                 + block("WoodBlock", b"lift") + block("YoshiBlock", b"lift") + block("WoodBlock", b"(null)"))
+        ground = build_col([(0, [(0, 1, 2)])], [(-1000, 0, -1000), (1000, 0, -1000), (0, 0, 1000)])
+        files = {"map/scene.bin": parts, "map/scene.ral": bytes(raw), "map/map.col": ground,
+                 "mapobj/woodblockcube.col": ground}
+        with patch.object(sms, "rarc_files", return_value=files), patch.object(sms, "decompress", side_effect=lambda x: x):
+            level = sms.build_level("test_ex0", b"x", {})
+        motions = [mesh.get("motion", {}).get("normal_lift") for mesh in level["meshes"][1:]]
+        self.assertEqual([motion is not None for motion in motions], [True, True, False])
+        self.assertEqual(motions[0]["nodes"][1]["yaw"], 250)
+        self.assertEqual(level["import_report"]["wood_block_lifts"], 2)
+        self.assertNotIn("rail", level["meshes"][3]["source"])
+
     def test_nozzle_boxes_and_water_hidden_lives_use_source_event_contracts(self):
         def nozzle_tail(item):
             return struct.pack(">H", len(item)) + item.encode() + b"\x00\x05valid" + struct.pack(">2f",100,-1)

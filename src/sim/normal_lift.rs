@@ -137,6 +137,13 @@ impl Lift {
     pub fn visible(&self) -> bool {
         self.draw && !(self.after_reset && self.reset_wait != 0)
     }
+    /// Sunshine rebuilds its moving-collision grid every frame
+    /// (TMapCollisionData::initMoveCollision). TRailMapObj::setGroundCollision
+    /// does not register at recycle counter zero, and TNormalLift's override
+    /// also skips its reset delay, so the actor has no collision then.
+    pub fn solid(&self) -> bool {
+        self.recycle != Some(0) && !(self.after_reset && self.reset_wait != 0)
+    }
     pub fn observation_rate(&self, rail: &NormalLiftRail) -> f32 {
         if self.wait != 0
             || self.stop
@@ -206,7 +213,7 @@ impl Lift {
             }
         }
         // setGroundCollision skips matrix updates during reset delay and at
-        // recycle counter zero. It does not remove the old collision transform.
+        // recycle counter zero; `solid` reports that the actor is absent then.
         if !(self.after_reset && self.reset_wait != 0) && self.recycle != Some(0) {
             self.collision_position = self.position;
             if self.block {
@@ -442,18 +449,22 @@ mod tests {
             lift.tick(&rail, Vec3::ZERO, false);
         }
         assert_eq!(lift.recycle, Some(180));
+        assert!(lift.solid());
         for _ in 0..180 {
             lift.tick(&rail, Vec3::ZERO, false);
         }
         assert_eq!(lift.recycle, Some(0));
+        assert!(!lift.solid());
         lift.tick(&rail, Vec3::ZERO, false);
         assert_eq!(lift.position, Vec3::ZERO);
         assert_eq!(lift.collision_position, Vec3::X * 0.1);
         assert!(!lift.visible());
+        assert!(!lift.solid());
         for _ in 0..3 {
             lift.tick(&rail, Vec3::ZERO, false);
         }
         assert!(lift.visible());
+        assert!(lift.solid());
         assert_eq!(lift.collision_position, Vec3::ZERO);
     }
 }

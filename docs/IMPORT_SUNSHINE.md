@@ -78,6 +78,15 @@ Primary references: [actor implementation](https://github.com/doldecomp/sms/blob
 [actor layout](https://github.com/doldecomp/sms/blob/main/include/MoveBG/MapObjRailBlock.hpp)
 and [rail-node layout](https://github.com/doldecomp/sms/blob/main/include/Enemy/Graph.hpp).
 
+`WoodBlock` and `YoshiBlock` both create `TWoodBlock`, a `TNormalLift`
+subclass. The **52 instances with a named graph**, in `coro_ex0`, `coro_ex1`,
+`coro_ex4` and `sirena_ex1`, use the lift adapter; `(null)` instances stay
+static. Its 180-frame recycle matches the base class; the color fade is not
+ported. The game clears its moving-collision grid every frame and these actors
+register only from `setGroundCollision`, so a lift has no collision during its
+reset delay or at recycle counter zero.
+[Re-recorded replays](../benchmarks/sunshine_wood_block_replays_20261128.json).
+
 All **38 `TRailBlock` actors** now use the linear graph state machine: 19 in
 `coro_ex0`, four in `coro_ex1`, three in `coro_ex2`, one in `coro_ex5` and eleven
 in `sirena_ex0`. The source factory maps `RailBlock`, its color aliases and

@@ -92,9 +92,11 @@ full health and no deaths. This is offline simulator reachability, not learned
 RL or original-game completion. The subsequent [fast-clock proof](benchmarks/ds_redcoin_fast_completion_20261125.json)
 finishes in 4,315 controls on GNU. Its identical raw input fails on MSVC; the
 existing bounded-feedback controller completes on both recorded Windows runtimes.
-Both successes and failures are preserved. The red-coin Shines in Coro Ex1,
-Coro Ex4, Dolpic Ex2 and Mam Ex0 finish in 1,963, 1,901, 2,239 and 1,727
-controls respectively on both tested Windows runtimes. Bia Ex1 finishes in
+Both successes and failures are preserved. The red-coin Shines in Dolpic Ex2
+and Mam Ex0 finish in 2,239 and 1,727 controls on both tested Windows runtimes.
+Coro Ex1, Coro Ex4 and Sirena Ex1 were [re-recorded on 28 November](benchmarks/sunshine_wood_block_replays_20261128.json)
+after their rail-driven wood blocks started moving; all their recordings pass on
+Windows GNU and Linux GNU, and were not re-verified on MSVC. Bia Ex1 finishes in
 7,527 controls and Coro Ex2's first and return visits finish in 2,930 and 2,739.
 Each passes all eight seeds on the tested Windows runtimes. Sirena Ex0's return
 visit finishes in 1,836 controls and its red-coin mission finishes in 1,944 on
@@ -107,8 +109,8 @@ recorded inputs on Linux GNU. All 21 DS 100-coin variants pass eight full-start
 replays on each of the three tested runtimes. The slow and fast routes use
 bounded feedback on Linux. All 42 TTC DS objectives have simulator evidence,
 including the stopped Thwomp with separate timings for eight seeds. The core
-inventory has 97 fixed recordings, nine objectives with separate seed plans
-and six still unverified. All three Sunshine collection-only variants meet their
+inventory has 98 fixed recordings, nine objectives with separate seed plans
+and five still unverified. All three Sunshine collection-only variants meet their
 all-active-coins criterion. [Completion ledger](docs/LEVEL_COMPLETION_PROGRESS.md).
 
 ## Train

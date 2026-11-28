@@ -22,7 +22,7 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **97** com gravação fixa verificada, **9** com planos distintos por semente e **6 ainda sem replay canônico verificado**.
+Há **112 objetivos com término definido** no escopo principal: **98** com gravação fixa verificada, **9** com planos distintos por semente e **5 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
@@ -32,7 +32,6 @@ Há **112 objetivos com término definido** no escopo principal: **97** com grav
 | `sms_coro_ex5_original.json` | `main` | Main Shine |
 | `sms_monte_ex0_original.json` | `main` | Main Shine |
 | `sms_rico_ex1_original.json` | `main` | Main Shine |
-| `sms_sirena_ex1_original.json` | `main` | Main Shine |
 | `tick_tock_clock_original.json` | `hundred_coins_random` | 100-Coin Star · clock random |
 
 ### Variantes sem objetivo terminal
@@ -84,9 +83,10 @@ e o Shine em 2.239 controles. A descida lateral parte do prefixo preservado
 de 2.112 controles. As tentativas anteriores e os replays nos dois ambientes
 Windows estão no [registro da conclusão](../benchmarks/sunshine_dolpic_ex2_red_coins_20261125.json).
 
-Em Coro Ex4, a oitava moeda foi coletada 1.749 controles após acionar o botão.
-O Shine foi coletado no controle 1.901. O percurso completo passou em oito
-sementes em cada biblioteca Windows testada. [Registro de Coro Ex4](../benchmarks/sunshine_coro_ex4_red_coins_20261125.json).
+Em Coro Ex4, a gravação das moedas vermelhas de 25 de novembro (Shine no
+controle 1.901) usava blocos que deveriam se mover e foi substituída em 28 de
+novembro por um percurso de 1.692 controles. [Registro histórico](../benchmarks/sunshine_coro_ex4_red_coins_20261125.json)
+e [regravação](../benchmarks/sunshine_wood_block_replays_20261128.json).
 
 Em Mam Ex0, o botão foi acionado no controle 253 e a oitava moeda foi coletada
 no 1.550. O percurso termina no controle 1.727 e passou nas oito sementes
@@ -210,18 +210,27 @@ políticas de RL robustas.
 
 ## 4. Sunshine
 
-### Defeitos de importação confirmados em 27 de novembro
+### Blocos móveis corrigidos em 28 de novembro
 
-- **`WoodBlock` e `YoshiBlock` com trilho nomeado estão parados.** O
-  [`MarNameRefGen_MapObj.cpp`](https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/System/MarNameRefGen_MapObj.cpp)
-  cria `TWoodBlock`, subclasse de `TNormalLift`, para os dois nomes. Há trilhos
-  em `coro_ex0`, `coro_ex1`, `coro_ex4` e `sirena_ex1`; o importador atual os
-  mantém estáticos. Em um teste local com o adaptador `NormalLift` aplicado,
-  Coro Ex0 `main` e `main_revisit` continuaram passando em 8/8 no Windows GNU.
-  As outras nove gravações verificadas dessas quatro cenas falharam: Coro Ex0
-  `red_coins`, as três de Coro Ex1, as três de Coro Ex4 e as duas de Sirena
-  Ex1. Os níveis versionados não foram alterados, portanto essas nove provas
-  valem apenas para a geometria atual, com os blocos parados.
+O [`MarNameRefGen_MapObj.cpp`](https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/System/MarNameRefGen_MapObj.cpp)
+cria `TWoodBlock`, subclasse de `TNormalLift`, para `WoodBlock` e `YoshiBlock`.
+Os blocos com trilho nomeado de `coro_ex0`, `coro_ex1`, `coro_ex4` e
+`sirena_ex1` agora se movem, e um elevador fica sem colisão durante o atraso de
+reinício. As [12 gravações dessas cenas](../benchmarks/sunshine_wood_block_replays_20261128.json)
+foram refeitas e passam em oito sementes no Windows GNU e no Linux GNU.
+Continuam em aberto:
+
+- Verificar essas 12 gravações em uma biblioteca MSVC recompilada. Não há
+  toolchain MSVC nesta máquina e o CI hospedado segue bloqueado; os testes de
+  replay dessas cenas podem falhar no alvo MSVC.
+- O esmaecimento de cor, as partículas e o estado exato do jogador sobre o
+  `TWoodBlock` não foram portados.
+- Suspeita ainda não confirmada na fonte: no simulador, soltar o jato por um
+  controle no ar reinicia o tempo de hover e a altura-alvo. Gravações antigas e
+  novas usam esse comportamento; se o jogo original não o permitir, elas
+  precisarão ser refeitas.
+
+### Defeitos de importação confirmados em 27 de novembro
 - **Monte Ex0 não tem o arremesso dos Piantas.** As 12 instâncias de
   `NPCMonteM` não são importadas. Há moedas sobre um vão de cerca de 20 m depois
   de x=-48, e a busca sem FLUDD para antes dele. A interpretação de que um
