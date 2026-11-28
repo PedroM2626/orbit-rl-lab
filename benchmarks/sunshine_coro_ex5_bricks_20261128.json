@@ -1,0 +1,444 @@
+{
+  "kind": "native_sunshine_scene_reachability",
+  "scene": "coro_ex5",
+  "created_utc": "2026-11-28T04:38:12.925058+00:00",
+  "full_start": true,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "snapshot_restores": 0,
+  "change": "TBrickBlock actors break to a rising head hit.",
+  "notice": "Privileged offline search or earlier searched controls, not learned policies.",
+  "not_verified": {
+    "windows-msvc": "No MSVC toolchain on this machine."
+  },
+  "native_sha256": {
+    "windows-gnu": "fca45a4515ad78de27608431267a42bc067f2e8d7ca58e234fe42143236b62a2",
+    "linux-gnu": "8561de986033cf64e8b0e069f0e8b8ec908e0d6783b2013f32133ec4883bc5d7"
+  },
+  "results": [
+    {
+      "sequence": "examples/sequences/sunshine_coro_ex5_main.json",
+      "sequence_sha256": "214ab111836b5a509d7e89ee3e33a673b8879a9ab8a19fb04b83bf1774749b51",
+      "sequence_semantic_sha256": "b2b98852b9c63be6a008be3c21d2415cae843f8d60cd951b983a108f4c4c0c46",
+      "level": "levels/sms_coro_ex5_original.json",
+      "level_sha256": "1fea4c54725505e4c1fb381591b681d03ea95dff5d7631baedab3664a5b2bca7",
+      "level_semantic_sha256": "18a5104ce5dc1bb8998f3e4a17ddb645759284491c6a1e91c1077d99726519ac",
+      "variant": "main",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-fca45a4515ad78de.dll",
+      "native_sha256": "fca45a4515ad78de27608431267a42bc067f2e8d7ca58e234fe42143236b62a2",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 2873,
+          "stars": 1,
+          "position": [
+            212.76068115234375,
+            46.49922561645508,
+            14.081097602844238
+          ],
+          "return": 35.83783868269529
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 2873,
+          "stars": 1,
+          "position": [
+            212.76068115234375,
+            46.49922561645508,
+            14.081097602844238
+          ],
+          "return": 35.83783868269529
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 2873,
+          "stars": 1,
+          "position": [
+            212.76068115234375,
+            46.49922561645508,
+            14.081097602844238
+          ],
+          "return": 35.83783868269529
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 2873,
+          "stars": 1,
+          "position": [
+            212.76068115234375,
+            46.49922561645508,
+            14.081097602844238
+          ],
+          "return": 35.83783868269529
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 2873,
+          "stars": 1,
+          "position": [
+            212.76068115234375,
+            46.49922561645508,
+            14.081097602844238
+          ],
+          "return": 35.83783868269529
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 2873,
+          "stars": 1,
+          "position": [
+            212.76068115234375,
+            46.49922561645508,
+            14.081097602844238
+          ],
+          "return": 35.83783868269529
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 2873,
+          "stars": 1,
+          "position": [
+            212.76068115234375,
+            46.49922561645508,
+            14.081097602844238
+          ],
+          "return": 35.83783868269529
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 2873,
+          "stars": 1,
+          "position": [
+            212.76068115234375,
+            46.49922561645508,
+            14.081097602844238
+          ],
+          "return": 35.83783868269529
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/sunshine_coro_ex5_main_revisit.json",
+      "sequence_sha256": "b5106304b68d6361ca2cd8e02ce6d4cda034ea143c11f1dcc6d6a05ccb5058d9",
+      "sequence_semantic_sha256": "053856656ba6b842de485080d1578b106bd12d7506134028b812324abddac0b2",
+      "level": "levels/sms_coro_ex5_original.json",
+      "level_sha256": "1fea4c54725505e4c1fb381591b681d03ea95dff5d7631baedab3664a5b2bca7",
+      "level_semantic_sha256": "18a5104ce5dc1bb8998f3e4a17ddb645759284491c6a1e91c1077d99726519ac",
+      "variant": "main_revisit",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 8,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-fca45a4515ad78de.dll",
+      "native_sha256": "fca45a4515ad78de27608431267a42bc067f2e8d7ca58e234fe42143236b62a2",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 1261,
+          "stars": 1,
+          "position": [
+            213.46054077148438,
+            46.827728271484375,
+            14.503680229187012
+          ],
+          "return": 38.561503553413786
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 1261,
+          "stars": 1,
+          "position": [
+            213.46054077148438,
+            46.827728271484375,
+            14.503680229187012
+          ],
+          "return": 38.561503553413786
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 1261,
+          "stars": 1,
+          "position": [
+            213.46054077148438,
+            46.827728271484375,
+            14.503680229187012
+          ],
+          "return": 38.561503553413786
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 1261,
+          "stars": 1,
+          "position": [
+            213.46054077148438,
+            46.827728271484375,
+            14.503680229187012
+          ],
+          "return": 38.561503553413786
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 1261,
+          "stars": 1,
+          "position": [
+            213.46054077148438,
+            46.827728271484375,
+            14.503680229187012
+          ],
+          "return": 38.561503553413786
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 1261,
+          "stars": 1,
+          "position": [
+            213.46054077148438,
+            46.827728271484375,
+            14.503680229187012
+          ],
+          "return": 38.561503553413786
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 1261,
+          "stars": 1,
+          "position": [
+            213.46054077148438,
+            46.827728271484375,
+            14.503680229187012
+          ],
+          "return": 38.561503553413786
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 1261,
+          "stars": 1,
+          "position": [
+            213.46054077148438,
+            46.827728271484375,
+            14.503680229187012
+          ],
+          "return": 38.561503553413786
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/sunshine_coro_ex5_red_coins.json",
+      "sequence_sha256": "38c775a73bfe30ea7e0670d7f9dccd576bb31149264c9339dcee0bc8dd481871",
+      "sequence_semantic_sha256": "2b1c7aa61ab8cf7b79d9ba8357d8520cc8af2a3e51999e1c6ea2db4d5b668b7c",
+      "level": "levels/sms_coro_ex5_original.json",
+      "level_sha256": "1fea4c54725505e4c1fb381591b681d03ea95dff5d7631baedab3664a5b2bca7",
+      "level_semantic_sha256": "18a5104ce5dc1bb8998f3e4a17ddb645759284491c6a1e91c1077d99726519ac",
+      "variant": "red_coins",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 8,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-fca45a4515ad78de.dll",
+      "native_sha256": "fca45a4515ad78de27608431267a42bc067f2e8d7ca58e234fe42143236b62a2",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 1673,
+          "stars": 1,
+          "position": [
+            204.18011474609375,
+            45.96585464477539,
+            14.716493606567383
+          ],
+          "return": 33.716884358553216
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 1673,
+          "stars": 1,
+          "position": [
+            204.18011474609375,
+            45.96585464477539,
+            14.716493606567383
+          ],
+          "return": 33.716884358553216
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 1673,
+          "stars": 1,
+          "position": [
+            204.18011474609375,
+            45.96585464477539,
+            14.716493606567383
+          ],
+          "return": 33.716884358553216
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 1673,
+          "stars": 1,
+          "position": [
+            204.18011474609375,
+            45.96585464477539,
+            14.716493606567383
+          ],
+          "return": 33.716884358553216
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 1673,
+          "stars": 1,
+          "position": [
+            204.18011474609375,
+            45.96585464477539,
+            14.716493606567383
+          ],
+          "return": 33.716884358553216
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 1673,
+          "stars": 1,
+          "position": [
+            204.18011474609375,
+            45.96585464477539,
+            14.716493606567383
+          ],
+          "return": 33.716884358553216
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 1673,
+          "stars": 1,
+          "position": [
+            204.18011474609375,
+            45.96585464477539,
+            14.716493606567383
+          ],
+          "return": 33.716884358553216
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 1673,
+          "stars": 1,
+          "position": [
+            204.18011474609375,
+            45.96585464477539,
+            14.716493606567383
+          ],
+          "return": 33.716884358553216
+        }
+      ]
+    }
+  ],
+  "origins": [
+    {
+      "variant": "main",
+      "origin": "new_search",
+      "search_result": "explore-coro_ex5-main-v20-c.json",
+      "steps": 2873
+    },
+    {
+      "variant": "main_revisit",
+      "origin": "unchanged_controls",
+      "search_result": null,
+      "steps": 1261
+    },
+    {
+      "variant": "red_coins",
+      "origin": "unchanged_controls",
+      "search_result": null,
+      "steps": 1673
+    }
+  ],
+  "runtime_verification": [
+    {
+      "sequence": "examples/sequences/sunshine_coro_ex5_main.json",
+      "target": "linux-gnu",
+      "mode": "raw",
+      "accepted_episodes": 8,
+      "steps": 2873
+    },
+    {
+      "sequence": "examples/sequences/sunshine_coro_ex5_main_revisit.json",
+      "target": "linux-gnu",
+      "mode": "raw",
+      "accepted_episodes": 8,
+      "steps": 1261
+    },
+    {
+      "sequence": "examples/sequences/sunshine_coro_ex5_red_coins.json",
+      "target": "linux-gnu",
+      "mode": "raw",
+      "accepted_episodes": 8,
+      "steps": 1673
+    }
+  ],
+  "source_archive": "benchmarks/sources/sunshine_coro_ex5_bricks_20261128.zip",
+  "source_archive_sha256": "bee4de32d13f6989bd58da651206b544e60724fa3bbb4c2b54be242e665b6d6d",
+  "archive_sha256": {
+    "inputs/sunshine_coro_ex5_main.json": "214ab111836b5a509d7e89ee3e33a673b8879a9ab8a19fb04b83bf1774749b51",
+    "inputs/sunshine_coro_ex5_main_revisit.json": "b5106304b68d6361ca2cd8e02ce6d4cda034ea143c11f1dcc6d6a05ccb5058d9",
+    "inputs/sunshine_coro_ex5_red_coins.json": "38c775a73bfe30ea7e0670d7f9dccd576bb31149264c9339dcee0bc8dd481871",
+    "search/explore-coro_ex5-main-v20-c.json": "93a022c7f6247ce42e8838aa3f73e8aa7bcb6f34db0f02880f65b4406102a9c0",
+    "search/explore-coro_ex5-main-v20-c.log": "8ccdd4f5fb415a75a93820550fde9a65283fdc112248389a40cd015877b8f269",
+    "verification/build_linux_20261128b.sh": "3954896a657b5b1ce0c709ee932106a8dea8730794888870e305b9f7a1babeb8",
+    "verification/chain_moves_20261127.py": "3ffaea56273d8f6264d7274647873b1cee4e0f30c0fe9b33b743120ef0128f86",
+    "verification/explore_route_20261127.py": "b2f3994db2df480fe2bb9b18e747ba0078614d160615e61235ad0e2c02fb11c2",
+    "verification/freeze-coro_ex5-gnu-20261128.json": "ee49021b88316792c38826f453ce6cb4cbfa344d83964cf22a667c62f21047dc",
+    "verification/freeze_scene_20261128.py": "c8920593ec4c41f661b3d4d62b6b287450404cafcf23962fc3ec2a5777bcdb78",
+    "verification/freeze_wood_block_replays_20261128.py": "dc93467924c697b021964ce72ee69add44ea7eb775dd509ef2e112f1f4688f1c",
+    "verification/measure_sand_contact_20261128.py": "6a8dae7add758e581d7252725fffedc72ea8b748ef6a8d2600503bbd585602e4",
+    "verification/probe_sunshine_portable_replays_20261126.py": "d1a4ade066641e8238183036361d29dc68c639dd21956ef7bb6b1682e14670d5",
+    "verification/replay-brick-coro5-20261128.json": "1267ff9fbbfaffbd3ec44a5adaebab44104b27c6bc3f202e1c8c321a64b27f29",
+    "verification/replay_all_sequences_20261127.py": "a2cd2a03e36c300a75738e7fa47532951490d4c7631585e12cfde40df49eb241",
+    "verification/replay_linux_20261128b.sh": "efbdcd3df2ce4719b7bc48185bb510edabb9aecd38f03067e79e28b06c3a7af5",
+    "verification/sand-contact-20261128.txt": "f8895d1df903c6631fa314953f5eb6b43f838ed11bb0ab19f425da5bf1d7dce3",
+    "verification/verify_sirena_ex0_red_20261126.py": "968124ad95c131f6d71290a78832b969f9c78b3a7345c06395b2b5a610ebe939"
+  }
+}

@@ -2907,6 +2907,7 @@ impl State {
                 }
             }
             if c.level.physics_profile == "mario64_ds"
+                || c.sunshine
                 || self.avatar.power != crate::avatar::PowerUp::None
                 || self.avatar.metal()
             {

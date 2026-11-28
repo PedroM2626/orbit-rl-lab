@@ -22,14 +22,13 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **99** com gravação fixa verificada, **9** com planos distintos por semente e **4 ainda sem replay canônico verificado**.
+Há **112 objetivos com término definido** no escopo principal: **100** com gravação fixa verificada, **9** com planos distintos por semente e **3 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
 | Arquivo | Variante | Missão |
 | --- | --- | --- |
 | `sms_coro_ex2_original.json` | `red_coins` | Red Coin Shine |
-| `sms_coro_ex5_original.json` | `main` | Main Shine |
 | `sms_monte_ex0_original.json` | `main` | Main Shine |
 | `tick_tock_clock_original.json` | `hundred_coins_random` | 100-Coin Star · clock random |
 
@@ -228,6 +227,22 @@ Continuam em aberto:
   controle no ar reinicia o tempo de hover e a altura-alvo. Gravações antigas e
   novas usam esse comportamento; se o jogo original não o permitir, elas
   precisarão ser refeitas.
+
+### Tijolos e areia, 28 de novembro
+
+- Os `BrickBlock` de `coro_ex5` e `sirena_ex1` agora quebram com cabeçada, como
+  em `TBrickBlock::receiveMessage`. Isso concluiu a
+  [primeira visita de Coro Ex5](../benchmarks/sunshine_coro_ex5_bricks_20261128.json)
+  e exigiu [regravar a Sirena Ex1](../benchmarks/sunshine_sirena_ex1_bricks_20261128.json).
+  Item largado, outros atacantes e renascimento não foram portados.
+- **`SandBlock` está estático (defeito confirmado, ainda não corrigido).** No
+  [`MapObjBlock.cpp`](https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/MoveBG/MapObjBlock.cpp)
+  o bloco começa a desmoronar 40 quadros depois do primeiro pisão, some e volta
+  400 quadros depois. As três gravações de Coro Ex5 não ficam mais de 39
+  controles entre o primeiro e o último contato com um bloco. **As três de Mam
+  Ex0 dependem dessa lacuna** (até 160, 331 e 910 controles; 39, 27 e 5 blocos
+  acima do limite) e provavelmente precisarão ser refeitas quando o
+  desmoronamento for portado.
 
 ### Defeitos de importação confirmados em 27 de novembro
 - **Monte Ex0 não tem o arremesso dos Piantas.** As 12 instâncias de

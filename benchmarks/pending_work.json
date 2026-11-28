@@ -3,7 +3,7 @@
   "scope": "Current course ledger: Twisty, TTC N64/DS, Center before Bowser, Sunshine secrets",
   "limits": "Coverage means existence of replay evidence for the recorded character/build, not every character, a learned policy, original-game equivalence or impossibility of missing routes. Raw importer diagnostics can overlap later adapters and include visuals/metadata; they are not automatically unimplemented gameplay requirements.",
   "report_semantic_sha256": {
-    "benchmarks/course_sequences.json": "4ce30282cf8b962a445dd0597de6d164f58c3bd27c93e7cbaf9dbd2df6f38b85",
+    "benchmarks/course_sequences.json": "ed785c4688069a96e4c26a9b2a7950bc95ee0e09665be9d6a0f2ccd15aeb2a3f",
     "benchmarks/ttc_random_clock_plans.json": "5f5c52294df9c19f5db1736fab5168d42ac772c654b4ed701c3d97396f05fa5d",
     "benchmarks/ttc_n64_random_hand_seed_plans_20261126.json": "eb558d122fcc25cda391fd8798b2baca1b469cc1cdbdee30d508de6387420035",
     "benchmarks/ttc_n64_random_red_seed_plans_20261126.json": "80cbafd6fce090aff8b39f6dfad2600f9baa9a5d53d37b1b3de28cb1143d4ebe",
@@ -19,9 +19,9 @@
   "summary": {
     "level_files_inventoried": 68,
     "requested_terminal_objectives": 112,
-    "fixed_recording_verified_objectives": 99,
+    "fixed_recording_verified_objectives": 100,
     "objectives_with_separate_seed_plans_only": 9,
-    "unverified_terminal_objectives": 4,
+    "unverified_terminal_objectives": 3,
     "nonterminal_requested_variants": 7,
     "nonterminal_collections_verified": 3,
     "nonterminal_inspections_verified": 4
@@ -393,8 +393,26 @@
       "name": "Main Shine",
       "scope": "requested_terminal_objective",
       "goal": "shine_23485",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "fixed_recording_verified",
+      "evidence": [
+        {
+          "kind": "fixed_recording",
+          "sequence": "examples/sequences/sunshine_coro_ex5_main.json",
+          "episodes": 8,
+          "seeds": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "character": null,
+          "native_sha256": "fca45a4515ad78de27608431267a42bc067f2e8d7ca58e234fe42143236b62a2"
+        }
+      ]
     },
     {
       "level": "levels/sms_coro_ex5_original.json",
@@ -419,7 +437,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+          "native_sha256": "fca45a4515ad78de27608431267a42bc067f2e8d7ca58e234fe42143236b62a2"
         }
       ]
     },
@@ -446,7 +464,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+          "native_sha256": "fca45a4515ad78de27608431267a42bc067f2e8d7ca58e234fe42143236b62a2"
         }
       ]
     },
@@ -995,7 +1013,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "43bfc3876c55637ecf2c29adfbb5ab3d8a165fd504bd11bf4a15a7ec8b89f5b6"
+          "native_sha256": "fca45a4515ad78de27608431267a42bc067f2e8d7ca58e234fe42143236b62a2"
         }
       ]
     },
@@ -1022,7 +1040,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "43bfc3876c55637ecf2c29adfbb5ab3d8a165fd504bd11bf4a15a7ec8b89f5b6"
+          "native_sha256": "fca45a4515ad78de27608431267a42bc067f2e8d7ca58e234fe42143236b62a2"
         }
       ]
     },
@@ -1049,7 +1067,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "43bfc3876c55637ecf2c29adfbb5ab3d8a165fd504bd11bf4a15a7ec8b89f5b6"
+          "native_sha256": "fca45a4515ad78de27608431267a42bc067f2e8d7ca58e234fe42143236b62a2"
         }
       ]
     },
@@ -8194,7 +8212,7 @@
     },
     {
       "level": "levels/sms_coro_ex5_original.json",
-      "level_semantic_sha256": "b80e4499ce3659a733a3b8af221de508e7762afef6c9975f763575c0ea92031a",
+      "level_semantic_sha256": "18a5104ce5dc1bb8998f3e4a17ddb645759284491c6a1e91c1077d99726519ac",
       "variants": [
         {
           "level": "levels/sms_coro_ex5_original.json",
@@ -8202,8 +8220,26 @@
           "name": "Main Shine",
           "scope": "requested_terminal_objective",
           "goal": "shine_23485",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "fixed_recording_verified",
+          "evidence": [
+            {
+              "kind": "fixed_recording",
+              "sequence": "examples/sequences/sunshine_coro_ex5_main.json",
+              "episodes": 8,
+              "seeds": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "character": null,
+              "native_sha256": "fca45a4515ad78de27608431267a42bc067f2e8d7ca58e234fe42143236b62a2"
+            }
+          ]
         },
         {
           "level": "levels/sms_coro_ex5_original.json",
@@ -8228,7 +8264,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+              "native_sha256": "fca45a4515ad78de27608431267a42bc067f2e8d7ca58e234fe42143236b62a2"
             }
           ]
         },
@@ -8255,7 +8291,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+              "native_sha256": "fca45a4515ad78de27608431267a42bc067f2e8d7ca58e234fe42143236b62a2"
             }
           ]
         }
@@ -9201,7 +9237,7 @@
     },
     {
       "level": "levels/sms_sirena_ex1_original.json",
-      "level_semantic_sha256": "a5e1ce3c64317a74c8d5ce8ff7e84d6861fd9c7979b57a5ee25c2e6b8c7e02f3",
+      "level_semantic_sha256": "f3b380258de3011f0cfb4933d24ca08adbf354c6974c6ec07c7fbaf004b4eaff",
       "variants": [
         {
           "level": "levels/sms_sirena_ex1_original.json",
@@ -9226,7 +9262,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "43bfc3876c55637ecf2c29adfbb5ab3d8a165fd504bd11bf4a15a7ec8b89f5b6"
+              "native_sha256": "fca45a4515ad78de27608431267a42bc067f2e8d7ca58e234fe42143236b62a2"
             }
           ]
         },
@@ -9253,7 +9289,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "43bfc3876c55637ecf2c29adfbb5ab3d8a165fd504bd11bf4a15a7ec8b89f5b6"
+              "native_sha256": "fca45a4515ad78de27608431267a42bc067f2e8d7ca58e234fe42143236b62a2"
             }
           ]
         },
@@ -9280,7 +9316,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "43bfc3876c55637ecf2c29adfbb5ab3d8a165fd504bd11bf4a15a7ec8b89f5b6"
+              "native_sha256": "fca45a4515ad78de27608431267a42bc067f2e8d7ca58e234fe42143236b62a2"
             }
           ]
         }

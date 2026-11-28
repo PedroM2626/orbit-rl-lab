@@ -318,12 +318,22 @@ impl State {
                     && self.avatar.ability_seconds > 0.0
                     && matches!(attack, "rock" | "any"))
                 || (self.avatar.metal() && matches!(attack, "metal" | "any"));
-            if (head || strong)
+            // TBrickBlock::receiveMessage dies only to marioHeadAttack: a rising
+            // Mario whose head meets the underside.
+            let brick = c.sunshine
+                && attack == "head_hit"
+                && self.velocity.dot(self.up) > 1.0
+                && offset.dot(self.up) + 0.5 * self.body_radius() < -0.5 * b.size.y;
+            if (head || brick || strong)
                 && c.breakable_shapes[j]
                     .contact(self.position, self.body_radius() + 0.05)
                     .is_some()
             {
                 self.break_object(c, i);
+                if brick {
+                    // The hit still stops the ascent like the ceiling it was.
+                    self.velocity -= self.up * self.velocity.dot(self.up).max(0.0);
+                }
             }
         }
     }

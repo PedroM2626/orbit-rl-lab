@@ -230,6 +230,23 @@ class SceneTests(unittest.TestCase):
         with self.assertRaisesRegex(sms.ImportFailure, "hit height"):
             sms.pole_actor(actor(b"\0\x0aPoleNormal" + struct.pack(">f", 0.0)))
 
+    def test_brick_blocks_remove_their_collision_when_a_head_hit_breaks_them(self):
+        from unittest.mock import patch
+        ground = build_col([(0, [(0, 1, 2)])], [(-1000, 0, -1000), (1000, 0, -1000), (0, 0, 1000)])
+        cube = build_col([(0, [(0, 1, 2), (0, 1, 3)])],
+                         [(-100, -100, -100), (100, -100, -100), (100, 100, 100), (-100, 100, 100)])
+        parts = (node("Mario", "Mario", obj_payload((0, 200, 0), tail=struct.pack(">2I", 100, 0)))
+                 + node("BrickBlock", "brick", obj_payload((0, 500, 0), scale=(2, 1, 1), key="brickblock")))
+        files = {"map/scene.bin": parts, "map/map.col": ground, "mapobj/brickblock.col": cube}
+        with patch.object(sms, "rarc_files", return_value=files), patch.object(sms, "decompress", side_effect=lambda x: x):
+            level = sms.build_level("test_ex0", b"x", {})
+        brick = level["meshes"][1]
+        box = next(b for b in level["breakables"] if b["attack"] == "head_hit")
+        self.assertEqual(brick["block_signal"], box["break_signal"])
+        self.assertEqual(box["position"], [0, 5, 0])
+        self.assertEqual(box["size"], [4, 2, 2])
+        self.assertEqual(level["import_report"]["brick_blocks"], 1)
+
     def test_nozzle_boxes_and_water_hidden_lives_use_source_event_contracts(self):
         def nozzle_tail(item):
             return struct.pack(">H", len(item)) + item.encode() + b"\x00\x05valid" + struct.pack(">2f",100,-1)

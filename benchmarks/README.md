@@ -376,6 +376,10 @@ MSVC and Linux GNU pass with bounded feedback.
 records 100 coins and the star at control 6,365. Each of the three tested
 builds passes eight raw full-start replays.
 
+[Coro Ex5 bricks](sunshine_coro_ex5_bricks_20261128.json) records its first
+visit with breakable bricks, and [Sirena Ex1 bricks](sunshine_sirena_ex1_bricks_20261128.json)
+replaces that scene's three recordings.
+
 [Rico Ex1 pole](sunshine_rico_ex1_pole_20261128.json) records the first visit
 that uses the imported pole, plus unchanged return-visit and red-coin replays.
 

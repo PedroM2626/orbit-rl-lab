@@ -92,6 +92,11 @@ sets `MAP_OBJ_FLAG_LOAD_HIT_HEIGHT`, so the scene's trailing float is the hit
 height; the damage radius is 10 units scaled by `max(scale.x, scale.z)`.
 Climbing uses the simulator's reference pole controller.
 
+`BrickBlock` actors (44 in `coro_ex5`, one in `sirena_ex1`) are `head_hit`
+boxes over their collision bounds, matching the head attack that destroys
+`TBrickBlock`. `SandBlock` actors in `coro_ex5` and `mam_ex0` are still static;
+the game crumbles them after they are stood on.
+
 All **38 `TRailBlock` actors** now use the linear graph state machine: 19 in
 `coro_ex0`, four in `coro_ex1`, three in `coro_ex2`, one in `coro_ex5` and eleven
 in `sirena_ex0`. The source factory maps `RailBlock`, its color aliases and

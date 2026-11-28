@@ -267,6 +267,53 @@ fn no_wall_jump_surfaces_keep_collision_without_wall_slide_or_kick() {
 }
 
 #[test]
+fn brick_blocks_break_only_to_a_rising_head_hit_and_stop_the_ascent() {
+    let mut v = document();
+    // A thin brick plate above the spawn: its collision mesh disappears with the breakable.
+    v["breakables"] = json!([{"id":"brick","kind":"box","attack":"head_hit","position":[0,2.5,0],
+        "size":[4,1,4],"break_signal":"brick_broken"}]);
+    v["meshes"] = json!([{"id":"brick_collision","position":[0,2,0],
+        "vertices":[[-2,0,-2],[2,0,-2],[2,0,2],[-2,0,2]],"triangles":[[0,1,2],[0,2,3]],
+        "block_signal":"brick_broken"}]);
+    let c = compile(v);
+    let mut walking = State::new(&c, 0);
+    for _ in 0..20 {
+        walking.step(&c, &[0.; 5]);
+    }
+    assert!(
+        !walking.broken_breakables[0],
+        "standing below must not break it"
+    );
+
+    let mut jumping = State::new(&c, 0);
+    for _ in 0..3 {
+        jumping.step(&c, &[0.; 5]);
+    }
+    let mut highest = jumping.position.y;
+    for _ in 0..20 {
+        jumping.step(&c, &[0., 0., 1., 0., 0.]);
+        highest = highest.max(jumping.position.y);
+        if jumping.broken_breakables[0] {
+            break;
+        }
+    }
+    assert!(jumping.broken_breakables[0]);
+    assert!(jumping.velocity.y <= 0.0, "{}", jumping.velocity.y);
+    assert!(highest < 2.0, "{highest}");
+
+    let mut from_above = State::new(&c, 0);
+    from_above.position = Vec3::new(0.0, 4.0, 0.0);
+    for _ in 0..30 {
+        from_above.step(&c, &[0.; 5]);
+    }
+    assert!(
+        !from_above.broken_breakables[0],
+        "landing on top must not break it"
+    );
+    assert!(from_above.position.y > 2.0, "{:?}", from_above.position);
+}
+
+#[test]
 fn configured_rocket_charge_and_turbo_break_signal_are_applied() {
     let c = compile(document());
     let mut s = State::new(&c, 0);

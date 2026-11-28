@@ -563,6 +563,20 @@ def build_level(scene_name, szs_bytes, source_info):
                 report["rotating_blocks"] = report.get("rotating_blocks", 0) + 1
             except ImportFailure as exc:
                 report["warnings"].append(str(exc))
+        if obj["type"] == "BrickBlock":
+            # TBrickBlock::receiveMessage kills the actor on Mario's head attack.
+            signal = "sms:brick:" + obj["id"]
+            corners = list(world_vertices(mesh))
+            low = [min(p[i] for p in corners) for i in range(3)]
+            high = [max(p[i] for p in corners) for i in range(3)]
+            breakables.append({"id": obj["id"], "kind": "box", "attack": "head_hit", "break_signal": signal,
+                               "position": [(a + b) / 2 for a, b in zip(low, high)],
+                               "size": [b - a for a, b in zip(low, high)],
+                               "source": {"class": "TBrickBlock", "offset": obj["offset"],
+                                          "reference": "doldecomp/sms src/MoveBG/MapObjBlock.cpp",
+                                          "notice": "A rising underside hit removes the block and stops the ascent; the box is the collision bounds. The dropped item, particles, other attackers and respawn are not ported."}})
+            mesh["block_signal"] = signal
+            report["brick_blocks"] = report.get("brick_blocks", 0) + 1
         if obj["type"] == "TurboNozzleDoor":
             # MapObjDolpic.cpp removes collision only on SMS_IsMarioDashing().
             pair = re.fullmatch(r"空港ドア([ＡＢ])[０１]",obj["name"])

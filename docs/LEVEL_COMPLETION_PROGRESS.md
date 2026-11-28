@@ -1807,6 +1807,36 @@ both. MSVC is unverified.
 The core inventory has 99 fixed recordings, nine objectives with separate
 seed plans and four terminal objectives without a verified recording.
 
+## Brick blocks and Coro Ex5 first visit — 28 November 2026
+
+`TBrickBlock::receiveMessage` destroys the block on Mario's head attack. The
+44 Coro Ex5 bricks and the single Sirena Ex1 brick were static collision. Each
+is now a `head_hit` box that removes its collision when a rising Mario meets the
+underside, and the hit stops the ascent. The dropped item, other attackers and
+respawn are not ported.
+
+The Coro Ex5 first visit finishes in 2,873 controls without FLUDD. Its return
+visit (1,261) and red coins (1,673) keep their controls. All three pass eight
+raw replays on Windows GNU and on Linux GNU.
+[Coro Ex5 evidence](../benchmarks/sunshine_coro_ex5_bricks_20261128.json).
+
+The Sirena Ex1 brick changes two long routes. The first visit was re-timed to
+6,181 controls, and the return visit (4,803) was recovered from its previous
+controls with the feedback controller and saved as plain inputs; the red coins
+(1,778) are unchanged. All pass eight raw runs on Windows GNU; on Linux GNU the
+two long routes need bounded feedback. These replace the Sirena Ex1 rows of the
+earlier wood-block report.
+[Sirena Ex1 evidence](../benchmarks/sunshine_sirena_ex1_bricks_20261128.json).
+
+`SandBlock` is still static. The game starts crumbling it 40 actor frames after
+the first step. No Coro Ex5 recording stays on a block longer than 39 controls
+from first to last contact. The three Mam Ex0 recordings do, by up to 160, 331
+and 910 controls, so they rely on this gap. MSVC is unverified for all of the
+above.
+
+The core inventory has 100 fixed recordings, nine objectives with separate
+seed plans and three terminal objectives without a verified recording.
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

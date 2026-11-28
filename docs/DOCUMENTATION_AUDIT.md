@@ -39,6 +39,7 @@ to 97 fixed and six unverified. On 28 November the named-rail `WoodBlock` and
 `YoshiBlock` actors started moving; 12 recordings in four scenes were re-recorded
 and the Sirena Ex1 first visit was added, giving 98 fixed and five unverified.
 Importing the Rico Ex1 `PoleNormal` added its first visit: 99 and four.
+Breakable `BrickBlock` actors added the Coro Ex5 first visit: 100 and three.
 All three collection-only variants
 have verified simulator recordings. [Current inventory](PENDENCIAS.md).
 
@@ -74,7 +75,7 @@ private archive also retains the unsuccessful stopped-clock star-4 probes.
 
 | Previous statement | Evidence-based correction |
 | --- | --- |
-| 27 completed course/mission recordings | 99 fixed recordings, each passing 8/8 full-start native replays on its recorded runtime. Nine additional objectives use separate seed plans. |
+| 27 completed course/mission recordings | 100 fixed recordings, each passing 8/8 full-start native replays on its recorded runtime. Nine additional objectives use separate seed plans. |
 | DS Cage still open | Luigi recordings complete stopped/slow/fast in 6,440/5,427/5,148 controls, with Power Flower Vanish and 8/8 raw replays each. |
 | FLUDD in four Sunshine courses | 20 scenes / 42 variants: 32 FLUDD-enabled visits and 10 first visits without it. Every scene has at least one FLUDD-enabled variant. |
 | 28 lifts / 45 generic rail actors; RailBlock unported | 87 moving NormalLift adapters (35 lifts and 52 named-rail wood/Yoshi blocks), 38 RailBlock state machines and 32 TRollBlock rotations; 32 DummyRail records remain static. |
