@@ -63,8 +63,9 @@ three test jobs. It executed zero steps and skipped the SDK job.
 After the Rico Ex0 rotation update at `8450c70`, the hosted run again reported
 the billing or spending-limit block on all three test jobs before any step.
 The SDK job was skipped. The local Windows GNU suite passed 445 Python tests
-and all 15 editor tests. The current native engine passed 236 Rust tests,
-Rustfmt, Clippy and level validation on each of Windows GNU and Ubuntu GNU.
+and all 15 editor tests. The Ubuntu 24.04 GNU suite ran 445 Python tests with
+seven conditional skips and zero failures. The current native engine passed
+236 Rust tests, Rustfmt, Clippy and level validation on each build.
 [Hosted verification](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/46166357899).
 
 The pinned CPU requirements file also participates in the pip cache key. In the
