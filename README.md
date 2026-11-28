@@ -112,8 +112,10 @@ recorded inputs on Linux GNU. All 21 DS 100-coin variants pass eight full-start
 replays on each of the three tested runtimes. The slow and fast routes use
 bounded feedback on Linux. All 42 TTC DS objectives have simulator evidence,
 including the stopped Thwomp with separate timings for eight seeds. The core
-inventory has 100 fixed recordings, nine objectives with separate seed plans
-and three still unverified. All three Sunshine collection-only variants meet their
+inventory has 101 fixed recordings, nine objectives with separate seed plans
+and two still unverified. On 29 November the importer adopted the game's actor
+rotation order, and [20 recordings in seven scenes](benchmarks/sunshine_rotation_order_20261129.json)
+were redone or revalidated; their targets supersede the older figures above. All three Sunshine collection-only variants meet their
 all-active-coins criterion. [Completion ledger](docs/LEVEL_COMPLETION_PROGRESS.md).
 
 ## Train

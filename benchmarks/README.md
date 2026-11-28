@@ -376,6 +376,10 @@ MSVC and Linux GNU pass with bounded feedback.
 records 100 coins and the star at control 6,365. Each of the three tested
 builds passes eight raw full-start replays.
 
+[Rotation order](sunshine_rotation_order_20261129.json) records the 20 replays
+of seven scenes after adopting the game's actor rotation order, including the new
+Coro Ex2 red-coin mission. It supersedes their earlier recordings.
+
 [Coro Ex5 sand](sunshine_coro_ex5_sand_20261129.json) and
 [Mam Ex0 sand](sunshine_mam_ex0_sand_20261129.json) replace both scenes'
 recordings now that sand blocks crumble.

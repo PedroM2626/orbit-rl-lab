@@ -188,7 +188,9 @@ pass on the same two builds and are likewise unverified on MSVC. So are the
 recordings, made after the native head-hit change. The 29 November sand-block
 runtime is also local Windows GNU and Linux GNU only
 ([Coro Ex5](../benchmarks/sunshine_coro_ex5_sand_20261129.json),
-[Mam Ex0](../benchmarks/sunshine_mam_ex0_sand_20261129.json)).
+[Mam Ex0](../benchmarks/sunshine_mam_ex0_sand_20261129.json)). The
+[rotation-order recordings](../benchmarks/sunshine_rotation_order_20261129.json)
+of seven scenes were likewise checked on those two builds only.
 [Thwomp slow and fast](../benchmarks/ttc_n64_thwomp_slow_fast_20261126.json).
 [Thwomp stopped](../benchmarks/ttc_n64_thwomp_stopped_20261126.json).
 [Fast 100 coins](../benchmarks/ttc_n64_hundred_coins_fast_20261126.json).

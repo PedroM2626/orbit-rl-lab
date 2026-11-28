@@ -65,7 +65,9 @@ class SunshineRotation(unittest.TestCase):
                     for _ in range(30):
                         env.step(np.zeros((1, 5), np.float32))
                     actual = quaternion_rotation(sampling.motion_poses()[0, 0, 3:])
-                base = rotation_xyz(np.radians([20, 90, 35]))
+                # MsMtxSetXYZRPH composes Rz*Ry*Rx, built here axis by axis.
+                x, y, z = np.radians([20, 90, 35])
+                base = rotation_xyz([0, 0, z]) @ rotation_xyz([0, y, 0]) @ rotation_xyz([x, 0, 0])
                 local_roll = rotation_xyz([0, 0, math.radians(raw_speed * 0.01 * 30)])
                 np.testing.assert_allclose(actual, base @ local_roll, atol=3e-5)
 

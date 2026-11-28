@@ -22,13 +22,12 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **100** com gravação fixa verificada, **9** com planos distintos por semente e **3 ainda sem replay canônico verificado**.
+Há **112 objetivos com término definido** no escopo principal: **101** com gravação fixa verificada, **9** com planos distintos por semente e **2 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
 | Arquivo | Variante | Missão |
 | --- | --- | --- |
-| `sms_coro_ex2_original.json` | `red_coins` | Red Coin Shine |
 | `sms_monte_ex0_original.json` | `main` | Main Shine |
 | `tick_tock_clock_original.json` | `hundred_coins_random` | 100-Coin Star · clock random |
 
@@ -94,10 +93,9 @@ e [regravação](../benchmarks/sunshine_mam_ex0_sand_20261129.json).
 Bia Ex1 chega ao Shine no controle 7.527. Em Coro Ex2, o Shine principal foi
 coletado em 2.930 controles na primeira visita, sem FLUDD, e em 2.739 na revisita.
 Cada percurso passou nas oito sementes das duas bibliotecas Windows testadas,
-com saúde cheia e zero mortes. A variante de moedas de Coro Ex2 segue pendente.
-O percurso parcial coletou seis moedas e a seguinte fica pelo menos 2,88 m
-dentro do bloco giratório durante toda a rotação. A distância de coleta do
-simulador é 0,95 m. [Registro de Bia Ex1](../benchmarks/sunshine_bia_ex1_main_20261126.json).
+com saúde cheia e zero mortes. A variante de moedas de Coro Ex2 foi concluída em
+29 de novembro: o diagnóstico antigo, de uma moeda pelo menos 2,88 m dentro do
+bloco giratório, vinha da ordem de rotação errada no importador. [Registro de Bia Ex1](../benchmarks/sunshine_bia_ex1_main_20261126.json).
 [Registros e diagnóstico de Coro Ex2](../benchmarks/sunshine_coro_ex2_visits_20261126.json).
 
 A revisita de Sirena Ex0 chega ao Shine em 1.836 controles. O percurso completo
@@ -228,6 +226,18 @@ Continuam em aberto:
   controle no ar reinicia o tempo de hover e a altura-alvo. Gravações antigas e
   novas usam esse comportamento; se o jogo original não o permitir, elas
   precisarão ser refeitas.
+
+### Ordem de rotação dos objetos, 29 de novembro
+
+O jogo monta a colisão com `MsMtxSetTRS` e `MsMtxSetXYZRPH`
+(`Rz·Ry·Rx`, em
+[`MathUtil.cpp`](https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/MarioUtil/MathUtil.cpp));
+o importador compunha na ordem inversa. A correção foi aplicada a sete cenas e
+as [20 gravações delas](../benchmarks/sunshine_rotation_order_20261129.json)
+passam em oito sementes no Windows GNU e no Linux GNU. Ela soltou a moeda de
+Coro Ex2 que ficava dentro de um bloco giratório, e essa missão foi concluída.
+Continuam em aberto: um `RollBlockY` de `rico_ex0` em (-113, 1, -47), mantido
+porque os estudos de RL arquivados conferem esse arquivo, e a verificação em MSVC.
 
 ### Tijolos e areia, 28 de novembro
 

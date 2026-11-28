@@ -1839,6 +1839,9 @@ seed plans and three terminal objectives without a verified recording.
 
 ## Crumbling sand — 29 November 2026
 
+The Coro and Sirena figures in the sections above were later superseded by the
+rotation-order entry below.
+
 `SandBlock` now follows `TSandBlock`: 40 actor frames after the first step it
 shrinks by 0.0075 in Y scale per frame, with its collision, until it passes
 0.05. It is then absent for 400 frames and returns with full-size collision.
@@ -1854,6 +1857,30 @@ Windows GNU and on Linux GNU, with full health and no deaths. MSVC is
 unverified. This removes the static-sand dependence measured on 28 November.
 [Coro Ex5](../benchmarks/sunshine_coro_ex5_sand_20261129.json) and
 [Mam Ex0](../benchmarks/sunshine_mam_ex0_sand_20261129.json).
+
+## Actor rotation order and Coro Ex2 red coins — 29 November 2026
+
+The game builds object collision with `MsMtxSetTRS` and `MsMtxSetXYZRPH`, which
+compose `Rz(z)*Ry(y)*Rx(x)`. The importer had composed the reverse order. Single
+axis rotations agree, so only actors turned about two or more axes moved, some by
+up to 20 m: wood blocks, rolling beams and a Rico Ex1 platform. The recorded
+Coro Ex2 blocker was one of them: `coinred_5915` was inside `umaibou_5138` in
+every sample over a rotation and is outside it in every sample now.
+
+Seven scenes were reimported. All 20 of their recordings pass eight raw
+full-start replays on Windows GNU. Linux GNU passes all 20, 13 raw and seven
+with bounded feedback. Of the redone routes, three new searches (Coro Ex1 red
+coins, Coro Ex2 and Rico Ex1 first visits) finish in 1,941, 2,962 and 2,772
+controls; Coro Ex4 red coins needed a short detour for one coin (1,698); the
+others kept their controls or were recovered with feedback and saved as plain
+inputs. The new Coro Ex2 red-coin mission finishes in 2,721 controls with the
+eighth coin inside the source timer. MSVC is unverified. Rico Ex0 keeps one
+misrotated rolling block about 230 m from its spawn and Shine, because the
+archived learning studies fingerprint that file.
+[Evidence](../benchmarks/sunshine_rotation_order_20261129.json).
+
+The core inventory has 101 fixed recordings, nine objectives with separate
+seed plans and two terminal objectives without a verified recording.
 
 ## Primary sources
 

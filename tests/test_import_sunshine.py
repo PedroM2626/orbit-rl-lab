@@ -230,6 +230,23 @@ class SceneTests(unittest.TestCase):
         with self.assertRaisesRegex(sms.ImportFailure, "hit height"):
             sms.pole_actor(actor(b"\0\x0aPoleNormal" + struct.pack(">f", 0.0)))
 
+    def test_actor_rotations_follow_the_game_order_and_stay_verbatim_when_it_does_not_matter(self):
+        for plain in [(0, 90, 0), (90, 0, 0), (0, 0, 45), (0, 180, 0)]:
+            self.assertEqual(sms.native_rotation(plain), sms.euler_radians(plain))
+        for authored in [(-15, 135, 0), (90, 45, 0), (90, 0, 180), (90, 90, 0), (-90, 90, 0), (12, -34, 56)]:
+            a, b, c = sms.native_rotation(authored)
+            # The native engine composes Rx*Ry*Rz; it must equal the game's Rz*Ry*Rx.
+            native = sms._product(sms._axis_rotation(0, a),
+                                  sms._product(sms._axis_rotation(1, b), sms._axis_rotation(2, c)))
+            game = sms.game_matrix(authored)
+            for row in range(3):
+                for column in range(3):
+                    self.assertAlmostEqual(native[row][column], game[row][column], places=6, msg=str(authored))
+        # MsMtxSetRotRPH column 2 for r=-15, p=135, h=0: the Coro Ex2 beam rises along +Y.
+        axis = [row[2] for row in sms.game_matrix((-15, 135, 0))]
+        for value, expected in zip(axis, (0.6830127, 0.258819, -0.6830127)):
+            self.assertAlmostEqual(value, expected, places=6)
+
     def test_sand_blocks_crumble_with_the_source_timings_and_their_own_scale(self):
         from unittest.mock import patch
         ground = build_col([(0, [(0, 1, 2)])], [(-1000, 0, -1000), (1000, 0, -1000), (0, 0, 1000)])

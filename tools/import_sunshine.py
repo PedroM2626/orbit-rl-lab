@@ -230,8 +230,9 @@ def roll_motion(obj):
     if len(payload) < 4:
         raise ImportFailure(f"{obj['id']}: missing TRollBlock angular speed")
     raw, = struct.unpack_from(">i", payload)
-    x, y, _ = euler_radians(obj["rotation"])
-    axis = [math.sin(y), -math.sin(x) * math.cos(y), math.cos(x) * math.cos(y)]
+    # TRollBlock::calcRootMatrix spins about local Z of the MsMtxSetXYZRPH base.
+    matrix = game_matrix(obj["rotation"])
+    axis = [matrix[i][2] for i in range(3)]
     return {"kind": "rotate", "axis": axis, "speed": math.radians(raw * 0.01) * CONTROL_HZ}, raw
 
 
@@ -343,6 +344,43 @@ def fludd_for(by_type):
 
 def euler_radians(degrees):
     return [math.radians(v) for v in degrees]
+
+
+def _axis_rotation(axis, angle):
+    c, s = math.cos(angle), math.sin(angle)
+    i, j = ((1, 2), (2, 0), (0, 1))[axis]
+    matrix = [[float(a == b) for b in range(3)] for a in range(3)]
+    matrix[i][i] = matrix[j][j] = c
+    matrix[i][j], matrix[j][i] = -s, s
+    return matrix
+
+
+def _product(a, b):
+    return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+
+
+def game_matrix(degrees):
+    """MsMtxSetTRS / MsMtxSetXYZRPH rotation: Rz(z) * Ry(y) * Rx(x)."""
+    x, y, z = euler_radians(degrees)
+    return _product(_axis_rotation(2, z), _product(_axis_rotation(1, y), _axis_rotation(0, x)))
+
+
+def native_rotation(degrees):
+    """Native Rx*Ry*Rz radians giving the game's rotation.
+
+    Angles are kept verbatim whenever both orders already agree.
+    """
+    plain = euler_radians(degrees)
+    wanted = game_matrix(degrees)
+    native = _product(_axis_rotation(0, plain[0]),
+                      _product(_axis_rotation(1, plain[1]), _axis_rotation(2, plain[2])))
+    if all(abs(wanted[i][j] - native[i][j]) < 1e-9 for i in range(3) for j in range(3)):
+        return plain
+    sine = max(-1.0, min(1.0, wanted[0][2]))
+    if abs(sine) > 1.0 - 1e-9:
+        return [math.atan2(wanted[2][1], wanted[1][1]), math.copysign(math.pi / 2, sine), 0.0]
+    return [math.atan2(-wanted[1][2], wanted[2][2]), math.asin(sine),
+            math.atan2(-wanted[0][1], wanted[0][0])]
 
 
 def scaled(values):
@@ -559,7 +597,10 @@ def build_level(scene_name, szs_bytes, source_info):
         if sx * sy * sz < 0:
             t = [[a, c, b] for a, b, c in t]
         mesh = {"id": f"{obj['id']}_collision", "vertices": v, "triangles": t, "surfaces": s,
-                "position": scaled(obj["position"]), "rotation": euler_radians(obj["rotation"]),
+                "position": scaled(obj["position"]),
+                # The TRailBlock adapter reads the authored angles as RPH itself.
+                "rotation": (euler_radians if obj["type"] in RAIL_BLOCK_OBJECTS and rail_name(obj) in rails
+                             else native_rotation)(obj["rotation"]),
                 "source": {"class": obj["type"], "name": obj["name"], "collision_file": path, "offset": obj["offset"]}}
         if obj["type"] in ROLL_OBJECTS:
             try:

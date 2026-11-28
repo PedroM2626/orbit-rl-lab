@@ -98,6 +98,11 @@ boxes over their collision bounds, matching the head attack that destroys
 40 frames after the first step they shrink in height with their collision, stay
 absent for 400 frames and return.
 
+Actor rotations follow `MsMtxSetTRS` and `MsMtxSetXYZRPH`: `Rz*Ry*Rx`. The
+native engine composes `Rx*Ry*Rz`, so the importer converts the angles only when
+the two orders differ. Named-rail `RailBlock` actors keep the authored angles,
+which their adapter already reads as RPH. `rico_ex0` has not been reimported.
+
 All **38 `TRailBlock` actors** now use the linear graph state machine: 19 in
 `coro_ex0`, four in `coro_ex1`, three in `coro_ex2`, one in `coro_ex5` and eleven
 in `sirena_ex0`. The source factory maps `RailBlock`, its color aliases and
