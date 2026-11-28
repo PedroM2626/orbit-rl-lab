@@ -506,6 +506,11 @@ esses tempos não isolam ganho do hardware nem medem treinamento de pixels.
 
 - Medir novamente em máquina ociosa, com condições de energia/temperatura e
   versões controladas, antes de atribuir ganhos ao hardware.
+- Investigar o custo das malhas móveis com a dinâmica ativa. A medição de 28
+  de novembro repetiu três níveis no executável Windows GNU atual. Em Mam Ex0,
+  uma cópia de diagnóstico com as 180 malhas imobilizadas mediu 17 a 21 vezes
+  mais transições por segundo no teste curto. O nível ativo mantém o movimento.
+  [Medições e comparação de versões](BENCHMARKS.md#current-windows-gnu-build-28-november-2026).
 - Escolher threads e lote pela tarefa real; 32 threads não foi a melhor opção
   nas medições atuais.
 - Ampliar cobertura com assets/revisões e trajetórias originais. Testes que

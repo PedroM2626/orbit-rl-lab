@@ -60,6 +60,13 @@ Run `45929795643` for `1566000` again reports the account block for all
 three test jobs. It executed zero steps and skipped the SDK job.
 [Hosted verification](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/45929795643).
 
+After the Rico Ex0 rotation update at `8450c70`, the hosted run again reported
+the billing or spending-limit block on all three test jobs before any step.
+The SDK job was skipped. The local Windows GNU suite passed 445 Python tests
+and all 15 editor tests. The current native engine passed 236 Rust tests,
+Rustfmt, Clippy and level validation on each of Windows GNU and Ubuntu GNU.
+[Hosted verification](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/46166357899).
+
 The pinned CPU requirements file also participates in the pip cache key. In the
 first learner-enabled run, the old key was restored, the 174.6 MB Torch wheel
 was downloaded, and the already-matched primary key prevented saving the new
@@ -226,8 +233,8 @@ Linux differed by one binary64 rounding unit in 24 axis components. Their
 binary32 values matched exactly. Geometry, placements and other fields still
 use exact equality after the documented historical notice migration.
 
-The local Ubuntu suite ran 416 Python tests with seven skips and zero failures.
-The current native source also passed 229 Rust tests, Rustfmt, Clippy and level
+An earlier local Ubuntu suite ran 416 Python tests with seven skips and zero
+failures. That native revision passed 229 Rust tests, Rustfmt, Clippy and level
 validation on Ubuntu. The 15 editor JavaScript tests passed on Windows. The
 TTC N64 inspection tool runs its four collision variants without a finish
 target. Each validated runtime loads all 58 mechanisms per variant and reports

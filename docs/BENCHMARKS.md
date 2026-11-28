@@ -1,5 +1,40 @@
 # Performance measurements
 
+## Current Windows GNU build: 28 November 2026
+
+On the i9-14900HX, the release CLI `95bfa6a5d5050453` ran three sequential
+repeats per cell with 256 environments, 1,000 measured actions and seed 1.
+The table reports median environment transitions per second for native
+simulation, observations and resets. Local verification was active during the
+measurement. The machine used the Balanced power plan and child processes used
+normal priority. Temperature and background load were uncontrolled. The older
+tables retain the rates for their own builds and level revisions.
+[Raw measurements and hashes](../benchmarks/native_cli_imported_20261128.json).
+
+| Imported level / variant | 1 thread | 4 threads | 8 threads | 16 threads | 32 threads |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| TTC N64 / `star_01_slow` | 37,904 | 124,181 | 138,450 | 114,012 | 55,805 |
+| Center / `course_before_bowser` | 6,416 | 17,788 | 23,476 | 18,190 | 15,775 |
+| Sunshine Mam Ex0 / `main` | 13,639 | 39,738 | 19,279 | 22,433 | 15,802 |
+
+The Mam Ex0 asset used on 22 November had 219 collision meshes with no mesh
+motion. The current asset has the same mesh count, including 180 with `ping_pong`
+motion. A second sample used the same current executable on three inputs: the
+active level, its temporary copy with those 180 `motion` fields removed, and the
+archived `da1eb19` level. Each cell is the median of three runs with 256
+environments, 128 measured actions and seed 1. Local WSL verification was active.
+[Mam Ex0 motion comparison](../benchmarks/native_mam_motion_20261128.json).
+
+| Mam Ex0 input / `main` | 1 thread | 4 threads |
+| --- | ---: | ---: |
+| Current asset | 13,329 | 33,062 |
+| Current asset with those 180 motions removed | 231,787 | 691,476 |
+| Asset from `da1eb19` | 231,422 | 641,181 |
+
+Removing mesh motion increased throughput by about 17 times at one thread and
+21 times at four threads in this workload. The temporary copy alters gameplay.
+The active level retains the measured dynamics.
+
 ## Silver Star build sample: 25 November 2026
 
 A [fresh finite sample](../benchmarks/native_silver_star_build_20261125.json)

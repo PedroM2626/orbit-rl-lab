@@ -1,9 +1,15 @@
 # Evidence and measurement index
 
-Updated on 24 November 2026. Filenames such as `latest.json` are historical;
-they are not automatically replaced when the hardware or native build changes.
+Reports retain the hardware and native build used for each measurement.
+Filenames such as `latest.json` refer to historical snapshots.
 
 ## Current replacement-computer performance
+
+- [28 November Windows GNU sample](native_cli_imported_20261128.json) uses the
+  current release CLI for TTC N64, Center before Bowser and Sunshine Mam Ex0.
+  The 45 samples retain the CLI and level hashes and measured ranges. A separate
+  [Mam Ex0 motion comparison](native_mam_motion_20261128.json) runs the active,
+  motion-disabled and archived level inputs on that same executable.
 
 - [24 November actor-build sample](native_lava_build_20261124.json): four current
   Galaxy files, 1/4 threads, 256 environments, 128 measured actions and three
@@ -32,8 +38,9 @@ they are not automatically replaced when the hardware or native build changes.
 
 ## Current simulator reachability evidence
 
-- [Fixed course recordings](course_sequences.json): 28 recordings, each passing
-  eight full-start replays on its recorded native build.
+- [Fixed course recordings](course_sequences.json): eight full-start replays
+  per objective on the recorded native build. The
+  [generated inventory](pending_work.json) counts fixed and seed-specific objectives.
 - [Random-clock plans](ttc_random_clock_plans.json): eight separately planned
   Cage trajectories, one per seed; not one policy tested over eight seeds.
 - [Completion ledger](../docs/LEVEL_COMPLETION_PROGRESS.md): objectives, actors,
