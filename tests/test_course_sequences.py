@@ -1,22 +1,18 @@
 """Native full-start reachability checks; these searched controls are not RL training data."""
 
-import json
 from pathlib import Path
 import sys
 import unittest
-
-import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 try:
     from mario_rl import BatchEnv
     from mario_rl.env import _find_library
-    from mario_rl.replay import ReplayController
     from mario_rl.build import recorded_replays_available, native_build_target
 
     sys.path.insert(0, str(ROOT / "tools"))
-    from verify_sequences import saved_controls
+    from verify_replay_corpus import replay_recording
     from verify_collections import verify as verify_collection
 
     READY = _find_library(None).is_file()
@@ -51,10 +47,7 @@ class CourseSequences(unittest.TestCase):
     def test_ttc_n64_pit_finishes_on_each_fixed_clock(self):
         for clock in ("slow", "stopped", "fast"):
             with self.subTest(clock=clock):
-                expected_steps = (
-                    1665 if clock == "slow" and NATIVE_TARGET == "x86_64-unknown-linux-gnu" else None
-                )
-                self.replay(f"ttc_n64_pit_and_the_pendulums_{clock}", expected_steps=expected_steps)
+                self.replay(f"ttc_n64_pit_and_the_pendulums_{clock}")
 
     @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
     def test_ttc_n64_moving_bars_finish_on_each_fixed_clock(self):
@@ -181,18 +174,15 @@ class CourseSequences(unittest.TestCase):
 
     @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
     def test_ds_slow_hundred_coins_finish_from_spawn_in_eight_seeded_replays(self):
-        self.replay("ttc_ds_hundred_coins_star_6_slow")
-        shared_trace = "ttc_ds_hundred_coins_star_1_slow"
-        for star_filter in (1, 2, 3, 4, 5, 7):
+        for star_filter in range(1, 8):
             with self.subTest(star_filter=star_filter):
-                self.replay(f"ttc_ds_hundred_coins_star_{star_filter}_slow", trace_name=shared_trace)
+                self.replay(f"ttc_ds_hundred_coins_star_{star_filter}_slow")
 
     @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
     def test_ds_fast_hundred_coins_finish_from_spawn_in_eight_seeded_replays(self):
-        shared_trace = "ttc_ds_hundred_coins_star_1_fast"
         for star_filter in range(1, 8):
             with self.subTest(star_filter=star_filter):
-                self.replay(f"ttc_ds_hundred_coins_star_{star_filter}_fast", trace_name=shared_trace)
+                self.replay(f"ttc_ds_hundred_coins_star_{star_filter}_fast")
 
     @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
     def test_sunshine_aimed_spray_routes_finish_from_spawn(self):
@@ -205,8 +195,8 @@ class CourseSequences(unittest.TestCase):
                 self.replay(f"sunshine_{name}")
 
     @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
-    def test_sunshine_aimed_spray_collection_routes_remain_live(self):
-        for scene in ("coro_ex6", "mam_ex1"):
+    def test_sunshine_collection_routes_remain_live(self):
+        for scene in ("coro_ex6", "dolpic_ex3", "mam_ex1"):
             with self.subTest(scene=scene):
                 sequence = ROOT / f"examples/sequences/sunshine_{scene}_collect.json"
                 row = verify_collection(sequence)
@@ -263,8 +253,7 @@ class CourseSequences(unittest.TestCase):
 
     @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
     def test_coro_ex0_first_visit_finishes_from_spawn_in_eight_seeded_replays(self):
-        expected_steps = 6810 if NATIVE_TARGET == "x86_64-unknown-linux-gnu" else None
-        self.replay("sunshine_coro_ex0_main", expected_steps=expected_steps)
+        self.replay("sunshine_coro_ex0_main")
 
     @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
     def test_monte_ex0_first_visit_finishes_from_spawn_in_eight_seeded_replays(self):
@@ -304,53 +293,14 @@ class CourseSequences(unittest.TestCase):
     def test_sirena_ex0_red_coins_finish_from_spawn_in_eight_seeded_replays(self):
         self.replay("sunshine_sirena_ex0_red_coins")
 
-    def replay(self, name, *, episodes=8, seed=0, trace_name=None, expected_steps=None):
-        sequence = json.loads(
-            (ROOT / "examples/sequences" / f"{name}.json").read_text()
+    def replay(self, name, *, episodes=8, seed=0):
+        row = replay_recording(
+            ROOT / "examples/sequences" / f"{name}.json",
+            target=NATIVE_TARGET, episodes=episodes, seed=seed,
         )
-        expected_steps = sequence["steps"] if expected_steps is None else expected_steps
-        controls = np.repeat(saved_controls(sequence), sequence["hold"], axis=0)
-        trace = ROOT / "examples/sequences" / f"{trace_name or name}.npz"
-        controller = ReplayController(trace) if trace.is_file() else None
-        with BatchEnv(
-            ROOT / sequence["level"],
-            variant=sequence["variant"],
-            num_envs=episodes,
-            seed=seed,
-            character=sequence.get("character"),
-            secondary_nozzle=sequence.get("secondary_nozzle"),
-        ) as env:
-            for step in range(len(controls) + (90 if controller is not None else 0)):
-                control = controls[min(step, len(controls) - 1)]
-                if controller is not None:
-                    control = controller.action(step, env.observations[0], env=env)
-                actions = np.repeat(control[None, :], episodes, axis=0)
-                env.step(actions)
-                if (env.terminated | env.truncated).all():
-                    break
-            for i in range(episodes):
-                state = env.state(i)
-                self.assertTrue(state["success"], (i, state["position"]))
-                if controller is None:
-                    self.assertEqual(state["steps"], expected_steps)
-                else:
-                    self.assertLessEqual(abs(state["steps"] - expected_steps), 90)
-                expected_stars = sequence.get("expected_stars", 1)
-                if expected_stars is not None:
-                    self.assertEqual(state["stars"], expected_stars)
-                if "expected_power" in sequence:
-                    self.assertEqual(state["avatar"]["power"], sequence["expected_power"])
-                for field in ("collected", "activated_switches", "broken_breakables"):
-                    for item_id in sequence.get(f"required_{field}", []):
-                        self.assertIn(item_id, state[field])
-                if "expected_coins" in sequence:
-                    self.assertEqual(state["coins"], sequence["expected_coins"])
-                if "expected_red_coins" in sequence:
-                    self.assertEqual(state["red_coins"], sequence["expected_red_coins"])
-                if "expected_health" in sequence:
-                    self.assertEqual(state["health"], sequence["expected_health"])
-                if "expected_deaths" in sequence:
-                    self.assertEqual(state["deaths"], sequence["expected_deaths"])
+        for episode in row["results"]:
+            with self.subTest(seed=episode["seed"]):
+                self.assertEqual(episode["errors"], [], episode["position"])
 
 
 if __name__ == "__main__":

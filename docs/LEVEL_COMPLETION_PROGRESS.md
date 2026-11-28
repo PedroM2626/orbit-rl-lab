@@ -12,10 +12,10 @@ No imitation or demonstration labels are supplied to RL learners.
 | --- | --- | --- |
 | Spinning Spinning | 1,810 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy and original-game trajectory calibration |
 | Double Time | 2,594 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy; original Yoshi behavior/calibration |
-| TTC N64 | Cage, Get a Hand, red coins, the Pit, Moving Bars and Thwomp are verified on all three fixed clocks and each has eight separately planned and verified random-clock replays. The 100-coin star is verified on all three fixed clocks. Nine source mechanism families and four clock settings | Random 100-coin setting, original player/enemy behavior, complete RNG actor order |
+| TTC N64 | All 21 objectives on the three fixed clocks have verified recordings. Each of the seven random-clock objectives, including 100 coins, has a verified plan for each of eight seeds. Nine source mechanism families and four clock settings | Original player/enemy behavior, complete RNG actor order, a single policy tested across seeds |
 | TTC DS | Get a Hand uses 5,628/2,319/3,973 controls with stopped/slow/fast clocks. Red coins use 2,786/1,207/4,315 on GNU. Luigi in the Cage uses 6,440/5,427/5,148. Star-ID 5 uses 6,659/5,606/5,340. Star-ID 2 uses 6,132/5,121/4,988 with a source-derived 300-control lifetime. Luigi's Star-ID 7 uses 2,779 stopped, 5,139 slow and 5,390 fast on Windows GNU. The Linux GNU fast recording uses 5,720 controls. All 21 100-coin variants are verified. The fast variants finish in 4,773 controls. Each fixed recording passes 8/8 seeded full-start replays on its recorded build. Star-ID 4 has eight seed plans per clock within 7,200 controls. All 42 objectives have simulator evidence. ROM jump parameters, lethal CLPS mapping, source pole dimensions, switches and heart healing are implemented | Original-game calibration, approximate mechanisms, random clock, other CLPS effects, missing actors and abilities |
 | Center course | Complete spawn-to-boundary traversal: 10,688 controls, 8/8 independent seeded replays, all five tractor beams, final launcher and stairs; native success with zero stars | Remaining original actor details and calibration. Original Bowser fight stays outside this work's scope |
-| Sunshine | All 20 files regenerated, 42 variants with 32 rolling blocks, 35 NormalLift and 38 RailBlock graph actors. The 32 explicit dummy rails remain static. 33 Shine variants pass eight full-start replays on their recorded runtimes. All three collection-only variants meet their all-active-coins criterion. The [aimed-spray routes](#sunshine-aimed-spray-and-coin-collections--26-november-2026) cover revisits and coin objectives. Dolpic Ex0 red coins uses the Turbo Nozzle and door. Both visits and the red coins are verified in Sirena Ex0 | Other Shine traversals, remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
+| Sunshine | 20 scenes and 42 variants with 32 rolling blocks, 87 NormalLift adapters (including 52 wood/Yoshi blocks) and 38 RailBlock graph actors. The 32 explicit dummy rails remain static. All 39 Shine variants have eight full-start replay successes on their recorded runtimes. All three collection-only variants meet their all-active-coins criterion. | Remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
 
 The Twisty and TTC results are searched control sequences, not learned policies
 or proof of transfer to a Nintendo game. Their controls are stored in
@@ -1925,6 +1925,11 @@ per-seed searches. They show that each seed can be completed in the simulator,
 not that one policy handles the random clock.
 [Evidence](../benchmarks/ttc_n64_random_hundred_seed_plans_20261128.json).
 
+A follow-up on the archived Windows MSVC build from `6641c86` also passed
+all eight seeds from spawn. Seven used unchanged controls and seed 2
+used 191 adjustments. Each seed finished at its recorded control count.
+[Archived MSVC evidence](../benchmarks/ttc_n64_random_hundred_archived_msvc_20261128.json).
+
 The core inventory has 102 fixed recordings and ten objectives with separate
 seed plans. None of the 112 terminal objectives is left without simulator
 evidence.
@@ -1947,7 +1952,11 @@ Sunshine recording passes on Windows GNU and Linux GNU, the latter raw or with
 bounded feedback. MSVC is unverified.
 [Evidence](../benchmarks/sunshine_hover_once_20261128.json).
 
-Not simulated: the trigger pressure that builds before a nozzle activates.
+The pressure that builds before a nozzle activates remains unmodeled.
+
+An airborne checkpoint now clears the hover lock and its elapsed burst time
+after death. A synthetic regression reproduces the lock carrying over from
+the previous flight and verifies that hover can engage after respawn.
 
 ## Primary sources
 

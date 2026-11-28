@@ -1813,6 +1813,11 @@ impl State {
         self.jump_held = false;
         self.spin_held = false;
         self.npc_throw = Default::default();
+        self.hover_target = f32::NAN;
+        self.hover_spent = false;
+        if self.nozzle == "hover" {
+            self.fludd_active_time = 0.0;
+        }
         self.crouch_held = false;
         self.ground_pound = false;
         self.long_jump = false;

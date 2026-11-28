@@ -62,8 +62,11 @@ descritos abaixo.
 A missão de 100 moedas do TTC N64 com relógio aleatório foi concluída em 28 de
 novembro com uma rota por semente, entre 6.301 e 7.159 dos 7.200 controles. As
 oito passam sem correção no Windows GNU. No Linux GNU, a semente 7 passa sem
-correção e as outras sete com feedback limitado. O MSVC não foi verificado.
-[Planos por semente](../benchmarks/ttc_n64_random_hundred_seed_plans_20261128.json).
+correção e as outras sete com feedback limitado. A biblioteca MSVC arquivada
+de `6641c86` também passou nas oito sementes. A compilação MSVC atual
+segue sem verificação.
+[Planos por semente](../benchmarks/ttc_n64_random_hundred_seed_plans_20261128.json)
+e [teste com MSVC arquivado](../benchmarks/ttc_n64_random_hundred_archived_msvc_20261128.json).
 
 A missão de 100 moedas do TTC N64 com relógio lento passou nas oito sementes
 dos três builds testados. A abertura da caixa final atingiu 100 moedas
@@ -270,6 +273,11 @@ passam em oito sementes no Windows GNU e no Linux GNU. Ela soltou a moeda de
 Coro Ex2 que ficava dentro de um bloco giratório, e essa missão foi concluída.
 Continuam em aberto: um `RollBlockY` de `rico_ex0` em (-113, 1, -47), mantido
 porque os estudos de RL arquivados conferem esse arquivo, e a verificação em MSVC.
+O teste pareado da rotação corrigida em uma cópia voltou a concluir as duas
+variantes de Rico Ex0 em 43 controles e oito sementes por variante. As
+observações, recompensas e condições de término coincidiram nas duas cópias.
+A fase ativa ainda usa a rotação antiga e os estudos de RL precisam de
+validação própria para a revisão.
 
 ### Tijolos e areia, 28 de novembro
 

@@ -6,9 +6,9 @@ import os
 from .env import _find_library
 
 
-def native_build_target():
+def native_build_target(library=None):
     """Return the Rust target triple, or 'unknown' for an older native SDK."""
-    lib = C.CDLL(str(_find_library(None)))
+    lib = C.CDLL(str(_find_library(library)))
     if not hasattr(lib, "mrl_build_target"):
         return "unknown"
     lib.mrl_build_target.argtypes = []

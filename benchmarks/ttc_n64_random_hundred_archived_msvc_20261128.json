@@ -1,0 +1,223 @@
+{
+  "kind": "archived_runtime_n64_random_hundred_compatibility",
+  "created_utc": "2026-11-28T16:08:52.585075+00:00",
+  "native_target": "x86_64-pc-windows-msvc",
+  "native_source_commit": "6641c86",
+  "native_sha256": "540f1e48fbafe3aa1b57087678a3aa6ed43acd5effa4bd1519d97479f1852a8e",
+  "level": "levels/tick_tock_clock_original.json",
+  "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+  "full_start": true,
+  "snapshot_restores_to_advance": 0,
+  "accepted_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "results": [
+    {
+      "seed": 0,
+      "fixture": "examples/sequences/ttc_n64_hundred_coins_random_seed0.json",
+      "fixture_sha256": "5e2d8568a034cdfe688db8b143ec0c6cf1168e919c6f4090c1474aef3f0e6629",
+      "trace_sha256": "040c1dff044bf8e2546294306ec958a0900b11052ca8a969565c6d69a4a9b2b9",
+      "name": "ttc_n64_hundred_coins_random_seed0",
+      "variant": "hundred_coins_random",
+      "expected_steps": 7136,
+      "trace": "ttc_n64_hundred_coins_random_seed0.npz",
+      "adjusted_controls": 0,
+      "episodes": 1,
+      "accepted_episodes": 1,
+      "results": [
+        {
+          "seed": 0,
+          "steps": 7136,
+          "position": [
+            -7.95184850692749,
+            -37.475399017333984,
+            -4.811909198760986
+          ],
+          "errors": []
+        }
+      ]
+    },
+    {
+      "seed": 1,
+      "fixture": "examples/sequences/ttc_n64_hundred_coins_random_seed1.json",
+      "fixture_sha256": "970980f001bff7e67b60a367d2758c4838f8a97893df60f0af5453303d24d91a",
+      "trace_sha256": "75aac5d0b6e1b8580f612ae29bf6c2185c26da2abd1a182b6712ff18a54978c4",
+      "name": "ttc_n64_hundred_coins_random_seed1",
+      "variant": "hundred_coins_random",
+      "expected_steps": 7159,
+      "trace": "ttc_n64_hundred_coins_random_seed1.npz",
+      "adjusted_controls": 0,
+      "episodes": 1,
+      "accepted_episodes": 1,
+      "results": [
+        {
+          "seed": 1,
+          "steps": 7159,
+          "position": [
+            -7.678572177886963,
+            -37.39710998535156,
+            -4.074283599853516
+          ],
+          "errors": []
+        }
+      ]
+    },
+    {
+      "seed": 2,
+      "fixture": "examples/sequences/ttc_n64_hundred_coins_random_seed2.json",
+      "fixture_sha256": "8d100a82d56ae607bccabe53a6b442b54a6a6ed7c5eccaa25698092cceb787ac",
+      "trace_sha256": "ec879d3caa5d3c298bb83bdaa63493f1931319c471e476b18e524435d0c61a00",
+      "name": "ttc_n64_hundred_coins_random_seed2",
+      "variant": "hundred_coins_random",
+      "expected_steps": 6843,
+      "trace": "ttc_n64_hundred_coins_random_seed2.npz",
+      "adjusted_controls": 191,
+      "episodes": 1,
+      "accepted_episodes": 1,
+      "results": [
+        {
+          "seed": 2,
+          "steps": 6843,
+          "position": [
+            7.569823265075684,
+            -36.61595916748047,
+            18.509904861450195
+          ],
+          "errors": []
+        }
+      ]
+    },
+    {
+      "seed": 3,
+      "fixture": "examples/sequences/ttc_n64_hundred_coins_random_seed3.json",
+      "fixture_sha256": "d6715e33fab4fbe3f505aa18e96975609fa2db66f2c99484948adf9602280029",
+      "trace_sha256": "adf587b7272aeee23b17e72b2d1506a8cfb58da63e968d37486b7a112dd87cd4",
+      "name": "ttc_n64_hundred_coins_random_seed3",
+      "variant": "hundred_coins_random",
+      "expected_steps": 7095,
+      "trace": "ttc_n64_hundred_coins_random_seed3.npz",
+      "adjusted_controls": 0,
+      "episodes": 1,
+      "accepted_episodes": 1,
+      "results": [
+        {
+          "seed": 3,
+          "steps": 7095,
+          "position": [
+            -3.925194501876831,
+            36.87762451171875,
+            18.458335876464844
+          ],
+          "errors": []
+        }
+      ]
+    },
+    {
+      "seed": 4,
+      "fixture": "examples/sequences/ttc_n64_hundred_coins_random_seed4.json",
+      "fixture_sha256": "9dfe23218e33faff0d1c2875641aa7ffe04b4f3106e08437bab832ae8e311310",
+      "trace_sha256": "1bb85f33f94c4ce2e37c9b9d73be2f22030ecf0208c0086b7cc4211ca2aac357",
+      "name": "ttc_n64_hundred_coins_random_seed4",
+      "variant": "hundred_coins_random",
+      "expected_steps": 6818,
+      "trace": "ttc_n64_hundred_coins_random_seed4.npz",
+      "adjusted_controls": 0,
+      "episodes": 1,
+      "accepted_episodes": 1,
+      "results": [
+        {
+          "seed": 4,
+          "steps": 6818,
+          "position": [
+            8.467137336730957,
+            -37.471832275390625,
+            19.25243377685547
+          ],
+          "errors": []
+        }
+      ]
+    },
+    {
+      "seed": 5,
+      "fixture": "examples/sequences/ttc_n64_hundred_coins_random_seed5.json",
+      "fixture_sha256": "1bdcf43d9ce24766f5dad355d614f6e281407fbfa0ddc2b88b48a9d4a77ae2c0",
+      "trace_sha256": "a6c3d1c3b1eea902edf2c4e8194dda4b4066f2642f53635debea86e5dde18b61",
+      "name": "ttc_n64_hundred_coins_random_seed5",
+      "variant": "hundred_coins_random",
+      "expected_steps": 7141,
+      "trace": "ttc_n64_hundred_coins_random_seed5.npz",
+      "adjusted_controls": 0,
+      "episodes": 1,
+      "accepted_episodes": 1,
+      "results": [
+        {
+          "seed": 5,
+          "steps": 7141,
+          "position": [
+            -4.520240783691406,
+            36.96510314941406,
+            19.067951202392578
+          ],
+          "errors": []
+        }
+      ]
+    },
+    {
+      "seed": 6,
+      "fixture": "examples/sequences/ttc_n64_hundred_coins_random_seed6.json",
+      "fixture_sha256": "c6bd335f35142f60394633301f14d8baed5c33fa49355547bbb014ae8dfcd98a",
+      "trace_sha256": "e2722b586cafde59cd88c68b21a002a907f1ea08145432dc6d1463ac92e99151",
+      "name": "ttc_n64_hundred_coins_random_seed6",
+      "variant": "hundred_coins_random",
+      "expected_steps": 7135,
+      "trace": "ttc_n64_hundred_coins_random_seed6.npz",
+      "adjusted_controls": 0,
+      "episodes": 1,
+      "accepted_episodes": 1,
+      "results": [
+        {
+          "seed": 6,
+          "steps": 7135,
+          "position": [
+            8.025710105895996,
+            -29.441564559936523,
+            19.552412033081055
+          ],
+          "errors": []
+        }
+      ]
+    },
+    {
+      "seed": 7,
+      "fixture": "examples/sequences/ttc_n64_hundred_coins_random_seed7.json",
+      "fixture_sha256": "60eeaedf2f3933953366c35276cd41fcdeae95801e0f64f6310eecc03944a3f7",
+      "trace_sha256": null,
+      "name": "ttc_n64_hundred_coins_random_seed7",
+      "variant": "hundred_coins_random",
+      "expected_steps": 6301,
+      "trace": null,
+      "adjusted_controls": 0,
+      "episodes": 1,
+      "accepted_episodes": 1,
+      "results": [
+        {
+          "seed": 7,
+          "steps": 6301,
+          "position": [
+            -3.667649745941162,
+            36.95647048950195,
+            19.170061111450195
+          ],
+          "errors": []
+        }
+      ]
+    }
+  ]
+}

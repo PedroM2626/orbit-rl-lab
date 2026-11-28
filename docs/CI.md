@@ -108,6 +108,15 @@ on Windows GNU, the archived Windows MSVC build and Linux GNU.
 [Fast Silver Stars](../benchmarks/ttc_ds_luigi_star_7_fast_20261126.json),
 [100 coins, filter 6](../benchmarks/ttc_ds_luigi_hundred_coins_star_6_stopped_20261126.json)
 and [six other stopped filters](../benchmarks/ttc_ds_hundred_coins_stopped_filters_20261126.json).
+
+Run `python tools/verify_replay_corpus.py --library <native-library> --report runs/replay-corpus.json`
+to check every applicable recording on a selected build. It uses the same
+terminal replay checks as the regression suite and checks collection-only stages
+with their all-active-coins criterion. It applies shared DS 100-coin traces only
+when the saved controls match, and selects the appropriate fast DS Silver Star
+recording for the native target. The report lists recordings for a different
+target separately from failures and counts the adjusted controls.
+
 Each of the seven slow 100-coin variants passes eight raw replays on both
 Windows builds and eight replays with bounded feedback on Linux GNU.
 [Slow filter 6](../benchmarks/ttc_ds_hundred_coins_star_6_slow_20261126.json)
@@ -193,6 +202,9 @@ runtime is also local Windows GNU and Linux GNU only
 of seven scenes were likewise checked on those two builds only, as were the
 [Monte Ex0 throw recordings](../benchmarks/sunshine_monte_ex0_throws_20261129.json)
 and the [random-clock 100-coin seed plans](../benchmarks/ttc_n64_random_hundred_seed_plans_20261128.json).
+Those eight N64 seed plans also pass on the archived `6641c86` Windows
+MSVC library in a separate compatibility run.
+[Archived MSVC evidence](../benchmarks/ttc_n64_random_hundred_archived_msvc_20261128.json).
 The [one-hover-per-flight recordings](../benchmarks/sunshine_hover_once_20261128.json)
 are also Windows GNU and Linux GNU only. The run for commit `93fb20e` on 28
 November started no job: GitHub reported failed payments or a spending limit.

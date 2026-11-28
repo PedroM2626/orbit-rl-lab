@@ -170,6 +170,35 @@ fn releasing_the_hover_in_the_air_spends_it_until_the_next_landing() {
 }
 
 #[test]
+fn an_airborne_checkpoint_starts_a_fresh_hover() {
+    let mut v = document();
+    v["waypoints"] = json!([{
+        "id": "checkpoint", "position": [0, 6, 0], "radius": 1, "respawn": true
+    }]);
+    v["hazards"] = json!([{
+        "id": "kill", "kind": "kill", "position": [10, 6, 0], "size": [2, 2, 2]
+    }]);
+    let c = compile(v);
+    let mut s = State::new(&c, 0);
+    s.nozzle = "hover".into();
+    s.position.y = 6.;
+    s.grounded = false;
+    let hover = [0., 0., 0., 0., 1.];
+    s.step(&c, &hover);
+    s.step(&c, &[0.; 5]);
+    assert_eq!(s.mechanics_features(&c)[3], 0.);
+
+    s.position = Vec3::new(10., 6., 0.);
+    s.step(&c, &[0.; 5]);
+    assert_eq!(s.deaths, 1);
+    assert!(!s.grounded && !s.terminated && s.position.y == 6.);
+
+    let water = s.water;
+    s.step(&c, &hover);
+    assert!(s.water < water && s.velocity.y > 0.);
+}
+
+#[test]
 fn water_stuns_and_reveals_only_before_occluding_collision() {
     for wall in [false, true] {
         let mut v = document();
