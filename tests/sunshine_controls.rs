@@ -314,6 +314,90 @@ fn brick_blocks_break_only_to_a_rising_head_hit_and_stop_the_ascent() {
 }
 
 #[test]
+fn a_thrower_holds_the_talking_player_then_launches_and_bounces_him() {
+    let mut v = document();
+    v["gravity"] = json!({"mode":"uniform","vector":[0,-36,0]});
+    v["bounds"] = json!({"min":[-100,-100,-50],"max":[200,100,50]});
+    v["platforms"] = json!([{"id":"floor","position":[50,-0.5,0],"size":[200,1,40]}]);
+    // Monte Ex0's Pianta at x=-50: speed 105, 50 degrees, facing +X.
+    let (speed, angle) = (105.0_f32 * 0.3, 50.0_f32.to_radians());
+    v["throwers"] = json!([{"id":"pianta","position":[1.5,0,0],
+        "velocity":[speed * angle.cos(), speed * angle.sin(), 0],
+        "accept_distance":2.0,"accept_height":1.5,"delay_seconds":1.3333334}]);
+    let definition = v.clone();
+    let c = compile(v);
+    let talk = [0., 0., 0., 0., 1.];
+    let mut far = State::new(&c, 0);
+    far.position = Vec3::new(-3.0, 0.45, 0.0);
+    for _ in 0..5 {
+        far.step(&c, &[0.; 5]);
+    }
+    far.step(&c, &talk);
+    assert!(
+        far.json(&c)["npc_throw"]["held_by"].is_null(),
+        "too far to talk"
+    );
+
+    let mut s = State::new(&c, 0);
+    for _ in 0..10 {
+        s.step(&c, &[0.; 5]);
+    }
+    s.step(&c, &talk);
+    assert_eq!(s.json(&c)["npc_throw"]["held_by"], "pianta");
+    let waiting = s.position;
+    // Held Mario ignores the stick and jump.
+    for _ in 0..38 {
+        s.step(&c, &[1., 0., 1., 0., 0.]);
+        assert!((s.position - waiting).length() < 0.05, "{:?}", s.position);
+    }
+    let mut resumed = s.clone();
+    let (mut apex, mut airborne, mut landings, mut was_down) = (0.0_f32, false, 0, true);
+    for _ in 0..200 {
+        s.step(&c, &[0.; 5]);
+        resumed.step(&c, &[0.; 5]);
+        apex = apex.max(s.position.y);
+        let flying = s.json(&c)["npc_throw"]["flying"].as_bool().unwrap();
+        airborne |= flying;
+        let down = s.position.y < 0.7 && s.velocity.y <= 0.5;
+        if airborne && down && !was_down {
+            landings += 1;
+        }
+        was_down = down;
+        if airborne && !flying {
+            break;
+        }
+    }
+    assert_eq!(s.json(&c), resumed.json(&c));
+    let rise = (speed * angle.sin()).powi(2) / (2.0 * 36.0);
+    assert!((apex - (0.45 + rise)).abs() < 0.4, "{apex} {rise}");
+    assert!(airborne && !s.json(&c)["npc_throw"]["flying"].as_bool().unwrap());
+    assert!(
+        landings >= 1 && s.position.x > 25.0,
+        "{landings} {:?}",
+        s.position
+    );
+
+    // A turning NPC throws away from the side the player talked from.
+    let mut turning = definition;
+    turning["throwers"][0]["turns_to_player"] = json!(true);
+    turning["spawn"] = json!({"position":[1.5,0.45,1.2]});
+    let c = compile(turning);
+    let mut s = State::new(&c, 0);
+    for _ in 0..10 {
+        s.step(&c, &[0.; 5]);
+    }
+    s.step(&c, &talk);
+    for _ in 0..60 {
+        s.step(&c, &[0.; 5]);
+    }
+    assert!(
+        s.position.z < -3.0 && (s.position.x - 1.5).abs() < 0.3,
+        "{:?}",
+        s.position
+    );
+}
+
+#[test]
 fn sand_blocks_lower_their_rider_vanish_and_return() {
     let mut v = document();
     v["platforms"] = json!([{"id":"floor","position":[0,-8.5,0],"size":[80,1,80]}]);

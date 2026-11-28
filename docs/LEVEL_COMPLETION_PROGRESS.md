@@ -1882,6 +1882,31 @@ archived learning studies fingerprint that file.
 The core inventory has 101 fixed recordings, nine objectives with separate
 seed plans and two terminal objectives without a verified recording.
 
+## Pianta throws and Monte Ex0 first visit — 29 November 2026
+
+Monte Ex0's Piantas throw Mario across gaps. Eleven of the twelve carry the
+throw bit, with a serialized speed and elevation. `TNpcThrow::throwMario`
+launches along the NPC's backward axis, and `npcTalking` turns most NPCs toward
+Mario first, so the side he talks from sets the direction. The action bits come
+from `sBaseActionFlagTable`; one Pianta does not turn. Talk limits (2 m, 1.5 m)
+and the start frame (40) come from the disc's `npcnormal.prm`, and flight uses
+`jump.prm`'s thrown acceleration with two landing bounces.
+
+With only these values, the arc of the Pianta at x=-50 passes the two coins
+floating over its gap at heights 22.07 and 21.57 (coins at 22 and 21).
+
+The action button, pressed on the ground within the talk limits, stands in for
+the conversation. The dialog box, its accept angle, refusal, the NPC's turning
+time and its body collision are not simulated; on the last throw the route
+talks from almost the NPC's own position, although the same angle exists up to
+2 m away. The first visit uses five throws and finishes in 1,371 controls
+without FLUDD. It and the two unchanged recordings pass eight raw full-start
+replays on Windows GNU and Linux GNU. MSVC is unverified.
+[Evidence](../benchmarks/sunshine_monte_ex0_throws_20261129.json).
+
+The core inventory has 102 fixed recordings, nine objectives with separate
+seed plans and one terminal objective without a verified recording.
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

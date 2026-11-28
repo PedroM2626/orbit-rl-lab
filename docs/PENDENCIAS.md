@@ -22,13 +22,12 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **101** com gravação fixa verificada, **9** com planos distintos por semente e **2 ainda sem replay canônico verificado**.
+Há **112 objetivos com término definido** no escopo principal: **102** com gravação fixa verificada, **9** com planos distintos por semente e **1 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
 | Arquivo | Variante | Missão |
 | --- | --- | --- |
-| `sms_monte_ex0_original.json` | `main` | Main Shine |
 | `tick_tock_clock_original.json` | `hundred_coins_random` | 100-Coin Star · clock random |
 
 ### Variantes sem objetivo terminal
@@ -257,10 +256,13 @@ porque os estudos de RL arquivados conferem esse arquivo, e a verificação em M
   verificação em MSVC.
 
 ### Defeitos de importação confirmados em 27 de novembro
-- **Monte Ex0 não tem o arremesso dos Piantas.** As 12 instâncias de
-  `NPCMonteM` não são importadas. Há moedas sobre um vão de cerca de 20 m depois
-  de x=-48, e a busca sem FLUDD para antes dele. A interpretação de que um
-  arremesso cobre o vão ainda precisa ser confirmada na fonte e portada.
+- **Monte Ex0: arremesso dos Piantas portado em 29 de novembro.** Velocidade,
+  ângulo, a virada para quem conversa, os limites de conversa do
+  `npcnormal.prm` e o voo de `thrownDowning` vêm da fonte e do disco, e a
+  [primeira visita](../benchmarks/sunshine_monte_ex0_throws_20261129.json) foi
+  concluída. A conversa é representada pelo botão de ação: faltam a caixa de
+  diálogo, o ângulo de aceitação, a recusa, o tempo de virada, a colisão do
+  corpo do NPC, os Piantas que não arremessam e a verificação em MSVC.
 - **Rico Ex1: poste importado em 28 de novembro.** O `PoleNormal` em
   (-39, 47, -35) usa a altura de 16 m lida da cena e o raio de 0,1 m da tabela
   de colisão, e a [primeira visita](../benchmarks/sunshine_rico_ex1_pole_20261128.json)

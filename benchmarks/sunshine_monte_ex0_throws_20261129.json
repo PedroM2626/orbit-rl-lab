@@ -1,0 +1,446 @@
+{
+  "kind": "native_sunshine_scene_reachability",
+  "scene": "monte_ex0",
+  "created_utc": "2026-11-28T06:57:23.242379+00:00",
+  "full_start": true,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "snapshot_restores": 0,
+  "change": "Pianta throws follow TNpcThrow, the turn-to-talk rule and the disc talk limits.",
+  "notice": "Privileged offline search or earlier searched controls, not learned policies.",
+  "not_verified": {
+    "windows-msvc": "No MSVC toolchain on this machine."
+  },
+  "native_sha256": {
+    "windows-gnu": "c2ec641739b948e9735ebd0a72cc71073c1604e80dd9ea59c4ef3de2cfdca6b0",
+    "linux-gnu": "2b40729dd7e9e06a712453e7fa4d5ba50f29d3b1749402ef036e5a806948fda8"
+  },
+  "results": [
+    {
+      "sequence": "examples/sequences/sunshine_monte_ex0_main.json",
+      "sequence_sha256": "f6e664d0880771dba6c8286f77522b9d11b53f02441267bb654736a9932e50dc",
+      "sequence_semantic_sha256": "f8d0e669b7fcaed2e6286ecb16b36cd5ddc2a2746eda882436a37bcc8192dd00",
+      "level": "levels/sms_monte_ex0_original.json",
+      "level_sha256": "e1b1b204ab1249ba9464217200da8dcb60939c2d41153f5df703d7116538a81f",
+      "level_semantic_sha256": "a8f1e6c7fdc3f7b8540b71313cc8fd46d9d2f0366c1757bb2366e06339406924",
+      "variant": "main",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-c2ec641739b948e9.dll",
+      "native_sha256": "c2ec641739b948e9735ebd0a72cc71073c1604e80dd9ea59c4ef3de2cfdca6b0",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 1371,
+          "stars": 1,
+          "position": [
+            100.61150360107422,
+            69.65773010253906,
+            -70.76722717285156
+          ],
+          "return": 37.00733947311528
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 1371,
+          "stars": 1,
+          "position": [
+            100.61150360107422,
+            69.65773010253906,
+            -70.76722717285156
+          ],
+          "return": 37.00733947311528
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 1371,
+          "stars": 1,
+          "position": [
+            100.61150360107422,
+            69.65773010253906,
+            -70.76722717285156
+          ],
+          "return": 37.00733947311528
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 1371,
+          "stars": 1,
+          "position": [
+            100.61150360107422,
+            69.65773010253906,
+            -70.76722717285156
+          ],
+          "return": 37.00733947311528
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 1371,
+          "stars": 1,
+          "position": [
+            100.61150360107422,
+            69.65773010253906,
+            -70.76722717285156
+          ],
+          "return": 37.00733947311528
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 1371,
+          "stars": 1,
+          "position": [
+            100.61150360107422,
+            69.65773010253906,
+            -70.76722717285156
+          ],
+          "return": 37.00733947311528
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 1371,
+          "stars": 1,
+          "position": [
+            100.61150360107422,
+            69.65773010253906,
+            -70.76722717285156
+          ],
+          "return": 37.00733947311528
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 1371,
+          "stars": 1,
+          "position": [
+            100.61150360107422,
+            69.65773010253906,
+            -70.76722717285156
+          ],
+          "return": 37.00733947311528
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/sunshine_monte_ex0_main_revisit.json",
+      "sequence_sha256": "f7fadd4b81bfbf07f196187a5d848b94c5826663dca5fc50e1c52e983e8f917c",
+      "sequence_semantic_sha256": "9901fbe1ddea1e5723949c9d01926652a8a390ffba65d17ae135f09bbc3df2e5",
+      "level": "levels/sms_monte_ex0_original.json",
+      "level_sha256": "e1b1b204ab1249ba9464217200da8dcb60939c2d41153f5df703d7116538a81f",
+      "level_semantic_sha256": "a8f1e6c7fdc3f7b8540b71313cc8fd46d9d2f0366c1757bb2366e06339406924",
+      "variant": "main_revisit",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 8,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-c2ec641739b948e9.dll",
+      "native_sha256": "c2ec641739b948e9735ebd0a72cc71073c1604e80dd9ea59c4ef3de2cfdca6b0",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 1100,
+          "stars": 1,
+          "position": [
+            100.9847412109375,
+            71.18455505371094,
+            -71.36705017089844
+          ],
+          "return": 37.46040646091569
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 1100,
+          "stars": 1,
+          "position": [
+            100.9847412109375,
+            71.18455505371094,
+            -71.36705017089844
+          ],
+          "return": 37.46040646091569
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 1100,
+          "stars": 1,
+          "position": [
+            100.9847412109375,
+            71.18455505371094,
+            -71.36705017089844
+          ],
+          "return": 37.46040646091569
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 1100,
+          "stars": 1,
+          "position": [
+            100.9847412109375,
+            71.18455505371094,
+            -71.36705017089844
+          ],
+          "return": 37.46040646091569
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 1100,
+          "stars": 1,
+          "position": [
+            100.9847412109375,
+            71.18455505371094,
+            -71.36705017089844
+          ],
+          "return": 37.46040646091569
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 1100,
+          "stars": 1,
+          "position": [
+            100.9847412109375,
+            71.18455505371094,
+            -71.36705017089844
+          ],
+          "return": 37.46040646091569
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 1100,
+          "stars": 1,
+          "position": [
+            100.9847412109375,
+            71.18455505371094,
+            -71.36705017089844
+          ],
+          "return": 37.46040646091569
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 1100,
+          "stars": 1,
+          "position": [
+            100.9847412109375,
+            71.18455505371094,
+            -71.36705017089844
+          ],
+          "return": 37.46040646091569
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/sunshine_monte_ex0_red_coins.json",
+      "sequence_sha256": "57771e89ab24372958e7271900b5e57df7749dc66d75624cd698051e40479a21",
+      "sequence_semantic_sha256": "8c98031a60970b2f5441c290595c648b81199b031b905bea64de0d10278145bc",
+      "level": "levels/sms_monte_ex0_original.json",
+      "level_sha256": "e1b1b204ab1249ba9464217200da8dcb60939c2d41153f5df703d7116538a81f",
+      "level_semantic_sha256": "a8f1e6c7fdc3f7b8540b71313cc8fd46d9d2f0366c1757bb2366e06339406924",
+      "variant": "red_coins",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 8,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-c2ec641739b948e9.dll",
+      "native_sha256": "c2ec641739b948e9735ebd0a72cc71073c1604e80dd9ea59c4ef3de2cfdca6b0",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 1007,
+          "stars": 1,
+          "position": [
+            96.66557312011719,
+            68.00732421875,
+            -4.999972343444824
+          ],
+          "return": 34.67890176200308
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 1007,
+          "stars": 1,
+          "position": [
+            96.66557312011719,
+            68.00732421875,
+            -4.999972343444824
+          ],
+          "return": 34.67890176200308
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 1007,
+          "stars": 1,
+          "position": [
+            96.66557312011719,
+            68.00732421875,
+            -4.999972343444824
+          ],
+          "return": 34.67890176200308
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 1007,
+          "stars": 1,
+          "position": [
+            96.66557312011719,
+            68.00732421875,
+            -4.999972343444824
+          ],
+          "return": 34.67890176200308
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 1007,
+          "stars": 1,
+          "position": [
+            96.66557312011719,
+            68.00732421875,
+            -4.999972343444824
+          ],
+          "return": 34.67890176200308
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 1007,
+          "stars": 1,
+          "position": [
+            96.66557312011719,
+            68.00732421875,
+            -4.999972343444824
+          ],
+          "return": 34.67890176200308
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 1007,
+          "stars": 1,
+          "position": [
+            96.66557312011719,
+            68.00732421875,
+            -4.999972343444824
+          ],
+          "return": 34.67890176200308
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 1007,
+          "stars": 1,
+          "position": [
+            96.66557312011719,
+            68.00732421875,
+            -4.999972343444824
+          ],
+          "return": 34.67890176200308
+        }
+      ]
+    }
+  ],
+  "origins": [
+    {
+      "variant": "main",
+      "origin": "new_search",
+      "search_result": "explore-monte_ex0-main-v4-b.json",
+      "steps": 1371
+    },
+    {
+      "variant": "main_revisit",
+      "origin": "unchanged_controls",
+      "search_result": null,
+      "steps": 1100
+    },
+    {
+      "variant": "red_coins",
+      "origin": "unchanged_controls",
+      "search_result": null,
+      "steps": 1007
+    }
+  ],
+  "runtime_verification": [
+    {
+      "sequence": "examples/sequences/sunshine_monte_ex0_main.json",
+      "target": "linux-gnu",
+      "mode": "raw",
+      "accepted_episodes": 8,
+      "steps": 1371
+    },
+    {
+      "sequence": "examples/sequences/sunshine_monte_ex0_main_revisit.json",
+      "target": "linux-gnu",
+      "mode": "raw",
+      "accepted_episodes": 8,
+      "steps": 1100
+    },
+    {
+      "sequence": "examples/sequences/sunshine_monte_ex0_red_coins.json",
+      "target": "linux-gnu",
+      "mode": "raw",
+      "accepted_episodes": 8,
+      "steps": 1007
+    }
+  ],
+  "source_archive": "benchmarks/sources/sunshine_monte_ex0_throws_20261129.zip",
+  "source_archive_sha256": "4acd32a14a26f0a0163eaebdb6c2e69b22482914d12f06fbbe3d6dad5f6971ee",
+  "archive_sha256": {
+    "inputs/sunshine_monte_ex0_main.json": "f6e664d0880771dba6c8286f77522b9d11b53f02441267bb654736a9932e50dc",
+    "inputs/sunshine_monte_ex0_main_revisit.json": "f7fadd4b81bfbf07f196187a5d848b94c5826663dca5fc50e1c52e983e8f917c",
+    "inputs/sunshine_monte_ex0_red_coins.json": "57771e89ab24372958e7271900b5e57df7749dc66d75624cd698051e40479a21",
+    "search/explore-monte_ex0-main-v3-c.log": "eefe67e62b926ad94f8f5517ef4e043d14c58679fd12b9d9ab9d804d1c5a0c22",
+    "search/explore-monte_ex0-main-v4-b.json": "75ad3bc04064b5c4bff70b8579e5278094db0043a92ce76c6600e7b96c08e4bf",
+    "search/explore-monte_ex0-main-v4-b.log": "4a2995746fd440fe1b3b15c3cfd27ed5c083b4508c761f55469e9ea9a502848d",
+    "search/monte-upper3.keep.json": "3038c3cdeb0bbacbd9a67a3bece0e63d83e50d65073f4118875242a4e5cb3bec",
+    "verification/build_linux_current.sh": "6675dd3078799ff5574e898fd0b8705c835ff72302d94c03f9aa6f2c204a3021",
+    "verification/chain_moves_20261127.py": "3ffaea56273d8f6264d7274647873b1cee4e0f30c0fe9b33b743120ef0128f86",
+    "verification/explore_route_20261127.py": "b2f3994db2df480fe2bb9b18e747ba0078614d160615e61235ad0e2c02fb11c2",
+    "verification/freeze-monte_ex0-gnu-20261128.json": "4a15bdae0dca6a1518038b159254e8f6497b6c9ff9b8acfc42d0e82e6252a68c",
+    "verification/freeze_scene_20261128.py": "d2e3912ec3de769c542a28b7b7cd273da9190f40f4017b37aad4f1651582bc4e",
+    "verification/freeze_wood_block_replays_20261128.py": "dc93467924c697b021964ce72ee69add44ea7eb775dd509ef2e112f1f4688f1c",
+    "verification/probe_sunshine_portable_replays_20261126.py": "d1a4ade066641e8238183036361d29dc68c639dd21956ef7bb6b1682e14670d5",
+    "verification/probe_throws_20261129.py": "75e8b1c7b76e3be4446af16f3b9bce495fa249042c8ff6624cf3bd0a613b41e7",
+    "verification/replay-monte-linux-raw-20261128.json": "2951c42aed08db914e7e29187900084e9387b5212a3ec393ce11d48ff23d9b46",
+    "verification/replay_all_sequences_20261127.py": "a2cd2a03e36c300a75738e7fa47532951490d4c7631585e12cfde40df49eb241",
+    "verification/replay_linux_current.sh": "3887cfd877e489df9cbcf1f5a22edd4b1411959163273338752c35c7aaabffae",
+    "verification/run_monte_20261129.sh": "06784091ccb407a4c4e01fa30893c129466c3461ed3e8af65ec0adcc9e0deebe",
+    "verification/verify_sirena_ex0_red_20261126.py": "968124ad95c131f6d71290a78832b969f9c78b3a7345c06395b2b5a610ebe939"
+  }
+}

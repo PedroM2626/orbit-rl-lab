@@ -12,6 +12,7 @@ mod gravity_road;
 mod launch;
 mod lava_prominence;
 mod normal_lift;
+mod npc_throw;
 mod render;
 mod ride_cloud;
 mod sand_block;
@@ -1313,6 +1314,8 @@ pub struct State {
     /// The pole being climbed (index into `level.poles`), the height of the character's centre above
     /// its base, the downward slide speed, and a short lockout after letting go.
     #[serde(skip)]
+    npc_throw: npc_throw::NpcThrow,
+    #[serde(skip)]
     pole: Option<usize>,
     #[serde(skip)]
     pole_pos: f32,
@@ -1625,6 +1628,7 @@ impl State {
                     d
                 })
                 .collect(),
+            npc_throw: Default::default(),
             pole: None,
             pole_pos: 0.0,
             pole_slide: 0.0,
@@ -1804,6 +1808,7 @@ impl State {
         self.wall_timer = 0.0;
         self.jump_held = false;
         self.spin_held = false;
+        self.npc_throw = Default::default();
         self.crouch_held = false;
         self.ground_pound = false;
         self.long_jump = false;
@@ -2362,6 +2367,14 @@ impl State {
             action[3],
             action[4],
         ];
+        if action[4] > 0.5 && !self.spin_held {
+            self.try_talk_to_thrower(c);
+        }
+        // Held or flying Mario takes only the stick.
+        let mut action = action;
+        if self.npc_throw.busy() {
+            action[2..].fill(0.0);
+        }
         let jump = action[2] > 0.5 && !self.jump_held;
         let spin = action[4] > 0.5
             && !self.spin_held
@@ -2444,6 +2457,7 @@ impl State {
                     self.avatar.clear_power();
                 }
             }
+            let launched = self.update_thrower_hold(c, body_radius);
             let (right, forward) = tangent(self.up);
             let desired = (right * action[0] + forward * action[1]).clamp_length_max(1.0);
             let mut vertical = self.up * self.velocity.dot(self.up);
@@ -2869,6 +2883,7 @@ impl State {
                 }
             }
             self.ability_motion(&action, desired, &mut planar, &mut vertical, &mut gscale);
+            self.thrown_motion(desired, &mut planar, &mut gscale);
             self.velocity = planar + vertical + gravity * DT * gscale;
             self.velocity = self.velocity.clamp_length_max(65.0);
             let falling = self.velocity.dot(self.up);
@@ -2885,6 +2900,7 @@ impl State {
                 }
             }
             let previous_position = self.position;
+            let incoming = self.velocity.dot(self.up);
             self.position += self.velocity * DT;
             if let (true, Some(surface)) = (c.sunshine, water_surface) {
                 // swimMain: the feet are held at least mFloatHeight below the surface.
@@ -3148,6 +3164,9 @@ impl State {
                         self.collapsed[j] = true;
                     }
                 }
+            }
+            if !launched {
+                self.land_thrown(incoming);
             }
             let ground_pound_attack = self.ground_pound;
             if self.grounded {
@@ -4310,6 +4329,9 @@ impl State {
             .map(|(i, p)| (c.level.clones[*i].id.clone(), serde_json::json!(p)))
             .collect::<std::collections::BTreeMap<_, _>>());
         json["pole"] = serde_json::json!(self.pole.map(|k| &c.level.poles[k].id));
+        if !c.level.throwers.is_empty() {
+            json["npc_throw"] = self.npc_throw.json(c);
+        }
         let mut poses: std::collections::BTreeMap<String, serde_json::Value> =
             (0..c.moving_meshes.len())
                 .map(|j| {

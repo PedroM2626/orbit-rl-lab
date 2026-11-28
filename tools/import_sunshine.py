@@ -107,6 +107,11 @@ RAIL_OBJECTS = NORMAL_LIFT_OBJECTS | RAIL_BLOCK_OBJECTS
 # "(null)" instances keep their static collision.
 WOOD_BLOCK_OBJECTS = {"WoodBlock", "YoshiBlock"}
 POLE_NORMAL_DAMAGE_RADIUS = 10.0  # PoleNormal_hit_data_table in MapObjInit.cpp, scene units
+# npc/npcnormal.prm on the disc: mSLThrowTalkAcceptDist, mSLThrowTalkAcceptHeight, mSLThrowStartFrame.
+THROW_TALK_DISTANCE, THROW_TALK_HEIGHT, THROW_START_FRAME = 200.0, 150.0, 40
+# sBaseActionFlagTable in NpcInitActionData.cpp; bits 0x1, 0x400 and 0x800 stop an NPC turning to talk.
+MONTE_ACTION_FLAGS = (0, 1, 2, 16, 32, 33, 0x80, 0x88, 0x40, 0, 0, 4, 0x1080,
+                      0, 2, 16, 32, 8, 10, 0x18, 0x28, 0x80, 0, 0x400, 0x4088)
 CONTAINER_TYPES = {"IdxGroup", "GroupObj"}
 LIFT_SPEED_UNITS = 1.0  # TNormalLift starts at 1 unit/frame; the next node's mYaw replaces it.
 ENEMY_TYPES = {"HamuKuri", "HaneHamuKuri", "HaneHamuKuri2"}  # Strollin' Stu and its winged variants
@@ -309,6 +314,47 @@ def pole_actor(obj):
     radius = POLE_NORMAL_DAMAGE_RADIUS * max(abs(obj["scale"][0]), abs(obj["scale"][2]))
     return {"id": obj["id"], "position": scaled(obj["position"]), "height": height * SCALE,
             "radius": radius * SCALE}
+
+
+def npc_thrower(obj):
+    """A Pianta whose TNpcThrow flag is set, or None.
+
+    TBaseNPC::setIndividualDifference_ reads, after the name and graph strings,
+    six colour words, two flags, the action word, throw speed, throw angle and
+    one more word. TNpcThrow exists when action bit 0 is set. TNpcThrow::throwMario
+    launches along (0, sin a, -cos a) turned by the actor yaw. Talk limits and the
+    start frame are npc/npcnormal.prm's mSLThrowTalkAccept* and mSLThrowStartFrame.
+    """
+    if not obj["type"].startswith("NPCMonte"):
+        return None
+    data, cursor = obj["rest"], 4
+    for _ in range(2):
+        if cursor + 2 > len(data):
+            return None
+        length, = struct.unpack_from(">H", data, cursor)
+        cursor += 2 + length
+    if cursor + 48 > len(data):
+        return None
+    words = struct.unpack_from(">12i", data, cursor)
+    action, speed, angle = words[8], words[9], words[10]
+    if action < 0 or not action & 1 or speed <= 0:
+        return None
+    # setMonteActionFlag_ indexes this table with the second flag word.
+    index = words[7] if 0 <= words[7] < len(MONTE_ACTION_FLAGS) else 0
+    flags = MONTE_ACTION_FLAGS[index]
+    turns = obj["type"] not in ("NPCMonteMF", "NPCMonteMG") and not flags & 0x0C01
+    elevation = math.radians(min(90, max(0, angle)))
+    yaw = math.radians(obj["rotation"][1])
+    horizontal = math.cos(elevation)
+    metres = speed * sms_params.UNITS_TO_M_S
+    return {"id": obj["id"], "position": scaled(obj["position"]),
+            "velocity": [-horizontal * math.sin(yaw) * metres, math.sin(elevation) * metres,
+                         -horizontal * math.cos(yaw) * metres],
+            "accept_distance": THROW_TALK_DISTANCE * SCALE, "accept_height": THROW_TALK_HEIGHT * SCALE,
+            "delay_seconds": THROW_START_FRAME / CONTROL_HZ, "turns_to_player": turns,
+            "source": {"class": obj["type"], "offset": obj["offset"], "throw_speed_raw": speed,
+                       "throw_angle_degrees": angle, "reference": "doldecomp/sms src/NPC/NpcThrow.cpp",
+                       "notice": "The action button stands in for the conversation; the dialog, its accept angle and refusal are not simulated. The arc starts at the actor."}}
 
 
 def nozzle_item(obj):
@@ -562,6 +608,7 @@ def build_level(scene_name, szs_bytes, source_info):
     placed = 0
     enemies = []
     poles = []
+    throwers = []
     rails = parse_rails(files["map/scene.ral"]) if "map/scene.ral" in files else {}
     for obj in objects:
         if obj["type"] in handled or obj["id"] in handled_ids or not (obj["key"] or obj["type"]):
@@ -569,6 +616,10 @@ def build_level(scene_name, szs_bytes, source_info):
         pole = pole_actor(obj)
         if pole:
             poles.append(pole)
+            continue
+        thrower = npc_thrower(obj)
+        if thrower:
+            throwers.append(thrower)
             continue
         candidates = []
         for stem in (obj["key"], obj["type"]):
@@ -681,6 +732,8 @@ def build_level(scene_name, szs_bytes, source_info):
         meshes.append(mesh)
         placed += 1
     report["objects_with_collision"] = placed
+    if throwers:
+        report["npc_throwers"] = len(throwers)
     if poles:
         report["climbable_poles"] = len(poles)
         report["warnings"].append("PoleNormal: source position, hit height and radius; climbing, sliding and the "
@@ -746,6 +799,8 @@ def build_level(scene_name, szs_bytes, source_info):
     sms_equipment.apply_visits(document, equipment, contexts)
     if poles:
         document["poles"] = poles
+    if throwers:
+        document["throwers"] = throwers
     if water_triangles:
         flat = [vertex for triangle in water_triangles for vertex in triangle]
         # thinkWaterSurface tests Mario against the water plane, not an

@@ -247,6 +247,27 @@ class SceneTests(unittest.TestCase):
         for value, expected in zip(axis, (0.6830127, 0.258819, -0.6830127)):
             self.assertAlmostEqual(value, expected, places=6)
 
+    def test_pianta_throwers_use_the_serialized_speed_angle_and_turn_flags(self):
+        def pianta(action_index, throw_bit, speed=105, angle=50, yaw=-90, kind="NPCMonteM"):
+            words = struct.pack(">12i", 6, 255, 0, 6, 2, 255, 3, action_index, throw_bit, speed, angle, -1)
+            tail = struct.pack(">H", 4) + b"name" + struct.pack(">H", 6) + b"(null)" + words
+            # decode_object keeps everything after the label; four label bytes precede the strings.
+            raw = node(kind, "pianta", obj_payload((-5000, 1400, 0), rotation=(0, yaw, 0), label="",
+                                                   tail=tail))
+            return sms.npc_thrower(sms.decode_object(sms.scan_nodes(raw)[0]))
+
+        thrower = pianta(120, 1)
+        self.assertEqual(thrower["position"], [-50, 14, 0])
+        # TMario::throwMario: (0, sin a, -cos a) turned by yaw -90 degrees points along +X.
+        for value, expected in zip(thrower["velocity"], (105 * 0.3 * 0.6427876, 105 * 0.3 * 0.7660444, 0)):
+            self.assertAlmostEqual(value, expected, places=4)
+        self.assertEqual((thrower["accept_distance"], thrower["accept_height"]), (2.0, 1.5))
+        self.assertAlmostEqual(thrower["delay_seconds"], 40 / 30)
+        self.assertTrue(thrower["turns_to_player"])
+        self.assertFalse(pianta(1, 1)["turns_to_player"])
+        self.assertIsNone(pianta(120, 100))
+        self.assertIsNone(pianta(120, 1, kind="NPCMareM"))
+
     def test_sand_blocks_crumble_with_the_source_timings_and_their_own_scale(self):
         from unittest.mock import patch
         ground = build_col([(0, [(0, 1, 2)])], [(-1000, 0, -1000), (1000, 0, -1000), (0, 0, 1000)])

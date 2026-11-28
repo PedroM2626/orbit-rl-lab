@@ -376,6 +376,9 @@ MSVC and Linux GNU pass with bounded feedback.
 records 100 coins and the star at control 6,365. Each of the three tested
 builds passes eight raw full-start replays.
 
+[Monte Ex0 throws](sunshine_monte_ex0_throws_20261129.json) records the first
+visit that uses the ported Pianta throws, with the scene's two other replays.
+
 [Rotation order](sunshine_rotation_order_20261129.json) records the 20 replays
 of seven scenes after adopting the game's actor rotation order, including the new
 Coro Ex2 red-coin mission. It supersedes their earlier recordings.

@@ -1423,6 +1423,26 @@ pub struct Pole {
     #[serde(default)]
     pub variants: Vec<String>,
 }
+/// A Sunshine NPC that throws Mario after being talked to (TNpcThrow).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Thrower {
+    pub id: String,
+    /// The NPC's feet.
+    pub position: Vec3,
+    /// Launch velocity in m/s with the authored facing.
+    pub velocity: Vec3,
+    /// The NPC faces the talking player and throws him behind itself, so the
+    /// horizontal launch direction points from the player through the NPC.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub turns_to_player: bool,
+    /// Horizontal and vertical talk limits (mSLThrowTalkAcceptDist / Height).
+    pub accept_distance: f32,
+    pub accept_height: f32,
+    /// Time Mario is held between talking and the launch.
+    pub delay_seconds: f32,
+    #[serde(default)]
+    pub variants: Vec<String>,
+}
 /// A recovery heart (SM64 `bhvRecoveryHeart`): heals while the character touches it.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Heart {
@@ -1826,6 +1846,8 @@ pub struct Level {
     pub poles: Vec<Pole>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hearts: Vec<Heart>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub throwers: Vec<Thrower>,
     #[serde(default = "steps")]
     pub max_steps: u32,
     #[serde(default, skip_serializing_if = "RewardConfig::is_empty")]
@@ -2033,6 +2055,20 @@ impl Level {
                     && p.radius.is_finite()
                     && p.radius > 0.0,
                 "invalid pole",
+            )?;
+        }
+        for t in &self.throwers {
+            check(
+                t.position.is_finite()
+                    && t.velocity.is_finite()
+                    && t.velocity.x.hypot(t.velocity.z) > 0.0
+                    && t.velocity.y > 0.0
+                    && [t.accept_distance, t.accept_height]
+                        .iter()
+                        .all(|v| v.is_finite() && *v > 0.0)
+                    && t.delay_seconds.is_finite()
+                    && t.delay_seconds >= 0.0,
+                "invalid thrower",
             )?;
         }
         for h in &self.hearts {

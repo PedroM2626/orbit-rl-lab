@@ -103,6 +103,11 @@ native engine composes `Rx*Ry*Rz`, so the importer converts the angles only when
 the two orders differ. Named-rail `RailBlock` actors keep the authored angles,
 which their adapter already reads as RPH. `rico_ex0` has not been reimported.
 
+The eleven Monte Ex0 Piantas with the throw bit are `throwers`: the action
+button within the disc's talk limits holds Mario for 40 frames and launches him
+with the serialized speed and elevation, away from the side he talked from
+unless the actor's flags keep it from turning. The dialog is not simulated.
+
 All **38 `TRailBlock` actors** now use the linear graph state machine: 19 in
 `coro_ex0`, four in `coro_ex1`, three in `coro_ex2`, one in `coro_ex5` and eleven
 in `sirena_ex0`. The source factory maps `RailBlock`, its color aliases and
