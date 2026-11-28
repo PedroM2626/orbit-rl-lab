@@ -1,0 +1,412 @@
+{
+  "kind": "per_seed_native_planner_reachability_not_one_fixed_policy",
+  "created_utc": "2026-11-28T08:17:50.305113+00:00",
+  "full_start": true,
+  "required_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "variant": "hundred_coins_random",
+  "results": [
+    {
+      "sequence": "examples/sequences/ttc_n64_hundred_coins_random_seed0.json",
+      "sequence_sha256": "5e2d8568a034cdfe688db8b143ec0c6cf1168e919c6f4090c1474aef3f0e6629",
+      "sequence_semantic_sha256": "d0f5add3a012ca6409bba1b5be2e19985b13509e9dc701d4c7826ed2f20a4e69",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "hundred_coins_random",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-9691dab9a2a83d0f.dll",
+      "native_sha256": "9691dab9a2a83d0f4b1dbb03e5343b115fa36cd9277e273a6c5d6fa329f3c1e1",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 7136,
+          "stars": 2,
+          "position": [
+            -7.95184850692749,
+            -37.475399017333984,
+            -4.811909198760986
+          ],
+          "return": 34.42799760098569
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_hundred_coins_random_seed1.json",
+      "sequence_sha256": "970980f001bff7e67b60a367d2758c4838f8a97893df60f0af5453303d24d91a",
+      "sequence_semantic_sha256": "9037adcf39e554d07fa7d351e8f8ae6dea9c00c7574deada851cb1038ac19ed9",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "hundred_coins_random",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-9691dab9a2a83d0f.dll",
+      "native_sha256": "9691dab9a2a83d0f4b1dbb03e5343b115fa36cd9277e273a6c5d6fa329f3c1e1",
+      "results": [
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 7159,
+          "stars": 2,
+          "position": [
+            -7.678572177886963,
+            -37.39710998535156,
+            -4.074283599853516
+          ],
+          "return": 34.38199912966229
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_hundred_coins_random_seed2.json",
+      "sequence_sha256": "8d100a82d56ae607bccabe53a6b442b54a6a6ed7c5eccaa25698092cceb787ac",
+      "sequence_semantic_sha256": "690fbe2b6ef4d03839fafb1fec41556bf4f7b31dd6265dd7a9513b468a5fca05",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "hundred_coins_random",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-9691dab9a2a83d0f.dll",
+      "native_sha256": "9691dab9a2a83d0f4b1dbb03e5343b115fa36cd9277e273a6c5d6fa329f3c1e1",
+      "results": [
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 6843,
+          "stars": 2,
+          "position": [
+            7.570064544677734,
+            -36.614013671875,
+            18.496963500976562
+          ],
+          "return": 35.01399763976224
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_hundred_coins_random_seed3.json",
+      "sequence_sha256": "d6715e33fab4fbe3f505aa18e96975609fa2db66f2c99484948adf9602280029",
+      "sequence_semantic_sha256": "1629dc1840aa40182af786f7e288550babb5edadb38e4ce8048b5d2c7a038bf6",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "hundred_coins_random",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-9691dab9a2a83d0f.dll",
+      "native_sha256": "9691dab9a2a83d0f4b1dbb03e5343b115fa36cd9277e273a6c5d6fa329f3c1e1",
+      "results": [
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 7095,
+          "stars": 1,
+          "position": [
+            -3.925194501876831,
+            36.87762451171875,
+            18.458335876464844
+          ],
+          "return": 24.509998990688473
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_hundred_coins_random_seed4.json",
+      "sequence_sha256": "9dfe23218e33faff0d1c2875641aa7ffe04b4f3106e08437bab832ae8e311310",
+      "sequence_semantic_sha256": "3031524555089e2f0cd16be46ce85db0a477f6ffccd5514909f9f4a58b391767",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "hundred_coins_random",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-9691dab9a2a83d0f.dll",
+      "native_sha256": "9691dab9a2a83d0f4b1dbb03e5343b115fa36cd9277e273a6c5d6fa329f3c1e1",
+      "results": [
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 6818,
+          "stars": 2,
+          "position": [
+            8.467137336730957,
+            -37.471832275390625,
+            19.25243377685547
+          ],
+          "return": 35.06399764213711
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_hundred_coins_random_seed5.json",
+      "sequence_sha256": "1bdcf43d9ce24766f5dad355d614f6e281407fbfa0ddc2b88b48a9d4a77ae2c0",
+      "sequence_semantic_sha256": "2ba4cb8e5cb819ef913bdb45a935c10b5be9e08e02da5a8c751c4fd728ed8b51",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "hundred_coins_random",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-9691dab9a2a83d0f.dll",
+      "native_sha256": "9691dab9a2a83d0f4b1dbb03e5343b115fa36cd9277e273a6c5d6fa329f3c1e1",
+      "results": [
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 7141,
+          "stars": 2,
+          "position": [
+            -4.520240783691406,
+            36.96510314941406,
+            19.067951202392578
+          ],
+          "return": 34.4179991313722
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_hundred_coins_random_seed6.json",
+      "sequence_sha256": "c6bd335f35142f60394633301f14d8baed5c33fa49355547bbb014ae8dfcd98a",
+      "sequence_semantic_sha256": "43451dbe383a61e450c983593c22fe226c38c6b916016fc63ea9d71c73fa1533",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "hundred_coins_random",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-9691dab9a2a83d0f.dll",
+      "native_sha256": "9691dab9a2a83d0f4b1dbb03e5343b115fa36cd9277e273a6c5d6fa329f3c1e1",
+      "results": [
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 7135,
+          "stars": 1,
+          "position": [
+            8.025710105895996,
+            -29.441564559936523,
+            19.552412033081055
+          ],
+          "return": 24.429997466970235
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_hundred_coins_random_seed7.json",
+      "sequence_sha256": "60eeaedf2f3933953366c35276cd41fcdeae95801e0f64f6310eecc03944a3f7",
+      "sequence_semantic_sha256": "c193203fa6527aec8046174e0ec31b7dd13a23513061ab97738ed8af089138e7",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+      "variant": "hundred_coins_random",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-9691dab9a2a83d0f.dll",
+      "native_sha256": "9691dab9a2a83d0f4b1dbb03e5343b115fa36cd9277e273a6c5d6fa329f3c1e1",
+      "results": [
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 6301,
+          "stars": 1,
+          "position": [
+            -3.667649745941162,
+            36.95647048950195,
+            19.170061111450195
+          ],
+          "return": 26.097999066114426
+        }
+      ]
+    }
+  ],
+  "runtime_verification": [
+    {
+      "runtime": "windows-gnu",
+      "mode": "raw",
+      "native_sha256": "9691dab9a2a83d0f4b1dbb03e5343b115fa36cd9277e273a6c5d6fa329f3c1e1",
+      "accepted_seeds": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "adjustments_by_seed": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "member": "replays/n64-random-hundred-windows-gnu-raw-20261128.json"
+    },
+    {
+      "runtime": "linux-gnu",
+      "mode": "raw",
+      "native_sha256": "2b40729dd7e9e06a712453e7fa4d5ba50f29d3b1749402ef036e5a806948fda8",
+      "accepted_seeds": [
+        7
+      ],
+      "adjustments_by_seed": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "member": "replays/n64-random-hundred-linux-gnu-raw-20261128.json"
+    },
+    {
+      "runtime": "linux-gnu",
+      "mode": "feedback",
+      "native_sha256": "2b40729dd7e9e06a712453e7fa4d5ba50f29d3b1749402ef036e5a806948fda8",
+      "accepted_seeds": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "adjustments_by_seed": [
+        239,
+        433,
+        236,
+        587,
+        349,
+        322,
+        136,
+        0
+      ],
+      "member": "replays/n64-random-hundred-linux-gnu-feedback-20261128.json"
+    }
+  ],
+  "unverified_runtimes": [
+    "windows-msvc"
+  ],
+  "method_limits": "Routes come from privileged snapshot search, one per seed. Earlier searches ran earlier revisions of the explorer; each result keeps its own source digest.",
+  "source_archive": "benchmarks/sources/ttc_n64_random_hundred_seed_plans_20261128.zip",
+  "source_archive_sha256": "6ac1127bd067b9e2abe9307c58ffe700ce228dc2d115c5f7f6001ecc64151289",
+  "archive_sha256": {
+    "examples/sequences/ttc_n64_hundred_coins_random_seed0.json": "5e2d8568a034cdfe688db8b143ec0c6cf1168e919c6f4090c1474aef3f0e6629",
+    "examples/sequences/ttc_n64_hundred_coins_random_seed0.npz": "040c1dff044bf8e2546294306ec958a0900b11052ca8a969565c6d69a4a9b2b9",
+    "examples/sequences/ttc_n64_hundred_coins_random_seed1.json": "970980f001bff7e67b60a367d2758c4838f8a97893df60f0af5453303d24d91a",
+    "examples/sequences/ttc_n64_hundred_coins_random_seed1.npz": "75aac5d0b6e1b8580f612ae29bf6c2185c26da2abd1a182b6712ff18a54978c4",
+    "examples/sequences/ttc_n64_hundred_coins_random_seed2.json": "8d100a82d56ae607bccabe53a6b442b54a6a6ed7c5eccaa25698092cceb787ac",
+    "examples/sequences/ttc_n64_hundred_coins_random_seed2.npz": "ec879d3caa5d3c298bb83bdaa63493f1931319c471e476b18e524435d0c61a00",
+    "examples/sequences/ttc_n64_hundred_coins_random_seed3.json": "d6715e33fab4fbe3f505aa18e96975609fa2db66f2c99484948adf9602280029",
+    "examples/sequences/ttc_n64_hundred_coins_random_seed3.npz": "adf587b7272aeee23b17e72b2d1506a8cfb58da63e968d37486b7a112dd87cd4",
+    "examples/sequences/ttc_n64_hundred_coins_random_seed4.json": "9dfe23218e33faff0d1c2875641aa7ffe04b4f3106e08437bab832ae8e311310",
+    "examples/sequences/ttc_n64_hundred_coins_random_seed4.npz": "1bb85f33f94c4ce2e37c9b9d73be2f22030ecf0208c0086b7cc4211ca2aac357",
+    "examples/sequences/ttc_n64_hundred_coins_random_seed5.json": "1bdcf43d9ce24766f5dad355d614f6e281407fbfa0ddc2b88b48a9d4a77ae2c0",
+    "examples/sequences/ttc_n64_hundred_coins_random_seed5.npz": "a6c3d1c3b1eea902edf2c4e8194dda4b4066f2642f53635debea86e5dde18b61",
+    "examples/sequences/ttc_n64_hundred_coins_random_seed6.json": "c6bd335f35142f60394633301f14d8baed5c33fa49355547bbb014ae8dfcd98a",
+    "examples/sequences/ttc_n64_hundred_coins_random_seed6.npz": "e2722b586cafde59cd88c68b21a002a907f1ea08145432dc6d1463ac92e99151",
+    "examples/sequences/ttc_n64_hundred_coins_random_seed7.json": "60eeaedf2f3933953366c35276cd41fcdeae95801e0f64f6310eecc03944a3f7",
+    "replays/n64-random-hundred-linux-gnu-feedback-20261128.json": "b87a769a2cd2737d25eee1dea3d45bae8e44209e7da670471a08a2a41dc91684",
+    "replays/n64-random-hundred-linux-gnu-raw-20261128.json": "e1b302484e7ad246806d2e687f5e24bea58f9ecefd0022185f540b3e1a197083",
+    "replays/n64-random-hundred-windows-gnu-raw-20261128.json": "a8ebb4fef6d1f83a5bf5920ffaf05c414de9b2662233560014da009bf0886638",
+    "search/hundred-s0-f.json": "d2dc8a760e467f015e47c257b145311920efe82e7ce9f435d30ae6139f61e00d",
+    "search/hundred-s0-f.log": "6832aeb37abaf6d47b3e8bc2f1e780c6bd42581654ad143310546acc1cb51ff8",
+    "search/hundred-s1-f.json": "e1190a08a9a2a9e3977dc54d3eb69ab291b79defb7f5f47ae8fb43d742ff3162",
+    "search/hundred-s1-f.log": "3a4c95d110f845dbcd40aa02f3230403fa12f055457d81c3b984eb4e0cefcb30",
+    "search/hundred-s2-f.json": "4f8e46877e3e814ae47474df53df06e6fb3e432f06178d723a7fb5d7f688ef7b",
+    "search/hundred-s2-f.log": "a04dfc896c97136d5d0916d8ab62de7dd87a05d60a134e914a26ca54416dcbc3",
+    "search/hundred-s3-a.json": "d4de9556256895c777966120b13cc5abad3cb02e16538f78547800acd7a13f4d",
+    "search/hundred-s3-a.log": "9349fb04a19d511969405aa7c3b97fa30a60f95a75e1a33c00a74a6125423af2",
+    "search/hundred-s4-f.json": "fa0028768f0053e3830c31469141fc8bd522018604c895f21bd0142d24698d83",
+    "search/hundred-s4-f.log": "4d5a11d6fcf65293fb70f546d69c82e5c697197586d6be29db0be1c2ae8b4646",
+    "search/hundred-s5-a.json": "325006ad1f9869f92a3eb6026c272bf569038b793a1fa39144dd188c78a2a83a",
+    "search/hundred-s5-a.log": "d68c3874777ae7d7f23475ca33d9383b9745606b27784fd879f8f3ce0d7f9a9c",
+    "search/hundred-s6-f.json": "f4e5de5fad9a2c5a292fff89bfe0c89d0e1ae21936d272429cce052243630131",
+    "search/hundred-s6-f.log": "60a79fcdcf02117bc6fd4fb578bd1c6b8ec7f0c2bc22a304c084a206455ce1a9",
+    "search/hundred-s7-b.log": "dec081e8d9d6dc173d53cf771cc2e78519cc3b5a204d280133f50c9071d2973b",
+    "search/hundred-s7-b.most.json": "c921c40edcc8a519394069b02b1f0ca35d49620e4262dc5eee9acfd7af152086",
+    "search/hundred-s7-c.json": "98aa242ca4fec83e762ada3d0c1fe457a2e0eb0500c373fcd9a8a9b8569d9ba8",
+    "search/hundred-s7-c.log": "46ca45c3fbeba12eb8ade10721fc471c8938fe2e52d2acfa7161bede2bae70c1",
+    "search/n64-random-hundred-seed0-approach-v1.json": "e64b463c697df115003d491cdc71f1cd7edc9867cabb694ea10cc99fe3aff103",
+    "search/n64-random-hundred-seed1-approach-v1.json": "5cc7fd91001954211dc7615e0dd7638e47d4c38de9cff90765e461d4115443ee",
+    "search/n64-random-hundred-seed2-approach-v1.json": "2294032a2542765a65a33d9f9afca4c39bb80255a5401c5d2ef9bec5e93c2d29",
+    "search/n64-random-hundred-seed3-coins-v1.json": "e67329779a8d0f94f520d5117cc292058ca2982d1fcba9c14cfb45275faf5c2e",
+    "search/n64-random-hundred-seed4-approach-v1.json": "c89e3bdddcb7cc730581db97ec7c40378522775d11eb093f0a1501725929bca9",
+    "search/n64-random-hundred-seed5-coins-v1.json": "d91372b64057992b49c04b7125b3499eab0da03aae855dadf56ac5e2345de24e",
+    "search/n64-random-hundred-seed6-approach-v1.json": "e15d07eb3e509ca4f3abb9d3c67a39fff242cdea1d9b3a8a25450d19f17a69be",
+    "search/n64-random-hundred-seed7-coins-v2.json": "3ff464303c45f8e12ca9cf656896491e19d4d3327bf4757e45c6c45864ab1bf3",
+    "verification/explore_route_20261127.py": "43a96076c8ce72659268af33ae4fb4cc68fe1aabfa9168eab24f2e5812f0d5b2",
+    "verification/explore_route_20261129_v2.py": "b2f3994db2df480fe2bb9b18e747ba0078614d160615e61235ad0e2c02fb11c2",
+    "verification/n64_random_hundred_20261128.py": "1cee4a2b0eb239a704eeda7a39be3522449d3590c0907f8b95e038473b5e6898",
+    "verification/probe_sunshine_portable_replays_20261126.py": "d1a4ade066641e8238183036361d29dc68c639dd21956ef7bb6b1682e14670d5",
+    "verification/verify_n64_random_missions_20261126.py": "6f29067369422c6907a0c0eabc1e04c32b0bb72aad49989eded99c258b2da752"
+  }
+}

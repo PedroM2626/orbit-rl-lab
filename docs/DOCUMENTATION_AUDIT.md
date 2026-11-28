@@ -42,7 +42,11 @@ Importing the Rico Ex1 `PoleNormal` added its first visit: 99 and four.
 Breakable `BrickBlock` actors added the Coro Ex5 first visit: 100 and three.
 Correcting the actor rotation order freed a Coro Ex2 red coin from inside a
 rolling block and added that mission: 101 and two. Porting the Pianta throws
-added the Monte Ex0 first visit: 102 and one.
+added the Monte Ex0 first visit: 102 and one. Eight separately searched routes
+cover the random-clock N64 100-coin star, so no terminal objective is left
+without simulator evidence. Evidence files whose names carry
+`20261129` were produced on 28 November 2026; their prose date was corrected
+and the file names were kept.
 All three collection-only variants
 have verified simulator recordings. [Current inventory](PENDENCIAS.md).
 
@@ -78,7 +82,7 @@ private archive also retains the unsuccessful stopped-clock star-4 probes.
 
 | Previous statement | Evidence-based correction |
 | --- | --- |
-| 27 completed course/mission recordings | 102 fixed recordings, each passing 8/8 full-start native replays on its recorded runtime. Nine additional objectives use separate seed plans. |
+| 27 completed course/mission recordings | 102 fixed recordings, each passing 8/8 full-start native replays on its recorded runtime. Ten additional objectives use separate seed plans. |
 | DS Cage still open | Luigi recordings complete stopped/slow/fast in 6,440/5,427/5,148 controls, with Power Flower Vanish and 8/8 raw replays each. |
 | FLUDD in four Sunshine courses | 20 scenes / 42 variants: 32 FLUDD-enabled visits and 10 first visits without it. Every scene has at least one FLUDD-enabled variant. |
 | 28 lifts / 45 generic rail actors; RailBlock unported | 87 moving NormalLift adapters (35 lifts and 52 named-rail wood/Yoshi blocks), 38 RailBlock state machines and 32 TRollBlock rotations; 32 DummyRail records remain static. |

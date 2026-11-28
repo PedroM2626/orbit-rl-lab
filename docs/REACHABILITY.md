@@ -88,7 +88,8 @@ and the recorded terminal step. Failed planner prefixes are not completion evide
 
 The current consolidated evidence contains 102 fixed course/mission recordings
 and eight N64 random-clock plans each for Cage, Get a Hand, Stop Time for Red
-Coins, The Pit and the Pendulums, Timed Jumps on Moving Bars and Stomp on the Thwomp.
+Coins, The Pit and the Pendulums, Timed Jumps on Moving Bars, Stomp on the
+Thwomp and the 100-Coin Star.
 There are eight DS Thwomp-seed plans for each of the
 [fast](../benchmarks/ttc_ds_thwomp_seed_plans_20261125.json),
 [slow](../benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json) and
@@ -136,7 +137,7 @@ in candidate rollouts. `--allow-air-collectibles` accepts a verified pickup
 while airborne if the candidate survives the following 12 controls.
 
 The Mam Ex0 paragraph below is also historical: its recording relied on static
-sand and was [replaced on 29 November](../benchmarks/sunshine_mam_ex0_sand_20261129.json).
+sand and was [replaced on 28 November](../benchmarks/sunshine_mam_ex0_sand_20261129.json).
 
 The Coro Ex1 and Coro Ex4 paragraphs below describe the recordings made while
 their wood blocks were static. They were replaced on 28 November; current

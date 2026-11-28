@@ -368,6 +368,11 @@ records eight routes using the upper clock hand and catwalk. Both Windows builds
 pass raw inputs in all eight seeds. Linux GNU passes three raw and five with
 bounded feedback.
 
+[Random-clock N64 100 coins](ttc_n64_random_hundred_seed_plans_20261128.json) records
+one route for each of eight seeds, from 6,301 to 7,159 of the 7,200 controls.
+Windows GNU passes all eight raw. Linux GNU passes seed 7 raw and the other
+seven with bounded feedback. MSVC is not verified.
+
 [Fast-clock N64 100 coins](ttc_n64_hundred_coins_fast_20261126.json) records
 100 coins and the star at control 6,983. Windows GNU passes raw. Archived
 MSVC and Linux GNU pass with bounded feedback.

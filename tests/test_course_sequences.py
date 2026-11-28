@@ -75,6 +75,12 @@ class CourseSequences(unittest.TestCase):
                 self.replay(f"ttc_n64_hundred_coins_{clock}")
 
     @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
+    def test_ttc_n64_hundred_coins_finish_with_each_random_clock_seed(self):
+        for seed in range(8):
+            with self.subTest(seed=seed):
+                self.replay(f"ttc_n64_hundred_coins_random_seed{seed}", episodes=1, seed=seed)
+
+    @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
     def test_ttc_n64_thwomp_finishes_on_each_fixed_clock(self):
         for clock in ("slow", "fast", "stopped"):
             with self.subTest(clock=clock):

@@ -1837,7 +1837,7 @@ above.
 The core inventory has 100 fixed recordings, nine objectives with separate
 seed plans and three terminal objectives without a verified recording.
 
-## Crumbling sand — 29 November 2026
+## Crumbling sand — 28 November 2026
 
 The Coro and Sirena figures in the sections above were later superseded by the
 rotation-order entry below.
@@ -1858,7 +1858,7 @@ unverified. This removes the static-sand dependence measured on 28 November.
 [Coro Ex5](../benchmarks/sunshine_coro_ex5_sand_20261129.json) and
 [Mam Ex0](../benchmarks/sunshine_mam_ex0_sand_20261129.json).
 
-## Actor rotation order and Coro Ex2 red coins — 29 November 2026
+## Actor rotation order and Coro Ex2 red coins — 28 November 2026
 
 The game builds object collision with `MsMtxSetTRS` and `MsMtxSetXYZRPH`, which
 compose `Rz(z)*Ry(y)*Rx(x)`. The importer had composed the reverse order. Single
@@ -1882,7 +1882,7 @@ archived learning studies fingerprint that file.
 The core inventory has 101 fixed recordings, nine objectives with separate
 seed plans and two terminal objectives without a verified recording.
 
-## Pianta throws and Monte Ex0 first visit — 29 November 2026
+## Pianta throws and Monte Ex0 first visit — 28 November 2026
 
 Monte Ex0's Piantas throw Mario across gaps. Eleven of the twelve carry the
 throw bit, with a serialized speed and elevation. `TNpcThrow::throwMario`
@@ -1906,6 +1906,28 @@ replays on Windows GNU and Linux GNU. MSVC is unverified.
 
 The core inventory has 102 fixed recordings, nine objectives with separate
 seed plans and one terminal objective without a verified recording.
+
+## Random-clock N64 100 coins — 28 November 2026
+
+The last terminal objective without evidence was the 100-coin star on the
+random clock, limited to 7,200 controls. Each of seeds 0–7 now has its own
+route: 7,136, 7,159, 6,843, 7,095, 6,818, 7,141, 7,135 and 6,301 controls, all
+at full health with no deaths. An archive search over native snapshots found
+them. Seeds 3, 5 and 7 continue earlier partial routes that already held 80
+coins. The other five start just before their first coin and were guided by the
+finished seed 7 route, with a reward per coin and a cost for falling behind its
+count. Several routes have little time to spare.
+
+Windows GNU replays all eight raw from the spawn. Linux GNU replays seed 7 raw;
+the other seven diverge and pass with bounded feedback, with the same final
+coin, red-coin and star counts. MSVC is unverified. These are privileged
+per-seed searches. They show that each seed can be completed in the simulator,
+not that one policy handles the random clock.
+[Evidence](../benchmarks/ttc_n64_random_hundred_seed_plans_20261128.json).
+
+The core inventory has 102 fixed recordings and ten objectives with separate
+seed plans. None of the 112 terminal objectives is left without simulator
+evidence.
 
 ## Primary sources
 

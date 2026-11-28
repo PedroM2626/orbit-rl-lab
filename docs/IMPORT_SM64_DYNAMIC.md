@@ -154,10 +154,12 @@ bounded feedback. Other objectives and settings still need traversal checks.
 [Slow and fast Thwomp routes](../benchmarks/ttc_n64_thwomp_slow_fast_20261126.json).
 [Stopped Thwomp route](../benchmarks/ttc_n64_thwomp_stopped_20261126.json).
 [Random-clock Thwomp plans](../benchmarks/ttc_n64_random_thwomp_seed_plans_20261126.json).
+[Random-clock 100-coin plans](../benchmarks/ttc_n64_random_hundred_seed_plans_20261128.json).
 
 The simulator's random-clock Moving Bars routes collect the optional Pit star
 before the terminal Moving Bars star. In Stomp on the Thwomp the imported
 Thwomp is a stationary reference enemy. The fixed-clock routes reach the star
 using wall kicks and the upper catwalk. All eight random-clock Thwomp plans
 reach the same ledge by riding the upper clock hand. The random 100-coin
-setting still needs traversal evidence.
+setting has eight seed-specific routes under the 7,200-control limit, some with
+little time to spare.

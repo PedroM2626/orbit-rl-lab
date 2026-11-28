@@ -94,7 +94,7 @@ finishes in 4,315 controls on GNU. Its identical raw input fails on MSVC; the
 existing bounded-feedback controller completes on both recorded Windows runtimes.
 Both successes and failures are preserved. The red-coin Shine in Dolpic Ex2
 finishes in 2,239 controls on both tested Windows runtimes. Mam Ex0 and Coro Ex5
-were [re-recorded on 29 November](benchmarks/sunshine_mam_ex0_sand_20261129.json)
+were [re-recorded on 28 November](benchmarks/sunshine_mam_ex0_sand_20261129.json)
 with crumbling sand; Mam Ex0's red coins finish in 1,726 controls on Windows GNU
 and Linux GNU.
 Coro Ex1, Coro Ex4 and Sirena Ex1 were [re-recorded on 28 November](benchmarks/sunshine_wood_block_replays_20261128.json)
@@ -112,8 +112,8 @@ recorded inputs on Linux GNU. All 21 DS 100-coin variants pass eight full-start
 replays on each of the three tested runtimes. The slow and fast routes use
 bounded feedback on Linux. All 42 TTC DS objectives have simulator evidence,
 including the stopped Thwomp with separate timings for eight seeds. The core
-inventory has 102 fixed recordings, nine objectives with separate seed plans
-and one still unverified. On 29 November the importer adopted the game's actor
+inventory has 102 fixed recordings and ten objectives with separate seed plans;
+none of the 112 terminal objectives is left without simulator evidence. On 28 November the importer adopted the game's actor
 rotation order, and [20 recordings in seven scenes](benchmarks/sunshine_rotation_order_20261129.json)
 were redone or revalidated; their targets supersede the older figures above. All three Sunshine collection-only variants meet their
 all-active-coins criterion. [Completion ledger](docs/LEVEL_COMPLETION_PROGRESS.md).

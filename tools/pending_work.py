@@ -268,6 +268,9 @@ def markdown(report):
             lines.append(
                 f"| `{Path(row['level']).name}` | `{row['variant']}` | {name} |"
             )
+    if not s["unverified_terminal_objectives"]:
+        # An empty table reads like missing data.
+        lines[-2:] = ["Nenhum: cada um tem uma gravação fixa ou planos por semente."]
     lines += [
         "",
         "### Variantes sem objetivo terminal",

@@ -22,13 +22,11 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **102** com gravação fixa verificada, **9** com planos distintos por semente e **1 ainda sem replay canônico verificado**.
+Há **112 objetivos com término definido** no escopo principal: **102** com gravação fixa verificada, **10** com planos distintos por semente e **0 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
-| Arquivo | Variante | Missão |
-| --- | --- | --- |
-| `tick_tock_clock_original.json` | `hundred_coins_random` | 100-Coin Star · clock random |
+Nenhum: cada um tem uma gravação fixa ou planos por semente.
 
 ### Variantes sem objetivo terminal
 
@@ -52,7 +50,7 @@ as poses ficaram fixas. No aleatório, as oito sementes geraram poses distintas.
 [Evidência da inspeção](../benchmarks/nonterminal_inspections.json).
 
 Ainda falta demonstrar robustez de uma única estratégia nos relógios aleatórios:
-cada uma das seis missões verificadas no N64 usa oito planos pesquisados
+cada uma das sete missões verificadas no N64 usa oito planos pesquisados
 separadamente. A estrela 4 DS
 também usa oito planos por semente em cada relógio. A entrada única
 testada passou em 1/8 das sementes no [rápido](../benchmarks/ttc_ds_thwomp_seed_plans_20261125.json)
@@ -60,6 +58,12 @@ e no [lento](../benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json),
 e em 3/8 no [parado](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
 As missões verificadas continuam sujeitas à calibração e ao aprendizado
 descritos abaixo.
+
+A missão de 100 moedas do TTC N64 com relógio aleatório foi concluída em 28 de
+novembro com uma rota por semente, entre 6.301 e 7.159 dos 7.200 controles. As
+oito passam sem correção no Windows GNU. No Linux GNU, a semente 7 passa sem
+correção e as outras sete com feedback limitado. O MSVC não foi verificado.
+[Planos por semente](../benchmarks/ttc_n64_random_hundred_seed_plans_20261128.json).
 
 A missão de 100 moedas do TTC N64 com relógio lento passou nas oito sementes
 dos três builds testados. A abertura da caixa final atingiu 100 moedas
@@ -85,7 +89,7 @@ novembro por um percurso de 1.692 controles. [Registro histórico](../benchmarks
 e [regravação](../benchmarks/sunshine_wood_block_replays_20261128.json).
 
 Em Mam Ex0, a gravação das moedas vermelhas de 25 de novembro (controle 1.727)
-dependia da areia parada e foi substituída em 29 de novembro por uma de 1.726
+dependia da areia parada e foi substituída em 28 de novembro por uma de 1.726
 controles. [Registro histórico](../benchmarks/sunshine_mam_ex0_red_coins_20261125.json)
 e [regravação](../benchmarks/sunshine_mam_ex0_sand_20261129.json).
 
@@ -93,7 +97,7 @@ Bia Ex1 chega ao Shine no controle 7.527. Em Coro Ex2, o Shine principal foi
 coletado em 2.930 controles na primeira visita, sem FLUDD, e em 2.739 na revisita.
 Cada percurso passou nas oito sementes das duas bibliotecas Windows testadas,
 com saúde cheia e zero mortes. A variante de moedas de Coro Ex2 foi concluída em
-29 de novembro: o diagnóstico antigo, de uma moeda pelo menos 2,88 m dentro do
+28 de novembro: o diagnóstico antigo, de uma moeda pelo menos 2,88 m dentro do
 bloco giratório, vinha da ordem de rotação errada no importador. [Registro de Bia Ex1](../benchmarks/sunshine_bia_ex1_main_20261126.json).
 [Registros e diagnóstico de Coro Ex2](../benchmarks/sunshine_coro_ex2_visits_20261126.json).
 
@@ -226,7 +230,7 @@ Continuam em aberto:
   novas usam esse comportamento; se o jogo original não o permitir, elas
   precisarão ser refeitas.
 
-### Ordem de rotação dos objetos, 29 de novembro
+### Ordem de rotação dos objetos, 28 de novembro
 
 O jogo monta a colisão com `MsMtxSetTRS` e `MsMtxSetXYZRPH`
 (`Rz·Ry·Rx`, em
@@ -245,7 +249,7 @@ porque os estudos de RL arquivados conferem esse arquivo, e a verificação em M
   [primeira visita de Coro Ex5](../benchmarks/sunshine_coro_ex5_bricks_20261128.json)
   e exigiu [regravar a Sirena Ex1](../benchmarks/sunshine_sirena_ex1_bricks_20261128.json).
   Item largado, outros atacantes e renascimento não foram portados.
-- **`SandBlock` portado em 29 de novembro.** Segue o
+- **`SandBlock` portado em 28 de novembro.** Segue o
   [`MapObjBlock.cpp`](https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/MoveBG/MapObjBlock.cpp):
   começa a desmoronar 40 quadros depois do primeiro pisão, encolhe com a
   colisão, some por 400 quadros e volta. As seis gravações de
@@ -256,7 +260,7 @@ porque os estudos de RL arquivados conferem esse arquivo, e a verificação em M
   verificação em MSVC.
 
 ### Defeitos de importação confirmados em 27 de novembro
-- **Monte Ex0: arremesso dos Piantas portado em 29 de novembro.** Velocidade,
+- **Monte Ex0: arremesso dos Piantas portado em 28 de novembro.** Velocidade,
   ângulo, a virada para quem conversa, os limites de conversa do
   `npcnormal.prm` e o voo de `thrownDowning` vêm da fonte e do disco, e a
   [primeira visita](../benchmarks/sunshine_monte_ex0_throws_20261129.json) foi
