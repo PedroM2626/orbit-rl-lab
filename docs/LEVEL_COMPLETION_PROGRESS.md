@@ -1837,6 +1837,24 @@ above.
 The core inventory has 100 fixed recordings, nine objectives with separate
 seed plans and three terminal objectives without a verified recording.
 
+## Crumbling sand — 29 November 2026
+
+`SandBlock` now follows `TSandBlock`: 40 actor frames after the first step it
+shrinks by 0.0075 in Y scale per frame, with its collision, until it passes
+0.05. It is then absent for 400 frames and returns with full-size collision.
+The 73 Coro Ex5 and 180 Mam Ex0 blocks use it. A rider's contact point follows
+the sinking top. Particles, sound, the restore animation, the shrunken block's
+distance check and the sensor-limited collision registration are not ported.
+
+Five of the six recordings of the two scenes were recovered with the feedback
+controller from their trajectory on the previous geometry and saved as plain
+inputs; the Coro Ex5 return visit keeps its controls. Step counts are unchanged
+except Mam Ex0 red coins (1,726). All six pass eight raw full-start replays on
+Windows GNU and on Linux GNU, with full health and no deaths. MSVC is
+unverified. This removes the static-sand dependence measured on 28 November.
+[Coro Ex5](../benchmarks/sunshine_coro_ex5_sand_20261129.json) and
+[Mam Ex0](../benchmarks/sunshine_mam_ex0_sand_20261129.json).
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

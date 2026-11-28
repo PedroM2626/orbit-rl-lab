@@ -314,6 +314,53 @@ fn brick_blocks_break_only_to_a_rising_head_hit_and_stop_the_ascent() {
 }
 
 #[test]
+fn sand_blocks_lower_their_rider_vanish_and_return() {
+    let mut v = document();
+    v["platforms"] = json!([{"id":"floor","position":[0,-8.5,0],"size":[80,1,80]}]);
+    v["spawn"] = json!({"position":[0,0.7,0]});
+    // A closed 3 m cube centred 1.5 m below the origin, so its top starts at y = 0.
+    let (a, b) = (-1.5_f32, 1.5_f32);
+    v["meshes"] = json!([{"id":"sand","position":[0,-1.5,0],
+        "vertices":[[a,a,a],[b,a,a],[b,b,a],[a,b,a],[a,a,b],[b,a,b],[b,b,b],[a,b,b]],
+        "triangles":[[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,1,5],[0,5,4],[3,7,6],[3,6,2],[1,2,6],[1,6,5],[0,4,7],[0,7,3]],
+        "motion":{"kind":"ping_pong","axis":[0,1,0],"speed":0,"sand_block":{"initial_scale":1.5,"wait_frames":40,
+            "shrink_per_frame":0.0075,"minimum_scale":0.05,"gone_frames":400,"restore_per_frame":0.075}}}]);
+    let c = compile(v);
+    let mut s = State::new(&c, 0);
+    for _ in 0..35 {
+        s.step(&c, &[0.; 5]);
+    }
+    let rest = s.position.y;
+    assert!(s.grounded && rest > 0.3, "{:?}", s.position);
+    for _ in 0..75 {
+        s.step(&c, &[0.; 5]);
+    }
+    // About 70 falling frames at 0.0075 m of top travel each.
+    assert!(rest - s.position.y > 0.35, "{} {}", rest, s.position.y);
+    assert!(s.grounded, "the rider stays on the sinking top");
+    let mut resumed = s.clone();
+    for _ in 0..150 {
+        s.step(&c, &[0.; 5]);
+        resumed.step(&c, &[0.; 5]);
+    }
+    assert_eq!(s.json(&c), resumed.json(&c));
+    assert!(
+        s.position.y < -6.0,
+        "the rider falls once the block is gone: {:?}",
+        s.position
+    );
+    let hidden = &s.json(&c)["non_solid_meshes"];
+    assert_eq!(hidden.as_array().unwrap().len(), 1, "{hidden}");
+    for _ in 0..420 {
+        s.step(&c, &[0.; 5]);
+    }
+    assert!(s.json(&c)["non_solid_meshes"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+}
+
+#[test]
 fn configured_rocket_charge_and_turbo_break_signal_are_applied() {
     let c = compile(document());
     let mut s = State::new(&c, 0);

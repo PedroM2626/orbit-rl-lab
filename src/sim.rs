@@ -14,6 +14,7 @@ mod lava_prominence;
 mod normal_lift;
 mod render;
 mod ride_cloud;
+mod sand_block;
 mod sensors;
 mod sunshine;
 mod sunshine_air;
@@ -110,6 +111,7 @@ struct MeshDyn {
     ttc: ttc::Mechanism,
     normal_lift: normal_lift::Lift,
     ride_cloud: ride_cloud::Cloud,
+    sand: sand_block::Sand,
     /// Seconds of motion played (the level clock for free-running meshes).
     clock: f32,
     /// Triggered meshes: 0 waiting, 1 travelling, 2 parked, 3 returning, 4 falling, 5 re-arming, 6 finished.
@@ -1589,6 +1591,13 @@ impl State {
                     {
                         d.ttc.init(spec);
                     }
+                    if let Some(spec) = c.level.meshes[mesh.mesh]
+                        .motion
+                        .as_ref()
+                        .and_then(|m| m.sand_block.as_ref())
+                    {
+                        d.sand.init(spec);
+                    }
                     if c.level.meshes[mesh.mesh].assembly.is_some() {
                         d.vel = if (seed ^ mesh.mesh as u64) & 1 == 0 {
                             1.0
@@ -2463,16 +2472,18 @@ impl State {
                     Support::Mesh(i) => self.mesh_pose(c, i),
                     Support::Collapse(_) => (Vec3::ZERO, Quat::IDENTITY),
                 };
-                let local = oldq.conjugate() * (self.position - oldp);
+                let contact = self.carry_offset(c, Some(support));
+                let local = oldq.conjugate() * (self.position - contact - oldp);
                 let new_scale = match support {
                     Support::Mesh(j) => self.mesh_scale(c, j),
                     _ => Vec3::ONE,
                 };
-                self.position = if old_scale == Vec3::ONE && new_scale == Vec3::ONE {
-                    newp + newq * local
-                } else {
-                    newp + newq * (local / old_scale * new_scale)
-                };
+                self.position = contact
+                    + if old_scale == Vec3::ONE && new_scale == Vec3::ONE {
+                        newp + newq * local
+                    } else {
+                        newp + newq * (local / old_scale * new_scale)
+                    };
             }
             let (pole_velocity, pole_blocks_jump) =
                 self.update_pole(c, &action, jump && sub == 0, crouch);
@@ -3565,7 +3576,30 @@ impl State {
         let scale = 1.0 - (1.0 - body.shrink_to) * progress;
         (position, rotation, Vec3::new(scale, 1.0, scale))
     }
+    /// The rider's point that follows a resizing support. A crumbling sand
+    /// block carries the contact under the feet, so its sinking top neither
+    /// scales the body into the block nor leaves it hanging.
+    fn carry_offset(&self, c: &CompiledLevel, support: Option<Support>) -> Vec3 {
+        match support {
+            Some(Support::Mesh(j))
+                if c.level.meshes[c.moving_meshes[j].mesh]
+                    .motion
+                    .as_ref()
+                    .is_some_and(|m| m.sand_block.is_some()) =>
+            {
+                self.up * self.body_radius()
+            }
+            _ => Vec3::ZERO,
+        }
+    }
     fn mesh_scale(&self, c: &CompiledLevel, j: usize) -> Vec3 {
+        if let Some(spec) = c.level.meshes[c.moving_meshes[j].mesh]
+            .motion
+            .as_ref()
+            .and_then(|m| m.sand_block.as_ref())
+        {
+            return Vec3::new(1.0, self.mesh_dyn[j].sand.collision_scale(spec), 1.0);
+        }
         if c.level.meshes[c.moving_meshes[j].mesh]
             .motion
             .as_ref()
@@ -3685,6 +3719,9 @@ impl State {
         {
             return self.mesh_dyn[j].normal_lift.solid();
         }
+        if mesh.motion.as_ref().is_some_and(|m| m.sand_block.is_some()) {
+            return self.mesh_dyn[j].sand.solid();
+        }
         if mesh.assembly.is_none() {
             return true;
         }
@@ -3700,6 +3737,9 @@ impl State {
         let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
         if mesh.motion.as_ref().is_some_and(|m| m.ride_cloud.is_some()) {
             return self.mesh_dyn[j].ride_cloud.draw;
+        }
+        if mesh.motion.as_ref().is_some_and(|m| m.sand_block.is_some()) {
+            return self.mesh_dyn[j].sand.solid();
         }
         if mesh
             .motion
@@ -3801,6 +3841,17 @@ impl State {
                 while d.acc >= CONTROL_DT - 1e-6 {
                     d.acc -= CONTROL_DT;
                     d.ride_cloud.tick(spec, mesh.position, standing);
+                }
+                continue;
+            }
+            if let Some(spec) = &motion.sand_block {
+                let standing =
+                    self.grounded && matches!(self.support, Some(Support::Mesh(k)) if k == j);
+                let d = &mut self.mesh_dyn[j];
+                d.acc += DT * c.time_scale;
+                while d.acc >= CONTROL_DT - 1e-6 {
+                    d.acc -= CONTROL_DT;
+                    d.sand.tick(spec, standing);
                 }
                 continue;
             }

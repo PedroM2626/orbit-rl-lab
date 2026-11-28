@@ -376,6 +376,10 @@ MSVC and Linux GNU pass with bounded feedback.
 records 100 coins and the star at control 6,365. Each of the three tested
 builds passes eight raw full-start replays.
 
+[Coro Ex5 sand](sunshine_coro_ex5_sand_20261129.json) and
+[Mam Ex0 sand](sunshine_mam_ex0_sand_20261129.json) replace both scenes'
+recordings now that sand blocks crumble.
+
 [Coro Ex5 bricks](sunshine_coro_ex5_bricks_20261128.json) records its first
 visit with breakable bricks, and [Sirena Ex1 bricks](sunshine_sirena_ex1_bricks_20261128.json)
 replaces that scene's three recordings.

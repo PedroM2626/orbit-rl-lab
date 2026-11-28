@@ -556,6 +556,9 @@ pub struct Motion {
     /// Sunshine cloud: source rail, rider cushion and water-driven XZ growth.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ride_cloud: Option<RideCloudMotion>,
+    /// Sunshine sand block that crumbles once stood on, at the actor's 30 Hz.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sand_block: Option<SandBlockMotion>,
     /// DS Thwomp's untriggered 30 Hz rise/hover/slam/rest/recover cycle.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ds_thwomp: Option<DsThwompMotion>,
@@ -824,6 +827,17 @@ impl Motion {
                     && self.trigger_delay.is_none()
                     && self.kind == "ping_pong"
             })
+            && self.sand_block.as_ref().is_none_or(|sand| {
+                sand.validate()
+                    && self.normal_lift.is_none()
+                    && self.rail_block.is_none()
+                    && self.ride_cloud.is_none()
+                    && self.ttc.is_none()
+                    && self.path.is_empty()
+                    && self.trigger_delay.is_none()
+                    && self.kind == "ping_pong"
+                    && self.speed == 0.0
+            })
             && (self.kind != "seesaw" || (self.path.is_empty() && self.trigger_delay.is_none()))
     }
     fn angle(&self, time: f32) -> f32 {
@@ -832,6 +846,31 @@ impl Motion {
         } else {
             self.speed * time + self.phase
         }
+    }
+}
+/// TSandBlock parameters; scales are the actor's absolute Y scale.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SandBlockMotion {
+    pub initial_scale: f32,
+    /// Actor frames between the first step and the start of the collapse.
+    pub wait_frames: u32,
+    pub shrink_per_frame: f32,
+    /// The block disappears once its scale drops below this.
+    pub minimum_scale: f32,
+    pub gone_frames: u32,
+    pub restore_per_frame: f32,
+}
+impl SandBlockMotion {
+    fn validate(&self) -> bool {
+        [
+            self.initial_scale,
+            self.shrink_per_frame,
+            self.minimum_scale,
+            self.restore_per_frame,
+        ]
+        .iter()
+        .all(|v| v.is_finite() && *v > 0.0)
+            && self.minimum_scale < self.initial_scale
     }
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -2078,7 +2117,10 @@ impl Level {
             if let Some(m) = &p.motion {
                 check(m.validate(), "invalid motion/path")?;
                 check(
-                    m.sunshine_rail().is_none() && m.ride_cloud.is_none() && m.ds_thwomp.is_none(),
+                    m.sunshine_rail().is_none()
+                        && m.ride_cloud.is_none()
+                        && m.sand_block.is_none()
+                        && m.ds_thwomp.is_none(),
                     "Source actor motion requires a triangle mesh",
                 )?;
                 check(

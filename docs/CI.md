@@ -185,7 +185,10 @@ The [Rico Ex1 pole recordings](../benchmarks/sunshine_rico_ex1_pole_20261128.jso
 pass on the same two builds and are likewise unverified on MSVC. So are the
 [Coro Ex5](../benchmarks/sunshine_coro_ex5_bricks_20261128.json) and
 [Sirena Ex1](../benchmarks/sunshine_sirena_ex1_bricks_20261128.json) brick
-recordings, made after the native head-hit change.
+recordings, made after the native head-hit change. The 29 November sand-block
+runtime is also local Windows GNU and Linux GNU only
+([Coro Ex5](../benchmarks/sunshine_coro_ex5_sand_20261129.json),
+[Mam Ex0](../benchmarks/sunshine_mam_ex0_sand_20261129.json)).
 [Thwomp slow and fast](../benchmarks/ttc_n64_thwomp_slow_fast_20261126.json).
 [Thwomp stopped](../benchmarks/ttc_n64_thwomp_stopped_20261126.json).
 [Fast 100 coins](../benchmarks/ttc_n64_hundred_coins_fast_20261126.json).

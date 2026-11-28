@@ -230,6 +230,20 @@ class SceneTests(unittest.TestCase):
         with self.assertRaisesRegex(sms.ImportFailure, "hit height"):
             sms.pole_actor(actor(b"\0\x0aPoleNormal" + struct.pack(">f", 0.0)))
 
+    def test_sand_blocks_crumble_with_the_source_timings_and_their_own_scale(self):
+        from unittest.mock import patch
+        ground = build_col([(0, [(0, 1, 2)])], [(-1000, 0, -1000), (1000, 0, -1000), (0, 0, 1000)])
+        parts = (node("Mario", "Mario", obj_payload((0, 200, 0), tail=struct.pack(">2I", 100, 0)))
+                 + node("SandBlock", "sand", obj_payload((0, 100, 0), scale=(2.5, 1.25, 2.5), key="sandblock")))
+        files = {"map/scene.bin": parts, "map/map.col": ground, "mapobj/sandblock.col": ground}
+        with patch.object(sms, "rarc_files", return_value=files), patch.object(sms, "decompress", side_effect=lambda x: x):
+            level = sms.build_level("test_ex0", b"x", {})
+        motion = level["meshes"][1]["motion"]
+        self.assertEqual((motion["kind"], motion["speed"]), ("ping_pong", 0.0))
+        self.assertEqual(motion["sand_block"], {"initial_scale": 1.25, "wait_frames": 40, "shrink_per_frame": 0.0075,
+                                                "minimum_scale": 0.05, "gone_frames": 400, "restore_per_frame": 0.075})
+        self.assertEqual(level["import_report"]["sand_blocks"], 1)
+
     def test_brick_blocks_remove_their_collision_when_a_head_hit_breaks_them(self):
         from unittest.mock import patch
         ground = build_col([(0, [(0, 1, 2)])], [(-1000, 0, -1000), (1000, 0, -1000), (0, 0, 1000)])

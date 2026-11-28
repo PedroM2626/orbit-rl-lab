@@ -86,9 +86,10 @@ controle 1.901) usava blocos que deveriam se mover e foi substituída em 28 de
 novembro por um percurso de 1.692 controles. [Registro histórico](../benchmarks/sunshine_coro_ex4_red_coins_20261125.json)
 e [regravação](../benchmarks/sunshine_wood_block_replays_20261128.json).
 
-Em Mam Ex0, o botão foi acionado no controle 253 e a oitava moeda foi coletada
-no 1.550. O percurso termina no controle 1.727 e passou nas oito sementes
-testadas em cada biblioteca Windows. [Registro de Mam Ex0](../benchmarks/sunshine_mam_ex0_red_coins_20261125.json).
+Em Mam Ex0, a gravação das moedas vermelhas de 25 de novembro (controle 1.727)
+dependia da areia parada e foi substituída em 29 de novembro por uma de 1.726
+controles. [Registro histórico](../benchmarks/sunshine_mam_ex0_red_coins_20261125.json)
+e [regravação](../benchmarks/sunshine_mam_ex0_sand_20261129.json).
 
 Bia Ex1 chega ao Shine no controle 7.527. Em Coro Ex2, o Shine principal foi
 coletado em 2.930 controles na primeira visita, sem FLUDD, e em 2.739 na revisita.
@@ -235,14 +236,15 @@ Continuam em aberto:
   [primeira visita de Coro Ex5](../benchmarks/sunshine_coro_ex5_bricks_20261128.json)
   e exigiu [regravar a Sirena Ex1](../benchmarks/sunshine_sirena_ex1_bricks_20261128.json).
   Item largado, outros atacantes e renascimento não foram portados.
-- **`SandBlock` está estático (defeito confirmado, ainda não corrigido).** No
-  [`MapObjBlock.cpp`](https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/MoveBG/MapObjBlock.cpp)
-  o bloco começa a desmoronar 40 quadros depois do primeiro pisão, some e volta
-  400 quadros depois. As três gravações de Coro Ex5 não ficam mais de 39
-  controles entre o primeiro e o último contato com um bloco. **As três de Mam
-  Ex0 dependem dessa lacuna** (até 160, 331 e 910 controles; 39, 27 e 5 blocos
-  acima do limite) e provavelmente precisarão ser refeitas quando o
-  desmoronamento for portado.
+- **`SandBlock` portado em 29 de novembro.** Segue o
+  [`MapObjBlock.cpp`](https://github.com/doldecomp/sms/blob/4b5027ad8dbde2b197cfdb9c5148e0ff94351c50/src/MoveBG/MapObjBlock.cpp):
+  começa a desmoronar 40 quadros depois do primeiro pisão, encolhe com a
+  colisão, some por 400 quadros e volta. As seis gravações de
+  [Coro Ex5](../benchmarks/sunshine_coro_ex5_sand_20261129.json) e
+  [Mam Ex0](../benchmarks/sunshine_mam_ex0_sand_20261129.json) foram refeitas ou
+  revalidadas. Faltam partículas, som, a animação de volta, a checagem de
+  distância do bloco encolhido, o registro de colisão limitado pelo sensor e a
+  verificação em MSVC.
 
 ### Defeitos de importação confirmados em 27 de novembro
 - **Monte Ex0 não tem o arremesso dos Piantas.** As 12 instâncias de

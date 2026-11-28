@@ -135,6 +135,9 @@ control sequences among eligible endpoints. `--preserve-health` rejects damage
 in candidate rollouts. `--allow-air-collectibles` accepts a verified pickup
 while airborne if the candidate survives the following 12 controls.
 
+The Mam Ex0 paragraph below is also historical: its recording relied on static
+sand and was [replaced on 29 November](../benchmarks/sunshine_mam_ex0_sand_20261129.json).
+
 The Coro Ex1 and Coro Ex4 paragraphs below describe the recordings made while
 their wood blocks were static. They were replaced on 28 November; current
 controls and targets are in the

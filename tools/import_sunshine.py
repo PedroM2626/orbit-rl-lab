@@ -211,6 +211,13 @@ def ride_cloud_motion(nodes=None, *, spline=False, water_radius=3.0):
     return {"kind": "ping_pong", "axis": [0, 1, 0], "speed": 0.0, "ride_cloud": spec}
 
 
+def sand_block_motion(initial_scale):
+    """TSandBlock's static members: wait 0x28, gone 0x190, shrink .0075, restore .075, minimum .05."""
+    return {"kind": "ping_pong", "axis": [0, 1, 0], "speed": 0.0,
+            "sand_block": {"initial_scale": initial_scale, "wait_frames": 40, "shrink_per_frame": 0.0075,
+                           "minimum_scale": 0.05, "gone_frames": 400, "restore_per_frame": 0.075}}
+
+
 def roll_motion(obj):
     """TRollBlock::load/control/calcRootMatrix: base rotation times local Rz.
 
@@ -563,6 +570,11 @@ def build_level(scene_name, szs_bytes, source_info):
                 report["rotating_blocks"] = report.get("rotating_blocks", 0) + 1
             except ImportFailure as exc:
                 report["warnings"].append(str(exc))
+        if obj["type"] == "SandBlock":
+            mesh["motion"] = sand_block_motion(abs(sy))
+            mesh["source"]["sand_block"] = {"reference": "doldecomp/sms src/MoveBG/MapObjBlock.cpp TSandBlock",
+                "notice": "Source wait, shrink, absence and restore timings per 30 Hz actor frame; the falling collision shrinks in height. Particles, sound, the restore animation and the sensor-limited collision registration are not ported."}
+            report["sand_blocks"] = report.get("sand_blocks", 0) + 1
         if obj["type"] == "BrickBlock":
             # TBrickBlock::receiveMessage kills the actor on Mario's head attack.
             signal = "sms:brick:" + obj["id"]

@@ -94,8 +94,9 @@ Climbing uses the simulator's reference pole controller.
 
 `BrickBlock` actors (44 in `coro_ex5`, one in `sirena_ex1`) are `head_hit`
 boxes over their collision bounds, matching the head attack that destroys
-`TBrickBlock`. `SandBlock` actors in `coro_ex5` and `mam_ex0` are still static;
-the game crumbles them after they are stood on.
+`TBrickBlock`. The 73 `coro_ex5` and 180 `mam_ex0` `SandBlock` actors crumble:
+40 frames after the first step they shrink in height with their collision, stay
+absent for 400 frames and return.
 
 All **38 `TRailBlock` actors** now use the linear graph state machine: 19 in
 `coro_ex0`, four in `coro_ex1`, three in `coro_ex2`, one in `coro_ex5` and eleven

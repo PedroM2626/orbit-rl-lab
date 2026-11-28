@@ -92,8 +92,11 @@ full health and no deaths. This is offline simulator reachability, not learned
 RL or original-game completion. The subsequent [fast-clock proof](benchmarks/ds_redcoin_fast_completion_20261125.json)
 finishes in 4,315 controls on GNU. Its identical raw input fails on MSVC; the
 existing bounded-feedback controller completes on both recorded Windows runtimes.
-Both successes and failures are preserved. The red-coin Shines in Dolpic Ex2
-and Mam Ex0 finish in 2,239 and 1,727 controls on both tested Windows runtimes.
+Both successes and failures are preserved. The red-coin Shine in Dolpic Ex2
+finishes in 2,239 controls on both tested Windows runtimes. Mam Ex0 and Coro Ex5
+were [re-recorded on 29 November](benchmarks/sunshine_mam_ex0_sand_20261129.json)
+with crumbling sand; Mam Ex0's red coins finish in 1,726 controls on Windows GNU
+and Linux GNU.
 Coro Ex1, Coro Ex4 and Sirena Ex1 were [re-recorded on 28 November](benchmarks/sunshine_wood_block_replays_20261128.json)
 after their rail-driven wood blocks started moving; all their recordings pass on
 Windows GNU and Linux GNU, and were not re-verified on MSVC. Bia Ex1 finishes in
