@@ -353,3 +353,43 @@ fn stationary_jump_samples_launch_and_release_on_alternating_halves() {
     assert!((peak - floor - 1.663).abs() < 1e-5);
     assert!(state.grounded && (state.position.y - floor).abs() < 1e-5);
 }
+
+#[test]
+fn forward_running_jump_retains_momentum_and_coasts_before_braking() {
+    let mut level = fixture();
+    level["physics_profile"] = json!("galaxy");
+    level["gravity"]["vector"] = json!([0, -28, 0]);
+    level["player_physics"]["jump_horizontal_factor"] = json!(1.0);
+    level["player_physics"]["running_jump_response"] = json!({
+        "vertical":{"launch_speed":13.2,"gravity_scale":32.4/28.0,"release_multiplier":2},
+        "drive_acceleration":4.68,"drive_drag":0.2,
+        "release_drive_frames":2,"coast_frames":10,"release_speed_multiplier":0.98
+    });
+    let c = compile(level);
+    let mut state = State::new(&c, 0);
+    for _ in 0..30 {
+        state.step(&c, &[1., 0., 0., 0., 0.]);
+    }
+    let floor = state.position.y;
+    let speed = state.velocity.x;
+    state.step(&c, &[1., 0., 1., 0., 0.]);
+    assert!(!state.grounded && (state.position.y - floor - 0.22).abs() < 1e-5);
+    assert!((state.velocity.x - speed).abs() < 1e-5);
+    let mut turn = state.clone();
+    turn.step(&c, &[0., 1., 0., 0., 0.]);
+    assert!(turn.velocity.z > 0.0 && (turn.position.y - floor - 0.633).abs() < 1e-5);
+    state.step(&c, &[0.; 5]);
+    let coasting = state.velocity.x;
+    assert!((coasting - speed - 0.15574).abs() < 1e-5);
+    let mut restored = state.clone();
+    for _ in 0..5 {
+        state.step(&c, &[0.; 5]);
+        assert!((state.velocity.x - coasting).abs() < 1e-5);
+        restored.step(&c, &[0.; 5]);
+    }
+    state.step(&c, &[0.; 5]);
+    restored.step(&c, &[0.; 5]);
+    assert!((state.velocity.x - coasting * 0.98 * 0.98).abs() < 1e-5);
+    assert_eq!(state.position, restored.position);
+    assert_eq!(state.velocity, restored.velocity);
+}

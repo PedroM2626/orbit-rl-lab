@@ -1,0 +1,419 @@
+{
+  "kind": "optional_forward_running_jump_vs_live_dolphin",
+  "candidate": {
+    "vertical": {
+      "launch_speed": 13.2,
+      "gravity_scale": 1.157142857142857,
+      "release_multiplier": 2.0
+    },
+    "drive_acceleration": 4.68,
+    "drive_drag": 0.2,
+    "release_drive_frames": 2,
+    "coast_frames": 10,
+    "release_speed_multiplier": 0.98
+  },
+  "scope": "Digital forward input, single jumps with Mario, six held-out cases across three scenarios",
+  "error_interval": "From first airborne reference sample through first grounded reference sample, relative to the previous sample",
+  "single_frame_source": {
+    "raw_sha256": "18090fd3e0d2c384a5135ad1fc8791e049083e18e3fdbef30aa3d6c86d64fdbf",
+    "matched_two_frame_samples": 77,
+    "max_position_component_delta_m": 0.0
+  },
+  "separately_reproduced_live_fit_case_sha256": "23ca7c412e616bfad71799b0d5d4e1aa6efbf1daf5f92816c73c97b0099fceff",
+  "native_library_sha256": {
+    "msvc": "990f46568505d499f67aa577badc7b6e78155b09be8955fa4710b687c86aa2e4",
+    "gnu": "7e353cc1ef17e8651ea7854d7e6a00277dc086e2dd4f76cdde24090efc0ec959",
+    "linux": "9bd76925acbbf35dc8cff2cdc55c0df0751986f7e3353ff1416fecd59baaa6d8"
+  },
+  "identical_samples_across_native_builds": 616,
+  "archive_sha256": "1c68b1bd0bc109b1e5739249de544c94d1d8d891001f70a84788716b35a40836",
+  "harness_commit": "0d1e66025f7998c27b3eb947c79f1ae8d4aaac06",
+  "landing_ray_probes": [
+    {
+      "case": "center-10-6-13",
+      "reference_touchdown_control": 60,
+      "reference_contact_position_m": [
+        151.6625390625,
+        -40.40569091796875,
+        1151.2903125
+      ],
+      "native_center_position_at_reference_contact_m": [
+        151.79879760742188,
+        -40.09058380126953,
+        1151.37158203125
+      ],
+      "native_vertical_ray_hit_y_m": [
+        -40.72306025981903,
+        -40.6705863571167
+      ],
+      "ray_points_in_order": [
+        "reference_xz",
+        "native_xz"
+      ],
+      "ray_origin_y_m": -39.40569091796875,
+      "ray_max_distance_m": 4.0
+    },
+    {
+      "case": "sweet-sweet-16-8-19",
+      "reference_touchdown_control": 69,
+      "reference_contact_position_m": [
+        -0.528465461730957,
+        0.4499999618530273,
+        -5.448281860351562
+      ],
+      "native_center_position_at_reference_contact_m": [
+        -0.5,
+        0.74127596616745,
+        -6.2453436851501465
+      ],
+      "native_vertical_ray_hit_y_m": [
+        0.45000002145767204,
+        null
+      ],
+      "ray_points_in_order": [
+        "reference_xz",
+        "native_xz"
+      ],
+      "ray_origin_y_m": 1.4499999618530273,
+      "ray_max_distance_m": 4.0
+    }
+  ],
+  "cases": [
+    {
+      "name": "center-10-6-13",
+      "game_id": "RMGE01",
+      "scenario": 1,
+      "stage": "KoopaBattleVs3Galaxy",
+      "state_sha256": "7ab2b25c76a85d12ed23e2852eab6f8657289e6cfa85248289564131dabb6d09",
+      "capture_sha256": "0740e495dfb2363796c9ae4c7bc01071a4cef7c095c0f874d23f82c9fdb0fa0e",
+      "level_sha256": "c47c71783a563cf67f7a69615225955bbae7024bcc7054593a4ac4d2d6849a7e",
+      "effective_level_sha256": "c05e5da15ecec8c28ec2f9292eecd5dc19d303d32a2dfaf64c17e191fa25d911",
+      "fit_case": false,
+      "frames_per_decision": 2,
+      "jump_hold": 6,
+      "run_up_controls": 10,
+      "move_controls": 13,
+      "original": {
+        "pre_jump_horizontal_speed_mps": 2.936151053564354,
+        "takeoff_control": 41,
+        "touchdown_control": 60,
+        "first_three_control_support_start": 60,
+        "peak_rise_m": 2.4519995117187463,
+        "horizontal_rmse_m": 0.0,
+        "vertical_rmse_m": 0.0,
+        "max_vertical_error_m": 0.0,
+        "max_vertical_error_before_contact_m": 0.0
+      },
+      "baseline": {
+        "pre_jump_horizontal_speed_mps": 3.009938132994444,
+        "takeoff_control": 41,
+        "touchdown_control": 60,
+        "first_three_control_support_start": 60,
+        "peak_rise_m": 2.066997528076172,
+        "horizontal_rmse_m": 0.40251910163711624,
+        "vertical_rmse_m": 0.25605603721338926,
+        "max_vertical_error_m": 0.38500198364257443,
+        "max_vertical_error_before_contact_m": 0.38500198364257443
+      },
+      "optional": {
+        "pre_jump_horizontal_speed_mps": 3.009938132994444,
+        "takeoff_control": 41,
+        "touchdown_control": 61,
+        "first_three_control_support_start": 61,
+        "peak_rise_m": 2.4520034790039062,
+        "horizontal_rmse_m": 0.04929964217007627,
+        "vertical_rmse_m": 0.03018555306987137,
+        "max_vertical_error_m": 0.13499389648437443,
+        "max_vertical_error_before_contact_m": 5.187988286081691e-06
+      }
+    },
+    {
+      "name": "sweet-sweet-12-3-15",
+      "game_id": "RMGE01",
+      "scenario": 1,
+      "stage": "BeltConveyerExGalaxy",
+      "state_sha256": "64803de568f274c12927301ef6ef3753cff2afea5cf7954652b22bf43840a0e1",
+      "capture_sha256": "0d830a9ca4661c34bd35b2acbd8bd579b70ef3b991a1a2431517628f3ffa8360",
+      "level_sha256": "bf0066bd397e31a3e75d5a3bd827520ef7c11534ffbff32ba1f61476abc9824a",
+      "effective_level_sha256": "2bfa564afe90f42e9e7ed7d95a52222c4c885a536ad1a20ca5d81a6364cf3959",
+      "fit_case": true,
+      "frames_per_decision": 2,
+      "jump_hold": 3,
+      "run_up_controls": 12,
+      "move_controls": 15,
+      "original": {
+        "pre_jump_horizontal_speed_mps": 4.035979099399665,
+        "takeoff_control": 43,
+        "touchdown_control": 61,
+        "first_three_control_support_start": 61,
+        "peak_rise_m": 2.0309999465942385,
+        "horizontal_rmse_m": 0.0,
+        "vertical_rmse_m": 0.0,
+        "max_vertical_error_m": 0.0,
+        "max_vertical_error_before_contact_m": 0.0
+      },
+      "baseline": {
+        "pre_jump_horizontal_speed_mps": 3.991055488586426,
+        "takeoff_control": 43,
+        "touchdown_control": 62,
+        "first_three_control_support_start": 62,
+        "peak_rise_m": 1.7770965099334717,
+        "horizontal_rmse_m": 0.41958520060388965,
+        "vertical_rmse_m": 0.15520239945010916,
+        "max_vertical_error_m": 0.25641732215881374,
+        "max_vertical_error_before_contact_m": 0.25641732215881374
+      },
+      "optional": {
+        "pre_jump_horizontal_speed_mps": 3.991055488586426,
+        "takeoff_control": 43,
+        "touchdown_control": 61,
+        "first_three_control_support_start": 61,
+        "peak_rise_m": 2.0310001373291016,
+        "horizontal_rmse_m": 0.07005041107145568,
+        "vertical_rmse_m": 3.0767521513478017e-07,
+        "max_vertical_error_m": 6.103515624023004e-07,
+        "max_vertical_error_before_contact_m": 6.103515624023004e-07
+      }
+    },
+    {
+      "name": "sweet-sweet-16-8-19",
+      "game_id": "RMGE01",
+      "scenario": 1,
+      "stage": "BeltConveyerExGalaxy",
+      "state_sha256": "64803de568f274c12927301ef6ef3753cff2afea5cf7954652b22bf43840a0e1",
+      "capture_sha256": "d11c1501ae8033f86199289d40797acc2ddad13258646f38dd02af3ddbcb3fc5",
+      "level_sha256": "bf0066bd397e31a3e75d5a3bd827520ef7c11534ffbff32ba1f61476abc9824a",
+      "effective_level_sha256": "2bfa564afe90f42e9e7ed7d95a52222c4c885a536ad1a20ca5d81a6364cf3959",
+      "fit_case": false,
+      "frames_per_decision": 2,
+      "jump_hold": 8,
+      "run_up_controls": 16,
+      "move_controls": 19,
+      "original": {
+        "pre_jump_horizontal_speed_mps": 5.302872465937926,
+        "takeoff_control": 47,
+        "touchdown_control": 69,
+        "first_three_control_support_start": 69,
+        "peak_rise_m": 2.6400004959106447,
+        "horizontal_rmse_m": 0.0,
+        "vertical_rmse_m": 0.0,
+        "max_vertical_error_m": 0.0,
+        "max_vertical_error_before_contact_m": 0.0
+      },
+      "baseline": {
+        "pre_jump_horizontal_speed_mps": 5.895195007324219,
+        "takeoff_control": 47,
+        "touchdown_control": null,
+        "first_three_control_support_start": null,
+        "peak_rise_m": 2.194345712661743,
+        "horizontal_rmse_m": 1.0043933381960772,
+        "vertical_rmse_m": 0.3057600250359935,
+        "max_vertical_error_m": 0.4456547832489015,
+        "max_vertical_error_before_contact_m": 0.4456547832489015
+      },
+      "optional": {
+        "pre_jump_horizontal_speed_mps": 5.895195007324219,
+        "takeoff_control": 47,
+        "touchdown_control": 69,
+        "first_three_control_support_start": null,
+        "peak_rise_m": 2.640000343322754,
+        "horizontal_rmse_m": 0.4146933085226376,
+        "vertical_rmse_m": 0.033117067032618394,
+        "max_vertical_error_m": 0.1588238739967346,
+        "max_vertical_error_before_contact_m": 2.021789550721298e-06
+      }
+    },
+    {
+      "name": "sweet-sweet-5-5-26",
+      "game_id": "RMGE01",
+      "scenario": 1,
+      "stage": "BeltConveyerExGalaxy",
+      "state_sha256": "64803de568f274c12927301ef6ef3753cff2afea5cf7954652b22bf43840a0e1",
+      "capture_sha256": "a18e03061c8fd4ccda4f026a06cf7b5c342ec4e431285a8003109b4293d01b70",
+      "level_sha256": "bf0066bd397e31a3e75d5a3bd827520ef7c11534ffbff32ba1f61476abc9824a",
+      "effective_level_sha256": "2bfa564afe90f42e9e7ed7d95a52222c4c885a536ad1a20ca5d81a6364cf3959",
+      "fit_case": false,
+      "frames_per_decision": 2,
+      "jump_hold": 5,
+      "run_up_controls": 5,
+      "move_controls": 26,
+      "original": {
+        "pre_jump_horizontal_speed_mps": 0.4223305968941825,
+        "takeoff_control": 36,
+        "touchdown_control": 56,
+        "first_three_control_support_start": 56,
+        "peak_rise_m": 2.327000007629395,
+        "horizontal_rmse_m": 0.0,
+        "vertical_rmse_m": 0.0,
+        "max_vertical_error_m": 0.0,
+        "max_vertical_error_before_contact_m": 0.0
+      },
+      "baseline": {
+        "pre_jump_horizontal_speed_mps": 0.48203229904174805,
+        "takeoff_control": 36,
+        "touchdown_control": 57,
+        "first_three_control_support_start": 57,
+        "peak_rise_m": 1.983109951019287,
+        "horizontal_rmse_m": 1.1737493697885473,
+        "vertical_rmse_m": 0.21180371270864026,
+        "max_vertical_error_m": 0.34389005661010774,
+        "max_vertical_error_before_contact_m": 0.34389005661010774
+      },
+      "optional": {
+        "pre_jump_horizontal_speed_mps": 0.48203229904174805,
+        "takeoff_control": 36,
+        "touchdown_control": 56,
+        "first_three_control_support_start": 56,
+        "peak_rise_m": 2.327000141143799,
+        "horizontal_rmse_m": 0.11445386666092283,
+        "vertical_rmse_m": 2.5798147266102867e-07,
+        "max_vertical_error_m": 5.626678467041124e-07,
+        "max_vertical_error_before_contact_m": 5.626678467041124e-07
+      }
+    },
+    {
+      "name": "sweet-sweet-8-1-9",
+      "game_id": "RMGE01",
+      "scenario": 1,
+      "stage": "BeltConveyerExGalaxy",
+      "state_sha256": "64803de568f274c12927301ef6ef3753cff2afea5cf7954652b22bf43840a0e1",
+      "capture_sha256": "9d22461fb0b82c5ad61130acee3a2dfc72e9ee36910739ca5f58b06127da0ef9",
+      "level_sha256": "bf0066bd397e31a3e75d5a3bd827520ef7c11534ffbff32ba1f61476abc9824a",
+      "effective_level_sha256": "2bfa564afe90f42e9e7ed7d95a52222c4c885a536ad1a20ca5d81a6364cf3959",
+      "fit_case": false,
+      "frames_per_decision": 2,
+      "jump_hold": 1,
+      "run_up_controls": 8,
+      "move_controls": 9,
+      "original": {
+        "pre_jump_horizontal_speed_mps": 2.1263405694441784,
+        "takeoff_control": 39,
+        "touchdown_control": 55,
+        "first_three_control_support_start": 55,
+        "peak_rise_m": 1.6629999160766602,
+        "horizontal_rmse_m": 0.0,
+        "vertical_rmse_m": 0.0,
+        "max_vertical_error_m": 0.0,
+        "max_vertical_error_before_contact_m": 0.0
+      },
+      "baseline": {
+        "pre_jump_horizontal_speed_mps": 2.014145851135254,
+        "takeoff_control": 39,
+        "touchdown_control": 56,
+        "first_three_control_support_start": 56,
+        "peak_rise_m": 1.526860237121582,
+        "horizontal_rmse_m": 0.06379403767185139,
+        "vertical_rmse_m": 0.1232869130906028,
+        "max_vertical_error_m": 0.23830296039581295,
+        "max_vertical_error_before_contact_m": 0.23830296039581295
+      },
+      "optional": {
+        "pre_jump_horizontal_speed_mps": 2.014145851135254,
+        "takeoff_control": 39,
+        "touchdown_control": 55,
+        "first_three_control_support_start": 55,
+        "peak_rise_m": 1.6629998683929443,
+        "horizontal_rmse_m": 0.07882466924298366,
+        "vertical_rmse_m": 2.0955320135318668e-07,
+        "max_vertical_error_m": 4.0054321304161533e-07,
+        "max_vertical_error_before_contact_m": 4.0054321304161533e-07
+      }
+    },
+    {
+      "name": "twisty-14-2-15",
+      "game_id": "SB4E01",
+      "scenario": 1,
+      "stage": "SecretAthleticGalaxy",
+      "state_sha256": "c96dff1c6aca43154ec737a1d4ad469a87cdf0882131f650eb09212735e9e347",
+      "capture_sha256": "5f36e41306af8b7b1095940ae6a0cb0bd7e81cd907969b7b552307a8679795ac",
+      "level_sha256": "b2ab6b1665bb1ec75178d580016c9fbd1a6b3341bb964145d10fbeac8ed7517e",
+      "effective_level_sha256": "eb0ece1e0a0cadb887f553a75b10bfc88abe194a8795a02a828e185189ce1877",
+      "fit_case": false,
+      "frames_per_decision": 2,
+      "jump_hold": 2,
+      "run_up_controls": 14,
+      "move_controls": 15,
+      "original": {
+        "pre_jump_horizontal_speed_mps": 4.734184131757528,
+        "takeoff_control": 45,
+        "touchdown_control": 62,
+        "first_three_control_support_start": 62,
+        "peak_rise_m": 1.8599999999999994,
+        "horizontal_rmse_m": 0.0,
+        "vertical_rmse_m": 0.0,
+        "max_vertical_error_m": 0.0,
+        "max_vertical_error_before_contact_m": 0.0
+      },
+      "baseline": {
+        "pre_jump_horizontal_speed_mps": 4.963417053222677,
+        "takeoff_control": 45,
+        "touchdown_control": 63,
+        "first_three_control_support_start": 63,
+        "peak_rise_m": 1.660832405090332,
+        "horizontal_rmse_m": 0.27457412160263683,
+        "vertical_rmse_m": 0.1304824240368634,
+        "max_vertical_error_m": 0.20552730560302734,
+        "max_vertical_error_before_contact_m": 0.20552730560302734
+      },
+      "optional": {
+        "pre_jump_horizontal_speed_mps": 4.963417053222677,
+        "takeoff_control": 45,
+        "touchdown_control": 62,
+        "first_three_control_support_start": 62,
+        "peak_rise_m": 1.8600006103515625,
+        "horizontal_rmse_m": 0.14667535069819723,
+        "vertical_rmse_m": 7.537714811857998e-07,
+        "max_vertical_error_m": 1.9073486328125e-06,
+        "max_vertical_error_before_contact_m": 1.9073486328125e-06
+      }
+    },
+    {
+      "name": "twisty-9-5-12",
+      "game_id": "SB4E01",
+      "scenario": 1,
+      "stage": "SecretAthleticGalaxy",
+      "state_sha256": "c96dff1c6aca43154ec737a1d4ad469a87cdf0882131f650eb09212735e9e347",
+      "capture_sha256": "a24f6c4c1c9634cebc81d7d7f34c860c34d20b3c8e5b8e96cc87b21c3cb440a9",
+      "level_sha256": "b2ab6b1665bb1ec75178d580016c9fbd1a6b3341bb964145d10fbeac8ed7517e",
+      "effective_level_sha256": "eb0ece1e0a0cadb887f553a75b10bfc88abe194a8795a02a828e185189ce1877",
+      "fit_case": false,
+      "frames_per_decision": 2,
+      "jump_hold": 5,
+      "run_up_controls": 9,
+      "move_controls": 12,
+      "original": {
+        "pre_jump_horizontal_speed_mps": 2.6795204414677003,
+        "takeoff_control": 40,
+        "touchdown_control": 60,
+        "first_three_control_support_start": 60,
+        "peak_rise_m": 2.327000122070313,
+        "horizontal_rmse_m": 0.0,
+        "vertical_rmse_m": 0.0,
+        "max_vertical_error_m": 0.0,
+        "max_vertical_error_before_contact_m": 0.0
+      },
+      "baseline": {
+        "pre_jump_horizontal_speed_mps": 2.5153541564941984,
+        "takeoff_control": 40,
+        "touchdown_control": 60,
+        "first_three_control_support_start": 60,
+        "peak_rise_m": 1.9831104278564453,
+        "horizontal_rmse_m": 0.3525806485794301,
+        "vertical_rmse_m": 0.2118039001383801,
+        "max_vertical_error_m": 0.3438896942138676,
+        "max_vertical_error_before_contact_m": 0.3438896942138676
+      },
+      "optional": {
+        "pre_jump_horizontal_speed_mps": 2.5153541564941984,
+        "takeoff_control": 40,
+        "touchdown_control": 60,
+        "first_three_control_support_start": 60,
+        "peak_rise_m": 2.3269996643066406,
+        "horizontal_rmse_m": 0.032560353035127436,
+        "vertical_rmse_m": 1.5940210126460018e-06,
+        "max_vertical_error_m": 3.814697265625e-06,
+        "max_vertical_error_before_contact_m": 3.814697265625e-06
+      }
+    }
+  ]
+}

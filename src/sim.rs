@@ -2,7 +2,7 @@ use crate::{
     collision::{Aabb, Bvh, Shape, SurfaceProps},
     level::{
         active, AirResponse, Collectible, GroundResponse, Level, NoveltyReward, RewardConfig,
-        RouteReward, Spawn,
+        RouteReward, RunningJumpResponse, Spawn, StationaryJumpResponse,
     },
 };
 use glam::{EulerRot, Quat, Vec3};
@@ -1246,7 +1246,17 @@ pub struct CloudPlatform {
 enum AirReaction {
     Backflip,
     Rebound(Vec3),
-    StationaryJump,
+    SampledJump {
+        vertical: StationaryJumpResponse,
+        drive: Option<RunningJumpDrive>,
+    },
+}
+
+#[derive(Clone, Copy)]
+struct RunningJumpDrive {
+    heading: Vec3,
+    takeoff_speed: f32,
+    released_frames: u32,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -2505,6 +2515,51 @@ impl State {
             self.velocity -= self.up * (falling + terminal_speed);
         }
     }
+    fn update_running_jump(
+        &mut self,
+        settings: RunningJumpResponse,
+        planar: Vec3,
+        desired: Vec3,
+    ) -> Option<Vec3> {
+        let Some(AirReaction::SampledJump {
+            vertical,
+            drive: Some(mut drive),
+        }) = self.air_reaction
+        else {
+            return None;
+        };
+        let axis = (drive.heading - self.up * drive.heading.dot(self.up)).normalize_or_zero();
+        let speed = planar.dot(axis);
+        let strength = desired.length_squared();
+        let neutral = strength <= 0.001;
+        if speed <= 0.0001 || (!neutral && (strength < 0.9 || desired.dot(axis) < 0.98)) {
+            self.air_reaction = Some(AirReaction::SampledJump {
+                vertical,
+                drive: None,
+            });
+            return None;
+        }
+        drive.released_frames = if neutral {
+            drive.released_frames.saturating_add(1)
+        } else {
+            0
+        };
+        let next = if drive.released_frames <= settings.release_drive_frames {
+            let added_speed = (speed - drive.takeoff_speed).max(0.0);
+            speed
+                + (settings.drive_acceleration - settings.drive_drag * added_speed).max(0.0)
+                    * (CONTROL_DT * 0.5)
+        } else if drive.released_frames <= settings.release_drive_frames + settings.coast_frames {
+            speed
+        } else {
+            speed * settings.release_speed_multiplier
+        };
+        self.air_reaction = Some(AirReaction::SampledJump {
+            vertical,
+            drive: Some(drive),
+        });
+        Some(planar + axis * (next - speed))
+    }
     pub fn step(&mut self, c: &CompiledLevel, action: &[f32]) -> f32 {
         if self.done() {
             return 0.0;
@@ -2593,28 +2648,48 @@ impl State {
         }
         self.crouch_held = crouch;
         let half_control = SUBSTEPS / 2;
-        let stationary_launch = physics.stationary_jump_response.filter(|_| {
+        let sampled_launch = if (physics.stationary_jump_response.is_some()
+            || physics.running_jump_response.is_some())
+            && jump
+            && !crouch
+            && self.grounded
+            && !self.in_water
+            && !self.diving
+            && self.pole.is_none()
+            && self.avatar.character == crate::avatar::Character::Mario
+            && self.avatar.power == crate::avatar::PowerUp::None
+            && !self.riding_yoshi
+        {
             let since = if physics.combo_from_landing {
                 self.last_landing
             } else {
                 self.last_jump
             };
-            let speed = (self.velocity - self.up * self.velocity.dot(self.up)).length();
+            let planar = self.velocity - self.up * self.velocity.dot(self.up);
+            let speed = planar.length();
             let single = self.time - since >= physics.combo_seconds
                 || (physics.combo_min_speed > 0.0 && speed <= physics.combo_min_speed);
-            jump && !crouch
-                && self.grounded
-                && !self.in_water
-                && !self.diving
-                && self.pole.is_none()
-                && self.avatar.character == crate::avatar::Character::Mario
-                && self.avatar.power == crate::avatar::PowerUp::None
-                && !self.riding_yoshi
-                && speed <= 0.1
-                && single
-                && action[0] * action[0] + action[1] * action[1] <= 0.001
-        });
-        let jump_substep = if stationary_launch.is_some() {
+            let strength = action[0] * action[0] + action[1] * action[1];
+            if single && speed <= 0.1 && strength <= 0.001 {
+                physics
+                    .stationary_jump_response
+                    .map(|vertical| (vertical, None))
+            } else if single && speed > 0.1 && strength >= 0.9 {
+                let (right, forward) = tangent(self.up);
+                let heading = (right * action[0] + forward * action[1]).normalize_or_zero();
+                physics
+                    .running_jump_response
+                    .filter(|_| {
+                        planar.dot(heading) >= 0.98 * speed && self.facing.dot(heading) >= 0.0
+                    })
+                    .map(|response| (response.vertical, Some(heading)))
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+        let jump_substep = if sampled_launch.is_some() {
             half_control
         } else {
             0
@@ -2708,6 +2783,7 @@ impl State {
             let (pole_velocity, pole_blocks_jump) =
                 self.update_pole(c, &action, jump && sub == 0, crouch);
             let jump = jump && !pole_blocks_jump;
+            let mut launched_running = false;
             if pole_blocks_jump && self.pole.is_none() {
                 vertical = self.up * self.velocity.dot(self.up);
                 planar = self.velocity - vertical;
@@ -2786,9 +2862,17 @@ impl State {
                             if self.jump_combo == 3 && speed < physics.triple_min_speed {
                                 self.jump_combo = 1;
                             }
-                            if let Some(response) = stationary_launch {
-                                jump_speed = response.launch_speed;
-                                self.air_reaction = Some(AirReaction::StationaryJump);
+                            if let Some((vertical, heading)) = sampled_launch {
+                                jump_speed = vertical.launch_speed;
+                                let drive = heading.map(|heading| RunningJumpDrive {
+                                    heading,
+                                    takeoff_speed: planar.dot(heading)
+                                        * physics.jump_horizontal_factor,
+                                    released_frames: 0,
+                                });
+                                launched_running = drive.is_some();
+                                self.air_reaction =
+                                    Some(AirReaction::SampledJump { vertical, drive });
                             } else {
                                 jump_speed = physics.jump_speeds[(self.jump_combo - 1) as usize]
                                     + physics
@@ -2965,18 +3049,35 @@ impl State {
                 match self.air_reaction {
                     Some(AirReaction::Backflip) => (physics.backflip_response, None),
                     Some(AirReaction::Rebound(velocity)) => (None, Some(velocity)),
-                    Some(AirReaction::StationaryJump) => (None, None),
+                    Some(AirReaction::SampledJump { .. }) => (None, None),
                     None if self.long_jump => (physics.long_jump_response, None),
                     None => (None, None),
                 }
             } else {
                 (None, None)
             };
-            let stationary_flight = physics.stationary_jump_response.filter(|_| {
-                can_sample_flight && matches!(self.air_reaction, Some(AirReaction::StationaryJump))
+            let sampled_flight = match self.air_reaction {
+                Some(AirReaction::SampledJump { vertical, .. }) if can_sample_flight => {
+                    Some(vertical)
+                }
+                _ => None,
+            };
+            let running_velocity = physics.running_jump_response.and_then(|settings| {
+                if !can_sample_flight
+                    || !matches!(
+                        self.air_reaction,
+                        Some(AirReaction::SampledJump { drive: Some(_), .. })
+                    )
+                {
+                    None
+                } else if !launched_running && (sub == 0 || sub == half_control) {
+                    self.update_running_jump(settings, planar, desired)
+                } else {
+                    Some(planar)
+                }
             });
             let deferred_flight =
-                measured_flight.is_some() || rebound.is_some() || stationary_flight.is_some();
+                measured_flight.is_some() || rebound.is_some() || sampled_flight.is_some();
             if measured_ground.is_none() {
                 self.ground_brake = None;
                 self.ground_drive = None;
@@ -3019,6 +3120,8 @@ impl State {
                 if sub == 0 {
                     planar = self.measured_air_velocity(response, planar, desired);
                 }
+            } else if let Some(velocity) = running_velocity {
+                planar = velocity;
             } else if let Some(response) = measured_ground {
                 // Measure and update at control boundaries while collision retains its substeps.
                 if sub == 0 {
@@ -3083,7 +3186,7 @@ impl State {
             } else if deferred_flight {
                 gscale = 1.0;
             }
-            if let Some(response) = stationary_flight {
+            if let Some(response) = sampled_flight {
                 // The measured input transition arrives between the two 60 Hz samples.
                 let held = if sub < half_control {
                     previous_jump_held
@@ -3650,8 +3753,9 @@ impl State {
                 }
                 break;
             }
-            if stationary_flight.is_some() && sub + 1 == half_control {
-                if matches!(self.air_reaction, Some(AirReaction::StationaryJump)) && !self.grounded
+            if sampled_flight.is_some() && sub + 1 == half_control {
+                if matches!(self.air_reaction, Some(AirReaction::SampledJump { .. }))
+                    && !self.grounded
                 {
                     self.apply_flight_gravity(flight_gravity, physics.terminal_speed);
                 }

@@ -525,6 +525,17 @@ released and the player is rising. The response samples jump at 60 Hz and
 allows the input transition between the two halves of the 30 Hz control.
 [Stationary-jump measurements](IMPORT_GALAXY.md#stationary-jump-at-60-hz).
 
+`player_physics.running_jump_response` is optional with the `galaxy` profile.
+It applies to a single jump from the ground with unpowered Mario, without a
+mount, when the stick and horizontal velocity are aligned and the stick is
+near full deflection. `vertical` contains the same parameters as the stationary
+response. During flight, `drive_acceleration` in m/s² and `drive_drag` in
+inverse seconds control added forward speed. After neutral input, the response
+continues driving for `release_drive_frames`, coasts for `coast_frames`, then
+uses `release_speed_multiplier` once per 60 Hz frame. A lateral or partial stick
+switches back to ordinary air steering while the vertical response continues.
+[Running-jump measurements](IMPORT_GALAXY.md#forward-running-jumps).
+
 `player_physics.long_jump_response` is optional with the `mario64` profile.
 During a long jump, the takeoff direction defines forward and sideways.
 `drive`, `coast_deceleration` and `limit_deceleration` are in m/s².

@@ -58,6 +58,14 @@ MEASURED_GALAXY_GROUND_RESPONSE = {
 MEASURED_STATIONARY_JUMP = {
     "launch_speed": 13.2, "gravity_scale": 32.4 / 28.0, "release_multiplier": 2.0,
 }
+MEASURED_RUNNING_JUMP = {
+    "vertical": MEASURED_STATIONARY_JUMP,
+    "drive_acceleration": 4.68,
+    "drive_drag": 0.2,
+    "release_drive_frames": 2,
+    "coast_frames": 10,
+    "release_speed_multiplier": 0.98,
+}
 
 
 def controls(action):
@@ -110,6 +118,7 @@ def main():
     parser.add_argument("--no-jump", action="store_true")
     parser.add_argument("--ground-response", action="store_true", help="Use the calibrated ground response")
     parser.add_argument("--stationary-jump-response", action="store_true", help="Use the calibrated jump from rest")
+    parser.add_argument("--running-jump-response", action="store_true", help="Use the calibrated forward running jump")
     parser.add_argument("--course", choices=COURSES, default="sweet-sweet")
     parser.add_argument("--slot", type=int, help="Override the course's default slot")
     parser.add_argument("--graphics", choices=("D3D", "Vulkan"), default="Vulkan")
@@ -196,6 +205,8 @@ def main():
             responses["ground_response"] = MEASURED_GALAXY_GROUND_RESPONSE
         if args.stationary_jump_response:
             responses["stationary_jump_response"] = MEASURED_STATIONARY_JUMP
+        if args.running_jump_response:
+            responses["running_jump_response"] = MEASURED_RUNNING_JUMP
         if responses:
             temp = TemporaryDirectory(prefix="mario-rl-dolphin-")
             document = json.loads(level.read_bytes())

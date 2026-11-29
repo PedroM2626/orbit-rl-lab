@@ -186,8 +186,45 @@ ground-contact samples in the updated tests.
 Run the same D3D harness with `--frames-per-decision 2 --settle-decisions 70
 --jump-decision 30 --jump-hold 3 --steps 69 --ground-response
 --stationary-jump-response` to repeat the measured pulse. `--course twisty`
-selects the Galaxy 2 entry. Running jumps, consecutive-jump states and other
-forms still need comparison. [Captures and build fingerprints](../benchmarks/galaxy_stationary_jump_response_20261129.json).
+selects the Galaxy 2 entry. Running jumps use the separate option below.
+Consecutive-jump states and other forms still need comparison.
+[Captures and build fingerprints](../benchmarks/galaxy_stationary_jump_response_20261129.json).
+
+### Forward running jumps
+
+Seven digital-input jumps across Sweet Sweet, Twisty Trials and Center use
+the same vertical launch and release timing measured at rest. The Sweet Sweet
+calibration was sampled once per Wii frame. Forward motion kept accelerating
+for two frames after input release, retained speed for the next ten, and then
+lost 2% of speed per frame. The comparison uses the position immediately
+before takeoff as the origin for each trace and ends at first Dolphin contact.
+
+| Course and run-up controls | Baseline horizontal RMSE | Optional horizontal RMSE |
+| --- | ---: | ---: |
+| Sweet Sweet, 12 (fit) | 0.420 m | 0.070 m |
+| Sweet Sweet, 5 | 1.174 m | 0.114 m |
+| Sweet Sweet, 8 | 0.064 m | 0.079 m |
+| Sweet Sweet, 16 | 1.004 m | 0.415 m |
+| Twisty Trials, 9 | 0.353 m | 0.033 m |
+| Twisty Trials, 14 | 0.275 m | 0.147 m |
+| Center, 10 | 0.403 m | 0.049 m |
+
+Vertical error before contact stayed below 1 mm in all seven captures. First
+contact matched in six, and three consecutive grounded controls started at
+the reference control in five. Center touched down one control later. With
+the 16-control Sweet Sweet run-up, the simulator touched briefly and then
+fell past the edge. A vertical ray in the native geometry at the Dolphin
+landing coordinates hit the platform. The same ray at the simulator's
+coordinates missed it within 4 m. The shorter eight-control Sweet Sweet
+run-up had a small increase in horizontal error. The three native builds
+produced identical position, velocity and ground-contact data across 616
+samples. Landing terrain, turns, variable gravity and consecutive-jump states
+still need broader comparisons.
+
+Repeat the 12-control run-up in the D3D probe with `--frames-per-decision 2
+--settle-decisions 30 --jump-decision 42 --jump-hold 3 --move-decisions 15
+--steps 88 --ground-response --running-jump-response`. The option applies to
+the probe's temporary level. [Running-jump evidence](../benchmarks/galaxy_running_jump_response_20261129.json).
 
 ## Luigi's Purple Coins and Luigi's Purple Coin Chaos
 

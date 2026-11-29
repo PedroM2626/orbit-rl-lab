@@ -1651,6 +1651,8 @@ pub struct PlayerPhysics {
     pub jump_horizontal_factor: f32,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stationary_jump_response: Option<StationaryJumpResponse>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub running_jump_response: Option<RunningJumpResponse>,
     pub triple_min_speed: f32,
     pub combo_min_speed: f32,
     pub combo_seconds: f32,
@@ -1687,6 +1689,7 @@ impl Default for PlayerPhysics {
             jump_run_factors: None,
             jump_horizontal_factor: 1.0,
             stationary_jump_response: None,
+            running_jump_response: None,
             triple_min_speed: 0.0,
             combo_min_speed: 4.0,
             combo_seconds: 1.15,
@@ -1744,6 +1747,9 @@ impl PlayerPhysics {
                 .stationary_jump_response
                 .is_none_or(|jump| jump.validate())
             && self
+                .running_jump_response
+                .is_none_or(|jump| jump.validate())
+            && self
                 .backflip_response
                 .is_none_or(|flight| flight.validate())
             && self
@@ -1772,6 +1778,30 @@ impl StationaryJumpResponse {
         .all(|value| value.is_finite() && value > 0.0)
             && self.release_multiplier >= 1.0
             && (self.gravity_scale * self.release_multiplier).is_finite()
+    }
+}
+/// Optional response to a single, forward jump after a run-up.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct RunningJumpResponse {
+    pub vertical: StationaryJumpResponse,
+    pub drive_acceleration: f32,
+    pub drive_drag: f32,
+    pub release_drive_frames: u32,
+    pub coast_frames: u32,
+    pub release_speed_multiplier: f32,
+}
+impl RunningJumpResponse {
+    fn validate(&self) -> bool {
+        self.vertical.validate()
+            && self.drive_acceleration.is_finite()
+            && self.drive_acceleration > 0.0
+            && self.drive_drag.is_finite()
+            && self.drive_drag >= 0.0
+            && self
+                .release_drive_frames
+                .checked_add(self.coast_frames)
+                .is_some()
+            && (0.0..=1.0).contains(&self.release_speed_multiplier)
     }
 }
 /// Optional ground response for the reference controller, using SI units.
@@ -2168,6 +2198,13 @@ impl Level {
                     .player_physics
                     .is_none_or(|p| p.stationary_jump_response.is_none()),
             "stationary_jump_response requires the galaxy physics profile",
+        )?;
+        check(
+            self.physics_profile == "galaxy"
+                || self
+                    .player_physics
+                    .is_none_or(|p| p.running_jump_response.is_none()),
+            "running_jump_response requires the galaxy physics profile",
         )?;
         check(
             self.player_physics

@@ -59,6 +59,9 @@ through the pre-launch gate. [N64 measurements](SM64_REFERENCE.md#backflip-and-w
 [Center route evidence](../benchmarks/center_route_geometry_20261129.json).
 The optional standing jump also matches the apex and touchdown control across
 seven captures from both Galaxy titles. [Stationary jumps](IMPORT_GALAXY.md#stationary-jump-at-60-hz).
+Forward running jumps now have an optional response. The seven captures
+matched vertical flight before first contact, and five matched the timing of
+sustained ground support. [Running jumps](IMPORT_GALAXY.md#forward-running-jumps).
 
 Native unit tests, seeded full-start completions and GNU/MSVC replays check the
 recorded simulator's mechanics and consistency. They do not certify original-game
