@@ -161,6 +161,12 @@ gravity need independent calibration. Use `--course twisty` or
 `--course double-time` to select the Galaxy 2 entrance and its pinned slot.
 [Live trace measurements](../benchmarks/galaxy_ground_activation_20261129.json).
 
+The stationary three-control jump in Sweet Sweet and Spinning reached
+2.031 m in Dolphin and 1.777 m in the simulator, to millimetre precision in
+both games. Takeoff occurred on the same sampled control, and the native
+landing occurred one control later. This captures a separate airborne gap
+with the ground response option enabled.
+
 ## Luigi's Purple Coins and Luigi's Purple Coin Chaos
 
 ```powershell

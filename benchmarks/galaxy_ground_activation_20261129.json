@@ -241,5 +241,45 @@
     "max_abs_position_component_m": 0.0,
     "max_abs_velocity_component_mps": 0.0,
     "ground_flag_mismatches": 0
-  }
+  },
+  "stationary_jump_check": [
+    {
+      "course": "sweet-sweet",
+      "game_id": "RMGE01",
+      "jump_press_control": 31,
+      "jump_pressed_controls": 3,
+      "raw_capture_sha256": "87997d7d1227254a589bf08ad995dd144bb69efa3de2bc922876b5a270210330",
+      "dolphin": {
+        "apex_m": 2.031,
+        "apex_control": 38,
+        "takeoff_control": 31,
+        "touchdown_control": 49
+      },
+      "native": {
+        "apex_m": 1.777097,
+        "apex_control": 39,
+        "takeoff_control": 31,
+        "touchdown_control": 50
+      }
+    },
+    {
+      "course": "twisty",
+      "game_id": "SB4E01",
+      "jump_press_control": 31,
+      "jump_pressed_controls": 3,
+      "raw_capture_sha256": "c205c8479b98a51a72318b69291e5b56aa7f45df277274a1e1f8f1e64b2cd0eb",
+      "dolphin": {
+        "apex_m": 2.031,
+        "apex_control": 38,
+        "takeoff_control": 31,
+        "touchdown_control": 49
+      },
+      "native": {
+        "apex_m": 1.777098,
+        "apex_control": 39,
+        "takeoff_control": 31,
+        "touchdown_control": 50
+      }
+    }
+  ]
 }
