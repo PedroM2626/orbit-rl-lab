@@ -115,6 +115,7 @@ struct MeshDyn {
     sand: sand_block::Sand,
     /// Seconds of motion played (the level clock for free-running meshes).
     clock: f32,
+    sample_frame: u64,
     /// Triggered meshes: 0 waiting, 1 travelling, 2 parked, 3 returning, 4 falling, 5 re-arming, 6 finished.
     mode: u8,
     stand: f32,
@@ -3696,6 +3697,9 @@ impl State {
     fn mesh_pose(&self, c: &CompiledLevel, j: usize) -> (Vec3, Quat) {
         let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
         let d = &self.mesh_dyn[j];
+        if let Some(pose) = mesh.sampled_pose(d.sample_frame) {
+            return pose;
+        }
         if let Some(motion) = &mesh.motion {
             if let Some(spec) = &motion.ds_thwomp {
                 return (
@@ -3908,6 +3912,15 @@ impl State {
                 continue;
             }
             let Some(motion) = &mesh.motion else { continue };
+            if motion.sampled_rotation.is_some() {
+                let d = &mut self.mesh_dyn[j];
+                d.acc += DT * c.time_scale;
+                while d.acc >= CONTROL_DT - 1e-6 {
+                    d.acc -= CONTROL_DT;
+                    d.sample_frame += 1;
+                }
+                continue;
+            }
             if let Some(spec) = &motion.ds_thwomp {
                 let d = &mut self.mesh_dyn[j];
                 d.acc += DT * c.time_scale;

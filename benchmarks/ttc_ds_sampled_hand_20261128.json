@@ -1,0 +1,1004 @@
+{
+  "kind": "sampled_rotation_fixture_and_replay_comparison",
+  "importer_compatibility": {
+    "prior_worktree_head": "3b25905f7db63b348a4620324ac0810af5afa434",
+    "default_import_matches_prior_importer": true,
+    "prior_vs_updated_default": {
+      "top_level_fields": []
+    },
+    "tracked_level_vs_default_regeneration": {
+      "top_level_fields": [
+        "metadata"
+      ],
+      "metadata": [
+        "import_report"
+      ]
+    }
+  },
+  "launch_command_flag": "--mode original --sampled-hand",
+  "verified_motion_source": "ROM hand values and fixed-clock 30 Hz dwell/step model",
+  "source_comparison_scope": "Analytical model and native engine poses. No live Nintendo DS timing or collision comparison.",
+  "native_builds": [
+    {
+      "native_target": "x86_64-pc-windows-gnu",
+      "native_sha256": "106e6ba7673c3ff5baf021c527b6572f6e677c3442df8b8772bdc217c7a035ca",
+      "sampled_level_sha256": "8fffc790339711418528ec6f55215f698e7d866092c5af099936f8020315cc60",
+      "baseline_level_sha256": "a28dba350e8ce57cf9b61ada9f0b65e6e4ebdf26e601a0d193cb4040493eefb1",
+      "pose_checks": [
+        {
+          "id": "ds_ttc_mech_ct_mecha10_a0_t0_038_slow",
+          "clock": "slow",
+          "controls": 181,
+          "startup_dwell_controls": 20,
+          "cycle_controls": 25,
+          "maximum_error_radians": 2.61235580722996e-07,
+          "snapshot_repeat_exact": true
+        },
+        {
+          "id": "ds_ttc_mech_ct_mecha10_a0_t0_039_slow",
+          "clock": "slow",
+          "controls": 181,
+          "startup_dwell_controls": 20,
+          "cycle_controls": 25,
+          "maximum_error_radians": 2.6869897951087296e-07,
+          "snapshot_repeat_exact": true
+        },
+        {
+          "id": "ds_ttc_mech_ct_mecha10_a0_t0_038_fast",
+          "clock": "fast",
+          "controls": 181,
+          "startup_dwell_controls": 5,
+          "cycle_controls": 10,
+          "maximum_error_radians": 3.268730299765821e-07,
+          "snapshot_repeat_exact": true
+        },
+        {
+          "id": "ds_ttc_mech_ct_mecha10_a0_t0_039_fast",
+          "clock": "fast",
+          "controls": 181,
+          "startup_dwell_controls": 5,
+          "cycle_controls": 10,
+          "maximum_error_radians": 3.274628230798271e-07,
+          "snapshot_repeat_exact": true
+        },
+        {
+          "id": "ds_ttc_mech_ct_mecha10_a0_t0_038_stopped",
+          "clock": "stopped",
+          "moving": false
+        },
+        {
+          "id": "ds_ttc_mech_ct_mecha10_a0_t0_039_stopped",
+          "clock": "stopped",
+          "moving": false
+        }
+      ],
+      "replays": [
+        {
+          "clock": "slow",
+          "episodes": 8,
+          "recording_sha256": "c85482c244102c9882035c5eff1530b77dd3616ec1b6032cd67c5cd307f206cc",
+          "average_motion_successes": 8,
+          "sampled_motion_successes": 0,
+          "baseline_steps": [
+            2319,
+            2319,
+            2319,
+            2319,
+            2319,
+            2319,
+            2319,
+            2319
+          ],
+          "sampled_steps": [
+            1598,
+            1598,
+            1598,
+            1598,
+            1598,
+            1598,
+            1598,
+            1598
+          ]
+        },
+        {
+          "clock": "fast",
+          "episodes": 8,
+          "recording_sha256": "1193691206401db8f29cf1e17a8553172af22120fa2e652220ab38605a42539a",
+          "average_motion_successes": 8,
+          "sampled_motion_successes": 0,
+          "baseline_steps": [
+            3973,
+            3973,
+            3973,
+            3973,
+            3973,
+            3973,
+            3973,
+            3973
+          ],
+          "sampled_steps": [
+            3973,
+            3973,
+            3973,
+            3973,
+            3973,
+            3973,
+            3973,
+            3973
+          ]
+        },
+        {
+          "clock": "stopped",
+          "episodes": 8,
+          "recording_sha256": "5f8b7770a991ae903e1a6297e313ef4eae993dbebfc2b395ddee4d6600a2a488",
+          "average_motion_successes": 8,
+          "sampled_motion_successes": 8,
+          "baseline_steps": [
+            5628,
+            5628,
+            5628,
+            5628,
+            5628,
+            5628,
+            5628,
+            5628
+          ],
+          "sampled_steps": [
+            5628,
+            5628,
+            5628,
+            5628,
+            5628,
+            5628,
+            5628,
+            5628
+          ]
+        }
+      ],
+      "pose_and_raw_replay_report_sha256": "ec6901d02f008fbd5dabf1fdcf1347d294550939a4ba602bb6f6c60dc59b4a97",
+      "feedback_replays": [
+        {
+          "clock": "slow",
+          "trace_sha256": "e4d46abcb13be0d50cc8e80ac18555584233c982e1805ddecc66433e1bdedc45",
+          "name": "ds-hand-feedback-gnu-slow",
+          "variant": "star_3_slow",
+          "expected_steps": 2319,
+          "trace": "ds-hand-feedback-gnu-slow.npz",
+          "adjusted_controls": 233,
+          "episodes": 8,
+          "accepted_episodes": 8,
+          "results": [
+            {
+              "seed": 0,
+              "steps": 2319,
+              "position": [
+                -11.999863624572754,
+                -22.337398529052734,
+                -12.580507278442383
+              ],
+              "errors": []
+            },
+            {
+              "seed": 1,
+              "steps": 2319,
+              "position": [
+                -11.999863624572754,
+                -22.337398529052734,
+                -12.580507278442383
+              ],
+              "errors": []
+            },
+            {
+              "seed": 2,
+              "steps": 2319,
+              "position": [
+                -11.999863624572754,
+                -22.337398529052734,
+                -12.580507278442383
+              ],
+              "errors": []
+            },
+            {
+              "seed": 3,
+              "steps": 2319,
+              "position": [
+                -11.999863624572754,
+                -22.337398529052734,
+                -12.580507278442383
+              ],
+              "errors": []
+            },
+            {
+              "seed": 4,
+              "steps": 2319,
+              "position": [
+                -11.999863624572754,
+                -22.337398529052734,
+                -12.580507278442383
+              ],
+              "errors": []
+            },
+            {
+              "seed": 5,
+              "steps": 2319,
+              "position": [
+                -11.999863624572754,
+                -22.337398529052734,
+                -12.580507278442383
+              ],
+              "errors": []
+            },
+            {
+              "seed": 6,
+              "steps": 2319,
+              "position": [
+                -11.999863624572754,
+                -22.337398529052734,
+                -12.580507278442383
+              ],
+              "errors": []
+            },
+            {
+              "seed": 7,
+              "steps": 2319,
+              "position": [
+                -11.999863624572754,
+                -22.337398529052734,
+                -12.580507278442383
+              ],
+              "errors": []
+            }
+          ]
+        },
+        {
+          "clock": "fast",
+          "trace_sha256": "fa7f3b5ff2c568bbfeabb406a50ebef23782b89bf8266640132093ec33bfdbd5",
+          "name": "ds-hand-feedback-gnu-fast",
+          "variant": "star_3_fast",
+          "expected_steps": 3973,
+          "trace": "ds-hand-feedback-gnu-fast.npz",
+          "adjusted_controls": 163,
+          "episodes": 8,
+          "accepted_episodes": 8,
+          "results": [
+            {
+              "seed": 0,
+              "steps": 3932,
+              "position": [
+                -12.259367942810059,
+                -21.24989891052246,
+                -12.007670402526855
+              ],
+              "errors": []
+            },
+            {
+              "seed": 1,
+              "steps": 3932,
+              "position": [
+                -12.259367942810059,
+                -21.24989891052246,
+                -12.007670402526855
+              ],
+              "errors": []
+            },
+            {
+              "seed": 2,
+              "steps": 3932,
+              "position": [
+                -12.259367942810059,
+                -21.24989891052246,
+                -12.007670402526855
+              ],
+              "errors": []
+            },
+            {
+              "seed": 3,
+              "steps": 3932,
+              "position": [
+                -12.259367942810059,
+                -21.24989891052246,
+                -12.007670402526855
+              ],
+              "errors": []
+            },
+            {
+              "seed": 4,
+              "steps": 3932,
+              "position": [
+                -12.259367942810059,
+                -21.24989891052246,
+                -12.007670402526855
+              ],
+              "errors": []
+            },
+            {
+              "seed": 5,
+              "steps": 3932,
+              "position": [
+                -12.259367942810059,
+                -21.24989891052246,
+                -12.007670402526855
+              ],
+              "errors": []
+            },
+            {
+              "seed": 6,
+              "steps": 3932,
+              "position": [
+                -12.259367942810059,
+                -21.24989891052246,
+                -12.007670402526855
+              ],
+              "errors": []
+            },
+            {
+              "seed": 7,
+              "steps": 3932,
+              "position": [
+                -12.259367942810059,
+                -21.24989891052246,
+                -12.007670402526855
+              ],
+              "errors": []
+            }
+          ]
+        }
+      ],
+      "feedback_report_sha256": "c0ffc17e64ae4a39b50c979553b594f120ef14ee9c8dc8cb983f9dbb2e1a4252"
+    },
+    {
+      "native_target": "x86_64-pc-windows-msvc",
+      "native_sha256": "19dac8c74a89af87779bf775441cbc0f7696265c0af4267c4bfc4fb85d3d76aa",
+      "sampled_level_sha256": "8fffc790339711418528ec6f55215f698e7d866092c5af099936f8020315cc60",
+      "baseline_level_sha256": "a28dba350e8ce57cf9b61ada9f0b65e6e4ebdf26e601a0d193cb4040493eefb1",
+      "pose_checks": [
+        {
+          "id": "ds_ttc_mech_ct_mecha10_a0_t0_038_slow",
+          "clock": "slow",
+          "controls": 181,
+          "startup_dwell_controls": 20,
+          "cycle_controls": 25,
+          "maximum_error_radians": 2.61235580722996e-07,
+          "snapshot_repeat_exact": true
+        },
+        {
+          "id": "ds_ttc_mech_ct_mecha10_a0_t0_039_slow",
+          "clock": "slow",
+          "controls": 181,
+          "startup_dwell_controls": 20,
+          "cycle_controls": 25,
+          "maximum_error_radians": 2.6869897951087296e-07,
+          "snapshot_repeat_exact": true
+        },
+        {
+          "id": "ds_ttc_mech_ct_mecha10_a0_t0_038_fast",
+          "clock": "fast",
+          "controls": 181,
+          "startup_dwell_controls": 5,
+          "cycle_controls": 10,
+          "maximum_error_radians": 3.268730299765821e-07,
+          "snapshot_repeat_exact": true
+        },
+        {
+          "id": "ds_ttc_mech_ct_mecha10_a0_t0_039_fast",
+          "clock": "fast",
+          "controls": 181,
+          "startup_dwell_controls": 5,
+          "cycle_controls": 10,
+          "maximum_error_radians": 3.274628230798271e-07,
+          "snapshot_repeat_exact": true
+        },
+        {
+          "id": "ds_ttc_mech_ct_mecha10_a0_t0_038_stopped",
+          "clock": "stopped",
+          "moving": false
+        },
+        {
+          "id": "ds_ttc_mech_ct_mecha10_a0_t0_039_stopped",
+          "clock": "stopped",
+          "moving": false
+        }
+      ],
+      "replays": [
+        {
+          "clock": "slow",
+          "episodes": 8,
+          "recording_sha256": "c85482c244102c9882035c5eff1530b77dd3616ec1b6032cd67c5cd307f206cc",
+          "average_motion_successes": 8,
+          "sampled_motion_successes": 0,
+          "baseline_steps": [
+            2319,
+            2319,
+            2319,
+            2319,
+            2319,
+            2319,
+            2319,
+            2319
+          ],
+          "sampled_steps": [
+            1598,
+            1598,
+            1598,
+            1598,
+            1598,
+            1598,
+            1598,
+            1598
+          ]
+        },
+        {
+          "clock": "fast",
+          "episodes": 8,
+          "recording_sha256": "1193691206401db8f29cf1e17a8553172af22120fa2e652220ab38605a42539a",
+          "average_motion_successes": 0,
+          "sampled_motion_successes": 0,
+          "baseline_steps": [
+            3689,
+            3689,
+            3689,
+            3689,
+            3689,
+            3689,
+            3689,
+            3689
+          ],
+          "sampled_steps": [
+            3689,
+            3689,
+            3689,
+            3689,
+            3689,
+            3689,
+            3689,
+            3689
+          ]
+        },
+        {
+          "clock": "stopped",
+          "episodes": 8,
+          "recording_sha256": "5f8b7770a991ae903e1a6297e313ef4eae993dbebfc2b395ddee4d6600a2a488",
+          "average_motion_successes": 8,
+          "sampled_motion_successes": 8,
+          "baseline_steps": [
+            5628,
+            5628,
+            5628,
+            5628,
+            5628,
+            5628,
+            5628,
+            5628
+          ],
+          "sampled_steps": [
+            5628,
+            5628,
+            5628,
+            5628,
+            5628,
+            5628,
+            5628,
+            5628
+          ]
+        }
+      ],
+      "pose_and_raw_replay_report_sha256": "0dcef5288691eb8b0a78f582d69805d82c3ace7a30213471fed86c0413cd4bf8",
+      "feedback_replays": [
+        {
+          "clock": "slow",
+          "trace_sha256": "e4d46abcb13be0d50cc8e80ac18555584233c982e1805ddecc66433e1bdedc45",
+          "name": "ds-hand-feedback-msvc-slow",
+          "variant": "star_3_slow",
+          "expected_steps": 2319,
+          "trace": "ds-hand-feedback-msvc-slow.npz",
+          "adjusted_controls": 233,
+          "episodes": 8,
+          "accepted_episodes": 8,
+          "results": [
+            {
+              "seed": 0,
+              "steps": 2319,
+              "position": [
+                -11.99648380279541,
+                -22.337398529052734,
+                -12.581506729125977
+              ],
+              "errors": []
+            },
+            {
+              "seed": 1,
+              "steps": 2319,
+              "position": [
+                -11.99648380279541,
+                -22.337398529052734,
+                -12.581506729125977
+              ],
+              "errors": []
+            },
+            {
+              "seed": 2,
+              "steps": 2319,
+              "position": [
+                -11.99648380279541,
+                -22.337398529052734,
+                -12.581506729125977
+              ],
+              "errors": []
+            },
+            {
+              "seed": 3,
+              "steps": 2319,
+              "position": [
+                -11.99648380279541,
+                -22.337398529052734,
+                -12.581506729125977
+              ],
+              "errors": []
+            },
+            {
+              "seed": 4,
+              "steps": 2319,
+              "position": [
+                -11.99648380279541,
+                -22.337398529052734,
+                -12.581506729125977
+              ],
+              "errors": []
+            },
+            {
+              "seed": 5,
+              "steps": 2319,
+              "position": [
+                -11.99648380279541,
+                -22.337398529052734,
+                -12.581506729125977
+              ],
+              "errors": []
+            },
+            {
+              "seed": 6,
+              "steps": 2319,
+              "position": [
+                -11.99648380279541,
+                -22.337398529052734,
+                -12.581506729125977
+              ],
+              "errors": []
+            },
+            {
+              "seed": 7,
+              "steps": 2319,
+              "position": [
+                -11.99648380279541,
+                -22.337398529052734,
+                -12.581506729125977
+              ],
+              "errors": []
+            }
+          ]
+        },
+        {
+          "clock": "fast",
+          "trace_sha256": "fa7f3b5ff2c568bbfeabb406a50ebef23782b89bf8266640132093ec33bfdbd5",
+          "name": "ds-hand-feedback-msvc-fast",
+          "variant": "star_3_fast",
+          "expected_steps": 3973,
+          "trace": "ds-hand-feedback-msvc-fast.npz",
+          "adjusted_controls": 322,
+          "episodes": 8,
+          "accepted_episodes": 8,
+          "results": [
+            {
+              "seed": 0,
+              "steps": 3933,
+              "position": [
+                -12.397415161132812,
+                -21.27239990234375,
+                -11.92000961303711
+              ],
+              "errors": []
+            },
+            {
+              "seed": 1,
+              "steps": 3933,
+              "position": [
+                -12.397415161132812,
+                -21.27239990234375,
+                -11.92000961303711
+              ],
+              "errors": []
+            },
+            {
+              "seed": 2,
+              "steps": 3933,
+              "position": [
+                -12.397415161132812,
+                -21.27239990234375,
+                -11.92000961303711
+              ],
+              "errors": []
+            },
+            {
+              "seed": 3,
+              "steps": 3933,
+              "position": [
+                -12.397415161132812,
+                -21.27239990234375,
+                -11.92000961303711
+              ],
+              "errors": []
+            },
+            {
+              "seed": 4,
+              "steps": 3933,
+              "position": [
+                -12.397415161132812,
+                -21.27239990234375,
+                -11.92000961303711
+              ],
+              "errors": []
+            },
+            {
+              "seed": 5,
+              "steps": 3933,
+              "position": [
+                -12.397415161132812,
+                -21.27239990234375,
+                -11.92000961303711
+              ],
+              "errors": []
+            },
+            {
+              "seed": 6,
+              "steps": 3933,
+              "position": [
+                -12.397415161132812,
+                -21.27239990234375,
+                -11.92000961303711
+              ],
+              "errors": []
+            },
+            {
+              "seed": 7,
+              "steps": 3933,
+              "position": [
+                -12.397415161132812,
+                -21.27239990234375,
+                -11.92000961303711
+              ],
+              "errors": []
+            }
+          ]
+        }
+      ],
+      "feedback_report_sha256": "4f5a182a877747ec4f27679d5d1b8e3731c4566d967fefc640c3abe47deb1c0f"
+    },
+    {
+      "native_target": "x86_64-unknown-linux-gnu",
+      "native_sha256": "6d36d9da3777dc0159400c09b0f210e44f82b6fef8e38c504ef83b164e9e9b8e",
+      "sampled_level_sha256": "8fffc790339711418528ec6f55215f698e7d866092c5af099936f8020315cc60",
+      "baseline_level_sha256": "a28dba350e8ce57cf9b61ada9f0b65e6e4ebdf26e601a0d193cb4040493eefb1",
+      "pose_checks": [
+        {
+          "id": "ds_ttc_mech_ct_mecha10_a0_t0_038_slow",
+          "clock": "slow",
+          "controls": 181,
+          "startup_dwell_controls": 20,
+          "cycle_controls": 25,
+          "maximum_error_radians": 2.61235580722996e-07,
+          "snapshot_repeat_exact": true
+        },
+        {
+          "id": "ds_ttc_mech_ct_mecha10_a0_t0_039_slow",
+          "clock": "slow",
+          "controls": 181,
+          "startup_dwell_controls": 20,
+          "cycle_controls": 25,
+          "maximum_error_radians": 2.6869897951087296e-07,
+          "snapshot_repeat_exact": true
+        },
+        {
+          "id": "ds_ttc_mech_ct_mecha10_a0_t0_038_fast",
+          "clock": "fast",
+          "controls": 181,
+          "startup_dwell_controls": 5,
+          "cycle_controls": 10,
+          "maximum_error_radians": 3.268730299765821e-07,
+          "snapshot_repeat_exact": true
+        },
+        {
+          "id": "ds_ttc_mech_ct_mecha10_a0_t0_039_fast",
+          "clock": "fast",
+          "controls": 181,
+          "startup_dwell_controls": 5,
+          "cycle_controls": 10,
+          "maximum_error_radians": 3.4020925454569806e-07,
+          "snapshot_repeat_exact": true
+        },
+        {
+          "id": "ds_ttc_mech_ct_mecha10_a0_t0_038_stopped",
+          "clock": "stopped",
+          "moving": false
+        },
+        {
+          "id": "ds_ttc_mech_ct_mecha10_a0_t0_039_stopped",
+          "clock": "stopped",
+          "moving": false
+        }
+      ],
+      "replays": [
+        {
+          "clock": "slow",
+          "episodes": 8,
+          "recording_sha256": "c85482c244102c9882035c5eff1530b77dd3616ec1b6032cd67c5cd307f206cc",
+          "average_motion_successes": 0,
+          "sampled_motion_successes": 0,
+          "baseline_steps": [
+            1963,
+            1963,
+            1963,
+            1963,
+            1963,
+            1963,
+            1963,
+            1963
+          ],
+          "sampled_steps": [
+            1963,
+            1963,
+            1963,
+            1963,
+            1963,
+            1963,
+            1963,
+            1963
+          ]
+        },
+        {
+          "clock": "fast",
+          "episodes": 8,
+          "recording_sha256": "1193691206401db8f29cf1e17a8553172af22120fa2e652220ab38605a42539a",
+          "average_motion_successes": 0,
+          "sampled_motion_successes": 0,
+          "baseline_steps": [
+            3689,
+            3689,
+            3689,
+            3689,
+            3689,
+            3689,
+            3689,
+            3689
+          ],
+          "sampled_steps": [
+            3689,
+            3689,
+            3689,
+            3689,
+            3689,
+            3689,
+            3689,
+            3689
+          ]
+        },
+        {
+          "clock": "stopped",
+          "episodes": 8,
+          "recording_sha256": "5f8b7770a991ae903e1a6297e313ef4eae993dbebfc2b395ddee4d6600a2a488",
+          "average_motion_successes": 8,
+          "sampled_motion_successes": 8,
+          "baseline_steps": [
+            5628,
+            5628,
+            5628,
+            5628,
+            5628,
+            5628,
+            5628,
+            5628
+          ],
+          "sampled_steps": [
+            5628,
+            5628,
+            5628,
+            5628,
+            5628,
+            5628,
+            5628,
+            5628
+          ]
+        }
+      ],
+      "pose_and_raw_replay_report_sha256": "8aad6e10cb8c65875045339c9da1464743b775789bf22b63d5b79d5e3a2bb2ca",
+      "feedback_replays": [
+        {
+          "clock": "slow",
+          "trace_sha256": "e4d46abcb13be0d50cc8e80ac18555584233c982e1805ddecc66433e1bdedc45",
+          "name": "ds-hand-feedback-linux-slow",
+          "variant": "star_3_slow",
+          "expected_steps": 2319,
+          "trace": "ds-hand-feedback-linux-slow.npz",
+          "adjusted_controls": 342,
+          "episodes": 8,
+          "accepted_episodes": 8,
+          "results": [
+            {
+              "seed": 0,
+              "steps": 2319,
+              "position": [
+                -11.995240211486816,
+                -22.337398529052734,
+                -12.574810028076172
+              ],
+              "errors": []
+            },
+            {
+              "seed": 1,
+              "steps": 2319,
+              "position": [
+                -11.995240211486816,
+                -22.337398529052734,
+                -12.574810028076172
+              ],
+              "errors": []
+            },
+            {
+              "seed": 2,
+              "steps": 2319,
+              "position": [
+                -11.995240211486816,
+                -22.337398529052734,
+                -12.574810028076172
+              ],
+              "errors": []
+            },
+            {
+              "seed": 3,
+              "steps": 2319,
+              "position": [
+                -11.995240211486816,
+                -22.337398529052734,
+                -12.574810028076172
+              ],
+              "errors": []
+            },
+            {
+              "seed": 4,
+              "steps": 2319,
+              "position": [
+                -11.995240211486816,
+                -22.337398529052734,
+                -12.574810028076172
+              ],
+              "errors": []
+            },
+            {
+              "seed": 5,
+              "steps": 2319,
+              "position": [
+                -11.995240211486816,
+                -22.337398529052734,
+                -12.574810028076172
+              ],
+              "errors": []
+            },
+            {
+              "seed": 6,
+              "steps": 2319,
+              "position": [
+                -11.995240211486816,
+                -22.337398529052734,
+                -12.574810028076172
+              ],
+              "errors": []
+            },
+            {
+              "seed": 7,
+              "steps": 2319,
+              "position": [
+                -11.995240211486816,
+                -22.337398529052734,
+                -12.574810028076172
+              ],
+              "errors": []
+            }
+          ]
+        },
+        {
+          "clock": "fast",
+          "trace_sha256": "fa7f3b5ff2c568bbfeabb406a50ebef23782b89bf8266640132093ec33bfdbd5",
+          "name": "ds-hand-feedback-linux-fast",
+          "variant": "star_3_fast",
+          "expected_steps": 3973,
+          "trace": "ds-hand-feedback-linux-fast.npz",
+          "adjusted_controls": 301,
+          "episodes": 8,
+          "accepted_episodes": 8,
+          "results": [
+            {
+              "seed": 0,
+              "steps": 3932,
+              "position": [
+                -12.224830627441406,
+                -21.24989891052246,
+                -12.035143852233887
+              ],
+              "errors": []
+            },
+            {
+              "seed": 1,
+              "steps": 3932,
+              "position": [
+                -12.224830627441406,
+                -21.24989891052246,
+                -12.035143852233887
+              ],
+              "errors": []
+            },
+            {
+              "seed": 2,
+              "steps": 3932,
+              "position": [
+                -12.224830627441406,
+                -21.24989891052246,
+                -12.035143852233887
+              ],
+              "errors": []
+            },
+            {
+              "seed": 3,
+              "steps": 3932,
+              "position": [
+                -12.224830627441406,
+                -21.24989891052246,
+                -12.035143852233887
+              ],
+              "errors": []
+            },
+            {
+              "seed": 4,
+              "steps": 3932,
+              "position": [
+                -12.224830627441406,
+                -21.24989891052246,
+                -12.035143852233887
+              ],
+              "errors": []
+            },
+            {
+              "seed": 5,
+              "steps": 3932,
+              "position": [
+                -12.224830627441406,
+                -21.24989891052246,
+                -12.035143852233887
+              ],
+              "errors": []
+            },
+            {
+              "seed": 6,
+              "steps": 3932,
+              "position": [
+                -12.224830627441406,
+                -21.24989891052246,
+                -12.035143852233887
+              ],
+              "errors": []
+            },
+            {
+              "seed": 7,
+              "steps": 3932,
+              "position": [
+                -12.224830627441406,
+                -21.24989891052246,
+                -12.035143852233887
+              ],
+              "errors": []
+            }
+          ]
+        }
+      ],
+      "feedback_report_sha256": "2f2f9db524dc5afe83d75c25de86bcfe7b9d23dc0fa9a7f8b8053359288c4767"
+    }
+  ]
+}

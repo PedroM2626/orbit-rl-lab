@@ -63,6 +63,26 @@ class ExactAnchorTests(unittest.TestCase):
                 finally:
                     env.close()
 
+            continuous = {"hold": 2, "controls": [[0, 1, 0, 0, 0, 0, 0, 0]] * 60}
+            with ExactAnchorBank(path, "v", continuous, steps=[7, 15]) as bank:
+                self.assertEqual(
+                    bank.steps, {"full_start": 0, "step_000007": 7, "step_000015": 15}
+                )
+                with BatchEnv(path, variant="v", num_envs=2) as batch:
+                    bank.restore(batch, "step_000015", mask=[False, True])
+                    self.assertEqual(batch.state(0)["steps"], 0)
+                    self.assertEqual(batch.state(1)["steps"], 15)
+                    env = ExactCurriculumEnv(bank)
+                    try:
+                        observation, _ = env.reset(options={"anchor": "step_000015"})
+                        np.testing.assert_array_equal(observation, batch.observations[1])
+                        self.assertEqual(env.action_space.shape, (8,))
+                        env.step(continuous["controls"][0])
+                    finally:
+                        env.close()
+            with self.assertRaisesRegex(ValueError, "must precede the finish"):
+                ExactAnchorBank(path, "v", continuous, steps=[1000])
+
 
 if __name__ == "__main__":
     unittest.main()

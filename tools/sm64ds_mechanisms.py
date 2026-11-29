@@ -145,22 +145,39 @@ def _approach(value, target, step):
     return value, value == target
 
 
-def simulate_cog_ticks(step, dwell, frames=6000):
-    """CT_MECHA10 hand: steps by ``step`` units then dwells; returns (mean rate units/frame, cycle frames)."""
+def _simulate_cog(step, dwell, frames):
     angle, target, timer = 0, 0, _Counter(dwell)
     marks = []
+    angles = [angle]
     for frame in range(frames):
         angle, arrived = _approach(angle, target, 0xC8)
         if arrived and timer.dec() == 0:
             target += step
             timer.value = dwell
-            marks.append(frame)
+            marks.append(frame + 1)
+        angles.append(angle)
     if len(marks) < 4:
         raise FormatError("Cog tick simulation did not settle")
     cycle = marks[-1] - marks[-2]
-    if marks[-2] - marks[-3] != cycle:
+    if any(b - a != cycle for a, b in zip(marks, marks[1:])):
         raise FormatError("Cog tick cycle is not periodic")
+    return angles, marks, cycle
+
+
+def simulate_cog_ticks(step, dwell, frames=6000):
+    """CT_MECHA10 hand: steps by ``step`` units then dwells; returns (mean rate units/frame, cycle frames)."""
+    _, _, cycle = _simulate_cog(step, dwell, frames)
     return step / cycle, cycle
+
+
+def sampled_cog_rotation(step, dwell):
+    angles, marks, cycle = _simulate_cog(step, dwell, 6000)
+    start, end = marks[:2]
+    return {
+        "angles": [angle_radians(angle) for angle in angles[:end]],
+        "cycle_start": start,
+        "cycle_advance": angle_radians(step),
+    }, cycle
 
 
 def simulate_rotate_block(step, wait, frames=4000):
@@ -261,7 +278,7 @@ def world_to_meters(value, scale):
     return value / 4096 / 1000 * scale
 
 
-def motion_for(name, setting, record, tables, scale):
+def motion_for(name, setting, record, tables, scale, *, sampled_hand=False):
     """Return (rotation euler, motion dict or None, surface velocity, position offset, info) for a mechanism record.
 
     ``record`` has position (s16), rotation_raw and param. ``info`` carries ROM-exact parameters and the
@@ -289,7 +306,13 @@ def motion_for(name, setting, record, tables, scale):
         dwell = tables["cog_dwell"][setting]
         step = tables["cog_step"][0]
         info["rom_values"] = {"step_units": step, "dwell_frames": dwell}
-        if setting != 3:
+        if setting != 3 and sampled_hand:
+            samples, cycle = sampled_cog_rotation(step, dwell)
+            info.update(fidelity="source_frame_adapter", cycle_frames=cycle,
+                        adapter="30 Hz angle samples with original startup dwell and cycle advance")
+            motion = {"kind": "rotate", "axis": [0, 1, 0], "speed": 0.0,
+                      "sampled_rotation": samples}
+        elif setting != 3:
             rate, cycle = simulate_cog_ticks(step, dwell)
             info.update(fidelity="reference_approximation", cycle_frames=cycle,
                         adapter="stepped rotation replaced by its mean rate; error is at most one step")

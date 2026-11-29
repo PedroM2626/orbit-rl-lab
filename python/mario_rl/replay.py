@@ -1,4 +1,4 @@
-"""Feedback regression controller, never used by the RL training pipeline.
+"""Decode saved controls and run the feedback regression controller.
 
 Recorded stick/jump timing supplies the route. Position/velocity feedback
 corrects small numerical drift across native builds without teleporting or
@@ -6,6 +6,37 @@ changing the physics state. The controlled environment still has to finish.
 """
 from pathlib import Path
 import numpy as np
+
+
+def saved_controls(sequence):
+    """Decode discrete or continuous recordings without changing their timing."""
+    hold = sequence.get("hold")
+    if type(hold) is not int or hold < 1:
+        raise ValueError("Hold must be a positive integer")
+    if "controls" in sequence:
+        if "actions" in sequence:
+            raise ValueError("Save either controls or action labels, not both")
+        controls = np.asarray(sequence["controls"], dtype=np.float32)
+        if (
+            controls.ndim != 2
+            or controls.shape[0] < 1
+            or controls.shape[1] not in (5, 8)
+        ):
+            raise ValueError("Continuous controls must have nonempty shape (steps, 5 or 8)")
+        if not np.isfinite(controls).all() or (np.abs(controls) > 1).any():
+            raise ValueError("Controls must be finite values in [-1, 1]")
+        return controls
+
+    from .wrappers import action_table
+
+    table = action_table(sequence["preset"])
+    raw = sequence.get("actions", [])
+    if not isinstance(raw, list) or not raw or any(type(v) is not int for v in raw):
+        raise ValueError("Action labels must be a nonempty list of integers")
+    labels = np.asarray(raw, dtype=np.int64)
+    if labels.min() < 0 or labels.max() >= len(table):
+        raise ValueError("Action label outside the saved preset")
+    return table[labels]
 
 
 class ReplayController:

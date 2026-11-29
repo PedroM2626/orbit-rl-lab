@@ -73,6 +73,27 @@ machine still need separate calibration.
 [Source release rule](https://github.com/libsm64/libsm64/blob/fd11813208272b4271d92bd92feb8f3fdbe61be5/src/decomp/game/mario_step.c#L529-L557),
 [calibrated samples](../benchmarks/ttc_n64_jump_release_20261128.json).
 
+## Running, braking and jumps with aligned headings
+
+`tools/compare_sm64_run.py` settles the player at the same static TTC
+entrance. The probe reverses both stick axes for its libsm64 input so
+both controllers move along the same world direction. It checks this
+on two horizontal headings. Windows GNU and MSVC returned identical
+sampled trajectories.
+
+| Measurement | Simulator | libsm64 |
+| --- | ---: | ---: |
+| Horizontal distance after 16 running controls | 4.375 m | 2.390 m |
+| Horizontal speed at control 16 | 10.00 m/s | 6.10 m/s |
+| Coast after 10 neutral controls | 0.739 m | 0.417 m |
+| Apex after running, then a four-control jump press | 2.071 m | 2.013 m |
+| Apex after running, then crouching and jumping | 0.926 m | 2.400 m |
+
+Heights are relative to each controller's settled start. The sample covers
+a short run on flat collision and these input schedules. Further calibration
+needs sustained running, turning, slopes and additional launch states.
+[Measurements and build fingerprints](../benchmarks/ttc_n64_running_comparison_20261128.json).
+
 ## Python and Gymnasium API
 
 ```python

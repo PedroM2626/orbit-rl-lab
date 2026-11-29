@@ -501,6 +501,35 @@ struct Leg {
 fn seesaw_units() -> f32 {
     100.0
 }
+/// Rotation offsets at simulation control boundaries, with an optional startup segment.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SampledRotation {
+    pub angles: Vec<f32>,
+    /// Index of the first angle in the repeating segment.
+    #[serde(default)]
+    pub cycle_start: usize,
+    /// Additional radians after each complete cycle.
+    #[serde(default)]
+    pub cycle_advance: f32,
+}
+impl SampledRotation {
+    fn validate(&self) -> bool {
+        self.cycle_start < self.angles.len()
+            && self.angles.iter().all(|angle| angle.is_finite())
+            && self.cycle_advance.is_finite()
+    }
+    fn angle(&self, frame: u64) -> f32 {
+        if frame < self.angles.len() as u64 {
+            return self.angles[frame as usize];
+        }
+        let elapsed = frame - self.cycle_start as u64;
+        let period = (self.angles.len() - self.cycle_start) as u64;
+        let index = self.cycle_start + (elapsed % period) as usize;
+        let angle =
+            self.angles[index] as f64 + (elapsed / period) as f64 * self.cycle_advance as f64;
+        angle.rem_euclid(std::f64::consts::TAU) as f32
+    }
+}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Motion {
     pub kind: String,
@@ -562,6 +591,9 @@ pub struct Motion {
     /// DS Thwomp's untriggered 30 Hz rise/hover/slam/rest/recover cycle.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ds_thwomp: Option<DsThwompMotion>,
+    /// A free-running triangle mesh with angles sampled once per 30 Hz motion tick.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sampled_rotation: Option<SampledRotation>,
     #[serde(skip)]
     cumulative: Vec<f32>,
     /// Legs from the start phase to the first end arrival, then one full cycle.
@@ -774,6 +806,19 @@ impl Motion {
             })
             && self.unit_scale.is_finite()
             && self.unit_scale > 0.0
+            && self.sampled_rotation.as_ref().is_none_or(|rotation| {
+                rotation.validate()
+                    && self.kind == "rotate"
+                    && self.speed == 0.0
+                    && self.phase == 0.0
+                    && self.path.is_empty()
+                    && self.trigger_delay.is_none()
+                    && self.ttc.is_none()
+                    && self.sunshine_rail().is_none()
+                    && self.ride_cloud.is_none()
+                    && self.sand_block.is_none()
+                    && self.ds_thwomp.is_none()
+            })
             && self.ds_thwomp.as_ref().is_none_or(|s| {
                 s.unit_scale.is_finite()
                     && s.unit_scale > 0.0
@@ -1749,7 +1794,22 @@ fn float_axis() -> Vec3 {
     Vec3::NEG_Y
 }
 impl Mesh {
+    pub(crate) fn sampled_pose(&self, frame: u64) -> Option<(Vec3, Quat)> {
+        let motion = self.motion.as_ref()?;
+        let samples = motion.sampled_rotation.as_ref()?;
+        let base = Quat::from_euler(
+            EulerRot::XYZ,
+            self.rotation.x,
+            self.rotation.y,
+            self.rotation.z,
+        );
+        let rotation = Quat::from_axis_angle(motion.axis.normalize(), samples.angle(frame));
+        Some((self.position, rotation * base))
+    }
     pub fn pose(&self, time: f32) -> (Vec3, Quat) {
+        if let Some(pose) = self.sampled_pose((time * 30.0).floor() as u64) {
+            return pose;
+        }
         let q = Quat::from_euler(
             EulerRot::XYZ,
             self.rotation.x,
@@ -2165,8 +2225,9 @@ impl Level {
                     m.sunshine_rail().is_none()
                         && m.ride_cloud.is_none()
                         && m.sand_block.is_none()
-                        && m.ds_thwomp.is_none(),
-                    "Source actor motion requires a triangle mesh",
+                        && m.ds_thwomp.is_none()
+                        && m.sampled_rotation.is_none(),
+                    "Source actor motion and sampled rotation require a triangle mesh",
                 )?;
                 check(
                     matches!(m.kind.as_str(), "rotate" | "ping_pong" | "swing"),

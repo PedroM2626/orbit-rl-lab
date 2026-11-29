@@ -741,7 +741,7 @@ def _asset_entry(path, files, rom):
             "sha256": hashlib.sha256(rom[entry.offset:entry.offset + entry.size]).hexdigest()}
 
 
-def build_mechanism_meshes(parsed, files, rom, ttc, tables, scale):
+def build_mechanism_meshes(parsed, files, rom, ttc, tables, scale, *, sampled_hand=False):
     """One mesh per mechanism record and clock setting, from the actor's own KCL and the ROM tables."""
     meshes, mapped, assets = [], [], {}
     ids = ttc["internal_paths"]
@@ -776,7 +776,9 @@ def build_mechanism_meshes(parsed, files, rom, ttc, tables, scale):
             raise FormatError(f"{name}: non-yaw initial rotation is not supported")
         for clock in CLOCKS:
             setting = mechanisms.CLOCK_SETTING[clock]
-            rotation, motion, surface, offset, info = mechanisms.motion_for(name, setting, record, tables, scale)
+            rotation, motion, surface, offset, info = mechanisms.motion_for(
+                name, setting, record, tables, scale, sampled_hand=sampled_hand
+            )
             position = _scaled_position(record["position"], scale)
             mesh_position = [round(position[i] + offset[i], 6) for i in range(3)]
             if motion is not None and motion.get("path"):
@@ -889,7 +891,7 @@ def apply_clps_runtime(mesh, clps, prefix="SM64DS", indices=None):
         for i in sorted(set(indices))]
 
 
-def import_original_rom(rom_path, *, scale=10.0):
+def import_original_rom(rom_path, *, scale=10.0, sampled_hand=False):
     """Static KCL + original entrances/objects/CLPS/mechanisms from the user's local SM64DS ROM."""
     rom_path = Path(rom_path)
     rom = rom_path.read_bytes()
@@ -920,7 +922,9 @@ def import_original_rom(rom_path, *, scale=10.0):
     apply_clps_runtime(mesh,parsed["clps"])
     tables, tables_values, bases = mechanisms.read_tables(ttc["decoded_overlays"])
     tables_meta = {"tables": tables_values, "bases": bases}
-    mech_meshes, mech_mapped, mech_assets = build_mechanism_meshes(parsed, files, rom, ttc, tables, scale)
+    mech_meshes, mech_mapped, mech_assets = build_mechanism_meshes(
+        parsed, files, rom, ttc, tables, scale, sampled_hand=sampled_hand
+    )
     clps_blocks = _mechanism_clps(ttc,tables_meta)
     actor_clps = {b["actor"]:b for b in clps_blocks if b["actor"]}
     for part in mech_meshes:
@@ -1090,6 +1094,8 @@ def main(argv=None):
                         help="static: KCL only (levels/ttc_ds_static.json); original: KCL plus entrances/objects/CLPS decoded "
                              "from the level overlay (levels/ttc_ds_original.json)")
     parser.add_argument("--scale", type=float, default=10)
+    parser.add_argument("--sampled-hand", action="store_true",
+                        help="Use 30 Hz angle samples for the fixed-clock hand in original mode")
     parser.add_argument("--spawn", type=float, nargs=3, metavar=("X", "Y", "Z"))
     parser.add_argument("--extract-dir", type=Path, help="Optional local NitroFS extraction directory; compressed bytes preserved")
     parser.add_argument("--extract-all", action="store_true", help="Extract all named NitroFS files, otherwise only the TTC folder")
@@ -1103,8 +1109,12 @@ def main(argv=None):
         if args.mode == "original":
             if args.spawn is not None:
                 raise FormatError("--spawn is not accepted in original mode: the spawn is the original entrance")
-            level, rom, files = import_original_rom(args.rom, scale=args.scale)
+            level, rom, files = import_original_rom(
+                args.rom, scale=args.scale, sampled_hand=args.sampled_hand
+            )
         else:
+            if args.sampled_hand:
+                raise FormatError("--sampled-hand requires original mode")
             level, rom, files = import_rom(args.rom, scale=args.scale, spawn=args.spawn)
         if args.extract_dir:
             extracted = extract_nitrofs(rom, files, args.extract_dir, all_files=args.extract_all, force=args.force)

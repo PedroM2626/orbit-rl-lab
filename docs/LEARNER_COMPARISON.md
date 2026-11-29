@@ -600,3 +600,32 @@ scored 0/8 in greedy evaluation from the entrance and 0/8 in each sampled
 evaluation, with 0% and 5% action replacement.
 The transition budget differs between seeds, so the runs do not isolate a
 seed effect.
+
+### Center from before the final launch
+
+The exact-state curriculum uses a successful replay to select reset
+states, retaining platform phases and the launch state. PPO supplies the
+controls on training transitions. With 2,097,152 transitions it unlocked
+all eight starts from control 9,400 through 10,640. The frozen sampled
+policy finished 16/16 at control 9,400 and 0/16 from the entrance.
+
+A second run with 3,145,728 transitions extended the curriculum. At
+control 8,750, already in flight, it finished 16/16 greedily. At control
+8,500, before launch, it finished 1/16 with action sampling. It finished
+0/16 from the entrance under both evaluation modes.
+
+A separate PPO learned to activate the launcher. The finisher then
+trained on 61 exact flight-exit states reached by that approach policy.
+With both policies sampled and the approach starting before launch,
+the two-policy controller finished 9/16 at control 8,425, 12/16 at
+8,500, and 16/16 at 8,600. It did not activate the final launcher from
+the entrance during the approach budget of 700 controls. The first
+approach pilot included two starts already in flight. The reported
+pre-launch results use native state inspection to exclude those starts.
+
+The separate BTR run used self-discovered states and no recorded
+starts. Over 2,097,168 transitions, it had 0/4,968 finishes from the
+entrance, 0/8,785 from its own archive and 0/16 in frozen entrance
+evaluation. Its best training distance to the finish was 569.78 m
+from the entrance and 537.35 m across all starts.
+[Training and frozen evaluations](../benchmarks/center_exact_curriculum_20261128.json).

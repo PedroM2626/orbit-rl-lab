@@ -1,4 +1,4 @@
-use glam::Vec3;
+use glam::{Quat, Vec3};
 use mario_rl::{
     level::Level,
     sim::{CompiledLevel, State},
@@ -29,6 +29,41 @@ fn triangle_mesh_pose_and_motion_carry_a_grounded_character() {
         let (p, q) = c.level.meshes[0].pose(state.time);
         let local = q.conjugate() * (state.position - p);
         assert!((local.x - 2.0).abs() < 0.05 && local.z.abs() < 0.05);
+    }
+}
+
+#[test]
+fn sampled_rotation_holds_each_angle_and_carries_the_grounded_rider() {
+    let level: Level = serde_json::from_value(json!({
+        "schema_version":1,"id":"sampled_mesh","name":"Sampled rotation",
+        "spawn":{"position":[2,0.45,0]},"bounds":{"min":[-20,-10,-20],"max":[20,10,20]},
+        "meshes":[{
+            "id":"floor","position":[0,0,0],
+            "vertices":[[-8,0,-8],[8,0,-8],[8,0,8],[-8,0,8]],"triangles":[[0,2,1],[0,3,2]],
+            "motion":{"kind":"rotate","axis":[0,1,0],"speed":0,
+                      "sampled_rotation":{"angles":[0,0,0.1,0.2,0.2],"cycle_start":1,"cycle_advance":0.25}}
+        }]
+    }))
+    .unwrap();
+    let compiled = CompiledLevel::new(level, "").unwrap();
+    let mut state = State::new(&compiled, 0);
+    for (frame, angle) in [0.0, 0.0, 0.1, 0.2, 0.2, 0.25, 0.35, 0.45, 0.45]
+        .into_iter()
+        .enumerate()
+    {
+        let mut pose = [0.0; 7];
+        state.write_motion_poses(&compiled, &mut pose);
+        let actual = Quat::from_array(pose[3..].try_into().unwrap());
+        let reference = Quat::from_rotation_y(angle);
+        assert!(actual.dot(reference).abs() > 1.0 - 1e-6, "frame {frame}");
+        if frame > 0 {
+            let expected = reference * Vec3::new(2.0, 0.45, 0.0);
+            assert!(state.grounded && state.position.distance(expected) < 0.01);
+        }
+        let mut snapshot = state.clone();
+        state.step(&compiled, &[0.0; 5]);
+        snapshot.step(&compiled, &[0.0; 5]);
+        assert_eq!(snapshot.position, state.position);
     }
 }
 

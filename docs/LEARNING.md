@@ -114,7 +114,18 @@ A level with waypoints is refused unless `--allow-waypoints` is given, because w
 
 `add_anchor_variants(level, output, base_variant)` copies a level and adds one variant per waypoint that has `spawn: true` (`tools/import_routes.py --anchor-every N` marks them), starting the character at that waypoint (`spawn_waypoint`). `AnchorCurriculum` starts with the anchor nearest the goal and unlocks the next one further back whenever the recent success rate on the frontier anchor reaches a threshold; once the whole route is unlocked, a share of episodes uses the full base variant. `CurriculumEnv` applies it to a single `MarioEnv` (one native environment per variant, created on first use). The tests exercise the mechanics on a synthetic level; its effect on learning is **unmeasured**.
 
-For exact states, `ExactAnchorBank(level, variant, sequence, every=120)` captures native snapshots along a successful sequence. `ExactCurriculumEnv(bank)` applies the same reverse scheduler to those states, retaining platform phases, clock, health, items and reward history. Keep the bank open until all its environments close. The saved trajectory determines the anchor state and seed; `reset(options={"anchor": "step_000120"})` can select a particular anchor for evaluation.
+For exact states, `ExactAnchorBank(level, variant, sequence, every=120)`
+captures native snapshots along a successful recording. Use `steps=[120, 300]`
+to select control counts before the terminal step. The bank accepts discrete
+recordings and continuous five- or eight-channel controls, with the recorded
+`hold` applied before counting each control. Pass `seed` and `library` to
+match the successful replay. The bank retains platform phases, clock, health,
+items and reward history.
+
+`ExactCurriculumEnv(bank)` uses the same reverse scheduler.
+`reset(options={"anchor": "step_000120"})` selects one anchor for evaluation.
+For batched collection, `bank.restore(batch, key, mask)` can restore selected
+slots on the same native build. Keep the bank open while using its snapshots.
 
 ## Evaluating a policy over many levels (`tools/evaluate_levels.py`)
 

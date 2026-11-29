@@ -558,6 +558,25 @@ class MechanismTests(unittest.TestCase):
             ):
                 mechanisms.motion_for(name, 2, record, tables, 10)
 
+    def test_sampled_hand_preserves_initial_dwell_and_step(self):
+        tables = mechanisms.read_tables(self.overlays())[0]
+        record = {"rotation_raw": [0, 0, 0], "param": 0}
+        _, motion, _, _, info = mechanisms.motion_for(
+            "CT_MECHA10", 0, record, tables, 10, sampled_hand=True
+        )
+        samples = motion["sampled_rotation"]
+        self.assertEqual(samples["cycle_start"], 20)
+        self.assertEqual(len(samples["angles"]), 45)
+        self.assertEqual(samples["angles"][:21], [0.0] * 21)
+        self.assertAlmostEqual(samples["angles"][21], mechanisms.angle_radians(-200))
+        self.assertAlmostEqual(samples["angles"][-1], mechanisms.angle_radians(-1092))
+        self.assertAlmostEqual(samples["cycle_advance"], mechanisms.angle_radians(-1092))
+        self.assertEqual(info["fidelity"], "source_frame_adapter")
+        parked = mechanisms.motion_for(
+            "CT_MECHA10", 3, record, tables, 10, sampled_hand=True
+        )
+        self.assertIsNone(parked[1])
+
 
 class OriginalImportTests(unittest.TestCase):
     def import_synthetic(self, **options):

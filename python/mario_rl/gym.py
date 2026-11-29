@@ -16,10 +16,14 @@ class MarioEnv(gym.Env):
     metadata = {"render_modes": []}
 
     def __init__(
-        self, level, variant="", seed=0, *, library=None, extended_actions=False, character=None
+        self, level, variant="", seed=0, *, library=None, extended_actions=False,
+        character=None, secondary_nozzle=None,
     ):
         super().__init__()
-        self.native = BatchEnv(level, variant=variant, seed=seed, library=library, character=character)
+        self.native = BatchEnv(
+            level, variant=variant, seed=seed, library=library,
+            character=character, secondary_nozzle=secondary_nozzle,
+        )
         self.observation_space = gym.spaces.Box(
             -np.inf, np.inf, (self.native.obs_dim,), dtype=np.float32
         )

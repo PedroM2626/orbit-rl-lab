@@ -184,6 +184,21 @@ rotation. The version tested here still needs per-actor state and update order
 for a random clock. The N64 clock has a separate implementation.
 [Pinned DS actor sources](https://github.com/tangosdev/sm64ds-decomp/tree/f7995e8211742ddb706266241a373e661ad4ada5/src/game/actors).
 
+#### Sampled hand on fixed clocks
+
+Use `--sampled-hand` with `--mode original` and a fresh output path to
+enable the 30 Hz rotation track for both hands. On slow, the first dwell
+lasts 20 controls and the repeating cycle lasts 25. On fast the values
+are 5 and 10. The stopped hands remain static. Windows GNU, Windows
+MSVC and Ubuntu GNU each reproduced the model over 181 pose samples per
+moving hand and repeated the exact pose sequence after snapshot restore.
+
+The existing slow and fast `Get a Hand` recordings gave 0/8 each with
+the sampled hand and fixed controls. With the same trace and feedback,
+both clocks passed 8/8 per build. The importer defaults to the averaged
+hand already used by the shipped levels. Live DS timing and collisions
+still need comparison. [Pose and replay results](../benchmarks/ttc_ds_sampled_hand_20261128.json).
+
 ### Thwomp collision and nominal cycle
 
 The TTC Thwomp now uses its own `data/enemy/dosune/dosune.kcl`: 44 triangles,

@@ -1,0 +1,2163 @@
+{
+  "kind": "native_assisted_curriculum_and_pure_exploration",
+  "assisted": [
+    {
+      "run": "center-exact-ppo",
+      "protocol": "Warm start from the final-stairs PPO and unlock earlier exact native states. The recorded controls generate initial states only.",
+      "variant": "course_before_bowser",
+      "anchors_at_controls": [
+        9400,
+        9800,
+        10000,
+        10200,
+        10340,
+        10440,
+        10540,
+        10640
+      ],
+      "seed": 17,
+      "training_transitions": 2097152,
+      "num_envs": 32,
+      "unlock": {
+        "threshold": 0.5,
+        "min_episodes": 24,
+        "window": 64,
+        "base_share_after_unlocking_all": 0.15
+      },
+      "hashes": {
+        "native": "6f782c1574e5788b4dd0f9be0111c8d102d4e6ae273f37769edf576053ef9cac",
+        "level": "c47c71783a563cf67f7a69615225955bbae7024bcc7054593a4ac4d2d6849a7e",
+        "replay": "e832f818a868d14cf366bbf0ea98a3491c7cae6d103c83f72f999add8e8d051e",
+        "warm_start": "e7f87030095bf3184bd9e2abdea6801ae9effd2efb32f678f4a299563b9af159",
+        "script": "106f77c09c8636ecd9c1185f741c5ef61859e72adaf2daddc6176978d32732d9",
+        "checkpoint": "7fc055607ec0990d9da8c50df637933b4aab53947b619021182b367cbca8e42a",
+        "checkpoint_for_standard_entrance_evaluator": "0575d00656e0d1be9e95eff4371f99a72d300173b7882097202a264ce499889f"
+      },
+      "eval": [
+        {
+          "anchor": "full_start",
+          "start_control": 0,
+          "sampled": false,
+          "seed": 64,
+          "successes": 0,
+          "episodes": 16,
+          "policy_controls": [
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44
+          ]
+        },
+        {
+          "anchor": "full_start",
+          "start_control": 0,
+          "sampled": true,
+          "seed": 64,
+          "successes": 0,
+          "episodes": 16,
+          "policy_controls": [
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            45,
+            57,
+            44,
+            44,
+            44
+          ]
+        },
+        {
+          "anchor": "step_009400",
+          "start_control": 9400,
+          "sampled": false,
+          "seed": 64,
+          "successes": 0,
+          "episodes": 16,
+          "policy_controls": [
+            1688,
+            1688,
+            1688,
+            1688,
+            1688,
+            1688,
+            1688,
+            1688,
+            1688,
+            1688,
+            1688,
+            1688,
+            1688,
+            1688,
+            1688,
+            1688
+          ]
+        },
+        {
+          "anchor": "step_009400",
+          "start_control": 9400,
+          "sampled": true,
+          "seed": 64,
+          "successes": 16,
+          "episodes": 16,
+          "policy_controls": [
+            480,
+            397,
+            412,
+            461,
+            524,
+            456,
+            367,
+            796,
+            346,
+            639,
+            583,
+            512,
+            465,
+            428,
+            514,
+            569
+          ]
+        },
+        {
+          "anchor": "step_009800",
+          "start_control": 9800,
+          "sampled": false,
+          "seed": 64,
+          "successes": 0,
+          "episodes": 16,
+          "policy_controls": [
+            1288,
+            1288,
+            1288,
+            1288,
+            1288,
+            1288,
+            1288,
+            1288,
+            1288,
+            1288,
+            1288,
+            1288,
+            1288,
+            1288,
+            1288,
+            1288
+          ]
+        },
+        {
+          "anchor": "step_009800",
+          "start_control": 9800,
+          "sampled": true,
+          "seed": 64,
+          "successes": 16,
+          "episodes": 16,
+          "policy_controls": [
+            402,
+            331,
+            317,
+            483,
+            454,
+            352,
+            443,
+            522,
+            485,
+            540,
+            492,
+            407,
+            768,
+            306,
+            490,
+            426
+          ]
+        },
+        {
+          "anchor": "step_010000",
+          "start_control": 10000,
+          "sampled": false,
+          "seed": 64,
+          "successes": 0,
+          "episodes": 16,
+          "policy_controls": [
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80,
+            80
+          ]
+        },
+        {
+          "anchor": "step_010000",
+          "start_control": 10000,
+          "sampled": true,
+          "seed": 64,
+          "successes": 15,
+          "episodes": 16,
+          "policy_controls": [
+            357,
+            302,
+            243,
+            471,
+            464,
+            481,
+            505,
+            437,
+            327,
+            433,
+            404,
+            329,
+            488,
+            309,
+            447,
+            390
+          ]
+        },
+        {
+          "anchor": "step_010200",
+          "start_control": 10200,
+          "sampled": false,
+          "seed": 64,
+          "successes": 0,
+          "episodes": 16,
+          "policy_controls": [
+            888,
+            888,
+            888,
+            888,
+            888,
+            888,
+            888,
+            888,
+            888,
+            888,
+            888,
+            888,
+            888,
+            888,
+            888,
+            888
+          ]
+        },
+        {
+          "anchor": "step_010200",
+          "start_control": 10200,
+          "sampled": true,
+          "seed": 64,
+          "successes": 15,
+          "episodes": 16,
+          "policy_controls": [
+            475,
+            775,
+            301,
+            205,
+            178,
+            360,
+            261,
+            218,
+            233,
+            264,
+            888,
+            179,
+            182,
+            254,
+            231,
+            757
+          ]
+        },
+        {
+          "anchor": "step_010340",
+          "start_control": 10340,
+          "sampled": false,
+          "seed": 64,
+          "successes": 0,
+          "episodes": 16,
+          "policy_controls": [
+            748,
+            748,
+            748,
+            748,
+            748,
+            748,
+            748,
+            748,
+            748,
+            748,
+            748,
+            748,
+            748,
+            748,
+            748,
+            748
+          ]
+        },
+        {
+          "anchor": "step_010340",
+          "start_control": 10340,
+          "sampled": true,
+          "seed": 64,
+          "successes": 15,
+          "episodes": 16,
+          "policy_controls": [
+            489,
+            748,
+            97,
+            136,
+            208,
+            177,
+            212,
+            177,
+            147,
+            175,
+            219,
+            172,
+            421,
+            191,
+            233,
+            137
+          ]
+        },
+        {
+          "anchor": "step_010440",
+          "start_control": 10440,
+          "sampled": false,
+          "seed": 64,
+          "successes": 0,
+          "episodes": 16,
+          "policy_controls": [
+            55,
+            55,
+            55,
+            55,
+            55,
+            55,
+            55,
+            55,
+            55,
+            55,
+            55,
+            55,
+            55,
+            55,
+            55,
+            55
+          ]
+        },
+        {
+          "anchor": "step_010440",
+          "start_control": 10440,
+          "sampled": true,
+          "seed": 64,
+          "successes": 13,
+          "episodes": 16,
+          "policy_controls": [
+            75,
+            98,
+            165,
+            280,
+            101,
+            76,
+            77,
+            164,
+            78,
+            338,
+            71,
+            86,
+            84,
+            113,
+            74,
+            89
+          ]
+        },
+        {
+          "anchor": "step_010540",
+          "start_control": 10540,
+          "sampled": false,
+          "seed": 64,
+          "successes": 0,
+          "episodes": 16,
+          "policy_controls": [
+            650,
+            650,
+            650,
+            650,
+            650,
+            650,
+            650,
+            650,
+            650,
+            650,
+            650,
+            650,
+            650,
+            650,
+            650,
+            650
+          ]
+        },
+        {
+          "anchor": "step_010540",
+          "start_control": 10540,
+          "sampled": true,
+          "seed": 64,
+          "successes": 16,
+          "episodes": 16,
+          "policy_controls": [
+            106,
+            64,
+            86,
+            79,
+            74,
+            164,
+            178,
+            61,
+            97,
+            166,
+            89,
+            78,
+            116,
+            133,
+            106,
+            61
+          ]
+        },
+        {
+          "anchor": "step_010640",
+          "start_control": 10640,
+          "sampled": false,
+          "seed": 64,
+          "successes": 16,
+          "episodes": 16,
+          "policy_controls": [
+            20,
+            20,
+            20,
+            20,
+            20,
+            20,
+            20,
+            20,
+            20,
+            20,
+            20,
+            20,
+            20,
+            20,
+            20,
+            20
+          ]
+        },
+        {
+          "anchor": "step_010640",
+          "start_control": 10640,
+          "sampled": true,
+          "seed": 64,
+          "successes": 16,
+          "episodes": 16,
+          "policy_controls": [
+            21,
+            21,
+            21,
+            24,
+            21,
+            22,
+            29,
+            21,
+            21,
+            30,
+            22,
+            20,
+            25,
+            23,
+            30,
+            20
+          ]
+        }
+      ],
+      "learner": {
+        "hidden": 128,
+        "gamma": 0.997,
+        "lam": 0.95,
+        "lr": 0.0003,
+        "rollout": 128,
+        "epochs": 4,
+        "minibatch": 512,
+        "clip": 0.2,
+        "entropy": 0.01,
+        "recurrent": false,
+        "sequence_length": 16
+      },
+      "training_counts": {
+        "full_start": {
+          "attempts": 395,
+          "successes": 0,
+          "best_goal_distance_m": 620.2659723820489
+        },
+        "step_009400": {
+          "attempts": 244,
+          "successes": 194,
+          "best_goal_distance_m": 2.3666936822478726
+        },
+        "step_009800": {
+          "attempts": 281,
+          "successes": 257,
+          "best_goal_distance_m": 2.379937994432776
+        },
+        "step_010000": {
+          "attempts": 447,
+          "successes": 253,
+          "best_goal_distance_m": 2.369802761281778
+        },
+        "step_010200": {
+          "attempts": 1061,
+          "successes": 542,
+          "best_goal_distance_m": 2.3672560955251583
+        },
+        "step_010340": {
+          "attempts": 1126,
+          "successes": 885,
+          "best_goal_distance_m": 2.364241426668828
+        },
+        "step_010440": {
+          "attempts": 3899,
+          "successes": 1105,
+          "best_goal_distance_m": 2.348935841185702
+        },
+        "step_010540": {
+          "attempts": 3970,
+          "successes": 2672,
+          "best_goal_distance_m": 2.3486046889356498
+        },
+        "step_010640": {
+          "attempts": 3980,
+          "successes": 3732,
+          "best_goal_distance_m": 2.3506551169752714
+        }
+      },
+      "unlocked": [
+        "step_009400",
+        "step_009800",
+        "step_010000",
+        "step_010200",
+        "step_010340",
+        "step_010440",
+        "step_010540",
+        "step_010640"
+      ],
+      "training_seconds": 168.80276550000417
+    },
+    {
+      "run": "center-earlier-ppo",
+      "protocol": "Warm start from the earlier exact-anchor PPO and unlock earlier exact native states. The recorded controls generate initial states only.",
+      "variant": "course_before_bowser",
+      "anchors_at_controls": [
+        7300,
+        7600,
+        7900,
+        8150,
+        8350,
+        8500,
+        8600,
+        8750,
+        8925,
+        9100,
+        9300,
+        9400,
+        10340,
+        10640
+      ],
+      "seed": 19,
+      "training_transitions": 3145728,
+      "num_envs": 32,
+      "unlock": {
+        "threshold": 0.5,
+        "min_episodes": 24,
+        "window": 64,
+        "base_share_after_unlocking_all": 0.15
+      },
+      "hashes": {
+        "native": "6f782c1574e5788b4dd0f9be0111c8d102d4e6ae273f37769edf576053ef9cac",
+        "level": "c47c71783a563cf67f7a69615225955bbae7024bcc7054593a4ac4d2d6849a7e",
+        "replay": "e832f818a868d14cf366bbf0ea98a3491c7cae6d103c83f72f999add8e8d051e",
+        "warm_start": "0575d00656e0d1be9e95eff4371f99a72d300173b7882097202a264ce499889f",
+        "script": "abec5085841e4dbe07115ef463ccdea7573132d45f899357ed70f9dfcef031e7",
+        "checkpoint": "f0f8b43c704360a052267ecd3885a2b7d28622b1f896ca8077db4d74952523c8"
+      },
+      "eval": [
+        {
+          "anchor": "full_start",
+          "start_control": 0,
+          "sampled": false,
+          "seed": 64,
+          "successes": 0,
+          "episodes": 16,
+          "policy_controls": [
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44,
+            44
+          ]
+        },
+        {
+          "anchor": "full_start",
+          "start_control": 0,
+          "sampled": true,
+          "seed": 64,
+          "successes": 0,
+          "episodes": 16,
+          "policy_controls": [
+            52,
+            50,
+            53,
+            54,
+            49,
+            50,
+            53,
+            51,
+            49,
+            58,
+            56,
+            50,
+            52,
+            53,
+            52,
+            51
+          ]
+        },
+        {
+          "anchor": "step_007300",
+          "start_control": 7300,
+          "sampled": false,
+          "seed": 64,
+          "successes": 0,
+          "episodes": 16,
+          "policy_controls": [
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27,
+            27
+          ]
+        },
+        {
+          "anchor": "step_007300",
+          "start_control": 7300,
+          "sampled": true,
+          "seed": 64,
+          "successes": 0,
+          "episodes": 16,
+          "policy_controls": [
+            30,
+            46,
+            29,
+            30,
+            31,
+            33,
+            49,
+            51,
+            30,
+            35,
+            32,
+            31,
+            31,
+            51,
+            37,
+            39
+          ]
+        },
+        {
+          "anchor": "step_007600",
+          "start_control": 7600,
+          "sampled": false,
+          "seed": 64,
+          "successes": 0,
+          "episodes": 16,
+          "policy_controls": [
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24
+          ]
+        },
+        {
+          "anchor": "step_007600",
+          "start_control": 7600,
+          "sampled": true,
+          "seed": 64,
+          "successes": 0,
+          "episodes": 16,
+          "policy_controls": [
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            25,
+            24,
+            24,
+            24,
+            24,
+            25,
+            24
+          ]
+        },
+        {
+          "anchor": "step_007900",
+          "start_control": 7900,
+          "sampled": false,
+          "seed": 64,
+          "successes": 0,
+          "episodes": 16,
+          "policy_controls": [
+            40,
+            40,
+            40,
+            40,
+            40,
+            40,
+            40,
+            40,
+            40,
+            40,
+            40,
+            40,
+            40,
+            40,
+            40,
+            40
+          ]
+        },
+        {
+          "anchor": "step_007900",
+          "start_control": 7900,
+          "sampled": true,
+          "seed": 64,
+          "successes": 0,
+          "episodes": 16,
+          "policy_controls": [
+            40,
+            60,
+            43,
+            65,
+            47,
+            61,
+            61,
+            40,
+            46,
+            88,
+            40,
+            42,
+            48,
+            50,
+            64,
+            40
+          ]
+        },
+        {
+          "anchor": "step_008150",
+          "start_control": 8150,
+          "sampled": false,
+          "seed": 64,
+          "successes": 0,
+          "episodes": 16,
+          "policy_controls": [
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25,
+            25
+          ]
+        },
+        {
+          "anchor": "step_008150",
+          "start_control": 8150,
+          "sampled": true,
+          "seed": 64,
+          "successes": 0,
+          "episodes": 16,
+          "policy_controls": [
+            38,
+            25,
+            25,
+            38,
+            31,
+            25,
+            29,
+            32,
+            31,
+            34,
+            29,
+            25,
+            30,
+            30,
+            38,
+            33
+          ]
+        },
+        {
+          "anchor": "step_008350",
+          "start_control": 8350,
+          "sampled": false,
+          "seed": 64,
+          "successes": 0,
+          "episodes": 16,
+          "policy_controls": [
+            41,
+            41,
+            41,
+            41,
+            41,
+            41,
+            41,
+            41,
+            41,
+            41,
+            41,
+            41,
+            41,
+            41,
+            41,
+            41
+          ]
+        },
+        {
+          "anchor": "step_008350",
+          "start_control": 8350,
+          "sampled": true,
+          "seed": 64,
+          "successes": 0,
+          "episodes": 16,
+          "policy_controls": [
+            39,
+            68,
+            42,
+            58,
+            58,
+            44,
+            72,
+            60,
+            60,
+            38,
+            38,
+            43,
+            44,
+            88,
+            63,
+            40
+          ]
+        },
+        {
+          "anchor": "step_008500",
+          "start_control": 8500,
+          "sampled": false,
+          "seed": 64,
+          "successes": 0,
+          "episodes": 16,
+          "policy_controls": [
+            74,
+            74,
+            74,
+            74,
+            74,
+            74,
+            74,
+            74,
+            74,
+            74,
+            74,
+            74,
+            74,
+            74,
+            74,
+            74
+          ]
+        },
+        {
+          "anchor": "step_008500",
+          "start_control": 8500,
+          "sampled": true,
+          "seed": 64,
+          "successes": 1,
+          "episodes": 16,
+          "policy_controls": [
+            73,
+            124,
+            107,
+            202,
+            81,
+            150,
+            74,
+            2588,
+            591,
+            2588,
+            2588,
+            98,
+            100,
+            252,
+            81,
+            108
+          ]
+        },
+        {
+          "anchor": "step_008600",
+          "start_control": 8600,
+          "sampled": false,
+          "seed": 64,
+          "successes": 0,
+          "episodes": 16,
+          "policy_controls": [
+            75,
+            75,
+            75,
+            75,
+            75,
+            75,
+            75,
+            75,
+            75,
+            75,
+            75,
+            75,
+            75,
+            75,
+            75,
+            75
+          ]
+        },
+        {
+          "anchor": "step_008600",
+          "start_control": 8600,
+          "sampled": true,
+          "seed": 64,
+          "successes": 2,
+          "episodes": 16,
+          "policy_controls": [
+            137,
+            505,
+            592,
+            2488,
+            2488,
+            83,
+            2488,
+            129,
+            71,
+            2488,
+            2488,
+            2488,
+            98,
+            124,
+            2488,
+            67
+          ]
+        },
+        {
+          "anchor": "step_008750",
+          "start_control": 8750,
+          "sampled": false,
+          "seed": 64,
+          "successes": 16,
+          "episodes": 16,
+          "policy_controls": [
+            357,
+            357,
+            357,
+            357,
+            357,
+            357,
+            357,
+            357,
+            357,
+            357,
+            357,
+            357,
+            357,
+            357,
+            357,
+            357
+          ]
+        },
+        {
+          "anchor": "step_008750",
+          "start_control": 8750,
+          "sampled": true,
+          "seed": 64,
+          "successes": 8,
+          "episodes": 16,
+          "policy_controls": [
+            2338,
+            397,
+            369,
+            2338,
+            2338,
+            473,
+            424,
+            423,
+            2338,
+            442,
+            2338,
+            2338,
+            492,
+            2338,
+            413,
+            2338
+          ]
+        },
+        {
+          "anchor": "step_008925",
+          "start_control": 8925,
+          "sampled": false,
+          "seed": 64,
+          "successes": 16,
+          "episodes": 16,
+          "policy_controls": [
+            298,
+            298,
+            298,
+            298,
+            298,
+            298,
+            298,
+            298,
+            298,
+            298,
+            298,
+            298,
+            298,
+            298,
+            298,
+            298
+          ]
+        },
+        {
+          "anchor": "step_008925",
+          "start_control": 8925,
+          "sampled": true,
+          "seed": 64,
+          "successes": 15,
+          "episodes": 16,
+          "policy_controls": [
+            346,
+            333,
+            366,
+            337,
+            357,
+            371,
+            331,
+            312,
+            348,
+            373,
+            353,
+            364,
+            285,
+            285,
+            493,
+            412
+          ]
+        },
+        {
+          "anchor": "step_009100",
+          "start_control": 9100,
+          "sampled": false,
+          "seed": 64,
+          "successes": 16,
+          "episodes": 16,
+          "policy_controls": [
+            293,
+            293,
+            293,
+            293,
+            293,
+            293,
+            293,
+            293,
+            293,
+            293,
+            293,
+            293,
+            293,
+            293,
+            293,
+            293
+          ]
+        },
+        {
+          "anchor": "step_009100",
+          "start_control": 9100,
+          "sampled": true,
+          "seed": 64,
+          "successes": 15,
+          "episodes": 16,
+          "policy_controls": [
+            292,
+            321,
+            317,
+            314,
+            349,
+            306,
+            377,
+            319,
+            344,
+            357,
+            311,
+            303,
+            363,
+            346,
+            338,
+            1988
+          ]
+        },
+        {
+          "anchor": "step_009300",
+          "start_control": 9300,
+          "sampled": false,
+          "seed": 64,
+          "successes": 16,
+          "episodes": 16,
+          "policy_controls": [
+            233,
+            233,
+            233,
+            233,
+            233,
+            233,
+            233,
+            233,
+            233,
+            233,
+            233,
+            233,
+            233,
+            233,
+            233,
+            233
+          ]
+        },
+        {
+          "anchor": "step_009300",
+          "start_control": 9300,
+          "sampled": true,
+          "seed": 64,
+          "successes": 16,
+          "episodes": 16,
+          "policy_controls": [
+            275,
+            342,
+            312,
+            356,
+            265,
+            296,
+            317,
+            374,
+            320,
+            263,
+            267,
+            281,
+            259,
+            307,
+            276,
+            311
+          ]
+        },
+        {
+          "anchor": "step_009400",
+          "start_control": 9400,
+          "sampled": false,
+          "seed": 64,
+          "successes": 16,
+          "episodes": 16,
+          "policy_controls": [
+            236,
+            236,
+            236,
+            236,
+            236,
+            236,
+            236,
+            236,
+            236,
+            236,
+            236,
+            236,
+            236,
+            236,
+            236,
+            236
+          ]
+        },
+        {
+          "anchor": "step_009400",
+          "start_control": 9400,
+          "sampled": true,
+          "seed": 64,
+          "successes": 16,
+          "episodes": 16,
+          "policy_controls": [
+            253,
+            301,
+            236,
+            274,
+            597,
+            263,
+            314,
+            250,
+            243,
+            251,
+            294,
+            283,
+            260,
+            254,
+            349,
+            252
+          ]
+        },
+        {
+          "anchor": "step_010340",
+          "start_control": 10340,
+          "sampled": false,
+          "seed": 64,
+          "successes": 16,
+          "episodes": 16,
+          "policy_controls": [
+            79,
+            79,
+            79,
+            79,
+            79,
+            79,
+            79,
+            79,
+            79,
+            79,
+            79,
+            79,
+            79,
+            79,
+            79,
+            79
+          ]
+        },
+        {
+          "anchor": "step_010340",
+          "start_control": 10340,
+          "sampled": true,
+          "seed": 64,
+          "successes": 15,
+          "episodes": 16,
+          "policy_controls": [
+            93,
+            99,
+            119,
+            131,
+            748,
+            101,
+            94,
+            79,
+            93,
+            94,
+            79,
+            95,
+            79,
+            95,
+            120,
+            81
+          ]
+        },
+        {
+          "anchor": "step_010640",
+          "start_control": 10640,
+          "sampled": false,
+          "seed": 64,
+          "successes": 16,
+          "episodes": 16,
+          "policy_controls": [
+            20,
+            20,
+            20,
+            20,
+            20,
+            20,
+            20,
+            20,
+            20,
+            20,
+            20,
+            20,
+            20,
+            20,
+            20,
+            20
+          ]
+        },
+        {
+          "anchor": "step_010640",
+          "start_control": 10640,
+          "sampled": true,
+          "seed": 64,
+          "successes": 16,
+          "episodes": 16,
+          "policy_controls": [
+            20,
+            20,
+            21,
+            20,
+            20,
+            21,
+            20,
+            21,
+            21,
+            20,
+            20,
+            20,
+            25,
+            20,
+            20,
+            21
+          ]
+        }
+      ],
+      "learner": {
+        "hidden": 128,
+        "gamma": 0.997,
+        "lam": 0.95,
+        "lr": 0.0003,
+        "rollout": 128,
+        "epochs": 4,
+        "minibatch": 512,
+        "clip": 0.2,
+        "entropy": 0.01,
+        "recurrent": false,
+        "sequence_length": 16
+      },
+      "training_counts": {
+        "full_start": {
+          "attempts": 0,
+          "successes": 0,
+          "best_goal_distance_m": null
+        },
+        "step_007300": {
+          "attempts": 0,
+          "successes": 0,
+          "best_goal_distance_m": null
+        },
+        "step_007600": {
+          "attempts": 0,
+          "successes": 0,
+          "best_goal_distance_m": null
+        },
+        "step_007900": {
+          "attempts": 0,
+          "successes": 0,
+          "best_goal_distance_m": null
+        },
+        "step_008150": {
+          "attempts": 0,
+          "successes": 0,
+          "best_goal_distance_m": null
+        },
+        "step_008350": {
+          "attempts": 0,
+          "successes": 0,
+          "best_goal_distance_m": null
+        },
+        "step_008500": {
+          "attempts": 0,
+          "successes": 0,
+          "best_goal_distance_m": null
+        },
+        "step_008600": {
+          "attempts": 296,
+          "successes": 75,
+          "best_goal_distance_m": 2.365139501193818
+        },
+        "step_008750": {
+          "attempts": 657,
+          "successes": 302,
+          "best_goal_distance_m": 2.352714287987564
+        },
+        "step_008925": {
+          "attempts": 664,
+          "successes": 638,
+          "best_goal_distance_m": 2.3624572246789675
+        },
+        "step_009100": {
+          "attempts": 733,
+          "successes": 700,
+          "best_goal_distance_m": 2.3691808376634067
+        },
+        "step_009300": {
+          "attempts": 791,
+          "successes": 768,
+          "best_goal_distance_m": 2.367404657419681
+        },
+        "step_009400": {
+          "attempts": 817,
+          "successes": 771,
+          "best_goal_distance_m": 2.3568110264489146
+        },
+        "step_010340": {
+          "attempts": 874,
+          "successes": 859,
+          "best_goal_distance_m": 2.3605007172143795
+        },
+        "step_010640": {
+          "attempts": 963,
+          "successes": 961,
+          "best_goal_distance_m": 2.364919335534792
+        }
+      },
+      "unlocked": [
+        "step_008600",
+        "step_008750",
+        "step_008925",
+        "step_009100",
+        "step_009300",
+        "step_009400",
+        "step_010340",
+        "step_010640"
+      ],
+      "training_seconds": 337.2988974000036
+    },
+    {
+      "run": "center-launch-specialist",
+      "protocol": "Learn the approach to the final launcher from exact prelaunch states, then use a separate frozen finisher until native termination.",
+      "launcher_id": "superspindriver_3c33b45347b9",
+      "training_anchors": [
+        8100,
+        8250,
+        8350,
+        8425,
+        8500,
+        8550,
+        8600,
+        8630,
+        8650
+      ],
+      "transitions": 786432,
+      "training_seed": 37,
+      "train": [
+        {
+          "control": 8100,
+          "episodes": 472,
+          "launcher_activated": 0
+        },
+        {
+          "control": 8250,
+          "episodes": 441,
+          "launcher_activated": 0
+        },
+        {
+          "control": 8350,
+          "episodes": 445,
+          "launcher_activated": 0
+        },
+        {
+          "control": 8425,
+          "episodes": 432,
+          "launcher_activated": 88
+        },
+        {
+          "control": 8500,
+          "episodes": 478,
+          "launcher_activated": 320
+        },
+        {
+          "control": 8550,
+          "episodes": 429,
+          "launcher_activated": 173
+        },
+        {
+          "control": 8600,
+          "episodes": 441,
+          "launcher_activated": 424
+        },
+        {
+          "control": 8630,
+          "episodes": 440,
+          "launcher_activated": 0
+        },
+        {
+          "control": 8650,
+          "episodes": 457,
+          "launcher_activated": 0
+        }
+      ],
+      "eval": [
+        {
+          "anchor_control": 0,
+          "sampled": false,
+          "episodes": 16,
+          "launcher_activations": 0,
+          "course_finishes": 0,
+          "activation_controls": []
+        },
+        {
+          "anchor_control": 0,
+          "sampled": true,
+          "episodes": 16,
+          "launcher_activations": 0,
+          "course_finishes": 0,
+          "activation_controls": []
+        },
+        {
+          "anchor_control": 8100,
+          "sampled": false,
+          "episodes": 16,
+          "launcher_activations": 0,
+          "course_finishes": 0,
+          "activation_controls": []
+        },
+        {
+          "anchor_control": 8100,
+          "sampled": true,
+          "episodes": 16,
+          "launcher_activations": 0,
+          "course_finishes": 0,
+          "activation_controls": []
+        },
+        {
+          "anchor_control": 8250,
+          "sampled": false,
+          "episodes": 16,
+          "launcher_activations": 0,
+          "course_finishes": 0,
+          "activation_controls": []
+        },
+        {
+          "anchor_control": 8250,
+          "sampled": true,
+          "episodes": 16,
+          "launcher_activations": 0,
+          "course_finishes": 0,
+          "activation_controls": []
+        },
+        {
+          "anchor_control": 8350,
+          "sampled": false,
+          "episodes": 16,
+          "launcher_activations": 0,
+          "course_finishes": 0,
+          "activation_controls": []
+        },
+        {
+          "anchor_control": 8350,
+          "sampled": true,
+          "episodes": 16,
+          "launcher_activations": 0,
+          "course_finishes": 0,
+          "activation_controls": []
+        },
+        {
+          "anchor_control": 8425,
+          "sampled": false,
+          "episodes": 16,
+          "launcher_activations": 0,
+          "course_finishes": 0,
+          "activation_controls": []
+        },
+        {
+          "anchor_control": 8425,
+          "sampled": true,
+          "episodes": 16,
+          "launcher_activations": 8,
+          "course_finishes": 0,
+          "activation_controls": [
+            211,
+            245,
+            130,
+            132,
+            149,
+            109,
+            181,
+            134
+          ]
+        },
+        {
+          "anchor_control": 8500,
+          "sampled": false,
+          "episodes": 16,
+          "launcher_activations": 16,
+          "course_finishes": 0,
+          "activation_controls": [
+            98,
+            98,
+            98,
+            98,
+            98,
+            98,
+            98,
+            98,
+            98,
+            98,
+            98,
+            98,
+            98,
+            98,
+            98,
+            98
+          ]
+        },
+        {
+          "anchor_control": 8500,
+          "sampled": true,
+          "episodes": 16,
+          "launcher_activations": 13,
+          "course_finishes": 4,
+          "activation_controls": [
+            14,
+            37,
+            31,
+            25,
+            23,
+            23,
+            13,
+            24,
+            24,
+            13,
+            34,
+            45,
+            582
+          ]
+        },
+        {
+          "anchor_control": 8550,
+          "sampled": false,
+          "episodes": 16,
+          "launcher_activations": 16,
+          "course_finishes": 0,
+          "activation_controls": [
+            58,
+            58,
+            58,
+            58,
+            58,
+            58,
+            58,
+            58,
+            58,
+            58,
+            58,
+            58,
+            58,
+            58,
+            58,
+            58
+          ]
+        },
+        {
+          "anchor_control": 8550,
+          "sampled": true,
+          "episodes": 16,
+          "launcher_activations": 5,
+          "course_finishes": 0,
+          "activation_controls": [
+            68,
+            44,
+            37,
+            58,
+            84
+          ]
+        },
+        {
+          "anchor_control": 8600,
+          "sampled": false,
+          "episodes": 16,
+          "launcher_activations": 16,
+          "course_finishes": 0,
+          "activation_controls": [
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24,
+            24
+          ]
+        },
+        {
+          "anchor_control": 8600,
+          "sampled": true,
+          "episodes": 16,
+          "launcher_activations": 16,
+          "course_finishes": 6,
+          "activation_controls": [
+            9,
+            6,
+            3,
+            1,
+            2,
+            7,
+            3,
+            1,
+            3,
+            4,
+            3,
+            1,
+            6,
+            1,
+            6,
+            2
+          ]
+        },
+        {
+          "anchor_control": 8630,
+          "sampled": false,
+          "episodes": 16,
+          "launcher_activations": 0,
+          "course_finishes": 16,
+          "activation_controls": []
+        },
+        {
+          "anchor_control": 8630,
+          "sampled": true,
+          "episodes": 16,
+          "launcher_activations": 0,
+          "course_finishes": 8,
+          "activation_controls": []
+        },
+        {
+          "anchor_control": 8650,
+          "sampled": false,
+          "episodes": 16,
+          "launcher_activations": 0,
+          "course_finishes": 16,
+          "activation_controls": []
+        },
+        {
+          "anchor_control": 8650,
+          "sampled": true,
+          "episodes": 16,
+          "launcher_activations": 0,
+          "course_finishes": 7,
+          "activation_controls": []
+        }
+      ],
+      "hashes": {
+        "level": "c47c71783a563cf67f7a69615225955bbae7024bcc7054593a4ac4d2d6849a7e",
+        "sequence": "e832f818a868d14cf366bbf0ea98a3491c7cae6d103c83f72f999add8e8d051e",
+        "native": "6f782c1574e5788b4dd0f9be0111c8d102d4e6ae273f37769edf576053ef9cac",
+        "finisher": "f0f8b43c704360a052267ecd3885a2b7d28622b1f896ca8077db4d74952523c8",
+        "script": "7ed36ae579ad0ecca6e8ca1021445f22abf79f2575a751ccb8b7dd57e91900fd",
+        "specialist": "5cf2a886155961fe7074032dee74cda004bf9fdf1b61dcc4ec62fa4d766df65e"
+      },
+      "included_unbound_anchors": [
+        8100,
+        8250,
+        8350,
+        8425,
+        8500,
+        8550,
+        8600,
+        8630,
+        8650
+      ]
+    },
+    {
+      "run": "center-launch-release-finisher",
+      "protocol": "Train a finisher on exact release states reached by the frozen sampled approach policy. Replay only selects earlier starting anchors.",
+      "budget": 1048576,
+      "seed": 103,
+      "starts": [
+        8425,
+        8500,
+        8550,
+        8600
+      ],
+      "hashes": {
+        "level": "c47c71783a563cf67f7a69615225955bbae7024bcc7054593a4ac4d2d6849a7e",
+        "sequence": "e832f818a868d14cf366bbf0ea98a3491c7cae6d103c83f72f999add8e8d051e",
+        "native": "6f782c1574e5788b4dd0f9be0111c8d102d4e6ae273f37769edf576053ef9cac",
+        "approach": "5cf2a886155961fe7074032dee74cda004bf9fdf1b61dcc4ec62fa4d766df65e",
+        "warm_start": "f0f8b43c704360a052267ecd3885a2b7d28622b1f896ca8077db4d74952523c8",
+        "script": "2f5b4ce72e4163900380c94c3f980cfd308239d2f967e3e37a958745155cf9be",
+        "finisher": "edf0a53462cb1772be23389594bcfec59d477f82529f7d8f21b7684e62881d65"
+      },
+      "collect": [
+        {
+          "control": 8425,
+          "attempts": 24,
+          "released": 7
+        },
+        {
+          "control": 8500,
+          "attempts": 24,
+          "released": 17
+        },
+        {
+          "control": 8550,
+          "attempts": 24,
+          "released": 13
+        },
+        {
+          "control": 8600,
+          "attempts": 24,
+          "released": 24
+        }
+      ],
+      "eval": [
+        {
+          "anchor_control": 0,
+          "finisher_greedy": true,
+          "approach_sampled": true,
+          "seed": 171,
+          "episodes": 16,
+          "launcher_activations": 0,
+          "completed_flight": 0,
+          "course_finishes": 0
+        },
+        {
+          "anchor_control": 0,
+          "finisher_greedy": false,
+          "approach_sampled": true,
+          "seed": 171,
+          "episodes": 16,
+          "launcher_activations": 0,
+          "completed_flight": 0,
+          "course_finishes": 0
+        },
+        {
+          "anchor_control": 8425,
+          "finisher_greedy": true,
+          "approach_sampled": true,
+          "seed": 171,
+          "episodes": 16,
+          "launcher_activations": 9,
+          "completed_flight": 9,
+          "course_finishes": 6
+        },
+        {
+          "anchor_control": 8425,
+          "finisher_greedy": false,
+          "approach_sampled": true,
+          "seed": 171,
+          "episodes": 16,
+          "launcher_activations": 9,
+          "completed_flight": 9,
+          "course_finishes": 9
+        },
+        {
+          "anchor_control": 8500,
+          "finisher_greedy": true,
+          "approach_sampled": true,
+          "seed": 171,
+          "episodes": 16,
+          "launcher_activations": 14,
+          "completed_flight": 14,
+          "course_finishes": 0
+        },
+        {
+          "anchor_control": 8500,
+          "finisher_greedy": false,
+          "approach_sampled": true,
+          "seed": 171,
+          "episodes": 16,
+          "launcher_activations": 12,
+          "completed_flight": 12,
+          "course_finishes": 12
+        },
+        {
+          "anchor_control": 8550,
+          "finisher_greedy": true,
+          "approach_sampled": true,
+          "seed": 171,
+          "episodes": 16,
+          "launcher_activations": 3,
+          "completed_flight": 3,
+          "course_finishes": 3
+        },
+        {
+          "anchor_control": 8550,
+          "finisher_greedy": false,
+          "approach_sampled": true,
+          "seed": 171,
+          "episodes": 16,
+          "launcher_activations": 11,
+          "completed_flight": 11,
+          "course_finishes": 10
+        },
+        {
+          "anchor_control": 8600,
+          "finisher_greedy": true,
+          "approach_sampled": true,
+          "seed": 171,
+          "episodes": 16,
+          "launcher_activations": 16,
+          "completed_flight": 16,
+          "course_finishes": 16
+        },
+        {
+          "anchor_control": 8600,
+          "finisher_greedy": false,
+          "approach_sampled": true,
+          "seed": 171,
+          "episodes": 16,
+          "launcher_activations": 16,
+          "completed_flight": 16,
+          "course_finishes": 16
+        }
+      ],
+      "training": {
+        "episodes": 2579,
+        "finish_successes": 2393,
+        "release_states": 61
+      }
+    }
+  ],
+  "launch_anchor_native_state_inspection": [
+    {
+      "control": 8100,
+      "launcher": null,
+      "gravity_road": null,
+      "grounded": false,
+      "position": [
+        387.8021240234375,
+        259.1430969238281,
+        1333.5467529296875
+      ]
+    },
+    {
+      "control": 8250,
+      "launcher": null,
+      "gravity_road": null,
+      "grounded": true,
+      "position": [
+        387.9569091796875,
+        266.0675964355469,
+        1331.310546875
+      ]
+    },
+    {
+      "control": 8350,
+      "launcher": null,
+      "gravity_road": null,
+      "grounded": true,
+      "position": [
+        391.53521728515625,
+        278.4165344238281,
+        1328.5826416015625
+      ]
+    },
+    {
+      "control": 8425,
+      "launcher": null,
+      "gravity_road": null,
+      "grounded": false,
+      "position": [
+        397.1080627441406,
+        285.28692626953125,
+        1330.2122802734375
+      ]
+    },
+    {
+      "control": 8500,
+      "launcher": null,
+      "gravity_road": null,
+      "grounded": true,
+      "position": [
+        404.2648620605469,
+        287.4659118652344,
+        1323.7330322265625
+      ]
+    },
+    {
+      "control": 8550,
+      "launcher": null,
+      "gravity_road": null,
+      "grounded": true,
+      "position": [
+        405.0037536621094,
+        286.8882751464844,
+        1324.097412109375
+      ]
+    },
+    {
+      "control": 8600,
+      "launcher": null,
+      "gravity_road": null,
+      "grounded": false,
+      "position": [
+        407.97027587890625,
+        288.0980529785156,
+        1326.5623779296875
+      ]
+    },
+    {
+      "control": 8620,
+      "launcher": "superspindriver_3c33b45347b9",
+      "gravity_road": null,
+      "grounded": false,
+      "position": [
+        408.6357421875,
+        288.4600524902344,
+        1328.3673095703125
+      ]
+    },
+    {
+      "control": 8630,
+      "launcher": "superspindriver_3c33b45347b9",
+      "gravity_road": null,
+      "grounded": false,
+      "position": [
+        407.2828369140625,
+        298.69854736328125,
+        1327.501953125
+      ]
+    },
+    {
+      "control": 8650,
+      "launcher": "superspindriver_3c33b45347b9",
+      "gravity_road": null,
+      "grounded": false,
+      "position": [
+        406.2340087890625,
+        325.527099609375,
+        1324.622314453125
+      ]
+    },
+    {
+      "control": 8750,
+      "launcher": "superspindriver_3c33b45347b9",
+      "gravity_road": null,
+      "grounded": false,
+      "position": [
+        471.635498046875,
+        353.61773681640625,
+        1305.3076171875
+      ]
+    }
+  ],
+  "launcher_limit": "The first approach run classified anchors using the near-marker flight detector. Native state inspection identifies 8630 and 8650 as already launched. Exclude those anchors when judging learned approach.",
+  "pure_btr": {
+    "final_log": {
+      "transitions": 2097168,
+      "grad_steps": 16256,
+      "minutes": 6.58,
+      "steps_per_second": 5314,
+      "replay": 200000,
+      "loss": 0.0098,
+      "archive_cells": 233,
+      "closest_goal_distance_m": 537.35,
+      "max_route_fraction_metric": null,
+      "spawn_recent_closest_m": 588.65,
+      "spawn_best_closest_m": 569.78,
+      "spawn_recent_route_metric": null,
+      "spawn_best_route_metric": null,
+      "band": null,
+      "band_moves": 0,
+      "path": null,
+      "spawn_episodes": 4968,
+      "spawn_successes": 0,
+      "archive_episodes": 8785,
+      "archive_successes": 0
+    },
+    "evaluation": [
+      {
+        "checkpoint": "runs\\experiments\\followup-20261128\\center-btr-self-discovery.pt",
+        "greedy": true,
+        "episodes": 16,
+        "success_rate": 0.0,
+        "mean_success_steps": null,
+        "closest_goal_distance_m": 590.36,
+        "mean_closest_goal_distance_m": 590.75,
+        "max_route_fraction": null,
+        "mean_route_fraction": null
+      }
+    ],
+    "checkpoint_sha256": "c6511b67e418f60fd1638a98213971eec9d14b636186e928ea5d9c2f15e18c6f",
+    "base_spawn_fraction": 0.35,
+    "variant": "course_before_bowser",
+    "device": "cuda",
+    "trainer": "examples/train_btr.py",
+    "seed": 29,
+    "archive_cell_m": 3,
+    "archive_window_controls": 1500,
+    "random_archive_actions": 0.04
+  }
+}

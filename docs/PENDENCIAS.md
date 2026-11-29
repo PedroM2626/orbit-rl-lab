@@ -197,6 +197,10 @@ dividiam assim:
   calibrar o lançamento, a subida longa e os demais estados antes de ativar
   essa opção nos níveis importados.
   [Comparação de saltos](SM64_REFERENCE.md#standing-jumps-at-the-tick-tock-clock-entrance).
+  A corrida com direção alinhada foi medida em dois eixos. Em 16 controles,
+  o simulador percorreu 4,375 m e o libsm64 percorreu 2,390 m. A frenagem e
+  a sequência de corrida, agachar e saltar também diferem.
+  [Trajetórias alinhadas](SM64_REFERENCE.md#running-braking-and-jumps-with-aligned-headings).
 - Completar os estados dos jogadores, aceleração/direção, soltura dos botões,
   contatos e formas de colisão. A esfera e os controladores atuais são adaptações.
 - Validar unidades, taxas de atualização, fases e transformações dos atores.
@@ -378,7 +382,10 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
 - Implementar parada de mãos nos postes e demais estados/animações originais.
 - Completar CLPS: atrito, som, água, câmera e reações precisas a morte/queimadura.
 - Substituir aproximações da mão, cubos, pêndulos e plungers por comportamento
-  equivalente e verificado.
+  equivalente e verificado. Os ponteiros já têm uma opção de movimento
+  amostrado em lento e rápido. As duas rotas de `Get a Hand` passaram com
+  feedback nos três builds. A comparação direta no DS ainda falta, assim
+  como os demais mecanismos. [Ponteiros amostrados](IMPORT_DS.md#sampled-hand-on-fixed-clocks).
 - Validar o lançamento, o pouso, a coleta da estrela de 100 moedas e os estados
   de câmera e save no jogo original. As 21 variantes do simulador passam
   em oito sementes por runtime testado. No Linux GNU, as rotas lentas e
@@ -393,6 +400,10 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   tentativa única por semente. Em Roll into the Cage, o feedback com novas
   tentativas e esperas fixas permitiu 8/8 nas sementes 16–23, em 15 tentativas.
   [Resultados por semente](../benchmarks/ttc_n64_random_cage_held_out_20261128.json).
+  A mesma estratégia passou 8/8 em The Pit and the Pendulums nas sementes
+  24–31. Em Timed Jumps on Moving Bars, a primeira busca guiada a partir de
+  uma rota de referência concluiu na semente 24, com as duas estrelas.
+  [Resultados por missão](../benchmarks/ttc_n64_transfer_variants_20261128.json).
 - Completar ordem de consumo do RNG, culling, inimigos e estados originais do
   jogador. O RNG atual cobre os mecanismos portados, não o jogo inteiro.
 - Completar interações, loot, caixas, postes e atores ainda parciais.
@@ -425,6 +436,10 @@ a entrada teve 0/4.099 conclusões de coleta e 0/8 na avaliação gulosa.
 Um controlador híbrido usou 10.400 controles gravados desde a entrada
 e deixou a chegada para a política amostrada, que concluiu 7/32.
 [Protocolos e checkpoints](LEARNER_COMPARISON.md#center-of-the-universe-and-long-course-ppo-on-28-november-2026).
+A continuação usa duas políticas para ativar o último lançador e chegar ao
+alvo. Com início antes do voo, completou 9/16 no controle 8.425, 12/16 no
+8.500 e 16/16 no 8.600. O treino BTR com exploração própria fez 0/16 na
+avaliação desde a entrada. [Currículo e avaliação](LEARNER_COMPARISON.md#center-from-before-the-final-launch).
 
 O [piloto de Rico Ex0 de 25 de novembro](../benchmarks/sunshine_rico_pure_rl_20261125.json)
 já fornece conclusões aprendidas por PPO em uma cena importada curta: três

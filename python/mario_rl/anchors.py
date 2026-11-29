@@ -10,46 +10,72 @@ import json
 from pathlib import Path
 
 from .env import BatchEnv
-from .wrappers import action_table
+from .replay import saved_controls
 
 
 class ExactAnchorBank:
-    def __init__(self, level, variant, sequence, *, every=120, seed=0):
-        if not isinstance(every, int) or every < 1:
+    def __init__(
+        self, level, variant, sequence, *, every=120, steps=None, seed=0, library=None
+    ):
+        """Capture explicit control counts when given, or use the regular interval."""
+        if type(every) is not int or every < 1:
             raise ValueError("Anchor interval must be a positive integer")
+        requested = None
+        if steps is not None:
+            steps = tuple(steps)
+            if not steps or any(type(step) is not int or step < 1 for step in steps):
+                raise ValueError("Anchor control counts must be positive integers")
+            if len(set(steps)) != len(steps):
+                raise ValueError("Anchor control counts must be distinct")
+            requested = set(steps)
         if isinstance(sequence, (str, Path)):
             sequence = json.loads(Path(sequence).read_text(encoding="utf-8-sig"))
-        if not isinstance(sequence.get("hold"), int) or sequence["hold"] < 1:
-            raise ValueError("Sequence hold must be a positive integer")
+        controls = saved_controls({"preset": "compact21", **sequence})
         self.level, self.variant = Path(level).resolve(), variant
         self.snapshots, self.steps = {}, {}
-        table = action_table(sequence.get("preset", "compact21"))
+        self.action_dim = controls.shape[1]
+        self.character = sequence.get("character")
+        self.secondary_nozzle = sequence.get("secondary_nozzle")
         try:
-            with BatchEnv(self.level, variant=variant, seed=seed) as source:
+            with BatchEnv(
+                self.level, variant=variant, seed=seed, library=library,
+                character=self.character, secondary_nozzle=self.secondary_nozzle,
+            ) as source:
+                self.library_path = source.library_path
                 self.snapshots["full_start"] = source.snapshot()
                 self.steps["full_start"] = 0
                 ended = False
-                for label in sequence["actions"]:
-                    if not isinstance(label, int) or not 0 <= label < len(table):
-                        raise ValueError("Invalid sequence action")
+                control_count = 0
+                for control in controls:
                     for _ in range(sequence["hold"]):
-                        source.step(table[label][None, :])
-                        state = source.state()
+                        source.step(control[None, :])
+                        control_count += 1
                         ended = bool(source.terminated[0] or source.truncated[0])
                         if ended:
-                            if not state["success"]:
+                            if not source.state()["success"]:
                                 raise ValueError(
                                     "Anchor demonstration does not succeed"
                                 )
                             break
-                        if state["steps"] % every == 0:
-                            key = f"step_{state['steps']:06d}"
+                        capture = (
+                            control_count % every == 0
+                            if requested is None
+                            else control_count in requested
+                        )
+                        if capture:
+                            key = f"step_{control_count:06d}"
                             self.snapshots[key] = source.snapshot()
-                            self.steps[key] = state["steps"]
+                            self.steps[key] = control_count
                     if ended:
                         break
                 if not ended:
                     raise ValueError("Anchor demonstration ends before success")
+            if requested is not None:
+                missing = requested - set(self.steps.values())
+                if missing:
+                    raise ValueError(
+                        f"Anchor controls must precede the finish: {sorted(missing)}"
+                    )
             if len(self.snapshots) < 2:
                 raise ValueError("Sequence is too short for this anchor interval")
         except BaseException:
@@ -60,8 +86,8 @@ class ExactAnchorBank:
     def anchors(self):
         return [key for key in self.snapshots if key != "full_start"]
 
-    def restore(self, env, key):
-        return env.restore(self.snapshots[key])
+    def restore(self, env, key, mask=None):
+        return env.restore(self.snapshots[key], mask)
 
     def close(self):
         for snapshot in self.snapshots.values():
@@ -94,7 +120,11 @@ class ExactCurriculumEnv(gym.Env):
             raise ValueError("Curriculum refers to unknown exact anchors")
         if self.curriculum.base_variant != "full_start":
             raise ValueError("Exact curricula use full_start as their base")
-        self.env = MarioEnv(bank.level, variant=bank.variant)
+        self.env = MarioEnv(
+            bank.level, variant=bank.variant, library=bank.library_path,
+            character=bank.character, secondary_nozzle=bank.secondary_nozzle,
+            extended_actions=bank.action_dim == 8,
+        )
         self.action_space, self.observation_space = (
             self.env.action_space,
             self.env.observation_space,

@@ -46,6 +46,12 @@ including the rejection of random setting 2 by the fixed-motion importer.
 Local Windows MSVC and Linux SDKs passed checksums and native render and raycast
 checks after extraction. [Native fingerprints and replay counts](../benchmarks/ttc_n64_jump_release_20261128.json).
 
+The sampled-rotation continuation passed 238 Rust tests each on Windows GNU,
+Windows MSVC and Ubuntu GNU. All 447 Python tests passed on the new MSVC
+build. Ubuntu Clippy and the Windows editor checks passed. The private
+Windows MSVC and Linux SDKs each passed checksums and isolated native render
+and raycast validation. [Native motion checks](../benchmarks/ttc_ds_sampled_hand_20261128.json).
+
 ## Hosted verification and historical runs
 
 For the jump-release continuation at `241a82b`, all three hosted test jobs

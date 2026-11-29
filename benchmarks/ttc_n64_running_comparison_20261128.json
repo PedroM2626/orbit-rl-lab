@@ -1,0 +1,125 @@
+{
+  "kind": "aligned_world_direction_run_and_jump_comparison",
+  "level_sha256": "cd88e06c535d1ed1ab411716250dfc8b203fc69825bf439d5ce1a38c50c9cf06",
+  "settle_controls": 120,
+  "control_rate_hz": 30,
+  "reference_stick_multiplier": [
+    -1,
+    -1
+  ],
+  "rom_sha1": "9bef1128717f958171a4afac3ed78ee2bb4e86ce",
+  "libsm64_sha256": "fac6b5bfbf495acd2fe4f477188c40337568f0755e5bfaf8fb8e9f9d40183b09",
+  "native_builds": [
+    {
+      "tag": "gnu",
+      "native_sha256": "106e6ba7673c3ff5baf021c527b6572f6e677c3442df8b8772bdc217c7a035ca",
+      "raw_trajectory_sha256": "301212e7b68995fc4e90b8ed9badb77008b897ca0237a1cbd3f6e21b68cc2538"
+    },
+    {
+      "tag": "msvc",
+      "native_sha256": "19dac8c74a89af87779bf775441cbc0f7696265c0af4267c4bfc4fb85d3d76aa",
+      "raw_trajectory_sha256": "3229608e19127416b1b58e7eb12831b415524a1eeca6d4afef6f17107cdcd31b"
+    }
+  ],
+  "identical_sampled_windows_trajectories": true,
+  "metrics": [
+    {
+      "case": "run_and_brake",
+      "world_direction": [
+        1,
+        0
+      ],
+      "simulator": {
+        "peak_rise_m": 0.0,
+        "distance_at_16_controls_m": 4.375017166137695,
+        "coast_in_next_10_controls_m": 0.7389202117919922,
+        "speed_at_16_controls_mps": 10.000000000000007
+      },
+      "libsm64": {
+        "peak_rise_m": 0.0,
+        "distance_at_16_controls_m": 2.3895361328125,
+        "coast_in_next_10_controls_m": 0.4164794921874986,
+        "speed_at_16_controls_mps": 6.098907852172851
+      }
+    },
+    {
+      "case": "running_jump",
+      "world_direction": [
+        1,
+        0
+      ],
+      "simulator": {
+        "peak_rise_m": 2.0711898803710938,
+        "last_control_height_offset_m": 0.0
+      },
+      "libsm64": {
+        "peak_rise_m": 2.0133398437499963,
+        "last_control_height_offset_m": 0.0
+      }
+    },
+    {
+      "case": "running_crouch_jump",
+      "world_direction": [
+        1,
+        0
+      ],
+      "simulator": {
+        "peak_rise_m": 0.9259605407714844,
+        "last_control_height_offset_m": 0.0
+      },
+      "libsm64": {
+        "peak_rise_m": 2.3999999999999986,
+        "last_control_height_offset_m": 0.0
+      }
+    },
+    {
+      "case": "run_and_brake",
+      "world_direction": [
+        0,
+        1
+      ],
+      "simulator": {
+        "peak_rise_m": 0.0,
+        "distance_at_16_controls_m": 4.374999165534973,
+        "coast_in_next_10_controls_m": 0.7389142513275146,
+        "speed_at_16_controls_mps": 10.0
+      },
+      "libsm64": {
+        "peak_rise_m": 0.0,
+        "distance_at_16_controls_m": 2.3895312500000006,
+        "coast_in_next_10_controls_m": 0.4164855957031248,
+        "speed_at_16_controls_mps": 6.098907852172851
+      }
+    },
+    {
+      "case": "running_jump",
+      "world_direction": [
+        0,
+        1
+      ],
+      "simulator": {
+        "peak_rise_m": 2.0711898803710938,
+        "last_control_height_offset_m": 0.0
+      },
+      "libsm64": {
+        "peak_rise_m": 2.0133398437499963,
+        "last_control_height_offset_m": 0.0
+      }
+    },
+    {
+      "case": "running_crouch_jump",
+      "world_direction": [
+        0,
+        1
+      ],
+      "simulator": {
+        "peak_rise_m": 0.9259605407714844,
+        "last_control_height_offset_m": 0.0
+      },
+      "libsm64": {
+        "peak_rise_m": 2.3999999999999986,
+        "last_control_height_offset_m": 0.29999999999999716
+      }
+    }
+  ]
+}

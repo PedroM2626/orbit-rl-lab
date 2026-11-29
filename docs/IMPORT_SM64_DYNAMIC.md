@@ -165,6 +165,14 @@ using 15 attempts from freshly reset environments. Accepted waits were
 0–60 controls. This is a bounded restart procedure for one mission.
 [Held-out recordings and attempts](../benchmarks/ttc_n64_random_cage_held_out_20261128.json).
 
+The same feedback and wait schedule also passed all eight new seeds
+24–31 on The Pit and the Pendulums. Timed Jumps on Moving Bars needed
+further planning. A fixed portfolio of eight earlier recordings and
+25 waits produced zero accepted courses on seeds 32–39. A single route
+projection then guided a new bounded search for seed 24. The resulting
+1,880 controls replayed from the entrance with both stars, full health
+and no deaths. [Cross-mission transfer results](../benchmarks/ttc_n64_transfer_variants_20261128.json).
+
 ```powershell
 python tools/evaluate_replay_start_delays.py --sequence examples/sequences/ttc_n64_roll_into_the_cage_random_seed0.json --library target/release/mario_rl.dll --seeds 16 17 18 19 20 21 22 23 --delays 0 15 30 60 90 120 150 180 240 300 360 --output runs/ttc_cage_start_delays.json
 ```

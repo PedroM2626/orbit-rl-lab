@@ -96,6 +96,23 @@ For a linear sinusoidal oscillation:
 second and `phase` its initial phase. In `ping_pong`, `amplitude` is the maximum
 distance in each direction from the central position.
 
+A free-running triangle mesh can play a sampled rotation:
+
+```json
+"motion": {
+  "kind": "rotate", "axis": [0, 1, 0], "speed": 0,
+  "sampled_rotation": {"angles": [0, 0, 0.1, 0.2], "cycle_start": 1, "cycle_advance": 0.25}
+}
+```
+
+Angles are radians around the world axis relative to the authored mesh
+orientation. The first angle is the spawn pose. One sample is applied per
+30 Hz motion tick, scaled by the variant's `time_scale`, and held until the
+next tick. The period starts at `cycle_start`, with `cycle_advance` added once
+per repeat. The rotation and its sample counter are restored with native
+snapshots. Use this motion on a triangle mesh without a path or another
+actor-specific motion.
+
 A star tied to a mission:
 
 ```json
