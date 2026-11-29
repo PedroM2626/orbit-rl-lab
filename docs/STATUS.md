@@ -54,7 +54,10 @@ The optional N64 responses now reproduce the sampled flat backflip height
 and reduce the TTC entrance wall-rebound error. The Galaxy ground option
 improves measured straight stick pulses at four scenario starts across both Wii
 titles. Center's recorded paths also have an ordered geometric comparison
-through the pre-launch gate. [N64 measurements](SM64_REFERENCE.md#backflip-and-wall-rebound),
+through the pre-launch gate. A further optional N64 response applies the source
+rules to single, double, triple and side-flip jumps.
+[Ordinary-jump measurements](SM64_REFERENCE.md#ordinary-jumps),
+[N64 measurements](SM64_REFERENCE.md#backflip-and-wall-rebound),
 [Galaxy measurements](IMPORT_GALAXY.md#walking-and-braking-at-30-hz),
 [Center route evidence](../benchmarks/center_route_geometry_20261129.json).
 The optional standing jump also matches the apex and touchdown control across

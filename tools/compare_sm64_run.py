@@ -39,6 +39,14 @@ MEASURED_BACKFLIP_RESPONSE = {
     "forward_threshold": 9.6,
 }
 
+# `update_air_without_turn` for the single, double, triple and side-flip actions: 32 units/frame
+# forward threshold with 1 unit/frame of drag, 16 units/frame backwards with 2.
+MEASURED_JUMP_RESPONSE = {
+    **MEASURED_LONG_JUMP_RESPONSE,
+    "forward_threshold": 9.6,
+    "reverse_limit_deceleration": 18.0,
+}
+
 MEASURED_AIR_WALL_REBOUND = {
     "min_impact_speed": 2.4,
     "full_impact_speed": 8.0,
@@ -150,6 +158,36 @@ def air_contact_schedules():
         yield f"wall_{suffix}", controls
 
 
+def jump_schedules():
+    def inputs(run_controls, presses, total, *, run=(1.0, 0.0), flight=(1.0, 0.0)):
+        controls = np.zeros((total, 5), np.float32)
+        controls[:, :2] = flight
+        controls[: run_controls + 1, :2] = run
+        for first, held in presses:
+            controls[first : first + held, 2] = 1
+        return controls
+
+    for held in (1, 4, 30):
+        yield f"jump_standing_{held}", inputs(0, [(0, held)], 40, run=(0, 0), flight=(0, 0))
+    for suffix, flight in (
+        ("forward", (1.0, 0.0)), ("neutral", (0.0, 0.0)), ("reverse", (-1.0, 0.0)),
+        ("side", (0.0, 0.8)), ("diagonal", (0.58, -0.58)),
+    ):
+        yield f"jump_running_{suffix}", inputs(16, [(16, 20)], 55, flight=flight)
+    yield "jump_running_tap", inputs(16, [(16, 1)], 50)
+    yield "jump_partial_stick", inputs(24, [(24, 6)], 62, run=(0.72, 0.0), flight=(0.43, 0.2))
+    mixed = inputs(20, [(20, 9)], 60, flight=(0.6, 0.35))
+    mixed[28:36, :2] = [-0.9, -0.2]
+    mixed[36:, :2] = 0
+    mixed[:, :2] *= -1
+    yield "jump_west_mixed", mixed
+    # The original needs one control of turnaround before A gives a side flip.
+    yield "jump_side_flip", inputs(19, [(21, 4)], 70, flight=(-1.0, 0.0))
+    yield "jump_reversal_same_control", inputs(20, [(21, 4)], 70, flight=(-1.0, 0.0))
+    yield "jump_chain_to_triple", inputs(16, [(16, 12), (41, 12), (73, 12)], 120)
+    yield "jump_chain_after_running", inputs(30, [(30, 20), (56, 3), (80, 20)], 125)
+
+
 def sample(state, start):
     return {
         "position_offset_m": (np.asarray(state["position"]) - start["position"]).tolist(),
@@ -212,6 +250,10 @@ def main():
         "--backflip-response", action="store_true", help="Apply the calibrated backflip response"
     )
     parser.add_argument(
+        "--jump-response", action="store_true",
+        help="Apply the source response to single, double, triple and side-flip jumps",
+    )
+    parser.add_argument(
         "--air-wall-rebound", action="store_true", help="Apply wall rebound during calibrated long jumps"
     )
     suite = parser.add_mutually_exclusive_group()
@@ -224,6 +266,9 @@ def main():
     suite.add_argument(
         "--air-contact-matrix", action="store_true", help="Test backflips on the pad and long jumps into an authored wall"
     )
+    suite.add_argument(
+        "--jump-matrix", action="store_true", help="Use the flat pad and vary the ordinary jumps"
+    )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.output.exists():
@@ -231,13 +276,16 @@ def main():
     if args.air_wall_rebound and not args.long_jump_response:
         parser.error("--air-wall-rebound requires --long-jump-response")
     level = ROOT / "levels/ttc_sm64_static.json"
-    use_pad = args.flat_matrix or args.long_jump_matrix or args.air_contact_matrix
+    use_pad = (
+        args.flat_matrix or args.long_jump_matrix or args.air_contact_matrix or args.jump_matrix
+    )
     library = _find_library(args.native_library)
     responses = {
         name: parameters for name, parameters, enabled in (
             ("ground_response", MEASURED_GROUND_RESPONSE, args.ground_response),
             ("long_jump_response", MEASURED_LONG_JUMP_RESPONSE, args.long_jump_response),
             ("backflip_response", MEASURED_BACKFLIP_RESPONSE, args.backflip_response),
+            ("jump_response", MEASURED_JUMP_RESPONSE, args.jump_response),
             ("air_wall_rebound", MEASURED_AIR_WALL_REBOUND, args.air_wall_rebound),
         ) if enabled
     }
@@ -280,6 +328,8 @@ def main():
             cases = long_jump_schedules()
         elif args.flat_matrix:
             cases = flat_schedules()
+        elif args.jump_matrix:
+            cases = jump_schedules()
         else:
             cases = (
                 (name, controls)

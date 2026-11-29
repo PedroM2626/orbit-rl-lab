@@ -197,6 +197,8 @@ dividiam assim:
   calibrar o lançamento, a subida longa e os demais estados antes de ativar
   essa opção nos níveis importados.
   [Comparação de saltos](SM64_REFERENCE.md#standing-jumps-at-the-tick-tock-clock-entrance).
+  Em 29 de novembro, a opção `jump_response` reproduziu os saltos parados no
+  piso plano com erro abaixo de 1 mm. [Saltos comuns](SM64_REFERENCE.md#ordinary-jumps).
   A corrida com direção alinhada foi medida em dois eixos. Em 16 controles,
   o simulador percorreu 4,375 m e o libsm64 percorreu 2,390 m. A frenagem e
   a sequência de corrida, agachar e saltar também diferem.
@@ -208,11 +210,16 @@ dividiam assim:
   2,553 m para 0,010 m com o analógico à frente. O ápice e o controle de pouso
   coincidiram com a referência em 13 testes planos. A cambalhota opcional agora
   atinge 5,120 m nos cinco testes planos. O recuo de parede opcional reduziu o
-  erro horizontal aéreo de 0,808 m para 0,034 m na entrada +X do TTC. Faltam
-  calibrar a entrada em alta velocidade, outras paredes e bordas, a recuperação
-  após o pouso e as superfícies especiais.
+  erro horizontal aéreo de 0,808 m para 0,034 m na entrada +X do TTC. A opção
+  `jump_response` aplica as regras do código original aos saltos simples, duplo,
+  triplo e lateral: o primeiro controle no chão coincidiu em 18 de 19 saltos
+  no piso plano, e no salto curto da entrada do TTC o erro vertical ficou abaixo
+  de 1 mm. Faltam o disparo do salto lateral (o original exige um controle de
+  meia-volta), o salto de parede, a entrada em alta velocidade, outras paredes
+  e bordas, a recuperação após o pouso e as superfícies especiais.
   [Comparação com a tabela do TTC](SM64_REFERENCE.md#optional-ground-response-on-flat-collision).
   [Matriz do salto longo](SM64_REFERENCE.md#optional-long-jump-response).
+  [Saltos comuns](SM64_REFERENCE.md#ordinary-jumps).
   [Cambalhota e recuo](SM64_REFERENCE.md#backflip-and-wall-rebound).
 - Completar os estados dos jogadores, aceleração/direção, soltura dos botões,
   contatos e formas de colisão. A esfera e os controladores atuais são adaptações.

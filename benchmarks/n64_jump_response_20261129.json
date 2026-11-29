@@ -1,0 +1,756 @@
+{
+  "kind": "optional_ordinary_jump_response_vs_libsm64",
+  "scope": "30 Hz controls; an authored flat pad and the static TTC entrance",
+  "method": "jump_response takes its constants from update_air_without_turn, apply_gravity and set_mario_action_airborne in the pinned libsm64 sources; no value was fitted to a trace. One row per reference airborne span, measured from the state before takeoff through the two controls after the span.",
+  "columns": {
+    "baseline": "imported TTC table with ground_response",
+    "release": "baseline plus n64_jump_release, the previous best setting",
+    "response": "baseline plus jump_response"
+  },
+  "option_parameters": {
+    "ground_response": {
+      "start_speed": 2.4,
+      "drive": 9.9,
+      "drag": 0.7,
+      "coast_deceleration": 9.0,
+      "brake_deceleration": 36.0,
+      "brake_threshold": 4.8,
+      "turn_speed": 6.0
+    },
+    "jump_response": {
+      "drive": 13.5,
+      "coast_deceleration": 3.15,
+      "limit_deceleration": 9.0,
+      "forward_threshold": 9.6,
+      "reverse_threshold": 4.8,
+      "lateral_speed": 3.0,
+      "reverse_limit_deceleration": 18.0
+    }
+  },
+  "reference_libsm64_sha256": "fac6b5bfbf495acd2fe4f477188c40337568f0755e5bfaf8fb8e9f9d40183b09",
+  "reference_rom_sha1": "9bef1128717f958171a4afac3ed78ee2bb4e86ce",
+  "native_library_sha256": {
+    "gnu": "2b847ab76949ece004a83135c81863a893bc2096ce37853a3fc7515110dec751",
+    "msvc": "6eae1e33f662568081a425b038d33640b064c062901e70d8dcbada04f8d79611"
+  },
+  "identical_windows_runtime_samples": true,
+  "linux_trace_recheck": {
+    "native_library_sha256": "6d962123e494649fe0e324c357e035d2834c519da2db5ee798cc6be4deea5b4a",
+    "samples": 3498,
+    "max_abs_position_component_m": 0.0,
+    "max_abs_velocity_component_mps": 0.0,
+    "ground_flag_mismatches": 0
+  },
+  "raw_sha256": {
+    "linux-trace-parity": "26724fedec8b81eec06b4940fff3e6242efe36f8e724b831db67a25f20cf61cd",
+    "pad-baseline-gnu": "63186ff047daa4e1aec4303150add6d3262a48dc3ef5ef70fefff013c58b88f7",
+    "pad-baseline-msvc": "e1e683e04beff077e800ef1e0fb10253b7aaf0077503c792750324a94da40ef6",
+    "pad-release-gnu": "6c69bdde79f4b77fb76ad5a92c6597a6f2a60d2077c14dad83139b64b6049260",
+    "pad-release-msvc": "a719855f577e89751c90c7854cb282bfeb3ffc607f20762c6ddc792b3490c17a",
+    "pad-response-gnu": "50d91062436945be65acfb56260564f95467965fe5b33c439cab10b1dfab6ffd",
+    "pad-response-msvc": "5df9e5d43a8f40503b009b1ffb78f719b5972462eafa71309b2e3117467b23dc",
+    "replay-corpus-gnu": "8c9c7d8e8f5eb250f0b33f510bfd0b8a588cdf3c921891dd2da5e3bf0652b058",
+    "replay-corpus-linux": "c0ebde482701c4bc409a9e16956d3d930b1b1f39fe246aaeb334f95b416c9ad5",
+    "replay-corpus-msvc": "1f767be475ac68e2ccb7ff8aa48997ca6708448b48e8171a6a702a3573adf3df",
+    "ttc-baseline-gnu": "a04052a8f989ea5e4354a485fa1eae95d5c15c61be758c0b417de3f051dda418",
+    "ttc-baseline-msvc": "7f4b90f5090c6580522c80d959cd9b8ab87568f345e91b030f63d22cec97c370",
+    "ttc-release-gnu": "90ea18f06c76bc9750e26408db15594eeec088743504d3cc7508164707269024",
+    "ttc-release-msvc": "921429db49bd2a414bf2b6eb25356a7a5eb8e2753859cdc59ed7c3f7a8d1f86d",
+    "ttc-response-gnu": "8ac2c22cec43bbd9999109e2828c900d9f3f996f0d301873e6757886611e7b43",
+    "ttc-response-msvc": "1c8c470dbae9b6d06d5ae6bb57379c9f72782f2be0235e50fe3b0a0b0bc2e861"
+  },
+  "authored_pad": [
+    {
+      "case": "jump_standing_1",
+      "direction": [
+        0.0,
+        0.0
+      ],
+      "span": 0,
+      "takeoff_control": 0,
+      "reference_action": 50333824,
+      "baseline": {
+        "horizontal_rmse_m": 0.0,
+        "vertical_rmse_m": 0.547336,
+        "apex_m": 1.437501,
+        "touchdown_control": 14
+      },
+      "release": {
+        "horizontal_rmse_m": 0.0,
+        "vertical_rmse_m": 0.136923,
+        "apex_m": 0.875,
+        "touchdown_control": 10
+      },
+      "response": {
+        "horizontal_rmse_m": 0.0,
+        "vertical_rmse_m": 0.0,
+        "apex_m": 0.965,
+        "touchdown_control": 11
+      },
+      "reference_apex_m": 0.965,
+      "reference_touchdown_control": 11
+    },
+    {
+      "case": "jump_standing_4",
+      "direction": [
+        0.0,
+        0.0
+      ],
+      "span": 0,
+      "takeoff_control": 0,
+      "reference_action": 50333824,
+      "baseline": {
+        "horizontal_rmse_m": 0.0,
+        "vertical_rmse_m": 0.131339,
+        "apex_m": 1.819,
+        "touchdown_control": 17
+      },
+      "release": {
+        "horizontal_rmse_m": 0.0,
+        "vertical_rmse_m": 0.201553,
+        "apex_m": 1.64,
+        "touchdown_control": 15
+      },
+      "response": {
+        "horizontal_rmse_m": 0.0,
+        "vertical_rmse_m": 1e-06,
+        "apex_m": 1.79,
+        "touchdown_control": 16
+      },
+      "reference_apex_m": 1.79,
+      "reference_touchdown_control": 16
+    },
+    {
+      "case": "jump_standing_30",
+      "direction": [
+        0.0,
+        0.0
+      ],
+      "span": 0,
+      "takeoff_control": 0,
+      "reference_action": 50333824,
+      "baseline": {
+        "horizontal_rmse_m": 0.0,
+        "vertical_rmse_m": 0.299254,
+        "apex_m": 2.149999,
+        "touchdown_control": 20
+      },
+      "release": {
+        "horizontal_rmse_m": 0.0,
+        "vertical_rmse_m": 0.299254,
+        "apex_m": 2.149999,
+        "touchdown_control": 20
+      },
+      "response": {
+        "horizontal_rmse_m": 0.0,
+        "vertical_rmse_m": 2e-06,
+        "apex_m": 2.420003,
+        "touchdown_control": 21
+      },
+      "reference_apex_m": 2.42,
+      "reference_touchdown_control": 21
+    },
+    {
+      "case": "jump_running_forward",
+      "direction": [
+        1.0,
+        0.0
+      ],
+      "span": 0,
+      "takeoff_control": 16,
+      "reference_action": 50333824,
+      "baseline": {
+        "horizontal_rmse_m": 0.303793,
+        "vertical_rmse_m": 0.333359,
+        "apex_m": 2.709433,
+        "touchdown_control": 39
+      },
+      "release": {
+        "horizontal_rmse_m": 0.303793,
+        "vertical_rmse_m": 0.333359,
+        "apex_m": 2.709433,
+        "touchdown_control": 39
+      },
+      "response": {
+        "horizontal_rmse_m": 0.015989,
+        "vertical_rmse_m": 0.000528,
+        "apex_m": 3.009436,
+        "touchdown_control": 40
+      },
+      "reference_apex_m": 3.009889,
+      "reference_touchdown_control": 40
+    },
+    {
+      "case": "jump_running_neutral",
+      "direction": [
+        1.0,
+        0.0
+      ],
+      "span": 0,
+      "takeoff_control": 16,
+      "reference_action": 50333824,
+      "baseline": {
+        "horizontal_rmse_m": 0.586505,
+        "vertical_rmse_m": 0.333359,
+        "apex_m": 2.709433,
+        "touchdown_control": 39
+      },
+      "release": {
+        "horizontal_rmse_m": 0.586505,
+        "vertical_rmse_m": 0.333359,
+        "apex_m": 2.709433,
+        "touchdown_control": 39
+      },
+      "response": {
+        "horizontal_rmse_m": 0.004254,
+        "vertical_rmse_m": 0.000528,
+        "apex_m": 3.009436,
+        "touchdown_control": 40
+      },
+      "reference_apex_m": 3.009889,
+      "reference_touchdown_control": 40
+    },
+    {
+      "case": "jump_running_reverse",
+      "direction": [
+        1.0,
+        0.0
+      ],
+      "span": 0,
+      "takeoff_control": 16,
+      "reference_action": 50333824,
+      "baseline": {
+        "horizontal_rmse_m": 0.183558,
+        "vertical_rmse_m": 0.333359,
+        "apex_m": 2.709433,
+        "touchdown_control": 39
+      },
+      "release": {
+        "horizontal_rmse_m": 0.183558,
+        "vertical_rmse_m": 0.333359,
+        "apex_m": 2.709433,
+        "touchdown_control": 39
+      },
+      "response": {
+        "horizontal_rmse_m": 0.008376,
+        "vertical_rmse_m": 0.000528,
+        "apex_m": 3.009436,
+        "touchdown_control": 40
+      },
+      "reference_apex_m": 3.009889,
+      "reference_touchdown_control": 40
+    },
+    {
+      "case": "jump_running_side",
+      "direction": [
+        1.0,
+        0.0
+      ],
+      "span": 0,
+      "takeoff_control": 16,
+      "reference_action": 50333824,
+      "baseline": {
+        "horizontal_rmse_m": 1.380358,
+        "vertical_rmse_m": 0.333359,
+        "apex_m": 2.709433,
+        "touchdown_control": 39
+      },
+      "release": {
+        "horizontal_rmse_m": 1.380358,
+        "vertical_rmse_m": 0.333359,
+        "apex_m": 2.709433,
+        "touchdown_control": 39
+      },
+      "response": {
+        "horizontal_rmse_m": 0.005323,
+        "vertical_rmse_m": 0.000528,
+        "apex_m": 3.009436,
+        "touchdown_control": 40
+      },
+      "reference_apex_m": 3.009889,
+      "reference_touchdown_control": 40
+    },
+    {
+      "case": "jump_running_diagonal",
+      "direction": [
+        1.0,
+        0.0
+      ],
+      "span": 0,
+      "takeoff_control": 16,
+      "reference_action": 50333824,
+      "baseline": {
+        "horizontal_rmse_m": 1.276266,
+        "vertical_rmse_m": 0.333359,
+        "apex_m": 2.709433,
+        "touchdown_control": 39
+      },
+      "release": {
+        "horizontal_rmse_m": 1.276266,
+        "vertical_rmse_m": 0.333359,
+        "apex_m": 2.709433,
+        "touchdown_control": 39
+      },
+      "response": {
+        "horizontal_rmse_m": 0.012801,
+        "vertical_rmse_m": 0.000528,
+        "apex_m": 3.009436,
+        "touchdown_control": 40
+      },
+      "reference_apex_m": 3.009889,
+      "reference_touchdown_control": 40
+    },
+    {
+      "case": "jump_running_tap",
+      "direction": [
+        1.0,
+        0.0
+      ],
+      "span": 0,
+      "takeoff_control": 16,
+      "reference_action": 50333824,
+      "baseline": {
+        "horizontal_rmse_m": 0.228944,
+        "vertical_rmse_m": 0.774336,
+        "apex_m": 1.793004,
+        "touchdown_control": 32
+      },
+      "release": {
+        "horizontal_rmse_m": 0.228944,
+        "vertical_rmse_m": 0.145061,
+        "apex_m": 1.004662,
+        "touchdown_control": 27
+      },
+      "response": {
+        "horizontal_rmse_m": 0.021222,
+        "vertical_rmse_m": 0.000117,
+        "apex_m": 1.104662,
+        "touchdown_control": 28
+      },
+      "reference_apex_m": 1.104766,
+      "reference_touchdown_control": 28
+    },
+    {
+      "case": "jump_partial_stick",
+      "direction": [
+        0.7200000286102295,
+        0.0
+      ],
+      "span": 0,
+      "takeoff_control": 24,
+      "reference_action": 50333824,
+      "baseline": {
+        "horizontal_rmse_m": 0.533958,
+        "vertical_rmse_m": 0.079219,
+        "apex_m": 2.361498,
+        "touchdown_control": 44
+      },
+      "release": {
+        "horizontal_rmse_m": 0.533415,
+        "vertical_rmse_m": 0.246545,
+        "apex_m": 2.270671,
+        "touchdown_control": 42
+      },
+      "response": {
+        "horizontal_rmse_m": 0.050999,
+        "vertical_rmse_m": 0.009594,
+        "apex_m": 2.46104,
+        "touchdown_control": 43
+      },
+      "reference_apex_m": 2.45107,
+      "reference_touchdown_control": 43
+    },
+    {
+      "case": "jump_west_mixed",
+      "direction": [
+        -1.0,
+        -0.0
+      ],
+      "span": 0,
+      "takeoff_control": 20,
+      "reference_action": 50333824,
+      "baseline": {
+        "horizontal_rmse_m": 1.006913,
+        "vertical_rmse_m": 0.595802,
+        "apex_m": 2.711633,
+        "touchdown_control": 42
+      },
+      "release": {
+        "horizontal_rmse_m": 1.008094,
+        "vertical_rmse_m": 0.339272,
+        "apex_m": 2.781964,
+        "touchdown_control": 43
+      },
+      "response": {
+        "horizontal_rmse_m": 0.002163,
+        "vertical_rmse_m": 0.000708,
+        "apex_m": 3.081968,
+        "touchdown_control": 44
+      },
+      "reference_apex_m": 3.082573,
+      "reference_touchdown_control": 44
+    },
+    {
+      "case": "jump_side_flip",
+      "direction": [
+        1.0,
+        0.0
+      ],
+      "span": 0,
+      "takeoff_control": 21,
+      "reference_action": 16779399,
+      "baseline": {
+        "horizontal_rmse_m": 0.696094,
+        "vertical_rmse_m": 1.959754,
+        "apex_m": 3.685253,
+        "touchdown_control": 45
+      },
+      "release": {
+        "horizontal_rmse_m": 0.696094,
+        "vertical_rmse_m": 1.959754,
+        "apex_m": 3.685253,
+        "touchdown_control": 45
+      },
+      "response": {
+        "horizontal_rmse_m": 1e-06,
+        "vertical_rmse_m": 1e-06,
+        "apex_m": 5.119999,
+        "touchdown_control": 52
+      },
+      "reference_apex_m": 5.12,
+      "reference_touchdown_control": 52
+    },
+    {
+      "case": "jump_reversal_same_control",
+      "direction": [
+        1.0,
+        0.0
+      ],
+      "span": 0,
+      "takeoff_control": 21,
+      "reference_action": 50333824,
+      "baseline": {
+        "horizontal_rmse_m": 2.839146,
+        "vertical_rmse_m": 1.688817,
+        "apex_m": 3.685253,
+        "touchdown_control": 45
+      },
+      "release": {
+        "horizontal_rmse_m": 2.839146,
+        "vertical_rmse_m": 1.688817,
+        "apex_m": 3.685253,
+        "touchdown_control": 45
+      },
+      "response": {
+        "horizontal_rmse_m": 2.379721,
+        "vertical_rmse_m": 2.842917,
+        "apex_m": 5.119999,
+        "touchdown_control": 52
+      },
+      "reference_apex_m": 2.110695,
+      "reference_touchdown_control": 38
+    },
+    {
+      "case": "jump_chain_to_triple",
+      "direction": [
+        1.0,
+        0.0
+      ],
+      "span": 0,
+      "takeoff_control": 16,
+      "reference_action": 50333824,
+      "baseline": {
+        "horizontal_rmse_m": 0.303793,
+        "vertical_rmse_m": 0.333359,
+        "apex_m": 2.709433,
+        "touchdown_control": 39
+      },
+      "release": {
+        "horizontal_rmse_m": 0.303793,
+        "vertical_rmse_m": 0.333359,
+        "apex_m": 2.709433,
+        "touchdown_control": 39
+      },
+      "response": {
+        "horizontal_rmse_m": 0.015989,
+        "vertical_rmse_m": 0.000528,
+        "apex_m": 3.009436,
+        "touchdown_control": 40
+      },
+      "reference_apex_m": 3.009889,
+      "reference_touchdown_control": 40
+    },
+    {
+      "case": "jump_chain_to_triple",
+      "direction": [
+        1.0,
+        0.0
+      ],
+      "span": 1,
+      "takeoff_control": 41,
+      "reference_action": 50333825,
+      "baseline": {
+        "horizontal_rmse_m": 0.106819,
+        "vertical_rmse_m": 0.778826,
+        "apex_m": 4.351501,
+        "touchdown_control": 69
+      },
+      "release": {
+        "horizontal_rmse_m": 0.106819,
+        "vertical_rmse_m": 0.466001,
+        "apex_m": 4.425001,
+        "touchdown_control": 70
+      },
+      "response": {
+        "horizontal_rmse_m": 0.046165,
+        "vertical_rmse_m": 0.000548,
+        "apex_m": 4.840061,
+        "touchdown_control": 72
+      },
+      "reference_apex_m": 4.840547,
+      "reference_touchdown_control": 72
+    },
+    {
+      "case": "jump_chain_to_triple",
+      "direction": [
+        1.0,
+        0.0
+      ],
+      "span": 2,
+      "takeoff_control": 73,
+      "reference_action": 16779394,
+      "baseline": {
+        "horizontal_rmse_m": 0.337891,
+        "vertical_rmse_m": 1.139611,
+        "apex_m": 5.648254,
+        "touchdown_control": 104
+      },
+      "release": {
+        "horizontal_rmse_m": 0.337891,
+        "vertical_rmse_m": 1.139611,
+        "apex_m": 5.648254,
+        "touchdown_control": 104
+      },
+      "response": {
+        "horizontal_rmse_m": 0.030046,
+        "vertical_rmse_m": 1e-06,
+        "apex_m": 6.299999,
+        "touchdown_control": 108
+      },
+      "reference_apex_m": 6.3,
+      "reference_touchdown_control": 108
+    },
+    {
+      "case": "jump_chain_after_running",
+      "direction": [
+        1.0,
+        0.0
+      ],
+      "span": 0,
+      "takeoff_control": 30,
+      "reference_action": 50333824,
+      "baseline": {
+        "horizontal_rmse_m": 0.09082,
+        "vertical_rmse_m": 0.347663,
+        "apex_m": 2.935969,
+        "touchdown_control": 54
+      },
+      "release": {
+        "horizontal_rmse_m": 0.09082,
+        "vertical_rmse_m": 0.347663,
+        "apex_m": 2.935969,
+        "touchdown_control": 54
+      },
+      "response": {
+        "horizontal_rmse_m": 0.032422,
+        "vertical_rmse_m": 0.001227,
+        "apex_m": 3.245636,
+        "touchdown_control": 55
+      },
+      "reference_apex_m": 3.24673,
+      "reference_touchdown_control": 55
+    },
+    {
+      "case": "jump_chain_after_running",
+      "direction": [
+        1.0,
+        0.0
+      ],
+      "span": 1,
+      "takeoff_control": 56,
+      "reference_action": 50333825,
+      "baseline": {
+        "horizontal_rmse_m": 0.09206,
+        "vertical_rmse_m": 1.078546,
+        "apex_m": 3.290253,
+        "touchdown_control": 78
+      },
+      "release": {
+        "horizontal_rmse_m": 0.09206,
+        "vertical_rmse_m": 0.255542,
+        "apex_m": 2.250001,
+        "touchdown_control": 73
+      },
+      "response": {
+        "horizontal_rmse_m": 0.018828,
+        "vertical_rmse_m": 0.000355,
+        "apex_m": 2.427407,
+        "touchdown_control": 74
+      },
+      "reference_apex_m": 2.427744,
+      "reference_touchdown_control": 74
+    },
+    {
+      "case": "jump_chain_after_running",
+      "direction": [
+        1.0,
+        0.0
+      ],
+      "span": 2,
+      "takeoff_control": 80,
+      "reference_action": 50333824,
+      "baseline": {
+        "horizontal_rmse_m": 0.06375,
+        "vertical_rmse_m": 2.562387,
+        "apex_m": 5.865004,
+        "touchdown_control": 114
+      },
+      "release": {
+        "horizontal_rmse_m": 0.06375,
+        "vertical_rmse_m": 0.341918,
+        "apex_m": 3.059999,
+        "touchdown_control": 104
+      },
+      "response": {
+        "horizontal_rmse_m": 0.051039,
+        "vertical_rmse_m": 0.015055,
+        "apex_m": 3.380003,
+        "touchdown_control": 105
+      },
+      "reference_apex_m": 3.366575,
+      "reference_touchdown_control": 105
+    }
+  ],
+  "static_ttc_entrance": [
+    {
+      "case": "running_jump",
+      "direction": [
+        1.0,
+        0.0
+      ],
+      "span": 0,
+      "takeoff_control": 10,
+      "reference_action": 50333824,
+      "baseline": {
+        "horizontal_rmse_m": 0.375394,
+        "vertical_rmse_m": 0.254414,
+        "apex_m": 2.143631,
+        "touchdown_control": 28
+      },
+      "release": {
+        "horizontal_rmse_m": 0.375394,
+        "vertical_rmse_m": 0.212578,
+        "apex_m": 1.86319,
+        "touchdown_control": 26
+      },
+      "response": {
+        "horizontal_rmse_m": 0.037072,
+        "vertical_rmse_m": 0.000169,
+        "apex_m": 2.013199,
+        "touchdown_control": 27
+      },
+      "reference_apex_m": 2.01334,
+      "reference_touchdown_control": 27
+    },
+    {
+      "case": "running_crouch_jump",
+      "direction": [
+        1.0,
+        0.0
+      ],
+      "span": 0,
+      "takeoff_control": 11,
+      "reference_action": 50333832,
+      "baseline": {
+        "horizontal_rmse_m": 0.948136,
+        "vertical_rmse_m": 0.277856,
+        "apex_m": 2.212498,
+        "touchdown_control": 40
+      },
+      "release": {
+        "horizontal_rmse_m": 0.948136,
+        "vertical_rmse_m": 0.277856,
+        "apex_m": 2.212498,
+        "touchdown_control": 40
+      },
+      "response": {
+        "horizontal_rmse_m": 0.948136,
+        "vertical_rmse_m": 0.277856,
+        "apex_m": 2.212498,
+        "touchdown_control": 40
+      },
+      "reference_apex_m": 2.4,
+      "reference_touchdown_control": 37
+    },
+    {
+      "case": "running_jump",
+      "direction": [
+        0.0,
+        1.0
+      ],
+      "span": 0,
+      "takeoff_control": 10,
+      "reference_action": 50333824,
+      "baseline": {
+        "horizontal_rmse_m": 0.375393,
+        "vertical_rmse_m": 0.254414,
+        "apex_m": 2.143631,
+        "touchdown_control": 28
+      },
+      "release": {
+        "horizontal_rmse_m": 0.375393,
+        "vertical_rmse_m": 0.212578,
+        "apex_m": 1.86319,
+        "touchdown_control": 26
+      },
+      "response": {
+        "horizontal_rmse_m": 0.03707,
+        "vertical_rmse_m": 0.000169,
+        "apex_m": 2.013199,
+        "touchdown_control": 27
+      },
+      "reference_apex_m": 2.01334,
+      "reference_touchdown_control": 27
+    },
+    {
+      "case": "running_crouch_jump",
+      "direction": [
+        0.0,
+        1.0
+      ],
+      "span": 0,
+      "takeoff_control": 11,
+      "reference_action": 50333832,
+      "baseline": {
+        "horizontal_rmse_m": 2.417139,
+        "vertical_rmse_m": 0.218078,
+        "apex_m": 2.212498,
+        "touchdown_control": 40
+      },
+      "release": {
+        "horizontal_rmse_m": 2.417139,
+        "vertical_rmse_m": 0.218078,
+        "apex_m": 2.212498,
+        "touchdown_control": 40
+      },
+      "response": {
+        "horizontal_rmse_m": 2.417139,
+        "vertical_rmse_m": 0.218078,
+        "apex_m": 2.212498,
+        "touchdown_control": 40
+      },
+      "reference_apex_m": 2.4,
+      "reference_touchdown_control": null
+    }
+  ]
+}

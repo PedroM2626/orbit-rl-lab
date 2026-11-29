@@ -1661,6 +1661,9 @@ pub struct PlayerPhysics {
     pub backflip_horizontal: f32,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub backflip_response: Option<AirResponse>,
+    /// Optional 30 Hz response for single, double, triple and side-flip jumps.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub jump_response: Option<AirResponse>,
     pub sideflip_speed: f32,
     pub sideflip_horizontal: f32,
     pub wall_jump_speed: f32,
@@ -1697,6 +1700,7 @@ impl Default for PlayerPhysics {
             backflip_speed: 16.0,
             backflip_horizontal: 3.5,
             backflip_response: None,
+            jump_response: None,
             sideflip_speed: 15.0,
             sideflip_horizontal: 5.0,
             wall_jump_speed: 12.0,
@@ -1752,6 +1756,7 @@ impl PlayerPhysics {
             && self
                 .backflip_response
                 .is_none_or(|flight| flight.validate())
+            && self.jump_response.is_none_or(|flight| flight.validate())
             && self
                 .long_jump_response
                 .is_none_or(|flight| flight.validate())
@@ -1864,6 +1869,9 @@ pub struct AirResponse {
     pub forward_threshold: f32,
     pub reverse_threshold: f32,
     pub lateral_speed: f32,
+    /// Extra drag beyond `reverse_threshold`; `limit_deceleration` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reverse_limit_deceleration: Option<f32>,
 }
 
 pub type LongJumpResponse = AirResponse;
@@ -1879,6 +1887,7 @@ impl AirResponse {
                 self.lateral_speed,
             ]
             .into_iter()
+            .chain(self.reverse_limit_deceleration)
             .all(|value| value.is_finite() && value >= 0.0)
     }
 }
@@ -2191,6 +2200,13 @@ impl Level {
                     .player_physics
                     .is_none_or(|p| p.backflip_response.is_none()),
             "backflip_response requires the mario64 physics profile",
+        )?;
+        check(
+            self.physics_profile == "mario64"
+                || self
+                    .player_physics
+                    .is_none_or(|p| p.jump_response.is_none()),
+            "jump_response requires the mario64 physics profile",
         )?;
         check(
             self.physics_profile == "galaxy"

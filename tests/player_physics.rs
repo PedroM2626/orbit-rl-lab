@@ -140,6 +140,84 @@ fn backflip_response_keeps_the_same_flight_when_jump_is_released() {
     assert!(tap.grounded && held.grounded);
 }
 
+/// Reference values from libsm64: 0.965 m and 2.420 m standing, 5.120 m side flip.
+#[test]
+fn jump_response_reproduces_the_reference_release_rise_and_air_drag() {
+    let mut level = fixture();
+    level["physics_profile"] = json!("mario64");
+    level["player_physics"]["sideflip_speed"] = json!(18.6);
+    level["player_physics"]["sideflip_horizontal"] = json!(2.4);
+    level["player_physics"]["jump_response"] = json!({
+        "drive": 13.5, "coast_deceleration": 3.15, "limit_deceleration": 9.0,
+        "forward_threshold": 9.6, "reverse_threshold": 4.8, "lateral_speed": 3.0,
+        "reverse_limit_deceleration": 18.0,
+    });
+    let c = compile(level);
+    let mut rest = State::new(&c, 0);
+    for _ in 0..8 {
+        rest.step(&c, &[0.; 5]);
+    }
+    let floor = rest.position.y;
+    for (held, rise, landing) in [(1, 0.965, 12), (30, 2.420, 22)] {
+        let mut state = rest.clone();
+        let (mut apex, mut controls) = (floor, 0);
+        while controls == 0 || !state.grounded && controls < 40 {
+            let jump = if controls < held { 1. } else { 0. };
+            state.step(&c, &[0., 0., jump, 0., 0.]);
+            apex = apex.max(state.position.y);
+            controls += 1;
+        }
+        assert!(
+            (apex - floor - rise).abs() < 1e-3,
+            "{held}: {}",
+            apex - floor
+        );
+        assert_eq!(controls, landing, "{held}");
+    }
+    // Backwards flight beyond 4.8 m/s loses twice the forward excess drag.
+    let mut state = rest.clone();
+    state.step(&c, &[0., 0., 1., 0., 0.]);
+    let heading = state.facing;
+    let stick = [-heading.x, -heading.z, 1., 0., 0.];
+    for _ in 0..19 {
+        if state.velocity.dot(heading) + 0.105 - 0.45 < -4.8 {
+            break;
+        }
+        state.step(&c, &stick);
+    }
+    assert!(!state.grounded);
+    let old = state.velocity.dot(heading);
+    state.step(&c, &stick);
+    let new = state.velocity.dot(heading);
+    assert!(old + 0.105 - 0.45 < -4.8, "{old}");
+    assert!(
+        (new - old - (0.105 - 0.45 + 0.6)).abs() < 1e-4,
+        "{old} -> {new}"
+    );
+
+    // A side flip turns toward the stick and keeps its rise after release.
+    let mut state = rest.clone();
+    for _ in 0..20 {
+        state.step(&c, &[1., 0., 0., 0., 0.]);
+    }
+    state.step(&c, &[-1., 0., 0., 0., 0.]);
+    let floor = state.position.y;
+    state.step(&c, &[-1., 0., 1., 0., 0.]);
+    assert!(state.facing.x < -0.99, "{:?}", state.facing);
+    let mut clone = state.clone();
+    let mut apex = state.position.y;
+    for _ in 0..40 {
+        state.step(&c, &[-1., 0., 0., 0., 0.]);
+        clone.step(&c, &[-1., 0., 1., 0., 0.]);
+        assert_eq!(state.position, clone.position);
+        apex = apex.max(state.position.y);
+        if state.grounded {
+            break;
+        }
+    }
+    assert!((apex - floor - 5.12).abs() < 1e-3, "{}", apex - floor);
+}
+
 #[test]
 fn long_jump_wall_rebound_applies_once_contact_has_resolved() {
     let mut level = fixture();

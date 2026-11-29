@@ -72,6 +72,8 @@ control 28. Launch speed, sustained ascent and the rest of the player state
 machine still need separate calibration.
 [Source release rule](https://github.com/libsm64/libsm64/blob/fd11813208272b4271d92bd92feb8f3fdbe61be5/src/decomp/game/mario_step.c#L529-L557),
 [calibrated samples](../benchmarks/ttc_n64_jump_release_20261128.json).
+The later [`jump_response` option](#ordinary-jumps) also covers the launch and
+the sustained ascent.
 
 ## Running, braking and jumps with aligned headings
 
@@ -224,6 +226,58 @@ python tools/compare_sm64_run.py --air-contact-matrix --physics-from levels/tick
 Remove the backflip and wall options for the baseline. Omit
 `--air-contact-matrix` to compare the static entrance with the same launch
 table. [Captures and fingerprints](../benchmarks/n64_air_contacts_20261129.json).
+
+### Ordinary jumps
+
+`jump_response` covers single, double, triple and side-flip jumps. Its values
+come from [`update_air_without_turn`](https://github.com/libsm64/libsm64/blob/fd11813208272b4271d92bd92feb8f3fdbe61be5/src/decomp/game/mario_actions_airborne.c),
+`apply_gravity` and `set_mario_action_airborne` in the pinned sources; none was
+fitted to a trace. Each 30 Hz control moves first and applies gravity after,
+backward flight loses twice the forward excess drag, and single and double
+jumps cut a fast ascent after the button is released.
+
+The flat-pad matrix has 19 jumps in 14 input sequences. The table compares the
+new option with `n64_jump_release`, the previous best setting. Both use the
+imported TTC launch table and the optional ground response. Errors run from
+the position before takeoff until two controls after the reference flight.
+
+| Input | Horizontal RMSE before → after | Vertical RMSE before → after |
+| --- | ---: | ---: |
+| Standing, A held 1 control | 0 → 0 | 0.137 m → under 1 mm |
+| Standing, A held 30 controls | 0 → 0 | 0.299 m → under 1 mm |
+| Running, stick forward | 0.304 → 0.016 m | 0.333 → 0.001 m |
+| Running, stick neutral in flight | 0.587 → 0.004 m | 0.333 → 0.001 m |
+| Running, stick sideways in flight | 1.380 → 0.005 m | 0.333 → 0.001 m |
+| Westward takeoff, mixed flight inputs | 1.008 → 0.002 m | 0.339 → 0.001 m |
+| Partial stick | 0.533 → 0.051 m | 0.247 → 0.010 m |
+| Double jump | 0.107 → 0.046 m | 0.466 → 0.001 m |
+| Triple jump | 0.338 → 0.030 m | 1.140 → under 1 mm |
+| Side flip | 0.696 → under 1 mm | 1.960 → under 1 mm |
+
+The first grounded control matched the reference in 18 of the 19 jumps. In
+those 18, vertical error stayed at or below 1.5 cm and horizontal error at or
+below 5.1 cm. The remaining one presses A on the same control that reverses the stick. The
+original needs a control of turnaround first and performs an ordinary jump,
+2.111 m high. The simulator side flips at once, with or without the option
+(3.685 m before, 5.120 m with it). The side-flip trigger is still uncalibrated.
+
+On the static TTC entrance, both headings of the short running jump went from
+0.375 to 0.037 m of horizontal error and from 0.213 m to under 1 mm of
+vertical error. Wall kicks, ledge grabs, bonks, falls without a jump and
+landing recovery are not covered. The option is off in the imported levels, so
+the saved recordings keep their physics. On Windows GNU the 186 applicable
+recordings still pass over 928 episodes, as they do on Windows MSVC and Linux
+GNU. Windows GNU and MSVC captured identical samples, and the Linux GNU build
+repeated the simulator side of all 3,498 samples without a difference.
+
+```powershell
+python tools/compare_sm64_run.py --jump-matrix --physics-from levels/tick_tock_clock_original.json --ground-response --jump-response --native-library target/release/mario_rl.dll --output runs/n64_jump_response.json
+```
+
+Without `--jump-response` the command captures the baseline with no release
+rule. For the comparison column, point `--physics-from` at a copy of the table
+with `n64_jump_release` enabled.
+[Captures and fingerprints](../benchmarks/n64_jump_response_20261129.json).
 
 ## Python and Gymnasium API
 

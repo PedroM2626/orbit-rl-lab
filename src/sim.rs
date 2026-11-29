@@ -1245,6 +1245,7 @@ pub struct CloudPlatform {
 #[derive(Clone, Copy)]
 enum AirReaction {
     Backflip,
+    Jump,
     Rebound(Vec3),
     SampledJump {
         vertical: StationaryJumpResponse,
@@ -2502,9 +2503,13 @@ impl State {
         let mut forward = speed.signum()
             * (speed.abs() - response.coast_deceleration * CONTROL_DT).max(0.0)
             + response.drive * forward_stick * CONTROL_DT;
-        if forward > response.forward_threshold || forward < -response.reverse_threshold {
-            forward = forward.signum()
-                * (forward.abs() - response.limit_deceleration * CONTROL_DT).max(0.0);
+        if forward > response.forward_threshold {
+            forward -= response.limit_deceleration * CONTROL_DT;
+        } else if forward < -response.reverse_threshold {
+            forward += response
+                .reverse_limit_deceleration
+                .unwrap_or(response.limit_deceleration)
+                * CONTROL_DT;
         }
         heading * forward + sideways_stick * response.lateral_speed
     }
@@ -2828,6 +2833,10 @@ impl State {
                     {
                         jump_speed = physics.sideflip_speed;
                         planar = desired.normalize() * physics.sideflip_horizontal;
+                        if physics.jump_response.is_some() {
+                            self.facing = desired.normalize();
+                            self.air_reaction = Some(AirReaction::Jump);
+                        }
                         if physics.combo_from_landing {
                             self.jump_combo = 0;
                         }
@@ -2883,7 +2892,21 @@ impl State {
                                         * speed;
                             }
                             planar *= physics.jump_horizontal_factor;
-                            self.n64_jump_ascent = physics.n64_jump_release && self.jump_combo <= 2;
+                            if physics.jump_response.is_some() {
+                                // The flight keeps the takeoff heading, forwards or backwards.
+                                if planar.length_squared() > 1e-6 {
+                                    let heading = planar.normalize();
+                                    self.facing = if heading.dot(self.facing) < 0.0 {
+                                        -heading
+                                    } else {
+                                        heading
+                                    };
+                                }
+                                self.air_reaction = Some(AirReaction::Jump);
+                            }
+                            self.n64_jump_ascent = (physics.n64_jump_release
+                                || physics.jump_response.is_some())
+                                && self.jump_combo <= 2;
                         }
                     }
                     vertical = self.up * jump_speed;
@@ -3048,6 +3071,7 @@ impl State {
             let (measured_flight, rebound) = if can_sample_flight {
                 match self.air_reaction {
                     Some(AirReaction::Backflip) => (physics.backflip_response, None),
+                    Some(AirReaction::Jump) => (physics.jump_response, None),
                     Some(AirReaction::Rebound(velocity)) => (None, Some(velocity)),
                     Some(AirReaction::SampledJump { .. }) => (None, None),
                     None if self.long_jump => (physics.long_jump_response, None),
@@ -3183,7 +3207,7 @@ impl State {
             };
             if self.long_jump && (physics.long_jump_gravity_scale != 1.0 || deferred_flight) {
                 gscale = physics.long_jump_gravity_scale;
-            } else if deferred_flight {
+            } else if deferred_flight && !(self.n64_jump_ascent && release_after_control) {
                 gscale = 1.0;
             }
             if let Some(response) = sampled_flight {
