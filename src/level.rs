@@ -1655,6 +1655,8 @@ pub struct PlayerPhysics {
     pub combo_from_landing: bool,
     pub backflip_speed: f32,
     pub backflip_horizontal: f32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub backflip_response: Option<AirResponse>,
     pub sideflip_speed: f32,
     pub sideflip_horizontal: f32,
     pub wall_jump_speed: f32,
@@ -1665,7 +1667,9 @@ pub struct PlayerPhysics {
     pub long_jump_gravity_scale: f32,
     pub long_jump_preserve_speed: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub long_jump_response: Option<LongJumpResponse>,
+    pub long_jump_response: Option<AirResponse>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub air_wall_rebound: Option<AirWallRebound>,
     /// Apply the measured N64 release rule to single and double jumps.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub n64_jump_release: bool,
@@ -1686,6 +1690,7 @@ impl Default for PlayerPhysics {
             combo_from_landing: false,
             backflip_speed: 16.0,
             backflip_horizontal: 3.5,
+            backflip_response: None,
             sideflip_speed: 15.0,
             sideflip_horizontal: 5.0,
             wall_jump_speed: 12.0,
@@ -1696,6 +1701,7 @@ impl Default for PlayerPhysics {
             long_jump_gravity_scale: 1.0,
             long_jump_preserve_speed: false,
             long_jump_response: None,
+            air_wall_rebound: None,
             n64_jump_release: false,
             terminal_speed: 65.0,
         }
@@ -1732,8 +1738,14 @@ impl PlayerPhysics {
             .all(|x| x.is_finite() && x >= 0.0)
             && self.ground_response.is_none_or(|ground| ground.validate())
             && self
+                .backflip_response
+                .is_none_or(|flight| flight.validate())
+            && self
                 .long_jump_response
                 .is_none_or(|flight| flight.validate())
+            && self
+                .air_wall_rebound
+                .is_none_or(|rebound| rebound.validate())
     }
 }
 /// Optional ground response for the reference controller, using SI units.
@@ -1746,6 +1758,8 @@ pub struct GroundResponse {
     pub brake_deceleration: f32,
     pub brake_threshold: f32,
     pub turn_speed: f32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub activation: Option<GroundActivation>,
 }
 impl GroundResponse {
     fn validate(&self) -> bool {
@@ -1761,11 +1775,33 @@ impl GroundResponse {
             .into_iter()
             .all(|v| v.is_finite() && v > 0.0)
             && self.brake_deceleration >= self.coast_deceleration
+            && self
+                .activation
+                .is_none_or(|activation| activation.validate())
     }
 }
-/// Optional 30 Hz response during a long jump, using SI units.
+/// Input onset and release timing for the optional ground response.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
-pub struct LongJumpResponse {
+pub struct GroundActivation {
+    pub delay: f32,
+    pub rise_time: f32,
+    pub release_controls: u32,
+    pub release_drag: f32,
+}
+impl GroundActivation {
+    fn validate(&self) -> bool {
+        self.delay.is_finite()
+            && self.delay >= 0.0
+            && self.rise_time.is_finite()
+            && self.rise_time > 0.0
+            && (self.delay + self.rise_time).is_finite()
+            && self.release_drag.is_finite()
+            && self.release_drag > 0.0
+    }
+}
+/// Optional 30 Hz response during a bound jump, using SI units.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct AirResponse {
     pub drive: f32,
     pub coast_deceleration: f32,
     pub limit_deceleration: f32,
@@ -1773,7 +1809,10 @@ pub struct LongJumpResponse {
     pub reverse_threshold: f32,
     pub lateral_speed: f32,
 }
-impl LongJumpResponse {
+
+pub type LongJumpResponse = AirResponse;
+
+impl AirResponse {
     fn validate(&self) -> bool {
         [self.drive, self.forward_threshold, self.reverse_threshold]
             .into_iter()
@@ -1785,6 +1824,30 @@ impl LongJumpResponse {
             ]
             .into_iter()
             .all(|value| value.is_finite() && value >= 0.0)
+    }
+}
+/// Optional outward response to wall contact during a calibrated long jump.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct AirWallRebound {
+    pub min_impact_speed: f32,
+    pub full_impact_speed: f32,
+    pub full_alignment: f32,
+    pub full_speed: f32,
+    pub glancing_speed: f32,
+}
+impl AirWallRebound {
+    fn validate(&self) -> bool {
+        [
+            self.min_impact_speed,
+            self.full_impact_speed,
+            self.full_speed,
+            self.glancing_speed,
+        ]
+        .into_iter()
+        .all(|value| value.is_finite() && value > 0.0)
+            && self.full_impact_speed >= self.min_impact_speed
+            && self.full_speed >= self.glancing_speed
+            && (0.0..=1.0).contains(&self.full_alignment)
     }
 }
 /// Optional triangle collision geometry, e.g. imported COL_VERTEX / COL_TRI data.
@@ -2053,11 +2116,11 @@ impl Level {
             "n64_jump_release requires the mario64 physics profile",
         )?;
         check(
-            self.physics_profile == "mario64"
+            matches!(self.physics_profile.as_str(), "mario64" | "galaxy")
                 || self
                     .player_physics
                     .is_none_or(|p| p.ground_response.is_none()),
-            "ground_response requires the mario64 physics profile",
+            "ground_response requires the mario64 or galaxy physics profile",
         )?;
         check(
             self.physics_profile == "mario64"
@@ -2065,6 +2128,18 @@ impl Level {
                     .player_physics
                     .is_none_or(|p| p.long_jump_response.is_none()),
             "long_jump_response requires the mario64 physics profile",
+        )?;
+        check(
+            self.physics_profile == "mario64"
+                || self
+                    .player_physics
+                    .is_none_or(|p| p.backflip_response.is_none()),
+            "backflip_response requires the mario64 physics profile",
+        )?;
+        check(
+            self.player_physics
+                .is_none_or(|p| p.air_wall_rebound.is_none() || p.long_jump_response.is_some()),
+            "air_wall_rebound requires long_jump_response",
         )?;
         check(
             !self.id.is_empty() && !self.name.is_empty(),

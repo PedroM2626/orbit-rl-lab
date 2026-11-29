@@ -108,6 +108,85 @@ fn long_jump_response_drives_steering_and_gravity_at_control_boundaries() {
 }
 
 #[test]
+fn backflip_response_keeps_the_same_flight_when_jump_is_released() {
+    let mut level = fixture();
+    level["physics_profile"] = json!("mario64");
+    level["player_physics"]["backflip_response"] = json!({
+        "drive": 13.5, "coast_deceleration": 3.15, "limit_deceleration": 18.0,
+        "forward_threshold": 9.6, "reverse_threshold": 4.8, "lateral_speed": 3.0,
+    });
+    let c = compile(level);
+    let mut tap = State::new(&c, 0);
+    for _ in 0..8 {
+        tap.step(&c, &[0.; 5]);
+    }
+    let floor = tap.position.y;
+    tap.step(&c, &[0., 0., 1., 1., 0.]);
+    assert!((tap.position.y - floor - 0.62).abs() < 1e-5);
+    assert!((tap.velocity.z + 4.695).abs() < 1e-5);
+    let mut held = tap.clone();
+    let mut apex = tap.position.y;
+    let mut controls = 1;
+    while !tap.grounded && controls < 40 {
+        tap.step(&c, &[0.; 5]);
+        held.step(&c, &[0., 0., 1., 0., 0.]);
+        assert_eq!(tap.position, held.position);
+        assert_eq!(tap.velocity, held.velocity);
+        apex = apex.max(tap.position.y);
+        controls += 1;
+    }
+    assert!((apex - floor - 5.12).abs() < 1e-5);
+    assert_eq!(controls, 32);
+    assert!(tap.grounded && held.grounded);
+}
+
+#[test]
+fn long_jump_wall_rebound_applies_once_contact_has_resolved() {
+    let mut level = fixture();
+    level["physics_profile"] = json!("mario64");
+    level["platforms"].as_array_mut().unwrap().push(json!({
+        "id":"wall", "position":[6.75,3,0], "size":[0.5,6,40]
+    }));
+    level["player_physics"]["ground_response"] = json!({
+        "start_speed": 2.4, "drive": 9.9, "drag": 0.7,
+        "coast_deceleration": 9.0, "brake_deceleration": 36.0, "brake_threshold": 4.8, "turn_speed": 6.0,
+    });
+    level["player_physics"]["long_jump_response"] = json!({
+        "drive": 13.5, "coast_deceleration": 3.15, "limit_deceleration": 9.0,
+        "forward_threshold": 14.4, "reverse_threshold": 4.8, "lateral_speed": 3.0,
+    });
+    level["player_physics"]["air_wall_rebound"] = json!({
+        "min_impact_speed":2.4,"full_impact_speed":8.0,"full_alignment":0.995,
+        "full_speed":4.8,"glancing_speed":2.4
+    });
+    let c = compile(level);
+    let mut state = State::new(&c, 0);
+    for _ in 0..8 {
+        state.step(&c, &[0.; 5]);
+    }
+    let forward = [1., 0., 0., 0., 0.];
+    for _ in 0..10 {
+        state.step(&c, &forward);
+    }
+    state.step(&c, &[1., 0., 0., 1., 0.]);
+    state.step(&c, &[1., 0., 1., 1., 0.]);
+    for _ in 0..20 {
+        if state.velocity.x <= 1e-5 {
+            break;
+        }
+        state.step(&c, &forward);
+    }
+    assert!(!state.grounded && state.velocity.x.abs() < 1e-5);
+    let impact_velocity = state.velocity.y;
+    let mut clone = state.clone();
+    state.step(&c, &forward);
+    clone.step(&c, &forward);
+    assert_eq!(state.position, clone.position);
+    assert!((state.velocity.x + 4.8).abs() < 1e-5);
+    assert!((state.velocity.y - impact_velocity + 1.2).abs() < 1e-5);
+}
+
+#[test]
 fn invalid_player_parameters_are_rejected_before_compilation() {
     for (key, value) in [
         ("run_speed", json!(-1)),
@@ -200,4 +279,44 @@ fn ground_response_applies_once_per_control_and_keeps_the_selected_brake() {
     assert!((s.velocity.x - 2.4).abs() < 1e-4);
     s.step(&c, &[0.; 5]);
     assert!((s.velocity.x - 2.1).abs() < 1e-4);
+}
+
+#[test]
+fn ground_activation_ramps_and_retains_one_release_control() {
+    let mut level = fixture();
+    level["physics_profile"] = json!("galaxy");
+    level["player_physics"]["ground_response"] = json!({
+        "start_speed": 0, "drive": 15.6, "drag": 0.28,
+        "coast_deceleration": 9.0, "brake_deceleration": 36.0, "brake_threshold": 4.8,
+        "turn_speed": 6.0, "activation": {
+            "delay": 0.061, "rise_time": 0.139, "release_controls": 1, "release_drag": 6.4,
+        },
+    });
+    let c = compile(level);
+    let mut state = State::new(&c, 0);
+    for _ in 0..8 {
+        state.step(&c, &[0.; 5]);
+    }
+    let start = state.position;
+    let forward = [1., 0., 0., 0., 0.];
+    state.step(&c, &forward);
+    assert_eq!(state.position, start);
+    state.step(&c, &forward);
+    assert!(state.velocity.x > 0.0 && state.velocity.x < 0.01);
+    for _ in 0..6 {
+        state.step(&c, &forward);
+    }
+    let held_speed = state.velocity.x;
+    let mut clone = state.clone();
+    state.step(&c, &[0.; 5]);
+    clone.step(&c, &[0.; 5]);
+    assert_eq!(state.velocity, clone.velocity);
+    assert!(state.velocity.x > held_speed);
+    let release_speed = state.velocity.x;
+    state.step(&c, &[0.; 5]);
+    assert!((state.velocity.x - release_speed * (1.0 - 6.4 / 30.0)).abs() < 1e-6);
+    for _ in 0..40 {
+        state.step(&c, &[0.; 5]);
+    }
+    assert_eq!(state.velocity.x, 0.0);
 }

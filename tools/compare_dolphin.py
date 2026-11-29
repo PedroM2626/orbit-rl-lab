@@ -13,6 +13,7 @@ from pathlib import Path
 import sys
 import subprocess
 import time
+from tempfile import TemporaryDirectory
 
 import numpy as np
 
@@ -26,6 +27,33 @@ COURSES = {
         "smg1-center-validation.yaml", 3, "KoopaBattleVs3Galaxy",
         "center_of_the_universe_original.json", "course_before_bowser",
     ),
+    "twisty": (
+        "motor8-smg2.yaml", 1, "SecretAthleticGalaxy",
+        "twisty_trials_original.json", "spinning_spinning",
+    ),
+    "double-time": (
+        "double-time-bbf-start-20261110.yaml", 3, "SecretAthleticGalaxy",
+        "twisty_trials_original.json", "double_time",
+    ),
+}
+ROMS = {
+    "RMGE01": "Super Mario Galaxy (USA) (En,Fr,Es).nkit.iso",
+    "SB4E01": "Super Mario Galaxy 2 (USA) (En,Fr,Es).nkit.iso",
+}
+MEASURED_GALAXY_GROUND_RESPONSE = {
+    "start_speed": 0.0,
+    "drive": 15.6,
+    "drag": 0.28,
+    "coast_deceleration": 9.0,
+    "brake_deceleration": 36.0,
+    "brake_threshold": 4.8,
+    "turn_speed": 6.0,
+    "activation": {
+        "delay": 0.061,
+        "rise_time": 0.139,
+        "release_controls": 1,
+        "release_drag": 6.4,
+    },
 }
 
 
@@ -65,13 +93,18 @@ def main():
     parser.add_argument(
         "--rom",
         type=Path,
-        default=ROOT / "roms/Super Mario Galaxy (USA) (En,Fr,Es).nkit.iso",
+        help="Override the local disc image selected by the course",
     )
     parser.add_argument(
         "--output", type=Path, default=ROOT / "runs/dolphin_compare/probe.json"
     )
     parser.add_argument("--steps", type=int, default=60)
+    parser.add_argument("--frames-per-decision", type=int, default=12)
+    parser.add_argument("--settle-decisions", type=int, default=5)
+    parser.add_argument("--move-decisions", type=int, help="Release the stick after this many decisions")
     parser.add_argument("--jump-decision", type=int, default=7)
+    parser.add_argument("--no-jump", action="store_true")
+    parser.add_argument("--ground-response", action="store_true", help="Use the calibrated ground response")
     parser.add_argument("--course", choices=COURSES, default="sweet-sweet")
     parser.add_argument("--slot", type=int, help="Override the course's default slot")
     parser.add_argument("--graphics", choices=("D3D", "Vulkan"), default="Vulkan")
@@ -84,6 +117,11 @@ def main():
     slot = default_slot if args.slot is None else args.slot
     if args.steps < 1 or not 1 <= slot <= 4:
         parser.error("Use positive steps and slot 1..4")
+    if args.frames_per_decision < 2 or args.frames_per_decision % 2:
+        parser.error("Frames per decision must be a positive even number for 60 Hz to 30 Hz pairing")
+    if args.settle_decisions < 0 or (args.move_decisions is not None and args.move_decisions < 1):
+        parser.error("Use a nonnegative settle count and a positive movement count")
+    steps_per_decision = args.frames_per_decision // 2
     heading = np.array(args.world_heading if args.world_heading is not None else [0, -1])
     magnitude = np.hypot(*heading)
     if not np.isfinite(magnitude) or magnitude == 0:
@@ -95,13 +133,16 @@ def main():
     from mario_rl import BatchEnv
 
     cfg = load_config(args.harness / "config" / config_file)
+    game_id = cfg["game"]["id"]
+    expected_scenario = cfg["variations"][0]["scenario"]
+    rom = args.rom or ROOT / "roms" / ROMS[game_id]
     manifest = json.loads(args.manifest.read_text())
-    state_path = args.states / f"RMGE01.s{slot:02d}"
+    state_path = args.states / f"{game_id}.s{slot:02d}"
     state_hash = hashlib.sha256(state_path.read_bytes()).hexdigest()
     level = ROOT / "levels" / level_file
     cfg["paths"].update(
         dolphin=manifest["executable"],
-        rom=str(args.rom.resolve()),
+        rom=str(rom.resolve()),
         assets=str(args.states.resolve()),
         user=str(ROOT / "local_assets/dolphin_probe" / state_hash[:16] / "template"),
         runs=str(args.output.resolve().parent),
@@ -109,23 +150,26 @@ def main():
     cfg["parallel"].update(
         hidden=True,
         quiet_ui=True,
-        frame_skip=12,
+        frame_skip=args.frames_per_decision,
         graphics_backend=args.graphics,
         startup_timeout=35,
         timeout=30,
     )
     cfg["variations"][0]["start_slot"] = slot
     result = {
-        "scope": "same input timing, 0.2 s per decision; Dolphin camera-relative and native world-relative",
-        "game_id": "RMGE01",
+        "scope": "same input timing; Dolphin camera-relative and native world-relative",
+        "game_id": game_id,
         "slot": slot,
         "state_sha256": state_hash,
-        "frames_per_decision": 12,
-        "sim_steps_per_decision": 6,
+        "frames_per_decision": args.frames_per_decision,
+        "sim_steps_per_decision": steps_per_decision,
+        "settle_decisions": args.settle_decisions,
+        "move_decisions": args.move_decisions,
         "native_forward_heading": heading.tolist(),
         "samples": [],
         "level_sha256": hashlib.sha256(level.read_bytes()).hexdigest(),
         "variant": variant,
+        "expected_scenario": expected_scenario,
         "dolphin_archive_sha256": manifest["sha256"],
         "graphics": args.graphics,
     }
@@ -138,7 +182,19 @@ def main():
     except (OSError, subprocess.CalledProcessError):
         result["harness_commit"] = None
     dolphin = None
+    temp = None
     try:
+        if args.ground_response:
+            temp = TemporaryDirectory(prefix="mario-rl-dolphin-")
+            document = json.loads(level.read_bytes())
+            document["player_physics"] = {
+                **(document.get("player_physics") or {}),
+                "ground_response": MEASURED_GALAXY_GROUND_RESPONSE,
+            }
+            level = Path(temp.name) / level.name
+            level.write_text(json.dumps(document, sort_keys=True) + "\n", encoding="utf-8")
+            result["simulation_level_sha256"] = hashlib.sha256(level.read_bytes()).hexdigest()
+            result["ground_response"] = MEASURED_GALAXY_GROUND_RESPONSE
         print("Starting isolated, hidden Dolphin worker", flush=True)
         dolphin = NativeDolphin(cfg)
         # The worker boots directly from the pinned slot. A second immediate
@@ -146,8 +202,8 @@ def main():
         initial = dolphin.memory.sample()
         result["initial"] = initial.to_dict()
         print(json.dumps(result["initial"]), flush=True)
-        if initial.stage != expected_stage or initial.scenario != 1:
-            raise RuntimeError(f"Savestate must use {expected_stage} scenario 1")
+        if initial.stage != expected_stage or initial.scenario != expected_scenario:
+            raise RuntimeError(f"Savestate must use {expected_stage} scenario {expected_scenario}")
         with BatchEnv(level, variant=variant) as sim:
             result["native_library_sha256"] = hashlib.sha256(
                 sim.library_path.read_bytes()
@@ -157,26 +213,29 @@ def main():
             game_seconds = sim_seconds = 0.0
             begin = time.perf_counter()
             for i in range(args.steps):
-                # Fixed short probe: idle settles the spawn, then forward and jump.
+                movement_index = i - args.settle_decisions
+                moving = movement_index >= 0 and (
+                    args.move_decisions is None or movement_index < args.move_decisions
+                )
                 action = np.array(
                     [
                         0,
-                        0 if i < 5 else -1,
-                        float(args.jump_decision <= i < args.jump_decision + 3),
+                        -float(moving),
+                        float(not args.no_jump and args.jump_decision <= i < args.jump_decision + 3),
                         0,
                         0,
                     ],
                     np.float32,
                 )
                 native_action = action.copy()
-                if i >= 5:
+                if moving:
                     native_action[:2] = heading
                 tick = time.perf_counter()
                 dolphin.advance(controls(action))
                 sample = dolphin.memory.sample()
                 game_seconds += time.perf_counter() - tick
                 tick = time.perf_counter()
-                for _ in range(6):
+                for _ in range(steps_per_decision):
                     sim.step(native_action[None, :])
                 state = sim.state()
                 sim_seconds += time.perf_counter() - tick
@@ -206,7 +265,7 @@ def main():
             result["dolphin_decisions_per_second"] = (
                 len(result["samples"]) / game_seconds
             )
-            result["sim_actions_per_second"] = 6 * len(result["samples"]) / sim_seconds
+            result["sim_actions_per_second"] = steps_per_decision * len(result["samples"]) / sim_seconds
             result["bridge"] = dolphin.bridge.diagnostics()
             import cv2
 
@@ -219,6 +278,8 @@ def main():
     finally:
         if dolphin is not None:
             dolphin.close()
+        if temp is not None:
+            temp.cleanup()
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(result, indent=2), encoding="utf-8")
     print(f"Wrote {args.output}", flush=True)

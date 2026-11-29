@@ -1,0 +1,31 @@
+{
+  "kind": "center_native_and_dolphin_route_geometry_comparison",
+  "scope": "Monotonic minimum squared 3D distance alignment; independently selected paths before the final launcher",
+  "external_waypoints": 274,
+  "source_route_sha256": "957a773dc1914a43adf461da1a42d8cc443a40ee13f21d2bd7507d03d0e103b9",
+  "original_source_trajectory_sha256_recorded_by_route": "580ac46ea5d81f1f2d29c462589d4b8b69cb11189f51b3fda0c63eb107ef502c",
+  "native_level_sha256": "c47c71783a563cf67f7a69615225955bbae7024bcc7054593a4ac4d2d6849a7e",
+  "native_sequence_sha256": "e832f818a868d14cf366bbf0ea98a3491c7cae6d103c83f72f999add8e8d051e",
+  "native_library_sha256": "722f3c6c87cf334f9f8b692780bb4cb9be184f67d4386c4ba64592ad77bb4110",
+  "native_max_match_control": 8521,
+  "native_center_matches": {
+    "distance_rmse_m": 1.3791580620380748,
+    "distance_median_m": 0.46285377910024916,
+    "distance_p95_m": 2.735089822730145,
+    "within_5m": 270,
+    "within_10m": 274,
+    "max_distance_m": 7.996847464944478,
+    "worst_waypoint_1_based": 213,
+    "last_waypoint_match_control": 8520
+  },
+  "native_estimated_foot_matches": {
+    "distance_rmse_m": 1.3747860124981168,
+    "distance_median_m": 0.30051979750530355,
+    "distance_p95_m": 2.6225980120445,
+    "within_5m": 270,
+    "within_10m": 274,
+    "max_distance_m": 7.964963285083488,
+    "worst_waypoint_1_based": 213,
+    "last_waypoint_match_control": 8520
+  }
+}

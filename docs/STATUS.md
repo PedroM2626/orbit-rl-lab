@@ -50,6 +50,14 @@ scripts. Original geometry, placements and decoded parameters do not establish
 matching trajectories or interactions. The detailed family-specific limits are
 listed below and in [PENDENCIAS](PENDENCIAS.md).
 
+The optional N64 responses now reproduce the sampled flat backflip height
+and reduce the TTC entrance wall-rebound error. The Galaxy ground option
+improves measured straight stick pulses at four scenario starts across both Wii
+titles. Center's recorded paths also have an ordered geometric comparison
+through the pre-launch gate. [N64 measurements](SM64_REFERENCE.md#backflip-and-wall-rebound),
+[Galaxy measurements](IMPORT_GALAXY.md#walking-and-braking-at-30-hz),
+[Center route evidence](../benchmarks/center_route_geometry_20261129.json).
+
 Native unit tests, seeded full-start completions and GNU/MSVC replays check the
 recorded simulator's mechanics and consistency. They do not certify original-game
 equivalence. Source-method oracles and the isolated Dolphin comparison provide

@@ -1,0 +1,245 @@
+{
+  "kind": "optional_ground_activation_vs_live_dolphin",
+  "scope": "Straight on/neutral input pulses on two SMG1 entrances and two SMG2 scenarios",
+  "native_response_library_sha256": "ea117906c2c62cab9c83b434e274eca128ff70f79aacb501d5efb83da5855209",
+  "dolphin_archive_sha256": "1c68b1bd0bc109b1e5739249de544c94d1d8d891001f70a84788716b35a40836",
+  "harness_commit": "0d1e66025f7998c27b3eb947c79f1ae8d4aaac06",
+  "frame_sampling": [
+    {
+      "fine_capture": "sweet-walk",
+      "coarse_capture": "sweet-sweet-walk-6f",
+      "matched_positions": 25,
+      "max_position_component_delta_m": 0.0,
+      "coarse_capture_sha256": "efa41d4e854f49f6e8e0ca8266f052ce953052ec39a7fdddb744b09760a7bafa"
+    },
+    {
+      "fine_capture": "center-walk",
+      "coarse_capture": "center-walk-6f",
+      "matched_positions": 25,
+      "max_position_component_delta_m": 0.0,
+      "coarse_capture_sha256": "a0bca43400ebd9e4b0861bdbf45c5d1e6653f3e00c00cdb6f5dfe898338654d1"
+    }
+  ],
+  "ground_response": {
+    "start_speed": 0.0,
+    "drive": 15.6,
+    "drag": 0.28,
+    "coast_deceleration": 9.0,
+    "brake_deceleration": 36.0,
+    "brake_threshold": 4.8,
+    "turn_speed": 6.0,
+    "activation": {
+      "delay": 0.061,
+      "rise_time": 0.139,
+      "release_controls": 1,
+      "release_drag": 6.4
+    }
+  },
+  "courses": [
+    {
+      "case": "sweet-walk",
+      "game_id": "RMGE01",
+      "stage": "BeltConveyerExGalaxy",
+      "scenario": 1,
+      "fit_capture": true,
+      "controls_after_settle": 49,
+      "hold_controls": 15,
+      "dolphin_final_projected_distance_m": 2.0205006408691406,
+      "dolphin_at_12_controls_m": 0.6218672180175782,
+      "heading_difference_at_12_controls_deg": 0.3295884323610189,
+      "max_abs_repeat_original_position_component_m": 0.0,
+      "original_scene_frame_deltas": [
+        2
+      ],
+      "state_sha256": "64803de568f274c12927301ef6ef3753cff2afea5cf7954652b22bf43840a0e1",
+      "base_capture_sha256": "cc1c5d9f1b81fbea04bbf418f0389bc650cff336f16bb7c0a558ba5d924c52f4",
+      "response_capture_sha256": "959d95bb9810cbd8ed57ca9153b3b49b3babb36325aa4ab444ab72d23b83ff60",
+      "native_level_sha256": "bf0066bd397e31a3e75d5a3bd827520ef7c11534ffbff32ba1f61476abc9824a",
+      "response_level_sha256": "a398e022d34a889caa81a1eb89c85fb136fc0aadfa04c48e2e1f2e271d818a1a",
+      "baseline": {
+        "projected_rmse_m": 2.57785467671247,
+        "horizontal_rmse_m": 2.577871839234207,
+        "projected_at_12_controls_m": 3.0416650772094727,
+        "final_projected_distance_m": 4.835753440856934
+      },
+      "response": {
+        "projected_rmse_m": 0.012581568086916605,
+        "horizontal_rmse_m": 0.015708194254230274,
+        "projected_at_12_controls_m": 0.608304500579834,
+        "final_projected_distance_m": 2.023066997528076
+      }
+    },
+    {
+      "case": "sweet-hold-6",
+      "game_id": "RMGE01",
+      "stage": "BeltConveyerExGalaxy",
+      "scenario": 1,
+      "fit_capture": false,
+      "controls_after_settle": 50,
+      "hold_controls": 6,
+      "dolphin_final_projected_distance_m": 0.32023826599121097,
+      "dolphin_at_12_controls_m": 0.27697265625,
+      "heading_difference_at_12_controls_deg": 0.3295981034211505,
+      "max_abs_repeat_original_position_component_m": 0.0,
+      "original_scene_frame_deltas": [
+        2
+      ],
+      "state_sha256": "64803de568f274c12927301ef6ef3753cff2afea5cf7954652b22bf43840a0e1",
+      "base_capture_sha256": "da68f21eac97ce7eadd0306f34d2c7edcff90368c52c16bba28ece66098ac748",
+      "response_capture_sha256": "10c641fb3caa40224850ded6cd2007e056f03650128cca899ebd04b4d979f1dd",
+      "native_level_sha256": "bf0066bd397e31a3e75d5a3bd827520ef7c11534ffbff32ba1f61476abc9824a",
+      "response_level_sha256": "a398e022d34a889caa81a1eb89c85fb136fc0aadfa04c48e2e1f2e271d818a1a",
+      "baseline": {
+        "projected_rmse_m": 1.3804999582817614,
+        "horizontal_rmse_m": 1.3805009434411575,
+        "projected_at_12_controls_m": 1.7318413257598877,
+        "final_projected_distance_m": 1.7916650772094727
+      },
+      "response": {
+        "projected_rmse_m": 0.02912587872391809,
+        "horizontal_rmse_m": 0.029172410727614617,
+        "projected_at_12_controls_m": 0.23663300275802612,
+        "final_projected_distance_m": 0.2909560203552246
+      }
+    },
+    {
+      "case": "sweet-hold-18",
+      "game_id": "RMGE01",
+      "stage": "BeltConveyerExGalaxy",
+      "scenario": 1,
+      "fit_capture": false,
+      "controls_after_settle": 50,
+      "hold_controls": 18,
+      "dolphin_final_projected_distance_m": 2.6992459106445312,
+      "dolphin_at_12_controls_m": 0.6218672180175782,
+      "heading_difference_at_12_controls_deg": 0.3295884323610189,
+      "max_abs_repeat_original_position_component_m": 0.0,
+      "original_scene_frame_deltas": [
+        2
+      ],
+      "state_sha256": "64803de568f274c12927301ef6ef3753cff2afea5cf7954652b22bf43840a0e1",
+      "base_capture_sha256": "030386afa5f45628fc401f153fd1593ce72eebcee935ffa349190dd9d5ba91e0",
+      "response_capture_sha256": "43b2813ca040db7f4dce10776720b36ad7bcf9d97ba0f50b011dd97db240b0e6",
+      "native_level_sha256": "bf0066bd397e31a3e75d5a3bd827520ef7c11534ffbff32ba1f61476abc9824a",
+      "response_level_sha256": "a398e022d34a889caa81a1eb89c85fb136fc0aadfa04c48e2e1f2e271d818a1a",
+      "baseline": {
+        "projected_rmse_m": 4.268602047825465,
+        "horizontal_rmse_m": 4.268619507195697,
+        "projected_at_12_controls_m": 3.0416650772094727,
+        "final_projected_distance_m": 9.773694038391113
+      },
+      "response": {
+        "projected_rmse_m": 0.12776527793102077,
+        "horizontal_rmse_m": 0.1283483120474479,
+        "projected_at_12_controls_m": 0.608304500579834,
+        "final_projected_distance_m": 2.8749117851257324
+      }
+    },
+    {
+      "case": "center-walk",
+      "game_id": "RMGE01",
+      "stage": "KoopaBattleVs3Galaxy",
+      "scenario": 1,
+      "fit_capture": false,
+      "controls_after_settle": 46,
+      "hold_controls": 12,
+      "dolphin_final_projected_distance_m": 1.301817652442985,
+      "dolphin_at_12_controls_m": 0.5531549253827605,
+      "heading_difference_at_12_controls_deg": 1.4337297576862813e-05,
+      "max_abs_repeat_original_position_component_m": 0.0,
+      "original_scene_frame_deltas": [
+        2
+      ],
+      "state_sha256": "7ab2b25c76a85d12ed23e2852eab6f8657289e6cfa85248289564131dabb6d09",
+      "base_capture_sha256": "c9b6bb5f0fdd357d3ea62261e455ee0e6c63a84f93cdf841a0fe26bebe7720f0",
+      "response_capture_sha256": "105938534b32190cb171cfc329eb084021be235f83c78ce555ec92e69d8f6e2f",
+      "native_level_sha256": "c47c71783a563cf67f7a69615225955bbae7024bcc7054593a4ac4d2d6849a7e",
+      "response_level_sha256": "6314ebf492c1a4f74d9521724ecbee203ffff0cb36cf2f5a4b566b6c9c4ae089",
+      "baseline": {
+        "projected_rmse_m": 1.955161990575959,
+        "horizontal_rmse_m": 1.9597360268282624,
+        "projected_at_12_controls_m": 3.008127474393869,
+        "final_projected_distance_m": 2.9343635178764242
+      },
+      "response": {
+        "projected_rmse_m": 0.023216404818209906,
+        "horizontal_rmse_m": 0.023218945238526315,
+        "projected_at_12_controls_m": 0.6078860499903486,
+        "final_projected_distance_m": 1.2982151772134491
+      }
+    },
+    {
+      "case": "twisty",
+      "game_id": "SB4E01",
+      "stage": "SecretAthleticGalaxy",
+      "scenario": 1,
+      "fit_capture": false,
+      "controls_after_settle": 43,
+      "hold_controls": 12,
+      "dolphin_final_projected_distance_m": 1.1431536865234375,
+      "dolphin_at_12_controls_m": 0.6218771362304691,
+      "heading_difference_at_12_controls_deg": 0.04394531530267834,
+      "max_abs_repeat_original_position_component_m": 1.4901161196883422e-10,
+      "original_scene_frame_deltas": [
+        2
+      ],
+      "state_sha256": "c96dff1c6aca43154ec737a1d4ad469a87cdf0882131f650eb09212735e9e347",
+      "base_capture_sha256": "f601de72bb1268ce5b4ce07fbab6a5dc6be7f759b5697ea396ad3c72e0de58e0",
+      "response_capture_sha256": "3f818c1e1ef91229ba1759361503756e5e8ac408c1d9e4ae49bedbdb84da1c56",
+      "native_level_sha256": "b2ab6b1665bb1ec75178d580016c9fbd1a6b3341bb964145d10fbeac8ed7517e",
+      "response_level_sha256": "4a1bc403fcb0dab6e53f1c1e9127e4d7da3b0db1e27d7a923911a66f2407d1b1",
+      "baseline": {
+        "projected_rmse_m": 2.3567304664370643,
+        "horizontal_rmse_m": 2.35673059661029,
+        "projected_at_12_controls_m": 3.0417202711105347,
+        "final_projected_distance_m": 3.791718363761902
+      },
+      "response": {
+        "projected_rmse_m": 0.11134712598924225,
+        "horizontal_rmse_m": 0.1113513814599935,
+        "projected_at_12_controls_m": 0.6085624694824219,
+        "final_projected_distance_m": 1.308023452758789
+      }
+    },
+    {
+      "case": "double-time",
+      "game_id": "SB4E01",
+      "stage": "SecretAthleticGalaxy",
+      "scenario": 2,
+      "fit_capture": false,
+      "controls_after_settle": 43,
+      "hold_controls": 12,
+      "dolphin_final_projected_distance_m": 1.1431536865234375,
+      "dolphin_at_12_controls_m": 0.6218771362304691,
+      "heading_difference_at_12_controls_deg": 0.04394531530267834,
+      "max_abs_repeat_original_position_component_m": 0.0,
+      "original_scene_frame_deltas": [
+        2
+      ],
+      "state_sha256": "34d7962b02226189147c9b9c8d08c8096b5fd0aa8da76ba627461df3c09f8842",
+      "base_capture_sha256": "c13c2e1a0c2f3f3c4502fd536c110873764eee5a1507f8580275cedc4646115a",
+      "response_capture_sha256": "5711804717706f124447d976c4d8f84974be69a6a6bd351d8d99d05c42779747",
+      "native_level_sha256": "b2ab6b1665bb1ec75178d580016c9fbd1a6b3341bb964145d10fbeac8ed7517e",
+      "response_level_sha256": "4a1bc403fcb0dab6e53f1c1e9127e4d7da3b0db1e27d7a923911a66f2407d1b1",
+      "baseline": {
+        "projected_rmse_m": 2.3567304664370643,
+        "horizontal_rmse_m": 2.3567305966102694,
+        "projected_at_12_controls_m": 3.0417202711105347,
+        "final_projected_distance_m": 3.791718363761902
+      },
+      "response": {
+        "projected_rmse_m": 0.11134712598924225,
+        "horizontal_rmse_m": 0.11135138145945993,
+        "projected_at_12_controls_m": 0.6085624694824219,
+        "final_projected_distance_m": 1.308023452758789
+      }
+    }
+  ],
+  "linux_trace_recheck": {
+    "native_library_sha256": "04edd90f0de59266fc1018f3664178f997ff3b2a0a21635cfeb54d93fe29921b",
+    "samples": 461,
+    "max_abs_position_component_m": 0.0,
+    "max_abs_velocity_component_mps": 0.0,
+    "ground_flag_mismatches": 0
+  }
+}

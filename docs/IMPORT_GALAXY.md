@@ -130,6 +130,37 @@ with `--harness` pointing to the private `smg-rl` checkout and `--states` to
 its `data` directory. Run it from the harness's Windows Python environment
 and set `MARIO_RL_LIBRARY` to the native build under test.
 
+### Walking and braking at 30 Hz
+
+The later probe sampled two Wii frames per native control. Repeating the probe
+with six frames per decision preserved every common original position through
+the compared interval in both Sweet Sweet and Center. The optional native
+ground response gradually enables drive after input onset, carries the stick
+for one control after release and then damps velocity. Its parameters were fit
+on a 15-control hold in Sweet Sweet. Holds of 6 and 18 controls and the
+12-control Center entrance trace were kept for validation. The same parameters
+were then tested on both Twisty Trials scenarios in Galaxy 2.
+
+| Input | Previous projected position RMSE | Optional projected position RMSE |
+| --- | ---: | ---: |
+| Sweet Sweet, 15 controls | 2.578 m | 0.013 m |
+| Sweet Sweet, 6 controls | 1.380 m | 0.029 m |
+| Sweet Sweet, 18 controls | 4.269 m | 0.128 m |
+| Center, 12 controls | 1.955 m | 0.023 m |
+| Twisty Trials, Spinning, 12 controls | 2.357 m | 0.111 m |
+| Twisty Trials, Double Time, 12 controls | 2.357 m | 0.111 m |
+
+The error is measured along the calibrated world heading from movement onset
+through the sampled release period. These are short ground-motion captures
+using full digital input from the harness.
+
+Run the probe with `--frames-per-decision 2 --settle-decisions 30
+--move-decisions 15 --no-jump --ground-response`. The option applies to the
+probe's temporary level. Turning, partial stick input, jumps and changing
+gravity need independent calibration. Use `--course twisty` or
+`--course double-time` to select the Galaxy 2 entrance and its pinned slot.
+[Live trace measurements](../benchmarks/galaxy_ground_activation_20261129.json).
+
 ## Luigi's Purple Coins and Luigi's Purple Coin Chaos
 
 ```powershell
@@ -197,6 +228,15 @@ the simulator was still in the air. A paired full-course trace remains open.
 For Center, use `--course center --slot 3 --world-heading 0.858746 0.512402`
 with the same D3D harness and state directory. The heading represents this
 camera view.
+
+The 274 ordered waypoints derived from the owner's original-game route were
+matched against the native full-start replay through control 8,521. An ordered
+minimum-distance match placed 270 waypoints within 5 m of the native estimated
+feet, with a 0.30 m median and a 2.62 m 95th percentile. The paths come from
+independently chosen controls. The comparison measures spatial proximity
+through the calibrated gate. Matching the same inputs over the full course
+still needs a camera-relative control adapter.
+[Ordered route comparison](../benchmarks/center_route_geometry_20261129.json).
 
 Crystal cages use their original collision mesh gated by the break switch plus a
 reference attack sensor. Breaking a cage latches that switch and releases linked

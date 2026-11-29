@@ -33,6 +33,20 @@ MEASURED_LONG_JUMP_RESPONSE = {
     "lateral_speed": 3.0,
 }
 
+MEASURED_BACKFLIP_RESPONSE = {
+    **MEASURED_LONG_JUMP_RESPONSE,
+    "limit_deceleration": 18.0,
+    "forward_threshold": 9.6,
+}
+
+MEASURED_AIR_WALL_REBOUND = {
+    "min_impact_speed": 2.4,
+    "full_impact_speed": 8.0,
+    "full_alignment": 0.995,
+    "full_speed": 4.8,
+    "glancing_speed": 2.4,
+}
+
 
 def schedules(direction):
     run_and_brake = np.zeros((26, 5), np.float32)
@@ -115,6 +129,27 @@ def long_jump_schedules():
         yield f"long_jump_{name}", controls
 
 
+def air_contact_schedules():
+    for suffix, stick, hold in (
+        ("tap", (0, 0), 1), ("held", (0, 0), 21), ("into_facing", (0, 0.7), 4),
+        ("side", (0.6, 0), 4), ("backward", (0, -1), 4),
+    ):
+        controls = np.zeros((61, 5), np.float32)
+        controls[3:6, 3] = 1
+        controls[4:4 + hold, 2] = 1
+        controls[5:, :2] = stick
+        yield f"backflip_{suffix}", controls
+    for suffix, stick in (
+        ("head_on", (1, 0)), ("neutral_before_contact", (0, 0)), ("oblique", (0.85, 0.5)),
+    ):
+        controls = np.zeros((61, 5), np.float32)
+        controls[:12, 0] = 1
+        controls[10:13, 3] = 1
+        controls[11:13, 2] = 1
+        controls[12:, :2] = stick
+        yield f"wall_{suffix}", controls
+
+
 def sample(state, start):
     return {
         "position_offset_m": (np.asarray(state["position"]) - start["position"]).tolist(),
@@ -173,6 +208,12 @@ def main():
     parser.add_argument(
         "--long-jump-response", action="store_true", help="Apply the calibrated long-jump response"
     )
+    parser.add_argument(
+        "--backflip-response", action="store_true", help="Apply the calibrated backflip response"
+    )
+    parser.add_argument(
+        "--air-wall-rebound", action="store_true", help="Apply wall rebound during calibrated long jumps"
+    )
     suite = parser.add_mutually_exclusive_group()
     suite.add_argument(
         "--flat-matrix", action="store_true", help="Use an authored flat pad and expanded inputs"
@@ -180,13 +221,26 @@ def main():
     suite.add_argument(
         "--long-jump-matrix", action="store_true", help="Use the flat pad and vary long-jump inputs"
     )
+    suite.add_argument(
+        "--air-contact-matrix", action="store_true", help="Test backflips on the pad and long jumps into an authored wall"
+    )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Select a fresh output path")
+    if args.air_wall_rebound and not args.long_jump_response:
+        parser.error("--air-wall-rebound requires --long-jump-response")
     level = ROOT / "levels/ttc_sm64_static.json"
-    use_pad = args.flat_matrix or args.long_jump_matrix
+    use_pad = args.flat_matrix or args.long_jump_matrix or args.air_contact_matrix
     library = _find_library(args.native_library)
+    responses = {
+        name: parameters for name, parameters, enabled in (
+            ("ground_response", MEASURED_GROUND_RESPONSE, args.ground_response),
+            ("long_jump_response", MEASURED_LONG_JUMP_RESPONSE, args.long_jump_response),
+            ("backflip_response", MEASURED_BACKFLIP_RESPONSE, args.backflip_response),
+            ("air_wall_rebound", MEASURED_AIR_WALL_REBOUND, args.air_wall_rebound),
+        ) if enabled
+    }
     report = {
         "native_sha256": digest(library),
         "settle_controls": 120,
@@ -195,31 +249,34 @@ def main():
         "results": [],
     }
     with TemporaryDirectory(prefix="mario-rl-ground-") as temporary:
-        if use_pad or args.physics_from or args.ground_response or args.long_jump_response:
+        wall_level = None
+        if use_pad or args.physics_from or responses:
             document = flat_pad() if use_pad else json.loads(level.read_bytes())
             if args.physics_from:
                 parameters = json.loads(args.physics_from.read_bytes())
                 document["player_physics"] = parameters["player_physics"]
                 document["gravity"] = parameters["gravity"]
                 report["physics_from_sha256"] = digest(args.physics_from)
-            if args.ground_response:
+            if responses:
                 document["player_physics"] = {
                     **(document.get("player_physics") or {}),
-                    "ground_response": MEASURED_GROUND_RESPONSE,
-                }
-            if args.long_jump_response:
-                document["player_physics"] = {
-                    **(document.get("player_physics") or {}),
-                    "long_jump_response": MEASURED_LONG_JUMP_RESPONSE,
+                    **responses,
                 }
             level = Path(temporary) / "level.json"
             level.write_text(json.dumps(document, sort_keys=True) + "\n", encoding="utf8")
             report["ground_response"] = (document.get("player_physics") or {}).get("ground_response")
-            if args.long_jump_response:
-                report["long_jump_response"] = MEASURED_LONG_JUMP_RESPONSE
+            report.update(responses)
+            if args.air_contact_matrix:
+                wall = {"id": "wall", "position": [6.75, 3, 0], "size": [0.5, 6, 40]}
+                document["platforms"].append(wall)
+                wall_level = Path(temporary) / "wall.json"
+                wall_level.write_text(json.dumps(document, sort_keys=True) + "\n", encoding="utf8")
+                report["authored_wall_level_sha256"] = digest(wall_level)
         report["level_sha256"] = digest(level)
         report["geometry"] = "authored flat pad" if use_pad else "TTC static entrance"
-        if args.long_jump_matrix:
+        if args.air_contact_matrix:
+            cases = air_contact_schedules()
+        elif args.long_jump_matrix:
             cases = long_jump_schedules()
         elif args.flat_matrix:
             cases = flat_schedules()
@@ -230,8 +287,9 @@ def main():
                 for name, controls in schedules(direction).items()
             )
         for name, controls in cases:
+            case_level = wall_level if wall_level is not None and name.startswith("wall_") else level
             native, original, reference_id = compare(
-                level, args.rom, library, controls, reference_library=args.reference_library
+                case_level, args.rom, library, controls, reference_library=args.reference_library
             )
             report.update(reference_id)
             report["results"].append({

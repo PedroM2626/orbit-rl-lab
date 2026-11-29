@@ -501,7 +501,7 @@ reduces the upward speed to one quarter after movement for that 30 Hz control.
 This option defaults to false. The standing-jump comparison measured its
 effect at the TTC entrance. [Jump comparisons](SM64_REFERENCE.md#standing-jumps-at-the-tick-tock-clock-entrance).
 
-The `mario64` profile also accepts `player_physics.ground_response`. The optional
+The `mario64` and `galaxy` profiles also accept `player_physics.ground_response`. The optional
 object changes the grounded response once per 30 Hz control. The stick's
 squared magnitude scales the target speed. `start_speed` and `brake_threshold`
 are in m/s, `drive`, `coast_deceleration` and `brake_deceleration` in m/s²,
@@ -510,6 +510,12 @@ the braking rate from the speed at release and holds that rate until input
 resumes. Floor grip scales acceleration, deceleration and turning. Existing
 level files leave this object unset.
 [Ground-response measurements](SM64_REFERENCE.md#optional-ground-response-on-flat-collision).
+
+The optional `ground_response.activation` adds a quadratic increase in drive
+after `delay`, over `rise_time` seconds. After input release it can carry the
+previous stick for `release_controls` controls before speed decays with
+`release_drag` in inverse seconds. The measured Galaxy probe uses these fields.
+[Galaxy measurements](IMPORT_GALAXY.md#walking-and-braking-at-30-hz).
 
 `player_physics.long_jump_response` is optional with the `mario64` profile.
 During a long jump, the takeoff direction defines forward and sideways.
@@ -520,6 +526,16 @@ start applying extra drag on excess forward or reverse speed. Gravity uses
 `long_jump_gravity_scale` and applies after each 30 Hz control of movement.
 Collision continues at 120 Hz. The option takes precedence over
 `long_jump_preserve_speed` during its airborne state.
+
+`player_physics.backflip_response` accepts the same fields for the `mario64`
+profile. It uses the configured backflip launch values and fixed 30 Hz gravity
+through the backflip, independent of how long jump stays held.
+`air_wall_rebound` is an additional option for a calibrated long jump. A wall
+contact can schedule outward velocity for the next control. `min_impact_speed`
+and `full_impact_speed` are normal approach speeds in m/s. `full_alignment`
+is the inward direction cosine needed for `full_speed`. Other qualifying
+contacts use `glancing_speed`. Both outward speeds are in m/s.
+[Backflip and wall-contact measurements](SM64_REFERENCE.md#backflip-and-wall-rebound).
 
 Native collision and the remaining movement states still differ from the games. DS
 uses an eight-frame landing combo window and a speed bonus on all three launches;

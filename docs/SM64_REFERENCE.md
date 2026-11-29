@@ -175,7 +175,7 @@ braking and regular-jump traces in the static suite stayed identical with
 either setting.
 
 On the static TTC entrance, libsm64 entered its airborne wall-hit action on
-the +X heading. The simulator kept traveling forward there. The residual
+the +X heading. The simulator detected the wall and stopped there. The residual
 horizontal error over the entire +X sequence was 0.884 m. The lateral-input
 case on the flat pad also had a 0.574 m error over the full sequence, which
 includes the movement after touchdown. These results leave the option for
@@ -194,6 +194,36 @@ python tools/compare_sm64_run.py --long-jump-matrix --physics-from levels/tick_t
 Remove `--long-jump-response` and change the output path to capture the
 baseline. Omit `--long-jump-matrix` to use the static TTC entrance with two
 headings. [Measured trajectories and build fingerprints](../benchmarks/n64_long_jump_response_20261129.json).
+
+### Backflip and wall rebound
+
+The backflip uses the optional 30 Hz air response with normal gravity and a
+separate speed limit. Releasing jump leaves the flight unchanged. The optional
+wall rebound starts the control after a calibrated long jump contacts a wall.
+It uses the contact normal and the measured approach direction, with stronger
+rebound for aligned, faster impacts. The native collision sphere and the
+ground states after landing still account for differences in the full trace.
+
+The five authored backflip inputs, including short/long presses and three
+stick directions, all reached 5.120 m. Horizontal and vertical position RMSE
+through the original landing stayed below 0.001 m. With the previous response,
+the one-control press reached 3.068 m and the 21-control press reached 4.725 m.
+
+At the static TTC entrance on +X, horizontal error from takeoff through the
+end of the reference airborne sequence fell from 0.808 m to 0.034 m. The
+simulator matches the reference's 4.8 m/s outward speed one control after the
+contact. Three authored wall cases also improved, with 0.026–0.034 m residual
+horizontal error in the flight window. The +Z entrance case encountered no
+wall in its sample window and kept the same trajectory. The Windows GNU and
+MSVC samples matched.
+
+```powershell
+python tools/compare_sm64_run.py --air-contact-matrix --physics-from levels/tick_tock_clock_original.json --ground-response --long-jump-response --backflip-response --air-wall-rebound --native-library target/release/mario_rl.dll --output runs/n64_air_contacts.json
+```
+
+Remove the backflip and wall options for the baseline. Omit
+`--air-contact-matrix` to compare the static entrance with the same launch
+table. [Captures and fingerprints](../benchmarks/n64_air_contacts_20261129.json).
 
 ## Python and Gymnasium API
 

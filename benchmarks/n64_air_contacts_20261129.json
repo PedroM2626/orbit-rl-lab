@@ -1,0 +1,300 @@
+{
+  "kind": "optional_backflip_and_wall_rebound_vs_libsm64",
+  "scope": "30 Hz controls; authored floor and wall geometry plus the static TTC entrance",
+  "option_parameters": {
+    "ground_response": {
+      "start_speed": 2.4,
+      "drive": 9.9,
+      "drag": 0.7,
+      "coast_deceleration": 9.0,
+      "brake_deceleration": 36.0,
+      "brake_threshold": 4.8,
+      "turn_speed": 6.0
+    },
+    "long_jump_response": {
+      "drive": 13.5,
+      "coast_deceleration": 3.15,
+      "limit_deceleration": 9.0,
+      "forward_threshold": 14.4,
+      "reverse_threshold": 4.8,
+      "lateral_speed": 3.0
+    },
+    "backflip_response": {
+      "drive": 13.5,
+      "coast_deceleration": 3.15,
+      "limit_deceleration": 18.0,
+      "forward_threshold": 9.6,
+      "reverse_threshold": 4.8,
+      "lateral_speed": 3.0
+    },
+    "air_wall_rebound": {
+      "min_impact_speed": 2.4,
+      "full_impact_speed": 8.0,
+      "full_alignment": 0.995,
+      "full_speed": 4.8,
+      "glancing_speed": 2.4
+    }
+  },
+  "reference_libsm64_sha256": "fac6b5bfbf495acd2fe4f477188c40337568f0755e5bfaf8fb8e9f9d40183b09",
+  "reference_rom_sha1": "9bef1128717f958171a4afac3ed78ee2bb4e86ce",
+  "identical_windows_runtime_samples": true,
+  "native_library_sha256": {
+    "gnu": "df73bdb6103a2c6c2449c79df9da9873d1fca2211147e57a147ff4dd63f76c9b",
+    "msvc": "ea117906c2c62cab9c83b434e274eca128ff70f79aacb501d5efb83da5855209"
+  },
+  "raw_sha256": {
+    "ttc-wall-baseline-gnu": "bb9ee8b6cff42a617d1756cc074c11dffcbf1f07fae172beae044e4461bf40fa",
+    "ttc-wall-response-gnu": "1330c2ef2b3720b71bc439193a3259610fe8a6247beab93ae84425728f53ea3a",
+    "ttc-wall-baseline-msvc": "c2fc672dad87edbbd81bac5ff70d7981907e9a7228a517046cb35d2adee2b0e5",
+    "ttc-wall-response-msvc": "e50262ed7fb4c74022bd1f403a30e7de193236b67f65076fca30bde0899e84ef",
+    "n64-probe-False": "dc52d2fec0539590170805575015bd634be9728830f85826d274cf6450fffa64",
+    "n64-probe-gnu-final": "1c31c691444a79ed5990ec42d84a84b8bec42cb4b5a6d830dc176981780e2c8a",
+    "n64-probe-msvc-final": "1c31c691444a79ed5990ec42d84a84b8bec42cb4b5a6d830dc176981780e2c8a"
+  },
+  "authored_pad": [
+    {
+      "case": "tap",
+      "authored_wall": false,
+      "first_reference_grounded_action_control": 36,
+      "first_reference_wall_action_control": null,
+      "reference_apex_m": 5.12,
+      "baseline": {
+        "horizontal_rmse_m_in_flight_window": 0.544893,
+        "vertical_rmse_m_in_flight_window": 2.461985,
+        "apex_m": 3.067752
+      },
+      "optional": {
+        "horizontal_rmse_m_in_flight_window": 2e-06,
+        "vertical_rmse_m_in_flight_window": 1e-06,
+        "apex_m": 5.119999
+      }
+    },
+    {
+      "case": "held",
+      "authored_wall": false,
+      "first_reference_grounded_action_control": 36,
+      "first_reference_wall_action_control": null,
+      "reference_apex_m": 5.12,
+      "baseline": {
+        "horizontal_rmse_m_in_flight_window": 0.862182,
+        "vertical_rmse_m_in_flight_window": 0.443486,
+        "apex_m": 4.725001
+      },
+      "optional": {
+        "horizontal_rmse_m_in_flight_window": 2e-06,
+        "vertical_rmse_m_in_flight_window": 1e-06,
+        "apex_m": 5.119999
+      }
+    },
+    {
+      "case": "into_facing",
+      "authored_wall": false,
+      "first_reference_grounded_action_control": 36,
+      "first_reference_wall_action_control": null,
+      "reference_apex_m": 5.12,
+      "baseline": {
+        "horizontal_rmse_m_in_flight_window": 1.643204,
+        "vertical_rmse_m_in_flight_window": 1.959754,
+        "apex_m": 3.685253
+      },
+      "optional": {
+        "horizontal_rmse_m_in_flight_window": 1e-06,
+        "vertical_rmse_m_in_flight_window": 1e-06,
+        "apex_m": 5.119999
+      }
+    },
+    {
+      "case": "side",
+      "authored_wall": false,
+      "first_reference_grounded_action_control": 36,
+      "first_reference_wall_action_control": null,
+      "reference_apex_m": 5.12,
+      "baseline": {
+        "horizontal_rmse_m_in_flight_window": 2.129935,
+        "vertical_rmse_m_in_flight_window": 1.959754,
+        "apex_m": 3.685253
+      },
+      "optional": {
+        "horizontal_rmse_m_in_flight_window": 2e-06,
+        "vertical_rmse_m_in_flight_window": 1e-06,
+        "apex_m": 5.119999
+      }
+    },
+    {
+      "case": "backward",
+      "authored_wall": false,
+      "first_reference_grounded_action_control": 36,
+      "first_reference_wall_action_control": null,
+      "reference_apex_m": 5.12,
+      "baseline": {
+        "horizontal_rmse_m_in_flight_window": 2.517233,
+        "vertical_rmse_m_in_flight_window": 1.959754,
+        "apex_m": 3.685253
+      },
+      "optional": {
+        "horizontal_rmse_m_in_flight_window": 0.0,
+        "vertical_rmse_m_in_flight_window": 1e-06,
+        "apex_m": 5.119999
+      }
+    },
+    {
+      "case": "head_on",
+      "authored_wall": true,
+      "first_reference_grounded_action_control": 38,
+      "first_reference_wall_action_control": 26,
+      "reference_apex_m": 2.4,
+      "reference_post_impact_velocity_mps": [
+        -4.8,
+        -1.2,
+        -0.0
+      ],
+      "baseline": {
+        "horizontal_rmse_m_in_flight_window": 0.80759,
+        "vertical_rmse_m_in_flight_window": 0.401072,
+        "apex_m": 2.400001,
+        "post_impact_velocity_mps": [
+          0.0,
+          -0.5999995470046997,
+          0.0
+        ]
+      },
+      "optional": {
+        "horizontal_rmse_m_in_flight_window": 0.033961,
+        "vertical_rmse_m_in_flight_window": 1e-06,
+        "apex_m": 2.400001,
+        "post_impact_velocity_mps": [
+          -4.800000190734863,
+          -1.1999995708465576,
+          0.0
+        ]
+      }
+    },
+    {
+      "case": "neutral_before_contact",
+      "authored_wall": true,
+      "first_reference_grounded_action_control": 41,
+      "first_reference_wall_action_control": 34,
+      "reference_apex_m": 2.4,
+      "reference_post_impact_velocity_mps": [
+        -2.4,
+        -6.0,
+        -0.0
+      ],
+      "baseline": {
+        "horizontal_rmse_m_in_flight_window": 0.192931,
+        "vertical_rmse_m_in_flight_window": 0.089144,
+        "apex_m": 2.400001,
+        "post_impact_velocity_mps": [
+          0.0,
+          -5.399999141693115,
+          0.0
+        ]
+      },
+      "optional": {
+        "horizontal_rmse_m_in_flight_window": 0.025509,
+        "vertical_rmse_m_in_flight_window": 0.0,
+        "apex_m": 2.400001,
+        "post_impact_velocity_mps": [
+          -2.4000000953674316,
+          -5.999999046325684,
+          0.0
+        ]
+      }
+    },
+    {
+      "case": "oblique",
+      "authored_wall": true,
+      "first_reference_grounded_action_control": 38,
+      "first_reference_wall_action_control": 27,
+      "reference_apex_m": 2.4,
+      "reference_post_impact_velocity_mps": [
+        -2.4,
+        -1.7999999999999998,
+        -0.0
+      ],
+      "baseline": {
+        "horizontal_rmse_m_in_flight_window": 0.431243,
+        "vertical_rmse_m_in_flight_window": 0.340653,
+        "apex_m": 2.400001,
+        "post_impact_velocity_mps": [
+          0.0,
+          -1.1999995708465576,
+          1.4792312383651733
+        ]
+      },
+      "optional": {
+        "horizontal_rmse_m_in_flight_window": 0.03349,
+        "vertical_rmse_m_in_flight_window": 1e-06,
+        "apex_m": 2.400001,
+        "post_impact_velocity_mps": [
+          -2.4000000953674316,
+          -1.7999995946884155,
+          0.0
+        ]
+      }
+    }
+  ],
+  "static_ttc_entrance": [
+    {
+      "heading": [
+        1.0,
+        0.0
+      ],
+      "first_reference_grounded_action_control": 38,
+      "first_reference_wall_action_control": 26,
+      "reference_apex_m": 2.4,
+      "reference_post_impact_velocity_mps": [
+        -4.8,
+        -1.2,
+        -0.0
+      ],
+      "baseline": {
+        "horizontal_rmse_m_in_flight_window": 0.80759,
+        "vertical_rmse_m_in_flight_window": 0.401072,
+        "apex_m": 2.399994,
+        "post_impact_velocity_mps": [
+          0.0,
+          -0.5999995470046997,
+          6.590685757146275e-07
+        ]
+      },
+      "optional": {
+        "horizontal_rmse_m_in_flight_window": 0.033948,
+        "vertical_rmse_m_in_flight_window": 5e-06,
+        "apex_m": 2.399994,
+        "post_impact_velocity_mps": [
+          -4.800000190734863,
+          -1.1999995708465576,
+          5.558205884881318e-06
+        ]
+      }
+    },
+    {
+      "heading": [
+        0.0,
+        1.0
+      ],
+      "first_reference_grounded_action_control": null,
+      "first_reference_wall_action_control": null,
+      "reference_apex_m": 2.4,
+      "baseline": {
+        "horizontal_rmse_m_in_flight_window": 0.00973,
+        "vertical_rmse_m_in_flight_window": 5e-06,
+        "apex_m": 2.399994
+      },
+      "optional": {
+        "horizontal_rmse_m_in_flight_window": 0.00973,
+        "vertical_rmse_m_in_flight_window": 5e-06,
+        "apex_m": 2.399994
+      }
+    }
+  ],
+  "reproduced_matrix_cli_sha256": "89a346858a7ec2ffdbafc574de012942c49bcba1c64f9f685d13e850cc1ee516",
+  "linux_trace_recheck": {
+    "native_library_sha256": "04edd90f0de59266fc1018f3664178f997ff3b2a0a21635cfeb54d93fe29921b",
+    "samples": 488,
+    "max_abs_position_component_m": 0.0,
+    "max_abs_velocity_component_mps": 0.0,
+    "ground_flag_mismatches": 0
+  }
+}

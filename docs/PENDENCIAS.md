@@ -206,11 +206,14 @@ dividiam assim:
   libsm64. Em piso plano, a opção também aproximou as curvas de 90° e 180°.
   A resposta aérea opcional do salto longo reduziu o erro horizontal de
   2,553 m para 0,010 m com o analógico à frente. O ápice e o controle de pouso
-  coincidiram com a referência em 13 testes planos. Continua aberta a
-  calibração da entrada em alta velocidade, dos contatos com paredes e bordas,
-  da recuperação após o pouso, da cambalhota e das superfícies especiais.
+  coincidiram com a referência em 13 testes planos. A cambalhota opcional agora
+  atinge 5,120 m nos cinco testes planos. O recuo de parede opcional reduziu o
+  erro horizontal aéreo de 0,808 m para 0,034 m na entrada +X do TTC. Faltam
+  calibrar a entrada em alta velocidade, outras paredes e bordas, a recuperação
+  após o pouso e as superfícies especiais.
   [Comparação com a tabela do TTC](SM64_REFERENCE.md#optional-ground-response-on-flat-collision).
   [Matriz do salto longo](SM64_REFERENCE.md#optional-long-jump-response).
+  [Cambalhota e recuo](SM64_REFERENCE.md#backflip-and-wall-rebound).
 - Completar os estados dos jogadores, aceleração/direção, soltura dos botões,
   contatos e formas de colisão. A esfera e os controladores atuais são adaptações.
 - Validar unidades, taxas de atualização, fases e transformações dos atores.
@@ -226,14 +229,15 @@ dividiam assim:
 
 ## 3. Galaxy 1/2
 
-- Calibrar o movimento em Sweet Sweet: nos primeiros 0,4 s de marcha, o
-  original deslocou 0,622 m no Dolphin e o simulador deslocou 3,042 m.
-  No Center, o replay nativo entrou no raio definido pela calibração do
-  Dolphin antes do lançamento final. A captura da entrada do Center com a
-  direção alinhada mediu 0,553 m no original e 3,008 m no simulador nos
-  primeiros 0,4 s. Faltam uma comparação do percurso inteiro no Center e
-  amostras mais densas de arrancada, voo e aterrissagem nos dois percursos.
-  [Sweet Sweet](IMPORT_GALAXY.md#sweet-sweet-scenario-1-on-dolphin).
+- A opção de arrancada e frenagem reduziu o erro projetado de 2,578 m para
+  0,013 m em Sweet Sweet e de 1,955 m para 0,023 m no ensaio independente de
+  Center. Nos dois cenários de Twisty Trials, o erro caiu de 2,357 m para
+  0,111 m nos testes de arrancada e soltura de Galaxy 2. O replay do Center
+  passou perto de 270 dos 274 marcos ordenados da
+  rota original, usando um raio de 5 m. Faltam comparar o percurso com entradas
+  pareadas, validar curvas e analógico parcial e medir voo e aterrissagem nos
+  dois percursos.
+  [Capturas a 30 Hz](IMPORT_GALAXY.md#walking-and-braking-at-30-hz).
   [Center](IMPORT_GALAXY.md#center-course-without-the-fight).
 - Completar direção durante o lançamento, câmera/animação originais e mistura
   exata de matrizes/transformações.
