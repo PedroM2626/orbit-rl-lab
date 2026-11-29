@@ -24,6 +24,15 @@ MEASURED_GROUND_RESPONSE = {
     "turn_speed": 6.0,
 }
 
+MEASURED_LONG_JUMP_RESPONSE = {
+    "drive": 13.5,
+    "coast_deceleration": 3.15,
+    "limit_deceleration": 9.0,
+    "forward_threshold": 14.4,
+    "reverse_threshold": 4.8,
+    "lateral_speed": 3.0,
+}
+
 
 def schedules(direction):
     run_and_brake = np.zeros((26, 5), np.float32)
@@ -75,6 +84,35 @@ def flat_schedules():
     backflip[3:12, 2] = 1
     yield "standing_backflip", backflip
     yield from schedules([1, 0]).items()
+
+
+def long_jump_schedules():
+    for name, run_controls, run_stick, flight_stick, jump_hold in (
+        ("short_run_forward", 8, 1.0, (1.0, 0.0), 2),
+        ("forward", 10, 1.0, (1.0, 0.0), 2),
+        ("fast_forward", 24, 1.0, (1.0, 0.0), 2),
+        ("fast_takeoff", 40, 1.0, (1.0, 0.0), 2),
+        ("partial_run", 32, 0.72, (1.0, 0.0), 2),
+        ("neutral", 10, 1.0, (0.0, 0.0), 2),
+        ("partial_forward", 10, 1.0, (0.58, 0.0), 2),
+        ("reverse", 10, 1.0, (-1.0, 0.0), 2),
+        ("side", 10, 1.0, (0.0, 0.8), 2),
+        ("diagonal", 10, 1.0, (0.58, -0.58), 2),
+        ("held_jump", 10, 1.0, (1.0, 0.0), 21),
+        ("west_mixed", 16, 0.9, (0.43, 0.35), 1),
+        ("high_speed_release", 60, 1.0, (0.0, 0.0), 1),
+    ):
+        takeoff = run_controls + 1
+        controls = np.zeros((takeoff + 44, 5), np.float32)
+        controls[: takeoff + 1, 0] = run_stick
+        controls[run_controls : takeoff + 2, 3] = 1
+        controls[takeoff : takeoff + jump_hold, 2] = 1
+        controls[takeoff + 1 :, :2] = flight_stick
+        if name == "west_mixed":
+            controls[takeoff + 8 : takeoff + 17, :2] = [-0.7, 0.2]
+            controls[takeoff + 17 :, :2] = 0
+            controls[:, :2] *= -1
+        yield f"long_jump_{name}", controls
 
 
 def sample(state, start):
@@ -133,13 +171,21 @@ def main():
         "--ground-response", action="store_true", help="Apply the calibrated ground response"
     )
     parser.add_argument(
+        "--long-jump-response", action="store_true", help="Apply the calibrated long-jump response"
+    )
+    suite = parser.add_mutually_exclusive_group()
+    suite.add_argument(
         "--flat-matrix", action="store_true", help="Use an authored flat pad and expanded inputs"
+    )
+    suite.add_argument(
+        "--long-jump-matrix", action="store_true", help="Use the flat pad and vary long-jump inputs"
     )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Select a fresh output path")
     level = ROOT / "levels/ttc_sm64_static.json"
+    use_pad = args.flat_matrix or args.long_jump_matrix
     library = _find_library(args.native_library)
     report = {
         "native_sha256": digest(library),
@@ -149,8 +195,8 @@ def main():
         "results": [],
     }
     with TemporaryDirectory(prefix="mario-rl-ground-") as temporary:
-        if args.flat_matrix or args.physics_from or args.ground_response:
-            document = flat_pad() if args.flat_matrix else json.loads(level.read_bytes())
+        if use_pad or args.physics_from or args.ground_response or args.long_jump_response:
+            document = flat_pad() if use_pad else json.loads(level.read_bytes())
             if args.physics_from:
                 parameters = json.loads(args.physics_from.read_bytes())
                 document["player_physics"] = parameters["player_physics"]
@@ -161,20 +207,28 @@ def main():
                     **(document.get("player_physics") or {}),
                     "ground_response": MEASURED_GROUND_RESPONSE,
                 }
+            if args.long_jump_response:
+                document["player_physics"] = {
+                    **(document.get("player_physics") or {}),
+                    "long_jump_response": MEASURED_LONG_JUMP_RESPONSE,
+                }
             level = Path(temporary) / "level.json"
             level.write_text(json.dumps(document, sort_keys=True) + "\n", encoding="utf8")
             report["ground_response"] = (document.get("player_physics") or {}).get("ground_response")
+            if args.long_jump_response:
+                report["long_jump_response"] = MEASURED_LONG_JUMP_RESPONSE
         report["level_sha256"] = digest(level)
-        report["geometry"] = "authored flat pad" if args.flat_matrix else "TTC static entrance"
-        cases = (
-            flat_schedules()
-            if args.flat_matrix
-            else (
+        report["geometry"] = "authored flat pad" if use_pad else "TTC static entrance"
+        if args.long_jump_matrix:
+            cases = long_jump_schedules()
+        elif args.flat_matrix:
+            cases = flat_schedules()
+        else:
+            cases = (
                 (name, controls)
                 for direction in ([1, 0], [0, 1])
                 for name, controls in schedules(direction).items()
             )
-        )
         for name, controls in cases:
             native, original, reference_id = compare(
                 level, args.rom, library, controls, reference_library=args.reference_library

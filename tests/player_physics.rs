@@ -70,6 +70,44 @@ fn long_jump_preserves_forward_momentum_and_uses_its_lower_gravity() {
 }
 
 #[test]
+fn long_jump_response_drives_steering_and_gravity_at_control_boundaries() {
+    let mut level = fixture();
+    level["physics_profile"] = json!("mario64");
+    level["player_physics"]["long_jump_response"] = json!({
+        "drive": 13.5, "coast_deceleration": 3.15, "limit_deceleration": 9.0,
+        "forward_threshold": 14.4, "reverse_threshold": 4.8, "lateral_speed": 3.0,
+    });
+    let c = compile(level);
+    let mut state = State::new(&c, 0);
+    for _ in 0..30 {
+        state.step(&c, &[1., 0., 0., 0., 0.]);
+    }
+    let start = state.position;
+    state.step(&c, &[1., 0., 1., 1., 0.]);
+    assert!(!state.grounded);
+    assert!((state.position.y - start.y - 0.3).abs() < 1e-5);
+    assert!((state.velocity.y - 8.4).abs() < 1e-5);
+    let takeoff_speed = state.velocity.x;
+    let mut clone = state.clone();
+    for flight in [&mut state, &mut clone] {
+        flight.step(&c, &[0., 0.8, 0., 0., 0.]);
+        assert!((flight.velocity.z - 1.92).abs() < 1e-5);
+        assert!((flight.velocity.x - (takeoff_speed - 0.105)).abs() < 1e-5);
+        flight.step(&c, &[0.; 5]);
+        assert!(flight.velocity.z.abs() < 1e-5);
+        assert!((flight.velocity.x - (takeoff_speed - 0.21)).abs() < 1e-5);
+    }
+    assert_eq!(state.json(&c), clone.json(&c));
+    let mut flight_controls = 3;
+    while !state.grounded && flight_controls < 40 {
+        state.step(&c, &[0.; 5]);
+        flight_controls += 1;
+    }
+    assert!(state.grounded && state.velocity.y.abs() < 1e-5);
+    assert_eq!(flight_controls, 31);
+}
+
+#[test]
 fn invalid_player_parameters_are_rejected_before_compilation() {
     for (key, value) in [
         ("run_speed", json!(-1)),

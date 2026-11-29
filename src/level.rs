@@ -1664,6 +1664,8 @@ pub struct PlayerPhysics {
     pub long_jump_multiplier: f32,
     pub long_jump_gravity_scale: f32,
     pub long_jump_preserve_speed: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub long_jump_response: Option<LongJumpResponse>,
     /// Apply the measured N64 release rule to single and double jumps.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub n64_jump_release: bool,
@@ -1693,6 +1695,7 @@ impl Default for PlayerPhysics {
             long_jump_multiplier: 0.0,
             long_jump_gravity_scale: 1.0,
             long_jump_preserve_speed: false,
+            long_jump_response: None,
             n64_jump_release: false,
             terminal_speed: 65.0,
         }
@@ -1728,6 +1731,9 @@ impl PlayerPhysics {
             .chain(self.jump_run_factors.into_iter().flatten())
             .all(|x| x.is_finite() && x >= 0.0)
             && self.ground_response.is_none_or(|ground| ground.validate())
+            && self
+                .long_jump_response
+                .is_none_or(|flight| flight.validate())
     }
 }
 /// Optional ground response for the reference controller, using SI units.
@@ -1755,6 +1761,30 @@ impl GroundResponse {
             .into_iter()
             .all(|v| v.is_finite() && v > 0.0)
             && self.brake_deceleration >= self.coast_deceleration
+    }
+}
+/// Optional 30 Hz response during a long jump, using SI units.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct LongJumpResponse {
+    pub drive: f32,
+    pub coast_deceleration: f32,
+    pub limit_deceleration: f32,
+    pub forward_threshold: f32,
+    pub reverse_threshold: f32,
+    pub lateral_speed: f32,
+}
+impl LongJumpResponse {
+    fn validate(&self) -> bool {
+        [self.drive, self.forward_threshold, self.reverse_threshold]
+            .into_iter()
+            .all(|value| value.is_finite() && value > 0.0)
+            && [
+                self.coast_deceleration,
+                self.limit_deceleration,
+                self.lateral_speed,
+            ]
+            .into_iter()
+            .all(|value| value.is_finite() && value >= 0.0)
     }
 }
 /// Optional triangle collision geometry, e.g. imported COL_VERTEX / COL_TRI data.
@@ -2028,6 +2058,13 @@ impl Level {
                     .player_physics
                     .is_none_or(|p| p.ground_response.is_none()),
             "ground_response requires the mario64 physics profile",
+        )?;
+        check(
+            self.physics_profile == "mario64"
+                || self
+                    .player_physics
+                    .is_none_or(|p| p.long_jump_response.is_none()),
+            "long_jump_response requires the mario64 physics profile",
         )?;
         check(
             !self.id.is_empty() && !self.name.is_empty(),

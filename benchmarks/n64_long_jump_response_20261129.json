@@ -1,0 +1,656 @@
+{
+  "kind": "native_optional_long_jump_response_vs_libsm64",
+  "scope": "Authored flat pad and static TTC entrance with the imported launch table and optional ground response",
+  "flight_window": "From libsm64 takeoff through the first exit from its long-jump action or the last available sample",
+  "held_out_flat_schedules": [
+    "long_jump_west_mixed",
+    "long_jump_high_speed_release"
+  ],
+  "control_rate_hz": 30,
+  "reference_rom_sha1": "9bef1128717f958171a4afac3ed78ee2bb4e86ce",
+  "reference_library_sha256": "fac6b5bfbf495acd2fe4f477188c40337568f0755e5bfaf8fb8e9f9d40183b09",
+  "source_physics_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+  "optional_ground_response": {
+    "start_speed": 2.4,
+    "drive": 9.9,
+    "drag": 0.7,
+    "coast_deceleration": 9.0,
+    "brake_deceleration": 36.0,
+    "brake_threshold": 4.8,
+    "turn_speed": 6.0
+  },
+  "optional_long_jump_response": {
+    "drive": 13.5,
+    "coast_deceleration": 3.15,
+    "limit_deceleration": 9.0,
+    "forward_threshold": 14.4,
+    "reverse_threshold": 4.8,
+    "lateral_speed": 3.0
+  },
+  "identical_sampled_windows_trajectories": true,
+  "max_position_component_difference_between_builds_m": 0.0,
+  "unaffected_native_schedules_outside_long_jump": 4,
+  "captures": {
+    "matrix-gnu-baseline": {
+      "raw_trajectory_sha256": "c36f92ab668a70ccbf8ccc559b4ed3e84801bade68303d7cb80a6e3eb15af705",
+      "native_sha256": "2e97a29a14b42253502029aabd6350aac1e3da7217c3385edf067090ea2fdee7",
+      "geometry_and_physics_sha256": "6b3585369a7baefecea1e667da3c2a0ca2b9c9b751a799933cc67470de7c5a7c"
+    },
+    "matrix-gnu-response": {
+      "raw_trajectory_sha256": "b539b8cf70d12ac4e3d7361ddd7350ca615d7f7684516c5da9fe5a9339923e60",
+      "native_sha256": "2e97a29a14b42253502029aabd6350aac1e3da7217c3385edf067090ea2fdee7",
+      "geometry_and_physics_sha256": "173a7349d300739cfae62aa3f87712ceefc937febf21c22e3bb7475dadf6bb4f"
+    },
+    "matrix-msvc-baseline": {
+      "raw_trajectory_sha256": "87bed1862a8be0dff07748db127703491f37a168badcb3d00237bc726247c505",
+      "native_sha256": "722f3c6c87cf334f9f8b692780bb4cb9be184f67d4386c4ba64592ad77bb4110",
+      "geometry_and_physics_sha256": "6b3585369a7baefecea1e667da3c2a0ca2b9c9b751a799933cc67470de7c5a7c"
+    },
+    "matrix-msvc-response": {
+      "raw_trajectory_sha256": "17e62ba88c5a59c07408dc5e23676b23e231dd50facb9a6bfaaf2a52d1ba4866",
+      "native_sha256": "722f3c6c87cf334f9f8b692780bb4cb9be184f67d4386c4ba64592ad77bb4110",
+      "geometry_and_physics_sha256": "173a7349d300739cfae62aa3f87712ceefc937febf21c22e3bb7475dadf6bb4f"
+    },
+    "entrance-gnu-baseline": {
+      "raw_trajectory_sha256": "c6d65c2f2f350656d98b232426c61e507c1167f8e4b3cf95277fada401ae8625",
+      "native_sha256": "2e97a29a14b42253502029aabd6350aac1e3da7217c3385edf067090ea2fdee7",
+      "geometry_and_physics_sha256": "c4a0f3656855cb1317f63feba0722bdc858c9a6e45f729b6f668c7a9513b27ac"
+    },
+    "entrance-gnu-response": {
+      "raw_trajectory_sha256": "1fd07245c56587e147fd1c8200172bc14f3c5a0b528d8973c847eea1a53c545b",
+      "native_sha256": "2e97a29a14b42253502029aabd6350aac1e3da7217c3385edf067090ea2fdee7",
+      "geometry_and_physics_sha256": "4a98df7963eda14000d96588bf1513e88ca4c601ca9d311da3a27ccb88ef78f3"
+    },
+    "entrance-msvc-baseline": {
+      "raw_trajectory_sha256": "48f01abbb892d19c1830fc034f279c978684a35ca445717f78e4eff9f657b81b",
+      "native_sha256": "722f3c6c87cf334f9f8b692780bb4cb9be184f67d4386c4ba64592ad77bb4110",
+      "geometry_and_physics_sha256": "c4a0f3656855cb1317f63feba0722bdc858c9a6e45f729b6f668c7a9513b27ac"
+    },
+    "entrance-msvc-response": {
+      "raw_trajectory_sha256": "86525172cc983a3315cb89bd72fa6a51f254770cc3c4920d380b74c209374575",
+      "native_sha256": "722f3c6c87cf334f9f8b692780bb4cb9be184f67d4386c4ba64592ad77bb4110",
+      "geometry_and_physics_sha256": "4a98df7963eda14000d96588bf1513e88ca4c601ca9d311da3a27ccb88ef78f3"
+    }
+  },
+  "results": {
+    "matrix": [
+      {
+        "case": "long_jump_short_run_forward",
+        "first_world_stick": [
+          1.0,
+          0.0
+        ],
+        "reference_takeoff_control": 10,
+        "reference_touchdown_control": 40,
+        "reference_exit_action": "0x479",
+        "flight_window_last_control": 40,
+        "previous_air_response": {
+          "touchdown_control": 39,
+          "apex_m_above_takeoff": 2.2125,
+          "horizontal_rmse_m_flight_window": 2.633344,
+          "vertical_rmse_m_flight_window": 0.21453,
+          "horizontal_rmse_m_full_sequence": 3.939498
+        },
+        "optional_air_response": {
+          "touchdown_control": 40,
+          "apex_m_above_takeoff": 2.400001,
+          "horizontal_rmse_m_flight_window": 0.034785,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.069579
+        },
+        "libsm64": {
+          "touchdown_control": 40,
+          "apex_m_above_takeoff": 2.4,
+          "horizontal_rmse_m_flight_window": 0.0,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.0
+        }
+      },
+      {
+        "case": "long_jump_forward",
+        "first_world_stick": [
+          1.0,
+          0.0
+        ],
+        "reference_takeoff_control": 12,
+        "reference_touchdown_control": 42,
+        "reference_exit_action": "0x479",
+        "flight_window_last_control": 42,
+        "previous_air_response": {
+          "touchdown_control": 41,
+          "apex_m_above_takeoff": 2.2125,
+          "horizontal_rmse_m_flight_window": 2.55292,
+          "vertical_rmse_m_flight_window": 0.21453,
+          "horizontal_rmse_m_full_sequence": 3.684209
+        },
+        "optional_air_response": {
+          "touchdown_control": 42,
+          "apex_m_above_takeoff": 2.400001,
+          "horizontal_rmse_m_flight_window": 0.010024,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.039144
+        },
+        "libsm64": {
+          "touchdown_control": 42,
+          "apex_m_above_takeoff": 2.4,
+          "horizontal_rmse_m_flight_window": 0.0,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.0
+        }
+      },
+      {
+        "case": "long_jump_fast_forward",
+        "first_world_stick": [
+          1.0,
+          0.0
+        ],
+        "reference_takeoff_control": 26,
+        "reference_touchdown_control": 56,
+        "reference_exit_action": "0x479",
+        "flight_window_last_control": 56,
+        "previous_air_response": {
+          "touchdown_control": 55,
+          "apex_m_above_takeoff": 2.2125,
+          "horizontal_rmse_m_flight_window": 1.773911,
+          "vertical_rmse_m_flight_window": 0.21453,
+          "horizontal_rmse_m_full_sequence": 2.250517
+        },
+        "optional_air_response": {
+          "touchdown_control": 56,
+          "apex_m_above_takeoff": 2.400001,
+          "horizontal_rmse_m_flight_window": 0.04469,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.039824
+        },
+        "libsm64": {
+          "touchdown_control": 56,
+          "apex_m_above_takeoff": 2.4,
+          "horizontal_rmse_m_flight_window": 0.0,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.0
+        }
+      },
+      {
+        "case": "long_jump_fast_takeoff",
+        "first_world_stick": [
+          1.0,
+          0.0
+        ],
+        "reference_takeoff_control": 42,
+        "reference_touchdown_control": 72,
+        "reference_exit_action": "0x479",
+        "flight_window_last_control": 72,
+        "previous_air_response": {
+          "touchdown_control": 71,
+          "apex_m_above_takeoff": 2.2125,
+          "horizontal_rmse_m_flight_window": 0.466011,
+          "vertical_rmse_m_flight_window": 0.21453,
+          "horizontal_rmse_m_full_sequence": 0.638863
+        },
+        "optional_air_response": {
+          "touchdown_control": 72,
+          "apex_m_above_takeoff": 2.400001,
+          "horizontal_rmse_m_flight_window": 0.064926,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.051352
+        },
+        "libsm64": {
+          "touchdown_control": 72,
+          "apex_m_above_takeoff": 2.4,
+          "horizontal_rmse_m_flight_window": 0.0,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.0
+        }
+      },
+      {
+        "case": "long_jump_partial_run",
+        "first_world_stick": [
+          0.7200000286102295,
+          0.0
+        ],
+        "reference_takeoff_control": 34,
+        "reference_touchdown_control": 64,
+        "reference_exit_action": "0x479",
+        "flight_window_last_control": 64,
+        "previous_air_response": {
+          "touchdown_control": 63,
+          "apex_m_above_takeoff": 2.2125,
+          "horizontal_rmse_m_flight_window": 2.401261,
+          "vertical_rmse_m_flight_window": 0.21453,
+          "horizontal_rmse_m_full_sequence": 2.996086
+        },
+        "optional_air_response": {
+          "touchdown_control": 64,
+          "apex_m_above_takeoff": 2.400001,
+          "horizontal_rmse_m_flight_window": 0.051033,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.036402
+        },
+        "libsm64": {
+          "touchdown_control": 64,
+          "apex_m_above_takeoff": 2.4,
+          "horizontal_rmse_m_flight_window": 0.0,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.0
+        }
+      },
+      {
+        "case": "long_jump_neutral",
+        "first_world_stick": [
+          1.0,
+          0.0
+        ],
+        "reference_takeoff_control": 12,
+        "reference_touchdown_control": 42,
+        "reference_exit_action": "0x479",
+        "flight_window_last_control": 42,
+        "previous_air_response": {
+          "touchdown_control": 41,
+          "apex_m_above_takeoff": 2.2125,
+          "horizontal_rmse_m_flight_window": 0.538441,
+          "vertical_rmse_m_flight_window": 0.21453,
+          "horizontal_rmse_m_full_sequence": 0.624006
+        },
+        "optional_air_response": {
+          "touchdown_control": 42,
+          "apex_m_above_takeoff": 2.400001,
+          "horizontal_rmse_m_flight_window": 0.01002,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.050897
+        },
+        "libsm64": {
+          "touchdown_control": 42,
+          "apex_m_above_takeoff": 2.4,
+          "horizontal_rmse_m_flight_window": 0.0,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.0
+        }
+      },
+      {
+        "case": "long_jump_partial_forward",
+        "first_world_stick": [
+          1.0,
+          0.0
+        ],
+        "reference_takeoff_control": 12,
+        "reference_touchdown_control": 42,
+        "reference_exit_action": "0x479",
+        "flight_window_last_control": 42,
+        "previous_air_response": {
+          "touchdown_control": 41,
+          "apex_m_above_takeoff": 2.2125,
+          "horizontal_rmse_m_flight_window": 0.548764,
+          "vertical_rmse_m_flight_window": 0.21453,
+          "horizontal_rmse_m_full_sequence": 0.944619
+        },
+        "optional_air_response": {
+          "touchdown_control": 42,
+          "apex_m_above_takeoff": 2.400001,
+          "horizontal_rmse_m_flight_window": 0.010025,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.087919
+        },
+        "libsm64": {
+          "touchdown_control": 42,
+          "apex_m_above_takeoff": 2.4,
+          "horizontal_rmse_m_flight_window": 0.0,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.0
+        }
+      },
+      {
+        "case": "long_jump_reverse",
+        "first_world_stick": [
+          1.0,
+          0.0
+        ],
+        "reference_takeoff_control": 12,
+        "reference_touchdown_control": 42,
+        "reference_exit_action": "0x479",
+        "flight_window_last_control": 42,
+        "previous_air_response": {
+          "touchdown_control": 41,
+          "apex_m_above_takeoff": 2.2125,
+          "horizontal_rmse_m_flight_window": 3.402494,
+          "vertical_rmse_m_flight_window": 0.21453,
+          "horizontal_rmse_m_full_sequence": 4.642632
+        },
+        "optional_air_response": {
+          "touchdown_control": 42,
+          "apex_m_above_takeoff": 2.400001,
+          "horizontal_rmse_m_flight_window": 0.010419,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.343587
+        },
+        "libsm64": {
+          "touchdown_control": 42,
+          "apex_m_above_takeoff": 2.4,
+          "horizontal_rmse_m_flight_window": 0.0,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.0
+        }
+      },
+      {
+        "case": "long_jump_side",
+        "first_world_stick": [
+          1.0,
+          0.0
+        ],
+        "reference_takeoff_control": 12,
+        "reference_touchdown_control": 42,
+        "reference_exit_action": "0x479",
+        "flight_window_last_control": 42,
+        "previous_air_response": {
+          "touchdown_control": 41,
+          "apex_m_above_takeoff": 2.2125,
+          "horizontal_rmse_m_flight_window": 1.007827,
+          "vertical_rmse_m_flight_window": 0.21453,
+          "horizontal_rmse_m_full_sequence": 1.997204
+        },
+        "optional_air_response": {
+          "touchdown_control": 42,
+          "apex_m_above_takeoff": 2.400001,
+          "horizontal_rmse_m_flight_window": 0.01002,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.57411
+        },
+        "libsm64": {
+          "touchdown_control": 42,
+          "apex_m_above_takeoff": 2.4,
+          "horizontal_rmse_m_flight_window": 0.0,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.0
+        }
+      },
+      {
+        "case": "long_jump_diagonal",
+        "first_world_stick": [
+          1.0,
+          0.0
+        ],
+        "reference_takeoff_control": 12,
+        "reference_touchdown_control": 42,
+        "reference_exit_action": "0x479",
+        "flight_window_last_control": 42,
+        "previous_air_response": {
+          "touchdown_control": 41,
+          "apex_m_above_takeoff": 2.2125,
+          "horizontal_rmse_m_flight_window": 1.369801,
+          "vertical_rmse_m_flight_window": 0.21453,
+          "horizontal_rmse_m_full_sequence": 2.292862
+        },
+        "optional_air_response": {
+          "touchdown_control": 42,
+          "apex_m_above_takeoff": 2.400001,
+          "horizontal_rmse_m_flight_window": 0.01002,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.539365
+        },
+        "libsm64": {
+          "touchdown_control": 42,
+          "apex_m_above_takeoff": 2.4,
+          "horizontal_rmse_m_flight_window": 0.0,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.0
+        }
+      },
+      {
+        "case": "long_jump_held_jump",
+        "first_world_stick": [
+          1.0,
+          0.0
+        ],
+        "reference_takeoff_control": 12,
+        "reference_touchdown_control": 42,
+        "reference_exit_action": "0x479",
+        "flight_window_last_control": 42,
+        "previous_air_response": {
+          "touchdown_control": 41,
+          "apex_m_above_takeoff": 2.2125,
+          "horizontal_rmse_m_flight_window": 2.55292,
+          "vertical_rmse_m_flight_window": 0.21453,
+          "horizontal_rmse_m_full_sequence": 3.684209
+        },
+        "optional_air_response": {
+          "touchdown_control": 42,
+          "apex_m_above_takeoff": 2.400001,
+          "horizontal_rmse_m_flight_window": 0.010024,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.039144
+        },
+        "libsm64": {
+          "touchdown_control": 42,
+          "apex_m_above_takeoff": 2.4,
+          "horizontal_rmse_m_flight_window": 0.0,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.0
+        }
+      },
+      {
+        "case": "long_jump_west_mixed",
+        "first_world_stick": [
+          -0.8999999761581421,
+          -0.0
+        ],
+        "reference_takeoff_control": 18,
+        "reference_touchdown_control": 48,
+        "reference_exit_action": "0x479",
+        "flight_window_last_control": 48,
+        "previous_air_response": {
+          "touchdown_control": 47,
+          "apex_m_above_takeoff": 2.2125,
+          "horizontal_rmse_m_flight_window": 1.08264,
+          "vertical_rmse_m_flight_window": 0.21453,
+          "horizontal_rmse_m_full_sequence": 1.372978
+        },
+        "optional_air_response": {
+          "touchdown_control": 48,
+          "apex_m_above_takeoff": 2.400001,
+          "horizontal_rmse_m_flight_window": 0.079342,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.132816
+        },
+        "libsm64": {
+          "touchdown_control": 48,
+          "apex_m_above_takeoff": 2.4,
+          "horizontal_rmse_m_flight_window": 0.0,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.0
+        }
+      },
+      {
+        "case": "long_jump_high_speed_release",
+        "first_world_stick": [
+          1.0,
+          0.0
+        ],
+        "reference_takeoff_control": 62,
+        "reference_touchdown_control": 92,
+        "reference_exit_action": "0x479",
+        "flight_window_last_control": 92,
+        "previous_air_response": {
+          "touchdown_control": 91,
+          "apex_m_above_takeoff": 2.2125,
+          "horizontal_rmse_m_flight_window": 1.076228,
+          "vertical_rmse_m_flight_window": 0.21453,
+          "horizontal_rmse_m_full_sequence": 1.131933
+        },
+        "optional_air_response": {
+          "touchdown_control": 92,
+          "apex_m_above_takeoff": 2.400001,
+          "horizontal_rmse_m_flight_window": 0.552308,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.511029
+        },
+        "libsm64": {
+          "touchdown_control": 92,
+          "apex_m_above_takeoff": 2.4,
+          "horizontal_rmse_m_flight_window": 0.0,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.0
+        }
+      }
+    ],
+    "entrance": [
+      {
+        "case": "running_crouch_jump",
+        "first_world_stick": [
+          1.0,
+          0.0
+        ],
+        "reference_takeoff_control": 12,
+        "reference_touchdown_control": null,
+        "reference_exit_action": "0x8a7",
+        "flight_window_last_control": 26,
+        "previous_air_response": {
+          "touchdown_control": 41,
+          "apex_m_above_takeoff": 2.212498,
+          "horizontal_rmse_m_flight_window": 0.669996,
+          "vertical_rmse_m_flight_window": 0.113653,
+          "horizontal_rmse_m_full_sequence": 0.971332
+        },
+        "optional_air_response": {
+          "touchdown_control": null,
+          "apex_m_above_takeoff": 2.399994,
+          "horizontal_rmse_m_flight_window": 0.013768,
+          "vertical_rmse_m_flight_window": 5e-06,
+          "horizontal_rmse_m_full_sequence": 0.883774
+        },
+        "libsm64": {
+          "touchdown_control": null,
+          "apex_m_above_takeoff": 2.4,
+          "horizontal_rmse_m_flight_window": 0.0,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.0
+        }
+      },
+      {
+        "case": "running_crouch_jump",
+        "first_world_stick": [
+          0.0,
+          1.0
+        ],
+        "reference_takeoff_control": 12,
+        "reference_touchdown_control": null,
+        "reference_exit_action": null,
+        "flight_window_last_control": 41,
+        "previous_air_response": {
+          "touchdown_control": 41,
+          "apex_m_above_takeoff": 2.212498,
+          "horizontal_rmse_m_flight_window": 2.417726,
+          "vertical_rmse_m_flight_window": 0.218078,
+          "horizontal_rmse_m_full_sequence": 2.06812
+        },
+        "optional_air_response": {
+          "touchdown_control": null,
+          "apex_m_above_takeoff": 2.399994,
+          "horizontal_rmse_m_flight_window": 0.00973,
+          "vertical_rmse_m_flight_window": 5e-06,
+          "horizontal_rmse_m_full_sequence": 0.008324
+        },
+        "libsm64": {
+          "touchdown_control": null,
+          "apex_m_above_takeoff": 2.4,
+          "horizontal_rmse_m_flight_window": 0.0,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.0
+        }
+      }
+    ]
+  },
+  "authored_landing_grades": {
+    "scope": "Windows GNU; flat approach and sloped landing starting at world x=4 m",
+    "raw_trajectory_sha256": "de5368aec6b9f9545d9cc88eea6277c475d0f45aacd8b0a050f5d90cecb8d858",
+    "schedule": "long_jump_forward",
+    "measurements": [
+      {
+        "rise_over_run": -0.12,
+        "previous_geometry_and_physics_sha256": "a5e3c62e8f9558d6177ebe41ac4fb4baea57b7aebceb19ba9979ff6102f5970a",
+        "optional_geometry_and_physics_sha256": "dc10201fc62c21018baca131de044845b9b3c00d41162188ad5dca432309c23a",
+        "previous_air_response": {
+          "touchdown_control": 43,
+          "apex_m_above_takeoff": 2.2125,
+          "horizontal_rmse_m_flight_window": 3.086201,
+          "vertical_rmse_m_flight_window": 0.260178,
+          "horizontal_rmse_m_full_sequence": 3.67972
+        },
+        "optional_air_response": {
+          "touchdown_control": 46,
+          "apex_m_above_takeoff": 2.400001,
+          "horizontal_rmse_m_flight_window": 0.011145,
+          "vertical_rmse_m_flight_window": 0.000873,
+          "horizontal_rmse_m_full_sequence": 0.10959
+        },
+        "libsm64": {
+          "touchdown_control": 46,
+          "apex_m_above_takeoff": 2.4,
+          "horizontal_rmse_m_flight_window": 0.0,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.0
+        }
+      },
+      {
+        "rise_over_run": 0.12,
+        "previous_geometry_and_physics_sha256": "5dd7dcd1d346af4016bac3ffbf08d7b431a82e37d8e8eb90506491fe09bfde94",
+        "optional_geometry_and_physics_sha256": "eac3582b704c00bca059d442407bdbc1916100edaae7c513e87d2609c61505b4",
+        "previous_air_response": {
+          "touchdown_control": 40,
+          "apex_m_above_takeoff": 2.2125,
+          "horizontal_rmse_m_flight_window": 2.142073,
+          "vertical_rmse_m_flight_window": 0.216724,
+          "horizontal_rmse_m_full_sequence": 3.77508
+        },
+        "optional_air_response": {
+          "touchdown_control": 39,
+          "apex_m_above_takeoff": 2.400001,
+          "horizontal_rmse_m_flight_window": 0.018628,
+          "vertical_rmse_m_flight_window": 0.002637,
+          "horizontal_rmse_m_full_sequence": 0.326824
+        },
+        "libsm64": {
+          "touchdown_control": 39,
+          "apex_m_above_takeoff": 2.4,
+          "horizontal_rmse_m_flight_window": 0.0,
+          "vertical_rmse_m_flight_window": 0.0,
+          "horizontal_rmse_m_full_sequence": 0.0
+        }
+      }
+    ]
+  },
+  "standing_backflip_diagnostic": {
+    "scope": "Flat pad, 60 controls, crouch on controls 1\u20137 and jump press starting at control 5",
+    "raw_capture_sha256": "91d03e9b962c7b9d4af79b25de194e23e7d3a9c0024daeb8205784a4a7b2e10b",
+    "geometry_and_physics_sha256": "6b3585369a7baefecea1e667da3c2a0ca2b9c9b751a799933cc67470de7c5a7c",
+    "apex_comparison": [
+      {
+        "jump_held_controls": 1,
+        "simulator_apex_m": 3.067752,
+        "libsm64_apex_m": 5.12
+      },
+      {
+        "jump_held_controls": 3,
+        "simulator_apex_m": 3.490253,
+        "libsm64_apex_m": 5.12
+      },
+      {
+        "jump_held_controls": 9,
+        "simulator_apex_m": 4.394001,
+        "libsm64_apex_m": 5.12
+      },
+      {
+        "jump_held_controls": 21,
+        "simulator_apex_m": 4.725001,
+        "libsm64_apex_m": 5.12
+      }
+    ]
+  },
+  "linux_native_recheck": {
+    "native_library_sha256": "e30d351ffebb61c50b4989e837aa53079ec68c428da3cc4cf9a94f827ce54d58",
+    "samples": 2098,
+    "schedules": 38,
+    "max_abs_position_component_delta_vs_windows_gnu_m": 0.0,
+    "max_abs_velocity_component_delta_vs_windows_gnu_mps": 0.0,
+    "identical_grounded_samples": true,
+    "report_sha256": "3ac7df340ff78331329da4b31d6d35e701160410e283d00141bc869fcb74afa9"
+  }
+}

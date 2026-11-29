@@ -1,7 +1,8 @@
 use crate::{
     collision::{Aabb, Bvh, Shape, SurfaceProps},
     level::{
-        active, Collectible, GroundResponse, Level, NoveltyReward, RewardConfig, RouteReward, Spawn,
+        active, Collectible, GroundResponse, Level, LongJumpResponse, NoveltyReward, RewardConfig,
+        RouteReward, Spawn,
     },
 };
 use glam::{EulerRot, Quat, Vec3};
@@ -36,6 +37,7 @@ pub const CONTROL_DT: f32 = 1.0 / 30.0;
 const SUBSTEPS: usize = 4;
 const DT: f32 = CONTROL_DT / SUBSTEPS as f32;
 pub const BODY_RADIUS: f32 = 0.45;
+const COLLISION_SKIN: f32 = 0.0001;
 /// Lateral steering acceleration (m/s²) on slide terrain.
 const SLIDE_STEER: f32 = 14.0;
 /// Swimming: stroke speed of a jump press, horizontal speed limit, vertical drag, dive speed and gravity scale.
@@ -2432,6 +2434,21 @@ impl State {
         };
         heading * speed
     }
+    fn long_jump_velocity(&self, response: LongJumpResponse, planar: Vec3, desired: Vec3) -> Vec3 {
+        let heading = (self.facing - self.up * self.facing.dot(self.up)).normalize_or_zero();
+        let speed = planar.dot(heading);
+        let stick = desired * desired.length();
+        let forward_stick = stick.dot(heading);
+        let sideways_stick = stick - heading * forward_stick;
+        let mut forward = speed.signum()
+            * (speed.abs() - response.coast_deceleration * CONTROL_DT).max(0.0)
+            + response.drive * forward_stick * CONTROL_DT;
+        if forward > response.forward_threshold || forward < -response.reverse_threshold {
+            forward = forward.signum()
+                * (forward.abs() - response.limit_deceleration * CONTROL_DT).max(0.0);
+        }
+        heading * forward + sideways_stick * response.lateral_speed
+    }
     pub fn step(&mut self, c: &CompiledLevel, action: &[f32]) -> f32 {
         if self.done() {
             return 0.0;
@@ -2515,6 +2532,7 @@ impl State {
         self.crouch_held = crouch;
         let mut reward = -0.002 + ability_reward;
         let mut release_after_control = false;
+        let mut flight_gravity = Vec3::ZERO;
         for sub in 0..SUBSTEPS {
             let previously_grounded = self.grounded;
             self.update_gravity_fields(c);
@@ -2620,6 +2638,9 @@ impl State {
                             physics.long_jump_forward
                         };
                         planar = planar.normalize_or_zero() * forward;
+                        if physics.long_jump_response.is_some() {
+                            self.facing = planar.normalize_or_zero();
+                        }
                         self.long_jump = true;
                         if physics.combo_from_landing {
                             self.jump_combo = 0;
@@ -2837,6 +2858,9 @@ impl State {
             let measured_ground = physics
                 .ground_response
                 .filter(|_| self.grounded && !in_water && !sliding && !self.diving);
+            let measured_flight = physics.long_jump_response.filter(|_| {
+                self.long_jump && !self.grounded && !in_water && !self.diving && self.pole.is_none()
+            });
             if measured_ground.is_none() {
                 self.ground_brake = None;
             }
@@ -2870,6 +2894,10 @@ impl State {
                     forward = forward.clamp(0.0, SUN_RUN_CAP);
                 }
                 planar = direction * forward;
+            } else if let Some(response) = measured_flight {
+                if sub == 0 {
+                    planar = self.long_jump_velocity(response, planar, desired);
+                }
             } else if let Some(response) = measured_ground {
                 // Measure and update at control boundaries while collision retains its substeps.
                 if sub == 0 {
@@ -2929,7 +2957,9 @@ impl State {
             } else {
                 1.0
             };
-            if self.long_jump && physics.long_jump_gravity_scale != 1.0 {
+            if self.long_jump
+                && (physics.long_jump_gravity_scale != 1.0 || measured_flight.is_some())
+            {
                 gscale = physics.long_jump_gravity_scale;
             }
             if let Some(scale) = fludd_gravity {
@@ -3013,7 +3043,15 @@ impl State {
             }
             self.ability_motion(&action, desired, &mut planar, &mut vertical, &mut gscale);
             self.thrown_motion(desired, &mut planar, &mut gscale);
-            self.velocity = planar + vertical + gravity * DT * gscale;
+            self.velocity = planar + vertical;
+            let gravity_step = gravity * DT * gscale;
+            if measured_flight.is_some() {
+                // Move at the previous control's vertical velocity, with normal collision substeps.
+                flight_gravity += gravity_step;
+            } else {
+                flight_gravity = Vec3::ZERO;
+                self.velocity += gravity_step;
+            }
             self.velocity = self.velocity.clamp_length_max(65.0);
             let falling = self.velocity.dot(self.up);
             if falling < -physics.terminal_speed {
@@ -3068,6 +3106,14 @@ impl State {
                 || self.avatar.metal()
             {
                 self.ability_breakables(c);
+            }
+            let touchdown_probe = measured_flight.is_some()
+                && !self.grounded
+                && incoming < 0.0
+                && sub + 1 == SUBSTEPS;
+            if touchdown_probe {
+                // A flight can return to its takeoff height exactly, within the contact skin.
+                self.position -= self.up * (2.0 * COLLISION_SKIN);
             }
             let broad = Aabb::sphere(self.position, body_radius + 0.6);
             if dashing {
@@ -3270,6 +3316,9 @@ impl State {
                     );
                 }
             }
+            if touchdown_probe && !self.grounded {
+                self.position += self.up * (2.0 * COLLISION_SKIN);
+            }
             // Collapsing meshes: standing on one starts its countdown; at zero it is gone for good.
             if let (true, Some(Support::Collapse(j))) = (self.grounded, self.support) {
                 if self.collapse_timer[j] < 0.0 && !self.collapsed[j] {
@@ -3440,6 +3489,19 @@ impl State {
                 break;
             }
         }
+        if flight_gravity != Vec3::ZERO
+            && self.long_jump
+            && !self.grounded
+            && !self.in_water
+            && !self.terminated
+            && self.pole.is_none()
+        {
+            self.velocity = (self.velocity + flight_gravity).clamp_length_max(65.0);
+            let falling = self.velocity.dot(self.up);
+            if falling < -physics.terminal_speed {
+                self.velocity -= self.up * (falling + physics.terminal_speed);
+            }
+        }
         if release_after_control && self.n64_jump_ascent && !self.grounded && !self.terminated {
             let rising_speed = self.velocity.dot(self.up);
             if rising_speed > 6.0 {
@@ -3543,7 +3605,7 @@ impl State {
         surface_velocity: Vec3,
         props: SurfaceProps,
     ) {
-        self.position += normal * (depth + 0.0001);
+        self.position += normal * (depth + COLLISION_SKIN);
         let into = self.velocity.dot(normal);
         if into < 0.0 {
             self.velocity -= normal * into;

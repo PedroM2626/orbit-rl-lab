@@ -142,6 +142,59 @@ python tools/compare_sm64_run.py --flat-matrix --physics-from levels/tick_tock_c
 
 [Metrics, parameters and build fingerprints](../benchmarks/n64_ground_response_20261129.json).
 
+### Optional long-jump response
+
+The long-jump option uses the takeoff heading to apply forward and lateral
+input independently. Neutral input slows forward speed, and reversing the
+stick can change its sign. Gravity acts at the end of each 30 Hz control.
+The collision substeps still run during that control.
+
+The long-jump matrix adds variations in approach speed and stick intensity,
+neutral, lateral and reverse flight inputs, and a longer jump press. The
+mixed inputs on a westward takeoff and the high-speed stick release were
+held out from the fit. Both configurations use the imported TTC launch table
+and the optional ground response. The flight error is measured from reference
+takeoff until libsm64 leaves the long-jump action or the inputs run out.
+
+| Flat-pad input | Previous horizontal RMSE | Optional horizontal RMSE |
+| --- | ---: | ---: |
+| Forward throughout | 2.553 m | 0.010 m |
+| Neutral in flight | 0.538 m | 0.010 m |
+| Reverse in flight | 3.402 m | 0.010 m |
+| Lateral in flight | 1.008 m | 0.010 m |
+| Mixed inputs after westward takeoff | 1.083 m | 0.079 m |
+| High-speed stick release | 1.076 m | 0.552 m |
+
+In all 13 flat-pad cases the sampled apex went from 2.213 m to 2.400 m and
+touchdown moved to the same control as libsm64. Two authored landing ramps
+with grades of −12% and +12% also matched the reference touchdown control.
+Windows GNU and MSVC gave identical samples in the flat and static TTC
+suites. Repeating the native traces on Linux gave the same position,
+velocity and ground-contact flag in all 2,098 samples. The four running,
+braking and regular-jump traces in the static suite stayed identical with
+either setting.
+
+On the static TTC entrance, libsm64 entered its airborne wall-hit action on
+the +X heading. The simulator kept traveling forward there. The residual
+horizontal error over the entire +X sequence was 0.884 m. The lateral-input
+case on the flat pad also had a 0.574 m error over the full sequence, which
+includes the movement after touchdown. These results leave the option for
+opt-in tests while wall contact, high-speed approaches and landing recovery
+are calibrated.
+
+In a separate flat-pad backflip check, libsm64 reached 5.120 m for presses of
+1, 3, 9 and 21 controls. The simulator reached 3.068, 3.490, 4.394 and 4.725 m,
+respectively. The launch and release response for that action remain a separate
+calibration task.
+
+```powershell
+python tools/compare_sm64_run.py --long-jump-matrix --physics-from levels/tick_tock_clock_original.json --ground-response --long-jump-response --native-library target/release/mario_rl.dll --output runs/n64_long_jump_response.json
+```
+
+Remove `--long-jump-response` and change the output path to capture the
+baseline. Omit `--long-jump-matrix` to use the static TTC entrance with two
+headings. [Measured trajectories and build fingerprints](../benchmarks/n64_long_jump_response_20261129.json).
+
 ## Python and Gymnasium API
 
 ```python

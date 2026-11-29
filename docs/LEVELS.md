@@ -511,6 +511,16 @@ resumes. Floor grip scales acceleration, deceleration and turning. Existing
 level files leave this object unset.
 [Ground-response measurements](SM64_REFERENCE.md#optional-ground-response-on-flat-collision).
 
+`player_physics.long_jump_response` is optional with the `mario64` profile.
+During a long jump, the takeoff direction defines forward and sideways.
+`drive`, `coast_deceleration` and `limit_deceleration` are in m/s².
+`forward_threshold`, `reverse_threshold` and `lateral_speed` are in m/s.
+Drive and lateral speed use the squared stick magnitude. The thresholds
+start applying extra drag on excess forward or reverse speed. Gravity uses
+`long_jump_gravity_scale` and applies after each 30 Hz control of movement.
+Collision continues at 120 Hz. The option takes precedence over
+`long_jump_preserve_speed` during its airborne state.
+
 Native collision and the remaining movement states still differ from the games. DS
 uses an eight-frame landing combo window and a speed bonus on all three launches;
 N64 uses five frames and no speed bonus on the triple. Both long jumps use half

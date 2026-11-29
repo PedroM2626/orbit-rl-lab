@@ -204,9 +204,13 @@ dividiam assim:
 - A prova com a tabela importada do TTC mediu 4,238 m nos primeiros 16
   controles e 2,388 m com a resposta de solo opcional, frente a 2,390 m em
   libsm64. Em piso plano, a opção também aproximou as curvas de 90° e 180°.
-  Ainda faltam calibrar a aceleração aérea do salto longo, a cambalhota,
-  rampas e superfícies especiais antes de considerar uso nos níveis importados.
+  A resposta aérea opcional do salto longo reduziu o erro horizontal de
+  2,553 m para 0,010 m com o analógico à frente. O ápice e o controle de pouso
+  coincidiram com a referência em 13 testes planos. Continua aberta a
+  calibração da entrada em alta velocidade, dos contatos com paredes e bordas,
+  da recuperação após o pouso, da cambalhota e das superfícies especiais.
   [Comparação com a tabela do TTC](SM64_REFERENCE.md#optional-ground-response-on-flat-collision).
+  [Matriz do salto longo](SM64_REFERENCE.md#optional-long-jump-response).
 - Completar os estados dos jogadores, aceleração/direção, soltura dos botões,
   contatos e formas de colisão. A esfera e os controladores atuais são adaptações.
 - Validar unidades, taxas de atualização, fases e transformações dos atores.
