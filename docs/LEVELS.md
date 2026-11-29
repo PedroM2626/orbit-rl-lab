@@ -517,6 +517,14 @@ previous stick for `release_controls` controls before speed decays with
 `release_drag` in inverse seconds. The measured Galaxy probe uses these fields.
 [Galaxy measurements](IMPORT_GALAXY.md#walking-and-braking-at-30-hz).
 
+`player_physics.stationary_jump_response` is optional with the `galaxy`
+profile. It applies to a single jump from rest with unpowered Mario, a neutral
+stick, and no mount. `launch_speed` is in m/s. `gravity_scale` multiplies the
+local acceleration, and `release_multiplier` increases it while the button is
+released and the player is rising. The response samples jump at 60 Hz and
+allows the input transition between the two halves of the 30 Hz control.
+[Stationary-jump measurements](IMPORT_GALAXY.md#stationary-jump-at-60-hz).
+
 `player_physics.long_jump_response` is optional with the `mario64` profile.
 During a long jump, the takeoff direction defines forward and sideways.
 `drive`, `coast_deceleration` and `limit_deceleration` are in m/s².

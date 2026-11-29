@@ -1246,6 +1246,7 @@ pub struct CloudPlatform {
 enum AirReaction {
     Backflip,
     Rebound(Vec3),
+    StationaryJump,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -2497,6 +2498,13 @@ impl State {
         }
         heading * forward + sideways_stick * response.lateral_speed
     }
+    fn apply_flight_gravity(&mut self, delta: Vec3, terminal_speed: f32) {
+        self.velocity = (self.velocity + delta).clamp_length_max(65.0);
+        let falling = self.velocity.dot(self.up);
+        if falling < -terminal_speed {
+            self.velocity -= self.up * (falling + terminal_speed);
+        }
+    }
     pub fn step(&mut self, c: &CompiledLevel, action: &[f32]) -> f32 {
         if self.done() {
             return 0.0;
@@ -2527,7 +2535,8 @@ impl State {
         if self.npc_throw.busy() {
             action[2..].fill(0.0);
         }
-        let jump = action[2] > 0.5 && !self.jump_held;
+        let previous_jump_held = self.jump_held;
+        let jump = action[2] > 0.5 && !previous_jump_held;
         let spin = action[4] > 0.5
             && !self.spin_held
             && self.spin_cooldown <= 0.0
@@ -2583,6 +2592,33 @@ impl State {
             self.air_reaction = None;
         }
         self.crouch_held = crouch;
+        let half_control = SUBSTEPS / 2;
+        let stationary_launch = physics.stationary_jump_response.filter(|_| {
+            let since = if physics.combo_from_landing {
+                self.last_landing
+            } else {
+                self.last_jump
+            };
+            let speed = (self.velocity - self.up * self.velocity.dot(self.up)).length();
+            let single = self.time - since >= physics.combo_seconds
+                || (physics.combo_min_speed > 0.0 && speed <= physics.combo_min_speed);
+            jump && !crouch
+                && self.grounded
+                && !self.in_water
+                && !self.diving
+                && self.pole.is_none()
+                && self.avatar.character == crate::avatar::Character::Mario
+                && self.avatar.power == crate::avatar::PowerUp::None
+                && !self.riding_yoshi
+                && speed <= 0.1
+                && single
+                && action[0] * action[0] + action[1] * action[1] <= 0.001
+        });
+        let jump_substep = if stationary_launch.is_some() {
+            half_control
+        } else {
+            0
+        };
         let mut reward = -0.002 + ability_reward;
         let mut release_after_control = false;
         let mut flight_gravity = Vec3::ZERO;
@@ -2676,7 +2712,7 @@ impl State {
                 vertical = self.up * self.velocity.dot(self.up);
                 planar = self.velocity - vertical;
             }
-            if jump && sub == 0 {
+            if jump && sub == jump_substep {
                 if in_water && !self.grounded && !c.sunshine {
                     // A swim stroke.
                     vertical = self.up * SWIM_STROKE;
@@ -2750,13 +2786,18 @@ impl State {
                             if self.jump_combo == 3 && speed < physics.triple_min_speed {
                                 self.jump_combo = 1;
                             }
-                            jump_speed = physics.jump_speeds[(self.jump_combo - 1) as usize]
-                                + physics
-                                    .jump_run_factors
-                                    .map_or(physics.jump_run_factor, |values| {
-                                        values[(self.jump_combo - 1) as usize]
-                                    })
-                                    * speed;
+                            if let Some(response) = stationary_launch {
+                                jump_speed = response.launch_speed;
+                                self.air_reaction = Some(AirReaction::StationaryJump);
+                            } else {
+                                jump_speed = physics.jump_speeds[(self.jump_combo - 1) as usize]
+                                    + physics
+                                        .jump_run_factors
+                                        .map_or(physics.jump_run_factor, |values| {
+                                            values[(self.jump_combo - 1) as usize]
+                                        })
+                                        * speed;
+                            }
                             planar *= physics.jump_horizontal_factor;
                             self.n64_jump_ascent = physics.n64_jump_release && self.jump_combo <= 2;
                         }
@@ -2918,18 +2959,24 @@ impl State {
             let measured_ground = physics
                 .ground_response
                 .filter(|_| self.grounded && !in_water && !sliding && !self.diving);
-            let (measured_flight, rebound) =
-                if !self.grounded && !in_water && !self.diving && self.pole.is_none() {
-                    match self.air_reaction {
-                        Some(AirReaction::Backflip) => (physics.backflip_response, None),
-                        Some(AirReaction::Rebound(velocity)) => (None, Some(velocity)),
-                        None if self.long_jump => (physics.long_jump_response, None),
-                        None => (None, None),
-                    }
-                } else {
-                    (None, None)
-                };
-            let deferred_flight = measured_flight.is_some() || rebound.is_some();
+            let can_sample_flight =
+                !self.grounded && !in_water && !self.diving && self.pole.is_none();
+            let (measured_flight, rebound) = if can_sample_flight {
+                match self.air_reaction {
+                    Some(AirReaction::Backflip) => (physics.backflip_response, None),
+                    Some(AirReaction::Rebound(velocity)) => (None, Some(velocity)),
+                    Some(AirReaction::StationaryJump) => (None, None),
+                    None if self.long_jump => (physics.long_jump_response, None),
+                    None => (None, None),
+                }
+            } else {
+                (None, None)
+            };
+            let stationary_flight = physics.stationary_jump_response.filter(|_| {
+                can_sample_flight && matches!(self.air_reaction, Some(AirReaction::StationaryJump))
+            });
+            let deferred_flight =
+                measured_flight.is_some() || rebound.is_some() || stationary_flight.is_some();
             if measured_ground.is_none() {
                 self.ground_brake = None;
                 self.ground_drive = None;
@@ -3035,6 +3082,20 @@ impl State {
                 gscale = physics.long_jump_gravity_scale;
             } else if deferred_flight {
                 gscale = 1.0;
+            }
+            if let Some(response) = stationary_flight {
+                // The measured input transition arrives between the two 60 Hz samples.
+                let held = if sub < half_control {
+                    previous_jump_held
+                } else {
+                    self.jump_held
+                };
+                gscale = response.gravity_scale
+                    * if !held && rising_speed > 0.0 {
+                        response.release_multiplier
+                    } else {
+                        1.0
+                    };
             }
             if let Some(scale) = fludd_gravity {
                 gscale = scale;
@@ -3589,6 +3650,13 @@ impl State {
                 }
                 break;
             }
+            if stationary_flight.is_some() && sub + 1 == half_control {
+                if matches!(self.air_reaction, Some(AirReaction::StationaryJump)) && !self.grounded
+                {
+                    self.apply_flight_gravity(flight_gravity, physics.terminal_speed);
+                }
+                flight_gravity = Vec3::ZERO;
+            }
         }
         if flight_gravity != Vec3::ZERO
             && (self.long_jump || self.air_reaction.is_some())
@@ -3597,11 +3665,7 @@ impl State {
             && !self.terminated
             && self.pole.is_none()
         {
-            self.velocity = (self.velocity + flight_gravity).clamp_length_max(65.0);
-            let falling = self.velocity.dot(self.up);
-            if falling < -physics.terminal_speed {
-                self.velocity -= self.up * (falling + physics.terminal_speed);
-            }
+            self.apply_flight_gravity(flight_gravity, physics.terminal_speed);
         }
         if let Some(velocity) = rebound_next.filter(|_| {
             self.long_jump

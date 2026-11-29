@@ -161,11 +161,33 @@ gravity need independent calibration. Use `--course twisty` or
 `--course double-time` to select the Galaxy 2 entrance and its pinned slot.
 [Live trace measurements](../benchmarks/galaxy_ground_activation_20261129.json).
 
-The stationary three-control jump in Sweet Sweet and Spinning reached
+With the ground response alone, the stationary three-control jump in Sweet Sweet and Spinning reached
 2.031 m in Dolphin and 1.777 m in the simulator, to millimetre precision in
 both games. Takeoff occurred on the same sampled control, and the native
 landing occurred one control later. This captures a separate airborne gap
 with the ground response option enabled.
+
+### Stationary jump at 60 Hz
+
+The frame-by-frame Sweet Sweet capture showed the first vertical displacement
+on the second Wii frame of the press, with an initial vertical speed of 13.2 m/s.
+The two-frame samples match a 60 Hz response with 32.4 m/s² gravity, doubled
+during ascent after button release. The optional simulator response integrates
+motion before each 60 Hz gravity update and retains its 120 Hz collision steps.
+This fit uses the digital input timing in the Dolphin harness.
+
+Across seven standing-jump captures with presses from 1 to 15 native controls,
+the apex and touchdown control matched to millimetre and control precision,
+respectively. The vertical position RMSE from launch through Dolphin contact
+was below 0.001 m in each. With the ground response alone it was 0.123–0.408 m.
+Linux, Windows GNU and Windows MSVC gave the same 483 position, velocity and
+ground-contact samples in the updated tests.
+
+Run the same D3D harness with `--frames-per-decision 2 --settle-decisions 70
+--jump-decision 30 --jump-hold 3 --steps 69 --ground-response
+--stationary-jump-response` to repeat the measured pulse. `--course twisty`
+selects the Galaxy 2 entry. Running jumps, consecutive-jump states and other
+forms still need comparison. [Captures and build fingerprints](../benchmarks/galaxy_stationary_jump_response_20261129.json).
 
 ## Luigi's Purple Coins and Luigi's Purple Coin Chaos
 

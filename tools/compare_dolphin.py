@@ -55,6 +55,9 @@ MEASURED_GALAXY_GROUND_RESPONSE = {
         "release_drag": 6.4,
     },
 }
+MEASURED_STATIONARY_JUMP = {
+    "launch_speed": 13.2, "gravity_scale": 32.4 / 28.0, "release_multiplier": 2.0,
+}
 
 
 def controls(action):
@@ -103,8 +106,10 @@ def main():
     parser.add_argument("--settle-decisions", type=int, default=5)
     parser.add_argument("--move-decisions", type=int, help="Release the stick after this many decisions")
     parser.add_argument("--jump-decision", type=int, default=7)
+    parser.add_argument("--jump-hold", type=int, default=3, help="Number of decisions to hold jump")
     parser.add_argument("--no-jump", action="store_true")
     parser.add_argument("--ground-response", action="store_true", help="Use the calibrated ground response")
+    parser.add_argument("--stationary-jump-response", action="store_true", help="Use the calibrated jump from rest")
     parser.add_argument("--course", choices=COURSES, default="sweet-sweet")
     parser.add_argument("--slot", type=int, help="Override the course's default slot")
     parser.add_argument("--graphics", choices=("D3D", "Vulkan"), default="Vulkan")
@@ -115,8 +120,8 @@ def main():
     args = parser.parse_args()
     config_file, default_slot, expected_stage, level_file, variant = COURSES[args.course]
     slot = default_slot if args.slot is None else args.slot
-    if args.steps < 1 or not 1 <= slot <= 4:
-        parser.error("Use positive steps and slot 1..4")
+    if args.steps < 1 or args.jump_hold < 1 or not 1 <= slot <= 4:
+        parser.error("Use positive step and jump-hold counts and slot 1..4")
     if args.frames_per_decision < 2 or args.frames_per_decision % 2:
         parser.error("Frames per decision must be a positive even number for 60 Hz to 30 Hz pairing")
     if args.settle_decisions < 0 or (args.move_decisions is not None and args.move_decisions < 1):
@@ -165,6 +170,8 @@ def main():
         "sim_steps_per_decision": steps_per_decision,
         "settle_decisions": args.settle_decisions,
         "move_decisions": args.move_decisions,
+        "jump_decision": None if args.no_jump else args.jump_decision,
+        "jump_hold": None if args.no_jump else args.jump_hold,
         "native_forward_heading": heading.tolist(),
         "samples": [],
         "level_sha256": hashlib.sha256(level.read_bytes()).hexdigest(),
@@ -184,17 +191,22 @@ def main():
     dolphin = None
     temp = None
     try:
+        responses = {}
         if args.ground_response:
+            responses["ground_response"] = MEASURED_GALAXY_GROUND_RESPONSE
+        if args.stationary_jump_response:
+            responses["stationary_jump_response"] = MEASURED_STATIONARY_JUMP
+        if responses:
             temp = TemporaryDirectory(prefix="mario-rl-dolphin-")
             document = json.loads(level.read_bytes())
             document["player_physics"] = {
                 **(document.get("player_physics") or {}),
-                "ground_response": MEASURED_GALAXY_GROUND_RESPONSE,
+                **responses,
             }
             level = Path(temp.name) / level.name
             level.write_text(json.dumps(document, sort_keys=True) + "\n", encoding="utf-8")
             result["simulation_level_sha256"] = hashlib.sha256(level.read_bytes()).hexdigest()
-            result["ground_response"] = MEASURED_GALAXY_GROUND_RESPONSE
+            result.update(responses)
         print("Starting isolated, hidden Dolphin worker", flush=True)
         dolphin = NativeDolphin(cfg)
         # The worker boots directly from the pinned slot. A second immediate
@@ -221,7 +233,7 @@ def main():
                     [
                         0,
                         -float(moving),
-                        float(not args.no_jump and args.jump_decision <= i < args.jump_decision + 3),
+                        float(not args.no_jump and args.jump_decision <= i < args.jump_decision + args.jump_hold),
                         0,
                         0,
                     ],

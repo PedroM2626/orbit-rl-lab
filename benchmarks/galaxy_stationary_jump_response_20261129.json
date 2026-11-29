@@ -1,0 +1,241 @@
+{
+  "kind": "optional_stationary_jump_vs_live_dolphin",
+  "scope": "Mario stationary single jumps; digital held input to the Wii harness, paired every two Wii frames",
+  "calibration_case": "sweet-sweet, 3-control press",
+  "native_libraries_sha256": {
+    "gnu": "76d64d2ced24ed51d437f6b4c7ee45e2732987951dd07231a225256b12ef4ff9",
+    "msvc": "37d2b2e0725b3907b0a84403fed9e3c7a5f79c1268c8a3e6e8f707543e55e41e"
+  },
+  "cases": [
+    {
+      "course": "sweet-sweet",
+      "pressed_controls": 1,
+      "hold_out": true,
+      "scenario": 1,
+      "game_id": "RMGE01",
+      "state_sha256": "64803de568f274c12927301ef6ef3753cff2afea5cf7954652b22bf43840a0e1",
+      "baseline_capture_sha256": "e50e4bc99ba97751b1cc41adcdac20888e1c5885419ab3544d426da259fab85d",
+      "updated_capture_sha256": "830111cb8689cfe5dfc693feab1ad99e5fcf32ab58ad065ef33e4a5d5c86e61f",
+      "effective_level_sha256": "602d0bc53556db6ffc9ef916a8c5a639ff529a6d3f871ec310ca3423a858c276",
+      "original": {
+        "apex_m": 1.6629999160766602,
+        "takeoff_control": 31,
+        "touchdown_control": 47
+      },
+      "baseline": {
+        "apex_m": 1.526860237121582,
+        "takeoff_control": 31,
+        "touchdown_control": 48,
+        "vertical_position_rmse_m": 0.1232869130906028,
+        "max_vertical_position_error_m": 0.23830296039581295
+      },
+      "optional": {
+        "apex_m": 1.6629998683929443,
+        "takeoff_control": 31,
+        "touchdown_control": 47,
+        "vertical_position_rmse_m": 2.0955320133357064e-07,
+        "max_vertical_position_error_m": 4.005432128195707e-07
+      }
+    },
+    {
+      "course": "sweet-sweet",
+      "pressed_controls": 3,
+      "hold_out": false,
+      "scenario": 1,
+      "game_id": "RMGE01",
+      "state_sha256": "64803de568f274c12927301ef6ef3753cff2afea5cf7954652b22bf43840a0e1",
+      "baseline_capture_sha256": "87997d7d1227254a589bf08ad995dd144bb69efa3de2bc922876b5a270210330",
+      "updated_capture_sha256": "fbadf5260d12802f6fe2df1108c8be0616e1f462e1c75554828a96ed2e2dd535",
+      "effective_level_sha256": "602d0bc53556db6ffc9ef916a8c5a639ff529a6d3f871ec310ca3423a858c276",
+      "original": {
+        "apex_m": 2.0309999465942385,
+        "takeoff_control": 31,
+        "touchdown_control": 49
+      },
+      "baseline": {
+        "apex_m": 1.7770965099334717,
+        "takeoff_control": 31,
+        "touchdown_control": 50,
+        "vertical_position_rmse_m": 0.15520238658730592,
+        "max_vertical_position_error_m": 0.25641732215881374
+      },
+      "optional": {
+        "apex_m": 2.0310001373291016,
+        "takeoff_control": 31,
+        "touchdown_control": 49,
+        "vertical_position_rmse_m": 4.000888245052622e-07,
+        "max_vertical_position_error_m": 7.057189941317432e-07
+      }
+    },
+    {
+      "course": "sweet-sweet",
+      "pressed_controls": 8,
+      "hold_out": true,
+      "scenario": 1,
+      "game_id": "RMGE01",
+      "state_sha256": "64803de568f274c12927301ef6ef3753cff2afea5cf7954652b22bf43840a0e1",
+      "baseline_capture_sha256": "01f826fb5e88a6e53e0a54266512fe474988fb279eb0f848ea104f00a79277d6",
+      "updated_capture_sha256": "5689f347ca2a5303efee5b1d43f56c3fa688aff0ae778841d509ea5bbb11da46",
+      "effective_level_sha256": "602d0bc53556db6ffc9ef916a8c5a639ff529a6d3f871ec310ca3423a858c276",
+      "original": {
+        "apex_m": 2.6400004959106447,
+        "takeoff_control": 31,
+        "touchdown_control": 53
+      },
+      "baseline": {
+        "apex_m": 2.194345712661743,
+        "takeoff_control": 31,
+        "touchdown_control": 53,
+        "vertical_position_rmse_m": 0.3006747369400826,
+        "max_vertical_position_error_m": 0.4456547832489015
+      },
+      "optional": {
+        "apex_m": 2.640000343322754,
+        "takeoff_control": 31,
+        "touchdown_control": 53,
+        "vertical_position_rmse_m": 6.617057317404803e-07,
+        "max_vertical_position_error_m": 1.792907714903702e-06
+      }
+    },
+    {
+      "course": "sweet-sweet",
+      "pressed_controls": 15,
+      "hold_out": true,
+      "scenario": 1,
+      "game_id": "RMGE01",
+      "state_sha256": "64803de568f274c12927301ef6ef3753cff2afea5cf7954652b22bf43840a0e1",
+      "baseline_capture_sha256": "863531242fb3e6943fc0dbb462d4e1e27a64e41512cfcb52ff2b407b1e9096c1",
+      "updated_capture_sha256": "c01eb07d14eb24b40028d8f04dabe30b7c0025b4a17fe46e924f0419328de21b",
+      "effective_level_sha256": "602d0bc53556db6ffc9ef916a8c5a639ff529a6d3f871ec310ca3423a858c276",
+      "original": {
+        "apex_m": 2.800000801086426,
+        "takeoff_control": 31,
+        "touchdown_control": 56
+      },
+      "baseline": {
+        "apex_m": 2.3133316040039062,
+        "takeoff_control": 31,
+        "touchdown_control": 55,
+        "vertical_position_rmse_m": 0.40791138931241044,
+        "max_vertical_position_error_m": 0.5550047874450685
+      },
+      "optional": {
+        "apex_m": 2.8000001907348633,
+        "takeoff_control": 31,
+        "touchdown_control": 56,
+        "vertical_position_rmse_m": 9.596199152969486e-07,
+        "max_vertical_position_error_m": 1.974105834967599e-06
+      }
+    },
+    {
+      "course": "twisty",
+      "pressed_controls": 3,
+      "hold_out": true,
+      "scenario": 1,
+      "game_id": "SB4E01",
+      "state_sha256": "c96dff1c6aca43154ec737a1d4ad469a87cdf0882131f650eb09212735e9e347",
+      "baseline_capture_sha256": "c205c8479b98a51a72318b69291e5b56aa7f45df277274a1e1f8f1e64b2cd0eb",
+      "updated_capture_sha256": "8b20d11e7b77b33d0791e728e5ed13ae8cc866f24bd381c95dc61b11691ff25a",
+      "effective_level_sha256": "5f89be4c6526b0ef2921930ac704da032474252ea13aedef41a6dae44a5a4251",
+      "original": {
+        "apex_m": 2.0309997558593746,
+        "takeoff_control": 31,
+        "touchdown_control": 49
+      },
+      "baseline": {
+        "apex_m": 1.7770977020263672,
+        "takeoff_control": 31,
+        "touchdown_control": 50,
+        "vertical_position_rmse_m": 0.1552018494183598,
+        "max_vertical_position_error_m": 0.25641689300537074
+      },
+      "optional": {
+        "apex_m": 2.0310001373291016,
+        "takeoff_control": 31,
+        "touchdown_control": 49,
+        "vertical_position_rmse_m": 7.683412158907006e-07,
+        "max_vertical_position_error_m": 2.3651123051138256e-06
+      }
+    },
+    {
+      "course": "twisty",
+      "pressed_controls": 5,
+      "hold_out": true,
+      "scenario": 1,
+      "game_id": "SB4E01",
+      "state_sha256": "c96dff1c6aca43154ec737a1d4ad469a87cdf0882131f650eb09212735e9e347",
+      "baseline_capture_sha256": "e0dc69219da96c486cf4ae49fea8742960d67cf05eb477ebc8b65197c94b3de6",
+      "updated_capture_sha256": "e4a113956f6f0bd9157f0efd5abba963d2ebc79fbad9bc8d610ab2b2991354b2",
+      "effective_level_sha256": "5f89be4c6526b0ef2921930ac704da032474252ea13aedef41a6dae44a5a4251",
+      "original": {
+        "apex_m": 2.327000122070313,
+        "takeoff_control": 31,
+        "touchdown_control": 51
+      },
+      "baseline": {
+        "apex_m": 1.9831104278564453,
+        "takeoff_control": 31,
+        "touchdown_control": 51,
+        "vertical_position_rmse_m": 0.2118039001383798,
+        "max_vertical_position_error_m": 0.3438896942138676
+      },
+      "optional": {
+        "apex_m": 2.3269996643066406,
+        "takeoff_control": 31,
+        "touchdown_control": 51,
+        "vertical_position_rmse_m": 1.5940210123706958e-06,
+        "max_vertical_position_error_m": 3.814697265625e-06
+      }
+    },
+    {
+      "course": "twisty",
+      "pressed_controls": 11,
+      "hold_out": true,
+      "scenario": 1,
+      "game_id": "SB4E01",
+      "state_sha256": "c96dff1c6aca43154ec737a1d4ad469a87cdf0882131f650eb09212735e9e347",
+      "baseline_capture_sha256": "d836d622119ac1f348ade2a953cfd9c0cdc19af05cc3c8f9a74779010f66786d",
+      "updated_capture_sha256": "be6e06c0e4108b266e9fd630ff55c6b207464d90bafbc68ba2c8211232c09026",
+      "effective_level_sha256": "5f89be4c6526b0ef2921930ac704da032474252ea13aedef41a6dae44a5a4251",
+      "original": {
+        "apex_m": 2.7829998779296865,
+        "takeoff_control": 31,
+        "touchdown_control": 55
+      },
+      "baseline": {
+        "apex_m": 2.3006935119628906,
+        "takeoff_control": 31,
+        "touchdown_control": 54,
+        "vertical_position_rmse_m": 0.36631636666370876,
+        "max_vertical_position_error_m": 0.508641510009765
+      },
+      "optional": {
+        "apex_m": 2.782999038696289,
+        "takeoff_control": 31,
+        "touchdown_control": 55,
+        "vertical_position_rmse_m": 1.7734363066800857e-06,
+        "max_vertical_position_error_m": 4.196166992542771e-06
+      }
+    }
+  ],
+  "option": {
+    "launch_speed": 13.2,
+    "gravity_scale": 1.157142857142857,
+    "release_multiplier": 2.0
+  },
+  "dolphin_archive_sha256": "1c68b1bd0bc109b1e5739249de544c94d1d8d891001f70a84788716b35a40836",
+  "harness_commit": "0d1e66025f7998c27b3eb947c79f1ae8d4aaac06",
+  "windows_identical_position_velocity_grounded_samples": 483,
+  "linux_trace_parity": {
+    "native_library_sha256": "5140581d0cce18020c1a0bde82007840c463d66bb9bcca8f92923bfe5ff8ac09",
+    "identical_position_velocity_and_grounded_samples": 483
+  },
+  "observed_single_frame_reference": {
+    "raw_sha256": "adaeb31f71eed3d58c735be273f264699a7a4bc4c70e3f36d19658300c5d3adf",
+    "state_sha256": "64803de568f274c12927301ef6ef3753cff2afea5cf7954652b22bf43840a0e1",
+    "frames": 110,
+    "first_airborne_frame_of_press_1_based": 2,
+    "matched_two_frame_samples": 55,
+    "max_position_component_delta_m": 0.0
+  }
+}

@@ -235,9 +235,10 @@ dividiam assim:
   0,111 m nos testes de arrancada e soltura de Galaxy 2. O replay do Center
   passou perto de 270 dos 274 marcos ordenados da
   rota original, usando um raio de 5 m. Faltam comparar o percurso com entradas
-  pareadas, validar curvas e analógico parcial e medir voo e aterrissagem nos
-  dois percursos.
+  pareadas, validar curvas e analógico parcial e calibrar saltos em movimento,
+  fases do lançador e contatos sob gravidade variável.
   [Capturas a 30 Hz](IMPORT_GALAXY.md#walking-and-braking-at-30-hz).
+  [Salto parado](IMPORT_GALAXY.md#stationary-jump-at-60-hz).
   [Center](IMPORT_GALAXY.md#center-course-without-the-fight).
 - Completar direção durante o lançamento, câmera/animação originais e mistura
   exata de matrizes/transformações.

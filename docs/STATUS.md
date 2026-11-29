@@ -57,6 +57,8 @@ titles. Center's recorded paths also have an ordered geometric comparison
 through the pre-launch gate. [N64 measurements](SM64_REFERENCE.md#backflip-and-wall-rebound),
 [Galaxy measurements](IMPORT_GALAXY.md#walking-and-braking-at-30-hz),
 [Center route evidence](../benchmarks/center_route_geometry_20261129.json).
+The optional standing jump also matches the apex and touchdown control across
+seven captures from both Galaxy titles. [Stationary jumps](IMPORT_GALAXY.md#stationary-jump-at-60-hz).
 
 Native unit tests, seeded full-start completions and GNU/MSVC replays check the
 recorded simulator's mechanics and consistency. They do not certify original-game

@@ -1649,6 +1649,8 @@ pub struct PlayerPhysics {
     pub jump_run_factor: f32,
     pub jump_run_factors: Option<[f32; 3]>,
     pub jump_horizontal_factor: f32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stationary_jump_response: Option<StationaryJumpResponse>,
     pub triple_min_speed: f32,
     pub combo_min_speed: f32,
     pub combo_seconds: f32,
@@ -1684,6 +1686,7 @@ impl Default for PlayerPhysics {
             jump_run_factor: 0.0,
             jump_run_factors: None,
             jump_horizontal_factor: 1.0,
+            stationary_jump_response: None,
             triple_min_speed: 0.0,
             combo_min_speed: 4.0,
             combo_seconds: 1.15,
@@ -1738,6 +1741,9 @@ impl PlayerPhysics {
             .all(|x| x.is_finite() && x >= 0.0)
             && self.ground_response.is_none_or(|ground| ground.validate())
             && self
+                .stationary_jump_response
+                .is_none_or(|jump| jump.validate())
+            && self
                 .backflip_response
                 .is_none_or(|flight| flight.validate())
             && self
@@ -1746,6 +1752,26 @@ impl PlayerPhysics {
             && self
                 .air_wall_rebound
                 .is_none_or(|rebound| rebound.validate())
+    }
+}
+/// Optional 60 Hz vertical response for a single jump from rest.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct StationaryJumpResponse {
+    pub launch_speed: f32,
+    pub gravity_scale: f32,
+    pub release_multiplier: f32,
+}
+impl StationaryJumpResponse {
+    fn validate(&self) -> bool {
+        [
+            self.launch_speed,
+            self.gravity_scale,
+            self.release_multiplier,
+        ]
+        .into_iter()
+        .all(|value| value.is_finite() && value > 0.0)
+            && self.release_multiplier >= 1.0
+            && (self.gravity_scale * self.release_multiplier).is_finite()
     }
 }
 /// Optional ground response for the reference controller, using SI units.
@@ -2135,6 +2161,13 @@ impl Level {
                     .player_physics
                     .is_none_or(|p| p.backflip_response.is_none()),
             "backflip_response requires the mario64 physics profile",
+        )?;
+        check(
+            self.physics_profile == "galaxy"
+                || self
+                    .player_physics
+                    .is_none_or(|p| p.stationary_jump_response.is_none()),
+            "stationary_jump_response requires the galaxy physics profile",
         )?;
         check(
             self.player_physics

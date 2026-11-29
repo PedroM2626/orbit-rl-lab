@@ -320,3 +320,36 @@ fn ground_activation_ramps_and_retains_one_release_control() {
     }
     assert_eq!(state.velocity.x, 0.0);
 }
+
+#[test]
+fn stationary_jump_samples_launch_and_release_on_alternating_halves() {
+    let mut level = fixture();
+    level["physics_profile"] = json!("galaxy");
+    level["gravity"]["vector"] = json!([0, -28, 0]);
+    level["player_physics"]["stationary_jump_response"] = json!({
+        "launch_speed":13.2,"gravity_scale":32.4/28.0,"release_multiplier":2
+    });
+    let c = compile(level);
+    let mut state = State::new(&c, 0);
+    for _ in 0..8 {
+        state.step(&c, &[0.; 5]);
+    }
+    let floor = state.position.y;
+    state.step(&c, &[0., 0., 1., 0., 0.]);
+    assert!(!state.grounded && (state.position.y - floor - 0.22).abs() < 1e-5);
+    assert!((state.velocity.y - 12.66).abs() < 1e-5);
+    let mut clone = state.clone();
+    state.step(&c, &[0.; 5]);
+    clone.step(&c, &[0.; 5]);
+    assert!((state.position.y - floor - 0.633).abs() < 1e-5);
+    assert!((state.velocity.y - 11.04).abs() < 1e-5);
+    assert_eq!(state.position, clone.position);
+    assert_eq!(state.velocity, clone.velocity);
+    let mut peak = state.position.y;
+    for _ in 2..17 {
+        state.step(&c, &[0.; 5]);
+        peak = peak.max(state.position.y);
+    }
+    assert!((peak - floor - 1.663).abs() < 1e-5);
+    assert!(state.grounded && (state.position.y - floor).abs() < 1e-5);
+}
