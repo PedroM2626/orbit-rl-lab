@@ -9,7 +9,23 @@
     "opening_advance": 0.991982219153853,
     "real_decisions": 17746504,
     "goal_reached": false,
-    "ram_star": false
+    "ram_star": false,
+    "native_coordinate_diagnostic": {
+      "trajectory": "worker-02/center_of_universe/episode-000009.csv",
+      "trajectory_sha256": "f43dde4fb682d80890ddc313d3d9cb26fa02b9651c947b5dbbe2bf94e0722368",
+      "calibration_sha256": "116bb55cbce827b0b577bba6c922068344cec33d923e2f9e2a6518471c20a1ec",
+      "goal_radius_game_units": 300.0,
+      "nearest_distance_game_units": 742.1619474425305,
+      "nearest_step": 1159,
+      "nearest_alive_and_grounded_distance_game_units": 774.596247881965,
+      "nearest_alive_and_grounded_step": 1167,
+      "samples_inside_radius": 0,
+      "end_distance_game_units": 1057.1563823940846,
+      "end_grounded": true,
+      "end_dead": false,
+      "end_outcome": "timeout",
+      "unchanged_position_final_decisions": 39
+    }
   },
   "center_source": {
     "level": "levels/center_of_the_universe_original.json",

@@ -38,13 +38,20 @@ testing Python. The hosted workflow remains subject to account billing.
 
 The jump-release continuation built successfully on Windows GNU, Windows MSVC
 and Ubuntu GNU. Each target passed 237 Rust tests and 224 TTC N64 replay
-episodes with the shipped physics configuration. The Windows MSVC Python
+episodes with the shipped physics configuration. The full Windows MSVC
+replay corpus passed all 186 applicable recordings and 928 episodes.
+Two recordings are alternatives for other targets. The Windows MSVC Python
 suite passed 445 tests. A subsequent targeted DS run passed 39 tests,
 including the rejection of random setting 2 by the fixed-motion importer.
 Local Windows MSVC and Linux SDKs passed checksums and native render and raycast
 checks after extraction. [Native fingerprints and replay counts](../benchmarks/ttc_n64_jump_release_20261128.json).
 
 ## Hosted verification and historical runs
+
+For the jump-release continuation at `241a82b`, all three hosted test jobs
+ended with zero steps and the SDK job was skipped. The job annotation
+reported a payment or spending-limit block.
+[Hosted run](https://github.com/PedroM2626/orbit-rl-lab/actions/runs/46204580609).
 
 On 25 November 2026, run `45544010933` for commit `b648d87` was rejected
 before any job steps started: GitHub reported failed recent account payments

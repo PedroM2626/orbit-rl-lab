@@ -21,9 +21,10 @@ they all represent unimplemented gameplay requirements.
 
 ## Priority order
 
-1. Validate the remaining objective/clock combinations and Sunshine visits
-   from their original spawn. Preserve level/native/control fingerprints and
-   distinguish one fixed recording from per-seed replanning.
+1. Keep origin-to-goal evidence current for the 112 objectives in the core
+   inventory. Validate added objectives and visits from their original spawn.
+   Preserve level, native-build and control fingerprints and distinguish one
+   fixed recording from per-seed replanning.
 2. Compare original-game trajectories against the adapters before describing
    movement as calibrated. Source constants alone do not establish matching
    collision, steering, timing or player state.
@@ -45,7 +46,7 @@ they all represent unimplemented gameplay requirements.
 | Sunshine | See the [verified Shine visits](LEVEL_COMPLETION_PROGRESS.md) and [open objectives](PENDENCIAS.md). All three collection-only scenes meet the all-active-coins criterion in eight seeds. Lamp traps and other moving actors, arbitrary rail branches/splines, original enemy AI, water reactions, remaining player states, swim strokes and original helmet/head/drowning-animation states remain incomplete. Source-based air consumption/recovery and native drowning termination/respawn are implemented. Nozzle switching, aimed spray, source item mappings, reference dive/wall slide and turbo doors exist. An explicit secondary-nozzle setting exists, but complete save-driven unlock progression, thrown items and door animations are not ported. Nominal red-coin duration is confirmed from the pinned source chain, including the zero-value default; original activation animation/event delays and pickup-immunity timing remain incomplete. |
 | Sunshine calibration | The 120 Hz unit conversion is inferred. Nominal nozzle capacity, pressure/trigger times, burst limit and drain/cost come from the disc, with emission assumptions. Water-particle clipping/count, rocket thrust, recoil, refill, jump-chain window, wall-slide timing and dive constants need original-game trajectory comparison. TRollBlock culling/animation and transform calibration are unverified. |
 | TTC DS | All 42 objective/clock combinations have simulator evidence. Thirty-nine use eight-seed fixed recordings, including all 21 100-coin variants. The three Star-ID 4 variants each use eight seed-conditioned inputs. Fast and slow red coins and 100-coin variants complete with bounded feedback on the tested Linux build. Amps, Flame Chomp, Heave-Ho, signs, pole headstands, full cap/block states, remaining CLPS effects, random clock, remaining enemy AI and the complete movement machine are missing. Thwomp has its own collision and nominal untriggered cycle. Egg/Mega/clipping/crush/global RNG and original-game comparison remain open. Source character ratios, reference powers, valid Wario caps, Power Flower/1-up blocks, Wario brick, poles and heart healing exist. |
-| TTC N64 | All 21 fixed objective/clock combinations and all seven eight-seed random-clock cohorts are verified. Complete RNG actor ordering/culling, original player state and enemy behavior remain open. |
+| TTC N64 | All 21 fixed objective/clock combinations and all seven eight-seed random-clock cohorts are verified. Roll into the Cage also passes eight fresh seeds using one recording with feedback and bounded wait retries. Remaining work includes single-attempt generalization, RNG actor ordering/culling, original player state and enemy behavior. |
 | Other N64/DS courses | Rainbow Ride has reference platforms/poles/flames/hearts but missing actors and unverified full star routes. Other courses have generic objects rather than complete machinery, doors, warps and AI. Slide movement is approximate; DS Princess's Secret Slide has an inferred spawn and no coins. Generalizing DS overlay/stage decoding and importing Rainbow Cruise moving platforms remain future work. |
 | Editor | Basic collision-mesh modeling (vertices/faces, extrusion, scale, selection and undo) is implemented. Original models/textures/rigging/animations remain open. Character selection, gravity-facing HUD, browser animation, runtime helpers and recording work. Typed water, clone and reward tools are implemented and checked in Play, alongside JSON editing. |
 

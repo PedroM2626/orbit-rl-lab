@@ -3770,5 +3770,17 @@
       "checksums_verified": true,
       "native_render_and_raycast_verified": true
     }
-  ]
+  ],
+  "complete_msvc_replay_corpus": {
+    "native_target": "x86_64-pc-windows-msvc",
+    "native_sha256": "6f782c1574e5788b4dd0f9be0111c8d102d4e6ae273f37769edf576053ef9cac",
+    "report_sha256": "30e0d292c072be5d98189bc47e93b446257b892ad48bb4f75ef21a265ff9dd18",
+    "accepted_episodes": 928,
+    "episodes": 928,
+    "passed_recordings": 186,
+    "alternatives_for_other_targets": [
+      "sunshine_coro_ex2_red_coins",
+      "ttc_ds_luigi_star_7_fast_linux"
+    ]
+  }
 }

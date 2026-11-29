@@ -560,9 +560,11 @@ second private copies; the archive retains every evaluation and failure.
 ## Center of the Universe and long-course PPO on 28 November 2026
 
 The private `smg-rl` run reviewed for Center reached 99.20% of its route
-projection in attempt 35,972. It finished that attempt alive with the goal
-flag false. Its Dolphin policy and metrics use a different environment from the
-native simulator.
+projection in attempt 35,972. The Dolphin trajectory came within 742.16 game
+units of the marker, or 774.60 while alive and grounded. The goal radius is
+300 units, and no sample entered it. The episode timed out alive and grounded,
+1,057.16 units from the marker. This Dolphin policy uses its own observations
+and goal contract.
 
 In the native simulator, spawn-only PPO with 76 features used 1,048,576
 transitions on `course_before_bowser`. It had 0/4,099 successful training
