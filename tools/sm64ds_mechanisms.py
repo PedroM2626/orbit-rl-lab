@@ -267,6 +267,8 @@ def motion_for(name, setting, record, tables, scale):
     ``record`` has position (s16), rotation_raw and param. ``info`` carries ROM-exact parameters and the
     fidelity class ('exact' or 'reference_approximation').
     """
+    if setting not in CLOCK_SETTING.values():
+        raise FormatError(f"DS clock setting {setting} has no motion adapter")
     yaw = angle_radians(record["rotation_raw"][1])
     rotation = [0.0, yaw, 0.0]
     offset = [0.0, 0.0, 0.0]

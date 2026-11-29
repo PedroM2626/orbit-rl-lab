@@ -556,3 +556,45 @@ Nominal starts repeat and conditions are correlated. This is one short scene
 with a nearby goal, not a long-course, pixel-policy or original-game result.
 Timing remains a loaded-host record. Forty model/sidecar files have verified
 second private copies; the archive retains every evaluation and failure.
+
+## Center of the Universe and long-course PPO on 28 November 2026
+
+The private `smg-rl` run reviewed for Center reached 99.20% of its route
+projection in attempt 35,972. It finished that attempt alive with the goal
+flag false. Its Dolphin policy and metrics use a different environment from the
+native simulator.
+
+In the native simulator, spawn-only PPO with 76 features used 1,048,576
+transitions on `course_before_bowser`. It had 0/4,099 successful training
+episodes, 0/8 greedy frozen evaluations and 0/8 sampled evaluations beginning
+at seed 8. The closest recorded state from the entrance was 584.04 m from the
+finish marker. A separate pilot with the same transition budget used
+`--start-fraction 0`, which reset from self-discovered snapshots once they
+became available. It completed neither the 64 entrance episodes nor the
+27,293 archive episodes.
+
+The final-stairs experiment trains PPO with lidar on a copy of the variant
+with a shorter spawn. A downward collision ray put the spawn on the stairs
+24 m horizontally from the finish. The policy received no replay actions.
+It reached the finish in 849 of 2,541 training episodes over 524,288
+transitions. With frozen weights it reached the finish in 20/32 sampled
+episodes and 0/16 greedy episodes from that start. Transfer was tested at
+36 m, 48 m and the canonical entrance. With 5% uniformly replaced greedy
+actions, the counts were 9/16, 6/16 and 0/16, respectively. All three greedy
+evaluations without action replacement gave 0/16. The finish marks the
+original boss entrance and awards zero stars.
+
+A separate Windows MSVC experiment replayed the first 10,400 controls
+from the canonical entrance, then handed the live simulator state to the
+same frozen policy. The sampled policy finished 7/32 episodes within
+1,800 additional controls. The greedy policy finished 0/32. This
+experiment uses a fixed recorded prefix followed by learned control.
+[Training records, protocols, checkpoint identities and transfer outcomes](../benchmarks/center_course_training_20261128.json).
+
+Sweet Sweet (`scenario_1`) and Twisty Trials (`spinning_spinning`) used
+recurrent PPO with the 120-value lidar observation. Each course ran 262,144
+transitions with training seed 0 and 1,048,576 with seed 1. Each final model
+scored 0/8 in greedy evaluation from the entrance and 0/8 in each sampled
+evaluation, with 0% and 5% action replacement.
+The transition budget differs between seeds, so the runs do not isolate a
+seed effect.

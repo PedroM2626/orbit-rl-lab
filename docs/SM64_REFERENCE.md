@@ -55,15 +55,23 @@ control is the first post-apex sample within 1 cm of the settled height.
 | 30 controls | 2.420 m | 2.596 m | 22 | 28 |
 
 On the release control in the one-control jump, vertical speed drops from
-11.40 to 2.85 m/s in libsm64 and from 10.67 to 9.29 m/s in the simulator.
-Libsm64 divides the rising velocity by four for this release. The Rust
-controller increases gravity during the ascent.
-[Pinned libsm64 gravity code](https://github.com/libsm64/libsm64/blob/fd11813208272b4271d92bd92feb8f3fdbe61be5/src/decomp/game/mario_step.c#L529-L557).
+11.40 to 2.85 m/s in libsm64 and from 10.67 to 9.29 m/s with the default Rust
+controller. The default controller increases gravity during the ascent.
 
 The Windows GNU and Windows MSVC builds produced identical sampled trajectories
 for these three simulator cases. The comparison covers stationary jumps at the
 imported TTC entrance using the libsm64 movement port as the reference.
 [Trajectories and build fingerprints](../benchmarks/ttc_n64_standing_jumps_20261128.json).
+
+To test the release rule in the simulator, add `--n64-jump-release` to the
+command. It enables the option in a temporary copy of the simulator level.
+The Windows GNU and MSVC measurements with the option enabled gave a 0.853 m
+rise and return at control 13 for a one-control press. Upward speed after
+release was 2.667 m/s. The 15- and 30-control runs gave 2.596 m and returned at
+control 28. Launch speed, sustained ascent and the rest of the player state
+machine still need separate calibration.
+[Source release rule](https://github.com/libsm64/libsm64/blob/fd11813208272b4271d92bd92feb8f3fdbe61be5/src/decomp/game/mario_step.c#L529-L557),
+[calibrated samples](../benchmarks/ttc_n64_jump_release_20261128.json).
 
 ## Python and Gymnasium API
 

@@ -1,0 +1,959 @@
+{
+  "kind": "finite_course_training_and_frozen_evaluation",
+  "private_reference": {
+    "project": "smg-rl",
+    "commit": "0d1e660",
+    "record": "altBTR/dqn-20261123-011201-619420/attempts.jsonl",
+    "sha256": "976756dd67112ebcc0fbb5ee52a5dbaa312418c0e65318bfee459c6f2006691b",
+    "attempt": 35972,
+    "opening_advance": 0.991982219153853,
+    "real_decisions": 17746504,
+    "goal_reached": false,
+    "ram_star": false
+  },
+  "center_source": {
+    "level": "levels/center_of_the_universe_original.json",
+    "sha256": "c47c71783a563cf67f7a69615225955bbae7024bcc7054593a4ac4d2d6849a7e",
+    "variant": "course_before_bowser",
+    "finish": "course_finish_before_bowser",
+    "expected_stars": 0
+  },
+  "trainings": [
+    {
+      "run": "ppo-vector-seed0",
+      "spawn_protocol": "initial spawn then only self-discovered archive resets",
+      "task_signature": {
+        "task": {
+          "variant": "course_before_bowser",
+          "num_envs": 64,
+          "observation": "features",
+          "action_preset": "platformer54",
+          "size": 64,
+          "stack": 4,
+          "seed": 0,
+          "start_fraction": 0.0,
+          "archive_cell": 4.0,
+          "archive_interval": 16,
+          "archive_limit": 2048,
+          "segment": 18000,
+          "grounded_progress": 0.1,
+          "death_penalty": 1,
+          "damage_penalty": 1,
+          "idle_penalty": 1.0,
+          "success_bonus": 0,
+          "visual_randomization": false,
+          "sensor_range": 20.0
+        },
+        "level_sha256": "7b20e1fc990853ec75f4197263ff1d237b12ce9df45edafd34d52b61bbf409cc",
+        "action_preset": "platformer54",
+        "observation_shape": [
+          76
+        ],
+        "observation_dtype": "float32",
+        "source_reward": {
+          "goal_progress": {
+            "clamp": 2,
+            "mode": "best",
+            "weight": 0.0001
+          },
+          "idle_steps": 300,
+          "novelty": {
+            "bonus": 0.02,
+            "budget": 3,
+            "cell": 2,
+            "grounded_only": true,
+            "vertical_cell": 2
+          }
+        }
+      },
+      "algorithm": "ppo_control_features",
+      "optimizer_updates": 8192,
+      "learner": {
+        "loss": -0.040777910646284,
+        "approx_kl": 0.005458931475004647
+      },
+      "transition_budget": 1048576,
+      "archive_episodes": 27293,
+      "archive_successes": 0,
+      "configured_spawn_episodes": 64,
+      "configured_spawn_successes": 0,
+      "best_m_at_configured_spawn": 611.9562933553594,
+      "best_m_any_spawn": 546.1016109959158,
+      "training_seconds_with_concurrent_work": 132.5450861999998,
+      "native_sha256": "d74d794d9969f24df04ceb2968339413b25662ed98bbb7134262b988fd9b2e13",
+      "trainer_sha256": "ae9733f231937d5d67791da85a781a63edf64ce29328bb5deefbb002b4e81a69",
+      "greedy_evaluation": {
+        "episodes": 8,
+        "successes": 0,
+        "mean_steps": 349.0,
+        "checkpoint_sha256": "84ac7c360bcab673d3bb98c6f4e582de662bab87a82cbbcafed6cdc42d9c5b87",
+        "action_noise": 0.0,
+        "seed": 100,
+        "cap": 18000
+      }
+    },
+    {
+      "run": "center-full-seed0",
+      "spawn_protocol": "canonical course entrance",
+      "task_signature": {
+        "task": {
+          "variant": "course_before_bowser",
+          "num_envs": 64,
+          "observation": "features",
+          "action_preset": "platformer54",
+          "size": 64,
+          "stack": 4,
+          "seed": 0,
+          "start_fraction": 1.0,
+          "archive_cell": 4.0,
+          "archive_interval": 16,
+          "archive_limit": 2048,
+          "segment": 18000,
+          "grounded_progress": 0.1,
+          "death_penalty": 1,
+          "damage_penalty": 1,
+          "idle_penalty": 1.0,
+          "success_bonus": 0,
+          "visual_randomization": false,
+          "sensor_range": 20.0
+        },
+        "level_sha256": "7b20e1fc990853ec75f4197263ff1d237b12ce9df45edafd34d52b61bbf409cc",
+        "action_preset": "platformer54",
+        "observation_shape": [
+          76
+        ],
+        "observation_dtype": "float32",
+        "source_reward": {
+          "goal_progress": {
+            "clamp": 2,
+            "mode": "best",
+            "weight": 0.0001
+          },
+          "idle_steps": 300,
+          "novelty": {
+            "bonus": 0.02,
+            "budget": 3,
+            "cell": 2,
+            "grounded_only": true,
+            "vertical_cell": 2
+          }
+        }
+      },
+      "algorithm": "ppo_control_features",
+      "optimizer_updates": 8192,
+      "learner": {
+        "loss": -0.02888541147694923,
+        "approx_kl": 0.007308040676434757
+      },
+      "transition_budget": 1048576,
+      "archive_episodes": 0,
+      "archive_successes": 0,
+      "configured_spawn_episodes": 4099,
+      "configured_spawn_successes": 0,
+      "best_m_at_configured_spawn": 584.037727247594,
+      "best_m_any_spawn": 584.037727247594,
+      "training_seconds_with_concurrent_work": 76.64910419999796,
+      "native_sha256": "d74d794d9969f24df04ceb2968339413b25662ed98bbb7134262b988fd9b2e13",
+      "trainer_sha256": "ae9733f231937d5d67791da85a781a63edf64ce29328bb5deefbb002b4e81a69",
+      "greedy_evaluation": {
+        "episodes": 8,
+        "successes": 0,
+        "mean_steps": 349.0,
+        "checkpoint_sha256": "3c48482a2010a5be166d14a0847de30b0b3c90129ca96b4b8dd43f78f8d146e8",
+        "action_noise": 0.0,
+        "seed": 100,
+        "cap": 18000
+      }
+    },
+    {
+      "run": "sweet-lidar-gru-seed0",
+      "spawn_protocol": "canonical course entrance",
+      "task_signature": {
+        "task": {
+          "variant": "scenario_1",
+          "num_envs": 32,
+          "observation": "lidar",
+          "action_preset": "platformer54",
+          "size": 64,
+          "stack": 4,
+          "seed": 0,
+          "start_fraction": 1.0,
+          "archive_cell": 4.0,
+          "archive_interval": 16,
+          "archive_limit": 2048,
+          "segment": 18000,
+          "grounded_progress": 0.1,
+          "death_penalty": 1,
+          "damage_penalty": 1,
+          "idle_penalty": 1.0,
+          "success_bonus": 0,
+          "visual_randomization": false,
+          "sensor_range": 20.0
+        },
+        "level_sha256": "37db76fe8b6590ed3a0343604938aa7f660f0af175bc64127ee866e41f39ebf1",
+        "action_preset": "platformer54",
+        "observation_shape": [
+          120
+        ],
+        "observation_dtype": "float32",
+        "source_reward": {
+          "goal_progress": {
+            "clamp": 2,
+            "mode": "best",
+            "weight": 0.0001
+          },
+          "idle_steps": 300,
+          "novelty": {
+            "bonus": 0.02,
+            "budget": 3,
+            "cell": 2,
+            "grounded_only": true,
+            "vertical_cell": 2
+          }
+        }
+      },
+      "algorithm": "ppo_recurrent_lidar",
+      "optimizer_updates": 4096,
+      "learner": {
+        "loss": -0.029586464923340827,
+        "approx_kl": 0.006920688436366618,
+        "sequence_length": 16
+      },
+      "transition_budget": 262144,
+      "archive_episodes": 0,
+      "archive_successes": 0,
+      "configured_spawn_episodes": 2014,
+      "configured_spawn_successes": 0,
+      "best_m_at_configured_spawn": 268.9152968910067,
+      "best_m_any_spawn": 268.9152968910067,
+      "training_seconds_with_concurrent_work": 64.77338909999526,
+      "native_sha256": "d74d794d9969f24df04ceb2968339413b25662ed98bbb7134262b988fd9b2e13",
+      "trainer_sha256": "ae9733f231937d5d67791da85a781a63edf64ce29328bb5deefbb002b4e81a69",
+      "greedy_evaluation": {
+        "episodes": 8,
+        "successes": 0,
+        "mean_steps": 250.0,
+        "checkpoint_sha256": "2cc5fba40171ed269dd634eae3411d3c895d5114891e00029715a4871bc297b0",
+        "action_noise": 0.0,
+        "seed": 100,
+        "cap": 18000
+      }
+    },
+    {
+      "run": "twisty-lidar-gru-seed0",
+      "spawn_protocol": "canonical course entrance",
+      "task_signature": {
+        "task": {
+          "variant": "spinning_spinning",
+          "num_envs": 32,
+          "observation": "lidar",
+          "action_preset": "platformer54",
+          "size": 64,
+          "stack": 4,
+          "seed": 0,
+          "start_fraction": 1.0,
+          "archive_cell": 4.0,
+          "archive_interval": 16,
+          "archive_limit": 2048,
+          "segment": 18000,
+          "grounded_progress": 0.1,
+          "death_penalty": 1,
+          "damage_penalty": 1,
+          "idle_penalty": 1.0,
+          "success_bonus": 0,
+          "visual_randomization": false,
+          "sensor_range": 20.0
+        },
+        "level_sha256": "417ff2ae3b75926929d9827056943611826d77dc2073d168077c284bc58fbe41",
+        "action_preset": "platformer54",
+        "observation_shape": [
+          120
+        ],
+        "observation_dtype": "float32",
+        "source_reward": {
+          "goal_progress": {
+            "clamp": 2,
+            "mode": "best",
+            "weight": 0.0001
+          },
+          "idle_steps": 300,
+          "novelty": {
+            "bonus": 0.02,
+            "budget": 3,
+            "cell": 2,
+            "grounded_only": true,
+            "vertical_cell": 2
+          }
+        }
+      },
+      "algorithm": "ppo_recurrent_lidar",
+      "optimizer_updates": 4096,
+      "learner": {
+        "loss": -0.03054413967038272,
+        "approx_kl": 0.004124219296500087,
+        "sequence_length": 16
+      },
+      "transition_budget": 262144,
+      "archive_episodes": 0,
+      "archive_successes": 0,
+      "configured_spawn_episodes": 1582,
+      "configured_spawn_successes": 0,
+      "best_m_at_configured_spawn": 346.75168896423384,
+      "best_m_any_spawn": 346.75168896423384,
+      "training_seconds_with_concurrent_work": 56.951992799993604,
+      "native_sha256": "d74d794d9969f24df04ceb2968339413b25662ed98bbb7134262b988fd9b2e13",
+      "trainer_sha256": "ae9733f231937d5d67791da85a781a63edf64ce29328bb5deefbb002b4e81a69",
+      "greedy_evaluation": {
+        "episodes": 8,
+        "successes": 0,
+        "mean_steps": 105.0,
+        "checkpoint_sha256": "b719a0334a85f77ca8dc6a9d285fa3dedb992f1d0e324176fafef822b4e7beff",
+        "action_noise": 0.0,
+        "seed": 100,
+        "cap": 18000
+      }
+    },
+    {
+      "run": "sweet-lidar-gru-seed1",
+      "spawn_protocol": "canonical course entrance",
+      "task_signature": {
+        "task": {
+          "variant": "scenario_1",
+          "num_envs": 32,
+          "observation": "lidar",
+          "action_preset": "platformer54",
+          "size": 64,
+          "stack": 4,
+          "seed": 1,
+          "start_fraction": 1.0,
+          "archive_cell": 4.0,
+          "archive_interval": 16,
+          "archive_limit": 2048,
+          "segment": 18000,
+          "grounded_progress": 0.1,
+          "death_penalty": 1,
+          "damage_penalty": 1,
+          "idle_penalty": 1.0,
+          "success_bonus": 0,
+          "visual_randomization": false,
+          "sensor_range": 20.0
+        },
+        "level_sha256": "37db76fe8b6590ed3a0343604938aa7f660f0af175bc64127ee866e41f39ebf1",
+        "action_preset": "platformer54",
+        "observation_shape": [
+          120
+        ],
+        "observation_dtype": "float32",
+        "source_reward": {
+          "goal_progress": {
+            "clamp": 2,
+            "mode": "best",
+            "weight": 0.0001
+          },
+          "idle_steps": 300,
+          "novelty": {
+            "bonus": 0.02,
+            "budget": 3,
+            "cell": 2,
+            "grounded_only": true,
+            "vertical_cell": 2
+          }
+        }
+      },
+      "algorithm": "ppo_recurrent_lidar",
+      "optimizer_updates": 16384,
+      "learner": {
+        "loss": -0.024003073893254623,
+        "approx_kl": 0.00463645534182433,
+        "sequence_length": 16
+      },
+      "transition_budget": 1048576,
+      "archive_episodes": 0,
+      "archive_successes": 0,
+      "configured_spawn_episodes": 5066,
+      "configured_spawn_successes": 0,
+      "best_m_at_configured_spawn": 226.83933715124658,
+      "best_m_any_spawn": 226.83933715124658,
+      "training_seconds_with_concurrent_work": 348.2440714999975,
+      "native_sha256": "d74d794d9969f24df04ceb2968339413b25662ed98bbb7134262b988fd9b2e13",
+      "trainer_sha256": "ae9733f231937d5d67791da85a781a63edf64ce29328bb5deefbb002b4e81a69",
+      "greedy_evaluation": {
+        "episodes": 8,
+        "successes": 0,
+        "mean_steps": 670.0,
+        "checkpoint_sha256": "668afe129d7436677dd48e6fcfc4ebcee9347c64d732aae8620f21e19c5ec89e",
+        "action_noise": 0.0,
+        "seed": 101,
+        "cap": 18000
+      }
+    },
+    {
+      "run": "twisty-lidar-gru-seed1",
+      "spawn_protocol": "canonical course entrance",
+      "task_signature": {
+        "task": {
+          "variant": "spinning_spinning",
+          "num_envs": 32,
+          "observation": "lidar",
+          "action_preset": "platformer54",
+          "size": 64,
+          "stack": 4,
+          "seed": 1,
+          "start_fraction": 1.0,
+          "archive_cell": 4.0,
+          "archive_interval": 16,
+          "archive_limit": 2048,
+          "segment": 18000,
+          "grounded_progress": 0.1,
+          "death_penalty": 1,
+          "damage_penalty": 1,
+          "idle_penalty": 1.0,
+          "success_bonus": 0,
+          "visual_randomization": false,
+          "sensor_range": 20.0
+        },
+        "level_sha256": "417ff2ae3b75926929d9827056943611826d77dc2073d168077c284bc58fbe41",
+        "action_preset": "platformer54",
+        "observation_shape": [
+          120
+        ],
+        "observation_dtype": "float32",
+        "source_reward": {
+          "goal_progress": {
+            "clamp": 2,
+            "mode": "best",
+            "weight": 0.0001
+          },
+          "idle_steps": 300,
+          "novelty": {
+            "bonus": 0.02,
+            "budget": 3,
+            "cell": 2,
+            "grounded_only": true,
+            "vertical_cell": 2
+          }
+        }
+      },
+      "algorithm": "ppo_recurrent_lidar",
+      "optimizer_updates": 16384,
+      "learner": {
+        "loss": -0.017711426131427288,
+        "approx_kl": 0.009195396269205958,
+        "sequence_length": 16
+      },
+      "transition_budget": 1048576,
+      "archive_episodes": 0,
+      "archive_successes": 0,
+      "configured_spawn_episodes": 6643,
+      "configured_spawn_successes": 0,
+      "best_m_at_configured_spawn": 300.5384311298162,
+      "best_m_any_spawn": 300.5384311298162,
+      "training_seconds_with_concurrent_work": 315.9185572999995,
+      "native_sha256": "d74d794d9969f24df04ceb2968339413b25662ed98bbb7134262b988fd9b2e13",
+      "trainer_sha256": "ae9733f231937d5d67791da85a781a63edf64ce29328bb5deefbb002b4e81a69",
+      "greedy_evaluation": {
+        "episodes": 8,
+        "successes": 0,
+        "mean_steps": 181.0,
+        "checkpoint_sha256": "0d4104a2cc6c42cda313aa2857e83c10605800cba3d5a8ee00b3e6e03c5cb9f5",
+        "action_noise": 0.0,
+        "seed": 101,
+        "cap": 18000
+      }
+    },
+    {
+      "run": "center-final-24m-seed0",
+      "spawn_protocol": "separate authored start near the finish",
+      "task_signature": {
+        "task": {
+          "variant": "course_before_bowser",
+          "num_envs": 32,
+          "observation": "lidar",
+          "action_preset": "platformer54",
+          "size": 64,
+          "stack": 4,
+          "seed": 0,
+          "start_fraction": 1.0,
+          "archive_cell": 4.0,
+          "archive_interval": 16,
+          "archive_limit": 2048,
+          "segment": 600,
+          "grounded_progress": 0.1,
+          "death_penalty": 1,
+          "damage_penalty": 1,
+          "idle_penalty": 1.0,
+          "success_bonus": 8.0,
+          "visual_randomization": false,
+          "sensor_range": 20.0
+        },
+        "level_sha256": "b4be64a497c8c5022b3326c49ded9fbd9d51305f2454b37b74ed0fba9338272a",
+        "action_preset": "platformer54",
+        "observation_shape": [
+          120
+        ],
+        "observation_dtype": "float32",
+        "source_reward": {
+          "goal_progress": {
+            "clamp": 2,
+            "mode": "best",
+            "weight": 0.0001
+          },
+          "idle_steps": 300,
+          "novelty": {
+            "bonus": 0.02,
+            "budget": 3,
+            "cell": 2,
+            "grounded_only": true,
+            "vertical_cell": 2
+          }
+        }
+      },
+      "algorithm": "ppo_control_lidar",
+      "optimizer_updates": 4096,
+      "learner": {
+        "loss": 5.922353878617287,
+        "approx_kl": 0.0006172858993522823
+      },
+      "transition_budget": 524288,
+      "archive_episodes": 0,
+      "archive_successes": 0,
+      "configured_spawn_episodes": 2541,
+      "configured_spawn_successes": 849,
+      "best_m_at_configured_spawn": 2.2464942136614363,
+      "best_m_any_spawn": 2.2464942136614363,
+      "training_seconds_with_concurrent_work": 158.5958166000055,
+      "native_sha256": "d74d794d9969f24df04ceb2968339413b25662ed98bbb7134262b988fd9b2e13",
+      "trainer_sha256": "ae9733f231937d5d67791da85a781a63edf64ce29328bb5deefbb002b4e81a69",
+      "greedy_evaluation": {
+        "episodes": 16,
+        "successes": 0,
+        "mean_steps": 317.0,
+        "checkpoint_sha256": "e7f87030095bf3184bd9e2abdea6801ae9effd2efb32f678f4a299563b9af159",
+        "action_noise": 0.0,
+        "seed": 100,
+        "cap": 18000
+      }
+    }
+  ],
+  "held_out_sampled_evaluations": {
+    "initial_seed": 8,
+    "replacements": [
+      0.0,
+      0.05
+    ],
+    "rows": [
+      {
+        "run": "center-full-seed0",
+        "results": [
+          {
+            "episodes": 8,
+            "successes": 0,
+            "mean_steps": 383.5,
+            "checkpoint_sha256": "3c48482a2010a5be166d14a0847de30b0b3c90129ca96b4b8dd43f78f8d146e8",
+            "action_noise": 0,
+            "seed": 8,
+            "cap": 18000
+          },
+          {
+            "episodes": 8,
+            "successes": 0,
+            "mean_steps": 522.875,
+            "checkpoint_sha256": "3c48482a2010a5be166d14a0847de30b0b3c90129ca96b4b8dd43f78f8d146e8",
+            "action_noise": 0.05,
+            "seed": 8,
+            "cap": 18000
+          }
+        ]
+      },
+      {
+        "run": "sweet-lidar-gru-seed0",
+        "results": [
+          {
+            "episodes": 8,
+            "successes": 0,
+            "mean_steps": 113.25,
+            "checkpoint_sha256": "2cc5fba40171ed269dd634eae3411d3c895d5114891e00029715a4871bc297b0",
+            "action_noise": 0,
+            "seed": 8,
+            "cap": 18000
+          },
+          {
+            "episodes": 8,
+            "successes": 0,
+            "mean_steps": 111.125,
+            "checkpoint_sha256": "2cc5fba40171ed269dd634eae3411d3c895d5114891e00029715a4871bc297b0",
+            "action_noise": 0.05,
+            "seed": 8,
+            "cap": 18000
+          }
+        ]
+      },
+      {
+        "run": "twisty-lidar-gru-seed0",
+        "results": [
+          {
+            "episodes": 8,
+            "successes": 0,
+            "mean_steps": 84.25,
+            "checkpoint_sha256": "b719a0334a85f77ca8dc6a9d285fa3dedb992f1d0e324176fafef822b4e7beff",
+            "action_noise": 0,
+            "seed": 8,
+            "cap": 18000
+          },
+          {
+            "episodes": 8,
+            "successes": 0,
+            "mean_steps": 145.0,
+            "checkpoint_sha256": "b719a0334a85f77ca8dc6a9d285fa3dedb992f1d0e324176fafef822b4e7beff",
+            "action_noise": 0.05,
+            "seed": 8,
+            "cap": 18000
+          }
+        ]
+      },
+      {
+        "run": "sweet-lidar-gru-seed1",
+        "results": [
+          {
+            "episodes": 8,
+            "successes": 0,
+            "mean_steps": 409.625,
+            "checkpoint_sha256": "668afe129d7436677dd48e6fcfc4ebcee9347c64d732aae8620f21e19c5ec89e",
+            "action_noise": 0,
+            "seed": 8,
+            "cap": 18000
+          },
+          {
+            "episodes": 8,
+            "successes": 0,
+            "mean_steps": 177.5,
+            "checkpoint_sha256": "668afe129d7436677dd48e6fcfc4ebcee9347c64d732aae8620f21e19c5ec89e",
+            "action_noise": 0.05,
+            "seed": 8,
+            "cap": 18000
+          }
+        ]
+      },
+      {
+        "run": "twisty-lidar-gru-seed1",
+        "results": [
+          {
+            "episodes": 8,
+            "successes": 0,
+            "mean_steps": 166.0,
+            "checkpoint_sha256": "0d4104a2cc6c42cda313aa2857e83c10605800cba3d5a8ee00b3e6e03c5cb9f5",
+            "action_noise": 0,
+            "seed": 8,
+            "cap": 18000
+          },
+          {
+            "episodes": 8,
+            "successes": 0,
+            "mean_steps": 174.75,
+            "checkpoint_sha256": "0d4104a2cc6c42cda313aa2857e83c10605800cba3d5a8ee00b3e6e03c5cb9f5",
+            "action_noise": 0.05,
+            "seed": 8,
+            "cap": 18000
+          }
+        ]
+      }
+    ]
+  },
+  "final_stairs": {
+    "level_edit": "Variant spawn override found by downward raycasts, with no recorded actions or demonstrations used during training.",
+    "spawn_candidates": [
+      {
+        "horizontal_offset_m": 24,
+        "spawn": {
+          "position": [
+            580.079959564209,
+            350.41,
+            1299.518277080059
+          ],
+          "yaw": 1.5707963267948966
+        }
+      },
+      {
+        "horizontal_offset_m": 36,
+        "spawn": {
+          "position": [
+            568.079959564209,
+            346.42,
+            1299.518277080059
+          ],
+          "yaw": 1.5707963267948966
+        }
+      },
+      {
+        "horizontal_offset_m": 48,
+        "spawn": {
+          "position": [
+            556.079959564209,
+            342.58,
+            1299.518277080059
+          ],
+          "yaw": 1.5707963267948966
+        }
+      }
+    ],
+    "sampled_evaluation_at_24m": {
+      "episodes": 32,
+      "successes": 20,
+      "mean_steps": 218.125,
+      "checkpoint_sha256": "e7f87030095bf3184bd9e2abdea6801ae9effd2efb32f678f4a299563b9af159",
+      "action_noise": 0.0,
+      "seed": 8,
+      "cap": 18000
+    },
+    "sampled_evaluation_initial_seed": 8,
+    "greedy_transfer": {
+      "checkpoint_sha256": "e7f87030095bf3184bd9e2abdea6801ae9effd2efb32f678f4a299563b9af159",
+      "seed": 8,
+      "episode_count": 16,
+      "evaluation_cap": 18000,
+      "cases": [
+        {
+          "spawn_horizontal_offset_m": 24,
+          "level_sha256": "b4be64a497c8c5022b3326c49ded9fbd9d51305f2454b37b74ed0fba9338272a",
+          "seed": 8,
+          "action_noise": 0,
+          "successes": 0,
+          "steps": [
+            317,
+            317,
+            317,
+            317,
+            317,
+            317,
+            317,
+            317,
+            317,
+            317,
+            317,
+            317,
+            317,
+            317,
+            317,
+            317
+          ]
+        },
+        {
+          "spawn_horizontal_offset_m": 24,
+          "level_sha256": "b4be64a497c8c5022b3326c49ded9fbd9d51305f2454b37b74ed0fba9338272a",
+          "seed": 8,
+          "action_noise": 0.05,
+          "successes": 6,
+          "steps": [
+            299,
+            341,
+            405,
+            345,
+            248,
+            265,
+            314,
+            273,
+            308,
+            298,
+            411,
+            307,
+            272,
+            270,
+            282,
+            268
+          ]
+        },
+        {
+          "spawn_horizontal_offset_m": 36,
+          "level_sha256": "dc8d2b2f090196b365e37ce448be1b7670f65b3bfc5a792faa6e445c8afe24ea",
+          "seed": 8,
+          "action_noise": 0,
+          "successes": 0,
+          "steps": [
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000
+          ]
+        },
+        {
+          "spawn_horizontal_offset_m": 36,
+          "level_sha256": "dc8d2b2f090196b365e37ce448be1b7670f65b3bfc5a792faa6e445c8afe24ea",
+          "seed": 8,
+          "action_noise": 0.05,
+          "successes": 9,
+          "steps": [
+            766,
+            448,
+            604,
+            611,
+            365,
+            542,
+            448,
+            761,
+            542,
+            420,
+            698,
+            685,
+            456,
+            661,
+            593,
+            404
+          ]
+        },
+        {
+          "spawn_horizontal_offset_m": 48,
+          "level_sha256": "61bcd9299ee7c0f69da62339a3a50eb0f6075e19ab496711be6450fad96a2bd3",
+          "seed": 8,
+          "action_noise": 0,
+          "successes": 0,
+          "steps": [
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000
+          ]
+        },
+        {
+          "spawn_horizontal_offset_m": 48,
+          "level_sha256": "61bcd9299ee7c0f69da62339a3a50eb0f6075e19ab496711be6450fad96a2bd3",
+          "seed": 8,
+          "action_noise": 0.05,
+          "successes": 6,
+          "steps": [
+            766,
+            665,
+            1330,
+            985,
+            466,
+            684,
+            554,
+            893,
+            1193,
+            448,
+            815,
+            1106,
+            720,
+            823,
+            732,
+            564
+          ]
+        },
+        {
+          "spawn_horizontal_offset_m": null,
+          "level_sha256": "c47c71783a563cf67f7a69615225955bbae7024bcc7054593a4ac4d2d6849a7e",
+          "seed": 8,
+          "action_noise": 0,
+          "successes": 0,
+          "steps": [
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000,
+            18000
+          ]
+        },
+        {
+          "spawn_horizontal_offset_m": null,
+          "level_sha256": "c47c71783a563cf67f7a69615225955bbae7024bcc7054593a4ac4d2d6849a7e",
+          "seed": 8,
+          "action_noise": 0.05,
+          "successes": 0,
+          "steps": [
+            840,
+            852,
+            1595,
+            4806,
+            7997,
+            2008,
+            2585,
+            280,
+            7606,
+            614,
+            10472,
+            7151,
+            700,
+            2534,
+            2392,
+            2251
+          ]
+        }
+      ]
+    }
+  },
+  "goal_distance_units": "minimum Euclidean distance in the simulator. The external reference uses a route-progress projection.",
+  "hybrid_evaluation_from_course_entrance": {
+    "mode": "fixed recorded prefix followed by the frozen learned policy",
+    "hashes": {
+      "sequence": "e832f818a868d14cf366bbf0ea98a3491c7cae6d103c83f72f999add8e8d051e",
+      "library": "6f782c1574e5788b4dd0f9be0111c8d102d4e6ae273f37769edf576053ef9cac",
+      "checkpoint": "e7f87030095bf3184bd9e2abdea6801ae9effd2efb32f678f4a299563b9af159"
+    },
+    "recorded_controls": 10400,
+    "policy_control_cap": 1800,
+    "first_seed": 8,
+    "policy_sampling_seed": 8,
+    "cases": [
+      {
+        "sampled": false,
+        "episodes": 32,
+        "successes": 0,
+        "success_control_counts": []
+      },
+      {
+        "sampled": true,
+        "episodes": 32,
+        "successes": 7,
+        "success_control_counts": [
+          145,
+          367,
+          181,
+          330,
+          175,
+          194,
+          184
+        ]
+      }
+    ],
+    "first_handoff_position": [
+      579.1472778320312,
+      348.5191345214844,
+      1302.2821044921875
+    ],
+    "evaluation_script_sha256": "dcc1fa14f36de03f8dd00b95bdda1f634d53cbde45433c753a39fe97250c2b58"
+  }
+}

@@ -46,4 +46,9 @@ Listed in `metadata.import_report.unmapped_by_design` and `unsupported_records`:
 
 A video of the first carpet ride is in `docs/media/rainbow_ride_carpet.mp4` (see the README's Video section).
 
+On 28 November, two staged searches for `star_05` used 128 candidates
+per generation and required grounded endpoints. They stopped with closest
+recorded distances of 30.84 m and 28.93 m. Full routes still need to be
+established in the simulator. [Staged search evidence](../benchmarks/rainbow_ride_star05_search_20261128.json).
+
 **Not verified:** whether each star is reachable with the framework's `mario64` profile (it is a simplified movement model), and whether the enemies and boxes that are missing are needed for any star. The constants of the pole, the seesaw, the flames and the hearts come from the decompiled code but were not compared with a recording of the game. Treat the level as a platforming course with the moving objects of the original, not as a faithful port of the missions.

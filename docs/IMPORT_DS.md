@@ -162,6 +162,10 @@ checked in overlay 35's constant pool.
 | `CT_MECHA05` (plungers) | `ct_mecha_obj05` | wait 55 / 30, travel 0xFA000 | approximate: cycle simulated frame by frame (184 / 159) → fitted sinusoid; stopped = extended |
 | `CT_MECHA12L/S` | model only | — | no collision in the ROM |
 
+In the table, “exact” describes the parameters and the motion rule used by
+the adapter. The comparison still lacks aligned trajectories from a DS
+run, including activation timing and contact response.
+
 Each mechanism generates one mesh per clock setting (`…_slow`, `…_fast`,
 `…_stopped`), at the original position and yaw, restricted to that clock's
 variants. The mesh keeps `motion_reference` with the exact ROM values, the
@@ -171,7 +175,14 @@ and values read are in `metadata.original_level_data.mechanism_tables`; all 13
 CLPS blocks of overlay 35 (the level's and the mechanisms') are in
 `clps_blocks_in_overlay`.
 
-The DS **random** clock setting is not implemented: its generator/state integration has not been ported. A seeded adapter could be reproducible; this is an implementation gap, not a claim that deterministic emulation is impossible. The separately implemented N64 random clock does not provide DS support.
+The DS **random** clock setting still needs runtime support. The fixed motion
+importer rejects setting 2 before it can use entries from the speed tables.
+The DS source uses one shared level RNG in all eight mechanism families in
+the table. Calls occur at different points in the behaviors. Gears roll after
+their speed reaches a target, belts on a direction timer and blocks after a
+rotation. The version tested here still needs per-actor state and update order
+for a random clock. The N64 clock has a separate implementation.
+[Pinned DS actor sources](https://github.com/tangosdev/sm64ds-decomp/tree/f7995e8211742ddb706266241a373e661ad4ada5/src/game/actors).
 
 ### Thwomp collision and nominal cycle
 

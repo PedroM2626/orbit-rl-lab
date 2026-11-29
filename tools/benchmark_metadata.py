@@ -54,7 +54,8 @@ def machine_report():
     if os.name == "nt":
         script = """$cpu=Get-CimInstance Win32_Processor
 $os=Get-CimInstance Win32_OperatingSystem
-@{cpu_name=$cpu.Name;physical_cores=$cpu.NumberOfCores;logical_processors=$cpu.NumberOfLogicalProcessors;usable_ram_bytes=(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory;os_name=$os.Caption;os_build=$os.BuildNumber}|ConvertTo-Json -Compress
+$load=Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'"
+@{cpu_name=$cpu.Name;physical_cores=$cpu.NumberOfCores;logical_processors=$cpu.NumberOfLogicalProcessors;usable_ram_bytes=(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory;os_name=$os.Caption;os_build=$os.BuildNumber;cpu_utilization_percent_at_probe=$load.PercentProcessorTime}|ConvertTo-Json -Compress
 """
         raw = command_output(["powershell", "-NoProfile", "-Command", script])
         if raw:
@@ -62,10 +63,13 @@ $os=Get-CimInstance Win32_OperatingSystem
                 report.update(json.loads(raw))
             except (ValueError, TypeError):
                 report["hardware_probe"] = "PowerShell returned unreadable metadata"
+        power_scheme = command_output(["powercfg.exe", "/getactivescheme"])
+        if power_scheme:
+            report["windows_power_scheme"] = power_scheme
     gpu = command_output(
         [
             "nvidia-smi",
-            "--query-gpu=name,driver_version,memory.total,utilization.gpu",
+            "--query-gpu=name,driver_version,memory.total,utilization.gpu,temperature.gpu",
             "--format=csv,noheader,nounits",
         ]
     )
@@ -73,7 +77,10 @@ $os=Get-CimInstance Win32_OperatingSystem
         report["nvidia_gpus"] = [
             dict(
                 zip(
-                    ("name", "driver", "memory_mib", "utilization_percent_at_probe"),
+                    (
+                        "name", "driver", "memory_mib", "utilization_percent_at_probe",
+                        "temperature_c_at_probe",
+                    ),
                     (value.strip() for value in row),
                 )
             )

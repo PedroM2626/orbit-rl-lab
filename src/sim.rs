@@ -1438,6 +1438,8 @@ pub struct State {
     #[serde(skip)]
     jump_held: bool,
     #[serde(skip)]
+    n64_jump_ascent: bool,
+    #[serde(skip)]
     spin_held: bool,
     #[serde(skip)]
     crouch_held: bool,
@@ -1755,6 +1757,7 @@ impl State {
             coyote: 0.0,
             wall_timer: 0.0,
             jump_held: false,
+            n64_jump_ascent: false,
             spin_held: false,
             crouch_held: false,
             ground_pound: false,
@@ -1824,6 +1827,7 @@ impl State {
         self.coyote = 0.0;
         self.wall_timer = 0.0;
         self.jump_held = false;
+        self.n64_jump_ascent = false;
         self.spin_held = false;
         self.npc_throw = Default::default();
         self.hover_target = f32::NAN;
@@ -1945,6 +1949,7 @@ impl State {
         self.avatar.clear_power();
         self.avatar.character = self.avatar.base_character;
         self.long_jump = false;
+        self.n64_jump_ascent = false;
         if self.riding_yoshi {
             self.leave_yoshi();
         } else if let Some(air) = self.sunshine_air.as_mut().filter(|air| air.underwater) {
@@ -2406,10 +2411,12 @@ impl State {
         self.spin_held = action[4] > 0.5;
         if self.gravity_road.is_none() {
             if let Some(reward) = self.step_launchers(c, spin) {
+                self.n64_jump_ascent = false;
                 return reward;
             }
         }
         if let Some(reward) = self.step_gravity_roads(c) {
+            self.n64_jump_ascent = false;
             return reward;
         }
         if spin {
@@ -2445,6 +2452,7 @@ impl State {
         }
         self.crouch_held = crouch;
         let mut reward = -0.002 + ability_reward;
+        let mut release_after_control = false;
         for sub in 0..SUBSTEPS {
             let previously_grounded = self.grounded;
             self.update_gravity_fields(c);
@@ -2524,6 +2532,7 @@ impl State {
             if self.grounded || self.in_water || self.pole.is_some() {
                 self.hover_target = f32::NAN;
                 self.hover_spent = false;
+                self.n64_jump_ascent = false;
             }
             let (pole_velocity, pole_blocks_jump) =
                 self.update_pole(c, &action, jump && sub == 0, crouch);
@@ -2540,6 +2549,7 @@ impl State {
                 } else if self.grounded || self.coyote > 0.0 {
                     let jump_speed;
                     self.long_jump = false;
+                    self.n64_jump_ascent = false;
                     if crouch && speed > 3.0 {
                         jump_speed = physics.long_jump_speed;
                         let forward = if physics.long_jump_multiplier > 0.0 {
@@ -2606,6 +2616,7 @@ impl State {
                                     })
                                     * speed;
                             planar *= physics.jump_horizontal_factor;
+                            self.n64_jump_ascent = physics.n64_jump_release && self.jump_combo <= 2;
                         }
                     }
                     vertical = self.up * jump_speed;
@@ -2615,6 +2626,7 @@ impl State {
                     self.support = None;
                 } else if self.wall_timer > 0.0 && !self.hover_spent && self.hover_target.is_nan() {
                     self.long_jump = false;
+                    self.n64_jump_ascent = false;
                     if physics.combo_from_landing {
                         self.jump_combo = 0;
                     }
@@ -2823,8 +2835,18 @@ impl State {
             if self.ground_pound && !self.grounded {
                 vertical = -self.up * 24.0;
             }
-            // Releasing jump shortens ascent.
-            let mut gscale = if !self.jump_held && vertical.dot(self.up) > 0.0 {
+            let rising_speed = vertical.dot(self.up);
+            if self.ground_pound || rising_speed <= 0.0 {
+                self.n64_jump_ascent = false;
+            }
+            if sub == 0 {
+                // The reference moves for one control before cutting vertical speed.
+                release_after_control =
+                    self.n64_jump_ascent && !self.jump_held && rising_speed > 6.0;
+            }
+            let mut gscale = if self.n64_jump_ascent && release_after_control {
+                0.0
+            } else if !self.n64_jump_ascent && !self.jump_held && rising_speed > 0.0 {
                 1.65
             } else {
                 1.0
@@ -3267,6 +3289,7 @@ impl State {
                             self.hover_spent = false;
                         }
                         self.velocity += self.up * (10.0 - self.velocity.dot(self.up));
+                        self.n64_jump_ascent = false;
                         self.invulnerable = 0.25;
                         if self.enemy_health[i] == 0 {
                             self.enemy_kills += 1;
@@ -3337,6 +3360,12 @@ impl State {
                     reward -= 5.0;
                 }
                 break;
+            }
+        }
+        if release_after_control && self.n64_jump_ascent && !self.grounded && !self.terminated {
+            let rising_speed = self.velocity.dot(self.up);
+            if rising_speed > 6.0 {
+                self.velocity -= self.up * (rising_speed * 0.75);
             }
         }
         if self.advance_sunshine_air(c) {

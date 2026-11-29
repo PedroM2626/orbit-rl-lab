@@ -1,0 +1,775 @@
+{
+  "sequence": "examples/sequences/ttc_n64_roll_into_the_cage_random_seed0.json",
+  "sequence_sha256": "4c4119f5dcba7676927773a89e354995a1d38e664ac8ba0d3a5ab450de0d5c67",
+  "trace_sha256": "865e7873d19c465b710fd5bf5f1c45fb0e51aa4650675bc25985b7f96be51c72",
+  "timing_protocol": "Try the same ascending waits from a fresh reset of the target simulator seed, applying feedback to a single seed-0 recording. The fresh cohort uses the replay verifier's full acceptance criteria and stops at each seed's first accepted attempt.",
+  "initial_comparison": {
+    "native_sha256": "d74d794d9969f24df04ceb2968339413b25662ed98bbb7134262b988fd9b2e13",
+    "reference_seed_result": {
+      "name": "ttc_n64_roll_into_the_cage_random_seed0",
+      "variant": "star_01_random",
+      "expected_steps": 1651,
+      "trace": "ttc_n64_roll_into_the_cage_random_seed0.npz",
+      "adjusted_controls": 0,
+      "episodes": 1,
+      "accepted_episodes": 1,
+      "results": [
+        {
+          "seed": 0,
+          "steps": 1651,
+          "position": [
+            -13.954994201660156,
+            -12.08115005493164,
+            -10.797333717346191
+          ],
+          "errors": []
+        }
+      ]
+    },
+    "original_recording_unmodified": [
+      {
+        "seed": 8,
+        "success": false,
+        "steps": 184,
+        "stars": 0,
+        "position": [
+          7.357539176940918,
+          -81.45989990234375,
+          -6.610152244567871
+        ],
+        "return": -5.908119802130386
+      },
+      {
+        "seed": 9,
+        "success": false,
+        "steps": 184,
+        "stars": 0,
+        "position": [
+          7.357539176940918,
+          -81.45989990234375,
+          -6.610152244567871
+        ],
+        "return": -5.908119802130386
+      },
+      {
+        "seed": 10,
+        "success": false,
+        "steps": 184,
+        "stars": 0,
+        "position": [
+          7.357539176940918,
+          -81.45989990234375,
+          -6.610152244567871
+        ],
+        "return": -5.908119802130386
+      },
+      {
+        "seed": 11,
+        "success": false,
+        "steps": 184,
+        "stars": 0,
+        "position": [
+          7.357539176940918,
+          -81.45989990234375,
+          -6.610152244567871
+        ],
+        "return": -5.908119802130386
+      },
+      {
+        "seed": 12,
+        "success": false,
+        "steps": 184,
+        "stars": 0,
+        "position": [
+          7.357539176940918,
+          -81.45989990234375,
+          -6.610152244567871
+        ],
+        "return": -5.908119802130386
+      },
+      {
+        "seed": 13,
+        "success": false,
+        "steps": 165,
+        "stars": 0,
+        "position": [
+          7.23818826675415,
+          -81.45989990234375,
+          -7.692546844482422
+        ],
+        "return": -5.868426984874532
+      },
+      {
+        "seed": 14,
+        "success": false,
+        "steps": 165,
+        "stars": 0,
+        "position": [
+          7.639533042907715,
+          -81.45989990234375,
+          -7.45755672454834
+        ],
+        "return": -5.871007380774245
+      },
+      {
+        "seed": 15,
+        "success": false,
+        "steps": 191,
+        "stars": 0,
+        "position": [
+          -0.0743052065372467,
+          -81.45989990234375,
+          -2.4393062591552734
+        ],
+        "return": -5.8919408321380615
+      }
+    ],
+    "fixed_zero_wait_feedback": [
+      {
+        "name": "ttc_n64_roll_into_the_cage_random_seed0",
+        "variant": "star_01_random",
+        "expected_steps": 1651,
+        "trace": "ttc_n64_roll_into_the_cage_random_seed0.npz",
+        "adjusted_controls": 106,
+        "episodes": 1,
+        "accepted_episodes": 0,
+        "results": [
+          {
+            "seed": 8,
+            "steps": 239,
+            "position": [
+              -3.1137499809265137,
+              -81.45989990234375,
+              -11.009793281555176
+            ],
+            "errors": [
+              "missing native terminal success",
+              "finished at step 239, expected 1651",
+              "expected 1 stars, got 0"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "ttc_n64_roll_into_the_cage_random_seed0",
+        "variant": "star_01_random",
+        "expected_steps": 1651,
+        "trace": "ttc_n64_roll_into_the_cage_random_seed0.npz",
+        "adjusted_controls": 208,
+        "episodes": 1,
+        "accepted_episodes": 0,
+        "results": [
+          {
+            "seed": 9,
+            "steps": 343,
+            "position": [
+              -10.037040710449219,
+              -81.45989990234375,
+              -13.975906372070312
+            ],
+            "errors": [
+              "missing native terminal success",
+              "finished at step 343, expected 1651",
+              "expected 1 stars, got 0"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "ttc_n64_roll_into_the_cage_random_seed0",
+        "variant": "star_01_random",
+        "expected_steps": 1651,
+        "trace": "ttc_n64_roll_into_the_cage_random_seed0.npz",
+        "adjusted_controls": 106,
+        "episodes": 1,
+        "accepted_episodes": 0,
+        "results": [
+          {
+            "seed": 10,
+            "steps": 240,
+            "position": [
+              -2.9526987075805664,
+              -81.45989990234375,
+              -10.930086135864258
+            ],
+            "errors": [
+              "missing native terminal success",
+              "finished at step 240, expected 1651",
+              "expected 1 stars, got 0"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "ttc_n64_roll_into_the_cage_random_seed0",
+        "variant": "star_01_random",
+        "expected_steps": 1651,
+        "trace": "ttc_n64_roll_into_the_cage_random_seed0.npz",
+        "adjusted_controls": 726,
+        "episodes": 1,
+        "accepted_episodes": 1,
+        "results": [
+          {
+            "seed": 11,
+            "steps": 1650,
+            "position": [
+              -14.022148132324219,
+              -12.104900360107422,
+              -10.685903549194336
+            ],
+            "errors": []
+          }
+        ]
+      },
+      {
+        "name": "ttc_n64_roll_into_the_cage_random_seed0",
+        "variant": "star_01_random",
+        "expected_steps": 1651,
+        "trace": "ttc_n64_roll_into_the_cage_random_seed0.npz",
+        "adjusted_controls": 705,
+        "episodes": 1,
+        "accepted_episodes": 1,
+        "results": [
+          {
+            "seed": 12,
+            "steps": 1650,
+            "position": [
+              -14.05608081817627,
+              -12.156149864196777,
+              -10.560162544250488
+            ],
+            "errors": []
+          }
+        ]
+      },
+      {
+        "name": "ttc_n64_roll_into_the_cage_random_seed0",
+        "variant": "star_01_random",
+        "expected_steps": 1651,
+        "trace": "ttc_n64_roll_into_the_cage_random_seed0.npz",
+        "adjusted_controls": 242,
+        "episodes": 1,
+        "accepted_episodes": 0,
+        "results": [
+          {
+            "seed": 13,
+            "steps": 344,
+            "position": [
+              -10.684638023376465,
+              -81.45989990234375,
+              -14.407970428466797
+            ],
+            "errors": [
+              "missing native terminal success",
+              "finished at step 344, expected 1651",
+              "expected 1 stars, got 0"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "ttc_n64_roll_into_the_cage_random_seed0",
+        "variant": "star_01_random",
+        "expected_steps": 1651,
+        "trace": "ttc_n64_roll_into_the_cage_random_seed0.npz",
+        "adjusted_controls": 664,
+        "episodes": 1,
+        "accepted_episodes": 1,
+        "results": [
+          {
+            "seed": 14,
+            "steps": 1651,
+            "position": [
+              -13.946605682373047,
+              -12.08115005493164,
+              -10.707367897033691
+            ],
+            "errors": []
+          }
+        ]
+      },
+      {
+        "name": "ttc_n64_roll_into_the_cage_random_seed0",
+        "variant": "star_01_random",
+        "expected_steps": 1651,
+        "trace": "ttc_n64_roll_into_the_cage_random_seed0.npz",
+        "adjusted_controls": 701,
+        "episodes": 1,
+        "accepted_episodes": 1,
+        "results": [
+          {
+            "seed": 15,
+            "steps": 1650,
+            "position": [
+              -14.002198219299316,
+              -12.129899978637695,
+              -10.617644309997559
+            ],
+            "errors": []
+          }
+        ]
+      }
+    ],
+    "zero_wait_accepted_seeds": 4,
+    "open_loop_wait_sweep": {
+      "delays": [
+        0,
+        12,
+        24,
+        36,
+        48,
+        60,
+        72,
+        84,
+        96,
+        108,
+        120,
+        132,
+        144,
+        156,
+        168,
+        180,
+        192,
+        204,
+        216,
+        228,
+        240,
+        252,
+        264,
+        276,
+        288,
+        300,
+        312,
+        324,
+        336,
+        348,
+        360
+      ],
+      "results": [
+        {
+          "seed": 8,
+          "successful_delays": [],
+          "chosen_delay": null,
+          "verified": false
+        },
+        {
+          "seed": 9,
+          "successful_delays": [],
+          "chosen_delay": null,
+          "verified": false
+        },
+        {
+          "seed": 10,
+          "successful_delays": [],
+          "chosen_delay": null,
+          "verified": false
+        },
+        {
+          "seed": 11,
+          "successful_delays": [],
+          "chosen_delay": null,
+          "verified": false
+        },
+        {
+          "seed": 12,
+          "successful_delays": [],
+          "chosen_delay": null,
+          "verified": false
+        },
+        {
+          "seed": 13,
+          "successful_delays": [],
+          "chosen_delay": null,
+          "verified": false
+        },
+        {
+          "seed": 14,
+          "successful_delays": [],
+          "chosen_delay": null,
+          "verified": false
+        },
+        {
+          "seed": 15,
+          "successful_delays": [],
+          "chosen_delay": null,
+          "verified": false
+        }
+      ]
+    },
+    "feedback_waits_retried_after_failures": {
+      "delays": [
+        0,
+        15,
+        30,
+        60,
+        90,
+        120,
+        150,
+        180,
+        240,
+        300,
+        360
+      ],
+      "results": [
+        {
+          "seed": 8,
+          "attempts": [
+            {
+              "delay": 0,
+              "steps": 239,
+              "success": false
+            },
+            {
+              "delay": 15,
+              "steps": 1665,
+              "success": true
+            }
+          ]
+        },
+        {
+          "seed": 9,
+          "attempts": [
+            {
+              "delay": 0,
+              "steps": 343,
+              "success": false
+            },
+            {
+              "delay": 15,
+              "steps": 424,
+              "success": false
+            },
+            {
+              "delay": 30,
+              "steps": 1680,
+              "success": true
+            }
+          ]
+        },
+        {
+          "seed": 10,
+          "attempts": [
+            {
+              "delay": 0,
+              "steps": 240,
+              "success": false
+            },
+            {
+              "delay": 15,
+              "steps": 1666,
+              "success": true
+            }
+          ]
+        },
+        {
+          "seed": 13,
+          "attempts": [
+            {
+              "delay": 0,
+              "steps": 344,
+              "success": false
+            },
+            {
+              "delay": 15,
+              "steps": 1666,
+              "success": true
+            }
+          ]
+        }
+      ]
+    },
+    "accepted_seeds_after_retrospective_retries": 8
+  },
+  "new_held_out_group": {
+    "native_target": "x86_64-pc-windows-gnu",
+    "native_sha256": "8185df06429f84104463237ae70a69b09fcb1ecebc6ac721e9e4349ab04ab776",
+    "sequence_sha256": "4c4119f5dcba7676927773a89e354995a1d38e664ac8ba0d3a5ab450de0d5c67",
+    "tested_delays": [
+      0,
+      15,
+      30,
+      60,
+      90,
+      120,
+      150,
+      180,
+      240,
+      300,
+      360
+    ],
+    "results": [
+      {
+        "seed": 16,
+        "accepted_delay": 60,
+        "attempts": [
+          {
+            "delay": 0,
+            "trace": "ttc_n64_roll_into_the_cage_random_seed0.npz",
+            "adjusted_controls": 106,
+            "seed": 16,
+            "steps": 240,
+            "position": [
+              -3.069251537322998,
+              -81.45989990234375,
+              -11.078978538513184
+            ],
+            "errors": [
+              "missing native terminal success",
+              "finished at step 240, expected 1651",
+              "expected 1 stars, got 0"
+            ]
+          },
+          {
+            "delay": 15,
+            "trace": "ttc_n64_roll_into_the_cage_random_seed0.npz",
+            "adjusted_controls": 106,
+            "seed": 16,
+            "steps": 254,
+            "position": [
+              -3.106823682785034,
+              -81.45989990234375,
+              -11.013111114501953
+            ],
+            "errors": [
+              "missing native terminal success",
+              "finished at step 254, expected 1666",
+              "expected 1 stars, got 0"
+            ]
+          },
+          {
+            "delay": 30,
+            "trace": "ttc_n64_roll_into_the_cage_random_seed0.npz",
+            "adjusted_controls": 203,
+            "seed": 16,
+            "steps": 367,
+            "position": [
+              -9.834046363830566,
+              -81.45989990234375,
+              -14.920583724975586
+            ],
+            "errors": [
+              "missing native terminal success",
+              "finished at step 367, expected 1681",
+              "expected 1 stars, got 0"
+            ]
+          },
+          {
+            "delay": 60,
+            "trace": "ttc_n64_roll_into_the_cage_random_seed0.npz",
+            "adjusted_controls": 668,
+            "seed": 16,
+            "steps": 1711,
+            "position": [
+              -13.95462703704834,
+              -12.08115005493164,
+              -10.797284126281738
+            ],
+            "errors": []
+          }
+        ]
+      },
+      {
+        "seed": 17,
+        "accepted_delay": 15,
+        "attempts": [
+          {
+            "delay": 0,
+            "trace": "ttc_n64_roll_into_the_cage_random_seed0.npz",
+            "adjusted_controls": 106,
+            "seed": 17,
+            "steps": 240,
+            "position": [
+              -3.016777992248535,
+              -81.45989990234375,
+              -10.994909286499023
+            ],
+            "errors": [
+              "missing native terminal success",
+              "finished at step 240, expected 1651",
+              "expected 1 stars, got 0"
+            ]
+          },
+          {
+            "delay": 15,
+            "trace": "ttc_n64_roll_into_the_cage_random_seed0.npz",
+            "adjusted_controls": 698,
+            "seed": 17,
+            "steps": 1666,
+            "position": [
+              -13.951591491699219,
+              -12.08115005493164,
+              -10.788047790527344
+            ],
+            "errors": []
+          }
+        ]
+      },
+      {
+        "seed": 18,
+        "accepted_delay": 0,
+        "attempts": [
+          {
+            "delay": 0,
+            "trace": "ttc_n64_roll_into_the_cage_random_seed0.npz",
+            "adjusted_controls": 799,
+            "seed": 18,
+            "steps": 1650,
+            "position": [
+              -13.978113174438477,
+              -12.104900360107422,
+              -10.73719596862793
+            ],
+            "errors": []
+          }
+        ]
+      },
+      {
+        "seed": 19,
+        "accepted_delay": 0,
+        "attempts": [
+          {
+            "delay": 0,
+            "trace": "ttc_n64_roll_into_the_cage_random_seed0.npz",
+            "adjusted_controls": 765,
+            "seed": 19,
+            "steps": 1650,
+            "position": [
+              -13.96764087677002,
+              -12.104900360107422,
+              -10.749110221862793
+            ],
+            "errors": []
+          }
+        ]
+      },
+      {
+        "seed": 20,
+        "accepted_delay": 15,
+        "attempts": [
+          {
+            "delay": 0,
+            "trace": "ttc_n64_roll_into_the_cage_random_seed0.npz",
+            "adjusted_controls": 203,
+            "seed": 20,
+            "steps": 340,
+            "position": [
+              -9.540128707885742,
+              -81.45989990234375,
+              -13.990130424499512
+            ],
+            "errors": [
+              "missing native terminal success",
+              "finished at step 340, expected 1651",
+              "expected 1 stars, got 0"
+            ]
+          },
+          {
+            "delay": 15,
+            "trace": "ttc_n64_roll_into_the_cage_random_seed0.npz",
+            "adjusted_controls": 674,
+            "seed": 20,
+            "steps": 1666,
+            "position": [
+              -13.93080997467041,
+              -12.08115005493164,
+              -10.72593879699707
+            ],
+            "errors": []
+          }
+        ]
+      },
+      {
+        "seed": 21,
+        "accepted_delay": 30,
+        "attempts": [
+          {
+            "delay": 0,
+            "trace": "ttc_n64_roll_into_the_cage_random_seed0.npz",
+            "adjusted_controls": 106,
+            "seed": 21,
+            "steps": 240,
+            "position": [
+              -3.001755475997925,
+              -81.45989990234375,
+              -11.040867805480957
+            ],
+            "errors": [
+              "missing native terminal success",
+              "finished at step 240, expected 1651",
+              "expected 1 stars, got 0"
+            ]
+          },
+          {
+            "delay": 15,
+            "trace": "ttc_n64_roll_into_the_cage_random_seed0.npz",
+            "adjusted_controls": 106,
+            "seed": 21,
+            "steps": 255,
+            "position": [
+              -3.016777992248535,
+              -81.45989990234375,
+              -10.994909286499023
+            ],
+            "errors": [
+              "missing native terminal success",
+              "finished at step 255, expected 1666",
+              "expected 1 stars, got 0"
+            ]
+          },
+          {
+            "delay": 30,
+            "trace": "ttc_n64_roll_into_the_cage_random_seed0.npz",
+            "adjusted_controls": 811,
+            "seed": 21,
+            "steps": 1680,
+            "position": [
+              -13.966460227966309,
+              -12.104900360107422,
+              -10.749770164489746
+            ],
+            "errors": []
+          }
+        ]
+      },
+      {
+        "seed": 22,
+        "accepted_delay": 0,
+        "attempts": [
+          {
+            "delay": 0,
+            "trace": "ttc_n64_roll_into_the_cage_random_seed0.npz",
+            "adjusted_controls": 709,
+            "seed": 22,
+            "steps": 1650,
+            "position": [
+              -13.968253135681152,
+              -12.104900360107422,
+              -10.740482330322266
+            ],
+            "errors": []
+          }
+        ]
+      },
+      {
+        "seed": 23,
+        "accepted_delay": 0,
+        "attempts": [
+          {
+            "delay": 0,
+            "trace": "ttc_n64_roll_into_the_cage_random_seed0.npz",
+            "adjusted_controls": 767,
+            "seed": 23,
+            "steps": 1650,
+            "position": [
+              -13.977737426757812,
+              -12.104900360107422,
+              -10.735831260681152
+            ],
+            "errors": []
+          }
+        ]
+      }
+    ],
+    "accepted_seeds": 8
+  }
+}

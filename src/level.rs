@@ -1617,6 +1617,9 @@ pub struct PlayerPhysics {
     pub long_jump_multiplier: f32,
     pub long_jump_gravity_scale: f32,
     pub long_jump_preserve_speed: bool,
+    /// Apply the measured N64 release rule to single and double jumps.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub n64_jump_release: bool,
     pub terminal_speed: f32,
 }
 impl Default for PlayerPhysics {
@@ -1642,6 +1645,7 @@ impl Default for PlayerPhysics {
             long_jump_multiplier: 0.0,
             long_jump_gravity_scale: 1.0,
             long_jump_preserve_speed: false,
+            n64_jump_release: false,
             terminal_speed: 65.0,
         }
     }
@@ -1921,6 +1925,11 @@ impl Level {
                 .as_ref()
                 .is_none_or(PlayerPhysics::validate),
             "invalid player physics parameters",
+        )?;
+        check(
+            self.physics_profile == "mario64"
+                || self.player_physics.is_none_or(|p| !p.n64_jump_release),
+            "n64_jump_release requires the mario64 physics profile",
         )?;
         check(
             !self.id.is_empty() && !self.name.is_empty(),

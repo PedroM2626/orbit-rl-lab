@@ -1,5 +1,44 @@
 # Performance measurements
 
+## Complete Center course and training workload on 28 November 2026
+
+On the i9-14900HX and RTX 4070 Laptop, the native Windows MSVC replay ran
+the full Center route to the boss entrance. Each of three batches per
+round completed all eight episodes at 10,688 controls, with zero stars.
+The median was 41,566 completed controls/s in the first round and 36,688
+controls/s in the second. These timings include the Python replay driver
+and environment setup.
+
+The separate learner workload ran 65,536 transitions per algorithm/device
+with 16 environments, lidar observations, four Rayon threads and one
+PyTorch CPU thread. The first round recorded the following times.
+
+| Learner | Device | Training loop | Process wall time |
+| --- | --- | ---: | ---: |
+| PPO | CPU | 13.96 s | 17.60 s |
+| PPO | CUDA | 22.22 s | 26.17 s |
+| BTR | CPU | 69.08 s | 72.90 s |
+| BTR | CUDA | 45.35 s | 48.81 s |
+
+The process time includes initialization, collection, optimization,
+checkpointing and frozen full-entrance evaluation. Each first-round
+checkpoint reached 0/16 in that evaluation, which caps episodes at 6,000
+controls. The second round logged
+the balanced power scheme, CPU/GPU utilization and GPU temperature at
+the start and end. The two-sample idle gate did not pass. The snapshot
+immediately before training showed 3% CPU and 0% GPU utilization. Host
+activity and temperature could change during the run.
+[Per-round records and fingerprints](../benchmarks/center_complete_course_performance_20261128.json).
+
+To repeat the course replay and the learner measurement sequentially:
+
+```powershell
+$library = 'target/native-msvc/release/mario_rl.dll'
+$env:RAYON_NUM_THREADS = '4'
+python tools/benchmark_course_replay.py --sequence examples/sequences/center_course_before_bowser.json --library $library --context 'Record background activity and power plan' --output runs/center_course_replay.json
+python tools/benchmark_learner_devices.py --level levels/center_of_the_universe_original.json --variant course_before_bowser --library $library --context 'Record background activity and power plan' --output runs/center_course_learner_devices
+```
+
 ## Sand-block pose cache on 28 November 2026
 
 The simulator now computes sand-block positions and rotations when compiling

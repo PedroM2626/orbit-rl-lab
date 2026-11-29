@@ -84,3 +84,33 @@ fn invalid_player_parameters_are_rejected_before_compilation() {
             .is_err());
     }
 }
+
+#[test]
+fn n64_jump_cut_applies_after_the_release_control_moves_the_player() {
+    let mut v = fixture();
+    v["physics_profile"] = json!("mario64");
+    v["player_physics"] = json!({"n64_jump_release": true});
+    let c = compile(v);
+    let mut s = State::new(&c, 0);
+    for _ in 0..10 {
+        s.step(&c, &[0.; 5]);
+    }
+    let floor = s.position.y;
+    s.step(&c, &[0., 0., 1., 0., 0.]);
+    let before_release = s.clone();
+    let mut held = before_release.clone();
+    held.step(&c, &[0., 0., 1., 0., 0.]);
+    s.step(&c, &[0.; 5]);
+    assert!((s.velocity.y - before_release.velocity.y / 4.0).abs() < 1e-5);
+    assert!(
+        (s.position.y - before_release.position.y - before_release.velocity.y / 30.0).abs() < 1e-5
+    );
+    assert!(held.velocity.y > s.velocity.y);
+    let mut restored = before_release;
+    restored.step(&c, &[0.; 5]);
+    assert_eq!(s.json(&c), restored.json(&c));
+    for _ in 0..60 {
+        s.step(&c, &[0.; 5]);
+    }
+    assert!(s.grounded && (s.position.y - floor).abs() < 0.001);
+}

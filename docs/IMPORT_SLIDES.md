@@ -46,4 +46,11 @@ Rainbow Ride now has a version with its moving platforms ([IMPORT_RAINBOW_RIDE](
 
 ## Limits
 
-The slide movement is an approximation. Importing collision, placements and a finish does not reproduce enemies, boxes, scripts or the full original player controller. Synthetic/import tests validate decoded content and supported starts; the archive-stage DS Princess's Secret Slide has no imported coins. [Historical searches](REACHABILITY.md) found routes on some slides, but those results have not been revalidated as full-course regressions on the current native build, and do not prove every slide is completable.
+The slide movement is an approximation. The imports cover collision,
+placements and the simulator finish marker. Original enemy, box, script
+and player states remain partial. Synthetic and import tests validate
+decoded content and supported starts. The archive stage for Princess's
+Secret Slide on DS has no imported coins. The 28 November search repeated
+the six slide probes on the latest build available for that run. Three
+found a route. The search has a finite budget and does not establish
+whether the other three stars can be reached. [Search evidence](REACHABILITY.md).

@@ -53,7 +53,11 @@ def trace_for(path, record, controls):
     return controller, shared
 
 
-def replay_recording(path, *, library=None, target=None, episodes=8, seed=0):
+def replay_recording(
+    path, *, library=None, target=None, episodes=8, seed=0, start_delay=0
+):
+    if start_delay < 0:
+        raise ValueError("Start delay must be nonnegative")
     record = recording(path)
     target = native_build_target(library) if target is None else target
     controls = np.repeat(saved_controls(record), record["hold"], axis=0)
@@ -61,6 +65,7 @@ def replay_recording(path, *, library=None, target=None, episodes=8, seed=0):
     expected_steps = record["steps"]
     if target == LINUX:
         expected_steps = LINUX_EXPECTED_STEPS.get(path.stem, expected_steps)
+    expected_steps += start_delay
     adjusted = 0
     with BatchEnv(
         ROOT / record["level"],
@@ -71,7 +76,15 @@ def replay_recording(path, *, library=None, target=None, episodes=8, seed=0):
         character=record.get("character"),
         secondary_nozzle=record.get("secondary_nozzle"),
     ) as env:
-        for step in range(len(controls) + (90 if controller else 0)):
+        controls_to_run = len(controls) + (90 if controller else 0)
+        if start_delay:
+            idle = np.zeros((episodes, controls.shape[1]), dtype=np.float32)
+            for _ in range(start_delay):
+                env.step(idle)
+                if (env.terminated | env.truncated).all():
+                    controls_to_run = 0
+                    break
+        for step in range(controls_to_run):
             original = controls[min(step, len(controls) - 1)]
             control = original
             if controller is not None:

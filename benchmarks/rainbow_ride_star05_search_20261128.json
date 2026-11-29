@@ -1,0 +1,33 @@
+{
+  "kind": "finite_staged_route_search",
+  "level": "levels/sm64_rainbow_ride_original.json",
+  "level_sha256": "c4cc079f61bf49b3591314b197118b347e27c8e6ed6e4a60b2406fb621cff90c",
+  "variant": "star_05",
+  "population": 128,
+  "generations": 20,
+  "macro_action_preset": "platformer54",
+  "hold": 6,
+  "segment_macros": 14,
+  "max_stages": 12,
+  "settling_macros": 8,
+  "require_grounded": true,
+  "patience": 3,
+  "results": [
+    {
+      "search_seed": 0,
+      "native_sha256": "d74d794d9969f24df04ceb2968339413b25662ed98bbb7134262b988fd9b2e13",
+      "success": false,
+      "closest_m": 30.840675354003906,
+      "stages": 4,
+      "private_result_sha256": "0f0673b29311a057d7d8c2ce16ec17b4c15204d44875d326033651b64faf8f10"
+    },
+    {
+      "search_seed": 1,
+      "native_sha256": "8185df06429f84104463237ae70a69b09fcb1ecebc6ac721e9e4349ab04ab776",
+      "success": false,
+      "closest_m": 28.925479888916016,
+      "stages": 4,
+      "private_result_sha256": "468d2f1c661c0bdc19bb30adcf868b1e4dfb7fd3c2159e627a288d9b59b9d631"
+    }
+  ]
+}

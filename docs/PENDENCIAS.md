@@ -192,6 +192,10 @@ dividiam assim:
   O primeiro teste em TTC N64 estático mediu o salto parado usando `libsm64`.
   Um toque sobe 0,965 m em `libsm64` e 1,698 m no simulador. Segurar o botão
   por 15 controles sobe 2,420 m e 2,596 m, respectivamente.
+  Com a soltura após o movimento habilitada, o toque passa a 0,853 m e
+  retorna no controle 13, frente ao controle 12 em `libsm64`. Ainda falta
+  calibrar o lançamento, a subida longa e os demais estados antes de ativar
+  essa opção nos níveis importados.
   [Comparação de saltos](SM64_REFERENCE.md#standing-jumps-at-the-tick-tock-clock-entrance).
 - Completar os estados dos jogadores, aceleração/direção, soltura dos botões,
   contatos e formas de colisão. A esfera e os controladores atuais são adaptações.
@@ -365,6 +369,9 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   [Percursos com o relógio parado](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
 - Portar Amps, Flame Chomp, Heave-Ho, placas e Enemy Switch/Spawner.
 - Completar o relógio aleatório do DS e sua integração com o gerador/atores.
+  A revisão do código-fonte confirmou o gerador compartilhado entre oito
+  famílias de mecanismos. O importador de movimento fixo recusa o modo
+  aleatório antes de usar as tabelas. [Evidência do DS](IMPORT_DS.md#mechanism-tables).
 - Completar IA dos inimigos e a máquina de movimentação original dos personagens.
 - Completar estados de bonés, blocos e Power Flower, sensores e temporizadores;
   as interações disponíveis são de referência.
@@ -382,6 +389,10 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
 
 ## 6. TTC N64 e outros níveis importados
 
+- Generalizar a estratégia de TTC aleatório para outras missões e medir uma
+  tentativa única por semente. Em Roll into the Cage, o feedback com novas
+  tentativas e esperas fixas permitiu 8/8 nas sementes 16–23, em 15 tentativas.
+  [Resultados por semente](../benchmarks/ttc_n64_random_cage_held_out_20261128.json).
 - Completar ordem de consumo do RNG, culling, inimigos e estados originais do
   jogador. O RNG atual cobre os mecanismos portados, não o jogo inteiro.
 - Completar interações, loot, caixas, postes e atores ainda parciais.
@@ -406,6 +417,14 @@ de importação anterior a um adaptador posterior. Não são automaticamente uma
 lista de atores de jogabilidade que ainda precisam ser implementados.
 
 ## 7. Aprendizado por reforço e transferência
+
+Em Center, o PPO aprendeu a alcançar a chegada em 20/32 avaliações amostradas
+a partir da escadaria final. O checkpoint dessa escadaria teve 0/16 a partir
+da entrada com ou sem troca de 5% das ações gulosas. O treino separado desde
+a entrada teve 0/4.099 conclusões de coleta e 0/8 na avaliação gulosa.
+Um controlador híbrido usou 10.400 controles gravados desde a entrada
+e deixou a chegada para a política amostrada, que concluiu 7/32.
+[Protocolos e checkpoints](LEARNER_COMPARISON.md#center-of-the-universe-and-long-course-ppo-on-28-november-2026).
 
 O [piloto de Rico Ex0 de 25 de novembro](../benchmarks/sunshine_rico_pure_rl_20261125.json)
 já fornece conclusões aprendidas por PPO em uma cena importada curta: três
@@ -505,6 +524,10 @@ esses tempos não isolam ganho do hardware nem medem treinamento de pixels.
 
 - Medir novamente em máquina ociosa, com condições de energia/temperatura e
   versões controladas, antes de atribuir ganhos ao hardware.
+  A segunda rodada em Center observou 3% de CPU e 0% de GPU antes do treino
+  e registrou o plano de energia e as temperaturas da GPU. A condição
+  contínua de ociosidade continua por medir.
+  [Tempos em Center](BENCHMARKS.md#complete-center-course-and-training-workload-on-28-november-2026).
 - Medir o custo restante das malhas móveis em cursos completos e durante treino.
   O cache da posição e da rotação dos blocos de areia acelerou os testes curtos
   de Mam Ex0 e Coro Ex5 em Windows GNU e Ubuntu GNU. Os replays das duas fases

@@ -156,6 +156,19 @@ bounded feedback. Other objectives and settings still need traversal checks.
 [Random-clock Thwomp plans](../benchmarks/ttc_n64_random_thwomp_seed_plans_20261126.json).
 [Random-clock 100-coin plans](../benchmarks/ttc_n64_random_hundred_seed_plans_20261128.json).
 
+For Roll into the Cage, the seed-0 recording alone finished 0/8 new seeds
+(8–15). Feedback using the same trace and a fixed zero wait finished 4/8.
+The fixed controls with a wait sweep still finished 0/8. Feedback retries
+with different waits recovered the other four seeds. The same preset wait
+grid then passed the native acceptance criteria on all eight seeds 16–23,
+using 15 attempts from freshly reset environments. Accepted waits were
+0–60 controls. This is a bounded restart procedure for one mission.
+[Held-out recordings and attempts](../benchmarks/ttc_n64_random_cage_held_out_20261128.json).
+
+```powershell
+python tools/evaluate_replay_start_delays.py --sequence examples/sequences/ttc_n64_roll_into_the_cage_random_seed0.json --library target/release/mario_rl.dll --seeds 16 17 18 19 20 21 22 23 --delays 0 15 30 60 90 120 150 180 240 300 360 --output runs/ttc_cage_start_delays.json
+```
+
 The simulator's random-clock Moving Bars routes collect the optional Pit star
 before the terminal Moving Bars star. In Stomp on the Thwomp the imported
 Thwomp is a stationary reference enemy. The fixed-clock routes reach the star

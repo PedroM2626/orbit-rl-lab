@@ -549,6 +549,15 @@ class MechanismTests(unittest.TestCase):
         with self.assertRaises(FormatError):
             mechanisms.motion_for("CT_MECHA99", 0, record, tables, 10)
 
+    def test_random_clock_cannot_use_a_fixed_motion_adapter(self):
+        tables = mechanisms.read_tables(self.overlays())[0]
+        record = {"rotation_raw": [0, 0, 0], "param": 0}
+        for name in mechanisms.ASSET_FOLDERS:
+            with self.subTest(name=name), self.assertRaisesRegex(
+                FormatError, "DS clock setting 2 has no motion adapter"
+            ):
+                mechanisms.motion_for(name, 2, record, tables, 10)
+
 
 class OriginalImportTests(unittest.TestCase):
     def import_synthetic(self, **options):

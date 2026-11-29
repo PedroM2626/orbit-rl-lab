@@ -1,6 +1,15 @@
 # Implemented content and fidelity limits
 
 The list of pending work and requested additions is in [ROADMAP](ROADMAP.md).
+
+The latest Center experiments reached 20/32 sampled finishes after training
+on a start near the final stairs. A recorded prefix followed by that sampled
+policy finished 7/32 from the course entrance. Spawn-only training recorded
+zero full-course finishes. Roll into the Cage passed eight new TTC N64 seeds
+using one trace with feedback and bounded wait retries.
+[Center evaluations](LEARNER_COMPARISON.md#center-of-the-universe-and-long-course-ppo-on-28-november-2026),
+[TTC seed evidence](../benchmarks/ttc_n64_random_cage_held_out_20261128.json).
+
 DS Silver Stars now have a nominal dry bounce and pickup delay, with a bounded
 [source-method/native comparison](../benchmarks/ds_silver_star_20261125.json).
 Contacts and special states remain adaptations or unported. Luigi has

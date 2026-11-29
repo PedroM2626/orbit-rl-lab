@@ -1,0 +1,715 @@
+{
+  "kind": "measured_full_course_replay_and_training_workloads",
+  "profiles": [
+    {
+      "measurement_context": "Sequenced workloads on the current Windows host. Other test activity and thermal conditions were not isolated.",
+      "host_before_replay": {
+        "system": "Windows",
+        "platform": "Windows-10-10.0.26200-SP0",
+        "machine": "AMD64",
+        "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+        "logical_cpus": 32,
+        "python": "3.11.9",
+        "usable_ram_bytes": 34049417216,
+        "physical_cores": 24,
+        "os_build": "26200",
+        "cpu_name": "Intel(R) Core(TM) i9-14900HX",
+        "logical_processors": 32,
+        "os_name": "Microsoft Windows 11 Home Single Language",
+        "nvidia_gpus": [
+          {
+            "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+            "driver": "556.29",
+            "memory_mib": "8188",
+            "utilization_percent_at_probe": "0"
+          }
+        ]
+      },
+      "host_after_replay": {
+        "system": "Windows",
+        "platform": "Windows-10-10.0.26200-SP0",
+        "machine": "AMD64",
+        "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+        "logical_cpus": 32,
+        "python": "3.11.9",
+        "usable_ram_bytes": 34049417216,
+        "physical_cores": 24,
+        "os_build": "26200",
+        "cpu_name": "Intel(R) Core(TM) i9-14900HX",
+        "logical_processors": 32,
+        "os_name": "Microsoft Windows 11 Home Single Language",
+        "nvidia_gpus": [
+          {
+            "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+            "driver": "556.29",
+            "memory_mib": "8188",
+            "utilization_percent_at_probe": "0"
+          }
+        ]
+      },
+      "host_before_training": {
+        "system": "Windows",
+        "platform": "Windows-10-10.0.26200-SP0",
+        "machine": "AMD64",
+        "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+        "logical_cpus": 32,
+        "python": "3.11.9",
+        "usable_ram_bytes": 34049417216,
+        "physical_cores": 24,
+        "os_build": "26200",
+        "cpu_name": "Intel(R) Core(TM) i9-14900HX",
+        "logical_processors": 32,
+        "os_name": "Microsoft Windows 11 Home Single Language",
+        "nvidia_gpus": [
+          {
+            "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+            "driver": "556.29",
+            "memory_mib": "8188",
+            "utilization_percent_at_probe": "0"
+          }
+        ]
+      },
+      "host_after_training": {
+        "system": "Windows",
+        "platform": "Windows-10-10.0.26200-SP0",
+        "machine": "AMD64",
+        "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+        "logical_cpus": 32,
+        "python": "3.11.9",
+        "usable_ram_bytes": 34049417216,
+        "physical_cores": 24,
+        "os_build": "26200",
+        "cpu_name": "Intel(R) Core(TM) i9-14900HX",
+        "logical_processors": 32,
+        "os_name": "Microsoft Windows 11 Home Single Language",
+        "nvidia_gpus": [
+          {
+            "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+            "driver": "556.29",
+            "memory_mib": "8188",
+            "utilization_percent_at_probe": "0"
+          }
+        ]
+      },
+      "replay": {
+        "variant": "course_before_bowser",
+        "level_sha256": "c47c71783a563cf67f7a69615225955bbae7024bcc7054593a4ac4d2d6849a7e",
+        "sequence_sha256": "e832f818a868d14cf366bbf0ea98a3491c7cae6d103c83f72f999add8e8d051e",
+        "trace_sha256": "7807f454252f66854090b6a3e352a76c5c02ca0af19910ce3ef1d79e69b96aa0",
+        "native_sha256": "6f782c1574e5788b4dd0f9be0111c8d102d4e6ae273f37769edf576053ef9cac",
+        "native_target": "x86_64-pc-windows-msvc",
+        "rayon_threads": 4,
+        "median_completed_steps_per_second": 41566.427797964294,
+        "samples": [
+          {
+            "accepted": 8,
+            "episodes": 8,
+            "steps": 85504,
+            "seconds": 2.0570447000063723,
+            "adjusted_controls": 0
+          },
+          {
+            "accepted": 8,
+            "episodes": 8,
+            "steps": 85504,
+            "seconds": 2.085518099993351,
+            "adjusted_controls": 0
+          },
+          {
+            "accepted": 8,
+            "episodes": 8,
+            "steps": 85504,
+            "seconds": 2.053389300010167,
+            "adjusted_controls": 0
+          }
+        ]
+      },
+      "end_to_end_training": {
+        "source_archive_sha256": "31b01a757763228c5085671c9fc201a6b1228268dd39bc347cdf96a43a456729",
+        "torch_version": "2.5.1+cu121",
+        "rayon_threads": 4,
+        "torch_threads": 1,
+        "transitions_per_run": 65536,
+        "train_batch": 16,
+        "eval_cap": 6000,
+        "started_at_original_spawn": true,
+        "limits": "One sequential sample per algorithm/device, on a concurrently loaded host. Trajectories can differ between CPU/CUDA even with identical task/seed. No causal hardware/algorithm ranking, convergence, original-game fidelity or transfer claim. Training-loop seconds include collection, policy inference, host/device transfers, replay/rollouts, updates, logging and checkpoint writes; process-wall seconds additionally include startup, initialization and frozen full-spawn evaluation. Rendering, when selected, uses the native CPU renderer, not the CUDA reference rasterizer.",
+        "results": [
+          {
+            "algorithm": "ppo",
+            "device": "cpu",
+            "training_seconds": 13.956535500008613,
+            "process_seconds": 17.602575299999444,
+            "successes": 0,
+            "episodes": 16,
+            "checkpoint_sha256": "71321aa378b636db01cf78e67d1265a06e4f7c2d48c930f1b945a819b199b63f",
+            "task_signature": {
+              "task": {
+                "variant": "course_before_bowser",
+                "num_envs": 16,
+                "observation": "lidar",
+                "action_preset": "platformer54",
+                "size": 64,
+                "stack": 4,
+                "seed": 0,
+                "start_fraction": 1.0,
+                "archive_cell": 4.0,
+                "archive_interval": 16,
+                "archive_limit": 2048,
+                "segment": 600,
+                "grounded_progress": 0.1,
+                "death_penalty": 1,
+                "damage_penalty": 1,
+                "idle_penalty": 1.0,
+                "success_bonus": 0,
+                "visual_randomization": false,
+                "sensor_range": 20.0
+              },
+              "level_sha256": "7b20e1fc990853ec75f4197263ff1d237b12ce9df45edafd34d52b61bbf409cc",
+              "action_preset": "platformer54",
+              "observation_shape": [
+                120
+              ],
+              "observation_dtype": "float32",
+              "source_reward": {
+                "goal_progress": {
+                  "clamp": 2,
+                  "mode": "best",
+                  "weight": 0.0001
+                },
+                "idle_steps": 300,
+                "novelty": {
+                  "bonus": 0.02,
+                  "budget": 3,
+                  "cell": 2,
+                  "grounded_only": true,
+                  "vertical_cell": 2
+                }
+              }
+            }
+          },
+          {
+            "algorithm": "ppo",
+            "device": "cuda",
+            "training_seconds": 22.224298600005568,
+            "process_seconds": 26.1729076999909,
+            "successes": 0,
+            "episodes": 16,
+            "checkpoint_sha256": "0fdf2668824a4eccb0cf43f5c15612fe1fa4e4989ec7039487fffddbc3306ee4",
+            "task_signature": {
+              "task": {
+                "variant": "course_before_bowser",
+                "num_envs": 16,
+                "observation": "lidar",
+                "action_preset": "platformer54",
+                "size": 64,
+                "stack": 4,
+                "seed": 0,
+                "start_fraction": 1.0,
+                "archive_cell": 4.0,
+                "archive_interval": 16,
+                "archive_limit": 2048,
+                "segment": 600,
+                "grounded_progress": 0.1,
+                "death_penalty": 1,
+                "damage_penalty": 1,
+                "idle_penalty": 1.0,
+                "success_bonus": 0,
+                "visual_randomization": false,
+                "sensor_range": 20.0
+              },
+              "level_sha256": "7b20e1fc990853ec75f4197263ff1d237b12ce9df45edafd34d52b61bbf409cc",
+              "action_preset": "platformer54",
+              "observation_shape": [
+                120
+              ],
+              "observation_dtype": "float32",
+              "source_reward": {
+                "goal_progress": {
+                  "clamp": 2,
+                  "mode": "best",
+                  "weight": 0.0001
+                },
+                "idle_steps": 300,
+                "novelty": {
+                  "bonus": 0.02,
+                  "budget": 3,
+                  "cell": 2,
+                  "grounded_only": true,
+                  "vertical_cell": 2
+                }
+              }
+            }
+          },
+          {
+            "algorithm": "btr",
+            "device": "cuda",
+            "training_seconds": 45.35229979999713,
+            "process_seconds": 48.806536499992944,
+            "successes": 0,
+            "episodes": 16,
+            "checkpoint_sha256": "86f2f582c511856112a3a07d72df5be9696fc5691731ad9df0ad70cba0c575a5",
+            "task_signature": {
+              "task": {
+                "variant": "course_before_bowser",
+                "num_envs": 16,
+                "observation": "lidar",
+                "action_preset": "platformer54",
+                "size": 64,
+                "stack": 4,
+                "seed": 0,
+                "start_fraction": 1.0,
+                "archive_cell": 4.0,
+                "archive_interval": 16,
+                "archive_limit": 2048,
+                "segment": 600,
+                "grounded_progress": 0.1,
+                "death_penalty": 1,
+                "damage_penalty": 1,
+                "idle_penalty": 1.0,
+                "success_bonus": 0,
+                "visual_randomization": false,
+                "sensor_range": 20.0
+              },
+              "level_sha256": "7b20e1fc990853ec75f4197263ff1d237b12ce9df45edafd34d52b61bbf409cc",
+              "action_preset": "platformer54",
+              "observation_shape": [
+                120
+              ],
+              "observation_dtype": "float32",
+              "source_reward": {
+                "goal_progress": {
+                  "clamp": 2,
+                  "mode": "best",
+                  "weight": 0.0001
+                },
+                "idle_steps": 300,
+                "novelty": {
+                  "bonus": 0.02,
+                  "budget": 3,
+                  "cell": 2,
+                  "grounded_only": true,
+                  "vertical_cell": 2
+                }
+              }
+            }
+          },
+          {
+            "algorithm": "btr",
+            "device": "cpu",
+            "training_seconds": 69.08026799999061,
+            "process_seconds": 72.89610539999558,
+            "successes": 0,
+            "episodes": 16,
+            "checkpoint_sha256": "89935f05bf1363a6acaf1d9d91594e39b9c55190dffcfbf895b3d20772545d7d",
+            "task_signature": {
+              "task": {
+                "variant": "course_before_bowser",
+                "num_envs": 16,
+                "observation": "lidar",
+                "action_preset": "platformer54",
+                "size": 64,
+                "stack": 4,
+                "seed": 0,
+                "start_fraction": 1.0,
+                "archive_cell": 4.0,
+                "archive_interval": 16,
+                "archive_limit": 2048,
+                "segment": 600,
+                "grounded_progress": 0.1,
+                "death_penalty": 1,
+                "damage_penalty": 1,
+                "idle_penalty": 1.0,
+                "success_bonus": 0,
+                "visual_randomization": false,
+                "sensor_range": 20.0
+              },
+              "level_sha256": "7b20e1fc990853ec75f4197263ff1d237b12ce9df45edafd34d52b61bbf409cc",
+              "action_preset": "platformer54",
+              "observation_shape": [
+                120
+              ],
+              "observation_dtype": "float32",
+              "source_reward": {
+                "goal_progress": {
+                  "clamp": 2,
+                  "mode": "best",
+                  "weight": 0.0001
+                },
+                "idle_steps": 300,
+                "novelty": {
+                  "bonus": 0.02,
+                  "budget": 3,
+                  "cell": 2,
+                  "grounded_only": true,
+                  "vertical_cell": 2
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "measurement_context": "Sequential Windows runs with power plan and utilization snapshots. Start gate (two samples CPU <=10% and GPU <=5%): False. No user processes or power settings changed.",
+      "host_before_replay": {
+        "system": "Windows",
+        "platform": "Windows-10-10.0.26200-SP0",
+        "machine": "AMD64",
+        "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+        "logical_cpus": 32,
+        "python": "3.11.9",
+        "usable_ram_bytes": 34049417216,
+        "cpu_utilization_percent_at_probe": 7,
+        "physical_cores": 24,
+        "os_build": "26200",
+        "cpu_name": "Intel(R) Core(TM) i9-14900HX",
+        "logical_processors": 32,
+        "os_name": "Microsoft Windows 11 Home Single Language",
+        "windows_power_scheme": "GUID do Esquema de Energia: 381b4222-f694-41f0-9685-ff5bb260df2e  (Equilibrado)",
+        "nvidia_gpus": [
+          {
+            "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+            "driver": "556.29",
+            "memory_mib": "8188",
+            "utilization_percent_at_probe": "0",
+            "temperature_c_at_probe": "44"
+          }
+        ]
+      },
+      "host_after_replay": {
+        "system": "Windows",
+        "platform": "Windows-10-10.0.26200-SP0",
+        "machine": "AMD64",
+        "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+        "logical_cpus": 32,
+        "python": "3.11.9",
+        "usable_ram_bytes": 34049417216,
+        "cpu_utilization_percent_at_probe": 10,
+        "physical_cores": 24,
+        "os_build": "26200",
+        "cpu_name": "Intel(R) Core(TM) i9-14900HX",
+        "logical_processors": 32,
+        "os_name": "Microsoft Windows 11 Home Single Language",
+        "windows_power_scheme": "GUID do Esquema de Energia: 381b4222-f694-41f0-9685-ff5bb260df2e  (Equilibrado)",
+        "nvidia_gpus": [
+          {
+            "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+            "driver": "556.29",
+            "memory_mib": "8188",
+            "utilization_percent_at_probe": "0",
+            "temperature_c_at_probe": "44"
+          }
+        ]
+      },
+      "host_before_training": {
+        "system": "Windows",
+        "platform": "Windows-10-10.0.26200-SP0",
+        "machine": "AMD64",
+        "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+        "logical_cpus": 32,
+        "python": "3.11.9",
+        "usable_ram_bytes": 34049417216,
+        "cpu_utilization_percent_at_probe": 3,
+        "physical_cores": 24,
+        "os_build": "26200",
+        "cpu_name": "Intel(R) Core(TM) i9-14900HX",
+        "logical_processors": 32,
+        "os_name": "Microsoft Windows 11 Home Single Language",
+        "windows_power_scheme": "GUID do Esquema de Energia: 381b4222-f694-41f0-9685-ff5bb260df2e  (Equilibrado)",
+        "nvidia_gpus": [
+          {
+            "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+            "driver": "556.29",
+            "memory_mib": "8188",
+            "utilization_percent_at_probe": "0",
+            "temperature_c_at_probe": "44"
+          }
+        ]
+      },
+      "host_after_training": {
+        "system": "Windows",
+        "platform": "Windows-10-10.0.26200-SP0",
+        "machine": "AMD64",
+        "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+        "logical_cpus": 32,
+        "python": "3.11.9",
+        "usable_ram_bytes": 34049417216,
+        "cpu_utilization_percent_at_probe": 6,
+        "physical_cores": 24,
+        "os_build": "26200",
+        "cpu_name": "Intel(R) Core(TM) i9-14900HX",
+        "logical_processors": 32,
+        "os_name": "Microsoft Windows 11 Home Single Language",
+        "windows_power_scheme": "GUID do Esquema de Energia: 381b4222-f694-41f0-9685-ff5bb260df2e  (Equilibrado)",
+        "nvidia_gpus": [
+          {
+            "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+            "driver": "556.29",
+            "memory_mib": "8188",
+            "utilization_percent_at_probe": "0",
+            "temperature_c_at_probe": "45"
+          }
+        ]
+      },
+      "replay": {
+        "variant": "course_before_bowser",
+        "level_sha256": "c47c71783a563cf67f7a69615225955bbae7024bcc7054593a4ac4d2d6849a7e",
+        "sequence_sha256": "e832f818a868d14cf366bbf0ea98a3491c7cae6d103c83f72f999add8e8d051e",
+        "trace_sha256": "7807f454252f66854090b6a3e352a76c5c02ca0af19910ce3ef1d79e69b96aa0",
+        "native_sha256": "6f782c1574e5788b4dd0f9be0111c8d102d4e6ae273f37769edf576053ef9cac",
+        "native_target": "x86_64-pc-windows-msvc",
+        "rayon_threads": 4,
+        "median_completed_steps_per_second": 36688.08821820829,
+        "samples": [
+          {
+            "accepted": 8,
+            "episodes": 8,
+            "steps": 85504,
+            "seconds": 2.330565700001898,
+            "adjusted_controls": 0
+          },
+          {
+            "accepted": 8,
+            "episodes": 8,
+            "steps": 85504,
+            "seconds": 2.42901449999772,
+            "adjusted_controls": 0
+          },
+          {
+            "accepted": 8,
+            "episodes": 8,
+            "steps": 85504,
+            "seconds": 2.2091632000083337,
+            "adjusted_controls": 0
+          }
+        ]
+      },
+      "end_to_end_training": {
+        "source_archive_sha256": "e8438f4528358f159d7a0752a8b410d2661b35e58dffee0e7aa6b49724498dd1",
+        "torch_version": "2.5.1+cu121",
+        "rayon_threads": 4,
+        "torch_threads": 1,
+        "transitions_per_run": 65536,
+        "train_batch": 16,
+        "eval_cap": 6000,
+        "started_at_original_spawn": true,
+        "limits": "One sequential sample per algorithm/device, on a concurrently loaded host. Trajectories can differ between CPU/CUDA even with identical task/seed. No causal hardware/algorithm ranking, convergence, original-game fidelity or transfer claim. Training-loop seconds include collection, policy inference, host/device transfers, replay/rollouts, updates, logging and checkpoint writes; process-wall seconds additionally include startup, initialization and frozen full-spawn evaluation. Rendering, when selected, uses the native CPU renderer, not the CUDA reference rasterizer.",
+        "results": [
+          {
+            "algorithm": "ppo",
+            "device": "cpu",
+            "training_seconds": 14.526762499997858,
+            "process_seconds": 18.26875969998946,
+            "successes": 0,
+            "episodes": 16,
+            "checkpoint_sha256": "2ad3103391c8108d920127b2493c00348c6910c35aca6d49544f843b579c3258",
+            "task_signature": {
+              "task": {
+                "variant": "course_before_bowser",
+                "num_envs": 16,
+                "observation": "lidar",
+                "action_preset": "platformer54",
+                "size": 64,
+                "stack": 4,
+                "seed": 0,
+                "start_fraction": 1.0,
+                "archive_cell": 4.0,
+                "archive_interval": 16,
+                "archive_limit": 2048,
+                "segment": 600,
+                "grounded_progress": 0.1,
+                "death_penalty": 1,
+                "damage_penalty": 1,
+                "idle_penalty": 1.0,
+                "success_bonus": 0,
+                "visual_randomization": false,
+                "sensor_range": 20.0
+              },
+              "level_sha256": "7b20e1fc990853ec75f4197263ff1d237b12ce9df45edafd34d52b61bbf409cc",
+              "action_preset": "platformer54",
+              "observation_shape": [
+                120
+              ],
+              "observation_dtype": "float32",
+              "source_reward": {
+                "goal_progress": {
+                  "clamp": 2,
+                  "mode": "best",
+                  "weight": 0.0001
+                },
+                "idle_steps": 300,
+                "novelty": {
+                  "bonus": 0.02,
+                  "budget": 3,
+                  "cell": 2,
+                  "grounded_only": true,
+                  "vertical_cell": 2
+                }
+              }
+            }
+          },
+          {
+            "algorithm": "ppo",
+            "device": "cuda",
+            "training_seconds": 22.461352800004533,
+            "process_seconds": 26.39110300000175,
+            "successes": 0,
+            "episodes": 16,
+            "checkpoint_sha256": "b03beeb7272ad2e1754f671e60d83f666c3ae5f0943b14d650f7d483e681b0f6",
+            "task_signature": {
+              "task": {
+                "variant": "course_before_bowser",
+                "num_envs": 16,
+                "observation": "lidar",
+                "action_preset": "platformer54",
+                "size": 64,
+                "stack": 4,
+                "seed": 0,
+                "start_fraction": 1.0,
+                "archive_cell": 4.0,
+                "archive_interval": 16,
+                "archive_limit": 2048,
+                "segment": 600,
+                "grounded_progress": 0.1,
+                "death_penalty": 1,
+                "damage_penalty": 1,
+                "idle_penalty": 1.0,
+                "success_bonus": 0,
+                "visual_randomization": false,
+                "sensor_range": 20.0
+              },
+              "level_sha256": "7b20e1fc990853ec75f4197263ff1d237b12ce9df45edafd34d52b61bbf409cc",
+              "action_preset": "platformer54",
+              "observation_shape": [
+                120
+              ],
+              "observation_dtype": "float32",
+              "source_reward": {
+                "goal_progress": {
+                  "clamp": 2,
+                  "mode": "best",
+                  "weight": 0.0001
+                },
+                "idle_steps": 300,
+                "novelty": {
+                  "bonus": 0.02,
+                  "budget": 3,
+                  "cell": 2,
+                  "grounded_only": true,
+                  "vertical_cell": 2
+                }
+              }
+            }
+          },
+          {
+            "algorithm": "btr",
+            "device": "cuda",
+            "training_seconds": 49.719779199993354,
+            "process_seconds": 53.193493099999614,
+            "successes": 0,
+            "episodes": 16,
+            "checkpoint_sha256": "e0c9e8f17ef1f4624a5f4d99dfd77e4f2cdbc6f3e4e94a0b68e6a36e2bf97a2b",
+            "task_signature": {
+              "task": {
+                "variant": "course_before_bowser",
+                "num_envs": 16,
+                "observation": "lidar",
+                "action_preset": "platformer54",
+                "size": 64,
+                "stack": 4,
+                "seed": 0,
+                "start_fraction": 1.0,
+                "archive_cell": 4.0,
+                "archive_interval": 16,
+                "archive_limit": 2048,
+                "segment": 600,
+                "grounded_progress": 0.1,
+                "death_penalty": 1,
+                "damage_penalty": 1,
+                "idle_penalty": 1.0,
+                "success_bonus": 0,
+                "visual_randomization": false,
+                "sensor_range": 20.0
+              },
+              "level_sha256": "7b20e1fc990853ec75f4197263ff1d237b12ce9df45edafd34d52b61bbf409cc",
+              "action_preset": "platformer54",
+              "observation_shape": [
+                120
+              ],
+              "observation_dtype": "float32",
+              "source_reward": {
+                "goal_progress": {
+                  "clamp": 2,
+                  "mode": "best",
+                  "weight": 0.0001
+                },
+                "idle_steps": 300,
+                "novelty": {
+                  "bonus": 0.02,
+                  "budget": 3,
+                  "cell": 2,
+                  "grounded_only": true,
+                  "vertical_cell": 2
+                }
+              }
+            }
+          },
+          {
+            "algorithm": "btr",
+            "device": "cpu",
+            "training_seconds": 72.87385600000562,
+            "process_seconds": 76.81313290000253,
+            "successes": 0,
+            "episodes": 16,
+            "checkpoint_sha256": "bdde57640fa6dc5fa7c284ee67b3fc5a6e19330e857ce459fb26d7b441c2d4c7",
+            "task_signature": {
+              "task": {
+                "variant": "course_before_bowser",
+                "num_envs": 16,
+                "observation": "lidar",
+                "action_preset": "platformer54",
+                "size": 64,
+                "stack": 4,
+                "seed": 0,
+                "start_fraction": 1.0,
+                "archive_cell": 4.0,
+                "archive_interval": 16,
+                "archive_limit": 2048,
+                "segment": 600,
+                "grounded_progress": 0.1,
+                "death_penalty": 1,
+                "damage_penalty": 1,
+                "idle_penalty": 1.0,
+                "success_bonus": 0,
+                "visual_randomization": false,
+                "sensor_range": 20.0
+              },
+              "level_sha256": "7b20e1fc990853ec75f4197263ff1d237b12ce9df45edafd34d52b61bbf409cc",
+              "action_preset": "platformer54",
+              "observation_shape": [
+                120
+              ],
+              "observation_dtype": "float32",
+              "source_reward": {
+                "goal_progress": {
+                  "clamp": 2,
+                  "mode": "best",
+                  "weight": 0.0001
+                },
+                "idle_steps": 300,
+                "novelty": {
+                  "bonus": 0.02,
+                  "budget": 3,
+                  "cell": 2,
+                  "grounded_only": true,
+                  "vertical_cell": 2
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

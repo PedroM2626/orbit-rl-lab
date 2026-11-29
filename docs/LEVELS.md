@@ -458,7 +458,13 @@ been calibrated against original gameplay. See the [air validation](../benchmark
 
 ## Physics profiles
 
-`mario64`, `mario64_ds` and `galaxy` share a reference ground controller; `galaxy` enables the spin (the fifth action). `sunshine` replaces the running, jumping, falling and swimming rules with ones calibrated on Sunshine's own parameter tables (see [IMPORT_SUNSHINE](IMPORT_SUNSHINE.md#movement-and-fludd)) and makes the fifth action the FLUDD button when the level has an active `fludd` (see [FLUDD](#fludd)). `fludd.variants` restricts equipment to listed visits; empty means every variant. The calibration assumes 120 Mario updates per second, which is an inference, and none of the profiles is validated against trajectories from the games.
+`mario64`, `mario64_ds` and `galaxy` share a reference ground controller. The
+`galaxy` profile enables the spin (the fifth action). The `sunshine` profile uses
+Sunshine's parameter tables for running, jumping, falling and swimming and uses
+the fifth action for FLUDD when equipped. The parameter conversion assumes 120
+Mario updates per second. `fludd.variants` restricts equipment to listed visits.
+An empty list applies to every variant.
+[Sunshine movement](IMPORT_SUNSHINE.md#movement-and-fludd), [FLUDD](#fludd).
 
 An optional `player_physics` object overrides launch parameters. Original TTC
 imports use source N64 constants or the owned DS ROM's jump table, with gravity
@@ -472,8 +478,14 @@ speeds are independently configurable. `long_jump_speed`, `long_jump_forward`
 Missing fields retain the previous defaults. Existing Galaxy/Sweet Sweet/Twisty
 controls retain their behavior. The editor exposes the object in JSON settings.
 
+`n64_jump_release: true` is available in `player_physics` with the `mario64`
+profile. Releasing A during a regular single or double jump above 6 m/s
+reduces the upward speed to one quarter after movement for that 30 Hz control.
+This option defaults to false. The standing-jump comparison measured its
+effect at the TTC entrance. [Jump comparisons](SM64_REFERENCE.md#standing-jumps-at-the-tick-tock-clock-entrance).
+
 These are parameter adapters. Native collision, ground acceleration, turning,
-jump release and the remaining state graphs still differ from the games. DS
+and the remaining state graphs still differ from the games. DS
 uses an eight-frame landing combo window and a speed bonus on all three launches;
 N64 uses five frames and no speed bonus on the triple. Both long jumps use half
 ordinary gravity. Provenance records source files/hashes and the DS table offset.
