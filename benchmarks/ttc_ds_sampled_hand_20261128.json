@@ -1,5 +1,13 @@
 {
   "kind": "sampled_rotation_fixture_and_replay_comparison",
+  "msvc_default_replay_corpus": {
+    "report_sha256": "315e4b18322679716804109ee733809ae11ebf367bc004292fd120dcb5e87f7b",
+    "counts": {
+      "passed": 186,
+      "different_target": 2
+    },
+    "accepted_episodes": 928
+  },
   "importer_compatibility": {
     "prior_worktree_head": "3b25905f7db63b348a4620324ac0810af5afa434",
     "default_import_matches_prior_importer": true,

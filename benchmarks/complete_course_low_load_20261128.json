@@ -1,0 +1,304 @@
+{
+  "kind": "sequential_measured_low_load_workloads",
+  "start_gate": {
+    "battery": [
+      {
+        "BatteryStatus": 2,
+        "EstimatedChargeRemaining": 99
+      }
+    ],
+    "ready": true,
+    "samples": [
+      {
+        "gpu": 0,
+        "cpu": 9,
+        "gpu_temp_c": 44,
+        "time": "2026-11-28T23:55:24.3910719-03:00"
+      },
+      {
+        "gpu": 0,
+        "cpu": 7,
+        "gpu_temp_c": 43,
+        "time": "2026-11-28T23:55:29.9622251-03:00"
+      },
+      {
+        "gpu": 0,
+        "cpu": 0,
+        "gpu_temp_c": 43,
+        "time": "2026-11-28T23:55:35.5139014-03:00"
+      }
+    ],
+    "power": "GUID do Esquema de Energia: 381b4222-f694-41f0-9685-ff5bb260df2e  (Equilibrado)"
+  },
+  "replays": {
+    "center": {
+      "context": "Low-load start gate measured over three samples 5 seconds apart, CPU <=10% and GPU <=5%, after the project jobs finished. Energy scheme and utilization probes recorded before and after each benchmark. Other activity and CPU temperature were not controlled.",
+      "native_target": "x86_64-pc-windows-msvc",
+      "native_sha256": "19dac8c74a89af87779bf775441cbc0f7696265c0af4267c4bfc4fb85d3d76aa",
+      "level_sha256": "c47c71783a563cf67f7a69615225955bbae7024bcc7054593a4ac4d2d6849a7e",
+      "sequence_sha256": "e832f818a868d14cf366bbf0ea98a3491c7cae6d103c83f72f999add8e8d051e",
+      "trace_sha256": "7807f454252f66854090b6a3e352a76c5c02ca0af19910ce3ef1d79e69b96aa0",
+      "machine_before": {
+        "system": "Windows",
+        "platform": "Windows-10-10.0.26200-SP0",
+        "machine": "AMD64",
+        "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+        "logical_cpus": 32,
+        "python": "3.11.9",
+        "usable_ram_bytes": 34049417216,
+        "cpu_utilization_percent_at_probe": 7,
+        "physical_cores": 24,
+        "os_build": "26200",
+        "cpu_name": "Intel(R) Core(TM) i9-14900HX",
+        "logical_processors": 32,
+        "os_name": "Microsoft Windows 11 Home Single Language",
+        "windows_power_scheme": "GUID do Esquema de Energia: 381b4222-f694-41f0-9685-ff5bb260df2e  (Equilibrado)",
+        "nvidia_gpus": [
+          {
+            "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+            "driver": "556.29",
+            "memory_mib": "8188",
+            "utilization_percent_at_probe": "0",
+            "temperature_c_at_probe": "43"
+          }
+        ]
+      },
+      "machine_after": {
+        "system": "Windows",
+        "platform": "Windows-10-10.0.26200-SP0",
+        "machine": "AMD64",
+        "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+        "logical_cpus": 32,
+        "python": "3.11.9",
+        "usable_ram_bytes": 34049417216,
+        "cpu_utilization_percent_at_probe": 18,
+        "physical_cores": 24,
+        "os_build": "26200",
+        "cpu_name": "Intel(R) Core(TM) i9-14900HX",
+        "logical_processors": 32,
+        "os_name": "Microsoft Windows 11 Home Single Language",
+        "windows_power_scheme": "GUID do Esquema de Energia: 381b4222-f694-41f0-9685-ff5bb260df2e  (Equilibrado)",
+        "nvidia_gpus": [
+          {
+            "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+            "driver": "556.29",
+            "memory_mib": "8188",
+            "utilization_percent_at_probe": "0",
+            "temperature_c_at_probe": "43"
+          }
+        ]
+      },
+      "median_completed_steps_per_second": 38644.480138217885,
+      "samples": [
+        {
+          "name": "center_course_before_bowser",
+          "variant": "course_before_bowser",
+          "accepted_episodes": 8,
+          "native_steps": 85504,
+          "seconds": 2.2125799000059487,
+          "adjusted_controls": 0
+        },
+        {
+          "name": "center_course_before_bowser",
+          "variant": "course_before_bowser",
+          "accepted_episodes": 8,
+          "native_steps": 85504,
+          "seconds": 2.1908825999998953,
+          "adjusted_controls": 0
+        },
+        {
+          "name": "center_course_before_bowser",
+          "variant": "course_before_bowser",
+          "accepted_episodes": 8,
+          "native_steps": 85504,
+          "seconds": 2.300857800000813,
+          "adjusted_controls": 0
+        }
+      ],
+      "report_sha256": "bcd9536122680fda2d1c2a8a404358326e5dc0d63ce7bef0c4bb87fb0dd608c2"
+    },
+    "sunshine": {
+      "context": "Low-load start gate measured over three samples 5 seconds apart, CPU <=10% and GPU <=5%, after the project jobs finished. Energy scheme and utilization probes recorded before and after each benchmark. Other activity and CPU temperature were not controlled.",
+      "native_target": "x86_64-pc-windows-msvc",
+      "native_sha256": "19dac8c74a89af87779bf775441cbc0f7696265c0af4267c4bfc4fb85d3d76aa",
+      "level_sha256": "6dde3d7e95cd2063a63d64715c2c83ef6c4c23a96a88a9e8877f26d1989eb84b",
+      "sequence_sha256": "bcdb9748fe514d5141b87f62505fe34e83380e21dae1e73a51a2bc9448a86ab9",
+      "trace_sha256": null,
+      "machine_before": {
+        "system": "Windows",
+        "platform": "Windows-10-10.0.26200-SP0",
+        "machine": "AMD64",
+        "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+        "logical_cpus": 32,
+        "python": "3.11.9",
+        "usable_ram_bytes": 34049417216,
+        "cpu_utilization_percent_at_probe": 7,
+        "physical_cores": 24,
+        "os_build": "26200",
+        "cpu_name": "Intel(R) Core(TM) i9-14900HX",
+        "logical_processors": 32,
+        "os_name": "Microsoft Windows 11 Home Single Language",
+        "windows_power_scheme": "GUID do Esquema de Energia: 381b4222-f694-41f0-9685-ff5bb260df2e  (Equilibrado)",
+        "nvidia_gpus": [
+          {
+            "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+            "driver": "556.29",
+            "memory_mib": "8188",
+            "utilization_percent_at_probe": "0",
+            "temperature_c_at_probe": "43"
+          }
+        ]
+      },
+      "machine_after": {
+        "system": "Windows",
+        "platform": "Windows-10-10.0.26200-SP0",
+        "machine": "AMD64",
+        "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+        "logical_cpus": 32,
+        "python": "3.11.9",
+        "usable_ram_bytes": 34049417216,
+        "cpu_utilization_percent_at_probe": 6,
+        "physical_cores": 24,
+        "os_build": "26200",
+        "cpu_name": "Intel(R) Core(TM) i9-14900HX",
+        "logical_processors": 32,
+        "os_name": "Microsoft Windows 11 Home Single Language",
+        "windows_power_scheme": "GUID do Esquema de Energia: 381b4222-f694-41f0-9685-ff5bb260df2e  (Equilibrado)",
+        "nvidia_gpus": [
+          {
+            "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+            "driver": "556.29",
+            "memory_mib": "8188",
+            "utilization_percent_at_probe": "0",
+            "temperature_c_at_probe": "43"
+          }
+        ]
+      },
+      "median_completed_steps_per_second": 129380.02963828809,
+      "samples": [
+        {
+          "name": "sunshine_coro_ex5_main",
+          "variant": "main",
+          "accepted_episodes": 8,
+          "native_steps": 22984,
+          "seconds": 0.17472229999839328,
+          "adjusted_controls": 0
+        },
+        {
+          "name": "sunshine_coro_ex5_main",
+          "variant": "main",
+          "accepted_episodes": 8,
+          "native_steps": 22984,
+          "seconds": 0.17764719999104273,
+          "adjusted_controls": 0
+        },
+        {
+          "name": "sunshine_coro_ex5_main",
+          "variant": "main",
+          "accepted_episodes": 8,
+          "native_steps": 22984,
+          "seconds": 0.189045500010252,
+          "adjusted_controls": 0
+        }
+      ],
+      "report_sha256": "dfc3cc862f3abcfff58f931388437ed5d77b896cfc941521fcb966a0434b95b3"
+    }
+  },
+  "center_training": {
+    "context": "Low-load start gate measured over three samples 5 seconds apart, CPU <=10% and GPU <=5%, after the project jobs finished. Energy scheme and utilization probes recorded before and after each benchmark. Other activity and CPU temperature were not controlled.",
+    "machine_before": {
+      "system": "Windows",
+      "platform": "Windows-10-10.0.26200-SP0",
+      "machine": "AMD64",
+      "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+      "logical_cpus": 32,
+      "python": "3.11.9",
+      "usable_ram_bytes": 34049417216,
+      "cpu_utilization_percent_at_probe": 11,
+      "physical_cores": 24,
+      "os_build": "26200",
+      "cpu_name": "Intel(R) Core(TM) i9-14900HX",
+      "logical_processors": 32,
+      "os_name": "Microsoft Windows 11 Home Single Language",
+      "windows_power_scheme": "GUID do Esquema de Energia: 381b4222-f694-41f0-9685-ff5bb260df2e  (Equilibrado)",
+      "nvidia_gpus": [
+        {
+          "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+          "driver": "556.29",
+          "memory_mib": "8188",
+          "utilization_percent_at_probe": "0",
+          "temperature_c_at_probe": "43"
+        }
+      ]
+    },
+    "machine_after": {
+      "system": "Windows",
+      "platform": "Windows-10-10.0.26200-SP0",
+      "machine": "AMD64",
+      "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+      "logical_cpus": 32,
+      "python": "3.11.9",
+      "usable_ram_bytes": 34049417216,
+      "cpu_utilization_percent_at_probe": 0,
+      "physical_cores": 24,
+      "os_build": "26200",
+      "cpu_name": "Intel(R) Core(TM) i9-14900HX",
+      "logical_processors": 32,
+      "os_name": "Microsoft Windows 11 Home Single Language",
+      "windows_power_scheme": "GUID do Esquema de Energia: 381b4222-f694-41f0-9685-ff5bb260df2e  (Equilibrado)",
+      "nvidia_gpus": [
+        {
+          "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+          "driver": "556.29",
+          "memory_mib": "8188",
+          "utilization_percent_at_probe": "0",
+          "temperature_c_at_probe": "44"
+        }
+      ]
+    },
+    "native_sha256": "19dac8c74a89af87779bf775441cbc0f7696265c0af4267c4bfc4fb85d3d76aa",
+    "source_archive_sha256": "4acf2b7016ba50568a6841271e4165752f0668b7e580cdf474be6ed1c3dec03a",
+    "rayon_threads": 4,
+    "torch_threads": 1,
+    "transitions_per_run": 65536,
+    "report_sha256": "b71ef1bc5648cc555309e7d83787bdbe3c9b5744794a347a2611945b70afa37d",
+    "results": [
+      {
+        "algorithm": "ppo",
+        "device": "cpu",
+        "training_seconds": 14.571242499994696,
+        "process_wall_seconds": 18.73697670000547,
+        "episodes": 16,
+        "successes": 0,
+        "frozen_checkpoint_sha256": "1969723afc395de1286cc50f4246cc1d60ec9a18d236464a2797959b65af9902"
+      },
+      {
+        "algorithm": "ppo",
+        "device": "cuda",
+        "training_seconds": 23.979683599987766,
+        "process_wall_seconds": 28.089666800005944,
+        "episodes": 16,
+        "successes": 0,
+        "frozen_checkpoint_sha256": "601ba66486617f6bcf70ae7de2c6eb2049a899ae65e8c5decb220720c4976f60"
+      },
+      {
+        "algorithm": "btr",
+        "device": "cuda",
+        "training_seconds": 48.00371819999418,
+        "process_wall_seconds": 51.7604810000048,
+        "episodes": 16,
+        "successes": 0,
+        "frozen_checkpoint_sha256": "ce473fbf901974b4f823babca0a42b9542ccc8c65df1d1b1a33cd3d7b316d4fe"
+      },
+      {
+        "algorithm": "btr",
+        "device": "cpu",
+        "training_seconds": 73.52054990000033,
+        "process_wall_seconds": 77.69468100000813,
+        "episodes": 16,
+        "successes": 0,
+        "frozen_checkpoint_sha256": "51a5a513b0d8037a4363e27de09f9aa15b29f1a576fe44c2a26369d36df87dbc"
+      }
+    ]
+  }
+}

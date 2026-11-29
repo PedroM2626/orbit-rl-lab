@@ -10,6 +10,12 @@ using one trace with feedback and bounded wait retries.
 [Center evaluations](LEARNER_COMPARISON.md#center-of-the-universe-and-long-course-ppo-on-28-november-2026),
 [TTC seed evidence](../benchmarks/ttc_n64_random_cage_held_out_20261128.json).
 
+The next Center experiments trained the approach to the final launcher
+and a separate landing-to-goal policy. The pair reached 16/16 from control
+8,600, before launch, and 9/16 from control 8,425. The separate spawn-only
+evaluations still had no full-course finishes.
+[Exact-state curriculum evidence](LEARNER_COMPARISON.md#center-from-before-the-final-launch).
+
 DS Silver Stars now have a nominal dry bounce and pickup delay, with a bounded
 [source-method/native comparison](../benchmarks/ds_silver_star_20261125.json).
 Contacts and special states remain adaptations or unported. Luigi has

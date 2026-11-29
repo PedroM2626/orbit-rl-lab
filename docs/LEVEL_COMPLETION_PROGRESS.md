@@ -359,6 +359,13 @@ skip a pending event; reaching its reference coordinate alone does not satisfy
 it. A synthetic backtracking coin mission tests search, projection and independent
 replay together.
 
+Explicit `required_collected`, `required_activated_switches` and
+`required_broken_breakables` in a source recording also become route
+events. The guided planner verifies every event at the native terminal
+state and writes the requirements into its own recording for projection
+or replay. A regression checks a required side collectible that the
+level itself treats as optional.
+
 These references validate N64 Cage with a slow clock (1,506 controls) and N64
 Get a Hand stopped (1,467). The separate uniform-gravity sweep also verifies
 N64 red coins fast (4,900) and DS Get a Hand fast (3,973). All four new fixed

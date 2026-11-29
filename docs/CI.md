@@ -48,7 +48,10 @@ checks after extraction. [Native fingerprints and replay counts](../benchmarks/t
 
 The sampled-rotation continuation passed 238 Rust tests each on Windows GNU,
 Windows MSVC and Ubuntu GNU. All 447 Python tests passed on the new MSVC
-build. Ubuntu Clippy and the Windows editor checks passed. The private
+build. The full MSVC replay corpus passed 186 applicable recordings over
+928 episodes. Thirteen guided-navigation tests then passed separately on
+MSVC and Ubuntu, including the required-event regression. Ubuntu Clippy
+and the Windows editor checks passed. The private
 Windows MSVC and Linux SDKs each passed checksums and isolated native render
 and raycast validation. [Native motion checks](../benchmarks/ttc_ds_sampled_hand_20261128.json).
 

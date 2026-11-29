@@ -629,3 +629,11 @@ entrance, 0/8,785 from its own archive and 0/16 in frozen entrance
 evaluation. Its best training distance to the finish was 569.78 m
 from the entrance and 537.35 m across all starts.
 [Training and frozen evaluations](../benchmarks/center_exact_curriculum_20261128.json).
+
+The same exact-reset protocol was tested with recurrent PPO in Sweet Sweet
+and Twisty Trials, with 524,288 additional transitions per course. Both
+policies finished 16/16 greedily from their last anchor, taken 12 controls
+before the recorded finish. Sweet Sweet had 10/16 sampled finishes at
+control 2,048. Twisty had 2/16 at control 1,770 with sampling. Both courses
+scored 0/16 from the entrance in each evaluation mode.
+[Sweet Sweet and Twisty Trials anchor results](../benchmarks/galaxy_exact_anchor_ppo_20261128.json).

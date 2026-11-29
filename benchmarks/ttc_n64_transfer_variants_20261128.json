@@ -388,6 +388,1202 @@
       ],
       "accepted_seeds": 8
     },
+    "ttc-timed_jumps_on_moving_bars": {
+      "native_target": "x86_64-pc-windows-gnu",
+      "native_sha256": "8185df06429f84104463237ae70a69b09fcb1ecebc6ac721e9e4349ab04ab776",
+      "sequence_sha256": "ba5cda77e93ad775446121524f58c2d6d48bae722a3698aa1a669ba1af570383",
+      "tested_delays": [
+        0,
+        15,
+        30,
+        60,
+        90,
+        120,
+        180,
+        240,
+        360
+      ],
+      "results": [
+        {
+          "seed": 24,
+          "accepted_delay": null,
+          "attempts": [
+            {
+              "delay": 0,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 106,
+              "seed": 24,
+              "steps": 240,
+              "position": [
+                -3.016777992248535,
+                -81.45989990234375,
+                -10.994909286499023
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 240, expected 2603",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 15,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 111,
+              "seed": 24,
+              "steps": 259,
+              "position": [
+                -2.9073715209960938,
+                -81.45989990234375,
+                -11.3754243850708
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 259, expected 2618",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 30,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 177,
+              "seed": 24,
+              "steps": 343,
+              "position": [
+                -8.633099555969238,
+                -81.45989990234375,
+                -12.286083221435547
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 343, expected 2633",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 60,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1372,
+              "seed": 24,
+              "steps": 2753,
+              "position": [
+                -10.17391586303711,
+                11.100099563598633,
+                -7.909167766571045
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 1",
+                "missing collected: ['script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 90,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1560,
+              "seed": 24,
+              "steps": 2783,
+              "position": [
+                -9.751471519470215,
+                -7.329899787902832,
+                -7.823873996734619
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 1",
+                "missing collected: ['script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 120,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 147,
+              "seed": 24,
+              "steps": 370,
+              "position": [
+                -3.1766672134399414,
+                -81.45989990234375,
+                -11.783697128295898
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 370, expected 2723",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 180,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1149,
+              "seed": 24,
+              "steps": 2760,
+              "position": [
+                -11.371969223022461,
+                23.58020782470703,
+                -8.14700698852539
+              ],
+              "errors": [
+                "expected 2 stars, got 1",
+                "missing collected: ['script_collectible_001']"
+              ]
+            },
+            {
+              "delay": 240,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 150,
+              "seed": 24,
+              "steps": 525,
+              "position": [
+                -4.483987331390381,
+                -81.45989990234375,
+                -11.618786811828613
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 525, expected 2843",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 360,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1527,
+              "seed": 24,
+              "steps": 3053,
+              "position": [
+                -9.54442310333252,
+                -35.23489761352539,
+                -7.7353835105896
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": 25,
+          "accepted_delay": null,
+          "attempts": [
+            {
+              "delay": 0,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1353,
+              "seed": 25,
+              "steps": 2693,
+              "position": [
+                -10.18423080444336,
+                11.695099830627441,
+                -7.638040542602539
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 15,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1199,
+              "seed": 25,
+              "steps": 1396,
+              "position": [
+                -6.600136756896973,
+                -81.45989990234375,
+                -16.60222816467285
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 1396, expected 2618",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 30,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 201,
+              "seed": 25,
+              "steps": 370,
+              "position": [
+                -9.546330451965332,
+                -81.45989990234375,
+                -13.9979248046875
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 370, expected 2633",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 60,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1401,
+              "seed": 25,
+              "steps": 2753,
+              "position": [
+                -10.117339134216309,
+                -39.579898834228516,
+                -7.887974739074707
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 1",
+                "missing collected: ['script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 90,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1465,
+              "seed": 25,
+              "steps": 2783,
+              "position": [
+                -9.814560890197754,
+                -6.499899387359619,
+                -7.34434700012207
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 120,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1239,
+              "seed": 25,
+              "steps": 2813,
+              "position": [
+                -10.161060333251953,
+                11.100099563598633,
+                -7.868814945220947
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 180,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 204,
+              "seed": 25,
+              "steps": 519,
+              "position": [
+                -10.074851036071777,
+                -81.45989990234375,
+                -14.758647918701172
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 519, expected 2783",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 240,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1079,
+              "seed": 25,
+              "steps": 2251,
+              "position": [
+                -13.578022003173828,
+                -81.45989990234375,
+                13.380043029785156
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 2251, expected 2843",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 360,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 205,
+              "seed": 25,
+              "steps": 701,
+              "position": [
+                -10.334986686706543,
+                -81.45989990234375,
+                -14.487225532531738
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 701, expected 2963",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": 26,
+          "accepted_delay": null,
+          "attempts": [
+            {
+              "delay": 0,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 106,
+              "seed": 26,
+              "steps": 240,
+              "position": [
+                -3.001755475997925,
+                -81.45989990234375,
+                -11.040867805480957
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 240, expected 2603",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 15,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 106,
+              "seed": 26,
+              "steps": 255,
+              "position": [
+                -3.016777992248535,
+                -81.45989990234375,
+                -10.994909286499023
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 255, expected 2618",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 30,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1354,
+              "seed": 26,
+              "steps": 2723,
+              "position": [
+                -9.680863380432129,
+                -34.85989761352539,
+                -7.754696369171143
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 1",
+                "missing collected: ['script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 60,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1437,
+              "seed": 26,
+              "steps": 2753,
+              "position": [
+                -9.851067543029785,
+                -34.989898681640625,
+                -7.824435234069824
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 90,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 252,
+              "seed": 26,
+              "steps": 502,
+              "position": [
+                -17.101350784301758,
+                -81.45989990234375,
+                -8.614530563354492
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 502, expected 2693",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 120,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1144,
+              "seed": 26,
+              "steps": 2723,
+              "position": [
+                -11.3447847366333,
+                23.628965377807617,
+                -7.815563678741455
+              ],
+              "errors": [
+                "expected 2 stars, got 1",
+                "missing collected: ['script_collectible_001']"
+              ]
+            },
+            {
+              "delay": 180,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 106,
+              "seed": 26,
+              "steps": 420,
+              "position": [
+                -3.016777992248535,
+                -81.45989990234375,
+                -10.994909286499023
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 420, expected 2783",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 240,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1446,
+              "seed": 26,
+              "steps": 2933,
+              "position": [
+                -9.670907020568848,
+                -34.854896545410156,
+                -7.720415115356445
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 360,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 245,
+              "seed": 26,
+              "steps": 770,
+              "position": [
+                -17.029590606689453,
+                -81.45989990234375,
+                -8.670928955078125
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 770, expected 2963",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": 27,
+          "accepted_delay": null,
+          "attempts": [
+            {
+              "delay": 0,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 199,
+              "seed": 27,
+              "steps": 342,
+              "position": [
+                -9.717178344726562,
+                -81.45989990234375,
+                -14.03953742980957
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 342, expected 2603",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 15,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 158,
+              "seed": 27,
+              "steps": 308,
+              "position": [
+                -7.123566150665283,
+                -81.45989990234375,
+                -13.829398155212402
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 308, expected 2618",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 30,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1021,
+              "seed": 27,
+              "steps": 2633,
+              "position": [
+                -11.344849586486816,
+                23.628965377807617,
+                -7.815296649932861
+              ],
+              "errors": [
+                "expected 2 stars, got 1",
+                "missing collected: ['script_collectible_001']"
+              ]
+            },
+            {
+              "delay": 60,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 263,
+              "seed": 27,
+              "steps": 500,
+              "position": [
+                -19.10120964050293,
+                -81.45989990234375,
+                -5.850503921508789
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 500, expected 2663",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 90,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1545,
+              "seed": 27,
+              "steps": 2783,
+              "position": [
+                -9.548370361328125,
+                -5.124898910522461,
+                -7.663498401641846
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 120,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 200,
+              "seed": 27,
+              "steps": 462,
+              "position": [
+                -9.716556549072266,
+                -81.45989990234375,
+                -14.03987979888916
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 462, expected 2723",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 180,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1449,
+              "seed": 27,
+              "steps": 2873,
+              "position": [
+                -10.086299896240234,
+                4.553649425506592,
+                -6.066195964813232
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 240,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 106,
+              "seed": 27,
+              "steps": 479,
+              "position": [
+                -3.106823682785034,
+                -81.45989990234375,
+                -11.013111114501953
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 479, expected 2843",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 360,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1242,
+              "seed": 27,
+              "steps": 3053,
+              "position": [
+                -10.23874568939209,
+                11.100099563598633,
+                -7.892142295837402
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 1",
+                "missing collected: ['script_collectible_004']"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": 28,
+          "accepted_delay": 15,
+          "attempts": [
+            {
+              "delay": 0,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 128,
+              "seed": 28,
+              "steps": 268,
+              "position": [
+                -6.834322929382324,
+                -81.45989990234375,
+                -14.239152908325195
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 268, expected 2603",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 15,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1268,
+              "seed": 28,
+              "steps": 2595,
+              "position": [
+                -11.423345565795898,
+                23.684711456298828,
+                -8.114435195922852
+              ],
+              "errors": []
+            }
+          ]
+        },
+        {
+          "seed": 29,
+          "accepted_delay": null,
+          "attempts": [
+            {
+              "delay": 0,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1260,
+              "seed": 29,
+              "steps": 2693,
+              "position": [
+                -10.269916534423828,
+                11.100099563598633,
+                -7.743806838989258
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 1",
+                "missing collected: ['script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 15,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 175,
+              "seed": 29,
+              "steps": 328,
+              "position": [
+                -7.89540958404541,
+                -81.45989990234375,
+                -11.629995346069336
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 328, expected 2618",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 30,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 255,
+              "seed": 29,
+              "steps": 438,
+              "position": [
+                -16.923513412475586,
+                -81.45989990234375,
+                -8.796819686889648
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 438, expected 2633",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 60,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1386,
+              "seed": 29,
+              "steps": 2753,
+              "position": [
+                -10.039457321166992,
+                11.695099830627441,
+                -7.898786544799805
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 90,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1465,
+              "seed": 29,
+              "steps": 2783,
+              "position": [
+                -10.17888355255127,
+                -39.579898834228516,
+                -7.856373310089111
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 120,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1508,
+              "seed": 29,
+              "steps": 2813,
+              "position": [
+                -10.15986156463623,
+                3.362123966217041,
+                -7.794338703155518
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 1",
+                "missing collected: ['script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 180,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 136,
+              "seed": 29,
+              "steps": 450,
+              "position": [
+                -7.02608585357666,
+                -81.45989990234375,
+                -14.216075897216797
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 450, expected 2783",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 240,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1110,
+              "seed": 29,
+              "steps": 2795,
+              "position": [
+                -10.945280075073242,
+                23.39634895324707,
+                -8.502192497253418
+              ],
+              "errors": [
+                "expected 2 stars, got 1",
+                "missing collected: ['script_collectible_001']"
+              ]
+            },
+            {
+              "delay": 360,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 253,
+              "seed": 29,
+              "steps": 771,
+              "position": [
+                -17.03367805480957,
+                -81.45989990234375,
+                -8.690681457519531
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 771, expected 2963",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": 30,
+          "accepted_delay": null,
+          "attempts": [
+            {
+              "delay": 0,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 148,
+              "seed": 30,
+              "steps": 285,
+              "position": [
+                -4.468059062957764,
+                -81.45989990234375,
+                -11.621923446655273
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 285, expected 2603",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 15,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 199,
+              "seed": 30,
+              "steps": 357,
+              "position": [
+                -9.717178344726562,
+                -81.45989990234375,
+                -14.03953742980957
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 357, expected 2618",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 30,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1344,
+              "seed": 30,
+              "steps": 2723,
+              "position": [
+                -9.563337326049805,
+                -35.23489761352539,
+                -7.740221977233887
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 60,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1233,
+              "seed": 30,
+              "steps": 2663,
+              "position": [
+                -11.344682693481445,
+                23.628965377807617,
+                -7.816824436187744
+              ],
+              "errors": [
+                "expected 2 stars, got 1",
+                "missing collected: ['script_collectible_001']"
+              ]
+            },
+            {
+              "delay": 90,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1293,
+              "seed": 30,
+              "steps": 2783,
+              "position": [
+                -9.81142807006836,
+                15.400101661682129,
+                -7.814853668212891
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 120,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1408,
+              "seed": 30,
+              "steps": 2813,
+              "position": [
+                -9.839275360107422,
+                14.950101852416992,
+                -7.825815677642822
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 180,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1436,
+              "seed": 30,
+              "steps": 2873,
+              "position": [
+                -10.166069984436035,
+                11.100099563598633,
+                -7.819952964782715
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 240,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 201,
+              "seed": 30,
+              "steps": 582,
+              "position": [
+                -9.716591835021973,
+                -81.45989990234375,
+                -14.04015064239502
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 582, expected 2843",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 360,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1517,
+              "seed": 30,
+              "steps": 3053,
+              "position": [
+                -10.178466796875,
+                -9.469900131225586,
+                -7.9175848960876465
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": 31,
+          "accepted_delay": null,
+          "attempts": [
+            {
+              "delay": 0,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 200,
+              "seed": 31,
+              "steps": 342,
+              "position": [
+                -9.716556549072266,
+                -81.45989990234375,
+                -14.03987979888916
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 342, expected 2603",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 15,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 138,
+              "seed": 31,
+              "steps": 286,
+              "position": [
+                -6.578971862792969,
+                -81.45989990234375,
+                -13.697219848632812
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 286, expected 2618",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 30,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1536,
+              "seed": 31,
+              "steps": 2723,
+              "position": [
+                -9.36014175415039,
+                8.349705696105957,
+                -8.964285850524902
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 60,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1422,
+              "seed": 31,
+              "steps": 2753,
+              "position": [
+                -9.578722953796387,
+                -35.93989562988281,
+                -7.778005123138428
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 1",
+                "missing collected: ['script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 90,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1463,
+              "seed": 31,
+              "steps": 2783,
+              "position": [
+                -9.960055351257324,
+                -35.729896545410156,
+                -7.815047264099121
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 120,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 106,
+              "seed": 31,
+              "steps": 360,
+              "position": [
+                -3.016777992248535,
+                -81.45989990234375,
+                -10.994909286499023
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 360, expected 2723",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 180,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1189,
+              "seed": 31,
+              "steps": 2873,
+              "position": [
+                -10.044453620910645,
+                11.695099830627441,
+                -7.901061534881592
+              ],
+              "errors": [
+                "missing native terminal success",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 240,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 178,
+              "seed": 31,
+              "steps": 521,
+              "position": [
+                -4.753969669342041,
+                -81.45989990234375,
+                -11.765459060668945
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 521, expected 2843",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            },
+            {
+              "delay": 360,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 175,
+              "seed": 31,
+              "steps": 772,
+              "position": [
+                -17.04298210144043,
+                -81.45989990234375,
+                -8.611369132995605
+              ],
+              "errors": [
+                "missing native terminal success",
+                "finished at step 772, expected 2963",
+                "expected 2 stars, got 0",
+                "missing collected: ['script_collectible_001', 'script_collectible_004']"
+              ]
+            }
+          ]
+        }
+      ],
+      "accepted_seeds": 1
+    },
     "ttc-moving-bars-portfolio": {
       "variant": "star_05_random",
       "open_loop": true,
@@ -490,6 +1686,91 @@
         }
       ]
     },
+    "ttc-moving-bars-guided-cohort": {
+      "method": "One seed-0 projection used for a separate bounded native search per held-out seed, with actual seeded full-start inputs verified afterwards.",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "route_sha256": "d3681c3b471b28d294a225c410b220d11711a193b5c709ca3bc149edb7366305",
+      "native_sha256": "106e6ba7673c3ff5baf021c527b6572f6e677c3442df8b8772bdc217c7a035ca",
+      "results": [
+        {
+          "seed": 24,
+          "recording_sha256": "4ec49b82f0c43162d8d22ad10a32411432c152e124c436b49c1fe100cd359049",
+          "verified": true,
+          "route_cursor": 84,
+          "reason": null,
+          "steps": 1880,
+          "stars": 2,
+          "health": 8,
+          "collected": [
+            "script_collectible_001",
+            "script_collectible_004"
+          ],
+          "native_success": true
+        },
+        {
+          "seed": 25,
+          "verified": false,
+          "error": "CalledProcessError"
+        },
+        {
+          "seed": 26,
+          "verified": false,
+          "error": "CalledProcessError"
+        },
+        {
+          "seed": 27,
+          "recording_sha256": "cb809e908c9bf30ef32cf02e1a1adeda7f77998263f6211a902755581ec07789",
+          "verified": false,
+          "route_cursor": 84,
+          "reason": null,
+          "steps": 1807,
+          "stars": 1,
+          "health": 8,
+          "collected": [
+            "script_collectible_004"
+          ],
+          "native_success": true
+        },
+        {
+          "seed": 28,
+          "recording_sha256": "f1806caee0b057cea0ea76dc6ec3f6471e88e4cc909f3a00d3495ed803f1956b",
+          "verified": false,
+          "route_cursor": 84,
+          "reason": null,
+          "steps": 2075,
+          "stars": 1,
+          "health": 8,
+          "collected": [
+            "script_collectible_004"
+          ],
+          "native_success": true
+        },
+        {
+          "seed": 29,
+          "recording_sha256": "bb07c23ee56014bf3f55b5267d643bd722c4eb3f6a58a8565a633a003c0e4ecd",
+          "verified": false,
+          "route_cursor": 84,
+          "reason": null,
+          "steps": 1874,
+          "stars": 1,
+          "health": 8,
+          "collected": [
+            "script_collectible_004"
+          ],
+          "native_success": true
+        },
+        {
+          "seed": 30,
+          "verified": false,
+          "error": "CalledProcessError"
+        },
+        {
+          "seed": 31,
+          "verified": false,
+          "error": "CalledProcessError"
+        }
+      ]
+    },
     "ttc-moving-bars-guided-seed24-verified": {
       "success": true,
       "stars": 2,
@@ -503,6 +1784,472 @@
       "steps": 1880,
       "terminated": true,
       "truncated": false
+    },
+    "ttc-moving-bars-guided-fallback": {
+      "first_pass_sha256": "44ab14cc8b0d80d1594a383a9c0e6d5048e852f08d7ae32334f433b4bd26ad08",
+      "native_sha256": "106e6ba7673c3ff5baf021c527b6572f6e677c3442df8b8772bdc217c7a035ca",
+      "references": {
+        "1": "db94d1467d1eaaf8dbc5e3bcad491837423d4ddd280dc65f545a8fa70aace404",
+        "2": "cf4e31f2d0e91734c2ef153cd7c79c1b6693504114183da227787ddfac55ade4"
+      },
+      "results": [
+        {
+          "seed": 25,
+          "verified": false,
+          "attempts": [
+            {
+              "reference_seed": 1,
+              "verified": false,
+              "reason": "RuntimeError: No live native endpoint near route points 79..81",
+              "cursor": 79,
+              "recording_sha256": "d2c4caabca6b4dffd90420fa081d4ef3b3c7916f86d2f9b7a62883faca8cd1ff",
+              "search_exit": "CalledProcessError"
+            },
+            {
+              "reference_seed": 2,
+              "verified": false,
+              "reason": "RuntimeError: No live native endpoint near route points 57..61",
+              "cursor": 57,
+              "recording_sha256": "b9526aaa9b1fbbeef22453b69f570fe1d589a0485c93fc3c08ee6487283f394f",
+              "search_exit": "CalledProcessError"
+            }
+          ]
+        },
+        {
+          "seed": 26,
+          "verified": false,
+          "attempts": [
+            {
+              "reference_seed": 1,
+              "verified": false,
+              "reason": null,
+              "cursor": 82,
+              "recording_sha256": "07b792d2930cba5807e6ba4380b4dae004abf77ed557f555d2af5ec6834a4a91",
+              "steps": 1926,
+              "stars": 1,
+              "health": 8,
+              "collected": [
+                "script_collectible_004"
+              ]
+            },
+            {
+              "reference_seed": 2,
+              "verified": false,
+              "reason": "RuntimeError: No live native endpoint near route points 57..61",
+              "cursor": 57,
+              "recording_sha256": "fb4c4b840ecdf641fdf81876859027c802ccadde3d0518ac23c7d7add68375e4",
+              "search_exit": "CalledProcessError"
+            }
+          ]
+        },
+        {
+          "seed": 27,
+          "verified": false,
+          "attempts": [
+            {
+              "reference_seed": 1,
+              "verified": false,
+              "reason": "RuntimeError: No live native endpoint near route points 79..81",
+              "cursor": 79,
+              "recording_sha256": "5e1e166d8f0fc310c071a22034fd2b1319c1cc57c22a1143c10f8b658b9fda4a",
+              "search_exit": "CalledProcessError"
+            },
+            {
+              "reference_seed": 2,
+              "verified": false,
+              "reason": "RuntimeError: No live native endpoint near route points 57..61",
+              "cursor": 57,
+              "recording_sha256": "c1fa9c731e27e9e8e23b77d2a4f67dd2df843037b3f197d767f0d9b1d0c37954",
+              "search_exit": "CalledProcessError"
+            }
+          ]
+        },
+        {
+          "seed": 28,
+          "verified": false,
+          "attempts": [
+            {
+              "reference_seed": 1,
+              "verified": false,
+              "reason": "RuntimeError: No live native endpoint near route points 81..81",
+              "cursor": 81,
+              "recording_sha256": "d19be2ee62735c60842aca906487f6587aa84c52829a5fb540f4d84aadbdbcba",
+              "search_exit": "CalledProcessError"
+            },
+            {
+              "reference_seed": 2,
+              "verified": false,
+              "reason": null,
+              "cursor": 82,
+              "recording_sha256": "80c5c017a1e57b01c78598ce33ec8781f75846db05cf75f102602dda41ca1414",
+              "steps": 1710,
+              "stars": 1,
+              "health": 8,
+              "collected": [
+                "script_collectible_004"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": 29,
+          "verified": true,
+          "attempts": [
+            {
+              "reference_seed": 1,
+              "verified": true,
+              "reason": null,
+              "cursor": 82,
+              "recording_sha256": "05c666d69a31e127e82fa88fef81df2f86be1bb2747a5d359508b291ed52211a",
+              "steps": 1984,
+              "stars": 2,
+              "health": 8,
+              "collected": [
+                "script_collectible_001",
+                "script_collectible_004"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": 30,
+          "verified": false,
+          "attempts": [
+            {
+              "reference_seed": 1,
+              "verified": false,
+              "reason": "RuntimeError: No live native endpoint near route points 70..74",
+              "cursor": 70,
+              "recording_sha256": "35e121962ee2ae2eaadd5acaf07e81a4486e2c7c4fd5cd9e0b6c24990788146d",
+              "search_exit": "CalledProcessError"
+            },
+            {
+              "reference_seed": 2,
+              "verified": false,
+              "reason": "RuntimeError: No live native endpoint near route points 57..61",
+              "cursor": 57,
+              "recording_sha256": "d725cde3fbadf4e33b577d09da61ea15aced23a015a976ea9f17a76b1272754e",
+              "search_exit": "CalledProcessError"
+            }
+          ]
+        },
+        {
+          "seed": 31,
+          "verified": false,
+          "attempts": [
+            {
+              "reference_seed": 1,
+              "verified": false,
+              "reason": "RuntimeError: No live native endpoint near route points 79..81",
+              "cursor": 79,
+              "recording_sha256": "0405de9da000f355821d1a0cda700a875d0ddb632304e242d2ff98c46dcc81a9",
+              "search_exit": "CalledProcessError"
+            },
+            {
+              "reference_seed": 2,
+              "verified": false,
+              "reason": "RuntimeError: No live native endpoint near route points 57..61",
+              "cursor": 57,
+              "recording_sha256": "4b99f90878442796a267e64c2959b9a6a53ca87041c47fd808e5079ae6336b8e",
+              "search_exit": "CalledProcessError"
+            }
+          ]
+        }
+      ]
+    },
+    "ttc-moving-bars-explicit-cohort": {
+      "method": "One seed-0 projection with recorded mandatory collection events. Each target seed runs a fixed-budget native search and fresh full-start verification.",
+      "level_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+      "route_sha256": "a3ed24f78269da8afedbe970cc99f4a0edcb89026614b1c9cbdbffc4fb6d2fe6",
+      "native_sha256": "106e6ba7673c3ff5baf021c527b6572f6e677c3442df8b8772bdc217c7a035ca",
+      "results": [
+        {
+          "seed": 24,
+          "recording_sha256": "cbc410ef15cba449d0a37dd3d5ccb61d5a0cc9f7af9308ca025d91a004030351",
+          "verified": true,
+          "route_cursor": 85,
+          "reason": null,
+          "steps": 1816,
+          "stars": 2,
+          "health": 8,
+          "collected": [
+            "script_collectible_001",
+            "script_collectible_004"
+          ],
+          "native_success": true
+        },
+        {
+          "seed": 25,
+          "recording_sha256": "f229978790b0fe79e3ec16d701c198718ed2aa9a2e05408c1fe5c37213e27e33",
+          "verified": false,
+          "route_cursor": 12,
+          "reason": "RuntimeError: No live native endpoint near route points 12..16",
+          "steps": 202,
+          "stars": 0,
+          "health": 8,
+          "collected": [],
+          "native_success": false
+        },
+        {
+          "seed": 26,
+          "recording_sha256": "026e4a00643e4737d56cd81626968ab88b4932448fc22c46bca7b8a48fd55952",
+          "verified": true,
+          "route_cursor": 85,
+          "reason": null,
+          "steps": 1850,
+          "stars": 2,
+          "health": 8,
+          "collected": [
+            "script_collectible_001",
+            "script_collectible_004"
+          ],
+          "native_success": true
+        },
+        {
+          "seed": 27,
+          "recording_sha256": "1d2fe6fc4fca1ff8dec89655cbc1fb5b6b3aee79808a244aa2c25078b451121b",
+          "verified": true,
+          "route_cursor": 85,
+          "reason": null,
+          "steps": 2185,
+          "stars": 2,
+          "health": 8,
+          "collected": [
+            "script_collectible_001",
+            "script_collectible_004"
+          ],
+          "native_success": true
+        },
+        {
+          "seed": 28,
+          "recording_sha256": "b455aa40ba677523263c9323eea4b790709c7473bafdb3125b3563e40d1de472",
+          "verified": false,
+          "route_cursor": 81,
+          "reason": "RuntimeError: No live native endpoint near route points 81..84",
+          "steps": 2040,
+          "stars": 1,
+          "health": 8,
+          "collected": [
+            "script_collectible_001"
+          ],
+          "native_success": false
+        },
+        {
+          "seed": 29,
+          "recording_sha256": "17d10992089e8c833847e1ce35e2df7e44f33931946c87646c84d9a573e7f02e",
+          "verified": true,
+          "route_cursor": 85,
+          "reason": null,
+          "steps": 2255,
+          "stars": 2,
+          "health": 8,
+          "collected": [
+            "script_collectible_001",
+            "script_collectible_004"
+          ],
+          "native_success": true
+        },
+        {
+          "seed": 30,
+          "recording_sha256": "06ec257d8bad2cb411cdcb43ae65145af3982954f501978ff3756efea6bfd9ee",
+          "verified": false,
+          "route_cursor": 12,
+          "reason": "RuntimeError: No live native endpoint near route points 12..16",
+          "steps": 198,
+          "stars": 0,
+          "health": 8,
+          "collected": [],
+          "native_success": false
+        },
+        {
+          "seed": 31,
+          "recording_sha256": "257353a506720c25adea41cf2154ac422b361e7d4f8312e42592b94aba5c6c21",
+          "verified": false,
+          "route_cursor": 12,
+          "reason": "RuntimeError: No live native endpoint near route points 12..16",
+          "steps": 202,
+          "stars": 0,
+          "health": 8,
+          "collected": [],
+          "native_success": false
+        }
+      ]
+    },
+    "ttc-moving-bars-local-wait": {
+      "method": "Replay a partial trace up to a grounded state before its failed hop, then vary only the local wait before replanning. Accept full native replay with both stars.",
+      "reference_sha256": "a3ed24f78269da8afedbe970cc99f4a0edcb89026614b1c9cbdbffc4fb6d2fe6",
+      "results": [
+        {
+          "seed": 25,
+          "verified": true,
+          "attempts": [
+            {
+              "seed": 25,
+              "wait_controls": 15,
+              "prefix_controls": 171,
+              "cursor": 7,
+              "verified": false,
+              "reason": "RuntimeError: No live native endpoint near route points 12..16",
+              "reached_cursor": 12,
+              "recording_sha256": "e77d810a90f802d8ab31e43027d52d21de9dded07611103817205f782c37969b"
+            },
+            {
+              "seed": 25,
+              "wait_controls": 15,
+              "prefix_controls": 63,
+              "cursor": 6,
+              "verified": true,
+              "reason": null,
+              "reached_cursor": 85,
+              "recording_sha256": "f34a6e3e925cd010482a25e0ce140ef6e3c0c4498df4a7fa4d2ae89fee35db74",
+              "steps": 1823,
+              "stars": 2
+            }
+          ]
+        },
+        {
+          "seed": 30,
+          "verified": true,
+          "attempts": [
+            {
+              "seed": 30,
+              "wait_controls": 15,
+              "prefix_controls": 167,
+              "cursor": 7,
+              "verified": true,
+              "reason": null,
+              "reached_cursor": 85,
+              "recording_sha256": "b7eb859763216fd62ef70a274a8ea3755c7a9a7aafc8a134be883cfa07045b51",
+              "steps": 2054,
+              "stars": 2
+            }
+          ]
+        },
+        {
+          "seed": 31,
+          "verified": true,
+          "attempts": [
+            {
+              "seed": 31,
+              "wait_controls": 15,
+              "prefix_controls": 171,
+              "cursor": 7,
+              "verified": true,
+              "reason": null,
+              "reached_cursor": 85,
+              "recording_sha256": "91da710ff0fa797f754f90b661f62f9cef38c013cd2c5624f94ab1cc730037f7",
+              "steps": 1963,
+              "stars": 2
+            }
+          ]
+        }
+      ]
+    },
+    "ttc-moving-bars-seed28-current-gnu": {
+      "native_target": "x86_64-pc-windows-gnu",
+      "native_sha256": "106e6ba7673c3ff5baf021c527b6572f6e677c3442df8b8772bdc217c7a035ca",
+      "sequence_sha256": "ba5cda77e93ad775446121524f58c2d6d48bae722a3698aa1a669ba1af570383",
+      "tested_delays": [
+        15
+      ],
+      "results": [
+        {
+          "seed": 28,
+          "accepted_delay": 15,
+          "attempts": [
+            {
+              "delay": 15,
+              "trace": "ttc_n64_timed_jumps_on_moving_bars_random_seed0.npz",
+              "adjusted_controls": 1268,
+              "seed": 28,
+              "steps": 2595,
+              "position": [
+                -11.423345565795898,
+                23.684711456298828,
+                -8.114435195922852
+              ],
+              "errors": []
+            }
+          ]
+        }
+      ],
+      "accepted_seeds": 1
     }
+  },
+  "moving_bars_completed_cohort": {
+    "complete_seeds": 8,
+    "expected_stars": 2,
+    "expected_health": 8,
+    "expected_deaths": 0,
+    "native_sha256": "106e6ba7673c3ff5baf021c527b6572f6e677c3442df8b8772bdc217c7a035ca",
+    "event_guide_sha256": "a3ed24f78269da8afedbe970cc99f4a0edcb89026614b1c9cbdbffc4fb6d2fe6",
+    "requirements": {
+      "49": [
+        {
+          "field": "collected",
+          "id": "script_collectible_001"
+        }
+      ],
+      "84": [
+        {
+          "field": "collected",
+          "id": "script_collectible_004"
+        }
+      ]
+    },
+    "outcomes": [
+      {
+        "seed": 24,
+        "method": "event-constrained guided search",
+        "steps": 1816,
+        "recording_sha256": "cbc410ef15cba449d0a37dd3d5ccb61d5a0cc9f7af9308ca025d91a004030351"
+      },
+      {
+        "seed": 25,
+        "method": "guided restart after a local wait",
+        "steps": 1823,
+        "recording_sha256": "f34a6e3e925cd010482a25e0ce140ef6e3c0c4498df4a7fa4d2ae89fee35db74",
+        "wait_controls": 15
+      },
+      {
+        "seed": 26,
+        "method": "event-constrained guided search",
+        "steps": 1850,
+        "recording_sha256": "026e4a00643e4737d56cd81626968ab88b4932448fc22c46bca7b8a48fd55952"
+      },
+      {
+        "seed": 27,
+        "method": "event-constrained guided search",
+        "steps": 2185,
+        "recording_sha256": "1d2fe6fc4fca1ff8dec89655cbc1fb5b6b3aee79808a244aa2c25078b451121b"
+      },
+      {
+        "seed": 28,
+        "method": "single recording with feedback and starting wait",
+        "steps": 2595,
+        "recording_sha256": "ba5cda77e93ad775446121524f58c2d6d48bae722a3698aa1a669ba1af570383",
+        "wait_controls": 15
+      },
+      {
+        "seed": 29,
+        "method": "event-constrained guided search",
+        "steps": 2255,
+        "recording_sha256": "17d10992089e8c833847e1ce35e2df7e44f33931946c87646c84d9a573e7f02e"
+      },
+      {
+        "seed": 30,
+        "method": "guided restart after a local wait",
+        "steps": 2054,
+        "recording_sha256": "b7eb859763216fd62ef70a274a8ea3755c7a9a7aafc8a134be883cfa07045b51",
+        "wait_controls": 15
+      },
+      {
+        "seed": 31,
+        "method": "guided restart after a local wait",
+        "steps": 1963,
+        "recording_sha256": "91da710ff0fa797f754f90b661f62f9cef38c013cd2c5624f94ab1cc730037f7",
+        "wait_controls": 15
+      }
+    ]
   }
 }

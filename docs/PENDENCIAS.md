@@ -401,8 +401,10 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   tentativas e esperas fixas permitiu 8/8 nas sementes 16–23, em 15 tentativas.
   [Resultados por semente](../benchmarks/ttc_n64_random_cage_held_out_20261128.json).
   A mesma estratégia passou 8/8 em The Pit and the Pendulums nas sementes
-  24–31. Em Timed Jumps on Moving Bars, a primeira busca guiada a partir de
-  uma rota de referência concluiu na semente 24, com as duas estrelas.
+  24–31. Em Timed Jumps on Moving Bars, as oito sementes 24–31 têm replays
+  completos com as duas estrelas, após busca guiada, esperas em estados de
+  apoio ou feedback. Ainda falta validar um controlador em tentativa única
+  e estender a cobertura para outros objetivos e sementes.
   [Resultados por missão](../benchmarks/ttc_n64_transfer_variants_20261128.json).
 - Completar ordem de consumo do RNG, culling, inimigos e estados originais do
   jogador. O RNG atual cobre os mecanismos portados, não o jogo inteiro.
@@ -440,6 +442,10 @@ A continuação usa duas políticas para ativar o último lançador e chegar ao
 alvo. Com início antes do voo, completou 9/16 no controle 8.425, 12/16 no
 8.500 e 16/16 no 8.600. O treino BTR com exploração própria fez 0/16 na
 avaliação desde a entrada. [Currículo e avaliação](LEARNER_COMPARISON.md#center-from-before-the-final-launch).
+Em Sweet Sweet e Twisty Trials, PPO recorrente com estados exatos concluiu
+16/16 avaliações gulosas a partir da última âncora dos percursos. As duas
+políticas fizeram 0/16 desde a entrada em cada modo de avaliação.
+[Resultados dos dois cursos](../benchmarks/galaxy_exact_anchor_ppo_20261128.json).
 
 O [piloto de Rico Ex0 de 25 de novembro](../benchmarks/sunshine_rico_pure_rl_20261125.json)
 já fornece conclusões aprendidas por PPO em uma cena importada curta: três
@@ -537,12 +543,11 @@ inferência, replay/rollouts, atualizações e checkpoints. Cada um usou 65.536
 transições e terminou com 0/16 conclusões gulosas. A máquina continuava ocupada;
 esses tempos não isolam ganho do hardware nem medem treinamento de pixels.
 
-- Medir novamente em máquina ociosa, com condições de energia/temperatura e
-  versões controladas, antes de atribuir ganhos ao hardware.
-  A segunda rodada em Center observou 3% de CPU e 0% de GPU antes do treino
-  e registrou o plano de energia e as temperaturas da GPU. A condição
-  contínua de ociosidade continua por medir.
-  [Tempos em Center](BENCHMARKS.md#complete-center-course-and-training-workload-on-28-november-2026).
+- A rodada sob baixa carga de Center e Coro Ex5 foi medida após três amostras
+  com CPU até 10% e GPU ociosa. O plano de energia e a temperatura da GPU
+  foram registrados. Uma comparação que isole temperatura, frequência de
+  CPU e carga de fundo ainda é necessária para atribuir ganhos ao hardware.
+  [Tempos sob baixa carga](BENCHMARKS.md#measured-low-load-baseline).
 - Medir o custo restante das malhas móveis em cursos completos e durante treino.
   O cache da posição e da rotação dos blocos de areia acelerou os testes curtos
   de Mam Ex0 e Coro Ex5 em Windows GNU e Ubuntu GNU. Os replays das duas fases

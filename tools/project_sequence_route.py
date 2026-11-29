@@ -57,15 +57,28 @@ def project(
     needed = set().union(
         *(counter_kinds.get(key, set()) for key in goal.get("requires", {}))
     )
+    declared = {}
+    for field in ("collected", "activated_switches", "broken_breakables"):
+        values = recording.get(f"required_{field}", [])
+        if not isinstance(values, list) or any(
+            not isinstance(value, str) or not value for value in values
+        ):
+            raise ValueError(f"Required {field} must be a list of entity IDs")
+        declared[field] = set(values)
     required_ids = {
         c["id"]
         for c in document.get("collectibles", [])
         if c["id"] != goal.get("id") and c["kind"] in needed
-    }
+    } | declared["collected"]
     sources = {
-        c.get("spawn", {}).get("source")
+        (c.get("spawn") or {}).get("source")
         for c in document.get("collectibles", [])
         if c["id"] in required_ids
+    }
+    event_ids = {
+        "collected": required_ids,
+        "activated_switches": sources | declared["activated_switches"],
+        "broken_breakables": sources | declared["broken_breakables"],
     }
     points, frames = [], []
     events = {}
@@ -87,11 +100,7 @@ def project(
             env.step(control[None, :])
             state = env.state()
             frame_events = []
-            for field, allowed in (
-                ("collected", required_ids),
-                ("activated_switches", sources),
-                ("broken_breakables", sources),
-            ):
+            for field, allowed in event_ids.items():
                 for item_id in sorted(
                     (set(state.get(field, [])) - set(previous.get(field, []))) & allowed
                 ):
@@ -113,6 +122,12 @@ def project(
                 break
         if not state["success"]:
             raise ValueError("Source recording does not reach native success")
+        for field, required in declared.items():
+            missing = required.difference(state.get(field, []))
+            if missing:
+                raise ValueError(
+                    f"Source recording misses required {field}: {sorted(missing)}"
+                )
         native_hash = hashlib.sha256(env.library_path.read_bytes()).hexdigest()
     if target is not None:
         nearest = int(np.argmin(np.linalg.norm(np.asarray(points) - target, axis=1)))

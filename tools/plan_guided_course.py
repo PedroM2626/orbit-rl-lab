@@ -170,11 +170,31 @@ def navigate(
         raise ValueError("Body offset must be finite and nonnegative")
     document = json.loads(level.read_text(encoding="utf-8-sig"))
     required_events = route_events(route, points, document, variant)
+    recording_requirements = {}
+    for events in required_events.values():
+        for event in events:
+            field = f"required_{event['field']}"
+            recording_requirements.setdefault(field, set()).add(event["id"])
     identity = {"level_sha256": fingerprint(level), "route_sha256": fingerprint(route)}
     controls, log, attempts = [], [], []
     last_state, failure, cursor = {}, None, 1
     prefix_info = None
     search = None
+
+    def unmet_events():
+        return [
+            (index, event)
+            for index, events in sorted(required_events.items())
+            for event in events
+            if event["id"] not in last_state.get(event["field"], [])
+        ]
+
+    def finish():
+        missing = unmet_events()
+        if missing:
+            ids = ", ".join(event["id"] for _, event in missing)
+            raise RuntimeError(f"Native goal reached before required route events: {ids}")
+        return last_state
 
     def save():
         output.parent.mkdir(parents=True, exist_ok=True)
@@ -183,6 +203,7 @@ def navigate(
             "level": str(level),
             "variant": variant,
             **identity,
+            **{field: sorted(ids) for field, ids in recording_requirements.items()},
             "route": {"path": str(route), "scale": scale, "body_offset": body_offset},
             "hold": 1,
             "simulation_seed": seed,
@@ -191,7 +212,7 @@ def navigate(
             "controls": packed_controls(controls),
             "steps": len(controls),
             "route_cursor": cursor,
-            "validated_native_success": bool(last_state.get("success", False)),
+            "validated_native_success": bool(last_state.get("success")) and not unmet_events(),
             "last_state": {
                 k: last_state.get(k)
                 for k in (
@@ -305,15 +326,10 @@ def navigate(
                 step(source, [0] * 5)
             for hop in range(max_hops):
                 if last_state["success"]:
-                    return last_state
+                    return finish()
                 if last_state["terminated"] or last_state["truncated"]:
                     raise RuntimeError("Native episode ended before course success")
-                pending = [
-                    (index, event)
-                    for index, events in sorted(required_events.items())
-                    for event in events
-                    if event["id"] not in last_state.get(event["field"], [])
-                ]
+                pending = unmet_events()
                 # A launcher/transport or an imported prefix cannot skip a
                 # collection just because it moved beyond that reference point.
                 if pending:
@@ -389,7 +405,7 @@ def navigate(
                     )
                     save()
                     if last_state["success"]:
-                        return last_state
+                        return finish()
                     if last_state["terminated"] or last_state["truncated"]:
                         raise RuntimeError(
                             "Native episode ended during gravity-road transport"
@@ -426,7 +442,7 @@ def navigate(
                                     cursor = min(cursor, pending[0][0])
                             save()
                 if last_state["success"]:
-                    return last_state
+                    return finish()
                 if cursor >= len(points):
                     raise RuntimeError(
                         "Reference route ended without native course success"
@@ -536,7 +552,7 @@ def navigate(
                 save()
             if not last_state.get("success"):
                 raise RuntimeError("Hop budget exhausted before native course success")
-            return last_state
+            return finish()
     except Exception as error:
         failure = f"{type(error).__name__}: {error}"
         raise

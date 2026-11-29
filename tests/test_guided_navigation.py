@@ -232,6 +232,47 @@ class NativeRoute(unittest.TestCase):
                     character="mario",
                 )
 
+    def test_explicit_optional_collectible_is_required_by_the_recording(self):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(
+            io.StringIO()
+        ):
+            root = Path(folder)
+            level, direct_route, direct = self.fixture(root)
+            document = json.loads(level.read_text())
+            document["collectibles"].append(
+                {"id": "bonus", "kind": "coin", "position": [-3, 0.5, 0]}
+            )
+            level.write_text(json.dumps(document))
+            navigate(level, "main", direct_route, direct, max_hops=4)
+            premature = json.loads(direct.read_text())
+            self.assertNotIn("required_collected", premature)
+
+            required_route = root / "two-targets.json"
+            required_route.write_text(json.dumps({
+                "waypoints": [[0, 0, 0], [-3, 0.5, 0], [4, 0.5, 0]],
+                "required_events": {"1": [{"field": "collected", "id": "bonus"}]},
+            }))
+            accepted = root / "accepted.json"
+            navigate(level, "main", required_route, accepted, body_offset=0, max_hops=12)
+            self.assertEqual(json.loads(accepted.read_text())["required_collected"], ["bonus"])
+            projected = project(accepted, root / "projected.json")
+            self.assertEqual(
+                [e for events in projected["required_events"].values() for e in events],
+                [{"field": "collected", "id": "bonus"}],
+            )
+
+            premature.pop("route_sha256")
+            premature["required_collected"] = ["bonus"]
+            direct.write_text(json.dumps(premature))
+            with self.assertRaisesRegex(ValueError, "misses required collected"):
+                project(direct, root / "premature-projection.json")
+            rejected = root / "rejected.json"
+            with self.assertRaisesRegex(RuntimeError, "before required route events: bonus"):
+                navigate(level, "main", required_route, rejected, prefix=direct)
+            result = json.loads(rejected.read_text())
+            self.assertFalse(result["validated_native_success"])
+            self.assertTrue(result["last_state"]["success"])
+
     def test_prefix_keeps_its_simulation_seed_and_projection_requires_native_success(
         self,
     ):

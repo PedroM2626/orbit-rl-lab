@@ -173,6 +173,21 @@ projection then guided a new bounded search for seed 24. The resulting
 1,880 controls replayed from the entrance with both stars, full health
 and no deaths. [Cross-mission transfer results](../benchmarks/ttc_n64_transfer_variants_20261128.json).
 
+The first guided sweep could reach the goal with one star. Preserving the
+recording's two mandatory collection events raised verified completion from
+1/8 to 4/8 on seeds 24–31 using the same seed-0 recording. The seed-27 route
+now collects both stars in 2,185 controls. Every accepted sequence was
+replayed from the target seed's native entrance.
+[Required-event planner](LEVEL_COMPLETION_PROGRESS.md#projected-routes-and-seeded-random-clock-planning).
+
+The remaining three seeds with the same early missed landing (25, 30
+and 31) passed after a 15-control wait on an earlier grounded state and
+a new guided search. Seed 28 passed using feedback on the original
+recording with a 15-control wait at the entrance. Across the procedures,
+all eight seeds 24–31 have a fresh full-start replay with both stars,
+full health and zero deaths. Coverage is limited to this tested cohort.
+[Per-seed verification](../benchmarks/ttc_n64_transfer_variants_20261128.json).
+
 ```powershell
 python tools/evaluate_replay_start_delays.py --sequence examples/sequences/ttc_n64_roll_into_the_cage_random_seed0.json --library target/release/mario_rl.dll --seeds 16 17 18 19 20 21 22 23 --delays 0 15 30 60 90 120 150 180 240 300 360 --output runs/ttc_cage_start_delays.json
 ```

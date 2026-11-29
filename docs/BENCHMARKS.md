@@ -30,6 +30,21 @@ immediately before training showed 3% CPU and 0% GPU utilization. Host
 activity and temperature could change during the run.
 [Per-round records and fingerprints](../benchmarks/center_complete_course_performance_20261128.json).
 
+### Measured low-load baseline
+
+Three samples about five seconds apart showed CPU use of 9%, 7% and 0%,
+GPU use of 0% and GPU temperatures of 43–44 °C before the next round.
+Windows used the balanced power plan. Each of three batches passed all
+eight episodes on both courses. Median throughput was 38,644 controls/s
+for Center and 129,380 controls/s for the Coro Ex5 route in Sunshine.
+
+With 16 environments and 65,536 transitions per run, PPO used 14.57 s
+on CPU and 23.98 s on CUDA. BTR used 73.52 s on CPU and 48.00 s on CUDA.
+These are training-loop times. The report also includes total process
+times and evaluation outcomes. CPU temperature and background activity
+could vary during measurement.
+[Measured baseline and fingerprints](../benchmarks/complete_course_low_load_20261128.json).
+
 To repeat the course replay and the learner measurement sequentially:
 
 ```powershell
