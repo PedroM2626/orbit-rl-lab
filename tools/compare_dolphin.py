@@ -1,8 +1,8 @@
-"""Measure a matched-control simulator/Dolphin trace using an isolated profile.
+"""Measure simulator and Dolphin traces using an isolated profile.
 
 Requires the author's smg-rl checkout, its native Dolphin build and Windows
-client dependencies. This is a control/telemetry comparison, not policy transfer:
-Wii controls are camera-relative; simulator controls are world-relative.
+client dependencies. Wii controls are camera-relative. Simulator controls are
+world-relative.
 """
 
 import argparse
@@ -17,6 +17,16 @@ import time
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
+COURSES = {
+    "sweet-sweet": (
+        "motor8-smg1.yaml", 1, "BeltConveyerExGalaxy",
+        "sweet_sweet_original.json", "scenario_1",
+    ),
+    "center": (
+        "smg1-center-validation.yaml", 3, "KoopaBattleVs3Galaxy",
+        "center_of_the_universe_original.json", "course_before_bowser",
+    ),
+}
 
 
 def controls(action):
@@ -62,20 +72,33 @@ def main():
     )
     parser.add_argument("--steps", type=int, default=60)
     parser.add_argument("--jump-decision", type=int, default=7)
-    parser.add_argument("--slot", type=int, default=1)
+    parser.add_argument("--course", choices=COURSES, default="sweet-sweet")
+    parser.add_argument("--slot", type=int, help="Override the course's default slot")
     parser.add_argument("--graphics", choices=("D3D", "Vulkan"), default="Vulkan")
+    parser.add_argument(
+        "--world-heading", type=float, nargs=2, metavar=("X", "Z"),
+        help="Native world heading for the Dolphin forward input",
+    )
     args = parser.parse_args()
-    if args.steps < 1 or not 1 <= args.slot <= 4:
+    config_file, default_slot, expected_stage, level_file, variant = COURSES[args.course]
+    slot = default_slot if args.slot is None else args.slot
+    if args.steps < 1 or not 1 <= slot <= 4:
         parser.error("Use positive steps and slot 1..4")
+    heading = np.array(args.world_heading if args.world_heading is not None else [0, -1])
+    magnitude = np.hypot(*heading)
+    if not np.isfinite(magnitude) or magnitude == 0:
+        parser.error("World heading must be finite and nonzero")
+    heading = heading / magnitude
     sys.path[:0] = [str(args.harness.resolve() / "src"), str(ROOT / "python")]
     from smg_rl.config import load_config
     from smg_rl.native import NativeDolphin
     from mario_rl import BatchEnv
 
-    cfg = load_config(args.harness / "config/motor8-smg1.yaml")
+    cfg = load_config(args.harness / "config" / config_file)
     manifest = json.loads(args.manifest.read_text())
-    state_path = args.states / f"RMGE01.s{args.slot:02d}"
+    state_path = args.states / f"RMGE01.s{slot:02d}"
     state_hash = hashlib.sha256(state_path.read_bytes()).hexdigest()
+    level = ROOT / "levels" / level_file
     cfg["paths"].update(
         dolphin=manifest["executable"],
         rom=str(args.rom.resolve()),
@@ -91,18 +114,18 @@ def main():
         startup_timeout=35,
         timeout=30,
     )
-    cfg["variations"][0]["start_slot"] = args.slot
+    cfg["variations"][0]["start_slot"] = slot
     result = {
-        "scope": "same control inputs, 0.2 s per decision; no policy transfer or camera calibration",
+        "scope": "same input timing, 0.2 s per decision; Dolphin camera-relative and native world-relative",
         "game_id": "RMGE01",
-        "slot": args.slot,
+        "slot": slot,
         "state_sha256": state_hash,
         "frames_per_decision": 12,
         "sim_steps_per_decision": 6,
+        "native_forward_heading": heading.tolist(),
         "samples": [],
-        "level_sha256": hashlib.sha256(
-            (ROOT / "levels/sweet_sweet_original.json").read_bytes()
-        ).hexdigest(),
+        "level_sha256": hashlib.sha256(level.read_bytes()).hexdigest(),
+        "variant": variant,
         "dolphin_archive_sha256": manifest["sha256"],
         "graphics": args.graphics,
     }
@@ -123,11 +146,12 @@ def main():
         initial = dolphin.memory.sample()
         result["initial"] = initial.to_dict()
         print(json.dumps(result["initial"]), flush=True)
-        if initial.stage != "BeltConveyerExGalaxy" or initial.scenario != 1:
-            raise RuntimeError("Savestate is not Sweet Sweet scenario 1")
-        with BatchEnv(
-            ROOT / "levels/sweet_sweet_original.json", variant="scenario_1"
-        ) as sim:
+        if initial.stage != expected_stage or initial.scenario != 1:
+            raise RuntimeError(f"Savestate must use {expected_stage} scenario 1")
+        with BatchEnv(level, variant=variant) as sim:
+            result["native_library_sha256"] = hashlib.sha256(
+                sim.library_path.read_bytes()
+            ).hexdigest()
             start_sim = np.array(sim.state()["position"])
             start_game = np.array(initial.position) / 100
             game_seconds = sim_seconds = 0.0
@@ -144,13 +168,16 @@ def main():
                     ],
                     np.float32,
                 )
+                native_action = action.copy()
+                if i >= 5:
+                    native_action[:2] = heading
                 tick = time.perf_counter()
                 dolphin.advance(controls(action))
                 sample = dolphin.memory.sample()
                 game_seconds += time.perf_counter() - tick
                 tick = time.perf_counter()
                 for _ in range(6):
-                    sim.step(action[None, :])
+                    sim.step(native_action[None, :])
                 state = sim.state()
                 sim_seconds += time.perf_counter() - tick
                 game_delta = np.array(sample.position) / 100 - start_game
@@ -159,6 +186,7 @@ def main():
                     {
                         "decision": i,
                         "action": action.tolist(),
+                        "native_action": native_action.tolist(),
                         "game": sample.to_dict(),
                         "sim": state,
                         "displacement_difference_m": float(

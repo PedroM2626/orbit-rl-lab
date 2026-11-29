@@ -94,6 +94,54 @@ a short run on flat collision and these input schedules. Further calibration
 needs sustained running, turning, slopes and additional launch states.
 [Measurements and build fingerprints](../benchmarks/ttc_n64_running_comparison_20261128.json).
 
+### Optional ground response on flat collision
+
+The earlier probe above uses the generic controller parameters. Using the
+imported TTC launch table on the same static entrance raises the long-jump
+apex from 0.926 m to 2.213 m. The libsm64 apex is 2.400 m. The table alone
+still gives 4.238 m of travel in the first 16 running controls.
+
+The optional `player_physics.ground_response` fits acceleration, steering and
+release braking using libsm64 measurements on a separate authored flat pad.
+Windows GNU and MSVC gave identical samples for both the baseline and the
+optional response in all 17 trajectories. After 16 controls at the static TTC
+entrance, travel was 4.238 m with the imported table, 2.388 m with the option,
+and 2.390 m in libsm64. The additional travel over the next 10 neutral controls
+was 0.709 m, 0.416 m and 0.416 m, respectively, on the +X heading.
+
+The table below gives horizontal position RMSE in metres over each complete
+flat-pad input sequence. The 0.32, 0.58 and 0.86 stick amplitudes and the
+diagonal were held out during the straight-line fit.
+
+| Input | Imported TTC table | Table with optional response |
+| --- | ---: | ---: |
+| Straight at 0.32 | 2.456 | 0.027 |
+| Straight at 0.58 | 3.190 | 0.034 |
+| Straight at 0.86 | 2.802 | 0.092 |
+| Straight at full stick | 2.745 | 0.081 |
+| Diagonal | 2.370 | 0.058 |
+| Turn 90° | 2.584 | 0.083 |
+| Reverse 180° | 1.687 | 0.171 |
+| Running jump | 2.033 | 0.491 |
+| Running long jump | 1.709 | 2.068 |
+
+The long jump in libsm64 continues accelerating in the air under held forward
+input. The native profile preserves its takeoff speed, so improving the
+approach can increase the horizontal flight error. The standing backflip
+reaches 4.394 m with the option and 5.120 m in libsm64. Existing levels keep
+their current movement profile while slopes, surfaces and airborne states
+still need comparisons.
+
+Run the flat sample with the chosen native library. Remove `--ground-response`
+and select a different output path to capture its baseline. Remove
+`--flat-matrix` to run the static TTC entrance instead.
+
+```powershell
+python tools/compare_sm64_run.py --flat-matrix --physics-from levels/tick_tock_clock_original.json --ground-response --native-library target/release/mario_rl.dll --output runs/n64_flat_response.json
+```
+
+[Metrics, parameters and build fingerprints](../benchmarks/n64_ground_response_20261129.json).
+
 ## Python and Gymnasium API
 
 ```python

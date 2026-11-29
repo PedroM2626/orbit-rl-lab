@@ -1643,6 +1643,8 @@ pub struct ReplayClone {
 #[serde(default)]
 pub struct PlayerPhysics {
     pub run_speed: f32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ground_response: Option<GroundResponse>,
     pub jump_speeds: [f32; 3],
     pub jump_run_factor: f32,
     pub jump_run_factors: Option<[f32; 3]>,
@@ -1671,6 +1673,7 @@ impl Default for PlayerPhysics {
     fn default() -> Self {
         Self {
             run_speed: 10.0,
+            ground_response: None,
             jump_speeds: [11.5, 13.0, 16.0],
             jump_run_factor: 0.0,
             jump_run_factors: None,
@@ -1724,6 +1727,34 @@ impl PlayerPhysics {
             .into_iter()
             .chain(self.jump_run_factors.into_iter().flatten())
             .all(|x| x.is_finite() && x >= 0.0)
+            && self.ground_response.is_none_or(|ground| ground.validate())
+    }
+}
+/// Optional ground response for the reference controller, using SI units.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct GroundResponse {
+    pub start_speed: f32,
+    pub drive: f32,
+    pub drag: f32,
+    pub coast_deceleration: f32,
+    pub brake_deceleration: f32,
+    pub brake_threshold: f32,
+    pub turn_speed: f32,
+}
+impl GroundResponse {
+    fn validate(&self) -> bool {
+        [self.start_speed, self.drag, self.brake_threshold]
+            .into_iter()
+            .all(|v| v.is_finite() && v >= 0.0)
+            && [
+                self.drive,
+                self.coast_deceleration,
+                self.brake_deceleration,
+                self.turn_speed,
+            ]
+            .into_iter()
+            .all(|v| v.is_finite() && v > 0.0)
+            && self.brake_deceleration >= self.coast_deceleration
     }
 }
 /// Optional triangle collision geometry, e.g. imported COL_VERTEX / COL_TRI data.
@@ -1990,6 +2021,13 @@ impl Level {
             self.physics_profile == "mario64"
                 || self.player_physics.is_none_or(|p| !p.n64_jump_release),
             "n64_jump_release requires the mario64 physics profile",
+        )?;
+        check(
+            self.physics_profile == "mario64"
+                || self
+                    .player_physics
+                    .is_none_or(|p| p.ground_response.is_none()),
+            "ground_response requires the mario64 physics profile",
         )?;
         check(
             !self.id.is_empty() && !self.name.is_empty(),

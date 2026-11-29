@@ -501,8 +501,17 @@ reduces the upward speed to one quarter after movement for that 30 Hz control.
 This option defaults to false. The standing-jump comparison measured its
 effect at the TTC entrance. [Jump comparisons](SM64_REFERENCE.md#standing-jumps-at-the-tick-tock-clock-entrance).
 
-These are parameter adapters. Native collision, ground acceleration, turning,
-and the remaining state graphs still differ from the games. DS
+The `mario64` profile also accepts `player_physics.ground_response`. The optional
+object changes the grounded response once per 30 Hz control. The stick's
+squared magnitude scales the target speed. `start_speed` and `brake_threshold`
+are in m/s, `drive`, `coast_deceleration` and `brake_deceleration` in m/s²,
+`drag` in inverse seconds, and `turn_speed` in rad/s. A neutral stick selects
+the braking rate from the speed at release and holds that rate until input
+resumes. Floor grip scales acceleration, deceleration and turning. Existing
+level files leave this object unset.
+[Ground-response measurements](SM64_REFERENCE.md#optional-ground-response-on-flat-collision).
+
+Native collision and the remaining movement states still differ from the games. DS
 uses an eight-frame landing combo window and a speed bonus on all three launches;
 N64 uses five frames and no speed bonus on the triple. Both long jumps use half
 ordinary gravity. Provenance records source files/hashes and the DS table offset.

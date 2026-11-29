@@ -566,6 +566,13 @@ units of the marker, or 774.60 while alive and grounded. The goal radius is
 1,057.16 units from the marker. This Dolphin policy uses its own observations
 and goal contract.
 
+The Dolphin calibration's goal is near the final launcher, 208.53 m from the
+native finish after the last stairs. A successful native replay entered that
+Dolphin-calibrated radius alive and grounded at control 8,521. This is a
+coordinate check on a recorded native replay. The Dolphin policy's result
+remains the timed-out episode described above.
+[Marker alignment](IMPORT_GALAXY.md#center-course-without-the-fight).
+
 In the native simulator, spawn-only PPO with 76 features used 1,048,576
 transitions on `course_before_bowser`. It had 0/4,099 successful training
 episodes, 0/8 greedy frozen evaluations and 0/8 sampled evaluations beginning

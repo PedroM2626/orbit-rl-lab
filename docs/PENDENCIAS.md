@@ -201,6 +201,12 @@ dividiam assim:
   o simulador percorreu 4,375 m e o libsm64 percorreu 2,390 m. A frenagem e
   a sequência de corrida, agachar e saltar também diferem.
   [Trajetórias alinhadas](SM64_REFERENCE.md#running-braking-and-jumps-with-aligned-headings).
+- A prova com a tabela importada do TTC mediu 4,238 m nos primeiros 16
+  controles e 2,388 m com a resposta de solo opcional, frente a 2,390 m em
+  libsm64. Em piso plano, a opção também aproximou as curvas de 90° e 180°.
+  Ainda faltam calibrar a aceleração aérea do salto longo, a cambalhota,
+  rampas e superfícies especiais antes de considerar uso nos níveis importados.
+  [Comparação com a tabela do TTC](SM64_REFERENCE.md#optional-ground-response-on-flat-collision).
 - Completar os estados dos jogadores, aceleração/direção, soltura dos botões,
   contatos e formas de colisão. A esfera e os controladores atuais são adaptações.
 - Validar unidades, taxas de atualização, fases e transformações dos atores.
@@ -216,6 +222,15 @@ dividiam assim:
 
 ## 3. Galaxy 1/2
 
+- Calibrar o movimento em Sweet Sweet: nos primeiros 0,4 s de marcha, o
+  original deslocou 0,622 m no Dolphin e o simulador deslocou 3,042 m.
+  No Center, o replay nativo entrou no raio definido pela calibração do
+  Dolphin antes do lançamento final. A captura da entrada do Center com a
+  direção alinhada mediu 0,553 m no original e 3,008 m no simulador nos
+  primeiros 0,4 s. Faltam uma comparação do percurso inteiro no Center e
+  amostras mais densas de arrancada, voo e aterrissagem nos dois percursos.
+  [Sweet Sweet](IMPORT_GALAXY.md#sweet-sweet-scenario-1-on-dolphin).
+  [Center](IMPORT_GALAXY.md#center-course-without-the-fight).
 - Completar direção durante o lançamento, câmera/animação originais e mistura
   exata de matrizes/transformações.
 - Completar língua, pânico, animações e movimentação original de Yoshi; calibrar

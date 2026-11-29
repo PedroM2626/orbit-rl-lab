@@ -114,6 +114,22 @@ python examples/train_ppo.py --level levels/twisty_trials_original.json --varian
 python examples/evaluate.py --checkpoint runs/twisty.pt --episodes 20
 ```
 
+### Sweet Sweet scenario 1 on Dolphin
+
+A live Windows capture used the private `smg-rl` harness, D3D and its
+verified slot 1. Across the first two 0.2 s movement decisions after
+settling, the original moved 0.622 m horizontally and the native simulator
+moved 3.042 m. The original heading was within 0.33° of the native input
+axis for those decisions. The highest sampled rise after jump was 2.783 m
+in Dolphin and 2.313 m in the simulator. The Wii inputs are camera-relative
+and the simulator takes world-relative inputs. The measured heading applies to
+this short sequence. [Samples and build fingerprints](../benchmarks/sweet_sweet_dolphin_20261129.json).
+
+The D3D probe uses `tools/compare_dolphin.py --graphics D3D --slot 1 --steps 13`
+with `--harness` pointing to the private `smg-rl` checkout and `--states` to
+its `data` directory. Run it from the harness's Windows Python environment
+and set `MARIO_RL_LIBRARY` to the native build under test.
+
 ## Luigi's Purple Coins and Luigi's Purple Coin Chaos
 
 ```powershell
@@ -160,6 +176,27 @@ adds a `finish` evaluation boundary at the original boss-entrance switch placeme
 after the final stairs. `source_scenario_data` and source object variant masks
 remain original. The marker neither awards a star nor claims Bowser completion.
 Full-start native traversal now passes 8/8 recorded replays in 10,688 controls with zero stars. This verifies the requested simulator course through the final stairs; the original Bowser fight remains outside scope. See the [ledger](LEVEL_COMPLETION_PROGRESS.md).
+
+The private Dolphin calibration in `smg-rl` uses a 3 m goal radius near the
+final launcher. After converting at 0.01 m per source unit, its marker is 4.60 m
+from the native launcher origin and 208.53 m from the native finish. An existing
+full-start native replay entered that radius alive and grounded at control
+8,521, with a closest body-center distance of 1.42 m. This comparison aligns
+world coordinates and evaluation boundaries.
+
+A D3D capture then loaded the verified entrance slot 3. At rest, the
+simulator's estimated foot position lay 0.10 mm from the original position.
+Holding forward in Dolphin moved along approximately `[0.859, 0.512]` in
+world X/Z. Using native `-Z` took the player off the ground within two
+movement decisions. Matching that measured heading kept the native player on
+the ground through both decisions. The game traveled 0.553 m in those 0.4 s
+and the simulator traveled 3.008 m. When the original landed after the jump,
+the simulator was still in the air. A paired full-course trace remains open.
+[Marker, entrance samples and capture fingerprints](../benchmarks/center_marker_alignment_20261129.json).
+
+For Center, use `--course center --slot 3 --world-heading 0.858746 0.512402`
+with the same D3D harness and state directory. The heading represents this
+camera view.
 
 Crystal cages use their original collision mesh gated by the break switch plus a
 reference attack sensor. Breaking a cage latches that switch and releases linked

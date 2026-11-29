@@ -114,3 +114,52 @@ fn n64_jump_cut_applies_after_the_release_control_moves_the_player() {
     }
     assert!(s.grounded && (s.position.y - floor).abs() < 0.001);
 }
+
+#[test]
+fn ground_response_applies_once_per_control_and_keeps_the_selected_brake() {
+    let mut level = fixture();
+    level["physics_profile"] = json!("mario64");
+    level["player_physics"]["ground_response"] = json!({
+        "start_speed": 2.4, "drive": 9.9, "drag": 0.7,
+        "coast_deceleration": 9.0, "brake_deceleration": 36.0, "brake_threshold": 4.8,
+        "turn_speed": 6.0,
+    });
+    let c = compile(level);
+    let mut s = State::new(&c, 0);
+    for _ in 0..8 {
+        s.step(&c, &[0.; 5]);
+    }
+    let start = s.position;
+    let full = [1., 0., 0., 0., 0.];
+    s.step(&c, &full);
+    assert!((s.velocity.x - 2.674).abs() < 1e-4);
+    assert!((s.position.x - start.x - s.velocity.x / 30.0).abs() < 1e-4);
+    for _ in 0..15 {
+        s.step(&c, &full);
+    }
+    let pace = s.velocity.x;
+    let mut turn = s.clone();
+    turn.step(&c, &[0., 1., 0., 0., 0.]);
+    assert!((turn.velocity.z.atan2(turn.velocity.x) - 0.2).abs() < 1e-4);
+    let mut reverse = s.clone();
+    reverse.step(&c, &[-1., 0., 0., 0., 0.]);
+    assert!((reverse.velocity.x - (pace - 1.2)).abs() < 1e-4);
+    for i in 1..=2 {
+        s.step(&c, &[0.; 5]);
+        assert!((s.velocity.x - (pace - i as f32 * 1.2)).abs() < 1e-4);
+    }
+    assert!(s.velocity.x < 4.8);
+    let mut restored = s.clone();
+    s.step(&c, &[0.; 5]);
+    restored.step(&c, &[0.; 5]);
+    assert!((s.velocity.x - (pace - 3.6)).abs() < 1e-4);
+    assert_eq!(s.json(&c), restored.json(&c));
+    for _ in 0..6 {
+        s.step(&c, &[0.; 5]);
+    }
+    assert_eq!(s.velocity.x, 0.0);
+    s.step(&c, &[0.5, 0., 0., 0., 0.]);
+    assert!((s.velocity.x - 2.4).abs() < 1e-4);
+    s.step(&c, &[0.; 5]);
+    assert!((s.velocity.x - 2.1).abs() < 1e-4);
+}

@@ -1,0 +1,492 @@
+{
+  "kind": "native_n64_ground_response_vs_libsm64",
+  "scope": "World-aligned controls on the static TTC entrance and an authored flat pad",
+  "horizontal_rmse": "Root mean squared XZ Euclidean displacement or velocity error over all controls",
+  "control_rate_hz": 30,
+  "settle_controls": 120,
+  "reference_stick_multiplier": [
+    -1,
+    -1
+  ],
+  "reference_rom_sha1": "9bef1128717f958171a4afac3ed78ee2bb4e86ce",
+  "reference_library_sha256": "fac6b5bfbf495acd2fe4f477188c40337568f0755e5bfaf8fb8e9f9d40183b09",
+  "imported_level_parameters_sha256": "55d9d2525d18125ece7d128e6316b736c7e88f7fea9465c987da7e599baf5ca2",
+  "optional_ground_response": {
+    "start_speed": 2.4,
+    "drive": 9.9,
+    "drag": 0.7,
+    "coast_deceleration": 9.0,
+    "brake_deceleration": 36.0,
+    "brake_threshold": 4.8,
+    "turn_speed": 6.0
+  },
+  "identical_sampled_windows_native_trajectories": true,
+  "max_abs_position_component_difference_between_native_builds_m": 0.0,
+  "historic_ttc_crouch_jump_apex_with_generic_parameters_m": 0.9259605407714844,
+  "builds_and_capture_fingerprints": {
+    "flat_baseline_gnu": {
+      "raw_trajectory_sha256": "4c13476893249fb706c991dd1fa3c9cb93b6a06f4da772399051e1a3f161a4cf",
+      "geometry_and_physics_sha256": "bb7606fc2b9643b9496f0ceea9dedd98ce6573ba6eb9a6eeb54c13ac59e226d3",
+      "native_library_sha256": "87715ff27aea2fbb0c9a41b94f98fdeef9a9cf7a9380869a906518e8b015f194"
+    },
+    "flat_response_gnu": {
+      "raw_trajectory_sha256": "6281a9a1037c8a4cf8a7b7d9bdae3befe26eb902c70f43bdb48b0c71a038cfe2",
+      "geometry_and_physics_sha256": "6b3585369a7baefecea1e667da3c2a0ca2b9c9b751a799933cc67470de7c5a7c",
+      "native_library_sha256": "87715ff27aea2fbb0c9a41b94f98fdeef9a9cf7a9380869a906518e8b015f194"
+    },
+    "flat_baseline_msvc": {
+      "raw_trajectory_sha256": "d55631d0b14ad4ddb0911be8b612c582197a231c9f6caed53657ca2947b838a2",
+      "geometry_and_physics_sha256": "bb7606fc2b9643b9496f0ceea9dedd98ce6573ba6eb9a6eeb54c13ac59e226d3",
+      "native_library_sha256": "4550b16ad792254bd31af589323a507b46e98a731212078efacd603e4d3285a5"
+    },
+    "flat_response_msvc": {
+      "raw_trajectory_sha256": "ca0afd520470eba06da914a5211473056c9c5570901105810c2aec2dfbb351f2",
+      "geometry_and_physics_sha256": "6b3585369a7baefecea1e667da3c2a0ca2b9c9b751a799933cc67470de7c5a7c",
+      "native_library_sha256": "4550b16ad792254bd31af589323a507b46e98a731212078efacd603e4d3285a5"
+    },
+    "entrance_baseline_gnu": {
+      "raw_trajectory_sha256": "1e89bb79c52e7500cabd927880612622ffe0cd6321139af12f490e815789f02e",
+      "geometry_and_physics_sha256": "eb1a5292cc9b48c495a1195858a293e441ff550f5c617cff230001b269d1f8d0",
+      "native_library_sha256": "87715ff27aea2fbb0c9a41b94f98fdeef9a9cf7a9380869a906518e8b015f194"
+    },
+    "entrance_response_gnu": {
+      "raw_trajectory_sha256": "ebc61c67fd73cd73cd26f25884802647ecb4c01157514c856a15cf16680ed393",
+      "geometry_and_physics_sha256": "c4a0f3656855cb1317f63feba0722bdc858c9a6e45f729b6f668c7a9513b27ac",
+      "native_library_sha256": "87715ff27aea2fbb0c9a41b94f98fdeef9a9cf7a9380869a906518e8b015f194"
+    },
+    "entrance_baseline_msvc": {
+      "raw_trajectory_sha256": "21dcdfe9d677762c21fa1e763a1c71e38cef392a111186f5781b366a466d573f",
+      "geometry_and_physics_sha256": "eb1a5292cc9b48c495a1195858a293e441ff550f5c617cff230001b269d1f8d0",
+      "native_library_sha256": "4550b16ad792254bd31af589323a507b46e98a731212078efacd603e4d3285a5"
+    },
+    "entrance_response_msvc": {
+      "raw_trajectory_sha256": "4efbdcc402ff6facfd16231c51c009dc87571257e6f2ac568b24746860babd54",
+      "geometry_and_physics_sha256": "c4a0f3656855cb1317f63feba0722bdc858c9a6e45f729b6f668c7a9513b27ac",
+      "native_library_sha256": "4550b16ad792254bd31af589323a507b46e98a731212078efacd603e4d3285a5"
+    }
+  },
+  "suites": {
+    "flat": [
+      {
+        "case": "straight_0.32",
+        "starting_stick": [
+          0.0,
+          0.3199999928474426
+        ],
+        "controls": 69,
+        "native_imported_table": {
+          "horizontal_position_rmse_m": 2.455475,
+          "horizontal_velocity_rmse_mps": 1.738625,
+          "highest_sample_m": 0.0
+        },
+        "native_table_with_optional_response": {
+          "horizontal_position_rmse_m": 0.02732,
+          "horizontal_velocity_rmse_mps": 0.141845,
+          "highest_sample_m": 0.0
+        },
+        "libsm64": {
+          "horizontal_position_rmse_m": 0.0,
+          "horizontal_velocity_rmse_mps": 0.0,
+          "highest_sample_m": 0.0
+        }
+      },
+      {
+        "case": "straight_0.58",
+        "starting_stick": [
+          0.0,
+          0.5799999833106995
+        ],
+        "controls": 83,
+        "native_imported_table": {
+          "horizontal_position_rmse_m": 3.189979,
+          "horizontal_velocity_rmse_mps": 1.998046,
+          "highest_sample_m": 0.0
+        },
+        "native_table_with_optional_response": {
+          "horizontal_position_rmse_m": 0.033487,
+          "horizontal_velocity_rmse_mps": 0.142113,
+          "highest_sample_m": 0.0
+        },
+        "libsm64": {
+          "horizontal_position_rmse_m": 0.0,
+          "horizontal_velocity_rmse_mps": 0.0,
+          "highest_sample_m": 0.0
+        }
+      },
+      {
+        "case": "straight_0.86",
+        "starting_stick": [
+          0.0,
+          0.8600000143051147
+        ],
+        "controls": 95,
+        "native_imported_table": {
+          "horizontal_position_rmse_m": 2.802003,
+          "horizontal_velocity_rmse_mps": 1.615625,
+          "highest_sample_m": 0.0
+        },
+        "native_table_with_optional_response": {
+          "horizontal_position_rmse_m": 0.092313,
+          "horizontal_velocity_rmse_mps": 0.126863,
+          "highest_sample_m": 0.0
+        },
+        "libsm64": {
+          "horizontal_position_rmse_m": 0.0,
+          "horizontal_velocity_rmse_mps": 0.0,
+          "highest_sample_m": 0.0
+        }
+      },
+      {
+        "case": "straight_1.00",
+        "starting_stick": [
+          0.0,
+          1.0
+        ],
+        "controls": 102,
+        "native_imported_table": {
+          "horizontal_position_rmse_m": 2.745125,
+          "horizontal_velocity_rmse_mps": 1.947945,
+          "highest_sample_m": 0.0
+        },
+        "native_table_with_optional_response": {
+          "horizontal_position_rmse_m": 0.080599,
+          "horizontal_velocity_rmse_mps": 0.101233,
+          "highest_sample_m": 0.0
+        },
+        "libsm64": {
+          "horizontal_position_rmse_m": 0.0,
+          "horizontal_velocity_rmse_mps": 0.0,
+          "highest_sample_m": 0.0
+        }
+      },
+      {
+        "case": "diagonal",
+        "starting_stick": [
+          0.5799999833106995,
+          0.5799999833106995
+        ],
+        "controls": 76,
+        "native_imported_table": {
+          "horizontal_position_rmse_m": 2.370154,
+          "horizontal_velocity_rmse_mps": 1.659235,
+          "highest_sample_m": 0.0
+        },
+        "native_table_with_optional_response": {
+          "horizontal_position_rmse_m": 0.058449,
+          "horizontal_velocity_rmse_mps": 0.112874,
+          "highest_sample_m": 0.0
+        },
+        "libsm64": {
+          "horizontal_position_rmse_m": 0.0,
+          "horizontal_velocity_rmse_mps": 0.0,
+          "highest_sample_m": 0.0
+        }
+      },
+      {
+        "case": "turn_to_0_1",
+        "starting_stick": [
+          1.0,
+          0.0
+        ],
+        "controls": 86,
+        "native_imported_table": {
+          "horizontal_position_rmse_m": 2.583758,
+          "horizontal_velocity_rmse_mps": 2.16598,
+          "highest_sample_m": 0.0
+        },
+        "native_table_with_optional_response": {
+          "horizontal_position_rmse_m": 0.08294,
+          "horizontal_velocity_rmse_mps": 0.116189,
+          "highest_sample_m": 0.0
+        },
+        "libsm64": {
+          "horizontal_position_rmse_m": 0.0,
+          "horizontal_velocity_rmse_mps": 0.0,
+          "highest_sample_m": 0.0
+        }
+      },
+      {
+        "case": "turn_to_-1_0",
+        "starting_stick": [
+          1.0,
+          0.0
+        ],
+        "controls": 86,
+        "native_imported_table": {
+          "horizontal_position_rmse_m": 1.687435,
+          "horizontal_velocity_rmse_mps": 2.934917,
+          "highest_sample_m": 0.0
+        },
+        "native_table_with_optional_response": {
+          "horizontal_position_rmse_m": 0.17108,
+          "horizontal_velocity_rmse_mps": 0.312558,
+          "highest_sample_m": 0.0
+        },
+        "libsm64": {
+          "horizontal_position_rmse_m": 0.0,
+          "horizontal_velocity_rmse_mps": 0.0,
+          "highest_sample_m": 0.0
+        }
+      },
+      {
+        "case": "standing_backflip",
+        "starting_stick": [
+          0.0,
+          0.0
+        ],
+        "controls": 75,
+        "native_imported_table": {
+          "horizontal_position_rmse_m": 1.142883,
+          "horizontal_velocity_rmse_mps": 1.081526,
+          "highest_sample_m": 4.394001
+        },
+        "native_table_with_optional_response": {
+          "horizontal_position_rmse_m": 1.093902,
+          "horizontal_velocity_rmse_mps": 1.139748,
+          "highest_sample_m": 4.394001
+        },
+        "libsm64": {
+          "horizontal_position_rmse_m": 0.0,
+          "horizontal_velocity_rmse_mps": 0.0,
+          "highest_sample_m": 5.12
+        }
+      },
+      {
+        "case": "run_and_brake",
+        "starting_stick": [
+          1.0,
+          0.0
+        ],
+        "controls": 26,
+        "native_imported_table": {
+          "horizontal_position_rmse_m": 1.517278,
+          "horizontal_velocity_rmse_mps": 3.235,
+          "highest_sample_m": 0.0,
+          "distance_at_control_16_m": 4.238332,
+          "distance_after_release_m": 0.709359,
+          "speed_at_control_16_mps": 9.6
+        },
+        "native_table_with_optional_response": {
+          "horizontal_position_rmse_m": 0.001187,
+          "horizontal_velocity_rmse_mps": 0.00284,
+          "highest_sample_m": 0.0,
+          "distance_at_control_16_m": 2.388367,
+          "distance_after_release_m": 0.415726,
+          "speed_at_control_16_mps": 6.094345
+        },
+        "libsm64": {
+          "horizontal_position_rmse_m": 0.0,
+          "horizontal_velocity_rmse_mps": 0.0,
+          "highest_sample_m": 0.0,
+          "distance_at_control_16_m": 2.38953,
+          "distance_after_release_m": 0.416486,
+          "speed_at_control_16_mps": 6.098908
+        }
+      },
+      {
+        "case": "running_jump",
+        "starting_stick": [
+          1.0,
+          0.0
+        ],
+        "controls": 40,
+        "native_imported_table": {
+          "horizontal_position_rmse_m": 2.033421,
+          "horizontal_velocity_rmse_mps": 2.798089,
+          "highest_sample_m": 2.49375
+        },
+        "native_table_with_optional_response": {
+          "horizontal_position_rmse_m": 0.490894,
+          "horizontal_velocity_rmse_mps": 0.84416,
+          "highest_sample_m": 2.143632
+        },
+        "libsm64": {
+          "horizontal_position_rmse_m": 0.0,
+          "horizontal_velocity_rmse_mps": 0.0,
+          "highest_sample_m": 2.0133
+        }
+      },
+      {
+        "case": "running_crouch_jump",
+        "starting_stick": [
+          1.0,
+          0.0
+        ],
+        "controls": 41,
+        "native_imported_table": {
+          "horizontal_position_rmse_m": 1.708948,
+          "horizontal_velocity_rmse_mps": 2.961214,
+          "highest_sample_m": 2.2125
+        },
+        "native_table_with_optional_response": {
+          "horizontal_position_rmse_m": 2.068126,
+          "horizontal_velocity_rmse_mps": 4.687622,
+          "highest_sample_m": 2.2125
+        },
+        "libsm64": {
+          "horizontal_position_rmse_m": 0.0,
+          "horizontal_velocity_rmse_mps": 0.0,
+          "highest_sample_m": 2.4
+        }
+      }
+    ],
+    "entrance": [
+      {
+        "case": "run_and_brake",
+        "starting_stick": [
+          1.0,
+          0.0
+        ],
+        "controls": 26,
+        "native_imported_table": {
+          "horizontal_position_rmse_m": 1.517273,
+          "horizontal_velocity_rmse_mps": 3.235001,
+          "highest_sample_m": 0.0,
+          "distance_at_control_16_m": 4.238331,
+          "distance_after_release_m": 0.709354,
+          "speed_at_control_16_mps": 9.6
+        },
+        "native_table_with_optional_response": {
+          "horizontal_position_rmse_m": 0.001188,
+          "horizontal_velocity_rmse_mps": 0.002841,
+          "highest_sample_m": 0.0,
+          "distance_at_control_16_m": 2.388367,
+          "distance_after_release_m": 0.415726,
+          "speed_at_control_16_mps": 6.094343
+        },
+        "libsm64": {
+          "horizontal_position_rmse_m": 0.0,
+          "horizontal_velocity_rmse_mps": 0.0,
+          "highest_sample_m": 0.0,
+          "distance_at_control_16_m": 2.389536,
+          "distance_after_release_m": 0.416479,
+          "speed_at_control_16_mps": 6.098908
+        }
+      },
+      {
+        "case": "running_jump",
+        "starting_stick": [
+          1.0,
+          0.0
+        ],
+        "controls": 40,
+        "native_imported_table": {
+          "horizontal_position_rmse_m": 1.221162,
+          "horizontal_velocity_rmse_mps": 5.236269,
+          "highest_sample_m": 2.493748
+        },
+        "native_table_with_optional_response": {
+          "horizontal_position_rmse_m": 0.265771,
+          "horizontal_velocity_rmse_mps": 2.816364,
+          "highest_sample_m": 2.143631
+        },
+        "libsm64": {
+          "horizontal_position_rmse_m": 0.0,
+          "horizontal_velocity_rmse_mps": 0.0,
+          "highest_sample_m": 2.01334
+        }
+      },
+      {
+        "case": "running_crouch_jump",
+        "starting_stick": [
+          1.0,
+          0.0
+        ],
+        "controls": 41,
+        "native_imported_table": {
+          "horizontal_position_rmse_m": 1.343795,
+          "horizontal_velocity_rmse_mps": 5.787327,
+          "highest_sample_m": 2.212498
+        },
+        "native_table_with_optional_response": {
+          "horizontal_position_rmse_m": 0.971332,
+          "horizontal_velocity_rmse_mps": 5.051121,
+          "highest_sample_m": 2.212498
+        },
+        "libsm64": {
+          "horizontal_position_rmse_m": 0.0,
+          "horizontal_velocity_rmse_mps": 0.0,
+          "highest_sample_m": 2.4
+        }
+      },
+      {
+        "case": "run_and_brake",
+        "starting_stick": [
+          0.0,
+          1.0
+        ],
+        "controls": 26,
+        "native_imported_table": {
+          "horizontal_position_rmse_m": 1.517275,
+          "horizontal_velocity_rmse_mps": 3.235,
+          "highest_sample_m": 0.0,
+          "distance_at_control_16_m": 4.238331,
+          "distance_after_release_m": 0.709357,
+          "speed_at_control_16_mps": 9.6
+        },
+        "native_table_with_optional_response": {
+          "horizontal_position_rmse_m": 0.001187,
+          "horizontal_velocity_rmse_mps": 0.002841,
+          "highest_sample_m": 0.0,
+          "distance_at_control_16_m": 2.388369,
+          "distance_after_release_m": 0.415724,
+          "speed_at_control_16_mps": 6.094342
+        },
+        "libsm64": {
+          "horizontal_position_rmse_m": 0.0,
+          "horizontal_velocity_rmse_mps": 0.0,
+          "highest_sample_m": 0.0,
+          "distance_at_control_16_m": 2.389531,
+          "distance_after_release_m": 0.416486,
+          "speed_at_control_16_mps": 6.098908
+        }
+      },
+      {
+        "case": "running_jump",
+        "starting_stick": [
+          0.0,
+          1.0
+        ],
+        "controls": 40,
+        "native_imported_table": {
+          "horizontal_position_rmse_m": 2.012358,
+          "horizontal_velocity_rmse_mps": 2.807008,
+          "highest_sample_m": 2.493748
+        },
+        "native_table_with_optional_response": {
+          "horizontal_position_rmse_m": 0.490753,
+          "horizontal_velocity_rmse_mps": 0.844161,
+          "highest_sample_m": 2.143631
+        },
+        "libsm64": {
+          "horizontal_position_rmse_m": 0.0,
+          "horizontal_velocity_rmse_mps": 0.0,
+          "highest_sample_m": 2.01334
+        }
+      },
+      {
+        "case": "running_crouch_jump",
+        "starting_stick": [
+          0.0,
+          1.0
+        ],
+        "controls": 41,
+        "native_imported_table": {
+          "horizontal_position_rmse_m": 1.708939,
+          "horizontal_velocity_rmse_mps": 2.961214,
+          "highest_sample_m": 2.212498
+        },
+        "native_table_with_optional_response": {
+          "horizontal_position_rmse_m": 2.06812,
+          "horizontal_velocity_rmse_mps": 4.687621,
+          "highest_sample_m": 2.212498
+        },
+        "libsm64": {
+          "horizontal_position_rmse_m": 0.0,
+          "horizontal_velocity_rmse_mps": 0.0,
+          "highest_sample_m": 2.4
+        }
+      }
+    ]
+  }
+}

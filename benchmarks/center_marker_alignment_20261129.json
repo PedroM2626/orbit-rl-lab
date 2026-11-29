@@ -1,0 +1,152 @@
+{
+  "kind": "dolphin_calibrated_marker_and_native_endpoint_comparison",
+  "scale_m_per_source_unit": 0.01,
+  "external": {
+    "repository": "smg-rl",
+    "calibration_path": "config/smg1-center-calibration.json",
+    "calibration_variant": "center_of_universe",
+    "calibration_sha256": "116bb55cbce827b0b577bba6c922068344cec33d923e2f9e2a6518471c20a1ec",
+    "start_position_m": [
+      149.5,
+      -41.0026904296875,
+      1150.0
+    ],
+    "pre_boss_marker_m": [
+      409.1255078125,
+      284.9544140625,
+      1325.43484375
+    ],
+    "radius_m": 3.0
+  },
+  "native": {
+    "level_path": "levels/center_of_the_universe_original.json",
+    "sequence_path": "examples/sequences/center_course_before_bowser.json",
+    "seed": 0,
+    "level_sha256": "c47c71783a563cf67f7a69615225955bbae7024bcc7054593a4ac4d2d6849a7e",
+    "sequence_sha256": "e832f818a868d14cf366bbf0ea98a3491c7cae6d103c83f72f999add8e8d051e",
+    "library_sha256": "4550b16ad792254bd31af589323a507b46e98a731212078efacd603e4d3285a5",
+    "variant": "course_before_bowser",
+    "start_position_m": [
+      149.5,
+      -40.35,
+      1150.0
+    ],
+    "launch_origin_m": [
+      408.6357421875,
+      288.4600390625,
+      1328.36734375
+    ],
+    "finish_m": [
+      604.079959564209,
+      354.2779550170899,
+      1299.518277080059
+    ],
+    "steps": 10688,
+    "body_radius_m": 0.44999998807907104
+  },
+  "differences_m": {
+    "start": 0.652690429687496,
+    "start_horizontal": 0.0,
+    "external_marker_to_launcher": 4.596611062299711,
+    "external_marker_to_finish": 208.5297581072055
+  },
+  "native_replay_distance_to_external_marker": {
+    "center_distance": {
+      "minimum_grounded_distance_m": 1.4154355708663742,
+      "closest_control": 8521,
+      "grounded_controls_within_radius": 20,
+      "first_grounded_control_within_radius": 8521
+    },
+    "foot_estimate_distance": {
+      "minimum_grounded_distance_m": 1.4016933617122926,
+      "closest_control": 8521,
+      "grounded_controls_within_radius": 19,
+      "first_grounded_control_within_radius": 8521
+    }
+  },
+  "live_entrance_probe": {
+    "scope": "same input timing, 0.2 s per decision; Dolphin camera-relative and native world-relative",
+    "original": {
+      "state_sha256": "7ab2b25c76a85d12ed23e2852eab6f8657289e6cfa85248289564131dabb6d09",
+      "slot": 3,
+      "graphics": "D3D",
+      "harness_commit": "0d1e66025f7998c27b3eb947c79f1ae8d4aaac06",
+      "dolphin_archive_sha256": "1c68b1bd0bc109b1e5739249de544c94d1d8d891001f70a84788716b35a40836",
+      "frames_per_decision": 12
+    },
+    "original_stage": "KoopaBattleVs3Galaxy",
+    "original_scenario": 1,
+    "native_controls_per_decision": 6,
+    "neutral_decisions_at_start": 5,
+    "settled_native_center_m": [
+      149.5,
+      -40.552589416503906,
+      1150.0
+    ],
+    "settled_native_estimated_foot_m": [
+      149.5,
+      -41.00258940458298,
+      1150.0
+    ],
+    "settled_original_to_native_foot_estimate_m": 0.00010102510452014712,
+    "raw_capture_sha256": "8f6720a6b498361f9fad016f597a6fd70f64ecdf94c75fd3e10108c4a89d79e7",
+    "aligned_capture_sha256": "1dca62a1a74c63f34dbe8a2c8618e3b5ac586a49f5c5f47f02d1445791e952b1",
+    "aligned_native_forward_xz": [
+      0.858745912677712,
+      0.5124016563783955
+    ],
+    "original_positions_and_ground_contact_match_across_shared_decisions": 12,
+    "max_original_scene_frame_difference_across_shared_decisions": 1,
+    "after_two_movement_decisions": {
+      "native_input_negative_z": {
+        "dolphin_offset_m": [
+          0.47501953125,
+          0.0,
+          0.2834375
+        ],
+        "dolphin_horizontal_distance_m": 0.5531549253827717,
+        "dolphin_grounded": true,
+        "native_offset_m": [
+          0.0,
+          -0.23333358764648438,
+          -3.0426025390625
+        ],
+        "native_horizontal_distance_m": 3.0426025390625,
+        "native_grounded": false
+      },
+      "native_input_aligned_to_original": {
+        "dolphin_offset_m": [
+          0.47501953125,
+          0.0,
+          0.2834375
+        ],
+        "dolphin_horizontal_distance_m": 0.5531549253827717,
+        "dolphin_grounded": true,
+        "native_offset_m": [
+          2.57781982421875,
+          0.4667396545410156,
+          1.5504150390625
+        ],
+        "native_horizontal_distance_m": 3.0081459139287707,
+        "native_grounded": true
+      }
+    },
+    "first_ground_contact_after_original_jump_in_aligned_probe": {
+      "zero_based_decision": 10,
+      "dolphin_offset_m": [
+        4.071630859375,
+        0.99049072265625,
+        2.42984375
+      ],
+      "dolphin_horizontal_distance_m": 4.741552330664386,
+      "dolphin_grounded": true,
+      "native_offset_m": [
+        12.510726928710938,
+        3.2752761840820312,
+        5.7235107421875
+      ],
+      "native_horizontal_distance_m": 13.75779282809233,
+      "native_grounded": false
+    }
+  }
+}

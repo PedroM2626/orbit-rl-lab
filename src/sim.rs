@@ -1,6 +1,8 @@
 use crate::{
     collision::{Aabb, Bvh, Shape, SurfaceProps},
-    level::{active, Collectible, Level, NoveltyReward, RewardConfig, RouteReward, Spawn},
+    level::{
+        active, Collectible, GroundResponse, Level, NoveltyReward, RewardConfig, RouteReward, Spawn,
+    },
 };
 use glam::{EulerRot, Quat, Vec3};
 use rayon::prelude::*;
@@ -1439,6 +1441,8 @@ pub struct State {
     #[serde(skip)]
     jump_held: bool,
     #[serde(skip)]
+    ground_brake: Option<f32>,
+    #[serde(skip)]
     n64_jump_ascent: bool,
     #[serde(skip)]
     spin_held: bool,
@@ -1758,6 +1762,7 @@ impl State {
             coyote: 0.0,
             wall_timer: 0.0,
             jump_held: false,
+            ground_brake: None,
             n64_jump_ascent: false,
             spin_held: false,
             crouch_held: false,
@@ -1828,6 +1833,7 @@ impl State {
         self.coyote = 0.0;
         self.wall_timer = 0.0;
         self.jump_held = false;
+        self.ground_brake = None;
         self.n64_jump_ascent = false;
         self.spin_held = false;
         self.npc_throw = Default::default();
@@ -1950,6 +1956,7 @@ impl State {
         self.avatar.clear_power();
         self.avatar.character = self.avatar.base_character;
         self.long_jump = false;
+        self.ground_brake = None;
         self.n64_jump_ascent = false;
         if self.riding_yoshi {
             self.leave_yoshi();
@@ -2373,6 +2380,58 @@ impl State {
             "player_physics": self.current_player_physics(c),
         })
     }
+    fn ground_velocity(
+        &mut self,
+        response: GroundResponse,
+        planar: Vec3,
+        desired: Vec3,
+        max_speed: f32,
+        grip: f32,
+    ) -> Vec3 {
+        let speed = planar.length();
+        let intensity = desired.length_squared();
+        if intensity <= 0.001 {
+            let deceleration =
+                *self
+                    .ground_brake
+                    .get_or_insert(if speed >= response.brake_threshold {
+                        response.brake_deceleration
+                    } else {
+                        response.coast_deceleration
+                    });
+            return planar.normalize_or_zero()
+                * (speed - deceleration * grip * CONTROL_DT).max(0.0);
+        }
+        self.ground_brake = None;
+        let target_speed = max_speed * intensity;
+        let direction = desired.normalize();
+        let dt = grip * CONTROL_DT;
+        if speed < 0.0001 {
+            let start = response.start_speed.min(target_speed);
+            let drive = (response.drive - response.drag * start).max(0.0);
+            return direction * (start + drive * dt).min(target_speed);
+        }
+        let heading = planar / speed;
+        let alignment = heading.dot(direction);
+        if alignment < -0.75 {
+            return heading * (speed - response.brake_deceleration * dt).max(0.0);
+        }
+        let (turn_sin, turn_cos) = (response.turn_speed * dt)
+            .min(std::f32::consts::PI)
+            .sin_cos();
+        let heading = if alignment >= turn_cos {
+            direction
+        } else {
+            heading * turn_cos + (direction - heading * alignment).normalize_or_zero() * turn_sin
+        };
+        let speed = if speed > target_speed {
+            (speed - response.coast_deceleration * dt).max(target_speed)
+        } else {
+            let drive = (response.drive - response.drag * speed).max(0.0);
+            (speed + drive * dt).min(target_speed)
+        };
+        heading * speed
+    }
     pub fn step(&mut self, c: &CompiledLevel, action: &[f32]) -> f32 {
         if self.done() {
             return 0.0;
@@ -2412,11 +2471,13 @@ impl State {
         self.spin_held = action[4] > 0.5;
         if self.gravity_road.is_none() {
             if let Some(reward) = self.step_launchers(c, spin) {
+                self.ground_brake = None;
                 self.n64_jump_ascent = false;
                 return reward;
             }
         }
         if let Some(reward) = self.step_gravity_roads(c) {
+            self.ground_brake = None;
             self.n64_jump_ascent = false;
             return reward;
         }
@@ -2773,6 +2834,12 @@ impl State {
             let sliding = c.slide && self.grounded && planar.length() > 1.0;
             let sunshine_ground = c.sunshine && self.grounded && !in_water && !sliding;
             let sunshine_swim = c.sunshine && in_water;
+            let measured_ground = physics
+                .ground_response
+                .filter(|_| self.grounded && !in_water && !sliding && !self.diving);
+            if measured_ground.is_none() {
+                self.ground_brake = None;
+            }
             if sunshine_ground || sunshine_swim {
                 let mag = desired.length();
                 if mag > 0.001 {
@@ -2803,6 +2870,16 @@ impl State {
                     forward = forward.clamp(0.0, SUN_RUN_CAP);
                 }
                 planar = direction * forward;
+            } else if let Some(response) = measured_ground {
+                // Measure and update at control boundaries while collision retains its substeps.
+                if sub == 0 {
+                    planar =
+                        self.ground_velocity(response, planar, desired, max_speed, ground_grip);
+                }
+                if desired.length_squared() > 0.001 {
+                    let turning = self.facing.lerp(desired.normalize(), (DT * 14.0).min(1.0));
+                    self.facing = (turning - self.up * turning.dot(self.up)).normalize_or_zero();
+                }
             } else if hovering {
                 if desired.length_squared() > 0.001 {
                     let turning = self.facing.lerp(desired.normalize(), (DT * 14.0).min(1.0));

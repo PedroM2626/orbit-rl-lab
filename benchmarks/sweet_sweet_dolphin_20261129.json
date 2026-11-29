@@ -1,0 +1,289 @@
+{
+  "kind": "sweet_sweet_scenario_1_live_dolphin_probe",
+  "stage": "BeltConveyerExGalaxy",
+  "scenario": 1,
+  "scope": "same input timing, 0.2 s per decision; Dolphin camera-relative and native world-relative",
+  "dolphin_frames_per_decision": 12,
+  "native_controls_per_decision": 6,
+  "dolphin_run": {
+    "harness_commit": "0d1e66025f7998c27b3eb947c79f1ae8d4aaac06",
+    "dolphin_archive_sha256": "1c68b1bd0bc109b1e5739249de544c94d1d8d891001f70a84788716b35a40836",
+    "state_sha256": "64803de568f274c12927301ef6ef3753cff2afea5cf7954652b22bf43840a0e1",
+    "graphics": "D3D",
+    "game_id": "RMGE01",
+    "slot": 1
+  },
+  "native_run": {
+    "level_sha256": "bf0066bd397e31a3e75d5a3bd827520ef7c11534ffbff32ba1f61476abc9824a",
+    "native_library_sha256": "87715ff27aea2fbb0c9a41b94f98fdeef9a9cf7a9380869a906518e8b015f194",
+    "variant": "scenario_1",
+    "native_forward_heading": [
+      0.0,
+      -1.0
+    ]
+  },
+  "raw_probe_sha256": "0866d61a206aff04ab12e4209c6da3a716d11d22a2e2ab67656698046e3a7282",
+  "original_horizontal_heading_error_from_negative_z_after_2_movement_decisions_deg": 0.329588,
+  "samples": [
+    {
+      "decision": 0,
+      "action": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dolphin": {
+        "horizontal_distance_from_start_m": 0.0,
+        "height_above_start_m": 0.0,
+        "grounded": true
+      },
+      "native": {
+        "horizontal_distance_from_start_m": 0.0,
+        "height_above_start_m": 0.0,
+        "grounded": true
+      }
+    },
+    {
+      "decision": 1,
+      "action": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dolphin": {
+        "horizontal_distance_from_start_m": 0.0,
+        "height_above_start_m": 0.0,
+        "grounded": true
+      },
+      "native": {
+        "horizontal_distance_from_start_m": 0.0,
+        "height_above_start_m": 0.0,
+        "grounded": true
+      }
+    },
+    {
+      "decision": 2,
+      "action": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dolphin": {
+        "horizontal_distance_from_start_m": 0.0,
+        "height_above_start_m": 0.0,
+        "grounded": true
+      },
+      "native": {
+        "horizontal_distance_from_start_m": 0.0,
+        "height_above_start_m": 0.0,
+        "grounded": true
+      }
+    },
+    {
+      "decision": 3,
+      "action": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dolphin": {
+        "horizontal_distance_from_start_m": 0.0,
+        "height_above_start_m": 0.0,
+        "grounded": true
+      },
+      "native": {
+        "horizontal_distance_from_start_m": 0.0,
+        "height_above_start_m": 0.0,
+        "grounded": true
+      }
+    },
+    {
+      "decision": 4,
+      "action": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dolphin": {
+        "horizontal_distance_from_start_m": 0.0,
+        "height_above_start_m": 0.0,
+        "grounded": true
+      },
+      "native": {
+        "horizontal_distance_from_start_m": 0.0,
+        "height_above_start_m": 0.0,
+        "grounded": true
+      }
+    },
+    {
+      "decision": 5,
+      "action": [
+        0.0,
+        -1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dolphin": {
+        "horizontal_distance_from_start_m": 0.049766,
+        "height_above_start_m": 0.0,
+        "grounded": true
+      },
+      "native": {
+        "horizontal_distance_from_start_m": 1.041666,
+        "height_above_start_m": 0.0,
+        "grounded": true
+      }
+    },
+    {
+      "decision": 6,
+      "action": [
+        0.0,
+        -1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dolphin": {
+        "horizontal_distance_from_start_m": 0.621878,
+        "height_above_start_m": 0.0,
+        "grounded": true
+      },
+      "native": {
+        "horizontal_distance_from_start_m": 3.041665,
+        "height_above_start_m": 0.0,
+        "grounded": true
+      }
+    },
+    {
+      "decision": 7,
+      "action": [
+        0.0,
+        -1.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      "dolphin": {
+        "horizontal_distance_from_start_m": 1.556125,
+        "height_above_start_m": 1.925,
+        "grounded": false
+      },
+      "native": {
+        "horizontal_distance_from_start_m": 5.041667,
+        "height_above_start_m": 1.716666,
+        "grounded": false
+      }
+    },
+    {
+      "decision": 8,
+      "action": [
+        0.0,
+        -1.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      "dolphin": {
+        "horizontal_distance_from_start_m": 2.631975,
+        "height_above_start_m": 2.783001,
+        "grounded": false
+      },
+      "native": {
+        "horizontal_distance_from_start_m": 7.041671,
+        "height_above_start_m": 2.313332,
+        "grounded": false
+      }
+    },
+    {
+      "decision": 9,
+      "action": [
+        0.0,
+        -1.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      "dolphin": {
+        "horizontal_distance_from_start_m": 3.869142,
+        "height_above_start_m": 2.345001,
+        "grounded": false
+      },
+      "native": {
+        "horizontal_distance_from_start_m": 9.041666,
+        "height_above_start_m": 1.789997,
+        "grounded": false
+      }
+    },
+    {
+      "decision": 10,
+      "action": [
+        0.0,
+        -1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dolphin": {
+        "horizontal_distance_from_start_m": 5.056396,
+        "height_above_start_m": 0.611002,
+        "grounded": false
+      },
+      "native": {
+        "horizontal_distance_from_start_m": 11.041658,
+        "height_above_start_m": 0.146661,
+        "grounded": false
+      }
+    },
+    {
+      "decision": 11,
+      "action": [
+        0.0,
+        -1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dolphin": {
+        "horizontal_distance_from_start_m": 6.030934,
+        "height_above_start_m": -0.0,
+        "grounded": false
+      },
+      "native": {
+        "horizontal_distance_from_start_m": 12.521646,
+        "height_above_start_m": -0.950002,
+        "grounded": true
+      }
+    },
+    {
+      "decision": 12,
+      "action": [
+        0.0,
+        -1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dolphin": {
+        "horizontal_distance_from_start_m": 6.52968,
+        "height_above_start_m": -0.594,
+        "grounded": false
+      },
+      "native": {
+        "horizontal_distance_from_start_m": 13.561661,
+        "height_above_start_m": -0.950002,
+        "grounded": true
+      }
+    }
+  ]
+}

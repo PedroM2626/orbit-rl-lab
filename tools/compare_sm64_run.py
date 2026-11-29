@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 
@@ -11,6 +12,17 @@ from compare_sm64_jumps import ROOT
 from mario_rl import BatchEnv
 from mario_rl.env import _find_library
 from mario_rl.reference import SM64Reference
+
+
+MEASURED_GROUND_RESPONSE = {
+    "start_speed": 2.4,
+    "drive": 9.9,
+    "drag": 0.7,
+    "coast_deceleration": 9.0,
+    "brake_deceleration": 36.0,
+    "brake_threshold": 4.8,
+    "turn_speed": 6.0,
+}
 
 
 def schedules(direction):
@@ -30,6 +42,41 @@ def schedules(direction):
     }
 
 
+def flat_pad():
+    return {
+        "schema_version": 1,
+        "id": "fidelity_pad",
+        "name": "Flat measurement pad",
+        "physics_profile": "mario64",
+        "spawn": {"position": [0, 0.55, 0], "yaw": 0},
+        "bounds": {"min": [-180, -20, -180], "max": [180, 40, 180]},
+        "gravity": {"mode": "uniform", "vector": [0, -25, 0]},
+        "variants": [{"id": "static"}],
+        "default_variant": "static",
+        "platforms": [{"id": "pad", "position": [0, -0.5, 0], "size": [220, 1, 220]}],
+    }
+
+
+def flat_schedules():
+    for intensity, held in ((0.32, 47), (0.58, 61), (0.86, 73), (1.0, 80)):
+        controls = np.zeros((held + 22, 5), np.float32)
+        controls[:held, 1] = intensity
+        yield f"straight_{intensity:.2f}", controls
+    diagonal = np.zeros((76, 5), np.float32)
+    diagonal[:54, :2] = [0.58, 0.58]
+    yield "diagonal", diagonal
+    for turn in ((0, 1), (-1, 0)):
+        controls = np.zeros((86, 5), np.float32)
+        controls[:32, 0] = 1
+        controls[32:64, :2] = turn
+        yield f"turn_to_{turn[0]}_{turn[1]}", controls
+    backflip = np.zeros((75, 5), np.float32)
+    backflip[:12, 3] = 1
+    backflip[3:12, 2] = 1
+    yield "standing_backflip", backflip
+    yield from schedules([1, 0]).items()
+
+
 def sample(state, start):
     return {
         "position_offset_m": (np.asarray(state["position"]) - start["position"]).tolist(),
@@ -39,8 +86,8 @@ def sample(state, start):
     }
 
 
-def compare(level, rom, library, controls):
-    with SM64Reference(level, rom, "static") as reference, BatchEnv(
+def compare(level, rom, library, controls, *, reference_library=None):
+    with SM64Reference(level, rom, "static", library=reference_library) as reference, BatchEnv(
         level, variant="static", library=library
     ) as simulator:
         neutral = np.zeros((1, 5), np.float32)
@@ -65,7 +112,7 @@ def compare(level, rom, library, controls):
             native.append(sample(states[0], starts[0]))
             original.append(sample(states[1], starts[1]))
         direction = controls[0, :2]
-        if any(
+        if direction.any() and any(
             np.dot(np.asarray(rows[7]["position_offset_m"])[[0, 2]], direction) <= 0
             for rows in (native, original)
         ):
@@ -78,6 +125,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rom", type=Path, default=ROOT / "roms/baserom.us.z64")
     parser.add_argument("--native-library", type=Path, required=True)
+    parser.add_argument("--reference-library", type=Path)
+    parser.add_argument(
+        "--physics-from", type=Path, help="Read player_physics and gravity from a level"
+    )
+    parser.add_argument(
+        "--ground-response", action="store_true", help="Apply the calibrated ground response"
+    )
+    parser.add_argument(
+        "--flat-matrix", action="store_true", help="Use an authored flat pad and expanded inputs"
+    )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.output.exists():
@@ -85,19 +142,46 @@ def main():
     level = ROOT / "levels/ttc_sm64_static.json"
     library = _find_library(args.native_library)
     report = {
-        "level_sha256": digest(level),
         "native_sha256": digest(library),
         "settle_controls": 120,
         "control_rate_hz": 30,
         "reference_stick_multiplier": [-1, -1],
         "results": [],
     }
-    for direction in ([1, 0], [0, 1]):
-        for name, controls in schedules(direction).items():
-            native, original, reference_id = compare(level, args.rom, library, controls)
+    with TemporaryDirectory(prefix="mario-rl-ground-") as temporary:
+        if args.flat_matrix or args.physics_from or args.ground_response:
+            document = flat_pad() if args.flat_matrix else json.loads(level.read_bytes())
+            if args.physics_from:
+                parameters = json.loads(args.physics_from.read_bytes())
+                document["player_physics"] = parameters["player_physics"]
+                document["gravity"] = parameters["gravity"]
+                report["physics_from_sha256"] = digest(args.physics_from)
+            if args.ground_response:
+                document["player_physics"] = {
+                    **(document.get("player_physics") or {}),
+                    "ground_response": MEASURED_GROUND_RESPONSE,
+                }
+            level = Path(temporary) / "level.json"
+            level.write_text(json.dumps(document, sort_keys=True) + "\n", encoding="utf8")
+            report["ground_response"] = (document.get("player_physics") or {}).get("ground_response")
+        report["level_sha256"] = digest(level)
+        report["geometry"] = "authored flat pad" if args.flat_matrix else "TTC static entrance"
+        cases = (
+            flat_schedules()
+            if args.flat_matrix
+            else (
+                (name, controls)
+                for direction in ([1, 0], [0, 1])
+                for name, controls in schedules(direction).items()
+            )
+        )
+        for name, controls in cases:
+            native, original, reference_id = compare(
+                level, args.rom, library, controls, reference_library=args.reference_library
+            )
             report.update(reference_id)
             report["results"].append({
-                "case": name, "direction": direction, "actions": controls.tolist(),
+                "case": name, "direction": controls[0, :2].tolist(), "actions": controls.tolist(),
                 "simulator": native, "libsm64": original,
             })
     args.output.parent.mkdir(parents=True, exist_ok=True)
