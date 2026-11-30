@@ -707,6 +707,74 @@ python tools/compare_sm64_run.py --crawl-held-out-matrix --physics-from levels/t
 `--crawl-matrix` runs the first set.
 [Crouching and crawling evidence](../benchmarks/n64_crawl_20261130.json).
 
+### Walking off ledges
+
+On every substep of a walking, braking, sliding, crouching or landing control,
+`n64_walking` looks for the floor under Mario's centre at whole centimetres, as
+`find_floor` does. As `perform_ground_quarter_step`, it keeps him on a floor up
+to 1 m down. Past that, the control ends where he left the ledge, without
+gravity, and `act_freefall` starts on the next one: the ordinary jumps' air
+control, gravity from the control after it, A ignored, and the landing recovery
+on touchdown, where A gives a double jump. The fall lands when the floor under
+the centre is no more than 78 cm above the feet. The sphere passes the edge it is
+leaving as the source's wall tests do: in the air nothing pushes it until the
+feet are 30 cm below the edge, and then it is kept 50 cm out; on the ground a
+step of 30 cm or more keeps it 24 cm out, and one of 60 cm or more 50 cm, from
+the substep after the one that steps down. A floor counts as a step down only
+when it falls by more than half the distance moved, which no floor the walk
+covers does, so walking on gentle ramps and up low steps is unchanged. The first
+version missed this: it took a gentle descent for a step and then ignored the
+floor, moving up to 7.5 m away on a 10 degree ramp. The box matrices could not
+show it. Replaying the recorded Tick Tock Clock routes with every option on
+did, and 16 authored runs up and down ramps of 3 to 14 degrees now repeat the
+published build.
+
+Two older differences were fixed on the way. A while walking now starts a first
+jump even within the combo time of a landing; before, it could give a double
+jump, depending on the substep that touched down. In the landing recovery, a
+control on which friction stops Mario no longer moves him.
+
+Each row of these matrices starts on a raised floor and walks off its edge. The
+first matrix was written after the first build of the port. The further one was
+written once that build had been fixed against the first. It showed the jump
+after a landing, the 24 cm push on the side of a low step and the substep that
+the push starts on, so the two rows they changed are no longer blind. Errors
+are horizontal RMSE with every option above on, from the published build to this
+one, both with `n64_walking` on.
+
+| Matrix | Cases | Within 2 mm | Median | Worst |
+| --- | ---: | ---: | --- | --- |
+| First fall matrix, first run of the port | 28 | 19 | 0.22 m → under 1 mm | 4.78 → 0.46 m |
+| First fall matrix | 28 | 21 | 0.22 m → under 1 mm | 4.78 → 2.04 m |
+| Further fall matrix, first run | 34 | 23 | 0.40 m → under 1 mm | 2.85 → 0.21 m |
+| Further fall matrix | 34 | 25 | 0.40 m → under 1 mm | 2.85 → 0.048 m |
+
+The published build has 4 of the further matrix's 34 cases within 2 mm. Two rows
+of the first matrix, which set its worst error, reach a ledge that the source
+does not let Mario fall from: below 3 m/s over a drop of more than 1.6 m, it
+climbs down and hangs from the edge. The simulator has no ledge hanging, so it
+falls. Without them the first matrix is within 6 cm. The other differences, up to
+6 cm, come mostly from the sphere's 45 cm radius against the source's 50 cm at
+walls and ledge sides, and from small heading differences in diagonal and
+turning walks. Fall damage, ledge grabs, diving and kicking in the air are not
+ported, and crouch pressed in the air still starts the simulator's own ground
+pound.
+
+With `n64_walking` off, every earlier matrix repeats its published capture. With
+it on, no position in them moved by more than 0.0000002 m. The side-flip
+comparison agrees on all 1,480 presses. Windows GNU and MSVC captured identical
+results. On Linux GNU all 1,480 presses and every ground contact matched, and
+over 51,804 trace samples positions differ by at most 0.000001 m and velocities
+by 0.000002 m/s. The 186 applicable recordings pass over 928 episodes on each of
+the three builds.
+
+```powershell
+python tools/compare_sm64_run.py --fall-held-out-matrix --physics-from levels/tick_tock_clock_original.json --ground-response --jump-response --long-jump-response --backflip-response --turnaround-motion --touchdown-stop --landing-recovery --walking --native-library target/release/mario_rl.dll --output runs/n64_falls.json
+```
+
+`--fall-matrix` runs the first set.
+[Ledge fall evidence](../benchmarks/n64_fall_20261130.json).
+
 ## Python and Gymnasium API
 
 ```python

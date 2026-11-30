@@ -574,6 +574,124 @@ def crawl_held_out_schedules():
         90, stick=[(1, 30, ahead), (70, 18, ahead)], crouch=[(33, 25)])
 
 
+def ledge_pad(height, edge):
+    """The flat pad with a raised start that ends `edge` metres ahead of the spawn."""
+    document = flat_pad()
+    document["spawn"]["position"] = [0, height + 0.55, 0]
+    document["platforms"].append(
+        {"id": "ledge", "position": [(edge - 10) / 2, height / 2, 0], "size": [edge + 10, height, 40]}
+    )
+    return document
+
+
+def timeline(total, stick=(), crouch=(), jump=()):
+    """`stick` rows are (first control, controls, direction), `crouch` rows (first control,
+    controls); each A press lasts two controls."""
+    controls = np.zeros((total, 5), np.float32)
+    for first, held, value in stick:
+        controls[first : first + held, :2] = value
+    for first, held in crouch:
+        controls[first : first + held, 3] = 1
+    for first in jump:
+        controls[first : first + 2, 2] = 1
+    return controls
+
+
+def fall_schedules():
+    """Walking off a ledge without jumping. Each row gives the ledge's height and the
+    distance to its edge; a full stick leaves a 3 m edge on control 19."""
+    ahead, side, back = (1.0, 0.0), (0.0, 1.0), (-1.0, 0.0)
+    run = [(1, 59, ahead)]
+    # Steps the source stays on, and falls.
+    for height in (0.3, 0.7, 0.99, 1.2, 2.0, 3.0, 5.0, 10.0):
+        yield f"fall_run_off_{height}", (height, 3.0), timeline(60, stick=run)
+    yield "fall_slow_walk_off", (3.0, 1.0), timeline(70, stick=[(1, 69, (0.4, 0.0))])
+    # The stick in the air.
+    for name, flight in (("neutral", (0.0, 0.0)), ("side", side), ("back", back)):
+        yield f"fall_air_stick_{name}", (4.0, 3.0), timeline(60, stick=[(1, 21, ahead), (22, 38, flight)])
+    yield "fall_released_keeps_released", (3.0, 3.0), timeline(70, stick=[(1, 24, ahead)])
+    # A in the air does nothing; on the landing it jumps again, as after a single jump.
+    for press in (19, 20, 22, 26):
+        yield f"fall_jump_in_air_at_{press}", (3.0, 3.0), timeline(70, stick=[(1, 69, ahead)], jump=[press])
+    for press in (33, 35, 38, 42):
+        yield f"fall_jump_after_landing_at_{press}", (3.0, 3.0), timeline(
+            90, stick=[(1, 89, ahead)], jump=[press])
+    # Other ground actions that leave the ledge.
+    yield "fall_while_braking", (3.0, 2.95), timeline(60, stick=[(1, 16, ahead)])
+    yield "fall_while_decelerating", (3.0, 0.5), timeline(60, stick=[(1, 6, ahead)])
+    yield "fall_while_turning_around", (3.0, 2.75), timeline(70, stick=[(1, 16, ahead), (17, 53, back)])
+    yield "fall_while_crouch_sliding", (3.0, 3.0), timeline(70, stick=[(1, 30, ahead)], crouch=[(15, 40)])
+    yield "fall_while_crawling", (3.0, 0.4), timeline(90, stick=[(12, 60, ahead)], crouch=[(1, 80)])
+    yield "fall_diagonal", (3.0, 2.0), timeline(60, stick=[(1, 59, (0.7, 0.7))])
+    # A landing whose run leaves the next edge.
+    yield "fall_from_a_jump_landing", (3.0, 5.2), timeline(70, stick=[(1, 69, ahead)], jump=[8])
+
+
+def fall_held_out_schedules():
+    """Written after the falls of the first matrix matched: other heights, edges, sticks and
+    actions. No row walks slowly off a drop above 1.6 m, where the source climbs down to
+    hang from the ledge, and no row presses Z in the air."""
+    def angled(degrees, magnitude=1.0):
+        return (magnitude * np.cos(np.radians(degrees)), magnitude * np.sin(np.radians(degrees)))
+
+    ahead = (1.0, 0.0)
+    for height, edge, magnitude in ((1.3, 2.2, 0.9), (2.4, 3.7, 0.8), (4.4, 1.6, 1.0),
+                                    (7.7, 4.3, 0.75), (10.5, 2.6, 1.0)):
+        yield f"held_fall_{height}_{edge}_{magnitude}", (height, edge), timeline(
+            80, stick=[(1, 79, (magnitude, 0.0))])
+    # Walking slowly off a drop too low for the climb down.
+    for height, magnitude in ((1.2, 0.35), (1.5, 0.5)):
+        yield f"held_fall_slow_{height}", (height, 0.9), timeline(80, stick=[(1, 79, (magnitude, 0.0))])
+    for degrees in (30, 60, -48):
+        yield f"held_fall_angle_{degrees}", (2.7, 1.4), timeline(75, stick=[(1, 74, angled(degrees))])
+    # The stick in the air.
+    yield "held_fall_air_release_then_push", (6.0, 2.4), timeline(
+        90, stick=[(1, 18, ahead), (27, 50, ahead)])
+    yield "held_fall_air_diagonal", (5.0, 2.0), timeline(
+        80, stick=[(1, 17, ahead), (18, 40, angled(45))])
+    yield "held_fall_air_weak", (5.0, 2.0), timeline(
+        80, stick=[(1, 17, ahead), (18, 60, angled(-100, 0.4))])
+    circle = timeline(80, stick=[(1, 18, ahead)])
+    sweep = np.radians(np.arange(40) * 11.0)
+    circle[19:59, 0], circle[19:59, 1] = np.cos(sweep), np.sin(sweep)
+    yield "held_fall_air_circle", (8.0, 2.8), circle
+    # A around the control that leaves the ledge and around the landing.
+    for press in (14, 17, 18, 21):
+        yield f"held_fall_edge_jump_at_{press}", (2.2, 2.45), timeline(
+            75, stick=[(1, 74, ahead)], jump=[press])
+    yield "held_fall_two_jumps_after_landing", (2.0, 2.0), timeline(
+        130, stick=[(1, 129, ahead)], jump=[31, 58])
+    yield "held_fall_three_jumps_after_landing", (1.5, 1.8), timeline(
+        170, stick=[(1, 169, ahead)], jump=[27, 55, 92])
+    yield "held_fall_released_landing_jump", (3.4, 2.3), timeline(
+        80, stick=[(1, 20, ahead)], jump=[35])
+    # Landing with the stick released or turned.
+    yield "held_fall_lands_released_then_walks", (2.5, 2.5), timeline(
+        90, stick=[(1, 24, ahead), (55, 30, angled(90))])
+    yield "held_fall_lands_turned", (2.5, 2.5), timeline(
+        80, stick=[(1, 26, ahead), (27, 50, angled(120))])
+    # Other ground actions that leave the ledge.
+    yield "held_fall_braking_low", (1.4, 2.0), timeline(70, stick=[(1, 13, ahead)])
+    yield "held_fall_decelerating_then_push", (2.0, 0.65), timeline(
+        70, stick=[(1, 6, ahead), (12, 50, ahead)])
+    yield "held_fall_sharp_turn", (3.2, 2.7), timeline(
+        70, stick=[(1, 15, ahead), (16, 54, angled(80))])
+    yield "held_fall_slide_late_edge", (2.2, 4.0), timeline(
+        90, stick=[(1, 40, ahead)], crouch=[(17, 60)])
+    yield "held_fall_slide_steered", (3.0, 3.2), timeline(
+        80, stick=[(1, 16, ahead), (17, 40, angled(40))], crouch=[(16, 50)])
+    yield "held_fall_slide_released", (1.8, 2.7), timeline(
+        90, stick=[(1, 15, ahead)], crouch=[(16, 50)])
+    yield "held_fall_crawl_angled", (1.1, 0.5), timeline(
+        100, stick=[(12, 80, angled(35))], crouch=[(1, 95)])
+    yield "held_fall_after_long_jump", (2.8, 6.4), timeline(
+        90, stick=[(1, 89, ahead)], crouch=[(11, 3)], jump=[12])
+    yield "held_fall_after_a_landing_released", (2.6, 4.9), timeline(
+        90, stick=[(1, 28, ahead)], jump=[8])
+    yield "held_fall_low_step_walking", (0.55, 2.1), timeline(60, stick=[(1, 59, (0.7, 0.0))])
+    yield "held_fall_low_step_diagonal", (0.2, 1.5), timeline(60, stick=[(1, 59, angled(50))])
+
+
 def sample(state, start):
     return {
         "position_offset_m": (np.asarray(state["position"]) - start["position"]).tolist(),
@@ -692,6 +810,12 @@ def main():
         "--crawl-held-out-matrix", action="store_true", help="Further crouching and crawling"
     )
     suite.add_argument(
+        "--fall-matrix", action="store_true", help="Walking off authored ledges"
+    )
+    suite.add_argument(
+        "--fall-held-out-matrix", action="store_true", help="Further walks off ledges"
+    )
+    suite.add_argument(
         "--long-landing-matrix", action="store_true", help="Use the flat pad and vary the inputs around long-jump landings"
     )
     suite.add_argument(
@@ -719,6 +843,7 @@ def main():
         or args.turnaround_matrix or args.landing_matrix or args.long_landing_matrix
         or args.walking_matrix or args.walking_held_out_matrix or args.crouch_matrix
         or args.crouch_held_out_matrix or args.crawl_matrix or args.crawl_held_out_matrix
+        or args.fall_matrix or args.fall_held_out_matrix
     )
     library = _find_library(args.native_library)
     responses = {
@@ -767,6 +892,9 @@ def main():
                 report["authored_wall_level_sha256"] = digest(wall_level)
         report["level_sha256"] = digest(level)
         report["geometry"] = "authored flat pad" if use_pad else "TTC static entrance"
+        ledges = {}
+        if args.fall_matrix or args.fall_held_out_matrix:
+            report["geometry"] = "authored flat pad with a raised start"
         if args.air_contact_matrix:
             cases = air_contact_schedules()
         elif args.long_jump_matrix:
@@ -793,6 +921,16 @@ def main():
             cases = crawl_schedules()
         elif args.crawl_held_out_matrix:
             cases = crawl_held_out_schedules()
+        elif args.fall_matrix or args.fall_held_out_matrix:
+            cases = []
+            rows = fall_schedules() if args.fall_matrix else fall_held_out_schedules()
+            for name, (height, edge), controls in rows:
+                ledge = ledge_pad(height, edge)
+                ledge["player_physics"] = document.get("player_physics")
+                ledge["gravity"] = document["gravity"]
+                ledges[name] = Path(temporary) / f"{name}.json"
+                ledges[name].write_text(json.dumps(ledge, sort_keys=True) + "\n", encoding="utf8")
+                cases.append((name, controls))
         else:
             cases = (
                 (name, controls)
@@ -801,14 +939,18 @@ def main():
             )
         for name, controls in cases:
             case_level = wall_level if wall_level is not None and name.startswith("wall_") else level
+            case_level = ledges.get(name, case_level)
             native, original, reference_id = compare(
                 case_level, args.rom, library, controls, reference_library=args.reference_library
             )
             report.update(reference_id)
-            report["results"].append({
+            row = {
                 "case": name, "direction": controls[0, :2].tolist(), "actions": controls.tolist(),
                 "simulator": native, "libsm64": original,
-            })
+            }
+            if name in ledges:
+                row["ledge_level_sha256"] = digest(ledges[name])
+            report["results"].append(row)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("x", encoding="utf-8") as output:
         json.dump(report, output, indent=2, allow_nan=False)

@@ -62,6 +62,31 @@ fn hit(shape: &Shape, origin: Vec3, delta: Vec3) -> Option<f32> {
     }
 }
 impl State {
+    /// The distance from `point` down to the floor, looking where the source's
+    /// `find_floor` does: whole centimetres, rounded toward zero. Returns `reach`
+    /// when there is none.
+    pub(super) fn source_floor_distance(
+        &self,
+        c: &CompiledLevel,
+        mut point: Vec3,
+        reach: f32,
+    ) -> f32 {
+        if self.up.y > 0.99 {
+            point.x = (point.x * 100.0).trunc() / 100.0;
+            point.z = (point.z * 100.0).trunc() / 100.0;
+        }
+        let mut floor = self.ray_distance(c, point, -self.up, reach);
+        // A whole centimetre often lies on a seam between triangles or on an edge,
+        // where rounding can miss both sides.
+        for (x, z) in [(1.0, 0.7), (-0.7, 1.0), (-1.0, -0.7), (0.7, -1.0)] {
+            if floor < reach {
+                break;
+            }
+            let nudged = point + Vec3::new(x, 0.0, z) * 2e-5;
+            floor = self.ray_distance(c, nudged, -self.up, reach);
+        }
+        floor
+    }
     /// Geometric distance, ignoring player-specific pass-through material rules.
     fn ray_distance(&self, c: &CompiledLevel, origin: Vec3, direction: Vec3, range: f32) -> f32 {
         let delta = direction.normalize_or_zero() * range;

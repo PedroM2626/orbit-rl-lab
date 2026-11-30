@@ -236,10 +236,15 @@ dividiam assim:
   original: em 32 manobras novas, 20 coincidiram na primeira execução, e as
   outras 12 passaram depois de corrigir o A ignorado ao começar ou parar de
   engatinhar e o deslizamento quando o analógico é solto no mesmo controle do Z.
+  A queda sem pulo também segue o original: Mario continua no chão em descidas de
+  até 1 m e, além disso, cai com o controle no ar dos saltos. Em 34 quedas
+  escritas depois das primeiras correções, 23 coincidiram na primeira execução;
+  agora são 25, e o pior erro caiu de 2,85 m para 4,8 cm.
   Faltam o pisão de A e Z no mesmo controle, a batida na parede e o recuo que
-  vem depois, o andar
-  em rampas e pisos escorregadios, quedas sem pulo, o salto de parede, a entrada
-  em alta velocidade, outras paredes e bordas e as superfícies especiais.
+  vem depois, o andar em rampas e pisos escorregadios, descer e se pendurar na
+  borda ao andar devagar e agarrá-la, o dano de queda, o salto de parede, a
+  entrada em alta velocidade, outras paredes e bordas e as superfícies
+  especiais.
   [Comparação com a tabela do TTC](SM64_REFERENCE.md#optional-ground-response-on-flat-collision).
   [Matriz do salto longo](SM64_REFERENCE.md#optional-long-jump-response).
   [Saltos comuns](SM64_REFERENCE.md#ordinary-jumps).
@@ -251,6 +256,7 @@ dividiam assim:
   [Andar em piso plano](SM64_REFERENCE.md#walking-on-flat-ground).
   [Deslizamento agachado](SM64_REFERENCE.md#crouch-slide).
   [Agachar e engatinhar](SM64_REFERENCE.md#crouching-and-crawling).
+  [Queda sem pulo](SM64_REFERENCE.md#walking-off-ledges).
   [Cambalhota e recuo](SM64_REFERENCE.md#backflip-and-wall-rebound).
 - Completar os estados dos jogadores, aceleração/direção, soltura dos botões,
   contatos e formas de colisão. A esfera e os controladores atuais são adaptações.

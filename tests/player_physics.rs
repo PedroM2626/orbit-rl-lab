@@ -1013,6 +1013,137 @@ fn crouching_and_crawling_follow_the_source_actions() {
 }
 
 #[test]
+fn walking_off_a_ledge_falls_as_the_source_does() {
+    let ledge_level = |height: f32| {
+        let mut level = fixture();
+        level["physics_profile"] = json!("mario64");
+        level["player_physics"]["jump_response"] = json!({
+            "drive": 13.5, "coast_deceleration": 3.15, "limit_deceleration": 9.0,
+            "forward_threshold": 9.6, "reverse_threshold": 4.8, "lateral_speed": 3.0,
+        });
+        level["player_physics"]["ground_response"] = json!({
+            "start_speed": 2.4, "drive": 9.9, "drag": 0.7, "coast_deceleration": 9.0,
+            "brake_deceleration": 36.0, "brake_threshold": 4.8, "turn_speed": 6.0,
+        });
+        for option in [
+            "n64_turnaround_motion",
+            "n64_touchdown_stop",
+            "n64_landing_recovery",
+            "n64_walking",
+        ] {
+            level["player_physics"][option] = json!(true);
+        }
+        level["spawn"] = json!({"position": [0, height + 0.45, 0]});
+        level["platforms"].as_array_mut().unwrap().push(json!({
+            "id": "ledge", "position": [-3.5, height / 2., 0], "size": [13, height, 40],
+        }));
+        level
+    };
+    let ledge = |height: f32| compile(ledge_level(height));
+    let run = [1., 0., 0., 0., 0.];
+    let run_and_jump = [1., 0., 1., 0., 0.];
+    let stand = |c: &CompiledLevel| {
+        let mut state = State::new(c, 0);
+        for _ in 0..8 {
+            state.step(c, &[0.; 5]);
+        }
+        state
+    };
+
+    let c = ledge(3.);
+    let mut state = stand(&c);
+    let top = state.position.y;
+    for _ in 0..40 {
+        state.step(&c, &run);
+        if !state.grounded {
+            break;
+        }
+    }
+    // The control that leaves the ledge neither drops nor takes gravity.
+    assert!(
+        !state.grounded && state.position.x > 3.,
+        "{:?}",
+        state.position
+    );
+    assert!((state.position.y - top).abs() < 1e-3 && state.velocity.y.abs() < 1e-5);
+    // A is lost in the air, and gravity starts one control later.
+    state.step(&c, &run_and_jump);
+    assert!(
+        (state.position.y - top).abs() < 1e-3,
+        "{:?}",
+        state.position
+    );
+    assert!(
+        (state.velocity.y + 1.2).abs() < 1e-3,
+        "{:?}",
+        state.velocity
+    );
+    state.step(&c, &run);
+    assert!(
+        (top - state.position.y - 0.04).abs() < 1e-3,
+        "{:?}",
+        state.position
+    );
+    for _ in 0..40 {
+        if state.grounded {
+            break;
+        }
+        state.step(&c, &run);
+    }
+    assert!(state.grounded && (state.position.y - 0.45).abs() < 1e-3);
+    // A during the landing gives a double jump; once walking again, a single one.
+    let mut landing = state.clone();
+    landing.step(&c, &run);
+    landing.step(&c, &run_and_jump);
+    assert!(landing.velocity.y > 16., "{:?}", landing.velocity);
+    for _ in 0..4 {
+        state.step(&c, &run);
+    }
+    state.step(&c, &run_and_jump);
+    assert!(
+        (12.0..15.).contains(&state.velocity.y),
+        "{:?}",
+        state.velocity
+    );
+
+    // A floor less than a metre down keeps the walk on the ground.
+    let c = ledge(0.7);
+    let mut state = stand(&c);
+    for _ in 0..40 {
+        state.step(&c, &run);
+        assert!(
+            state.grounded || state.velocity.y > -1.,
+            "{:?}",
+            state.velocity
+        );
+    }
+    assert!(state.position.x > 4. && (state.position.y - 0.45).abs() < 1e-3);
+
+    // A gentle ramp is not a step down: the floor under the walk keeps holding it.
+    let mut level = ledge_level(3.);
+    let rise = 10f32.to_radians().tan() * 20.;
+    level["platforms"] = json!([
+        {"id": "low", "position": [0, -20.5, 0], "size": [200, 1, 200]}]);
+    level["meshes"] = json!([{"id": "ramp",
+        "vertices": [[-4., rise, -8.], [-4., rise, 8.], [2., rise, -8.], [2., rise, 8.],
+            [22., 0., -8.], [22., 0., 8.]],
+        "triangles": [[0, 1, 3], [0, 3, 2], [2, 3, 5], [2, 5, 4]]}]);
+    level["spawn"] = json!({"position": [0, rise + 0.45, 0]});
+    let c = compile(level);
+    let mut state = stand(&c);
+    for _ in 0..45 {
+        state.step(&c, &run);
+        let surface = rise - (state.position.x - 2.).clamp(0., 20.) * 10f32.to_radians().tan();
+        assert!(
+            state.position.y - surface > 0.43,
+            "sank into the ramp at {:?}",
+            state.position
+        );
+    }
+    assert!(state.position.x > 6., "{:?}", state.position);
+}
+
+#[test]
 fn long_jump_wall_rebound_applies_once_contact_has_resolved() {
     let mut level = fixture();
     level["physics_profile"] = json!("mario64");

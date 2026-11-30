@@ -614,10 +614,15 @@ button does not interrupt walking or a turnaround. A slide that ends, or a
 standing Mario with the button held, crouches, stands up or crawls as the source
 does, at up to about 1 m/s; A while crouched or standing up backflips, A while
 crawling is an ordinary jump, and starting or stopping the crawl loses a press of
-A. On other floors, in water, or moving with the button held after anything not
-listed here, `ground_response` and the default controller apply as before.
+A. While this walk is active, a floor up to 1 m down keeps Mario on the ground;
+past that he free falls with the ordinary jumps' air control, A is ignored until
+he lands, and A on the landing gives a double jump. A slow walk over a deeper
+drop falls too, where the source would hang from the ledge. On other floors, in
+water, or moving with the button held after anything not listed here,
+`ground_response` and the default controller apply as before.
 [Walking measurements](SM64_REFERENCE.md#walking-on-flat-ground),
-[crouching and crawling](SM64_REFERENCE.md#crouching-and-crawling).
+[crouching and crawling](SM64_REFERENCE.md#crouching-and-crawling),
+[walking off ledges](SM64_REFERENCE.md#walking-off-ledges).
 [Ordinary-jump measurements](SM64_REFERENCE.md#ordinary-jumps) and
 [side-flip trigger](SM64_REFERENCE.md#side-flip-trigger).
 

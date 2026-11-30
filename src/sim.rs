@@ -38,6 +38,21 @@ pub const CONTROL_DT: f32 = 1.0 / 30.0;
 const SUBSTEPS: usize = 4;
 /// `mario_floor_is_slope` on default ground: floors steeper than 15 degrees are slopes.
 const FLAT_FLOOR_COS: f32 = 0.965_925_8;
+/// `perform_ground_quarter_step` keeps Mario on a floor up to 100 units below him.
+const STEP_DOWN: f32 = 1.0;
+/// A step down: the floor is lower than on the substep before by more than this, plus
+/// this share of the distance moved, which is more than any floor the walk covers falls.
+const STEP_DROP: f32 = 0.002;
+const STEP_SLOPE: f32 = 0.5;
+/// How a ledge pushes the source's character away: nothing until the feet are far enough
+/// below its edge for a wall test to reach it. Each row is (feet below the edge, distance
+/// kept from it). `perform_air_quarter_step` tests 30 units up with a 50 unit radius;
+/// `perform_ground_quarter_step` 60 up with 50 and 30 up with 24.
+const AIR_LEDGE_PUSH: [(f32, f32); 1] = [(0.301, 0.5)];
+const GROUND_LEDGE_PUSH: [(f32, f32); 2] = [(0.601, 0.5), (0.301, 0.24)];
+/// `find_floor` accepts a floor up to 78 units above the point it looks from, so a fall
+/// lands on one that far above the feet.
+const FLOOR_REACH_UP: f32 = 0.78;
 const DT: f32 = CONTROL_DT / SUBSTEPS as f32;
 pub const BODY_RADIUS: f32 = 0.45;
 const COLLISION_SKIN: f32 = 0.0001;
@@ -1245,9 +1260,21 @@ pub struct CloudPlatform {
     pub seconds_left: f32,
 }
 
+#[derive(Clone, Copy, Serialize)]
+struct StepEdge {
+    /// The height of the floor left behind.
+    height: f32,
+    /// Whether the sphere touched the ledge on this substep.
+    touching: bool,
+    /// The substep that stepped down: the source tests walls from the next one on.
+    fresh: bool,
+}
+
 #[derive(Clone, Copy)]
 enum AirReaction {
     Backflip,
+    /// The ported walk left a ledge; the source's free fall steers as a jump does.
+    Fall,
     Jump,
     Rebound(Vec3),
     SampledJump {
@@ -1484,6 +1511,12 @@ pub struct State {
     ground_drive: Option<GroundDrive>,
     #[serde(skip)]
     n64_jump_ascent: bool,
+    /// Set only during the contacts of a fall that has no floor under it.
+    #[serde(skip)]
+    passing_ledge: bool,
+    /// The ledge the walk just stepped down from, while the sphere still touches it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    stepped_from: Option<StepEdge>,
     #[serde(skip)]
     spin_held: bool,
     #[serde(skip)]
@@ -1806,6 +1839,8 @@ impl State {
             ground_brake: None,
             ground_drive: None,
             n64_jump_ascent: false,
+            passing_ledge: false,
+            stepped_from: None,
             n64_turnaround: Default::default(),
             floor_normal: Vec3::Y,
             spin_held: false,
@@ -2665,6 +2700,8 @@ impl State {
         }
         self.crouch_held = crouch;
         let half_control = SUBSTEPS / 2;
+        // The ported walk walked off a ledge on an earlier substep of this control.
+        let mut walked_off = false;
         let sampled_launch = if (physics.stationary_jump_response.is_some()
             || physics.running_jump_response.is_some())
             && jump
@@ -2855,6 +2892,11 @@ impl State {
                 if let Some(crouch_jump) = turnaround.crouch_jump {
                     // The source's action decides which jump A starts.
                     jump_crouch = crouch_jump;
+                    if !crouch_jump && jump {
+                        // A from walking, crawling or a slide is a first jump, even
+                        // within the combo time of the last landing.
+                        self.jump_combo = 0;
+                    }
                 }
                 if turnaround.lost_jump {
                     jump = false;
@@ -3151,7 +3193,7 @@ impl State {
             let (measured_flight, rebound) = if can_sample_flight {
                 match self.air_reaction {
                     Some(AirReaction::Backflip) => (physics.backflip_response, None),
-                    Some(AirReaction::Jump) => (physics.jump_response, None),
+                    Some(AirReaction::Jump | AirReaction::Fall) => (physics.jump_response, None),
                     Some(AirReaction::Rebound(velocity)) => (None, Some(velocity)),
                     Some(AirReaction::SampledJump { .. }) => (None, None),
                     None if self.long_jump => (physics.long_jump_response, None),
@@ -3395,6 +3437,10 @@ impl State {
             self.ability_motion(&action, desired, &mut planar, &mut vertical, &mut gscale);
             self.thrown_motion(desired, &mut planar, &mut gscale);
             self.velocity = planar + vertical;
+            if walked_off {
+                // The source skips the rest of the ground step; gravity starts in the air.
+                gscale = 0.0;
+            }
             let gravity_step = gravity * DT * gscale;
             if deferred_flight {
                 // Move at the previous control's vertical velocity, with normal collision substeps.
@@ -3420,7 +3466,8 @@ impl State {
             let previous_position = self.position;
             let approach_velocity = self.velocity;
             let incoming = self.velocity.dot(self.up);
-            if flight_landed {
+            if walked_off {
+            } else if flight_landed {
                 // perform_air_step ends at the quarter step that lands.
                 self.position += self.up * (incoming * DT);
             } else {
@@ -3434,6 +3481,40 @@ impl State {
                     self.position -= self.up * (height - limit);
                     if self.velocity.dot(self.up) > 0.0 {
                         self.velocity -= self.up * self.velocity.dot(self.up);
+                    }
+                }
+            }
+            // The source's walk looks for the floor under Mario's centre at every
+            // quarter step: it stays on a floor a short way down and falls past a ledge.
+            if physics.n64_walking && turnaround_motion.is_some() && self.grounded && !in_water {
+                let reach = body_radius + STEP_DOWN + 2.0 * COLLISION_SKIN;
+                let floor = self.source_floor_distance(c, self.position, reach);
+                if floor >= reach {
+                    self.position += self.up * (previous_position - self.position).dot(self.up);
+                    self.velocity -= self.up * self.velocity.dot(self.up);
+                    self.grounded = false;
+                    self.coyote = 0.0;
+                    self.n64_turnaround = Default::default();
+                    self.air_reaction = Some(AirReaction::Fall);
+                    self.n64_jump_ascent = false;
+                    // A freefall's landing gives a double jump, as a single jump's does.
+                    self.jump_combo = 1;
+                    turnaround_motion = None;
+                    walked_off = true;
+                } else if floor > body_radius + 2.0 * COLLISION_SKIN {
+                    // Only a floor that dropped pulls the character down; a sphere
+                    // climbing a low step also has the old floor below its centre.
+                    let before = self.source_floor_distance(c, previous_position, reach);
+                    let moved = previous_position - self.position;
+                    let drop = moved.dot(self.up) + floor - before;
+                    let travel = (moved - self.up * moved.dot(self.up)).length();
+                    if before < reach && drop > STEP_DROP + STEP_SLOPE * travel {
+                        self.stepped_from = Some(StepEdge {
+                            height: previous_position.dot(self.up) - before,
+                            touching: false,
+                            fresh: true,
+                        });
+                        self.position -= self.up * (floor - body_radius);
                     }
                 }
             }
@@ -3464,11 +3545,38 @@ impl State {
             {
                 self.ability_breakables(c);
             }
-            let touchdown_probe =
-                deferred_flight && !self.grounded && incoming < 0.0 && sub + 1 == SUBSTEPS;
+            // The source lands on exact contact at any quarter step, as a fall from a
+            // ledge a whole number of quarter steps high does.
+            let touchdown_probe = deferred_flight
+                && !self.grounded
+                && incoming < 0.0
+                && (sub + 1 == SUBSTEPS || physics.n64_walking);
             if touchdown_probe {
                 // A flight can return to its takeoff height exactly, within the contact skin.
                 self.position -= self.up * (2.0 * COLLISION_SKIN);
+            }
+            // A fall lands where the source finds the floor under its centre point, even
+            // where the sphere would slide off the edge. With no floor there, it only
+            // brushes past a ledge's edge.
+            let falling_from_walk = matches!(self.air_reaction, Some(AirReaction::Fall));
+            let mut fall_lands = false;
+            if falling_from_walk && !walked_off && incoming < 0.0 {
+                let above = self.position + self.up * (FLOOR_REACH_UP - body_radius);
+                let reach = FLOOR_REACH_UP + 2.0 * COLLISION_SKIN;
+                let floor = self.source_floor_distance(c, above, reach);
+                // A ray that starts inside a box reports zero: that floor is too high.
+                if floor > COLLISION_SKIN && floor < reach {
+                    self.position += self.up * (FLOOR_REACH_UP - floor + COLLISION_SKIN);
+                    fall_lands = true;
+                }
+            }
+            self.passing_ledge = falling_from_walk
+                && (fall_lands || {
+                    let reach = body_radius / 0.55 + 0.05;
+                    self.source_floor_distance(c, self.position, reach) >= reach
+                });
+            if let Some(edge) = &mut self.stepped_from {
+                edge.touching = false;
             }
             let broad = Aabb::sphere(self.position, body_radius + 0.6);
             if dashing {
@@ -3671,8 +3779,24 @@ impl State {
                     );
                 }
             }
+            self.passing_ledge = false;
+            let walking_on = self.air_reaction.is_none();
+            self.stepped_from = self
+                .stepped_from
+                .filter(|edge| (edge.touching || edge.fresh) && walking_on)
+                .map(|edge| StepEdge {
+                    fresh: false,
+                    ..edge
+                });
             if touchdown_probe && !self.grounded {
                 self.position += self.up * (2.0 * COLLISION_SKIN);
+            }
+            if fall_lands {
+                self.velocity -= self.up * self.velocity.dot(self.up);
+                if !self.grounded {
+                    self.grounded = true;
+                    self.floor_normal = self.up;
+                }
             }
             if let Some(settings) = physics.air_wall_rebound.filter(|_| {
                 self.long_jump
@@ -3737,7 +3861,7 @@ impl State {
                 && (long_landing
                     || matches!(
                         self.air_reaction,
-                        Some(AirReaction::Jump | AirReaction::Backflip)
+                        Some(AirReaction::Jump | AirReaction::Backflip | AirReaction::Fall)
                     ))
             {
                 // The flight kept this facing; the ground code has not turned it yet.
@@ -4025,12 +4149,36 @@ impl State {
         surface_velocity: Vec3,
         props: SurfaceProps,
     ) {
+        let slope = normal.dot(self.up);
+        if slope > -0.05 && slope < 0.999 {
+            // The side of a ledge the character is leaving; a wall ahead is not one.
+            let leaving = self.velocity.dot(normal - self.up * slope) >= 0.0;
+            let radius = self.body_radius();
+            let point = self.position.dot(self.up) - slope * (radius - depth);
+            if let Some(edge) = &mut self.stepped_from {
+                // Only its corner and its upright side; never a floor below it.
+                let corner = (point - edge.height).abs() < 0.02;
+                let side = slope.abs() <= 0.05 && point < edge.height;
+                if leaving && (corner || side) {
+                    edge.touching = true;
+                    let below = edge.height - (self.position.dot(self.up) - radius);
+                    if !edge.fresh {
+                        self.pass_ledge(normal, depth, below, &GROUND_LEDGE_PUSH);
+                    }
+                    return;
+                }
+            }
+            if self.passing_ledge && (slope > 0.05 || leaving) {
+                let below = point - (self.position.dot(self.up) - radius);
+                self.pass_ledge(normal, depth, below, &AIR_LEDGE_PUSH);
+                return;
+            }
+        }
         self.position += normal * (depth + COLLISION_SKIN);
         let into = self.velocity.dot(normal);
         if into < 0.0 {
             self.velocity -= normal * into;
         }
-        let slope = normal.dot(self.up);
         if slope > 0.55 {
             self.grounded = true;
             self.floor_normal = normal;
@@ -4044,6 +4192,21 @@ impl State {
             } else {
                 WALL_CONTACT_GRACE
             };
+        }
+    }
+    /// The edge of a ledge the character is leaving: the sphere passes it until the feet
+    /// are well below, then is pushed straight away from it.
+    fn pass_ledge(&mut self, normal: Vec3, depth: f32, below: f32, pushes: &[(f32, f32)]) {
+        let offset = normal * (self.body_radius() - depth);
+        let Some(&(_, keep)) = pushes.iter().find(|&&(least, _)| below > least) else {
+            return;
+        };
+        let side = offset - self.up * offset.dot(self.up);
+        let out = side.normalize_or_zero();
+        self.position += out * (keep - side.length()).max(0.0);
+        let into = self.velocity.dot(out);
+        if into < 0.0 {
+            self.velocity -= out * into;
         }
     }
     pub fn observe(&self, c: &CompiledLevel, out: &mut [f32]) {

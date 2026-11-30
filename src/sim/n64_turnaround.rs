@@ -347,10 +347,12 @@ impl Turnaround {
             }
         } else {
             // The control moves at the speed it starts with; friction applies after it.
-            let moved = speed;
+            let mut moved = speed;
             speed *= LANDING_FRICTION;
             if recovering && speed.abs() < MOVING_SPEED {
+                // A stop by friction also stops this control, as `mario_set_forward_vel` does.
                 speed = 0.0;
+                moved = 0.0;
             }
             carried = heading * moved;
             if recovering || pushed && heading.dot(stick.normalize()) < HELD_BACK_COS {
