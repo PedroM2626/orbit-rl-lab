@@ -2707,6 +2707,7 @@ impl State {
         let mut reward = -0.002 + ability_reward;
         let mut release_after_control = false;
         let mut turnaround_motion = None;
+        let mut flight_landed = false;
         let mut flight_gravity = Vec3::ZERO;
         let mut rebound_next = None;
         for sub in 0..SUBSTEPS {
@@ -3374,7 +3375,12 @@ impl State {
             let previous_position = self.position;
             let approach_velocity = self.velocity;
             let incoming = self.velocity.dot(self.up);
-            self.position += self.velocity * DT;
+            if flight_landed {
+                // perform_air_step ends at the quarter step that lands.
+                self.position += self.up * (incoming * DT);
+            } else {
+                self.position += self.velocity * DT;
+            }
             if let (true, Some(surface)) = (c.sunshine, water_surface) {
                 // swimMain: the feet are held at least mFloatHeight below the surface.
                 let limit = surface - SUN_SWIM_FLOAT + body_radius;
@@ -3671,6 +3677,13 @@ impl State {
             }
             if !launched {
                 self.land_thrown(incoming);
+            }
+            if physics.n64_touchdown_stop
+                && deferred_flight
+                && !previously_grounded
+                && self.grounded
+            {
+                flight_landed = true;
             }
             let ground_pound_attack = self.ground_pound;
             if self.grounded {

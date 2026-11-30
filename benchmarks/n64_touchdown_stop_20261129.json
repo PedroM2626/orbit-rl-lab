@@ -1,0 +1,1628 @@
+{
+ "kind": "optional_touchdown_stop_vs_libsm64",
+ "scope": "30 Hz controls on the authored pads with the imported TTC launch table and ground_response",
+ "method": "perform_air_step ends at the quarter step that lands; the option stops horizontal movement after the matching 120 Hz substep. It has no fitted value and was not changed after the first comparison. A touchdown step error is the difference in horizontal displacement on the control where the reference lands.",
+ "reference_libsm64_sha256": "fac6b5bfbf495acd2fe4f477188c40337568f0755e5bfaf8fb8e9f9d40183b09",
+ "reference_rom_sha1": "9bef1128717f958171a4afac3ed78ee2bb4e86ce",
+ "native_library_sha256": {
+  "gnu": "e2ddc7865e003fedcc4674acdfc2d4971e4e0c1f8bec09741d61934445915e8c",
+  "msvc": "af40f3ba446bff904ef4ec6aff8643fce474d37ec69bf5823ab27576a1ba9d19"
+ },
+ "option_off_repeats_published_captures": true,
+ "identical_windows_runtime_results": true,
+ "linux_simulator_recheck": {
+  "traces": {
+   "native_library_sha256": "b0b5545ee1830e136d2ee420caf29f10d0a9d76cd101344dd3cd88cc846bea39",
+   "samples": 12354,
+   "max_abs_position_component_m": 0.0,
+   "max_abs_velocity_component_mps": 0.0,
+   "ground_flag_mismatches": 0
+  },
+  "side_flip_presses": {
+   "native_library_sha256": "b0b5545ee1830e136d2ee420caf29f10d0a9d76cd101344dd3cd88cc846bea39",
+   "presses": 1480,
+   "differences": 0
+  }
+ },
+ "turnaround_cases_from_the_reversal": {
+  "touchdown_stop_off": {
+   "cases": 41,
+   "median_rmse_m": 0.0027,
+   "worst_rmse_m": 0.1902
+  },
+  "touchdown_stop_on": {
+   "cases": 41,
+   "median_rmse_m": 0.0025,
+   "worst_rmse_m": 0.072
+  }
+ },
+ "side_flip_presses": {
+  "presses": 1480,
+  "agree": 1478,
+  "options": "jump_response, n64_turnaround_motion and n64_touchdown_stop"
+ },
+ "replay_corpus": {
+  "gnu": {
+   "native_sha256": "e2ddc7865e003fedcc4674acdfc2d4971e4e0c1f8bec09741d61934445915e8c",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   }
+  },
+  "msvc": {
+   "native_sha256": "af40f3ba446bff904ef4ec6aff8643fce474d37ec69bf5823ab27576a1ba9d19",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   }
+  },
+  "linux": {
+   "native_sha256": "b0b5545ee1830e136d2ee420caf29f10d0a9d76cd101344dd3cd88cc846bea39",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   }
+  }
+ },
+ "raw_sha256": {
+  "contacts-off-gnu": "132956ff7c1001180035ca72e3670f7fb81b7b56307d9b022601e5365590ceb7",
+  "contacts-off-msvc": "fe25fd431abc47e01c7c2194972e71e4ec3329dfd5c326dcc25cb1680630941c",
+  "contacts-on-gnu": "fa16b2067e4f87380c66723de58eefd2355d6089c93fb2a93feceaa676f7d758",
+  "contacts-on-msvc": "2970a182bb366ca2d26cbbe8dff18b409c8790f34a5d50a8991507512844b94c",
+  "dev-contacts-off": "132956ff7c1001180035ca72e3670f7fb81b7b56307d9b022601e5365590ceb7",
+  "dev-contacts-on": "fa16b2067e4f87380c66723de58eefd2355d6089c93fb2a93feceaa676f7d758",
+  "dev-jumps-off": "3d29f3b5c24ea4aaa8525b8a0628f17f210740f7c597472940c112ff49366ad9",
+  "dev-jumps-on": "a25ec61b01edcef64e21060dcb559c327f578c58bc7fb1e92b54d275ea20821e",
+  "dev-longjump-off": "c1ae511a68e0ad72e208fb5febcede366e1d1b97c006b889044ab40cd180fae9",
+  "dev-longjump-on": "75604695f2acc40b54c1b8393838c67291b4167f1b82b8b18c5c3d9c38eedb16",
+  "dev-turn-off": "264999ad6036e8c6ddb833f5e83a56c82e3b3abdf848784436af83de8e985b53",
+  "dev-turn-on": "ab3ab3218e25d9071923efec4b80caab38cf7f68f4b7e16fc09c26f5266559db",
+  "jumps-all-off-gnu": "3a281e75e969060cf82384c85e4a0aa4a06a26dade05f5b447a932b68d6d36f9",
+  "jumps-all-off-msvc": "b4cac6d77845bc08ac9da1d74278486285fe07dbf4d2919927f93f3b783a419c",
+  "jumps-all-on-gnu": "9d4db6f23269e64af0ae4f43575db8e231189266b0d24e8acd9cff13c4eb58f8",
+  "jumps-all-on-msvc": "60a76191fb6a104fe4a4a59d3594e8a2c0afdde8b51ec0477766d0eb36680a11",
+  "jumps-off-gnu": "3d29f3b5c24ea4aaa8525b8a0628f17f210740f7c597472940c112ff49366ad9",
+  "jumps-off-msvc": "4ec15dd51abb537413226e4b26e933493638f47a4f18bbcb3c7af5b0ca7f1cfd",
+  "jumps-on-gnu": "a25ec61b01edcef64e21060dcb559c327f578c58bc7fb1e92b54d275ea20821e",
+  "jumps-on-msvc": "8767ad50fe15d0b532fbe0f932360b2970267c85352757f138f979eb3d40be4a",
+  "linux-trace-parity": "765bafc96f554f652c259b52f378c1429e2790a0edcb6dfe53181355dbf6a748",
+  "longjump-off-gnu": "c1ae511a68e0ad72e208fb5febcede366e1d1b97c006b889044ab40cd180fae9",
+  "longjump-off-msvc": "8da099d0455438ae5100b1355e65c1c4424e17e2871b3abe50b8d1e5c70a04b4",
+  "longjump-on-gnu": "75604695f2acc40b54c1b8393838c67291b4167f1b82b8b18c5c3d9c38eedb16",
+  "longjump-on-msvc": "b8ae61bce053275addc45037a8d2c527b468acc879e178445637522340d576dd",
+  "recheck-sideflip-all-linux": "ec2632101dda66a58973d634749e3d38170e2cc3679fd243c4fe2dc680ba15f8",
+  "replay-corpus-gnu": "81741a75cac721686d07e21185f3806f31dfecc2a30f643587e256747df720a9",
+  "replay-corpus-linux": "cdbb4661291e4763f98d90316d4de2c8562d63c69835e16320728a9814cfd36a",
+  "replay-corpus-msvc": "d34ad0c2629a03f7f4a8d389c9cab87b6e7486f434007b92a741a5c9d60a01a9",
+  "sideflip-all-gnu": "61ffa8c5a67404934fc6bdf0020bef0a7a076fc034a49afd179982880f52a5fb",
+  "sideflip-all-msvc": "ae236fb9081d876f465eee61eda675700738acbcc3af77e16bf220449f8b0407",
+  "turn-off-gnu": "264999ad6036e8c6ddb833f5e83a56c82e3b3abdf848784436af83de8e985b53",
+  "turn-off-msvc": "8150fbf0f87211cceb539a9050f20311fca836c3f49623bd412e6fbd3b233e99",
+  "turn-on-gnu": "ab3ab3218e25d9071923efec4b80caab38cf7f68f4b7e16fc09c26f5266559db",
+  "turn-on-msvc": "c637fb41dc367da34eeefe50691999214580edfe2225e1e08a70b7186e25d92c"
+ },
+ "suites": {
+  "turn": {
+   "description": "turnaround matrix, with jump_response and n64_turnaround_motion",
+   "cases": 42,
+   "touchdowns": 13,
+   "median_touchdown_step_error_off_m": 0.0624,
+   "median_touchdown_step_error_on_m": 0.0,
+   "worst_touchdown_step_error_off_m": 0.2418,
+   "worst_touchdown_step_error_on_m": 0.0001,
+   "cases_with_higher_trace_rmse": [],
+   "option_parameters": {
+    "ground_response": {
+     "start_speed": 2.4,
+     "drive": 9.9,
+     "drag": 0.7,
+     "coast_deceleration": 9.0,
+     "brake_deceleration": 36.0,
+     "brake_threshold": 4.8,
+     "turn_speed": 6.0
+    },
+    "jump_response": {
+     "drive": 13.5,
+     "coast_deceleration": 3.15,
+     "limit_deceleration": 9.0,
+     "forward_threshold": 9.6,
+     "reverse_threshold": 4.8,
+     "lateral_speed": 3.0,
+     "reverse_limit_deceleration": 18.0
+    },
+    "n64_turnaround_motion": true,
+    "n64_touchdown_stop": true
+   },
+   "rows": [
+    {
+     "case": "turn_back_after_4",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.0005,
+     "trace_horizontal_rmse_on_m": 0.0005,
+     "trace_horizontal_max_off_m": 0.0019,
+     "trace_horizontal_max_on_m": 0.0019
+    },
+    {
+     "case": "turn_back_after_8",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.0008,
+     "trace_horizontal_rmse_on_m": 0.0008,
+     "trace_horizontal_max_off_m": 0.0026,
+     "trace_horizontal_max_on_m": 0.0026
+    },
+    {
+     "case": "turn_back_after_12",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.001,
+     "trace_horizontal_rmse_on_m": 0.001,
+     "trace_horizontal_max_off_m": 0.0029,
+     "trace_horizontal_max_on_m": 0.0029
+    },
+    {
+     "case": "turn_back_after_20",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.002,
+     "trace_horizontal_rmse_on_m": 0.002,
+     "trace_horizontal_max_off_m": 0.0029,
+     "trace_horizontal_max_on_m": 0.0029
+    },
+    {
+     "case": "turn_back_after_30",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.0047,
+     "trace_horizontal_rmse_on_m": 0.0047,
+     "trace_horizontal_max_off_m": 0.0067,
+     "trace_horizontal_max_on_m": 0.0067
+    },
+    {
+     "case": "turn_back_after_50",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.0374,
+     "trace_horizontal_rmse_on_m": 0.0374,
+     "trace_horizontal_max_off_m": 0.0606,
+     "trace_horizontal_max_on_m": 0.0606
+    },
+    {
+     "case": "turn_135",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.0048,
+     "trace_horizontal_rmse_on_m": 0.0048,
+     "trace_horizontal_max_off_m": 0.0067,
+     "trace_horizontal_max_on_m": 0.0067
+    },
+    {
+     "case": "turn_-135",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.0048,
+     "trace_horizontal_rmse_on_m": 0.0048,
+     "trace_horizontal_max_off_m": 0.0067,
+     "trace_horizontal_max_on_m": 0.0067
+    },
+    {
+     "case": "turn_105",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.0036,
+     "trace_horizontal_rmse_on_m": 0.0036,
+     "trace_horizontal_max_off_m": 0.0069,
+     "trace_horizontal_max_on_m": 0.0069
+    },
+    {
+     "case": "turn_160",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.0046,
+     "trace_horizontal_rmse_on_m": 0.0046,
+     "trace_horizontal_max_off_m": 0.0067,
+     "trace_horizontal_max_on_m": 0.0067
+    },
+    {
+     "case": "turn_weak",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.0116,
+     "trace_horizontal_rmse_on_m": 0.0116,
+     "trace_horizontal_max_off_m": 0.0376,
+     "trace_horizontal_max_on_m": 0.0376
+    },
+    {
+     "case": "turn_partial_run",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.0153,
+     "trace_horizontal_rmse_on_m": 0.0153,
+     "trace_horizontal_max_off_m": 0.0347,
+     "trace_horizontal_max_on_m": 0.0347
+    },
+    {
+     "case": "turn_released_2",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.0047,
+     "trace_horizontal_rmse_on_m": 0.0047,
+     "trace_horizontal_max_off_m": 0.0067,
+     "trace_horizontal_max_on_m": 0.0067
+    },
+    {
+     "case": "turn_released_4",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.0058,
+     "trace_horizontal_rmse_on_m": 0.0058,
+     "trace_horizontal_max_off_m": 0.0081,
+     "trace_horizontal_max_on_m": 0.0081
+    },
+    {
+     "case": "turn_side_flip_2",
+     "reference_touchdown_controls": [
+      64
+     ],
+     "touchdown_step_error_off_m": [
+      0.0
+     ],
+     "touchdown_step_error_on_m": [
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 0.0224,
+     "trace_horizontal_rmse_on_m": 0.0224,
+     "trace_horizontal_max_off_m": 0.0781,
+     "trace_horizontal_max_on_m": 0.0781
+    },
+    {
+     "case": "turn_side_flip_8",
+     "reference_touchdown_controls": [
+      70
+     ],
+     "touchdown_step_error_off_m": [
+      0.0
+     ],
+     "touchdown_step_error_on_m": [
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 0.0151,
+     "trace_horizontal_rmse_on_m": 0.0151,
+     "trace_horizontal_max_off_m": 0.0541,
+     "trace_horizontal_max_on_m": 0.0541
+    },
+    {
+     "case": "turn_side_flip_14",
+     "reference_touchdown_controls": [
+      76
+     ],
+     "touchdown_step_error_off_m": [
+      0.0
+     ],
+     "touchdown_step_error_on_m": [
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 0.0093,
+     "trace_horizontal_rmse_on_m": 0.0093,
+     "trace_horizontal_max_off_m": 0.035,
+     "trace_horizontal_max_on_m": 0.035
+    },
+    {
+     "case": "turn_after_landing_0",
+     "reference_touchdown_controls": [
+      32
+     ],
+     "touchdown_step_error_off_m": [
+      0.0624
+     ],
+     "touchdown_step_error_on_m": [
+      0.0001
+     ],
+     "trace_horizontal_rmse_off_m": 0.0429,
+     "trace_horizontal_rmse_on_m": 0.0031,
+     "trace_horizontal_max_off_m": 0.0601,
+     "trace_horizontal_max_on_m": 0.0043
+    },
+    {
+     "case": "turn_after_landing_4",
+     "reference_touchdown_controls": [
+      32
+     ],
+     "touchdown_step_error_off_m": [
+      0.0799
+     ],
+     "touchdown_step_error_on_m": [
+      0.0001
+     ],
+     "trace_horizontal_rmse_off_m": 0.0569,
+     "trace_horizontal_rmse_on_m": 0.0032,
+     "trace_horizontal_max_off_m": 0.0778,
+     "trace_horizontal_max_on_m": 0.0046
+    },
+    {
+     "case": "turn_after_landing_8",
+     "reference_touchdown_controls": [
+      32
+     ],
+     "touchdown_step_error_off_m": [
+      0.0799
+     ],
+     "touchdown_step_error_on_m": [
+      0.0001
+     ],
+     "trace_horizontal_rmse_off_m": 0.139,
+     "trace_horizontal_rmse_on_m": 0.0801,
+     "trace_horizontal_max_off_m": 0.1992,
+     "trace_horizontal_max_on_m": 0.1192
+    },
+    {
+     "case": "turn_after_landing_side_flip",
+     "reference_touchdown_controls": [
+      32,
+      69
+     ],
+     "touchdown_step_error_off_m": [
+      0.0624,
+      0.0
+     ],
+     "touchdown_step_error_on_m": [
+      0.0001,
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 0.043,
+     "trace_horizontal_rmse_on_m": 0.0137,
+     "trace_horizontal_max_off_m": 0.068,
+     "trace_horizontal_max_on_m": 0.0513
+    },
+    {
+     "case": "other_back_after_6",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.0007,
+     "trace_horizontal_rmse_on_m": 0.0007,
+     "trace_horizontal_max_off_m": 0.0022,
+     "trace_horizontal_max_on_m": 0.0022
+    },
+    {
+     "case": "other_back_after_10",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.001,
+     "trace_horizontal_rmse_on_m": 0.001,
+     "trace_horizontal_max_off_m": 0.0031,
+     "trace_horizontal_max_on_m": 0.0031
+    },
+    {
+     "case": "other_back_after_16",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.0013,
+     "trace_horizontal_rmse_on_m": 0.0013,
+     "trace_horizontal_max_off_m": 0.0019,
+     "trace_horizontal_max_on_m": 0.0019
+    },
+    {
+     "case": "other_back_after_40",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.0084,
+     "trace_horizontal_rmse_on_m": 0.0084,
+     "trace_horizontal_max_off_m": 0.0121,
+     "trace_horizontal_max_on_m": 0.0121
+    },
+    {
+     "case": "other_120",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.0025,
+     "trace_horizontal_rmse_on_m": 0.0025,
+     "trace_horizontal_max_off_m": 0.0044,
+     "trace_horizontal_max_on_m": 0.0044
+    },
+    {
+     "case": "other_-110",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.0049,
+     "trace_horizontal_rmse_on_m": 0.0049,
+     "trace_horizontal_max_off_m": 0.0094,
+     "trace_horizontal_max_on_m": 0.0094
+    },
+    {
+     "case": "other_150",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.0028,
+     "trace_horizontal_rmse_on_m": 0.0028,
+     "trace_horizontal_max_off_m": 0.0044,
+     "trace_horizontal_max_on_m": 0.0044
+    },
+    {
+     "case": "other_partial_run",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.0101,
+     "trace_horizontal_rmse_on_m": 0.0101,
+     "trace_horizontal_max_off_m": 0.0167,
+     "trace_horizontal_max_on_m": 0.0167
+    },
+    {
+     "case": "other_released_3",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.0038,
+     "trace_horizontal_rmse_on_m": 0.0038,
+     "trace_horizontal_max_off_m": 0.0052,
+     "trace_horizontal_max_on_m": 0.0052
+    },
+    {
+     "case": "other_released_7",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 1.4677,
+     "trace_horizontal_rmse_on_m": 1.4677,
+     "trace_horizontal_max_off_m": 2.3738,
+     "trace_horizontal_max_on_m": 2.3738
+    },
+    {
+     "case": "other_side_flip_5",
+     "reference_touchdown_controls": [
+      61
+     ],
+     "touchdown_step_error_off_m": [
+      0.0
+     ],
+     "touchdown_step_error_on_m": [
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 0.0181,
+     "trace_horizontal_rmse_on_m": 0.0181,
+     "trace_horizontal_max_off_m": 0.0672,
+     "trace_horizontal_max_on_m": 0.0672
+    },
+    {
+     "case": "other_side_flip_11",
+     "reference_touchdown_controls": [
+      67
+     ],
+     "touchdown_step_error_off_m": [
+      0.0
+     ],
+     "touchdown_step_error_on_m": [
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 0.0113,
+     "trace_horizontal_rmse_on_m": 0.0113,
+     "trace_horizontal_max_off_m": 0.0441,
+     "trace_horizontal_max_on_m": 0.0441
+    },
+    {
+     "case": "other_side_flip_19",
+     "reference_touchdown_controls": [
+      60
+     ],
+     "touchdown_step_error_off_m": [
+      0.2418
+     ],
+     "touchdown_step_error_on_m": [
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 0.1604,
+     "trace_horizontal_rmse_on_m": 0.0329,
+     "trace_horizontal_max_off_m": 0.3367,
+     "trace_horizontal_max_on_m": 0.0949
+    },
+    {
+     "case": "other_after_landing_2",
+     "reference_touchdown_controls": [
+      42
+     ],
+     "touchdown_step_error_off_m": [
+      0.0939
+     ],
+     "touchdown_step_error_on_m": [
+      0.0001
+     ],
+     "trace_horizontal_rmse_off_m": 0.0582,
+     "trace_horizontal_rmse_on_m": 0.0048,
+     "trace_horizontal_max_off_m": 0.0884,
+     "trace_horizontal_max_on_m": 0.0068
+    },
+    {
+     "case": "other_after_landing_6",
+     "reference_touchdown_controls": [
+      42
+     ],
+     "touchdown_step_error_off_m": [
+      0.1339
+     ],
+     "touchdown_step_error_on_m": [
+      0.0001
+     ],
+     "trace_horizontal_rmse_off_m": 0.0872,
+     "trace_horizontal_rmse_on_m": 0.005,
+     "trace_horizontal_max_off_m": 0.1286,
+     "trace_horizontal_max_on_m": 0.0071
+    },
+    {
+     "case": "other_forward_again_in_skid",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.008,
+     "trace_horizontal_rmse_on_m": 0.008,
+     "trace_horizontal_max_off_m": 0.0193,
+     "trace_horizontal_max_on_m": 0.0193
+    },
+    {
+     "case": "other_sideways_in_skid",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.0134,
+     "trace_horizontal_rmse_on_m": 0.0134,
+     "trace_horizontal_max_off_m": 0.0199,
+     "trace_horizontal_max_on_m": 0.0199
+    },
+    {
+     "case": "other_turns_further_in_skid",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.0032,
+     "trace_horizontal_rmse_on_m": 0.0032,
+     "trace_horizontal_max_off_m": 0.0044,
+     "trace_horizontal_max_on_m": 0.0044
+    },
+    {
+     "case": "other_neutral_in_finish",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.0034,
+     "trace_horizontal_rmse_on_m": 0.0034,
+     "trace_horizontal_max_off_m": 0.0044,
+     "trace_horizontal_max_on_m": 0.0044
+    },
+    {
+     "case": "other_sideways_in_finish",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.0026,
+     "trace_horizontal_rmse_on_m": 0.0026,
+     "trace_horizontal_max_off_m": 0.0044,
+     "trace_horizontal_max_on_m": 0.0044
+    },
+    {
+     "case": "other_reverses_in_finish",
+     "reference_touchdown_controls": [],
+     "touchdown_step_error_off_m": [],
+     "touchdown_step_error_on_m": [],
+     "trace_horizontal_rmse_off_m": 0.0074,
+     "trace_horizontal_rmse_on_m": 0.0074,
+     "trace_horizontal_max_off_m": 0.0141,
+     "trace_horizontal_max_on_m": 0.0141
+    }
+   ]
+  },
+  "jumps": {
+   "description": "ordinary-jump matrix, with jump_response",
+   "cases": 15,
+   "touchdowns": 19,
+   "median_touchdown_step_error_off_m": 0.0275,
+   "median_touchdown_step_error_on_m": 0.0001,
+   "worst_touchdown_step_error_off_m": 0.264,
+   "worst_touchdown_step_error_on_m": 0.0043,
+   "cases_with_higher_trace_rmse": [
+    "jump_running_diagonal"
+   ],
+   "option_parameters": {
+    "ground_response": {
+     "start_speed": 2.4,
+     "drive": 9.9,
+     "drag": 0.7,
+     "coast_deceleration": 9.0,
+     "brake_deceleration": 36.0,
+     "brake_threshold": 4.8,
+     "turn_speed": 6.0
+    },
+    "jump_response": {
+     "drive": 13.5,
+     "coast_deceleration": 3.15,
+     "limit_deceleration": 9.0,
+     "forward_threshold": 9.6,
+     "reverse_threshold": 4.8,
+     "lateral_speed": 3.0,
+     "reverse_limit_deceleration": 18.0
+    },
+    "n64_touchdown_stop": true
+   },
+   "rows": [
+    {
+     "case": "jump_standing_1",
+     "reference_touchdown_controls": [
+      11
+     ],
+     "touchdown_step_error_off_m": [
+      0.0
+     ],
+     "touchdown_step_error_on_m": [
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 0.0,
+     "trace_horizontal_rmse_on_m": 0.0,
+     "trace_horizontal_max_off_m": 0.0,
+     "trace_horizontal_max_on_m": 0.0
+    },
+    {
+     "case": "jump_standing_4",
+     "reference_touchdown_controls": [
+      16
+     ],
+     "touchdown_step_error_off_m": [
+      0.0
+     ],
+     "touchdown_step_error_on_m": [
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 0.0,
+     "trace_horizontal_rmse_on_m": 0.0,
+     "trace_horizontal_max_off_m": 0.0,
+     "trace_horizontal_max_on_m": 0.0
+    },
+    {
+     "case": "jump_standing_30",
+     "reference_touchdown_controls": [
+      21
+     ],
+     "touchdown_step_error_off_m": [
+      0.0
+     ],
+     "touchdown_step_error_on_m": [
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 0.0,
+     "trace_horizontal_rmse_on_m": 0.0,
+     "trace_horizontal_max_off_m": 0.0,
+     "trace_horizontal_max_on_m": 0.0
+    },
+    {
+     "case": "jump_running_forward",
+     "reference_touchdown_controls": [
+      40
+     ],
+     "touchdown_step_error_off_m": [
+      0.0824
+     ],
+     "touchdown_step_error_on_m": [
+      0.0001
+     ],
+     "trace_horizontal_rmse_off_m": 0.0426,
+     "trace_horizontal_rmse_on_m": 0.0061,
+     "trace_horizontal_max_off_m": 0.1043,
+     "trace_horizontal_max_on_m": 0.0218
+    },
+    {
+     "case": "jump_running_neutral",
+     "reference_touchdown_controls": [
+      40
+     ],
+     "touchdown_step_error_off_m": [
+      0.0224
+     ],
+     "touchdown_step_error_on_m": [
+      0.0001
+     ],
+     "trace_horizontal_rmse_off_m": 0.0427,
+     "trace_horizontal_rmse_on_m": 0.0345,
+     "trace_horizontal_max_off_m": 0.1081,
+     "trace_horizontal_max_on_m": 0.0856
+    },
+    {
+     "case": "jump_running_reverse",
+     "reference_touchdown_controls": [
+      40
+     ],
+     "touchdown_step_error_off_m": [
+      0.0381
+     ],
+     "touchdown_step_error_on_m": [
+      0.0001
+     ],
+     "trace_horizontal_rmse_off_m": 0.5079,
+     "trace_horizontal_rmse_on_m": 0.4945,
+     "trace_horizontal_max_off_m": 2.0495,
+     "trace_horizontal_max_on_m": 2.013
+    },
+    {
+     "case": "jump_running_side",
+     "reference_touchdown_controls": [
+      40
+     ],
+     "touchdown_step_error_off_m": [
+      0.0275
+     ],
+     "touchdown_step_error_on_m": [
+      0.0001
+     ],
+     "trace_horizontal_rmse_off_m": 0.4306,
+     "trace_horizontal_rmse_on_m": 0.4288,
+     "trace_horizontal_max_off_m": 1.1983,
+     "trace_horizontal_max_on_m": 1.1946
+    },
+    {
+     "case": "jump_running_diagonal",
+     "reference_touchdown_controls": [
+      40
+     ],
+     "touchdown_step_error_off_m": [
+      0.0663
+     ],
+     "touchdown_step_error_on_m": [
+      0.0001
+     ],
+     "trace_horizontal_rmse_off_m": 0.2995,
+     "trace_horizontal_rmse_on_m": 0.3062,
+     "trace_horizontal_max_off_m": 0.6752,
+     "trace_horizontal_max_on_m": 0.6905
+    },
+    {
+     "case": "jump_running_tap",
+     "reference_touchdown_controls": [
+      28
+     ],
+     "touchdown_step_error_off_m": [
+      0.0779
+     ],
+     "touchdown_step_error_on_m": [
+      0.0001
+     ],
+     "trace_horizontal_rmse_off_m": 0.1179,
+     "trace_horizontal_rmse_on_m": 0.0695,
+     "trace_horizontal_max_off_m": 0.2184,
+     "trace_horizontal_max_on_m": 0.1404
+    },
+    {
+     "case": "jump_partial_stick",
+     "reference_touchdown_controls": [
+      43
+     ],
+     "touchdown_step_error_off_m": [
+      0.0043
+     ],
+     "touchdown_step_error_on_m": [
+      0.0043
+     ],
+     "trace_horizontal_rmse_off_m": 0.0806,
+     "trace_horizontal_rmse_on_m": 0.0806,
+     "trace_horizontal_max_off_m": 0.1388,
+     "trace_horizontal_max_on_m": 0.1388
+    },
+    {
+     "case": "jump_west_mixed",
+     "reference_touchdown_controls": [
+      44
+     ],
+     "touchdown_step_error_off_m": [
+      0.0001
+     ],
+     "touchdown_step_error_on_m": [
+      0.0001
+     ],
+     "trace_horizontal_rmse_off_m": 0.0241,
+     "trace_horizontal_rmse_on_m": 0.0241,
+     "trace_horizontal_max_off_m": 0.066,
+     "trace_horizontal_max_on_m": 0.066
+    },
+    {
+     "case": "jump_side_flip",
+     "reference_touchdown_controls": [
+      52
+     ],
+     "touchdown_step_error_off_m": [
+      0.0
+     ],
+     "touchdown_step_error_on_m": [
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 0.0112,
+     "trace_horizontal_rmse_on_m": 0.0112,
+     "trace_horizontal_max_off_m": 0.0418,
+     "trace_horizontal_max_on_m": 0.0418
+    },
+    {
+     "case": "jump_reversal_same_control",
+     "reference_touchdown_controls": [
+      38
+     ],
+     "touchdown_step_error_off_m": [
+      0.0
+     ],
+     "touchdown_step_error_on_m": [
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 1.5351,
+     "trace_horizontal_rmse_on_m": 1.5351,
+     "trace_horizontal_max_off_m": 4.0071,
+     "trace_horizontal_max_on_m": 4.0071
+    },
+    {
+     "case": "jump_chain_to_triple",
+     "reference_touchdown_controls": [
+      40,
+      72,
+      108
+     ],
+     "touchdown_step_error_off_m": [
+      0.0824,
+      0.264,
+      0.1828
+     ],
+     "touchdown_step_error_on_m": [
+      0.0001,
+      0.0,
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 0.2428,
+     "trace_horizontal_rmse_on_m": 0.0155,
+     "trace_horizontal_max_off_m": 0.5193,
+     "trace_horizontal_max_on_m": 0.0612
+    },
+    {
+     "case": "jump_chain_after_running",
+     "reference_touchdown_controls": [
+      55,
+      74,
+      105
+     ],
+     "touchdown_step_error_off_m": [
+      0.1708,
+      0.0853,
+      0.0033
+     ],
+     "touchdown_step_error_on_m": [
+      0.0001,
+      0.0002,
+      0.0033
+     ],
+     "trace_horizontal_rmse_off_m": 0.1867,
+     "trace_horizontal_rmse_on_m": 0.0252,
+     "trace_horizontal_max_off_m": 0.3316,
+     "trace_horizontal_max_on_m": 0.0751
+    }
+   ]
+  },
+  "jumps-all": {
+   "description": "ordinary-jump matrix, with jump_response and n64_turnaround_motion",
+   "cases": 15,
+   "touchdowns": 19,
+   "median_touchdown_step_error_off_m": 0.0275,
+   "median_touchdown_step_error_on_m": 0.0001,
+   "worst_touchdown_step_error_off_m": 0.264,
+   "worst_touchdown_step_error_on_m": 0.0043,
+   "cases_with_higher_trace_rmse": [
+    "jump_running_diagonal"
+   ],
+   "option_parameters": {
+    "ground_response": {
+     "start_speed": 2.4,
+     "drive": 9.9,
+     "drag": 0.7,
+     "coast_deceleration": 9.0,
+     "brake_deceleration": 36.0,
+     "brake_threshold": 4.8,
+     "turn_speed": 6.0
+    },
+    "jump_response": {
+     "drive": 13.5,
+     "coast_deceleration": 3.15,
+     "limit_deceleration": 9.0,
+     "forward_threshold": 9.6,
+     "reverse_threshold": 4.8,
+     "lateral_speed": 3.0,
+     "reverse_limit_deceleration": 18.0
+    },
+    "n64_turnaround_motion": true,
+    "n64_touchdown_stop": true
+   },
+   "rows": [
+    {
+     "case": "jump_standing_1",
+     "reference_touchdown_controls": [
+      11
+     ],
+     "touchdown_step_error_off_m": [
+      0.0
+     ],
+     "touchdown_step_error_on_m": [
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 0.0,
+     "trace_horizontal_rmse_on_m": 0.0,
+     "trace_horizontal_max_off_m": 0.0,
+     "trace_horizontal_max_on_m": 0.0
+    },
+    {
+     "case": "jump_standing_4",
+     "reference_touchdown_controls": [
+      16
+     ],
+     "touchdown_step_error_off_m": [
+      0.0
+     ],
+     "touchdown_step_error_on_m": [
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 0.0,
+     "trace_horizontal_rmse_on_m": 0.0,
+     "trace_horizontal_max_off_m": 0.0,
+     "trace_horizontal_max_on_m": 0.0
+    },
+    {
+     "case": "jump_standing_30",
+     "reference_touchdown_controls": [
+      21
+     ],
+     "touchdown_step_error_off_m": [
+      0.0
+     ],
+     "touchdown_step_error_on_m": [
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 0.0,
+     "trace_horizontal_rmse_on_m": 0.0,
+     "trace_horizontal_max_off_m": 0.0,
+     "trace_horizontal_max_on_m": 0.0
+    },
+    {
+     "case": "jump_running_forward",
+     "reference_touchdown_controls": [
+      40
+     ],
+     "touchdown_step_error_off_m": [
+      0.0824
+     ],
+     "touchdown_step_error_on_m": [
+      0.0001
+     ],
+     "trace_horizontal_rmse_off_m": 0.0426,
+     "trace_horizontal_rmse_on_m": 0.0061,
+     "trace_horizontal_max_off_m": 0.1043,
+     "trace_horizontal_max_on_m": 0.0218
+    },
+    {
+     "case": "jump_running_neutral",
+     "reference_touchdown_controls": [
+      40
+     ],
+     "touchdown_step_error_off_m": [
+      0.0224
+     ],
+     "touchdown_step_error_on_m": [
+      0.0001
+     ],
+     "trace_horizontal_rmse_off_m": 0.0427,
+     "trace_horizontal_rmse_on_m": 0.0345,
+     "trace_horizontal_max_off_m": 0.1081,
+     "trace_horizontal_max_on_m": 0.0856
+    },
+    {
+     "case": "jump_running_reverse",
+     "reference_touchdown_controls": [
+      40
+     ],
+     "touchdown_step_error_off_m": [
+      0.0381
+     ],
+     "touchdown_step_error_on_m": [
+      0.0001
+     ],
+     "trace_horizontal_rmse_off_m": 0.5079,
+     "trace_horizontal_rmse_on_m": 0.4945,
+     "trace_horizontal_max_off_m": 2.0495,
+     "trace_horizontal_max_on_m": 2.013
+    },
+    {
+     "case": "jump_running_side",
+     "reference_touchdown_controls": [
+      40
+     ],
+     "touchdown_step_error_off_m": [
+      0.0275
+     ],
+     "touchdown_step_error_on_m": [
+      0.0001
+     ],
+     "trace_horizontal_rmse_off_m": 0.4306,
+     "trace_horizontal_rmse_on_m": 0.4288,
+     "trace_horizontal_max_off_m": 1.1983,
+     "trace_horizontal_max_on_m": 1.1946
+    },
+    {
+     "case": "jump_running_diagonal",
+     "reference_touchdown_controls": [
+      40
+     ],
+     "touchdown_step_error_off_m": [
+      0.0663
+     ],
+     "touchdown_step_error_on_m": [
+      0.0001
+     ],
+     "trace_horizontal_rmse_off_m": 0.2995,
+     "trace_horizontal_rmse_on_m": 0.3062,
+     "trace_horizontal_max_off_m": 0.6752,
+     "trace_horizontal_max_on_m": 0.6905
+    },
+    {
+     "case": "jump_running_tap",
+     "reference_touchdown_controls": [
+      28
+     ],
+     "touchdown_step_error_off_m": [
+      0.0779
+     ],
+     "touchdown_step_error_on_m": [
+      0.0001
+     ],
+     "trace_horizontal_rmse_off_m": 0.1179,
+     "trace_horizontal_rmse_on_m": 0.0695,
+     "trace_horizontal_max_off_m": 0.2184,
+     "trace_horizontal_max_on_m": 0.1404
+    },
+    {
+     "case": "jump_partial_stick",
+     "reference_touchdown_controls": [
+      43
+     ],
+     "touchdown_step_error_off_m": [
+      0.0043
+     ],
+     "touchdown_step_error_on_m": [
+      0.0043
+     ],
+     "trace_horizontal_rmse_off_m": 0.0806,
+     "trace_horizontal_rmse_on_m": 0.0806,
+     "trace_horizontal_max_off_m": 0.1388,
+     "trace_horizontal_max_on_m": 0.1388
+    },
+    {
+     "case": "jump_west_mixed",
+     "reference_touchdown_controls": [
+      44
+     ],
+     "touchdown_step_error_off_m": [
+      0.0001
+     ],
+     "touchdown_step_error_on_m": [
+      0.0001
+     ],
+     "trace_horizontal_rmse_off_m": 0.0241,
+     "trace_horizontal_rmse_on_m": 0.0241,
+     "trace_horizontal_max_off_m": 0.066,
+     "trace_horizontal_max_on_m": 0.066
+    },
+    {
+     "case": "jump_side_flip",
+     "reference_touchdown_controls": [
+      52
+     ],
+     "touchdown_step_error_off_m": [
+      0.0
+     ],
+     "touchdown_step_error_on_m": [
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 0.0112,
+     "trace_horizontal_rmse_on_m": 0.0112,
+     "trace_horizontal_max_off_m": 0.0418,
+     "trace_horizontal_max_on_m": 0.0418
+    },
+    {
+     "case": "jump_reversal_same_control",
+     "reference_touchdown_controls": [
+      38
+     ],
+     "touchdown_step_error_off_m": [
+      0.0
+     ],
+     "touchdown_step_error_on_m": [
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 1.5351,
+     "trace_horizontal_rmse_on_m": 1.5351,
+     "trace_horizontal_max_off_m": 4.0071,
+     "trace_horizontal_max_on_m": 4.0071
+    },
+    {
+     "case": "jump_chain_to_triple",
+     "reference_touchdown_controls": [
+      40,
+      72,
+      108
+     ],
+     "touchdown_step_error_off_m": [
+      0.0824,
+      0.264,
+      0.1828
+     ],
+     "touchdown_step_error_on_m": [
+      0.0001,
+      0.0,
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 0.2428,
+     "trace_horizontal_rmse_on_m": 0.0155,
+     "trace_horizontal_max_off_m": 0.5193,
+     "trace_horizontal_max_on_m": 0.0612
+    },
+    {
+     "case": "jump_chain_after_running",
+     "reference_touchdown_controls": [
+      55,
+      74,
+      105
+     ],
+     "touchdown_step_error_off_m": [
+      0.1708,
+      0.0853,
+      0.0033
+     ],
+     "touchdown_step_error_on_m": [
+      0.0001,
+      0.0002,
+      0.0033
+     ],
+     "trace_horizontal_rmse_off_m": 0.1867,
+     "trace_horizontal_rmse_on_m": 0.0252,
+     "trace_horizontal_max_off_m": 0.3316,
+     "trace_horizontal_max_on_m": 0.0751
+    }
+   ]
+  },
+  "longjump": {
+   "description": "long-jump matrix, with long_jump_response",
+   "cases": 13,
+   "touchdowns": 13,
+   "median_touchdown_step_error_off_m": 0.0005,
+   "median_touchdown_step_error_on_m": 0.0005,
+   "worst_touchdown_step_error_off_m": 0.0263,
+   "worst_touchdown_step_error_on_m": 0.0263,
+   "cases_with_higher_trace_rmse": [],
+   "option_parameters": {
+    "ground_response": {
+     "start_speed": 2.4,
+     "drive": 9.9,
+     "drag": 0.7,
+     "coast_deceleration": 9.0,
+     "brake_deceleration": 36.0,
+     "brake_threshold": 4.8,
+     "turn_speed": 6.0
+    },
+    "long_jump_response": {
+     "drive": 13.5,
+     "coast_deceleration": 3.15,
+     "limit_deceleration": 9.0,
+     "forward_threshold": 14.4,
+     "reverse_threshold": 4.8,
+     "lateral_speed": 3.0
+    },
+    "n64_touchdown_stop": true
+   },
+   "rows": [
+    {
+     "case": "long_jump_short_run_forward",
+     "reference_touchdown_controls": [
+      39
+     ],
+     "touchdown_step_error_off_m": [
+      0.0018
+     ],
+     "touchdown_step_error_on_m": [
+      0.0018
+     ],
+     "trace_horizontal_rmse_off_m": 0.0689,
+     "trace_horizontal_rmse_on_m": 0.0689,
+     "trace_horizontal_max_off_m": 0.1646,
+     "trace_horizontal_max_on_m": 0.1646
+    },
+    {
+     "case": "long_jump_forward",
+     "reference_touchdown_controls": [
+      41
+     ],
+     "touchdown_step_error_off_m": [
+      0.0005
+     ],
+     "touchdown_step_error_on_m": [
+      0.0005
+     ],
+     "trace_horizontal_rmse_off_m": 0.0388,
+     "trace_horizontal_rmse_on_m": 0.0388,
+     "trace_horizontal_max_off_m": 0.1049,
+     "trace_horizontal_max_on_m": 0.1049
+    },
+    {
+     "case": "long_jump_fast_forward",
+     "reference_touchdown_controls": [
+      55
+     ],
+     "touchdown_step_error_off_m": [
+      0.0029
+     ],
+     "touchdown_step_error_on_m": [
+      0.0029
+     ],
+     "trace_horizontal_rmse_off_m": 0.0395,
+     "trace_horizontal_rmse_on_m": 0.0395,
+     "trace_horizontal_max_off_m": 0.0861,
+     "trace_horizontal_max_on_m": 0.0861
+    },
+    {
+     "case": "long_jump_fast_takeoff",
+     "reference_touchdown_controls": [
+      71
+     ],
+     "touchdown_step_error_off_m": [
+      0.0031
+     ],
+     "touchdown_step_error_on_m": [
+      0.0031
+     ],
+     "trace_horizontal_rmse_off_m": 0.0511,
+     "trace_horizontal_rmse_on_m": 0.0511,
+     "trace_horizontal_max_off_m": 0.1048,
+     "trace_horizontal_max_on_m": 0.1048
+    },
+    {
+     "case": "long_jump_partial_run",
+     "reference_touchdown_controls": [
+      63
+     ],
+     "touchdown_step_error_off_m": [
+      0.001
+     ],
+     "touchdown_step_error_on_m": [
+      0.001
+     ],
+     "trace_horizontal_rmse_off_m": 0.0362,
+     "trace_horizontal_rmse_on_m": 0.0362,
+     "trace_horizontal_max_off_m": 0.0652,
+     "trace_horizontal_max_on_m": 0.0652
+    },
+    {
+     "case": "long_jump_neutral",
+     "reference_touchdown_controls": [
+      41
+     ],
+     "touchdown_step_error_off_m": [
+      0.0005
+     ],
+     "touchdown_step_error_on_m": [
+      0.0005
+     ],
+     "trace_horizontal_rmse_off_m": 0.0504,
+     "trace_horizontal_rmse_on_m": 0.0504,
+     "trace_horizontal_max_off_m": 0.1691,
+     "trace_horizontal_max_on_m": 0.1691
+    },
+    {
+     "case": "long_jump_partial_forward",
+     "reference_touchdown_controls": [
+      41
+     ],
+     "touchdown_step_error_off_m": [
+      0.0005
+     ],
+     "touchdown_step_error_on_m": [
+      0.0005
+     ],
+     "trace_horizontal_rmse_off_m": 0.0871,
+     "trace_horizontal_rmse_on_m": 0.0871,
+     "trace_horizontal_max_off_m": 0.2965,
+     "trace_horizontal_max_on_m": 0.2965
+    },
+    {
+     "case": "long_jump_reverse",
+     "reference_touchdown_controls": [
+      41
+     ],
+     "touchdown_step_error_off_m": [
+      0.0
+     ],
+     "touchdown_step_error_on_m": [
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 0.3405,
+     "trace_horizontal_rmse_on_m": 0.3405,
+     "trace_horizontal_max_off_m": 1.5143,
+     "trace_horizontal_max_on_m": 1.5143
+    },
+    {
+     "case": "long_jump_side",
+     "reference_touchdown_controls": [
+      41
+     ],
+     "touchdown_step_error_off_m": [
+      0.0005
+     ],
+     "touchdown_step_error_on_m": [
+      0.0005
+     ],
+     "trace_horizontal_rmse_off_m": 0.569,
+     "trace_horizontal_rmse_on_m": 0.569,
+     "trace_horizontal_max_off_m": 1.7055,
+     "trace_horizontal_max_on_m": 1.7055
+    },
+    {
+     "case": "long_jump_diagonal",
+     "reference_touchdown_controls": [
+      41
+     ],
+     "touchdown_step_error_off_m": [
+      0.0005
+     ],
+     "touchdown_step_error_on_m": [
+      0.0005
+     ],
+     "trace_horizontal_rmse_off_m": 0.5345,
+     "trace_horizontal_rmse_on_m": 0.5345,
+     "trace_horizontal_max_off_m": 1.3534,
+     "trace_horizontal_max_on_m": 1.3534
+    },
+    {
+     "case": "long_jump_held_jump",
+     "reference_touchdown_controls": [
+      41
+     ],
+     "touchdown_step_error_off_m": [
+      0.0005
+     ],
+     "touchdown_step_error_on_m": [
+      0.0005
+     ],
+     "trace_horizontal_rmse_off_m": 0.0388,
+     "trace_horizontal_rmse_on_m": 0.0388,
+     "trace_horizontal_max_off_m": 0.1049,
+     "trace_horizontal_max_on_m": 0.1049
+    },
+    {
+     "case": "long_jump_west_mixed",
+     "reference_touchdown_controls": [
+      47
+     ],
+     "touchdown_step_error_off_m": [
+      0.0043
+     ],
+     "touchdown_step_error_on_m": [
+      0.0043
+     ],
+     "trace_horizontal_rmse_off_m": 0.1317,
+     "trace_horizontal_rmse_on_m": 0.1317,
+     "trace_horizontal_max_off_m": 0.4416,
+     "trace_horizontal_max_on_m": 0.4416
+    },
+    {
+     "case": "long_jump_high_speed_release",
+     "reference_touchdown_controls": [
+      91
+     ],
+     "touchdown_step_error_off_m": [
+      0.0263
+     ],
+     "touchdown_step_error_on_m": [
+      0.0263
+     ],
+     "trace_horizontal_rmse_off_m": 0.5086,
+     "trace_horizontal_rmse_on_m": 0.5086,
+     "trace_horizontal_max_off_m": 1.3118,
+     "trace_horizontal_max_on_m": 1.3118
+    }
+   ]
+  },
+  "contacts": {
+   "description": "air-contact matrix, with long_jump_response, backflip_response and air_wall_rebound",
+   "cases": 8,
+   "touchdowns": 8,
+   "median_touchdown_step_error_off_m": 0.0,
+   "median_touchdown_step_error_on_m": 0.0,
+   "worst_touchdown_step_error_off_m": 0.08,
+   "worst_touchdown_step_error_on_m": 0.0,
+   "cases_with_higher_trace_rmse": [
+    "wall_head_on",
+    "wall_neutral_before_contact"
+   ],
+   "option_parameters": {
+    "ground_response": {
+     "start_speed": 2.4,
+     "drive": 9.9,
+     "drag": 0.7,
+     "coast_deceleration": 9.0,
+     "brake_deceleration": 36.0,
+     "brake_threshold": 4.8,
+     "turn_speed": 6.0
+    },
+    "long_jump_response": {
+     "drive": 13.5,
+     "coast_deceleration": 3.15,
+     "limit_deceleration": 9.0,
+     "forward_threshold": 14.4,
+     "reverse_threshold": 4.8,
+     "lateral_speed": 3.0
+    },
+    "backflip_response": {
+     "drive": 13.5,
+     "coast_deceleration": 3.15,
+     "limit_deceleration": 18.0,
+     "forward_threshold": 9.6,
+     "reverse_threshold": 4.8,
+     "lateral_speed": 3.0
+    },
+    "air_wall_rebound": {
+     "min_impact_speed": 2.4,
+     "full_impact_speed": 8.0,
+     "full_alignment": 0.995,
+     "full_speed": 4.8,
+     "glancing_speed": 2.4
+    },
+    "n64_touchdown_stop": true
+   },
+   "rows": [
+    {
+     "case": "backflip_tap",
+     "reference_touchdown_controls": [
+      35
+     ],
+     "touchdown_step_error_off_m": [
+      0.0
+     ],
+     "touchdown_step_error_on_m": [
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 0.0321,
+     "trace_horizontal_rmse_on_m": 0.0321,
+     "trace_horizontal_max_off_m": 0.06,
+     "trace_horizontal_max_on_m": 0.06
+    },
+    {
+     "case": "backflip_held",
+     "reference_touchdown_controls": [
+      35
+     ],
+     "touchdown_step_error_off_m": [
+      0.0
+     ],
+     "touchdown_step_error_on_m": [
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 0.0321,
+     "trace_horizontal_rmse_on_m": 0.0321,
+     "trace_horizontal_max_off_m": 0.06,
+     "trace_horizontal_max_on_m": 0.06
+    },
+    {
+     "case": "backflip_into_facing",
+     "reference_touchdown_controls": [
+      35
+     ],
+     "touchdown_step_error_off_m": [
+      0.0
+     ],
+     "touchdown_step_error_on_m": [
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 0.0961,
+     "trace_horizontal_rmse_on_m": 0.0961,
+     "trace_horizontal_max_off_m": 0.1944,
+     "trace_horizontal_max_on_m": 0.1944
+    },
+    {
+     "case": "backflip_side",
+     "reference_touchdown_controls": [
+      35
+     ],
+     "touchdown_step_error_off_m": [
+      0.0
+     ],
+     "touchdown_step_error_on_m": [
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 0.6458,
+     "trace_horizontal_rmse_on_m": 0.6458,
+     "trace_horizontal_max_off_m": 1.2806,
+     "trace_horizontal_max_on_m": 1.2806
+    },
+    {
+     "case": "backflip_backward",
+     "reference_touchdown_controls": [
+      35
+     ],
+     "touchdown_step_error_off_m": [
+      0.0
+     ],
+     "touchdown_step_error_on_m": [
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 1.548,
+     "trace_horizontal_rmse_on_m": 1.548,
+     "trace_horizontal_max_off_m": 4.519,
+     "trace_horizontal_max_on_m": 4.519
+    },
+    {
+     "case": "wall_head_on",
+     "reference_touchdown_controls": [
+      37
+     ],
+     "touchdown_step_error_off_m": [
+      0.08
+     ],
+     "touchdown_step_error_on_m": [
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 1.3129,
+     "trace_horizontal_rmse_on_m": 1.338,
+     "trace_horizontal_max_off_m": 3.3481,
+     "trace_horizontal_max_on_m": 3.3481
+    },
+    {
+     "case": "wall_neutral_before_contact",
+     "reference_touchdown_controls": [
+      40
+     ],
+     "touchdown_step_error_off_m": [
+      0.02
+     ],
+     "touchdown_step_error_on_m": [
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 0.0245,
+     "trace_horizontal_rmse_on_m": 0.0288,
+     "trace_horizontal_max_off_m": 0.0899,
+     "trace_horizontal_max_on_m": 0.1099
+    },
+    {
+     "case": "wall_oblique",
+     "reference_touchdown_controls": [
+      37
+     ],
+     "touchdown_step_error_off_m": [
+      0.0
+     ],
+     "touchdown_step_error_on_m": [
+      0.0
+     ],
+     "trace_horizontal_rmse_off_m": 0.7968,
+     "trace_horizontal_rmse_on_m": 0.7968,
+     "trace_horizontal_max_off_m": 1.706,
+     "trace_horizontal_max_on_m": 1.706
+    }
+   ]
+  }
+ }
+}

@@ -309,6 +309,10 @@ def main():
         help="Move through the turnaround with the source heading and speed",
     )
     parser.add_argument(
+        "--touchdown-stop", action="store_true",
+        help="End the calibrated jumps' horizontal movement at the substep that lands",
+    )
+    parser.add_argument(
         "--air-wall-rebound", action="store_true", help="Apply wall rebound during calibrated long jumps"
     )
     suite = parser.add_mutually_exclusive_group()
@@ -331,6 +335,10 @@ def main():
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Select a fresh output path")
+    if args.touchdown_stop and not (
+        args.jump_response or args.long_jump_response or args.backflip_response
+    ):
+        parser.error("--touchdown-stop requires a calibrated jump response")
     if args.air_wall_rebound and not args.long_jump_response:
         parser.error("--air-wall-rebound requires --long-jump-response")
     if args.turnaround_motion and not (args.jump_response and args.ground_response):
@@ -349,6 +357,7 @@ def main():
             ("jump_response", MEASURED_JUMP_RESPONSE, args.jump_response),
             ("air_wall_rebound", MEASURED_AIR_WALL_REBOUND, args.air_wall_rebound),
             ("n64_turnaround_motion", True, args.turnaround_motion),
+            ("n64_touchdown_stop", True, args.touchdown_stop),
         ) if enabled
     }
     report = {

@@ -369,6 +369,64 @@ fn turnaround_motion_skids_leaves_at_the_source_speed_and_turns_one_way() {
     }
 }
 
+/// `perform_air_step` stops at the quarter step that lands, so the landing control
+/// moves one to four quarters of its velocity and keeps that velocity.
+#[test]
+fn touchdown_stop_ends_the_landing_control_at_the_substep_that_lands() {
+    let mut level = fixture();
+    level["physics_profile"] = json!("mario64");
+    level["player_physics"]["jump_response"] = json!({
+        "drive": 13.5, "coast_deceleration": 3.15, "limit_deceleration": 9.0,
+        "forward_threshold": 9.6, "reverse_threshold": 4.8, "lateral_speed": 3.0,
+    });
+    // The ground response only changes speed at control boundaries.
+    level["player_physics"]["ground_response"] = json!({
+        "start_speed": 2.4, "drive": 9.9, "drag": 0.7, "coast_deceleration": 9.0,
+        "brake_deceleration": 36.0, "brake_threshold": 4.8, "turn_speed": 6.0,
+    });
+    let full = compile(level.clone());
+    level["player_physics"]["n64_touchdown_stop"] = json!(true);
+    let stopping = compile(level.clone());
+    let mut shortened = 0;
+    for held in 1..=8 {
+        let (mut a, mut b) = (State::new(&full, 0), State::new(&stopping, 0));
+        for control in 0..80 {
+            let jump = if (30..30 + held).contains(&control) {
+                1.
+            } else {
+                0.
+            };
+            let before = a.position;
+            assert_eq!(a.position, b.position, "{held} {control}");
+            a.step(&full, &[1., 0., jump, 0., 0.]);
+            b.step(&stopping, &[1., 0., jump, 0., 0.]);
+            if control > 30 && a.grounded {
+                assert!(b.grounded);
+                assert!((a.position.y - b.position.y).abs() < 1e-3);
+                assert!((a.velocity.x - b.velocity.x).abs() < 1e-5);
+                let quarter = a.velocity.x / 120.0;
+                let moved = (b.position.x - before.x) / quarter;
+                assert!(
+                    (moved - moved.round()).abs() < 0.02 && (1.0..=4.0).contains(&moved.round()),
+                    "{held}: {moved}"
+                );
+                assert!((a.position.x - before.x - 4.0 * quarter).abs() < 1e-3);
+                shortened += usize::from(moved.round() < 4.0);
+                break;
+            }
+        }
+    }
+    assert!(shortened >= 4, "{shortened}");
+    level["player_physics"]
+        .as_object_mut()
+        .unwrap()
+        .remove("jump_response");
+    assert!(serde_json::from_value::<Level>(level)
+        .unwrap()
+        .validate()
+        .is_err());
+}
+
 #[test]
 fn long_jump_wall_rebound_applies_once_contact_has_resolved() {
     let mut level = fixture();

@@ -1683,6 +1683,9 @@ pub struct PlayerPhysics {
     /// Move through the N64 turnaround with the source heading and speed.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub n64_turnaround_motion: bool,
+    /// End a bound jump's horizontal movement at the substep that lands.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub n64_touchdown_stop: bool,
     pub terminal_speed: f32,
 }
 impl Default for PlayerPhysics {
@@ -1717,6 +1720,7 @@ impl Default for PlayerPhysics {
             air_wall_rebound: None,
             n64_jump_release: false,
             n64_turnaround_motion: false,
+            n64_touchdown_stop: false,
             terminal_speed: 65.0,
         }
     }
@@ -2189,6 +2193,15 @@ impl Level {
                 !p.n64_turnaround_motion || p.jump_response.is_some() && p.ground_response.is_some()
             }),
             "n64_turnaround_motion requires jump_response and ground_response",
+        )?;
+        check(
+            self.player_physics.is_none_or(|p| {
+                !p.n64_touchdown_stop
+                    || p.jump_response.is_some()
+                    || p.long_jump_response.is_some()
+                    || p.backflip_response.is_some()
+            }),
+            "n64_touchdown_stop requires jump_response, long_jump_response or backflip_response",
         )?;
         check(
             matches!(self.physics_profile.as_str(), "mario64" | "galaxy")

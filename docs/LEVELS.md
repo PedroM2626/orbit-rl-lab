@@ -574,6 +574,14 @@ finished skid at 2.4 m/s plus one walking update. A landing with the stick held
 back keeps its heading and loses 2% per control. Everything else on the ground
 stays with `ground_response`, including braking and starting again from a stop.
 [Turnaround movement](SM64_REFERENCE.md#turnaround-movement).
+
+`player_physics.n64_touchdown_stop: true` ends a bound jump's horizontal
+movement where it lands, as the source's four air quarter steps do. It applies
+to flights under `jump_response`, `long_jump_response`, `backflip_response` and
+the wall rebound, and requires one of the first three. After the 120 Hz substep
+that touches the floor, the rest of that control moves Mario only vertically.
+His velocity is unchanged for the next control.
+[Touchdown measurements](SM64_REFERENCE.md#touchdown).
 [Ordinary-jump measurements](SM64_REFERENCE.md#ordinary-jumps) and
 [side-flip trigger](SM64_REFERENCE.md#side-flip-trigger).
 

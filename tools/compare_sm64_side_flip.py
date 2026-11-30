@@ -90,7 +90,7 @@ def cases(level, rom, library, reference_library):
                 yield group, f"{name}_reverse{delay:+d}", rows_for_delay
 
 
-def level_document(jump_response, turnaround_motion=False):
+def level_document(jump_response, turnaround_motion=False, touchdown_stop=False):
     imported = json.loads((ROOT / "levels/tick_tock_clock_original.json").read_bytes())
     document = flat_pad()
     document["player_physics"] = {**imported["player_physics"], "ground_response": MEASURED_GROUND_RESPONSE}
@@ -99,6 +99,8 @@ def level_document(jump_response, turnaround_motion=False):
         document["player_physics"]["jump_response"] = MEASURED_JUMP_RESPONSE
     if turnaround_motion:
         document["player_physics"]["n64_turnaround_motion"] = True
+    if touchdown_stop:
+        document["player_physics"]["n64_touchdown_stop"] = True
     return document
 
 
@@ -122,21 +124,26 @@ def main():
         help="Also move through the turnaround with the source heading and speed",
     )
     parser.add_argument(
+        "--touchdown-stop", action="store_true",
+        help="Also end a landing control at the substep that lands",
+    )
+    parser.add_argument(
         "--recheck", type=Path, help="Repeat only the simulator side of a report, without the ROM"
     )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Select a fresh output path")
-    if args.turnaround_motion and args.without_jump_response:
-        parser.error("--turnaround-motion requires the jump response")
+    if (args.turnaround_motion or args.touchdown_stop) and args.without_jump_response:
+        parser.error("--turnaround-motion and --touchdown-stop require the jump response")
     library = _find_library(args.native_library)
     previous = json.loads(args.recheck.read_bytes()) if args.recheck else None
     jump_response = previous["jump_response"] if previous else not args.without_jump_response
     turnaround_motion = (
         previous.get("turnaround_motion", False) if previous else args.turnaround_motion
     )
-    document = level_document(jump_response, turnaround_motion)
+    touchdown_stop = previous.get("touchdown_stop", False) if previous else args.touchdown_stop
+    document = level_document(jump_response, turnaround_motion, touchdown_stop)
     with TemporaryDirectory(prefix="mario-rl-side-flip-") as temporary:
         level = Path(temporary) / "level.json"
         level.write_text(json.dumps(document, sort_keys=True) + "\n", encoding="utf8")
@@ -153,7 +160,7 @@ def main():
         else:
             report = {
                 "native_sha256": digest(library), "jump_response": jump_response,
-                "turnaround_motion": turnaround_motion,
+                "turnaround_motion": turnaround_motion, "touchdown_stop": touchdown_stop,
                 "level_sha256": digest(level), "rows": [],
             }
             for group, approach, presses in cases(level, args.rom, library, args.reference_library):

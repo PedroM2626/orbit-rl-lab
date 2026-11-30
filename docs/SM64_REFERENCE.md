@@ -357,7 +357,8 @@ to 0.002 m, and a reversal after only four running controls from 2.043 to
 0.001 m. Before any touchdown that follows the reversal, no turnaround case is
 more than 7.8 cm off. Most of the larger remaining errors start on the control
 where Mario lands: the original stops horizontal motion at the quarter step
-that touches the floor, while the simulator completes the control.
+that touches the floor, while the simulator completes the control. The
+[touchdown option](#touchdown) added afterwards covers that control.
 
 One further input releases the stick until Mario has braked to a stop, then
 reverses it. That is not a turnaround. The original walks round gradually from
@@ -378,6 +379,53 @@ python tools/compare_sm64_run.py --turnaround-matrix --physics-from levels/tick_
 
 Remove `--turnaround-motion` for the baseline.
 [Trajectory evidence](../benchmarks/n64_turnaround_motion_20261129.json).
+
+### Touchdown
+
+The source moves an airborne Mario in four quarter steps and ends the move at
+the one that lands. The simulator's flights use four 120 Hz substeps per
+control but kept moving after the landing one. With `n64_touchdown_stop`, the
+substeps after it move him only vertically, and the next control starts with
+the same velocity. The option has no fitted value and was not changed after its
+first comparison. A step error is the difference in horizontal displacement on
+the control where libsm64 lands.
+
+| Matrix | Touchdowns | Median step error off → on | Worst off → on |
+| --- | ---: | ---: | ---: |
+| Turnarounds | 13 | 6.2 cm → under 1 mm | 24.2 cm → under 1 mm |
+| Ordinary jumps | 19 | 2.8 cm → under 1 mm | 26.4 cm → 0.4 cm |
+| Long jumps | 13 | under 1 mm → under 1 mm | 2.6 → 2.6 cm |
+| Backflips and wall hits | 8 | under 1 mm → under 1 mm | 8.0 cm → under 1 mm |
+
+Vertical motion and the grounded control did not change. In the 41 turnaround
+cases with `n64_turnaround_motion`, the worst horizontal RMSE from the
+reversal fell from 0.190 to 0.072 m, and the median from 2.7 to 2.5 mm. With
+all three options, the side-flip comparison still agrees on 1,478 of 1,480
+presses. Over whole traces, three cases moved slightly further from the
+reference: the diagonal running jump (RMSE 0.299 to 0.306 m) and two wall hits
+(1.313 to 1.338 m and 0.024 to 0.029 m). Their overshoot on landing had been
+offsetting part of a later ground difference.
+
+The largest remaining differences begin on the control after touchdown. The
+original keeps only the forward speed along Mario's facing. In the running jump
+with a sideways stick, 3.32 m/s at 35 degrees becomes 2.70 m/s straight ahead,
+while the simulator keeps the sideways part and steers round. After a backward
+flight, the original goes on facing forward with a negative speed. Ordinary
+jumps with such landings stay 0.3 to 1.5 m off over their whole trace. This
+landing recovery is not ported.
+
+The option is off in the imported levels. With it off, the new build repeats
+the published turnaround and jump captures exactly. Windows GNU and MSVC captured
+identical results. Linux GNU repeated the simulator side of the traces and
+presses without a difference. The 186 applicable recordings pass over 928
+episodes on each of the three builds.
+
+```powershell
+python tools/compare_sm64_run.py --jump-matrix --physics-from levels/tick_tock_clock_original.json --ground-response --jump-response --touchdown-stop --native-library target/release/mario_rl.dll --output runs/n64_touchdown.json
+```
+
+The other matrices accept the same option.
+[Touchdown evidence](../benchmarks/n64_touchdown_stop_20261129.json).
 
 ## Python and Gymnasium API
 
