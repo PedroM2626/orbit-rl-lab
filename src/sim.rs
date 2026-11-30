@@ -496,6 +496,8 @@ pub struct CompiledLevel {
     pub moving_meshes: Vec<MovingMesh>,
     /// Sand blocks change collision scale and solidity while their poses stay fixed.
     sand_block_poses: Vec<Option<(Vec3, Quat)>>,
+    /// Per moving mesh of the TTC: its authored rotation and unit axis, which never change.
+    ttc_frames: Vec<(Quat, Vec3)>,
     /// Per moving mesh: the signal index an assembly part needs to be awake.
     moving_sleep: Vec<Option<usize>>,
     collapse_meshes: Vec<CollapseMesh>,
@@ -1021,6 +1023,24 @@ impl CompiledLevel {
                     .map(|_| mesh.pose(0.0 * time_scale))
             })
             .collect();
+        let ttc_frames = moving_meshes
+            .iter()
+            .map(|moving| {
+                let mesh = &level.meshes[moving.mesh];
+                match &mesh.motion {
+                    Some(motion) if motion.ttc.is_some() => (
+                        Quat::from_euler(
+                            EulerRot::XYZ,
+                            mesh.rotation.x,
+                            mesh.rotation.y,
+                            mesh.rotation.z,
+                        ),
+                        motion.axis.normalize(),
+                    ),
+                    _ => (Quat::IDENTITY, Vec3::ZERO),
+                }
+            })
+            .collect();
         for collapsing in collapse_meshes.iter_mut() {
             let mesh = &level.meshes[collapsing.mesh];
             collapsing.require = mesh.require_signal.as_deref().map(&mut intern);
@@ -1110,6 +1130,7 @@ impl CompiledLevel {
             moving_bounds,
             moving_meshes,
             sand_block_poses,
+            ttc_frames,
             moving_sleep,
             collapse_meshes,
             clones: level_clones,
@@ -4111,7 +4132,7 @@ impl State {
                         }
                     }
                     if let Some((normal, depth)) = shape.contact(self.position, body_radius) {
-                        let face = shape.face_normal(Vec3::ONE);
+                        let face = self.walk_face(shape, Vec3::ONE);
                         let Some((normal, depth)) = self.walk_contact(normal, depth, face) else {
                             return;
                         };
@@ -4192,9 +4213,9 @@ impl State {
                             };
                             if let Some((normal, depth)) = contact {
                                 let face = if collapsing.local_bvh.is_some() {
-                                    shape.face_normal(scale).map(|face| rotation * face)
+                                    self.walk_face(shape, scale).map(|face| rotation * face)
                                 } else {
-                                    shape.face_normal(Vec3::ONE)
+                                    self.walk_face(shape, Vec3::ONE)
                                 };
                                 let Some((normal, depth)) = self.walk_contact(normal, depth, face)
                                 else {
@@ -4254,7 +4275,7 @@ impl State {
                                 shape.scaled_triangle_contact(local, body_radius, scale)
                             };
                             if let Some((normal, depth)) = contact {
-                                let face = shape.face_normal(scale).map(|face| rotation * face);
+                                let face = self.walk_face(shape, scale).map(|face| rotation * face);
                                 let Some((world, depth)) =
                                     self.walk_contact(rotation * normal, depth, face)
                                 else {
@@ -4711,6 +4732,11 @@ impl State {
         }
         reward
     }
+    /// A triangle's face normal, computed only while the ported walk needs it.
+    fn walk_face(&self, shape: &Shape, scale: Vec3) -> Option<Vec3> {
+        self.walk_floor.and_then(|_| shape.face_normal(scale))
+    }
+
     /// The contact the ported walk takes with a triangle facing `face`, if any. A
     /// wall that does not rise above the floor is none to the source, and a moving
     /// walk meets walls only through the source's tests. An edge lying in a level
@@ -4895,7 +4921,7 @@ impl State {
             insert_near(
                 &mut near,
                 (
-                    self.position.distance_squared(self.mesh_pose(c, j).0),
+                    self.position.distance_squared(self.mesh_position(c, j)),
                     c.level.platforms.len() + j,
                 ),
             );
@@ -4911,7 +4937,7 @@ impl State {
                 let j = i - c.level.platforms.len();
                 let p = &c.level.meshes[c.moving_meshes[j].mesh];
                 (
-                    self.mesh_pose(c, j).0,
+                    self.mesh_position(c, j),
                     p.motion.as_ref().map_or(0.0, |m| {
                         if let Some(spec) = &m.ds_thwomp {
                             let d = &self.mesh_dyn[j].ds_thwomp;
@@ -5041,26 +5067,12 @@ impl State {
                     ),
                 );
             }
-            if let Some(spec) = &motion.ttc {
-                let base = Quat::from_euler(
-                    EulerRot::XYZ,
-                    mesh.rotation.x,
-                    mesh.rotation.y,
-                    mesh.rotation.z,
-                );
-                let offset = match spec.actor.as_str() {
-                    "rotating_solid" | "pit_block" | "elevator" => {
-                        Vec3::Y * d.ttc.offset * spec.scale
-                    }
-                    "moving_bar" => motion.axis * d.ttc.offset * spec.scale,
-                    _ => Vec3::ZERO,
-                };
+            if motion.ttc.is_some() {
+                let (base, axis) = c.ttc_frames[j];
                 return (
-                    mesh.position + offset,
-                    Quat::from_axis_angle(
-                        motion.axis.normalize(),
-                        d.ttc.angle * std::f32::consts::TAU / 65536.0,
-                    ) * base,
+                    self.mesh_position(c, j),
+                    Quat::from_axis_angle(axis, d.ttc.angle * std::f32::consts::TAU / 65536.0)
+                        * base,
                 );
             }
             if let Some(pose) = c.sand_block_poses[j] {
@@ -5102,6 +5114,45 @@ impl State {
         }
         position.y -= d.fall;
         (position, rotation)
+    }
+    /// The position `mesh_pose` gives, for callers that need no rotation: the
+    /// observation asks for every moving mesh's on every control.
+    fn mesh_position(&self, c: &CompiledLevel, j: usize) -> Vec3 {
+        let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
+        let d = &self.mesh_dyn[j];
+        if let Some(motion) = &mesh.motion {
+            if motion.sampled_rotation.is_some() {
+                return mesh.position;
+            }
+            if let Some(spec) = &motion.ds_thwomp {
+                return Vec3::new(mesh.position.x, d.ds_thwomp.position(spec), mesh.position.z);
+            }
+            if let Some(spec) = &motion.ride_cloud {
+                return d.ride_cloud.position + Vec3::Y * d.ride_cloud.displacement(spec);
+            }
+            if motion.rail_block.is_some() || motion.normal_lift.is_some() {
+                return d.normal_lift.collision_position;
+            }
+            if let Some(spec) = &motion.ttc {
+                return mesh.position
+                    + match spec.actor.as_str() {
+                        "rotating_solid" | "pit_block" | "elevator" => {
+                            Vec3::Y * d.ttc.offset * spec.scale
+                        }
+                        "moving_bar" => motion.axis * d.ttc.offset * spec.scale,
+                        _ => Vec3::ZERO,
+                    };
+            }
+            if let Some((position, _)) = c.sand_block_poses[j] {
+                return position;
+            }
+        }
+        if mesh.assembly.is_some() {
+            return self.mesh_pose(c, j).0;
+        }
+        let mut position = mesh.position_at(d.clock * c.time_scale);
+        position.y -= d.fall;
+        position
     }
     /// Whether moving mesh `j` exists and is solid now (assembly parts are not while flying, asleep or gone).
     fn mesh_solid(&self, c: &CompiledLevel, j: usize) -> bool {

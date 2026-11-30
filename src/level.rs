@@ -2011,6 +2011,20 @@ impl Mesh {
         let rotation = Quat::from_axis_angle(motion.axis.normalize(), samples.angle(frame));
         Some((self.position, rotation * base))
     }
+    /// The position `pose` gives, without working out the rotation.
+    pub(crate) fn position_at(&self, time: f32) -> Vec3 {
+        match &self.motion {
+            Some(m) if m.sampled_rotation.is_some() || m.kind == "seesaw" => self.position,
+            Some(m) if m.kind == "rotate" || m.kind == "swing" => {
+                m.path_position(self.position, time)
+            }
+            Some(m) => {
+                m.path_position(self.position, time)
+                    + m.axis.normalize_or_zero() * m.amplitude * (m.speed * time + m.phase).sin()
+            }
+            None => self.position,
+        }
+    }
     pub fn pose(&self, time: f32) -> (Vec3, Quat) {
         if let Some(pose) = self.sampled_pose((time * 30.0).floor() as u64) {
             return pose;

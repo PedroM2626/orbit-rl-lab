@@ -1,5 +1,50 @@
 # Performance measurements
 
+## Speed after the N64 fidelity ports on 30 November 2026
+
+Porting walls, ledges, fall damage and edges from the Mario 64 source had left
+the simulator about 40% slower with the optional N64 responses on. Four changes
+that alter no result recovered it on courses with mechanisms. The observation
+had asked every moving mesh for its full pose on every control while using only
+its position, which on Tick Tock Clock cost more than the new collision queries.
+TTC meshes also rebuilt their fixed rotation on every pose, the source floor
+query nudged its ray four more times over empty space, and every triangle
+contact worked out a face normal.
+
+One simulator thread was pinned to a fast core, because with the default threads
+one library varied by up to 50% between rounds on this i9-14900HX. The figures
+are steps per second compared with a build of 29 November, from before the
+walking port, over identical seeded controls. Each column runs the same level
+file in both builds; that older build predates the walking option and ignores it.
+
+| Level | Options off | All N64 options on |
+| --- | ---: | ---: |
+| Tick Tock Clock (N64) | 2.01 times | 1.16 times |
+| TTC (DS), options off only | 1.76 times | |
+| Twisty Trials, options off only | 1.51 times | |
+| Sweet Sweet, options off only | 1.40 times | |
+| Rainbow Ride (N64) | 1.30 times | 0.86 times |
+| Sunshine Rico Ex0, options off only | 1.20 times | |
+| Center of the Universe, options off only | 1.08 times | |
+| Static TTC collision, no mechanisms | 0.97 times | 0.61 times |
+| Tutorial | 0.93 to 0.96 times | 0.78 times |
+
+Compared instead with that build running the levels as they ship, with the
+options off, this build with every option on does 1.08 times the steps on Tick
+Tock Clock, 0.89 times on Rainbow Ride, 0.76 to 0.78 times on the tutorial and 0.62
+times on the static collision. With the options on, courses without many
+mechanisms are still slower than before, since the source's walk makes more collision queries per quarter step.
+Every observation, reward and episode end matches the previous build bit for bit
+on all 271 level, variant and option combinations, and so does every libsm64
+capture. `tools/benchmark_libraries.py` compares the speed of libraries and
+`tools/compare_libraries.py` checks that a speed change alters nothing:
+
+```powershell
+python tools/benchmark_libraries.py old=old.dll new=target/release/mario_rl.dll --cpu 2 --envs 64 --steps 300
+```
+
+[Speed records](../benchmarks/native_speed_20261130.json).
+
 ## Complete Center course and training workload on 28 November 2026
 
 On the i9-14900HX and RTX 4070 Laptop, the native Windows MSVC replay ran

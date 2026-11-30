@@ -61,6 +61,10 @@ fn hit(shape: &Shape, origin: Vec3, delta: Vec3) -> Option<f32> {
         }
     }
 }
+/// How far to the side the floor query looks again, to catch a seam.
+const NUDGE: f32 = 2e-5;
+/// Candidates this far around a ray's bounds include every one a nudged ray could meet.
+const NEAR: f32 = 3e-5;
 impl State {
     /// The distance from `point` down to the floor, looking where the source's
     /// `find_floor` does: whole centimetres, rounded toward zero. Returns `reach`
@@ -75,27 +79,46 @@ impl State {
             point.x = (point.x * 100.0).trunc() / 100.0;
             point.z = (point.z * 100.0).trunc() / 100.0;
         }
-        let mut floor = self.ray_distance(c, point, -self.up, reach);
+        let (mut floor, near) = self.cast(c, point, -self.up, reach, NEAR);
+        if !near {
+            // Nothing lies close enough for a nudged ray to meet either.
+            return floor;
+        }
         // A whole centimetre often lies on a seam between triangles or on an edge,
         // where rounding can miss both sides.
         for (x, z) in [(1.0, 0.7), (-0.7, 1.0), (-1.0, -0.7), (0.7, -1.0)] {
             if floor < reach {
                 break;
             }
-            let nudged = point + Vec3::new(x, 0.0, z) * 2e-5;
+            let nudged = point + Vec3::new(x, 0.0, z) * NUDGE;
             floor = self.ray_distance(c, nudged, -self.up, reach);
         }
         floor
     }
     /// Geometric distance, ignoring player-specific pass-through material rules.
     fn ray_distance(&self, c: &CompiledLevel, origin: Vec3, direction: Vec3, range: f32) -> f32 {
+        self.cast(c, origin, direction, range, 0.0).0
+    }
+    /// The geometric distance, and whether any shape was tested within `margin` of
+    /// the ray's bounds.
+    fn cast(
+        &self,
+        c: &CompiledLevel,
+        origin: Vec3,
+        direction: Vec3,
+        range: f32,
+        margin: f32,
+    ) -> (f32, bool) {
         let delta = direction.normalize_or_zero() * range;
-        let bounds = Aabb {
-            min: origin.min(origin + delta),
-            max: origin.max(origin + delta),
+        let around = |from: Vec3, ray: Vec3, margin: f32| Aabb {
+            min: from.min(from + ray) - Vec3::splat(margin),
+            max: from.max(from + ray) + Vec3::splat(margin),
         };
+        let bounds = around(origin, delta, margin);
         let mut nearest = 1.0_f32;
+        let mut near = false;
         let mut test = |shape: &Shape, o: Vec3, d: Vec3| {
+            near = true;
             if let Some(t) = hit(shape, o, d) {
                 nearest = nearest.min(t);
             }
@@ -120,13 +143,8 @@ impl State {
                     let (p, q, scale) = self.collapse_pose(c, j);
                     let local = q.conjugate() * (origin - p) / scale;
                     let ray = q.conjugate() * delta / scale;
-                    local_bvh.query(
-                        Aabb {
-                            min: local.min(local + ray),
-                            max: local.max(local + ray),
-                        },
-                        |shape| test(shape, local, ray),
-                    );
+                    let reach = margin / scale.abs().min_element().max(1e-6);
+                    local_bvh.query(around(local, ray, reach), |shape| test(shape, local, ray));
                 } else {
                     m.bvh.query(bounds, |shape| test(shape, origin, delta));
                 }
@@ -140,13 +158,9 @@ impl State {
             let scale = self.mesh_scale(c, j);
             let local = (q.conjugate() * (origin - p)) / scale;
             let ray = (q.conjugate() * delta) / scale;
-            m.local_bvh.query(
-                Aabb {
-                    min: local.min(local + ray),
-                    max: local.max(local + ray),
-                },
-                |shape| test(shape, local, ray),
-            );
+            let reach = margin / scale.abs().min_element().max(1e-6);
+            m.local_bvh
+                .query(around(local, ray, reach), |shape| test(shape, local, ray));
         }
         if self.cloud_form {
             for cloud in &self.cloud_platforms {
@@ -161,7 +175,7 @@ impl State {
                 );
             }
         }
-        nearest * range
+        (nearest * range, near)
     }
 }
 impl Batch {

@@ -1,0 +1,1151 @@
+{
+ "kind": "native_steps_per_second_after_the_n64_fidelity_ports",
+ "method": "tools/benchmark_libraries.py: identical seeded controls, 64 environments of 300 controls, one simulator thread pinned to logical CPU 2 of an i9-14900HX at high priority, libraries taking turns in alternating order; medians over the rounds. Ratios are to the first library, a build of 29 November from before the walking port.",
+ "why_pinned": "with the default threads on this processor of fast and economy cores one library varied by up to 50 percent between rounds",
+ "changes": [
+  "the observation asks each moving mesh only for its position, which it alone used",
+  "a TTC mesh's authored rotation and axis are worked out once",
+  "the source floor query nudges its ray only when something lies within 0.03 mm of it",
+  "triangle face normals are worked out only while the ported walk needs them"
+ ],
+ "identity": {
+  "levels": "tools/compare_libraries.py against the triangle edge build: 271 level, variant and option combinations over 600 controls and 8 environments, every observation, reward and episode end bit for bit",
+  "libsm64_captures": "all 24 suites with n64_walking off and on, and the side-flip presses, equal the triangle edge build's"
+ },
+ "libraries_sha256": {
+  "main": {
+   "yesterday": "ed9cddffe8a1b315bf1fea1980bb10a3db11c27177943cbc037f55a5fa5e924f",
+   "morning": "6868e50a5169ecce328b4b8886784bc3d8de212d6cf8098904930806ca6064eb",
+   "edge": "a1f9e9d1bb0eb9add16284f80ed3a69e20329541ddaadf998232407e57129c25",
+   "dev2": "eecf39ec63c804c289070e19a9679c029d266cbe85e4628c9d1307402d4d7485"
+  },
+  "more_levels": {
+   "yesterday": "ed9cddffe8a1b315bf1fea1980bb10a3db11c27177943cbc037f55a5fa5e924f",
+   "dev2": "eecf39ec63c804c289070e19a9679c029d266cbe85e4628c9d1307402d4d7485"
+  }
+ },
+ "machine": {
+  "system": "Windows",
+  "platform": "Windows-10-10.0.26200-SP0",
+  "machine": "AMD64",
+  "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "logical_cpus": 32,
+  "python": "3.11.9",
+  "usable_ram_bytes": 34049417216,
+  "cpu_utilization_percent_at_probe": 5,
+  "physical_cores": 24,
+  "os_build": "26200",
+  "cpu_name": "Intel(R) Core(TM) i9-14900HX",
+  "logical_processors": 32,
+  "os_name": "Microsoft Windows 11 Home Single Language",
+  "windows_power_scheme": "GUID do Esquema de Energia: 381b4222-f694-41f0-9685-ff5bb260df2e  (Equilibrado)",
+  "nvidia_gpus": [
+   {
+    "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+    "driver": "556.29",
+    "memory_mib": "8188",
+    "utilization_percent_at_probe": "0",
+    "temperature_c_at_probe": "44"
+   }
+  ]
+ },
+ "main_levels": [
+  {
+   "level": "levels/tick_tock_clock_original.json",
+   "options": "off",
+   "libraries": {
+    "yesterday": {
+     "median_steps_per_second": 79295,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      79295,
+      74205,
+      78901,
+      79740,
+      74658,
+      79885,
+      69367,
+      79748,
+      79518
+     ]
+    },
+    "morning": {
+     "median_steps_per_second": 79372,
+     "median_ratio_to_first": 1.0053,
+     "rounds": [
+      78978,
+      79336,
+      79299,
+      80160,
+      79372,
+      80411,
+      80159,
+      79475,
+      54832
+     ]
+    },
+    "edge": {
+     "median_steps_per_second": 77330,
+     "median_ratio_to_first": 0.9775,
+     "rounds": [
+      68662,
+      78691,
+      77129,
+      77957,
+      77586,
+      55274,
+      78563,
+      77330,
+      45289
+     ]
+    },
+    "dev2": {
+     "median_steps_per_second": 158617,
+     "median_ratio_to_first": 2.0129,
+     "rounds": [
+      159613,
+      159606,
+      140549,
+      158795,
+      158528,
+      156099,
+      158617,
+      158240,
+      164446
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/tick_tock_clock_original.json",
+   "options": "on",
+   "libraries": {
+    "yesterday": {
+     "median_steps_per_second": 70923,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      57946,
+      46959,
+      46892,
+      70923,
+      82582,
+      73903,
+      81763,
+      81586,
+      67607
+     ]
+    },
+    "morning": {
+     "median_steps_per_second": 75255,
+     "median_ratio_to_first": 0.985,
+     "rounds": [
+      76067,
+      70846,
+      47173,
+      45687,
+      79978,
+      61907,
+      80536,
+      75255,
+      81509
+     ]
+    },
+    "edge": {
+     "median_steps_per_second": 49151,
+     "median_ratio_to_first": 0.6321,
+     "rounds": [
+      49874,
+      49730,
+      29641,
+      29620,
+      49151,
+      49646,
+      47124,
+      37425,
+      49323
+     ]
+    },
+    "dev2": {
+     "median_steps_per_second": 85515,
+     "median_ratio_to_first": 1.1608,
+     "rounds": [
+      68292,
+      85515,
+      54432,
+      54372,
+      77194,
+      89007,
+      89005,
+      89028,
+      88663
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/ttc_sm64_static.json",
+   "options": "off",
+   "libraries": {
+    "yesterday": {
+     "median_steps_per_second": 364771,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      307317,
+      364771,
+      363668,
+      368106,
+      364320,
+      368984,
+      367276,
+      366457,
+      362585
+     ]
+    },
+    "morning": {
+     "median_steps_per_second": 362724,
+     "median_ratio_to_first": 0.9914,
+     "rounds": [
+      369560,
+      364003,
+      360474,
+      362573,
+      361198,
+      376110,
+      360794,
+      362724,
+      363005
+     ]
+    },
+    "edge": {
+     "median_steps_per_second": 354193,
+     "median_ratio_to_first": 0.9627,
+     "rounds": [
+      354887,
+      354662,
+      354193,
+      354383,
+      275791,
+      214032,
+      352049,
+      355292,
+      332957
+     ]
+    },
+    "dev2": {
+     "median_steps_per_second": 355237,
+     "median_ratio_to_first": 0.9707,
+     "rounds": [
+      356488,
+      354955,
+      356068,
+      357305,
+      214743,
+      214789,
+      356039,
+      355237,
+      353549
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/ttc_sm64_static.json",
+   "options": "on",
+   "libraries": {
+    "yesterday": {
+     "median_steps_per_second": 372876,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      381953,
+      366792,
+      366168,
+      369559,
+      368448,
+      372876,
+      372895,
+      374158,
+      375342
+     ]
+    },
+    "morning": {
+     "median_steps_per_second": 368892,
+     "median_ratio_to_first": 0.9906,
+     "rounds": [
+      373690,
+      363207,
+      366184,
+      366103,
+      365937,
+      370154,
+      368892,
+      375309,
+      370027
+     ]
+    },
+    "edge": {
+     "median_steps_per_second": 207135,
+     "median_ratio_to_first": 0.5605,
+     "rounds": [
+      209209,
+      205588,
+      205776,
+      207135,
+      206847,
+      208174,
+      148062,
+      217963,
+      210157
+     ]
+    },
+    "dev2": {
+     "median_steps_per_second": 225693,
+     "median_ratio_to_first": 0.613,
+     "rounds": [
+      225303,
+      225693,
+      226719,
+      205812,
+      227928,
+      228576,
+      137060,
+      145634,
+      230196
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/tutorial.json",
+   "options": "off",
+   "libraries": {
+    "yesterday": {
+     "median_steps_per_second": 601398,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      601398,
+      603483,
+      603663,
+      603184,
+      591392,
+      590143,
+      602830,
+      601003,
+      594367
+     ]
+    },
+    "morning": {
+     "median_steps_per_second": 602430,
+     "median_ratio_to_first": 1.0019,
+     "rounds": [
+      599685,
+      607520,
+      602430,
+      600869,
+      605651,
+      598008,
+      603984,
+      607460,
+      503486
+     ]
+    },
+    "edge": {
+     "median_steps_per_second": 575467,
+     "median_ratio_to_first": 0.9628,
+     "rounds": [
+      575467,
+      595186,
+      574954,
+      573278,
+      580145,
+      570019,
+      580387,
+      580048,
+      337885
+     ]
+    },
+    "dev2": {
+     "median_steps_per_second": 562535,
+     "median_ratio_to_first": 0.9335,
+     "rounds": [
+      561385,
+      374636,
+      571980,
+      556125,
+      574151,
+      569610,
+      562535,
+      564246,
+      339257
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/sweet_sweet_original.json",
+   "options": "off",
+   "libraries": {
+    "yesterday": {
+     "median_steps_per_second": 65466,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      66577,
+      63923,
+      64022,
+      59562,
+      65466,
+      65959,
+      63006,
+      66197,
+      65839
+     ]
+    },
+    "morning": {
+     "median_steps_per_second": 65905,
+     "median_ratio_to_first": 1.0128,
+     "rounds": [
+      65905,
+      66126,
+      65662,
+      66227,
+      65697,
+      66803,
+      66059,
+      55660,
+      47498
+     ]
+    },
+    "edge": {
+     "median_steps_per_second": 64180,
+     "median_ratio_to_first": 0.9695,
+     "rounds": [
+      64110,
+      61378,
+      64390,
+      65050,
+      57974,
+      47515,
+      64436,
+      64180,
+      65376
+     ]
+    },
+    "dev2": {
+     "median_steps_per_second": 92399,
+     "median_ratio_to_first": 1.4017,
+     "rounds": [
+      92604,
+      91751,
+      93161,
+      58862,
+      93078,
+      91503,
+      71842,
+      92791,
+      92399
+     ]
+    }
+   }
+  }
+ ],
+ "more_levels": [
+  {
+   "level": "levels/ttc_ds_original.json",
+   "options": "off",
+   "libraries": {
+    "yesterday": {
+     "median_steps_per_second": 85538,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      85467,
+      86666,
+      86312,
+      85538,
+      84460,
+      68526,
+      87557
+     ]
+    },
+    "dev2": {
+     "median_steps_per_second": 151557,
+     "median_ratio_to_first": 1.763,
+     "rounds": [
+      152208,
+      152792,
+      151557,
+      149922,
+      151775,
+      150187,
+      150044
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/twisty_trials_original.json",
+   "options": "off",
+   "libraries": {
+    "yesterday": {
+     "median_steps_per_second": 248778,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      248976,
+      248778,
+      248889,
+      252414,
+      247144,
+      247725,
+      246774
+     ]
+    },
+    "dev2": {
+     "median_steps_per_second": 375045,
+     "median_ratio_to_first": 1.51,
+     "rounds": [
+      375051,
+      369619,
+      375825,
+      371516,
+      375045,
+      376853,
+      374511
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/center_of_the_universe_original.json",
+   "options": "off",
+   "libraries": {
+    "yesterday": {
+     "median_steps_per_second": 17392,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      17210,
+      17841,
+      17678,
+      17392,
+      17033,
+      17837,
+      17101
+     ]
+    },
+    "dev2": {
+     "median_steps_per_second": 18564,
+     "median_ratio_to_first": 1.0819,
+     "rounds": [
+      18734,
+      17730,
+      19033,
+      19113,
+      18545,
+      18564,
+      18501
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/sms_rico_ex0_original.json",
+   "options": "off",
+   "libraries": {
+    "yesterday": {
+     "median_steps_per_second": 277581,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      275980,
+      279471,
+      278923,
+      278848,
+      227203,
+      276970,
+      277581
+     ]
+    },
+    "dev2": {
+     "median_steps_per_second": 333382,
+     "median_ratio_to_first": 1.1956,
+     "rounds": [
+      333382,
+      330963,
+      334293,
+      333396,
+      340981,
+      329282,
+      331062
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/sm64_rainbow_ride_original.json",
+   "options": "off",
+   "libraries": {
+    "yesterday": {
+     "median_steps_per_second": 115049,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      115706,
+      116086,
+      110247,
+      115049,
+      113960,
+      95920,
+      116033
+     ]
+    },
+    "dev2": {
+     "median_steps_per_second": 148645,
+     "median_ratio_to_first": 1.2962,
+     "rounds": [
+      149981,
+      149415,
+      148645,
+      149623,
+      147419,
+      146816,
+      148426
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/sm64_rainbow_ride_original.json",
+   "options": "on",
+   "libraries": {
+    "yesterday": {
+     "median_steps_per_second": 120033,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      120033,
+      120308,
+      121264,
+      112637,
+      103184,
+      119262,
+      120439
+     ]
+    },
+    "dev2": {
+     "median_steps_per_second": 102330,
+     "median_ratio_to_first": 0.858,
+     "rounds": [
+      103098,
+      87637,
+      103283,
+      103469,
+      100750,
+      102330,
+      80725
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/tutorial.json",
+   "options": "off",
+   "libraries": {
+    "yesterday": {
+     "median_steps_per_second": 586401,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      601266,
+      586138,
+      580511,
+      587843,
+      586401,
+      580034,
+      587120
+     ]
+    },
+    "dev2": {
+     "median_steps_per_second": 561372,
+     "median_ratio_to_first": 0.9639,
+     "rounds": [
+      579575,
+      565994,
+      560072,
+      556644,
+      565811,
+      555013,
+      561372
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/tutorial.json",
+   "options": "on",
+   "libraries": {
+    "yesterday": {
+     "median_steps_per_second": 584336,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      591732,
+      581242,
+      584336,
+      580464,
+      495726,
+      593642,
+      585627
+     ]
+    },
+    "dev2": {
+     "median_steps_per_second": 454425,
+     "median_ratio_to_first": 0.7777,
+     "rounds": [
+      456967,
+      452815,
+      454425,
+      458339,
+      278564,
+      309747,
+      460713
+     ]
+    }
+   }
+  }
+ ],
+ "before_the_optimisation": [
+  {
+   "level": "levels/tick_tock_clock_original.json",
+   "options": "off",
+   "libraries": {
+    "yesterday": {
+     "median_steps_per_second": 75401,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      75401,
+      64993,
+      58017,
+      60128,
+      78346,
+      79372,
+      78589,
+      79187,
+      75212
+     ]
+    },
+    "morning": {
+     "median_steps_per_second": 78514,
+     "median_ratio_to_first": 1.0043,
+     "rounds": [
+      78456,
+      78514,
+      78967,
+      54686,
+      69883,
+      79713,
+      56368,
+      79163,
+      79335
+     ]
+    },
+    "published": {
+     "median_steps_per_second": 75664,
+     "median_ratio_to_first": 1.0037,
+     "rounds": [
+      75680,
+      75664,
+      74511,
+      75587,
+      76309,
+      73471,
+      76904,
+      75617,
+      76508
+     ]
+    },
+    "edge": {
+     "median_steps_per_second": 77342,
+     "median_ratio_to_first": 0.9853,
+     "rounds": [
+      74016,
+      76995,
+      47811,
+      78209,
+      77788,
+      77727,
+      77430,
+      73236,
+      77342
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/tick_tock_clock_original.json",
+   "options": "on",
+   "libraries": {
+    "yesterday": {
+     "median_steps_per_second": 81117,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      53722,
+      81200,
+      81342,
+      76543,
+      81456,
+      80857,
+      80661,
+      81117,
+      81213
+     ]
+    },
+    "morning": {
+     "median_steps_per_second": 80469,
+     "median_ratio_to_first": 0.9948,
+     "rounds": [
+      82359,
+      71403,
+      54507,
+      63348,
+      81035,
+      80469,
+      81025,
+      81205,
+      78171
+     ]
+    },
+    "published": {
+     "median_steps_per_second": 51243,
+     "median_ratio_to_first": 0.6357,
+     "rounds": [
+      51218,
+      44167,
+      51711,
+      51243,
+      47902,
+      51620,
+      51547,
+      49380,
+      51282
+     ]
+    },
+    "edge": {
+     "median_steps_per_second": 49254,
+     "median_ratio_to_first": 0.6068,
+     "rounds": [
+      48602,
+      49330,
+      47251,
+      49254,
+      49257,
+      48035,
+      48479,
+      49532,
+      49277
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/ttc_sm64_static.json",
+   "options": "off",
+   "libraries": {
+    "yesterday": {
+     "median_steps_per_second": 362749,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      361604,
+      360951,
+      364577,
+      362749,
+      363338,
+      357551,
+      362673,
+      362928,
+      365661
+     ]
+    },
+    "morning": {
+     "median_steps_per_second": 360125,
+     "median_ratio_to_first": 0.9933,
+     "rounds": [
+      358139,
+      359415,
+      361515,
+      362088,
+      360893,
+      359252,
+      358803,
+      362869,
+      360125
+     ]
+    },
+    "published": {
+     "median_steps_per_second": 352952,
+     "median_ratio_to_first": 0.9714,
+     "rounds": [
+      352513,
+      352501,
+      353058,
+      351413,
+      352952,
+      329104,
+      354575,
+      353068,
+      352981
+     ]
+    },
+    "edge": {
+     "median_steps_per_second": 351536,
+     "median_ratio_to_first": 0.973,
+     "rounds": [
+      336650,
+      354508,
+      355086,
+      352959,
+      351536,
+      349801,
+      350953,
+      354776,
+      350558
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/ttc_sm64_static.json",
+   "options": "on",
+   "libraries": {
+    "yesterday": {
+     "median_steps_per_second": 372302,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      373871,
+      369620,
+      372302,
+      224027,
+      290642,
+      371002,
+      372454,
+      374584,
+      372483
+     ]
+    },
+    "morning": {
+     "median_steps_per_second": 369945,
+     "median_ratio_to_first": 0.9966,
+     "rounds": [
+      366550,
+      371533,
+      366797,
+      290644,
+      376339,
+      370827,
+      368904,
+      373305,
+      369945
+     ]
+    },
+    "published": {
+     "median_steps_per_second": 224119,
+     "median_ratio_to_first": 0.6023,
+     "rounds": [
+      191710,
+      226774,
+      224119,
+      221461,
+      226220,
+      224909,
+      221967,
+      222554,
+      224342
+     ]
+    },
+    "edge": {
+     "median_steps_per_second": 206760,
+     "median_ratio_to_first": 0.5554,
+     "rounds": [
+      128859,
+      183818,
+      206760,
+      207946,
+      209521,
+      210020,
+      203535,
+      128216,
+      209438
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/tutorial.json",
+   "options": "off",
+   "libraries": {
+    "yesterday": {
+     "median_steps_per_second": 597598,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      596270,
+      576790,
+      597948,
+      598433,
+      594036,
+      597598,
+      594276,
+      597825,
+      599408
+     ]
+    },
+    "morning": {
+     "median_steps_per_second": 600999,
+     "median_ratio_to_first": 1.0064,
+     "rounds": [
+      602722,
+      601896,
+      601754,
+      602264,
+      596125,
+      600373,
+      600999,
+      598239,
+      590415
+     ]
+    },
+    "published": {
+     "median_steps_per_second": 581107,
+     "median_ratio_to_first": 0.9709,
+     "rounds": [
+      582523,
+      584173,
+      475224,
+      577418,
+      582616,
+      574156,
+      581460,
+      580402,
+      581107
+     ]
+    },
+    "edge": {
+     "median_steps_per_second": 573904,
+     "median_ratio_to_first": 0.9614,
+     "rounds": [
+      574957,
+      577758,
+      587391,
+      573904,
+      571439,
+      574515,
+      552416,
+      573449,
+      573023
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/sweet_sweet_original.json",
+   "options": "off",
+   "libraries": {
+    "yesterday": {
+     "median_steps_per_second": 64510,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      60657,
+      64010,
+      64510,
+      65451,
+      65108,
+      60913,
+      65232,
+      65018,
+      58581
+     ]
+    },
+    "morning": {
+     "median_steps_per_second": 64996,
+     "median_ratio_to_first": 1.0094,
+     "rounds": [
+      64933,
+      64615,
+      65248,
+      60704,
+      59370,
+      65488,
+      65137,
+      64996,
+      65372
+     ]
+    },
+    "published": {
+     "median_steps_per_second": 63484,
+     "median_ratio_to_first": 0.985,
+     "rounds": [
+      63282,
+      63488,
+      63484,
+      63372,
+      64132,
+      63987,
+      52173,
+      57457,
+      63844
+     ]
+    },
+    "edge": {
+     "median_steps_per_second": 63584,
+     "median_ratio_to_first": 0.9773,
+     "rounds": [
+      58737,
+      63584,
+      61154,
+      63964,
+      63955,
+      51624,
+      63570,
+      63668,
+      63792
+     ]
+    }
+   }
+  }
+ ],
+ "options_on_against_the_29_november_build_with_options_off": {
+  "levels/tick_tock_clock_original.json": 1.078,
+  "levels/ttc_sm64_static.json": 0.619,
+  "levels/sm64_rainbow_ride_original.json": 0.889,
+  "levels/tutorial.json": 0.756
+ },
+ "linux_simulator_recheck": {
+  "traces": {
+   "native_library_sha256": "93e50d5e7ca4da75d883f9a4f4bd897ae589cd2766edcd0de294084f8deb5d54",
+   "samples": 128104,
+   "max_abs_position_component_m": 9.5367431640625e-07,
+   "max_abs_velocity_component_mps": 1.9073486328125e-06,
+   "ground_flag_mismatches": 0
+  },
+  "side_flip_presses": {
+   "presses": 1480,
+   "differences": 0
+  }
+ },
+ "replay_corpus": {
+  "gnu": {
+   "native_sha256": "eecf39ec63c804c289070e19a9679c029d266cbe85e4628c9d1307402d4d7485",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   },
+   "episodes": 928
+  },
+  "msvc": {
+   "native_sha256": "40ce308ff4488628de4ce2db67bdb127170e8d0a90e5b224f65da26895054629",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   },
+   "episodes": 928
+  },
+  "linux": {
+   "native_sha256": "93e50d5e7ca4da75d883f9a4f4bd897ae589cd2766edcd0de294084f8deb5d54",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   },
+   "episodes": 928
+  }
+ }
+}
