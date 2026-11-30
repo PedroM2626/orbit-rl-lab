@@ -832,6 +832,116 @@ def wall_held_out_schedules():
     yield "held_wall_crawl_into", *case(one(1.1), stick=[(12, 70, ahead)], crouch=[(1, 85)])
 
 
+def pound_schedules():
+    """The ground pound out of every flight that reads crouch, on the same control as A,
+    ignored where the source ignores it, and what follows the impact. Each row gives its
+    geometry: None for the flat pad, ("walls", [...]) or ("ledge", (height, edge))."""
+    ahead, back, side = (1.0, 0.0), (-1.0, 0.0), (0.0, 1.0)
+
+    def case(geometry=None, total=90, stick=(), crouch=(), jump=()):
+        return geometry, timeline(total, stick=stick, crouch=crouch, jump=jump)
+
+    for press in (11, 14, 20, 24):
+        yield f"pound_jump_at_{press}", *case(crouch=[(press, 2)], jump=[8])
+    run = [(1, 89, ahead)]
+    yield "pound_running_jump", *case(stick=run, crouch=[(18, 2)], jump=[12])
+    yield "pound_double_jump", *case(stick=run, crouch=[(40, 2)], jump=[10, 29])
+    yield "pound_backflip", *case(crouch=[(3, 8), (16, 2)], jump=[8])
+    yield "pound_side_flip", *case(stick=[(1, 20, ahead), (21, 69, back)], crouch=[(30, 2)],
+                                   jump=[23])
+    yield "pound_wall_kick", *case(("walls", [(5.0, 0.0)]), stick=run, crouch=[(34, 2)],
+                                   jump=[14, 27])
+    yield "pound_fall", *case(("ledge", (4.0, 3.0)), stick=[(1, 22, ahead)], crouch=[(24, 2)])
+    # A and crouch on one control.
+    yield "pound_with_a_standing", *case(crouch=[(8, 2)], jump=[8])
+    yield "pound_with_a_running", *case(stick=run, crouch=[(12, 2)], jump=[12])
+    yield "pound_with_a_braking", *case(stick=[(1, 14, ahead)], crouch=[(15, 2)], jump=[15])
+    yield "pound_with_a_wall_kick", *case(("walls", [(5.0, 0.0)]), stick=run, crouch=[(27, 2)],
+                                          jump=[14, 27])
+    # A long jump and a bounce off a wall do not read crouch.
+    yield "pound_ignored_long_jump", *case(stick=run, crouch=[(11, 3), (20, 2)], jump=[12])
+    yield "pound_ignored_bounce", *case(("walls", [(5.0, 0.0)]), stick=run, crouch=[(28, 2)],
+                                        jump=[14])
+    yield "pound_held_crouch", *case(crouch=[(14, 40)], jump=[8])
+    # After the impact.
+    pound = dict(crouch=[(14, 2)])
+    for press in (35, 38, 41, 52, 60, 62):
+        yield f"pound_then_jump_{press}", *case(crouch=[(14, 2)], jump=[8, press], total=100)
+    for first in (35, 40, 45, 55, 59, 60, 61, 64):
+        yield f"pound_then_walk_{first}", *case(crouch=[(14, 2)], jump=[8], total=100,
+                                                stick=[(first, 99 - first, ahead)])
+    for first in (45, 62):
+        yield f"pound_then_crouch_{first}", *case(crouch=[(14, 2), (first, 30)], jump=[8],
+                                                  total=100)
+    yield "pound_running_then_keep_stick", *case(stick=run, crouch=[(18, 2)], jump=[12],
+                                                 total=90)
+
+
+def pound_held_out_schedules():
+    """Written after the ground pound matrix matched: other timings, flights, drops, walls
+    nearby, A with crouch from other actions and other inputs around the impact."""
+    ahead, back, side = (1.0, 0.0), (-1.0, 0.0), (0.0, 1.0)
+
+    def angled(degrees, magnitude=1.0):
+        return (magnitude * np.cos(np.radians(degrees)), magnitude * np.sin(np.radians(degrees)))
+
+    def case(geometry=None, total=100, stick=(), crouch=(), jump=()):
+        return geometry, timeline(total, stick=stick, crouch=crouch, jump=jump)
+
+    run = [(1, 99, ahead)]
+    for press in (9, 10, 17, 22, 23):
+        yield f"held_pound_jump_at_{press}", *case(crouch=[(press, 2)], jump=[8])
+    for press in (15, 22, 27):
+        yield f"held_pound_running_at_{press}", *case(stick=run, crouch=[(press, 2)], jump=[12])
+    yield "held_pound_angled", *case(stick=[(1, 99, angled(38))], crouch=[(19, 2)], jump=[11])
+    yield "held_pound_stick_back_in_air", *case(stick=[(1, 14, ahead), (15, 60, back)],
+                                                crouch=[(20, 2)], jump=[12])
+    yield "held_pound_triple_jump", *case(total=130, stick=[(1, 129, ahead)], crouch=[(64, 2)],
+                                          jump=[12, 31, 52])
+    # Falls from other heights, and onto the floor below a ledge's edge.
+    for height, press in ((1.5, 23), (6.0, 30), (9.0, 38)):
+        yield f"held_pound_fall_{height}", *case(("ledge", (height, 3.0)),
+                                                 stick=[(1, press - 2, ahead)],
+                                                 crouch=[(press, 2)])
+    yield "held_pound_fall_near_edge", *case(("ledge", (2.5, 3.0)), stick=[(1, 19, ahead)],
+                                             crouch=[(20, 2)])
+    yield "held_pound_fall_then_walk", *case(("ledge", (3.0, 2.6)), stick=run, crouch=[(24, 2)])
+    yield "held_pound_jump_off_ledge", *case(("ledge", (2.0, 4.0)), stick=run, crouch=[(26, 2)],
+                                             jump=[14])
+    # A wall nearby, and a wall kick that reads crouch late.
+    yield "held_pound_before_wall", *case(("walls", [(5.1, 0.0)]), stick=run, crouch=[(25, 2)],
+                                          jump=[14])
+    yield "held_pound_after_kick_late", *case(("walls", [(5.0, 0.0)]), stick=run,
+                                              crouch=[(36, 2)], jump=[14, 29])
+    yield "held_pound_walk_into_wall_after", *case(("walls", [(3.4, 0.0)]), total=110,
+                                                   stick=[(1, 109, ahead)], crouch=[(16, 2)],
+                                                   jump=[11])
+    # A and crouch on one control from other actions.
+    yield "held_pound_with_a_walking_slow", *case(stick=[(1, 99, (0.4, 0.0))], crouch=[(14, 2)],
+                                                  jump=[14])
+    yield "held_pound_with_a_turning", *case(stick=[(1, 18, ahead), (19, 80, back)],
+                                             crouch=[(21, 2)], jump=[21])
+    yield "held_pound_with_a_after_landing", *case(stick=run, crouch=[(31, 2)], jump=[12, 31])
+    yield "held_pound_with_a_after_pound", *case(crouch=[(14, 2), (44, 2)], jump=[8, 44])
+    yield "held_pound_with_a_crouched", *case(crouch=[(3, 10), (20, 2)], jump=[20])
+    yield "held_pound_twice", *case(total=130, crouch=[(14, 2), (74, 2)], jump=[8, 66])
+    yield "held_pound_a_in_air", *case(crouch=[(14, 2)], jump=[8, 20, 30])
+    yield "held_pound_stick_in_air", *case(crouch=[(14, 2)], jump=[8], stick=[(16, 20, side)])
+    # Inputs around the impact.
+    for first, direction in ((36, side), (42, back), (50, angled(120)), (59, side),
+                             (62, back), (41, angled(-60, 0.4))):
+        yield f"held_pound_walk_{first}_{round(direction[0], 2)}_{round(direction[1], 2)}", *case(
+            crouch=[(14, 2)], jump=[8], stick=[(first, 99 - first, direction)])
+    yield "held_pound_stick_tap_while_standing", *case(
+        crouch=[(14, 2)], jump=[8], stick=[(45, 2, side), (70, 20, ahead)])
+    for press in (34, 40, 59, 61):
+        yield f"held_pound_a_at_{press}", *case(crouch=[(14, 2)], jump=[8, press])
+    yield "held_pound_a_with_stick_standing", *case(crouch=[(14, 2)], jump=[8, 48],
+                                                    stick=[(46, 40, side)])
+    yield "held_pound_crouch_held_through", *case(crouch=[(14, 60)], jump=[8])
+    yield "held_pound_crouch_then_jump", *case(crouch=[(14, 2), (66, 20)], jump=[8, 75])
+
+
 def sample(state, start):
     return {
         "position_offset_m": (np.asarray(state["position"]) - start["position"]).tolist(),
@@ -959,6 +1069,12 @@ def main():
         "--wall-held-out-matrix", action="store_true", help="Further walls"
     )
     suite.add_argument(
+        "--pound-matrix", action="store_true", help="Ground pounds and what follows them"
+    )
+    suite.add_argument(
+        "--pound-held-out-matrix", action="store_true", help="Further ground pounds"
+    )
+    suite.add_argument(
         "--fall-held-out-matrix", action="store_true", help="Further walks off ledges"
     )
     suite.add_argument(
@@ -990,7 +1106,7 @@ def main():
         or args.walking_matrix or args.walking_held_out_matrix or args.crouch_matrix
         or args.crouch_held_out_matrix or args.crawl_matrix or args.crawl_held_out_matrix
         or args.fall_matrix or args.fall_held_out_matrix or args.wall_matrix
-        or args.wall_held_out_matrix
+        or args.wall_held_out_matrix or args.pound_matrix or args.pound_held_out_matrix
     )
     library = _find_library(args.native_library)
     responses = {
@@ -1070,6 +1186,21 @@ def main():
             cases = crawl_schedules()
         elif args.crawl_held_out_matrix:
             cases = crawl_held_out_schedules()
+        elif args.pound_matrix or args.pound_held_out_matrix:
+            report["geometry"] = "authored flat pad, with walls or a raised start"
+            cases = []
+            rows = pound_schedules() if args.pound_matrix else pound_held_out_schedules()
+            for name, geometry, controls in rows:
+                if geometry is None:
+                    cases.append((name, controls))
+                    continue
+                kind, value = geometry
+                built = walled_pad(value) if kind == "walls" else ledge_pad(*value)
+                built["player_physics"] = document.get("player_physics")
+                built["gravity"] = document["gravity"]
+                ledges[name] = Path(temporary) / f"{name}.json"
+                ledges[name].write_text(json.dumps(built, sort_keys=True) + "\n", encoding="utf8")
+                cases.append((name, controls))
         elif args.wall_matrix or args.wall_held_out_matrix:
             cases = []
             rows = wall_schedules() if args.wall_matrix else wall_held_out_schedules()

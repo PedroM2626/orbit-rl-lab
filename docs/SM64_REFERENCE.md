@@ -693,8 +693,9 @@ The walking, turnaround, jump, landing, long-jump, wall-contact and further
 crouch matrices repeat the crouch-slide captures exactly, with walking off and
 on, as does the first crouch matrix except the three slides that now crawl. The
 side-flip comparison agrees on all 1,480 presses. The ground pound of A and
-crouch on one control remains open, as does crouching on floors more than 15
-degrees from flat, on slippery floors and after actions that are not ported.
+crouch on one control was still open then and was [ported later](#ground-pound);
+crouching on floors more than 15 degrees from flat, on slippery floors and after
+actions that are not ported remains open.
 Windows GNU and MSVC captured identical results. On Linux GNU all 1,480 presses
 and every ground contact matched, and over 42,294 trace samples positions differ
 by at most 0.000001 m and velocities by 0.000002 m/s. The 186 applicable
@@ -830,14 +831,65 @@ captured identical results. On Linux GNU all 1,480 presses and every ground
 contact matched, and over 67,004 trace samples positions differ by at most
 0.000001 m and velocities by 0.000002 m/s. The 186 applicable recordings pass
 over 928 episodes on each of the three builds. Ledge grabs, the ground pound,
-fall damage, ceilings, diving and kicking are not ported.
+fall damage, ceilings, diving and kicking were not ported by that build.
 
 ```powershell
 python tools/compare_sm64_run.py --wall-held-out-matrix --physics-from levels/tick_tock_clock_original.json --ground-response --jump-response --long-jump-response --backflip-response --turnaround-motion --touchdown-stop --landing-recovery --walking --native-library target/release/mario_rl.dll --output runs/n64_walls.json
 ```
 
 `--wall-matrix` runs the first set.
-[Wall evidence](../benchmarks/n64_walls_20261130.json).
+[Wall evidence](../benchmarks/n64_walls_20261130.json). These figures are from
+the build that added the walls; the ground pound below later brought the row
+that pressed crouch in the air to the original.
+
+### Ground pound
+
+With `n64_walking`, a new press of crouch in a jump, a side flip, a wall kick, a
+backflip or a fall starts `act_ground_pound` instead of the simulator's own
+pound, on the same control as A if need be. Mario stops moving ahead and hangs
+for 15 controls, rising 20 units on the first and 2 fewer on each of the next
+nine, then falls from 15 m/s under gravity. Like the ledge falls, the fall passes
+the edges of ledges beside it. A wall met head on knocks him down. The impact
+ignores the stick and A for seven controls (`act_ground_pound_land`), and Mario
+then stands up for 20 (`act_butt_slide_stop`): A gives a single jump and the stick
+walks from his old facing; after that he stands idle and takes the stick's
+direction at once. A long jump and a flight bouncing off a wall do not read
+crouch, as in the source. The hover and both standing durations were measured.
+
+The first pound matrix was written after the first build of the port, and the
+further one once it matched. Errors are the largest distance from libsm64 at any
+control, from the published wall build to this one, both with `n64_walking` on.
+
+| Matrix | Cases | Within 1 cm | Largest error |
+| --- | ---: | ---: | --- |
+| First pound matrix, first run | 34 | 25 | 0.32 m |
+| First pound matrix | 34 | 34 (published build: 1) | 12.21 m → under 1 mm |
+| Further pound matrix, first run | 42 | 39 | 2.50 m |
+| Further pound matrix | 42 | 40 (published build: 3) | 12.99 m → 1.6 cm |
+
+The first run missed a control of the impact, and the further matrix showed the
+sphere catching on a ledge's edge that the pound fell past. The two rows left,
+1.6 and 1.2 cm off, run or walk at an angle. In the earlier matrices, the two
+rows that pressed crouch in the air now repeat libsm64, 3.25 and 10.73 m from
+it before; every other row is unchanged, and so is every capture with
+`n64_walking` off. The side-flip comparison agrees on all 1,480 presses.
+
+On the static course the pound is where most recorded inputs first left libsm64.
+Over the 33 distinct inputs, replayed from the spawn with every option on, the
+simulator now stays within 10 cm for 167 controls at the median instead of 13,
+and 6,280 in total instead of 679: 31 follow longer and none shorter. Windows
+GNU and MSVC captured identical results. On Linux GNU all 1,480 presses and
+every ground contact matched, and over 81,984 trace samples positions differ by
+at most 0.000001 m and velocities by 0.000002 m/s. The 186 applicable
+recordings pass over 928 episodes on each of the three builds. Ledge grabs, fall
+damage, ceilings and slippery floors are not ported.
+
+```powershell
+python tools/compare_sm64_run.py --pound-held-out-matrix --physics-from levels/tick_tock_clock_original.json --ground-response --jump-response --long-jump-response --backflip-response --turnaround-motion --touchdown-stop --landing-recovery --walking --native-library target/release/mario_rl.dll --output runs/n64_pounds.json
+```
+
+`--pound-matrix` runs the first set.
+[Ground pound evidence](../benchmarks/n64_ground_pound_20261130.json).
 
 ## Python and Gymnasium API
 

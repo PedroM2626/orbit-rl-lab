@@ -1268,6 +1268,126 @@ fn walls_stop_bounce_and_kick_as_the_source_does() {
 }
 
 #[test]
+fn ground_pound_hangs_falls_and_stands_up_as_the_source_does() {
+    let mut level = fixture();
+    level["physics_profile"] = json!("mario64");
+    for name in ["jump_response", "long_jump_response"] {
+        level["player_physics"][name] = json!({
+            "drive": 13.5, "coast_deceleration": 3.15, "limit_deceleration": 9.0,
+            "forward_threshold": if name == "jump_response" { 9.6 } else { 14.4 },
+            "reverse_threshold": 4.8, "lateral_speed": 3.0,
+        });
+    }
+    level["player_physics"]["ground_response"] = json!({
+        "start_speed": 2.4, "drive": 9.9, "drag": 0.7, "coast_deceleration": 9.0,
+        "brake_deceleration": 36.0, "brake_threshold": 4.8, "turn_speed": 6.0,
+    });
+    for option in [
+        "n64_turnaround_motion",
+        "n64_touchdown_stop",
+        "n64_landing_recovery",
+        "n64_walking",
+    ] {
+        level["player_physics"][option] = json!(true);
+    }
+    let c = compile(level);
+    let neutral = [0.; 5];
+    let jump = [0., 0., 1., 0., 0.];
+    let pound = [0., 0., 0., 1., 0.];
+    let run = [1., 0., 0., 0., 0.];
+    let mut start = State::new(&c, 0);
+    for _ in 0..8 {
+        start.step(&c, &neutral);
+    }
+
+    // Out of a running jump it stops moving ahead, rises 1.1 m over ten controls and
+    // hangs for five more before it falls from 15 m/s.
+    let mut state = start.clone();
+    for _ in 0..12 {
+        state.step(&c, &run);
+    }
+    state.step(&c, &[1., 0., 1., 0., 0.]);
+    state.step(&c, &run);
+    let before = state.position;
+    for control in 0..15 {
+        state.step(&c, &if control == 0 { pound } else { run });
+        assert!(
+            (state.position.x - before.x).abs() < 1e-4 && (state.velocity.y + 15.).abs() < 1e-4,
+            "{control}: {:?} {:?}",
+            state.position,
+            state.velocity
+        );
+    }
+    assert!(
+        (state.position.y - before.y - 1.1).abs() < 1e-3,
+        "{:?}",
+        state.position
+    );
+    let top = state.position.y;
+    state.step(&c, &run);
+    assert!(
+        (top - state.position.y - 0.5).abs() < 1e-3,
+        "{:?}",
+        state.position
+    );
+    for _ in 0..40 {
+        if state.grounded {
+            break;
+        }
+        state.step(&c, &run);
+    }
+    // The impact ignores the stick and A for seven controls; A then jumps again.
+    for _ in 0..7 {
+        state.step(&c, &[1., 0., 1., 0., 0.]);
+        state.step(&c, &run);
+        if state.velocity.length() > 0.1 {
+            break;
+        }
+    }
+    assert!(state.grounded, "{:?}", state.velocity);
+    let mut waiting = state.clone();
+    for _ in 0..12 {
+        waiting.step(&c, &neutral);
+    }
+    waiting.step(&c, &jump);
+    assert!(waiting.velocity.y > 10., "{:?}", waiting.velocity);
+
+    // A and crouch on one control from standing start the pound at once.
+    let mut together = start.clone();
+    let floor = together.position.y;
+    together.step(&c, &[0., 0., 1., 1., 0.]);
+    assert!(
+        (together.position.y - floor - 0.2).abs() < 1e-3
+            && (together.velocity.y + 15.).abs() < 1e-4,
+        "{:?} {:?}",
+        together.position,
+        together.velocity
+    );
+
+    // A long jump does not read a new crouch press.
+    let mut long = start;
+    for _ in 0..16 {
+        long.step(&c, &run);
+    }
+    long.step(&c, &[1., 0., 0., 1., 0.]);
+    long.step(&c, &[1., 0., 1., 1., 0.]);
+    assert!(
+        long.velocity.y > 5. && long.velocity.x > 6.,
+        "{:?}",
+        long.velocity
+    );
+    for _ in 0..3 {
+        long.step(&c, &run);
+    }
+    long.step(&c, &[1., 0., 0., 1., 0.]);
+    assert!(
+        long.velocity.x > 6. && long.velocity.y > -15.,
+        "{:?}",
+        long.velocity
+    );
+}
+
+#[test]
 fn long_jump_wall_rebound_applies_once_contact_has_resolved() {
     let mut level = fixture();
     level["physics_profile"] = json!("mario64");

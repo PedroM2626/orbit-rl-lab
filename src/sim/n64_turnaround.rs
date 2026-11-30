@@ -53,6 +53,10 @@ const BONK_SLIDE_CONTROLS: u32 = 33;
 const KNOCKBACK_TAIL_CONTROLS: u32 = 8;
 const KNOCKBACK_FRICTION: f32 = 0.9;
 const KNOCKBACK_CREEP: f32 = 0.03;
+/// `act_ground_pound_land` reads nothing for seven controls after the one that lands,
+/// and `act_butt_slide_stop` then stands up for 20 more.
+const POUND_LANDING_CONTROLS: u32 = 7;
+const POUND_STOP_CONTROLS: u32 = 20;
 /// A velocity this far short of the last control's speed was stopped by something.
 const BLOCKED_MARGIN: f32 = 0.5;
 /// 48 units/frame, the walking speed limit.
@@ -133,6 +137,15 @@ pub(super) enum Turnaround {
         speed: f32,
         control: u32,
         slides: u32,
+    },
+    /// The impact of a ground pound, then standing up from it.
+    PoundLanding {
+        heading: Vec3,
+        control: u32,
+    },
+    PoundStop {
+        heading: Vec3,
+        control: u32,
     },
     /// Standing again after a knockback, still carrying its creep.
     KnockedStop {
@@ -312,8 +325,8 @@ impl Turnaround {
             Self::Touchdown { long: true, .. } | Self::Landed { long: true, .. } => {
                 LONG_LANDING_CONTROLS
             }
-            // A knocked-down landing has no landing action.
-            Self::Knockback { .. } => 1,
+            // A knocked-down or pounded landing has no landing action.
+            Self::Knockback { .. } | Self::PoundLanding { .. } => 1,
             _ => LANDING_CONTROLS,
         }
     }
@@ -723,6 +736,8 @@ impl Turnaround {
                 | Self::CrouchSlide { .. }
                 | Self::Knockback { .. }
                 | Self::KnockedStop { .. }
+                | Self::PoundLanding { .. }
+                | Self::PoundStop { .. }
         ) || self.is_crouched()
         {
             *self = Self::Off;
@@ -866,6 +881,27 @@ impl Turnaround {
                     speed: start_walking(speed, strength),
                 };
             }
+            Self::PoundStop { heading, control } => {
+                if jump {
+                    *self = Self::Off;
+                    return Some(Control::walking_jump(heading, 0.0));
+                }
+                if direction.is_none() {
+                    *self = if control + 1 >= POUND_STOP_CONTROLS {
+                        Self::Off
+                    } else {
+                        Self::PoundStop {
+                            heading,
+                            control: control + 1,
+                        }
+                    };
+                    return Some(Control::moving(heading, 0.0));
+                }
+                *self = Self::Reversing {
+                    heading,
+                    speed: start_walking(0.0, strength),
+                };
+            }
             Self::KnockedStop { heading, speed } => {
                 if jump {
                     *self = Self::Off;
@@ -941,6 +977,18 @@ impl Turnaround {
         if walk {
             if matches!(self, Self::Knockback { .. }) {
                 return self.knocked(jump);
+            }
+            if let Self::PoundLanding { heading, control } = *self {
+                let control = control + 1;
+                *self = if control >= POUND_LANDING_CONTROLS {
+                    Self::PoundStop {
+                        heading,
+                        control: 0,
+                    }
+                } else {
+                    Self::PoundLanding { heading, control }
+                };
+                return Control::standing_deaf(heading, jump);
             }
             if matches!(self, Self::KnockedStop { .. }) && crouch.held {
                 // Standing idle, the crouch button crouches.

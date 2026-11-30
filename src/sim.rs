@@ -63,6 +63,13 @@ const KNOCKBACK_SPEED: f32 = 11.4;
 const KNOCKBACK_BACK: f32 = 4.8;
 /// A still kicks off the wall on these controls after the one that bounces.
 const LATE_KICK_CONTROLS: u8 = 4;
+/// `act_ground_pound` hangs for 15 controls, rising 20 units on the first and 2 fewer on
+/// each of the next nine, then falls from 50 units/frame.
+const POUND_HOVER_CONTROLS: u8 = 15;
+const POUND_RISE_CONTROLS: u8 = 10;
+const POUND_RISE: f32 = 0.2;
+const POUND_RISE_STEP: f32 = 0.02;
+const POUND_FALL_SPEED: f32 = 15.0;
 const DT: f32 = CONTROL_DT / SUBSTEPS as f32;
 pub const BODY_RADIUS: f32 = 0.45;
 const COLLISION_SKIN: f32 = 0.0001;
@@ -1289,6 +1296,10 @@ enum AirReaction {
     /// already reflected off it.
     HitWall {
         speed: f32,
+    },
+    /// The source's ground pound, with the controls it has hung for.
+    Pound {
+        hung: u8,
     },
     /// Bouncing back off a wall at a constant speed along the facing.
     Bonk {
@@ -2586,20 +2597,36 @@ impl State {
             && !self.grounded
             && !self.in_water
             && !self.diving
-            && !self.ground_pound
             && !self.riding_yoshi
             && self.pole.is_none()
             && match self.air_reaction {
+                Some(AirReaction::Pound { .. }) => true,
                 Some(
                     AirReaction::Jump
                     | AirReaction::Backflip
                     | AirReaction::Fall
                     | AirReaction::HitWall { .. }
                     | AirReaction::Bonk { .. },
-                ) => true,
-                None => self.long_jump && physics.long_jump_response.is_some(),
+                ) => !self.ground_pound,
+                None => {
+                    !self.ground_pound && self.long_jump && physics.long_jump_response.is_some()
+                }
                 _ => false,
             }
+    }
+    /// A new crouch press in a jump or a fall that reads it starts the ground pound, on
+    /// the same control as the jump's A if need be.
+    fn start_source_pound(&mut self, physics: &crate::level::PlayerPhysics) {
+        let reads_crouch = matches!(
+            self.air_reaction,
+            Some(AirReaction::Jump | AirReaction::Backflip | AirReaction::Fall)
+        );
+        if reads_crouch && self.source_flight(physics) {
+            self.air_reaction = Some(AirReaction::Pound { hung: 0 });
+            self.ground_pound = true;
+            self.long_jump = false;
+            self.n64_jump_ascent = false;
+        }
     }
     /// The controls after a wall stops a flight. On the first, A kicks off the wall;
     /// without it Mario bounces back, and A still kicks for a few controls.
@@ -2662,6 +2689,15 @@ impl State {
         let planar = self.velocity - self.up * rising;
         match self.air_reaction {
             Some(AirReaction::HitWall { .. }) => {}
+            Some(AirReaction::Pound { .. }) => {
+                self.air_reaction = Some(AirReaction::Bonk {
+                    speed: -KNOCKBACK_BACK,
+                    kicks: 0,
+                    knocked: true,
+                });
+                self.ground_pound = false;
+                self.velocity = self.facing * -KNOCKBACK_BACK + self.up * rising.min(0.0);
+            }
             Some(AirReaction::Bonk {
                 speed,
                 kicks,
@@ -2822,7 +2858,13 @@ impl State {
         if self.riding_yoshi && crouch && jump {
             self.leave_yoshi();
         }
-        if crouch && !self.crouch_held && !self.grounded && !jump && self.pole.is_none() {
+        if crouch
+            && !self.crouch_held
+            && !self.grounded
+            && !jump
+            && self.pole.is_none()
+            && !self.source_flight(&physics)
+        {
             self.ground_pound = true;
             self.long_jump = false;
             self.air_reaction = None;
@@ -2831,6 +2873,8 @@ impl State {
         let half_control = SUBSTEPS / 2;
         // The ported walk walked off a ledge on an earlier substep of this control.
         let mut walked_off = false;
+        // The ground pound hangs still on this control.
+        let mut pound_hangs = false;
         // Walls the ported walk and its flights met on this control.
         let mut walk_wall = None;
         let mut flight_wall = None;
@@ -3192,6 +3236,23 @@ impl State {
                     self.wall_timer = 0.0;
                 }
             }
+            if sub == 0 {
+                if crouch_pressed {
+                    self.start_source_pound(&physics);
+                }
+                if let Some(AirReaction::Pound { hung }) = self.air_reaction {
+                    planar = Vec3::ZERO;
+                    if hung < POUND_HOVER_CONTROLS {
+                        pound_hangs = true;
+                        if hung < POUND_RISE_CONTROLS {
+                            self.position +=
+                                self.up * (POUND_RISE - POUND_RISE_STEP * f32::from(hung));
+                        }
+                        vertical = -self.up * POUND_FALL_SPEED;
+                        self.air_reaction = Some(AirReaction::Pound { hung: hung + 1 });
+                    }
+                }
+            }
             let mut max_speed = if self.grounded && crouch {
                 4.0
             } else {
@@ -3338,6 +3399,7 @@ impl State {
                         (None, None)
                     }
                     Some(AirReaction::Bonk { speed, .. }) => (None, Some(self.facing * speed)),
+                    Some(AirReaction::Pound { .. }) => (None, Some(Vec3::ZERO)),
                     None if self.long_jump => (physics.long_jump_response, None),
                     None => (None, None),
                 }
@@ -3459,7 +3521,10 @@ impl State {
             if in_water && !c.sunshine {
                 planar *= (1.0 - 1.5 * DT).max(0.0);
             }
-            if self.ground_pound && !self.grounded {
+            if self.ground_pound
+                && !self.grounded
+                && !matches!(self.air_reaction, Some(AirReaction::Pound { .. }))
+            {
                 vertical = -self.up * 24.0;
             }
             let rising_speed = vertical.dot(self.up);
@@ -3579,8 +3644,9 @@ impl State {
             self.ability_motion(&action, desired, &mut planar, &mut vertical, &mut gscale);
             self.thrown_motion(desired, &mut planar, &mut gscale);
             self.velocity = planar + vertical;
-            if walked_off {
+            if walked_off || pound_hangs {
                 // The source skips the rest of the ground step; gravity starts in the air.
+                // A hanging ground pound takes no air step at all.
                 gscale = 0.0;
             }
             let gravity_step = gravity * DT * gscale;
@@ -3608,7 +3674,7 @@ impl State {
             let previous_position = self.position;
             let approach_velocity = self.velocity;
             let incoming = self.velocity.dot(self.up);
-            if walked_off {
+            if walked_off || pound_hangs {
             } else if flight_landed {
                 // perform_air_step ends at the quarter step that lands.
                 self.position += self.up * (incoming * DT);
@@ -3629,7 +3695,7 @@ impl State {
             // The source tests walls before it looks for the floor.
             let source_walk =
                 physics.n64_walking && turnaround_motion.is_some() && self.grounded && !in_water;
-            let source_air = !walked_off && self.source_flight(&physics);
+            let source_air = !walked_off && !pound_hangs && self.source_flight(&physics);
             if source_walk || source_air {
                 let tests = if source_walk {
                     GROUND_WALL_TESTS
@@ -3751,9 +3817,13 @@ impl State {
             // A fall lands where the source finds the floor under its centre point, even
             // where the sphere would slide off the edge. With no floor there, it passes a
             // ledge's edge, which the wall tests keep it clear of.
-            let falling_from_walk = matches!(self.air_reaction, Some(AirReaction::Fall));
+            // A ground pound, which cannot grab a ledge either, falls the same way.
+            let falls_past_ledges = matches!(
+                self.air_reaction,
+                Some(AirReaction::Fall | AirReaction::Pound { .. })
+            );
             let mut fall_lands = false;
-            if falling_from_walk && !walked_off && incoming < 0.0 {
+            if falls_past_ledges && !walked_off && !pound_hangs && incoming < 0.0 {
                 let above = self.position + self.up * (FLOOR_REACH_UP - body_radius);
                 let reach = FLOOR_REACH_UP + 2.0 * COLLISION_SKIN;
                 let floor = self.source_floor_distance(c, above, reach);
@@ -3763,7 +3833,7 @@ impl State {
                     fall_lands = true;
                 }
             }
-            self.passing_ledge = falling_from_walk
+            self.passing_ledge = falls_past_ledges
                 && (fall_lands || {
                     let reach = body_radius / 0.55 + 0.05;
                     self.source_floor_distance(c, self.position, reach) >= reach
@@ -4061,6 +4131,7 @@ impl State {
                                 | AirReaction::Fall
                                 | AirReaction::HitWall { .. }
                                 | AirReaction::Bonk { .. }
+                                | AirReaction::Pound { .. }
                         )
                     ))
             {
@@ -4074,6 +4145,10 @@ impl State {
                             slides: n64_turnaround::BACKWARD_SLIDE_CONTROLS,
                         }
                     }
+                    Some(AirReaction::Pound { .. }) => n64_turnaround::Turnaround::PoundLanding {
+                        heading: self.facing,
+                        control: 0,
+                    },
                     _ => n64_turnaround::Turnaround::Touchdown {
                         heading: self.facing,
                         long: long_landing,

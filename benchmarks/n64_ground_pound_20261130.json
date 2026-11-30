@@ -1,0 +1,795 @@
+{
+ "kind": "optional_ground_pound_vs_libsm64",
+ "scope": "30 Hz controls on the authored flat pad, with walls or a raised start, and the imported TTC launch table",
+ "method": "With n64_walking a new crouch press in a jump, a side flip, a wall kick, a backflip or a fall follows act_ground_pound, act_ground_pound_land and act_butt_slide_stop; the hover and standing durations were measured. The largest position error of each case is over every control.",
+ "defects_the_first_matrix_showed": [
+  "the impact ignored input for one control too few, and standing up lasted one too many"
+ ],
+ "defects_the_further_matrix_showed": [
+  "the sphere caught on a ledge's edge as the pound fell past it"
+ ],
+ "cases": {
+  "first_matrix_first_run": {
+   "cases": 34,
+   "within_1cm_at_every_control": 25,
+   "largest_error_m": 0.3247
+  },
+  "first_matrix": {
+   "cases": 34,
+   "within_1cm_at_every_control": 34,
+   "largest_error_m": 0.0002
+  },
+  "first_matrix_published": {
+   "cases": 34,
+   "within_1cm_at_every_control": 1,
+   "largest_error_m": 12.205
+  },
+  "further_matrix_first_run": {
+   "cases": 42,
+   "within_1cm_at_every_control": 39,
+   "largest_error_m": 2.4992
+  },
+  "further_matrix": {
+   "cases": 42,
+   "within_1cm_at_every_control": 40,
+   "largest_error_m": 0.0158
+  },
+  "further_matrix_published": {
+   "cases": 42,
+   "within_1cm_at_every_control": 3,
+   "largest_error_m": 12.9897
+  }
+ },
+ "not_ported": [
+  "ledge grabs and climbing down",
+  "fall damage and getting stuck",
+  "diving, kicking and punching",
+  "ceilings",
+  "slippery floors"
+ ],
+ "reference_libsm64_sha256": "fac6b5bfbf495acd2fe4f477188c40337568f0755e5bfaf8fb8e9f9d40183b09",
+ "reference_rom_sha1": "9bef1128717f958171a4afac3ed78ee2bb4e86ce",
+ "native_library_sha256": {
+  "gnu": "062ee67345fe4a77ac9fd10d09e7a109f63be3cef4157ee7a4e48a638cf9a130",
+  "msvc": "bc291fae7683831851aa006429c5baab70e7de59ac2e9c401cdfcf04e32eebc9"
+ },
+ "walking_off_repeats_published_captures": true,
+ "earlier_matrix_rows_changed_by_over_1mm": {
+  "improved": [
+   [
+    "wallheld",
+    "held_wall_kick_then_crouch",
+    3.2509,
+    0.0
+   ],
+   [
+    "crouch",
+    "crouch_jump_after_0",
+    10.7333,
+    0.0
+   ]
+  ],
+  "worse": []
+ },
+ "identical_windows_runtime_results": true,
+ "linux_simulator_recheck": {
+  "traces": {
+   "native_library_sha256": "5acc0c54e6050c466834e353a036cd063e363924022b781548334816ece68ab0",
+   "samples": 81984,
+   "max_abs_position_component_m": 9.5367431640625e-07,
+   "max_abs_velocity_component_mps": 1.9073486328125e-06,
+   "ground_flag_mismatches": 0
+  },
+  "side_flip_presses": {
+   "native_library_sha256": "5acc0c54e6050c466834e353a036cd063e363924022b781548334816ece68ab0",
+   "presses": 1480,
+   "differences": 0
+  }
+ },
+ "side_flip_presses": {
+  "presses": 1480,
+  "agree": 1480
+ },
+ "replay_corpus": {
+  "gnu": {
+   "native_sha256": "062ee67345fe4a77ac9fd10d09e7a109f63be3cef4157ee7a4e48a638cf9a130",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   },
+   "episodes": 928
+  },
+  "msvc": {
+   "native_sha256": "bc291fae7683831851aa006429c5baab70e7de59ac2e9c401cdfcf04e32eebc9",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   },
+   "episodes": 928
+  },
+  "linux": {
+   "native_sha256": "5acc0c54e6050c466834e353a036cd063e363924022b781548334816ece68ab0",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   },
+   "episodes": 928
+  }
+ },
+ "static_course": {
+  "distinct_inputs": 33,
+  "summary": {
+   "walls": {
+    "0.01": {
+     "median_controls_followed": 13.0,
+     "total_controls_followed": 669
+    },
+    "0.1": {
+     "median_controls_followed": 13.0,
+     "total_controls_followed": 679
+    },
+    "0.5": {
+     "median_controls_followed": 13.0,
+     "total_controls_followed": 723
+    }
+   },
+   "pound": {
+    "0.01": {
+     "median_controls_followed": 154.0,
+     "total_controls_followed": 5569
+    },
+    "0.1": {
+     "median_controls_followed": 167.0,
+     "total_controls_followed": 6280
+    },
+    "0.5": {
+     "median_controls_followed": 167.0,
+     "total_controls_followed": 6970
+    }
+   },
+   "routes_followed_longer_or_shorter_0.01": {
+    "pound_longer": 31,
+    "pound_shorter": 0,
+    "equal": 2
+   },
+   "routes_followed_longer_or_shorter_0.1": {
+    "pound_longer": 31,
+    "pound_shorter": 0,
+    "equal": 2
+   },
+   "routes_followed_longer_or_shorter_0.5": {
+    "pound_longer": 31,
+    "pound_shorter": 0,
+    "equal": 2
+   }
+  }
+ },
+ "raw_sha256": {
+  "pound-off-gnu": "18e19b378c6a2e4e00ec704c05a6431fa974a15076be1e365c9d6665abfffb93",
+  "pound-off-msvc": "e166b7f269ab3f0b618dde4b065ad6e810ff7b36ffb7be226d1d4cac232835da",
+  "pound-on-gnu": "c34fa91eb04bf9b0e386015cb67e3e343d7f35a7ae8e7d52f1810a69853031b1",
+  "pound-on-msvc": "2447daa65506d418b8b84e30815cddf2b2cbb0f19e97adc7154caf39df4f0143",
+  "poundheld-off-gnu": "abdde9f25fc82b3757fca12718f8d4de3b71868ad58bc63b0307ce0d056e5639",
+  "poundheld-off-msvc": "8eeb6bae0bf05b103fb8fe9f7367e4334c3f32877c82ab69da81a8b89176301e",
+  "poundheld-on-gnu": "b3c4b0a848d79f24f3520e257e47e6bf83f1d507f4cd76477528a8762f70df60",
+  "poundheld-on-msvc": "09e55fa0685c92e115482260485403b13e14933ec26d3620f09e65e4135e8136",
+  "wall-off-gnu": "e0691574b96f4d716e0112cf20032c876abf4456ecc37a4ec5e17ba5081ded2f",
+  "wall-off-msvc": "fd0af52c22913f1ae7ee1d6f738adbc353cab4ba62bc7986d97964a5e29043b8",
+  "wall-on-gnu": "757c32102ec3674748f40e8e8a2c74d3b17250df1c88f7da25a78b43fa131e84",
+  "wall-on-msvc": "c0d5336d713acf8ed437da3bb90acc583688f5fff373a5c779ad9b8a586f28bd",
+  "wallheld-off-gnu": "79cad0c317ee8ba3691cf6ef288570e76e51cc0537159ead521bab360c424b6e",
+  "wallheld-off-msvc": "33693e2e5d489a14921958d06f77d4570e335bf62dca8335ce3487474e53425c",
+  "wallheld-on-gnu": "3884cc9f753ab688b40fcbff7f2371c1115fc89bbd3af3d1202232717ccc4eac",
+  "wallheld-on-msvc": "a24059ea9582b9020458e8a94787c2b2ca58a07ebb20aab15f52686d56d09272",
+  "fall-off-gnu": "7ec6c978fd5fbc825b9cacd0dab893377d30b157c3f836a4a33a549581e6f2f7",
+  "fall-off-msvc": "630f826f0536f24a7ba69eb04abbf6c1b269c0a0b9e7008d5436c4400c4a0b1f",
+  "fall-on-gnu": "e036ee887ce58a7be5ab65213fae2fe485afd448363c0679740561b396b2bc26",
+  "fall-on-msvc": "9ad505ec1ef82e023d0194a1c9f13b3f6032b0c0959ba4a68ff9c8e18669608c",
+  "fallheld-off-gnu": "514f25d9743387fb4b6d06379bd421ecb0bd4889e1cd374432544a04d155c682",
+  "fallheld-off-msvc": "96531f5e0dae3e0d0cb55d1e7720a2836dfc44aeae23aa7d820a29ceb29126ee",
+  "fallheld-on-gnu": "1dffdedd33115934e68eced442584baca93328cb7e7386ad4eaa6e36e4eb812a",
+  "fallheld-on-msvc": "72c33f5fc2b0715b98263aacc057c8405e8d57d34a763d474c7519df3cc5bb74",
+  "crawl-off-gnu": "0323f9d6c024494d757128efd26da739be914b59d7775e9e2864de009b82ec87",
+  "crawl-off-msvc": "3907abbdc16500dc7c7008e0cbef31d746268a6d31887322390feae4264229cb",
+  "crawl-on-gnu": "325b61ec4cb3b6433fe2b18dab35bbb02c61df02f217ddefd8454e05cf75b8c5",
+  "crawl-on-msvc": "b9e34cb4dbcdafb48bd33d83e4183e62c920561adbff53e737c12578c09dacb8",
+  "crawlheld-off-gnu": "cdffd0bed762511ce2b7a87fc38bee0637bb4332587f6fc4cc332ef067f617e4",
+  "crawlheld-off-msvc": "5c2d3fabdd9d9300245bfb69d60976541fc12f29b844b5fe82023c28c599419e",
+  "crawlheld-on-gnu": "3b18804360e8ddb04240c45d6eff8eee24ac521aa3a3dd195b82a54f4002eadc",
+  "crawlheld-on-msvc": "ec3f33f45ac0a866b42494dd3cb2f5f28da27ec10696234c3aeb39ebb1a3791e",
+  "crouch-off-gnu": "23f3b926646dcfe87a8546dc47b230dbd5335a5765c8b1a5df52747dd4333b46",
+  "crouch-off-msvc": "849428c5a21350bade0b5cd646e3ead5702e3aac828982a0fd2b4b6b9bd0b968",
+  "crouch-on-gnu": "7a25bc407552d793c36d481789ab3f7a836a1056180b40a854d59615e407b273",
+  "crouch-on-msvc": "215ccdcf99d968d8a20fe0d4ce9c6ce5e6434082612d9ab594c10ec69b330ffe",
+  "crouchheld-off-gnu": "5bd7ee1626a573fc248af92283448699dd1273cbab4858921b08ec0ed0457e66",
+  "crouchheld-off-msvc": "5186be484fac01e6d040a0c3e5c2576f62d3f9ab9b0a4b20eb2c74e5b22a9363",
+  "crouchheld-on-gnu": "3efca997bf006cb5981c1f10ebe42f3b5acb67d52c41bf8b832f525c0be0f083",
+  "crouchheld-on-msvc": "1c4d8817a3afd3b7a45233b27b0ec5551e1c003198c6bca89741e7612c682f6f",
+  "walking-off-gnu": "e1ce823f52cab320ee6b0eb4e508a983bc5225f57a4b380d7601032b37209578",
+  "walking-off-msvc": "541e50667e99459d64ada8735f3dc82d5614d2a63fa2d29e4797e03a96aa0a6b",
+  "walking-on-gnu": "c5729f023da4872f6ff5a84156f0a7d3c17e31baa2e9b96039f6aabfc7160ccb",
+  "walking-on-msvc": "59d2ed8fd31186fe871e8ac44ada28cf6cd28535b2bdbbf30544e9f280a0017b",
+  "walkheld-off-gnu": "30cca555a4791d26f780e8ab0bc4f4c0725078fd5d82ac67e3432015135c66a7",
+  "walkheld-off-msvc": "da82c5332f95ddde4d9ef260f462bd75d2866d6e77f30d61399c11eb91b62837",
+  "walkheld-on-gnu": "7d4d570334838315768fce264fac8f5cfa09c18dcc72c97a121dbd9a2faff7a2",
+  "walkheld-on-msvc": "da68d1c0f789d6329ddd6183d51f94173383fd472af0a2b41f4de6448a2968a2",
+  "turn-off-gnu": "9e040993fbadf533e446a6b47745b3e25ba8b1b4293b657a096b4067b2fcec2d",
+  "turn-off-msvc": "0bf6ecb19f50c7df96c16e0a1f0b0793a9046a3c55237f4b2df194d2f561d6df",
+  "turn-on-gnu": "ecc0a15ff14cc37a2d4ab0509f4e7cf9bfc6cd0dd6b2d2f4b9d2caf881cc2943",
+  "turn-on-msvc": "03724f3867b8540350394101f1bf4ba752e7cbb7d75177d7a162dda9277e1ba4",
+  "jumps-off-gnu": "fd19f92955d275504646d837520c0f5b7761333571ee07892c94c126097fb3b9",
+  "jumps-off-msvc": "495e842ce538e05e1c9c5f5e0b46d202f5c6bccf3504502990d72a226fe8702d",
+  "jumps-on-gnu": "20e776f50bbb64ff6e99f61e038ff7ba59d13684987f049676f339082ff0330c",
+  "jumps-on-msvc": "8debe1d4c3cf46e41ed455da07defed1fe50cbf4fc09690f848746a5fe4d67f8",
+  "landing-off-gnu": "2cc6b72197022b3e4f7ef3907c5ba86748a84baa7e6ec294b94f210f038991b3",
+  "landing-off-msvc": "86d3af28c16acf486a45e9d385ada4e452ed3d3439a2d76f4d02438394e768e9",
+  "landing-on-gnu": "bbf7300c4ec4f378283a7d619a02766a6f87330eff88b1f069dfcf4097c79516",
+  "landing-on-msvc": "f57ec4ca17c29eed2aea2f234de9f323b2a142ee00711ad5bbd1d5e4634fe98e",
+  "contacts-off-gnu": "bb8d86f03802bb825700d655607ebf0314a8a5f1594428e1ed87e453aae40cd9",
+  "contacts-off-msvc": "3c773d374dcc02b21a19e870cdb2311b5f62923352f19c38f0ade58f96c791b6",
+  "contacts-on-gnu": "66f89f8673ff5695fc19f75e1d7e78bcc4a01820f593cc500d6643253ac0471f",
+  "contacts-on-msvc": "9201403e5f3fc2d1d21cc402ac90a5a790132d9054dd2fe97707187ee4ff4b4c",
+  "longjump-off-gnu": "df72c372ef6de2a09efb20915db6a36ba1b547b9fdd9244ba47f6acaea150482",
+  "longjump-off-msvc": "a41155a1f7e4d0a94e4b942dd096dc67939977169a1cf398dca25dabe061fe0f",
+  "longjump-on-gnu": "c415476e4d5f788b58a0e0344628376edfb8ad25a2d57a7da74039bf5d548a68",
+  "longjump-on-msvc": "6401779b734602589b07a185bf789f5f59c7e5f956eead001ed2476734d56e2b",
+  "longlanding-off-gnu": "8b7d5fcd82652b453dcc1c48c3d0f4582b838589290d3d055d8c2c90d7981437",
+  "longlanding-off-msvc": "52077818a74c766ae50a77e2a07b9d75ef7275225fe2d57c25d005d80e274307",
+  "longlanding-on-gnu": "beec0b7d8abe3d70ad8c0d8266aab6866b0f2d00b5839bd6dbd08d74e4281ada",
+  "longlanding-on-msvc": "b98ac1e10d50587e2b2c21b5c03ef753c1f183e6660d38e5346c7dcfafa11710"
+ },
+ "suites": {
+  "pound_first": {
+   "cases": 34,
+   "median_rmse_before_m": 0.3357,
+   "median_rmse_after_m": 0.0,
+   "worst_rmse_before_m": 7.9436,
+   "worst_rmse_after_m": 0.0,
+   "cases_with_higher_rmse": {},
+   "rows": [
+    {
+     "case": "pound_jump_at_11",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_jump_at_14",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_jump_at_20",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_jump_at_24",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_running_jump",
+     "rmse_before_m": 7.9436,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_double_jump",
+     "rmse_before_m": 5.9463,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_backflip",
+     "rmse_before_m": 1.3544,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_side_flip",
+     "rmse_before_m": 6.8765,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_wall_kick",
+     "rmse_before_m": 1.1457,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_fall",
+     "rmse_before_m": 1.7856,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_with_a_standing",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_with_a_running",
+     "rmse_before_m": 7.3839,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_with_a_braking",
+     "rmse_before_m": 1.7775,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_with_a_wall_kick",
+     "rmse_before_m": 1.2933,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_ignored_long_jump",
+     "rmse_before_m": 2.9533,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0001,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_ignored_bounce",
+     "rmse_before_m": 1.0874,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_held_crouch",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_then_jump_35",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_then_jump_38",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_then_jump_41",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_then_jump_52",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_then_jump_60",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_then_jump_62",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_then_walk_35",
+     "rmse_before_m": 1.4778,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_then_walk_40",
+     "rmse_before_m": 0.5319,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_then_walk_45",
+     "rmse_before_m": 0.3958,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_then_walk_55",
+     "rmse_before_m": 0.3555,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_then_walk_59",
+     "rmse_before_m": 0.338,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_then_walk_60",
+     "rmse_before_m": 0.3335,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_then_walk_61",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_then_walk_64",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_then_crouch_45",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_then_crouch_62",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "pound_running_then_keep_stick",
+     "rmse_before_m": 7.9436,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    }
+   ]
+  },
+  "pound_further": {
+   "cases": 42,
+   "median_rmse_before_m": 0.1375,
+   "median_rmse_after_m": 0.0,
+   "worst_rmse_before_m": 8.7524,
+   "worst_rmse_after_m": 0.0069,
+   "cases_with_higher_rmse": {},
+   "rows": [
+    {
+     "case": "held_pound_jump_at_9",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_jump_at_10",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_jump_at_17",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_jump_at_22",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_jump_at_23",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_running_at_15",
+     "rmse_before_m": 8.0684,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_running_at_22",
+     "rmse_before_m": 8.2644,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_running_at_27",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_angled",
+     "rmse_before_m": 8.5015,
+     "rmse_after_m": 0.0069,
+     "max_after_m": 0.0158,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_stick_back_in_air",
+     "rmse_before_m": 4.3988,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_triple_jump",
+     "rmse_before_m": 6.4826,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_fall_1.5",
+     "rmse_before_m": 0.9322,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_fall_6.0",
+     "rmse_before_m": 2.3293,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_fall_9.0",
+     "rmse_before_m": 1.75,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_fall_near_edge",
+     "rmse_before_m": 4.6717,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_fall_then_walk",
+     "rmse_before_m": 8.7524,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_jump_off_ledge",
+     "rmse_before_m": 8.548,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_before_wall",
+     "rmse_before_m": 0.2225,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_after_kick_late",
+     "rmse_before_m": 0.0525,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_walk_into_wall_after",
+     "rmse_before_m": 0.4018,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_with_a_walking_slow",
+     "rmse_before_m": 0.8939,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_with_a_turning",
+     "rmse_before_m": 6.5409,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_with_a_after_landing",
+     "rmse_before_m": 7.3641,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_with_a_after_pound",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_with_a_crouched",
+     "rmse_before_m": 2.6577,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_twice",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_a_in_air",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_stick_in_air",
+     "rmse_before_m": 3.1183,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_walk_36_0.0_1.0",
+     "rmse_before_m": 1.0365,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_walk_42_-1.0_0.0",
+     "rmse_before_m": 0.4071,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_walk_50_-0.5_0.87",
+     "rmse_before_m": 0.0259,
+     "rmse_after_m": 0.0044,
+     "max_after_m": 0.0121,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_walk_59_0.0_1.0",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_walk_62_-1.0_0.0",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_walk_41_0.2_-0.35",
+     "rmse_before_m": 0.5516,
+     "rmse_after_m": 0.001,
+     "max_after_m": 0.0025,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_stick_tap_while_standing",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_a_at_34",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_a_at_40",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_a_at_59",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_a_at_61",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_a_with_stick_standing",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_crouch_held_through",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_pound_crouch_then_jump",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    }
+   ]
+  }
+ }
+}

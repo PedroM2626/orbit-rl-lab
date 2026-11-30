@@ -622,13 +622,16 @@ as the source does, keeping the centre 50 cm out: pushing is held to 1.8 m/s, an
 fast braking or sliding into a wall knocks Mario down. Its jumps and falls that
 hit a wall head on above 4.8 m/s bounce off it, and A on the next control or the
 four after it wall kicks; the lenient wall jump and `air_wall_rebound` no longer
-apply to them. On other floors, in
+apply to them. A new crouch press in those jumps and falls starts the source's
+ground pound, which hangs, falls and stands up as the source does; long jumps and
+bounces ignore it. On other floors, in
 water, or moving with the button held after anything not listed here,
 `ground_response` and the default controller apply as before.
 [Walking measurements](SM64_REFERENCE.md#walking-on-flat-ground),
 [crouching and crawling](SM64_REFERENCE.md#crouching-and-crawling),
 [walking off ledges](SM64_REFERENCE.md#walking-off-ledges),
-[walls and wall kicks](SM64_REFERENCE.md#walls-and-wall-kicks).
+[walls and wall kicks](SM64_REFERENCE.md#walls-and-wall-kicks),
+[ground pound](SM64_REFERENCE.md#ground-pound).
 [Ordinary-jump measurements](SM64_REFERENCE.md#ordinary-jumps) and
 [side-flip trigger](SM64_REFERENCE.md#side-flip-trigger).
 

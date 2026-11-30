@@ -244,11 +244,15 @@ dividiam assim:
   ricochete e o salto de parede, o empurrão no chão e as derrubadas ao frear ou
   deslizar contra elas. Em 49 casos escritos depois da primeira matriz, 43
   ficaram em até 1 cm na primeira execução; agora são 47, e os outros dois são
-  o pisão e um salto longo em ângulo, com 1,9 cm.
-  Faltam o pisão (inclusive A e Z no mesmo controle), o andar em rampas e pisos
-  escorregadios, descer e se pendurar na borda ao andar devagar e agarrá-la, o
-  dano de queda, os tetos, a entrada em alta velocidade, outras bordas e as
-  superfícies especiais.
+  o pisão, portado depois, e um salto longo em ângulo, com 1,9 cm. O pisão
+  também segue o original, inclusive com A e Z no mesmo controle: em 42 casos
+  escritos depois da primeira matriz, 39 ficaram em até 1 cm na primeira
+  execução, e agora são 40. Na colisão parada do TTC, com os comandos das rotas
+  gravadas, o simulador passou a acompanhar o original por 167 controles na
+  mediana (a 10 cm), em vez de 13.
+  Faltam o andar em rampas e pisos escorregadios, descer e se pendurar na borda
+  ao andar devagar e agarrá-la, o dano de queda, os tetos, a entrada em alta
+  velocidade, outras bordas e as superfícies especiais.
   [Comparação com a tabela do TTC](SM64_REFERENCE.md#optional-ground-response-on-flat-collision).
   [Matriz do salto longo](SM64_REFERENCE.md#optional-long-jump-response).
   [Saltos comuns](SM64_REFERENCE.md#ordinary-jumps).
@@ -262,6 +266,7 @@ dividiam assim:
   [Agachar e engatinhar](SM64_REFERENCE.md#crouching-and-crawling).
   [Queda sem pulo](SM64_REFERENCE.md#walking-off-ledges).
   [Paredes e salto de parede](SM64_REFERENCE.md#walls-and-wall-kicks).
+  [Pisão](SM64_REFERENCE.md#ground-pound).
   [Cambalhota e recuo](SM64_REFERENCE.md#backflip-and-wall-rebound).
 - Completar os estados dos jogadores, aceleração/direção, soltura dos botões,
   contatos e formas de colisão. A esfera e os controladores atuais são adaptações.
