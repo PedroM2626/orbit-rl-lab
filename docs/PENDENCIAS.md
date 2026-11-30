@@ -248,7 +248,7 @@ dividiam assim:
   também segue o original, inclusive com A e Z no mesmo controle: em 42 casos
   escritos depois da primeira matriz, 39 ficaram em até 1 cm na primeira
   execução, e agora são 40. Na colisão parada do TTC, com os comandos das rotas
-  gravadas, o simulador passou a acompanhar o original por 167 controles na
+  gravadas, o simulador passou a acompanhar o original por 173 controles na
   mediana (a 10 cm), em vez de 13.
   Faltam o andar em rampas e pisos escorregadios, descer e se pendurar na borda
   ao andar devagar e agarrá-la, o dano de queda, os tetos, a entrada em alta

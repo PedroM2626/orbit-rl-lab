@@ -876,8 +876,10 @@ it before; every other row is unchanged, and so is every capture with
 
 On the static course the pound is where most recorded inputs first left libsm64.
 Over the 33 distinct inputs, replayed from the spawn with every option on, the
-simulator now stays within 10 cm for 167 controls at the median instead of 13,
-and 6,280 in total instead of 679: 31 follow longer and none shorter. Windows
+simulator now stays within 10 cm for 173 controls at the median instead of 13,
+and 7,333 in total instead of 679: 31 follow longer and none shorter. (A first
+measurement reported 167 and 6,280, because it stopped a build's count when the
+other build died.) Windows
 GNU and MSVC captured identical results. On Linux GNU all 1,480 presses and
 every ground contact matched, and over 81,984 trace samples positions differ by
 at most 0.000001 m and velocities by 0.000002 m/s. The 186 applicable

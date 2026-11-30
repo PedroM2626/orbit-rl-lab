@@ -118,6 +118,7 @@
  },
  "static_course": {
   "distinct_inputs": 33,
+  "correction": "the first measurement stopped a build's count when the other build died; each build is now followed until it dies itself",
   "summary": {
    "walls": {
     "0.01": {
@@ -135,16 +136,16 @@
    },
    "pound": {
     "0.01": {
-     "median_controls_followed": 154.0,
-     "total_controls_followed": 5569
+     "median_controls_followed": 167.0,
+     "total_controls_followed": 6230
     },
     "0.1": {
-     "median_controls_followed": 167.0,
-     "total_controls_followed": 6280
+     "median_controls_followed": 173.0,
+     "total_controls_followed": 7333
     },
     "0.5": {
-     "median_controls_followed": 167.0,
-     "total_controls_followed": 6970
+     "median_controls_followed": 175.0,
+     "total_controls_followed": 8091
     }
    },
    "routes_followed_longer_or_shorter_0.01": {
