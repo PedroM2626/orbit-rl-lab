@@ -28,6 +28,11 @@ const WALK_START_SPEED: f32 = 2.4;
 const LANDING_BRAKE_SPEED: f32 = 4.8;
 /// Controls after the stop in which the stick still walks from the old heading.
 const STOP_CONTROLS: u32 = 13;
+/// `sLongJumpLandAction` lasts six controls.
+const LONG_LANDING_CONTROLS: u32 = 6;
+/// After a long jump's stop Mario crouches for a control that still walks from the old
+/// heading, then stands up for this many controls that ignore the stick.
+const STAND_UP_CONTROLS: u32 = 10;
 /// About one step of the 16-bit yaw.
 const OPPOSITE_TOLERANCE: f32 = 1e-4;
 /// Below this speed Mario is standing and takes the stick direction at once.
@@ -43,8 +48,8 @@ pub(super) enum Turnaround {
     /// The heading follows the simulator's velocity.
     #[default]
     Off,
-    /// A calibrated jump has just landed, facing `heading`.
-    Touchdown { heading: Vec3 },
+    /// A calibrated jump has just landed, facing `heading`; `long` for a long jump.
+    Touchdown { heading: Vec3, long: bool },
     /// The heading and speed of a touchdown, which the landing action keeps. With the
     /// recovery the speed is signed along the heading, and `carried` is the velocity a
     /// slow Mario with a released stick keeps.
@@ -53,9 +58,16 @@ pub(super) enum Turnaround {
         speed: f32,
         carried: Vec3,
         recovering: bool,
+        long: bool,
     },
     /// Stopped by the end of a landing with the stick released.
-    Stopped { heading: Vec3, left: u32 },
+    Stopped {
+        heading: Vec3,
+        left: u32,
+        long: bool,
+    },
+    /// Standing up after a long jump's stop.
+    StandingUp { heading: Vec3, left: u32 },
     /// Stick held back below the entry speed: Mario keeps walking while he turns.
     Reversing { heading: Vec3, speed: f32 },
     Skid {
@@ -137,6 +149,26 @@ fn turn_toward(heading: Vec3, target: Vec3, up: Vec3) -> Vec3 {
 }
 
 impl Turnaround {
+    /// The controls the landing action keeps, including the one that leaves it.
+    pub(super) fn landing_controls(&self) -> u32 {
+        match self {
+            Self::Touchdown { long: true, .. } | Self::Landed { long: true, .. } => {
+                LONG_LANDING_CONTROLS
+            }
+            _ => LANDING_CONTROLS,
+        }
+    }
+
+    /// A long jump's landing reads A only with Z held, for another long jump.
+    pub(super) fn ignores_jump(&self, control: u32, crouch: bool) -> bool {
+        !crouch
+            && control <= LONG_LANDING_CONTROLS
+            && matches!(
+                self,
+                Self::Touchdown { long: true, .. } | Self::Landed { long: true, .. }
+            )
+    }
+
     /// One of the controls after touchdown that belong to the landing action. Without
     /// the recovery, only a stick held back keeps the landing's own motion.
     pub(super) fn land(
@@ -147,21 +179,26 @@ impl Turnaround {
         jump: bool,
     ) -> Control {
         let landed = match *self {
-            Self::Touchdown { heading } if control <= 1 => {
-                Some((heading, velocity.dot(heading), velocity, true))
+            Self::Touchdown { heading, long } if control <= 1 => {
+                Some((heading, velocity.dot(heading), velocity, true, long))
             }
             Self::Landed {
                 heading,
                 speed,
                 carried,
                 recovering,
-            } if control > 1 => Some((heading, speed, carried, recovering)),
-            _ if control <= 1 && velocity.length() >= MOVING_SPEED => {
-                Some((velocity.normalize(), velocity.length(), velocity, false))
-            }
+                long,
+            } if control > 1 => Some((heading, speed, carried, recovering, long)),
+            _ if control <= 1 && velocity.length() >= MOVING_SPEED => Some((
+                velocity.normalize(),
+                velocity.length(),
+                velocity,
+                false,
+                false,
+            )),
             _ => None,
         };
-        let Some((heading, mut speed, mut carried, recovering)) = landed else {
+        let Some((heading, mut speed, mut carried, recovering, long)) = landed else {
             *self = Self::Off;
             return Control::default();
         };
@@ -203,6 +240,7 @@ impl Turnaround {
             speed,
             carried,
             recovering,
+            long,
         };
         output
     }
@@ -219,6 +257,7 @@ impl Turnaround {
                 heading,
                 speed,
                 recovering: true,
+                long,
                 ..
             } => {
                 if jump {
@@ -228,7 +267,9 @@ impl Turnaround {
                 if direction.is_none() {
                     *self = Self::Stopped {
                         heading,
+                        // The long jump adds the crouching control after its stop.
                         left: STOP_CONTROLS,
+                        long,
                     };
                     return Control::moving(heading, 0.0);
                 }
@@ -237,19 +278,27 @@ impl Turnaround {
                     speed: start_walking(speed, strength),
                 };
             }
-            Self::Stopped { heading, left } => {
+            Self::Stopped {
+                heading,
+                left,
+                long,
+            } => {
                 if jump {
                     *self = Self::Off;
                     return Control::jumping(heading, 0.0);
                 }
                 if direction.is_none() {
-                    *self = if left <= 1 {
-                        Self::Off
-                    } else {
-                        Self::Stopped {
+                    *self = match left {
+                        0 | 1 if long => Self::StandingUp {
+                            heading,
+                            left: STAND_UP_CONTROLS,
+                        },
+                        0 | 1 => Self::Off,
+                        _ => Self::Stopped {
                             heading,
                             left: left - 1,
-                        }
+                            long,
+                        },
                     };
                     return Control::moving(heading, 0.0);
                 }
@@ -257,6 +306,21 @@ impl Turnaround {
                     heading,
                     speed: start_walking(0.0, strength),
                 };
+            }
+            Self::StandingUp { heading, left } => {
+                if jump {
+                    *self = Self::Off;
+                    return Control::jumping(heading, 0.0);
+                }
+                *self = if left <= 1 {
+                    Self::Off
+                } else {
+                    Self::StandingUp {
+                        heading,
+                        left: left - 1,
+                    }
+                };
+                return Control::moving(heading, 0.0);
             }
             Self::Touchdown { .. } => *self = Self::Off,
             _ => {}

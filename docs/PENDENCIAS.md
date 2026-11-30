@@ -223,9 +223,12 @@ dividiam assim:
   controle do toque ficou em até 4 mm, e o pior caso da meia-volta caiu para
   7,2 cm. Com `n64_landing_recovery`, o pouso dos saltos comuns e da
   cambalhota segue o original: em 33 manobras escritas depois do primeiro build,
-  o erro mediano caiu de 27 cm para 4 mm, e o pior, de 2,60 m para 3 cm. Faltam
-  o pouso do salto longo, quedas sem pulo, voltar a andar depois de uma freada,
-  a oscilação de velocidade com o direcional parcial, o salto de parede, a
+  o erro mediano caiu de 27 cm para 4 mm, e o pior, de 2,60 m para 3 cm. A mesma
+  opção cobre o pouso do salto longo: em 28 manobras escritas depois do primeiro
+  build, o erro mediano depois do toque caiu de 67 cm para 6 mm, e o pior, de
+  5,10 m para 6,9 cm. Faltam a oscilação da velocidade de corrida, com o
+  direcional parcial ou no máximo, a batida na parede e o recuo que vem depois,
+  quedas sem pulo, voltar a andar depois de uma freada, o salto de parede, a
   entrada em alta velocidade, outras paredes e bordas e as superfícies
   especiais.
   [Comparação com a tabela do TTC](SM64_REFERENCE.md#optional-ground-response-on-flat-collision).
@@ -235,6 +238,7 @@ dividiam assim:
   [Movimento na meia-volta](SM64_REFERENCE.md#turnaround-movement).
   [Toque no chão](SM64_REFERENCE.md#touchdown).
   [Recuperação do pouso](SM64_REFERENCE.md#landing-recovery).
+  [Pouso do salto longo](SM64_REFERENCE.md#long-jump-landing).
   [Cambalhota e recuo](SM64_REFERENCE.md#backflip-and-wall-rebound).
 - Completar os estados dos jogadores, aceleração/direção, soltura dos botões,
   contatos e formas de colisão. A esfera e os controladores atuais são adaptações.

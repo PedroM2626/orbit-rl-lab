@@ -303,6 +303,47 @@ def landing_schedules():
         yield f"landing_side_flip_{name}", controls
 
 
+def long_landing_schedules():
+    """Inputs around the touchdown of a long jump. Every row starts with a neutral
+    control; the stick-forward long jump lands on control 42."""
+    land = 42
+
+    def jump(after=(1.0, 0.0), release=13, *, total=100, changes=(), presses=(), crouches=()):
+        controls = np.zeros((total, 5), np.float32)
+        controls[1:release, 0] = 1
+        controls[release:, :2] = after
+        controls[11:14, 3] = 1
+        controls[12:14, 2] = 1
+        for first, stick in changes:
+            controls[first:, :2] = stick
+        for first in presses:
+            controls[first : first + 2, 2] = 1
+        for first, held in crouches:
+            controls[first : first + held, 3] = 1
+        return controls
+
+    # The stick is released before touchdown and pushed again during or after the stop.
+    for offset in (3, 5, 6, 7, 12, 19, 20, 25, 29, 30, 34):
+        yield f"long_landing_released_side_at_{offset}", jump(
+            release=land - 4, after=(0, 0), changes=((land + offset, (0, 1.0)),))
+    yield "long_landing_released_back_at_9", jump(release=land - 4, after=(0, 0), changes=((land + 9, (-1.0, 0)),))
+    yield "long_landing_released_on_the_ground", jump(changes=((land + 2, (0, 0)),))
+    # A without Z is ignored by the landing; with Z it long jumps again.
+    for offset in (1, 3, 5, 6, 8):
+        yield f"long_landing_jump_at_{offset}", jump(presses=(land + offset,))
+    for offset in (2, 4):
+        yield f"long_landing_crouch_jump_at_{offset}", jump(
+            presses=(land + offset,), crouches=((land + offset - 1, 3),))
+    yield "long_landing_released_jump_at_9", jump(release=land - 4, after=(0, 0), presses=(land + 9,))
+    # Flight inputs that leave sideways or slow speed, then ground changes.
+    for name, air in (("side", (0.0, -1.0)), ("back", (-1.0, 0.0)), ("diagonal", (0.5, 0.6))):
+        yield f"long_landing_{name}", jump(air, 16)
+    yield "long_landing_side_then_forward_at_3", jump((0.0, 1.0), 16, changes=((land + 3, (1.0, 0)),))
+    yield "long_landing_side_then_release_at_2", jump((0.0, 1.0), 16, changes=((land + 2, (0, 0)),))
+    yield "long_landing_turns_back_at_8", jump(changes=((land + 8, (-1.0, 0)),))
+    yield "long_landing_turns_back_at_2", jump(changes=((land + 2, (-1.0, 0)),))
+
+
 def sample(state, start):
     return {
         "position_offset_m": (np.asarray(state["position"]) - start["position"]).tolist(),
@@ -400,6 +441,9 @@ def main():
         "--turnaround-matrix", action="store_true", help="Use the flat pad and reverse the stick while running"
     )
     suite.add_argument(
+        "--long-landing-matrix", action="store_true", help="Use the flat pad and vary the inputs around long-jump landings"
+    )
+    suite.add_argument(
         "--landing-matrix", action="store_true", help="Use the flat pad and vary the inputs around touchdowns"
     )
     parser.add_argument("--output", type=Path, required=True)
@@ -419,7 +463,7 @@ def main():
     level = ROOT / "levels/ttc_sm64_static.json"
     use_pad = (
         args.flat_matrix or args.long_jump_matrix or args.air_contact_matrix or args.jump_matrix
-        or args.turnaround_matrix or args.landing_matrix
+        or args.turnaround_matrix or args.landing_matrix or args.long_landing_matrix
     )
     library = _find_library(args.native_library)
     responses = {
@@ -479,6 +523,8 @@ def main():
             cases = turnaround_schedules()
         elif args.landing_matrix:
             cases = landing_schedules()
+        elif args.long_landing_matrix:
+            cases = long_landing_schedules()
         else:
             cases = (
                 (name, controls)

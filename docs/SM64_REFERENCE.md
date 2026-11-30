@@ -467,13 +467,16 @@ Outside the side-flip landings at 2.1 and 3.0 cm, the traces still more than
   speed oscillates around its target, while `ground_response` holds it, so
   Mario takes off 0.13 m/s faster. It was 8.1 cm without the recovery, which
   had offset part of this;
-- the three wall hits, 2.9 cm to 0.70 m, which are long jumps and end in a
-  long-jump landing;
+- the three wall hits, 2.9 cm to 0.70 m. These long jumps hit a wall, and the
+  original then bonks into a backward knockback or a falling landing, which are
+  not ported. This page first said they ended in a long-jump landing, which was
+  wrong;
 - restarting after braking to a stop, 1.47 m;
 - a reversal after 50 running controls, 3.7 cm, whose error starts before it.
 
-Falls without a jump, long-jump landings, slopes and special surfaces are not
-covered. The option is off in the imported levels. With it off, the new build
+Falls without a jump, slopes and special surfaces are not covered. Long-jump
+landings were added to the option later, [below](#long-jump-landing). The
+option is off in the imported levels. With it off, the new build
 repeats the earlier jump and turnaround captures exactly. Windows GNU and MSVC
 captured identical results, and Linux GNU repeated the simulator side of the
 traces and presses without a difference. The 186 applicable recordings pass
@@ -484,6 +487,54 @@ python tools/compare_sm64_run.py --landing-matrix --physics-from levels/tick_toc
 ```
 
 [Landing evidence](../benchmarks/n64_landing_recovery_20261129.json).
+
+### Long-jump landing
+
+With `long_jump_response`, `n64_landing_recovery` also covers the long jump's
+landing, `sLongJumpLandAction`. It lasts six controls. A press of A without Z
+does nothing on them; with Z it long jumps again. On the sixth control with Z,
+the original gives an ordinary jump, while the simulator still long jumps, a
+difference that is left in place. The stick and the release behave as after
+an ordinary jump, so a released stick brakes five times and stops on the sixth
+control. A push still walks round from the old facing for 13 more controls.
+Then Mario stands up for 10 controls that ignore the stick. The six controls
+and the A rule come from the pinned sources; the two later lengths were
+measured. The stand-up's A, a backflip in the original, is an ordinary jump
+here.
+
+The errors below are horizontal RMSE after the first touchdown, measured from
+the position where Mario lands, so they leave out the flight. Every case also
+runs `jump_response`, `ground_response`, `n64_turnaround_motion` and
+`n64_touchdown_stop`. The long-landing matrix was written after the first
+build of this extension, which it did not change.
+
+| Matrix | Cases | Median after touchdown off → on | Worst off → on |
+| --- | ---: | ---: | ---: |
+| Long-jump landing inputs | 28 | 67 cm → 6 mm | 5.103 → 0.069 m |
+| Long-jump matrix | 13 | 10 cm → 4 mm | 1.131 → 0.112 m |
+
+Over whole traces, the sideways, backward and diagonal long jumps went from
+0.34 to 0.57 m to 1.2 to 1.6 cm. Differences that start before touchdown stay.
+The high-speed stick release is already 0.89 m off when it lands. Two flights
+that take off faster than the original, by 2 and 27 cm/s, ended with a larger
+whole-trace error than before: 4.5 and 6.2 cm against 3.6 and 5.1 cm. The old
+landing had offset part of their lead. Most of the remaining error after
+touchdown builds up once Mario runs again. At full stick the original's speed
+moves between 9.32 and 9.70 m/s, while `ground_response` holds 9.60 m/s.
+
+The other matrices of the landing recovery repeat their earlier captures
+exactly, and the side-flip comparison still agrees on 1,478 of 1,480 presses.
+Windows GNU and MSVC captured identical results. Linux GNU repeated the
+simulator side: every press and all 21,200 positions matched, and in 8 samples a
+velocity component differed by up to 0.00000014 m/s, as Mario finishes turning
+to face the stick, where each system's sine and cosine round differently. The
+186 applicable recordings pass over 928 episodes on each of the three builds.
+
+```powershell
+python tools/compare_sm64_run.py --long-landing-matrix --physics-from levels/tick_tock_clock_original.json --ground-response --jump-response --long-jump-response --turnaround-motion --touchdown-stop --landing-recovery --native-library target/release/mario_rl.dll --output runs/n64_long_landings.json
+```
+
+[Long-jump landing evidence](../benchmarks/n64_long_jump_landing_20261129.json).
 
 ## Python and Gymnasium API
 

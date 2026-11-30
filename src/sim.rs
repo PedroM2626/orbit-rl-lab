@@ -2794,7 +2794,7 @@ impl State {
             }
             let (pole_velocity, pole_blocks_jump) =
                 self.update_pole(c, &action, jump && sub == 0, crouch);
-            let jump = jump && !pole_blocks_jump;
+            let mut jump = jump && !pole_blocks_jump;
             let mut launched_running = false;
             if pole_blocks_jump && self.pole.is_none() {
                 vertical = self.up * self.velocity.dot(self.up);
@@ -2812,10 +2812,13 @@ impl State {
                 let since_landing = ((self.time - self.last_landing) / CONTROL_DT - 0.001)
                     .ceil()
                     .max(1.0) as u32;
+                if walking && self.n64_turnaround.ignores_jump(since_landing, crouch) {
+                    jump = false;
+                }
                 let turnaround = if !walking {
                     self.n64_turnaround = Default::default();
                     Default::default()
-                } else if since_landing < n64_turnaround::LANDING_CONTROLS {
+                } else if since_landing < self.n64_turnaround.landing_controls() {
                     self.n64_turnaround
                         .land(since_landing, desired, planar, jump)
                 } else {
@@ -3692,17 +3695,20 @@ impl State {
             {
                 flight_landed = true;
             }
+            let long_landing = self.long_jump && physics.long_jump_response.is_some();
             if physics.n64_landing_recovery
                 && !previously_grounded
                 && self.grounded
-                && matches!(
-                    self.air_reaction,
-                    Some(AirReaction::Jump | AirReaction::Backflip)
-                )
+                && (long_landing
+                    || matches!(
+                        self.air_reaction,
+                        Some(AirReaction::Jump | AirReaction::Backflip)
+                    ))
             {
                 // The flight kept this facing; the ground code has not turned it yet.
                 self.n64_turnaround = n64_turnaround::Turnaround::Touchdown {
                     heading: self.facing,
+                    long: long_landing,
                 };
             }
             let ground_pound_attack = self.ground_pound;

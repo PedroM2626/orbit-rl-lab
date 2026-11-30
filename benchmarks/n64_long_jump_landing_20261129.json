@@ -1,0 +1,550 @@
+{
+ "kind": "optional_long_jump_landing_vs_libsm64",
+ "scope": "30 Hz controls on the authored flat pad with the imported TTC launch table",
+ "method": "n64_landing_recovery extended to long_jump_response flights. The six landing controls and the A rule follow sLongJumpLandAction; the 13 stop controls and the 10 stand-up controls were measured. After-touchdown errors are horizontal, relative to the position at the end of the reference's first touchdown control.",
+ "not_ported": "A during the stand-up is a backflip in the original; wall bonks and knockbacks.",
+ "reference_libsm64_sha256": "fac6b5bfbf495acd2fe4f477188c40337568f0755e5bfaf8fb8e9f9d40183b09",
+ "reference_rom_sha1": "9bef1128717f958171a4afac3ed78ee2bb4e86ce",
+ "native_library_sha256": {
+  "gnu": "ae3572fb079f76df80bf1169ce0cdae809377462a88fcd1e10e200875bb7b8b7",
+  "msvc": "2ff18412ea05d57d31ff20585e1b3334ed2e05a13d2530f7e1ee484b5c864db7"
+ },
+ "earlier_recovery_suites_unchanged": [
+  "turn",
+  "jumps",
+  "landing",
+  "contacts"
+ ],
+ "long_landing_suite_matches_first_build": true,
+ "identical_windows_runtime_results": true,
+ "linux_simulator_recheck": {
+  "traces": {
+   "native_library_sha256": "bb4d0bf99b1e15b9515c098895a69ce4b4bc2056d25e8f8ba537f229671d0b4a",
+   "samples": 21200,
+   "max_abs_position_component_m": 0.0,
+   "max_abs_velocity_component_mps": 1.4246042212562315e-07,
+   "ground_flag_mismatches": 0
+  },
+  "side_flip_presses": {
+   "native_library_sha256": "bb4d0bf99b1e15b9515c098895a69ce4b4bc2056d25e8f8ba537f229671d0b4a",
+   "presses": 1480,
+   "differences": 0
+  }
+ },
+ "side_flip_presses": {
+  "presses": 1480,
+  "agree": 1478
+ },
+ "replay_corpus": {
+  "gnu": {
+   "native_sha256": "ae3572fb079f76df80bf1169ce0cdae809377462a88fcd1e10e200875bb7b8b7",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   }
+  },
+  "msvc": {
+   "native_sha256": "2ff18412ea05d57d31ff20585e1b3334ed2e05a13d2530f7e1ee484b5c864db7",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   }
+  },
+  "linux": {
+   "native_sha256": "bb4d0bf99b1e15b9515c098895a69ce4b4bc2056d25e8f8ba537f229671d0b4a",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   }
+  }
+ },
+ "raw_sha256": {
+  "contacts-off-dev": "ab1b85ff1dc49720385169c5a7ebd260be5aed7c520d9e78f0af416b109eec35",
+  "contacts-off-gnu": "ab1b85ff1dc49720385169c5a7ebd260be5aed7c520d9e78f0af416b109eec35",
+  "contacts-off-msvc": "329e1e1cb2cc7eb08dc62ed172dea1b7a66979b5b4c6832f829dedc0f118114e",
+  "contacts-on-dev": "8f1b53bf6d0a05eb5a0e22a5f0dbf3c5612cb4294d4930315c9ccd58ea57fc4b",
+  "contacts-on-gnu": "8f1b53bf6d0a05eb5a0e22a5f0dbf3c5612cb4294d4930315c9ccd58ea57fc4b",
+  "contacts-on-msvc": "3ff14260f71aedb1176eafe150c515f45531c8fb0ad982e0390c94accad5b9ea",
+  "first-longlanding-off": "8a3a1d3e954aba0367b91e4b379deebf4c7a1ac5407a58cb1bbcfb11c2749424",
+  "first-longlanding-on": "876832b14df6182b8a0cc038d1b72e5edf86dff970945d4ad049712012385a9e",
+  "jumps-off-dev": "5f4b2781a8e819a11f58df03685f7720e7cedcb7046e4ca30f94e065440c45ec",
+  "jumps-off-gnu": "5f4b2781a8e819a11f58df03685f7720e7cedcb7046e4ca30f94e065440c45ec",
+  "jumps-off-msvc": "7387f93a44195b6cd1118672f6f44139bd0b4427e01637ca9dfe8b23c7f93fd3",
+  "jumps-on-dev": "0846ff91b46293bf42ba6bf7431799dc104a23216fd30d15144fe3fe2f627784",
+  "jumps-on-gnu": "0846ff91b46293bf42ba6bf7431799dc104a23216fd30d15144fe3fe2f627784",
+  "jumps-on-msvc": "29f0fa73b6f143e604cd66715d4ddb1e722f565fe19a92a5a1c23dd61348bd2a",
+  "landing-off-dev": "6ab33aed3b3033d53d746f067283850cb2987183ee68d681a5f3c9f763039f8b",
+  "landing-off-gnu": "6ab33aed3b3033d53d746f067283850cb2987183ee68d681a5f3c9f763039f8b",
+  "landing-off-msvc": "7f85ac4734745a81ee3c542676670b2929513b57f4c91ae3f3dc74f272eaf1ff",
+  "landing-on-dev": "32b9ea1b5a51aab978215dbff20f1ab289ab50afc9120061ae9232c7eac1965e",
+  "landing-on-gnu": "32b9ea1b5a51aab978215dbff20f1ab289ab50afc9120061ae9232c7eac1965e",
+  "landing-on-msvc": "f8f04a3fdb297c0afc9d548e132022a7b417c78adf845d6211da21b39955ec83",
+  "linux-trace-parity": "bf327361e05f35dc0ed1bbdd7f86c8b44a762f30a8e7f4b227fde1eca2a53be3",
+  "longjump-off-dev": "0f869fd82d0ca7037d082c9023324d3ef89a7d9905d479c31ba26cfe70a6b3e4",
+  "longjump-off-gnu": "0f869fd82d0ca7037d082c9023324d3ef89a7d9905d479c31ba26cfe70a6b3e4",
+  "longjump-off-msvc": "22ea8063f7658e6494d3022aed49337428cb440401c2583fd3a8a2c44250805e",
+  "longjump-on-dev": "79f76cb8c03c9c8da33a8c527425ebe52a0b526c48e5ab1052593e9975b63621",
+  "longjump-on-gnu": "79f76cb8c03c9c8da33a8c527425ebe52a0b526c48e5ab1052593e9975b63621",
+  "longjump-on-msvc": "f22b1ef8515ffe04394ce441d6f1db38829a6acd8a6ceeff3eaecbfb86ffd779",
+  "longlanding-off-gnu": "8a3a1d3e954aba0367b91e4b379deebf4c7a1ac5407a58cb1bbcfb11c2749424",
+  "longlanding-off-msvc": "5bb2f35db1b925a2cf74208df470f6a6cd207d9eee98722ca3b9f7f85e574b72",
+  "longlanding-on-gnu": "876832b14df6182b8a0cc038d1b72e5edf86dff970945d4ad049712012385a9e",
+  "longlanding-on-msvc": "63f4f826fb6bdbbf78ab6f2d82e43d188397dae0bf30c7a22d58f90b2cf83b02",
+  "recheck-sideflip-all-linux": "afcb2a4a868c7556c5ecb9485209e6419704ff8003f1edc14a942510f5d09c33",
+  "replay-corpus-gnu": "7291d8ae6739a9210aa6e8916e95c137b565fe287ee505ade66d1ce3aea8ed5c",
+  "replay-corpus-linux": "dbf9cb80d4c741f55f58a7fc64bb32c964ce6b596269bcb08055aa4e65aa56b0",
+  "replay-corpus-msvc": "a755afe781bbdbcc9bfef40e2d21898581b2e665e23a538c03ec8b8f7a22e54b",
+  "sideflip-all-dev": "c8d132394a128cdf77084f6e74bed664f44f45c02ed14900e35aaf4492376424",
+  "sideflip-all-gnu": "c8d132394a128cdf77084f6e74bed664f44f45c02ed14900e35aaf4492376424",
+  "sideflip-all-msvc": "57a9dc4cd81e73647ad291e8b03151c1d8797d52ebadea0291e82ea2afe337df",
+  "turn-off-dev": "8d70fa6db512decfd7581b7345ef4d6b853803598e46abe782f5b116000455fe",
+  "turn-off-gnu": "8d70fa6db512decfd7581b7345ef4d6b853803598e46abe782f5b116000455fe",
+  "turn-off-msvc": "9694a6adacabc4653aea310e95bc178f5ab4f00fcda0bdf8dfca50215df6fd9c",
+  "turn-on-dev": "52c46521f4921dd55c3b45e345543ca5ae87275d0d89310be713c6140057faaa",
+  "turn-on-gnu": "52c46521f4921dd55c3b45e345543ca5ae87275d0d89310be713c6140057faaa",
+  "turn-on-msvc": "6cfd7411536acad0afb9250c3e436e5a9072c7d34e0671da74458cbab712c48d"
+ },
+ "suites": {
+  "longlanding": {
+   "description": "inputs around long-jump touchdowns, written after the first build of the extension",
+   "cases": 28,
+   "median_after_touchdown_rmse_off_m": 0.6713,
+   "median_after_touchdown_rmse_on_m": 0.0058,
+   "worst_after_touchdown_rmse_off_m": 5.1025,
+   "worst_after_touchdown_rmse_on_m": 0.069,
+   "cases_with_higher_trace_rmse": {},
+   "rows": [
+    {
+     "case": "long_landing_released_side_at_3",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 1.4132,
+     "after_touchdown_rmse_on_m": 0.069,
+     "after_touchdown_max_on_m": 0.1326,
+     "trace_rmse_off_m": 1.0791,
+     "trace_rmse_on_m": 0.0548
+    },
+    {
+     "case": "long_landing_released_side_at_5",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 0.4745,
+     "after_touchdown_rmse_on_m": 0.0593,
+     "after_touchdown_max_on_m": 0.1204,
+     "trace_rmse_off_m": 0.3666,
+     "trace_rmse_on_m": 0.0478
+    },
+    {
+     "case": "long_landing_released_side_at_6",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 0.0743,
+     "after_touchdown_rmse_on_m": 0.0604,
+     "after_touchdown_max_on_m": 0.124,
+     "trace_rmse_off_m": 0.0617,
+     "trace_rmse_on_m": 0.0486
+    },
+    {
+     "case": "long_landing_released_side_at_7",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 2.1192,
+     "after_touchdown_rmse_on_m": 0.0079,
+     "after_touchdown_max_on_m": 0.0282,
+     "trace_rmse_off_m": 1.6019,
+     "trace_rmse_on_m": 0.0163
+    },
+    {
+     "case": "long_landing_released_side_at_12",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 0.9809,
+     "after_touchdown_rmse_on_m": 0.0043,
+     "after_touchdown_max_on_m": 0.0142,
+     "trace_rmse_off_m": 0.738,
+     "trace_rmse_on_m": 0.0156
+    },
+    {
+     "case": "long_landing_released_side_at_19",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 0.4254,
+     "after_touchdown_rmse_on_m": 0.0033,
+     "after_touchdown_max_on_m": 0.0071,
+     "trace_rmse_off_m": 0.3133,
+     "trace_rmse_on_m": 0.0154
+    },
+    {
+     "case": "long_landing_released_side_at_20",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 1.7391,
+     "after_touchdown_rmse_on_m": 0.0028,
+     "after_touchdown_max_on_m": 0.0047,
+     "trace_rmse_off_m": 1.3134,
+     "trace_rmse_on_m": 0.0154
+    },
+    {
+     "case": "long_landing_released_side_at_25",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 0.9999,
+     "after_touchdown_rmse_on_m": 0.0028,
+     "after_touchdown_max_on_m": 0.0047,
+     "trace_rmse_off_m": 0.7499,
+     "trace_rmse_on_m": 0.0154
+    },
+    {
+     "case": "long_landing_released_side_at_29",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 0.6785,
+     "after_touchdown_rmse_on_m": 0.0028,
+     "after_touchdown_max_on_m": 0.0047,
+     "trace_rmse_off_m": 0.5027,
+     "trace_rmse_on_m": 0.0154
+    },
+    {
+     "case": "long_landing_released_side_at_30",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 0.664,
+     "after_touchdown_rmse_on_m": 0.0028,
+     "after_touchdown_max_on_m": 0.0047,
+     "trace_rmse_off_m": 0.4914,
+     "trace_rmse_on_m": 0.0154
+    },
+    {
+     "case": "long_landing_released_side_at_34",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 0.664,
+     "after_touchdown_rmse_on_m": 0.0026,
+     "after_touchdown_max_on_m": 0.0038,
+     "trace_rmse_off_m": 0.4914,
+     "trace_rmse_on_m": 0.0153
+    },
+    {
+     "case": "long_landing_released_back_at_9",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 1.3819,
+     "after_touchdown_rmse_on_m": 0.0063,
+     "after_touchdown_max_on_m": 0.0274,
+     "trace_rmse_off_m": 1.0393,
+     "trace_rmse_on_m": 0.0163
+    },
+    {
+     "case": "long_landing_released_on_the_ground",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 0.9851,
+     "after_touchdown_rmse_on_m": 0.0024,
+     "after_touchdown_max_on_m": 0.0025,
+     "trace_rmse_off_m": 0.7348,
+     "trace_rmse_on_m": 0.0153
+    },
+    {
+     "case": "long_landing_jump_at_1",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 0.2669,
+     "after_touchdown_rmse_on_m": 0.0554,
+     "after_touchdown_max_on_m": 0.1213,
+     "trace_rmse_off_m": 0.1992,
+     "trace_rmse_on_m": 0.0354
+    },
+    {
+     "case": "long_landing_jump_at_3",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 0.2143,
+     "after_touchdown_rmse_on_m": 0.0554,
+     "after_touchdown_max_on_m": 0.1213,
+     "trace_rmse_off_m": 0.1613,
+     "trace_rmse_on_m": 0.0354
+    },
+    {
+     "case": "long_landing_jump_at_5",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 0.1664,
+     "after_touchdown_rmse_on_m": 0.0554,
+     "after_touchdown_max_on_m": 0.1213,
+     "trace_rmse_off_m": 0.1288,
+     "trace_rmse_on_m": 0.0354
+    },
+    {
+     "case": "long_landing_jump_at_6",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 0.1595,
+     "after_touchdown_rmse_on_m": 0.0554,
+     "after_touchdown_max_on_m": 0.1213,
+     "trace_rmse_off_m": 0.1304,
+     "trace_rmse_on_m": 0.0354
+    },
+    {
+     "case": "long_landing_jump_at_8",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 0.1129,
+     "after_touchdown_rmse_on_m": 0.0304,
+     "after_touchdown_max_on_m": 0.0831,
+     "trace_rmse_off_m": 0.0976,
+     "trace_rmse_on_m": 0.0212
+    },
+    {
+     "case": "long_landing_crouch_jump_at_2",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 0.0329,
+     "after_touchdown_rmse_on_m": 0.0019,
+     "after_touchdown_max_on_m": 0.0109,
+     "trace_rmse_off_m": 0.0362,
+     "trace_rmse_on_m": 0.0137
+    },
+    {
+     "case": "long_landing_crouch_jump_at_4",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 0.0511,
+     "after_touchdown_rmse_on_m": 0.0015,
+     "after_touchdown_max_on_m": 0.003,
+     "trace_rmse_off_m": 0.0507,
+     "trace_rmse_on_m": 0.0146
+    },
+    {
+     "case": "long_landing_released_jump_at_9",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 1.6007,
+     "after_touchdown_rmse_on_m": 0.0025,
+     "after_touchdown_max_on_m": 0.0025,
+     "trace_rmse_off_m": 1.2016,
+     "trace_rmse_on_m": 0.0153
+    },
+    {
+     "case": "long_landing_side",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 2.6275,
+     "after_touchdown_rmse_on_m": 0.024,
+     "after_touchdown_max_on_m": 0.0663,
+     "trace_rmse_off_m": 1.9964,
+     "trace_rmse_on_m": 0.0243
+    },
+    {
+     "case": "long_landing_back",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0105,
+     "after_touchdown_rmse_off_m": 5.1025,
+     "after_touchdown_rmse_on_m": 0.002,
+     "after_touchdown_max_on_m": 0.0059,
+     "trace_rmse_off_m": 3.8733,
+     "trace_rmse_on_m": 0.0084
+    },
+    {
+     "case": "long_landing_diagonal",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.013,
+     "after_touchdown_rmse_off_m": 1.3545,
+     "after_touchdown_rmse_on_m": 0.0428,
+     "after_touchdown_max_on_m": 0.0751,
+     "trace_rmse_off_m": 1.0304,
+     "trace_rmse_on_m": 0.0279
+    },
+    {
+     "case": "long_landing_side_then_forward_at_3",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 1.2652,
+     "after_touchdown_rmse_on_m": 0.0219,
+     "after_touchdown_max_on_m": 0.0607,
+     "trace_rmse_off_m": 0.9492,
+     "trace_rmse_on_m": 0.0194
+    },
+    {
+     "case": "long_landing_side_then_release_at_2",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 0.473,
+     "after_touchdown_rmse_on_m": 0.0024,
+     "after_touchdown_max_on_m": 0.0025,
+     "trace_rmse_off_m": 0.364,
+     "trace_rmse_on_m": 0.0153
+    },
+    {
+     "case": "long_landing_turns_back_at_8",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 0.0938,
+     "after_touchdown_rmse_on_m": 0.0062,
+     "after_touchdown_max_on_m": 0.008,
+     "trace_rmse_off_m": 0.0834,
+     "trace_rmse_on_m": 0.0178
+    },
+    {
+     "case": "long_landing_turns_back_at_2",
+     "touchdown_control": 42,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 0.8406,
+     "after_touchdown_rmse_on_m": 0.0055,
+     "after_touchdown_max_on_m": 0.007,
+     "trace_rmse_off_m": 0.6486,
+     "trace_rmse_on_m": 0.0173
+    }
+   ]
+  },
+  "longjump": {
+   "description": "long-jump matrix",
+   "cases": 13,
+   "median_after_touchdown_rmse_off_m": 0.1018,
+   "median_after_touchdown_rmse_on_m": 0.0036,
+   "worst_after_touchdown_rmse_off_m": 1.1311,
+   "worst_after_touchdown_rmse_on_m": 0.1123,
+   "cases_with_higher_trace_rmse": {
+    "long_jump_fast_takeoff": [
+     0.0511,
+     0.0625
+    ],
+    "long_jump_partial_run": [
+     0.0362,
+     0.0454
+    ]
+   },
+   "rows": [
+    {
+     "case": "long_jump_short_run_forward",
+     "touchdown_control": 39,
+     "error_at_touchdown_m": 0.0581,
+     "after_touchdown_rmse_off_m": 0.0716,
+     "after_touchdown_rmse_on_m": 0.0131,
+     "after_touchdown_max_on_m": 0.022,
+     "trace_rmse_off_m": 0.0689,
+     "trace_rmse_on_m": 0.0434
+    },
+    {
+     "case": "long_jump_forward",
+     "touchdown_control": 41,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 0.0611,
+     "after_touchdown_rmse_on_m": 0.0036,
+     "after_touchdown_max_on_m": 0.0061,
+     "trace_rmse_off_m": 0.0388,
+     "trace_rmse_on_m": 0.0122
+    },
+    {
+     "case": "long_jump_fast_forward",
+     "touchdown_control": 55,
+     "error_at_touchdown_m": 0.0114,
+     "after_touchdown_rmse_off_m": 0.0683,
+     "after_touchdown_rmse_on_m": 0.0209,
+     "after_touchdown_max_on_m": 0.0351,
+     "trace_rmse_off_m": 0.0395,
+     "trace_rmse_on_m": 0.0303
+    },
+    {
+     "case": "long_jump_fast_takeoff",
+     "touchdown_control": 71,
+     "error_at_touchdown_m": 0.1048,
+     "after_touchdown_rmse_off_m": 0.0212,
+     "after_touchdown_rmse_on_m": 0.0219,
+     "after_touchdown_max_on_m": 0.0368,
+     "trace_rmse_off_m": 0.0511,
+     "trace_rmse_on_m": 0.0625
+    },
+    {
+     "case": "long_jump_partial_run",
+     "touchdown_control": 63,
+     "error_at_touchdown_m": 0.0652,
+     "after_touchdown_rmse_off_m": 0.0466,
+     "after_touchdown_rmse_on_m": 0.0072,
+     "after_touchdown_max_on_m": 0.012,
+     "trace_rmse_off_m": 0.0362,
+     "trace_rmse_on_m": 0.0454
+    },
+    {
+     "case": "long_jump_neutral",
+     "touchdown_control": 41,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 0.1018,
+     "after_touchdown_rmse_on_m": 0.0022,
+     "after_touchdown_max_on_m": 0.0025,
+     "trace_rmse_off_m": 0.0504,
+     "trace_rmse_on_m": 0.0117
+    },
+    {
+     "case": "long_jump_partial_forward",
+     "touchdown_control": 41,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 0.1598,
+     "after_touchdown_rmse_on_m": 0.0036,
+     "after_touchdown_max_on_m": 0.0061,
+     "trace_rmse_off_m": 0.0871,
+     "trace_rmse_on_m": 0.0122
+    },
+    {
+     "case": "long_jump_reverse",
+     "touchdown_control": 41,
+     "error_at_touchdown_m": 0.0279,
+     "after_touchdown_rmse_off_m": 0.6622,
+     "after_touchdown_rmse_on_m": 0.0,
+     "after_touchdown_max_on_m": 0.0,
+     "trace_rmse_off_m": 0.3405,
+     "trace_rmse_on_m": 0.0155
+    },
+    {
+     "case": "long_jump_side",
+     "touchdown_control": 41,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 1.1311,
+     "after_touchdown_rmse_on_m": 0.0033,
+     "after_touchdown_max_on_m": 0.005,
+     "trace_rmse_off_m": 0.569,
+     "trace_rmse_on_m": 0.012
+    },
+    {
+     "case": "long_jump_diagonal",
+     "touchdown_control": 41,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 1.0624,
+     "after_touchdown_rmse_on_m": 0.0035,
+     "after_touchdown_max_on_m": 0.0058,
+     "trace_rmse_off_m": 0.5345,
+     "trace_rmse_on_m": 0.0121
+    },
+    {
+     "case": "long_jump_held_jump",
+     "touchdown_control": 41,
+     "error_at_touchdown_m": 0.0166,
+     "after_touchdown_rmse_off_m": 0.0611,
+     "after_touchdown_rmse_on_m": 0.0036,
+     "after_touchdown_max_on_m": 0.0061,
+     "trace_rmse_off_m": 0.0388,
+     "trace_rmse_on_m": 0.0122
+    },
+    {
+     "case": "long_jump_west_mixed",
+     "touchdown_control": 47,
+     "error_at_touchdown_m": 0.1335,
+     "after_touchdown_rmse_off_m": 0.1612,
+     "after_touchdown_rmse_on_m": 0.0182,
+     "after_touchdown_max_on_m": 0.0213,
+     "trace_rmse_off_m": 0.1317,
+     "trace_rmse_on_m": 0.0893
+    },
+    {
+     "case": "long_jump_high_speed_release",
+     "touchdown_control": 91,
+     "error_at_touchdown_m": 0.8943,
+     "after_touchdown_rmse_off_m": 0.3011,
+     "after_touchdown_rmse_on_m": 0.1123,
+     "after_touchdown_max_on_m": 0.1315,
+     "trace_rmse_off_m": 0.5086,
+     "trace_rmse_on_m": 0.4622
+    }
+   ]
+  }
+ }
+}

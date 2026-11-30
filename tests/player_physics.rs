@@ -540,6 +540,107 @@ fn landing_recovery_keeps_forward_speed_brakes_stops_and_walks_round() {
         .is_err());
 }
 
+/// `act_long_jump_land` keeps six controls and reads A only with Z; after its stop
+/// Mario still walks round for fourteen, then stands up for ten that ignore the stick.
+#[test]
+fn long_jump_landing_ignores_a_without_z_and_stands_up_after_its_stop() {
+    let mut level = fixture();
+    level["physics_profile"] = json!("mario64");
+    let flight = json!({
+        "drive": 13.5, "coast_deceleration": 3.15, "limit_deceleration": 9.0,
+        "forward_threshold": 14.4, "reverse_threshold": 4.8, "lateral_speed": 3.0,
+    });
+    level["player_physics"]["long_jump_response"] = flight.clone();
+    let mut ordinary = flight;
+    ordinary["forward_threshold"] = json!(9.6);
+    level["player_physics"]["jump_response"] = ordinary;
+    level["player_physics"]["ground_response"] = json!({
+        "start_speed": 2.4, "drive": 9.9, "drag": 0.7, "coast_deceleration": 9.0,
+        "brake_deceleration": 36.0, "brake_threshold": 4.8, "turn_speed": 6.0,
+    });
+    level["player_physics"]["n64_turnaround_motion"] = json!(true);
+    level["player_physics"]["n64_landing_recovery"] = json!(true);
+    let c = compile(level);
+    // Long jump along +x and hold `air` until the touchdown control.
+    let landed = |air: [f32; 2]| {
+        let mut state = State::new(&c, 0);
+        for _ in 0..8 {
+            state.step(&c, &[0.; 5]);
+        }
+        for _ in 0..20 {
+            state.step(&c, &[1., 0., 0., 0., 0.]);
+        }
+        state.step(&c, &[1., 0., 0., 1., 0.]);
+        state.step(&c, &[1., 0., 1., 1., 0.]);
+        for _ in 0..60 {
+            if state.grounded {
+                break;
+            }
+            state.step(&c, &[air[0], air[1], 0., 0., 0.]);
+        }
+        assert!(state.grounded);
+        state
+    };
+    let planar = |state: &State| Vec3::new(state.velocity.x, 0., state.velocity.z);
+
+    // A without Z does nothing for six controls, then jumps.
+    let forward = landed([1., 0.]);
+    for wait in 0..8 {
+        let mut state = forward.clone();
+        for _ in 0..wait {
+            state.step(&c, &[1., 0., 0., 0., 0.]);
+        }
+        state.step(&c, &[1., 0., 1., 0., 0.]);
+        assert_eq!(state.grounded, wait < 6, "{wait}: {:?}", state.velocity);
+    }
+    // With Z it long jumps again.
+    let mut again = forward.clone();
+    again.step(&c, &[1., 0., 1., 1., 0.]);
+    assert!(
+        !again.grounded && again.velocity.x > 12.0,
+        "{:?}",
+        again.velocity
+    );
+
+    // A released stick brakes five times and stops on the sixth control.
+    let mut state = landed([0., 0.]);
+    let mut speed = state.velocity.x;
+    assert!(speed > 4.8, "{speed}");
+    for _ in 0..5 {
+        state.step(&c, &[0.; 5]);
+        if speed >= 4.8 {
+            speed -= 1.2;
+        }
+        assert!(
+            (planar(&state) - Vec3::X * speed).length() < 1e-4,
+            "{}",
+            planar(&state)
+        );
+    }
+    state.step(&c, &[0.; 5]);
+    assert!(planar(&state).length() < 1e-5);
+    // Pushes up to the 19th control walk round, the next ten are ignored, and the
+    // 30th starts toward the stick.
+    let push = [0., 1., 0., 0., 0.];
+    let turn = std::f32::consts::PI / 16.0;
+    for (control, outcome) in [(19, "round"), (20, "still"), (29, "still"), (30, "stick")] {
+        let mut pushed = state.clone();
+        for _ in 7..control {
+            pushed.step(&c, &[0.; 5]);
+        }
+        pushed.step(&c, &push);
+        let velocity = planar(&pushed);
+        match outcome {
+            "round" => assert!(
+                (velocity.z.atan2(velocity.x) - turn).abs() < 1e-3,
+                "{velocity}"
+            ),
+            "still" => assert!(velocity.length() < 1e-5, "{control}: {velocity}"),
+            _ => assert!(velocity.x.abs() < 1e-3 && velocity.z > 0.5, "{velocity}"),
+        }
+    }
+}
+
 #[test]
 fn long_jump_wall_rebound_applies_once_contact_has_resolved() {
     let mut level = fixture();
