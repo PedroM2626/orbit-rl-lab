@@ -1,0 +1,1221 @@
+{
+ "kind": "optional_walk_at_triangle_edges_vs_libsm64",
+ "scope": "30 Hz controls on authored floors made of triangles with vertical sides, on the earlier authored pads, and recorded inputs on the static TTC collision",
+ "method": "With n64_walking, where the walk stands on the floor under its centre, the sphere takes no contact from a wall triangle that does not rise above that floor; while the walk moves it takes none from any wall triangle, whose pushes come from the source wall tests; on the control that leaves the floor it meets no edge or corner at that floor's height.",
+ "cause": "the static course comparison showed a walk losing the floor one control early at an edge: the top of the hanging side, and the diagonal between its two triangles, pushed the sphere up",
+ "intermediate_builds": "the first build passed edge contacts of floor triangles too and let a ramp walk sink and a walk just past an edge lose its floor; both were caught by the ramp probes and the first matrix before the held-out run; a later one pushed the sphere off a level floor from the diagonal between two of its triangles, which only the full recapture showed",
+ "one_further_case_over_1cm": "an edge through the exact centimetre the source truncates to, where libsm64's rounded vertices keep the floor one control longer; the two end 4 cm apart",
+ "rust_test_found": "standing 1 cm inside an edge, the sphere was pushed 9.5 mm in before the first step",
+ "cases": {
+  "first_matrix_first_run": {
+   "cases": 16,
+   "within_1cm_at_every_control": 13,
+   "largest_error_m": 0.0189,
+   "over_1cm": {
+    "edge_0_at_1.5": 0.019,
+    "edge_45_at_1.53": 0.014,
+    "edge_-45_at_1.53": 0.014
+   }
+  },
+  "first_matrix": {
+   "cases": 16,
+   "within_1cm_at_every_control": 16,
+   "largest_error_m": 0.0059,
+   "over_1cm": {}
+  },
+  "first_matrix_published": {
+   "cases": 16,
+   "within_1cm_at_every_control": 8,
+   "largest_error_m": 0.7565,
+   "over_1cm": {
+    "edge_0_at_1.5": 0.019,
+    "edge_45_at_1.5": 0.099,
+    "edge_45_at_1.53": 0.402,
+    "edge_-45_at_1.5": 0.099,
+    "edge_-45_at_1.53": 0.014,
+    "edge_70_at_1.53": 0.014,
+    "edge_70_half_stick": 0.756,
+    "edge_along_0.01": 0.011
+   }
+  },
+  "further_matrix_first_run": {
+   "cases": 19,
+   "within_1cm_at_every_control": 17,
+   "largest_error_m": 0.605,
+   "over_1cm": {
+    "edge_step_height": 0.605,
+    "edge_shallow_drop": 0.3
+   }
+  },
+  "further_matrix": {
+   "cases": 19,
+   "within_1cm_at_every_control": 18,
+   "largest_error_m": 0.6023,
+   "over_1cm": {
+    "edge_step_height": 0.602
+   }
+  },
+  "further_matrix_published": {
+   "cases": 19,
+   "within_1cm_at_every_control": 14,
+   "largest_error_m": 0.8789,
+   "over_1cm": {
+    "edge_further_-30": 0.879,
+    "edge_step_height": 0.605,
+    "edge_shallow_drop": 0.282,
+    "edge_deep": 0.087,
+    "edge_weave": 0.01
+   }
+  }
+ },
+ "static_course": {
+  "with_crouch": {
+   "distinct_inputs": 33,
+   "summary": {
+    "crawl": {
+     "0.01": {
+      "median_controls_followed": 13.0,
+      "total_controls_followed": 989
+     },
+     "0.1": {
+      "median_controls_followed": 13.0,
+      "total_controls_followed": 989
+     },
+     "0.5": {
+      "median_controls_followed": 13.0,
+      "total_controls_followed": 997
+     }
+    },
+    "fall": {
+     "0.01": {
+      "median_controls_followed": 13.0,
+      "total_controls_followed": 989
+     },
+     "0.1": {
+      "median_controls_followed": 13.0,
+      "total_controls_followed": 989
+     },
+     "0.5": {
+      "median_controls_followed": 13.0,
+      "total_controls_followed": 997
+     }
+    },
+    "pound": {
+     "0.01": {
+      "median_controls_followed": 174.0,
+      "total_controls_followed": 6805
+     },
+     "0.1": {
+      "median_controls_followed": 180.0,
+      "total_controls_followed": 7745
+     },
+     "0.5": {
+      "median_controls_followed": 181.0,
+      "total_controls_followed": 8632
+     }
+    },
+    "ledge": {
+     "0.01": {
+      "median_controls_followed": 222.0,
+      "total_controls_followed": 7931
+     },
+     "0.1": {
+      "median_controls_followed": 228.0,
+      "total_controls_followed": 8856
+     },
+     "0.5": {
+      "median_controls_followed": 237.0,
+      "total_controls_followed": 9677
+     }
+    },
+    "damage": {
+     "0.01": {
+      "median_controls_followed": 222.0,
+      "total_controls_followed": 7931
+     },
+     "0.1": {
+      "median_controls_followed": 228.0,
+      "total_controls_followed": 8856
+     },
+     "0.5": {
+      "median_controls_followed": 237.0,
+      "total_controls_followed": 9677
+     }
+    },
+    "edge": {
+     "0.01": {
+      "median_controls_followed": 232.0,
+      "total_controls_followed": 8146
+     },
+     "0.1": {
+      "median_controls_followed": 240.0,
+      "total_controls_followed": 9126
+     },
+     "0.5": {
+      "median_controls_followed": 246.0,
+      "total_controls_followed": 9940
+     }
+    }
+   },
+   "controls_within_10cm_by_input": {
+    "ttc_n64_get_a_hand_fast": {
+     "crawl": 13,
+     "fall": 13,
+     "pound": 187,
+     "ledge": 187,
+     "damage": 187,
+     "edge": 187
+    },
+    "ttc_n64_get_a_hand_random_seed0": {
+     "crawl": 13,
+     "fall": 13,
+     "pound": 146,
+     "ledge": 146,
+     "damage": 146,
+     "edge": 146
+    },
+    "ttc_n64_get_a_hand_random_seed1": {
+     "crawl": 13,
+     "fall": 13,
+     "pound": 83,
+     "ledge": 263,
+     "damage": 263,
+     "edge": 263
+    },
+    "ttc_n64_get_a_hand_random_seed2": {
+     "crawl": 13,
+     "fall": 13,
+     "pound": 146,
+     "ledge": 146,
+     "damage": 146,
+     "edge": 146
+    },
+    "ttc_n64_get_a_hand_random_seed3": {
+     "crawl": 13,
+     "fall": 13,
+     "pound": 59,
+     "ledge": 75,
+     "damage": 75,
+     "edge": 75
+    },
+    "ttc_n64_get_a_hand_random_seed4": {
+     "crawl": 13,
+     "fall": 13,
+     "pound": 83,
+     "ledge": 263,
+     "damage": 263,
+     "edge": 263
+    },
+    "ttc_n64_get_a_hand_random_seed5": {
+     "crawl": 13,
+     "fall": 13,
+     "pound": 170,
+     "ledge": 216,
+     "damage": 216,
+     "edge": 216
+    },
+    "ttc_n64_get_a_hand_random_seed6": {
+     "crawl": 13,
+     "fall": 13,
+     "pound": 197,
+     "ledge": 199,
+     "damage": 199,
+     "edge": 199
+    },
+    "ttc_n64_get_a_hand_random_seed7": {
+     "crawl": 13,
+     "fall": 13,
+     "pound": 244,
+     "ledge": 244,
+     "damage": 244,
+     "edge": 244
+    },
+    "ttc_n64_get_a_hand_slow": {
+     "crawl": 13,
+     "fall": 13,
+     "pound": 83,
+     "ledge": 263,
+     "damage": 263,
+     "edge": 263
+    },
+    "ttc_n64_get_a_hand_stopped": {
+     "crawl": 30,
+     "fall": 30,
+     "pound": 173,
+     "ledge": 246,
+     "damage": 246,
+     "edge": 246
+    },
+    "ttc_n64_hundred_coins_random_seed0": {
+     "crawl": 30,
+     "fall": 30,
+     "pound": 168,
+     "ledge": 240,
+     "damage": 240,
+     "edge": 240
+    },
+    "ttc_n64_hundred_coins_random_seed1": {
+     "crawl": 30,
+     "fall": 30,
+     "pound": 318,
+     "ledge": 367,
+     "damage": 367,
+     "edge": 367
+    },
+    "ttc_n64_hundred_coins_random_seed2": {
+     "crawl": 30,
+     "fall": 30,
+     "pound": 167,
+     "ledge": 167,
+     "damage": 167,
+     "edge": 167
+    },
+    "ttc_n64_hundred_coins_random_seed3": {
+     "crawl": 30,
+     "fall": 30,
+     "pound": 167,
+     "ledge": 167,
+     "damage": 167,
+     "edge": 167
+    },
+    "ttc_n64_hundred_coins_random_seed4": {
+     "crawl": 30,
+     "fall": 30,
+     "pound": 155,
+     "ledge": 228,
+     "damage": 228,
+     "edge": 228
+    },
+    "ttc_n64_hundred_coins_random_seed6": {
+     "crawl": 30,
+     "fall": 30,
+     "pound": 390,
+     "ledge": 390,
+     "damage": 390,
+     "edge": 390
+    },
+    "ttc_n64_hundred_coins_random_seed7": {
+     "crawl": 30,
+     "fall": 30,
+     "pound": 97,
+     "ledge": 144,
+     "damage": 144,
+     "edge": 144
+    },
+    "ttc_n64_hundred_coins_slow": {
+     "crawl": 30,
+     "fall": 30,
+     "pound": 123,
+     "ledge": 196,
+     "damage": 196,
+     "edge": 196
+    },
+    "ttc_n64_pit_and_the_pendulums_stopped": {
+     "crawl": 106,
+     "fall": 106,
+     "pound": 175,
+     "ledge": 222,
+     "damage": 222,
+     "edge": 222
+    },
+    "ttc_n64_red_coins_fast": {
+     "crawl": 163,
+     "fall": 163,
+     "pound": 236,
+     "ledge": 236,
+     "damage": 236,
+     "edge": 236
+    },
+    "ttc_n64_red_coins_random_seed0": {
+     "crawl": 14,
+     "fall": 14,
+     "pound": 206,
+     "ledge": 206,
+     "damage": 206,
+     "edge": 307
+    },
+    "ttc_n64_red_coins_random_seed1": {
+     "crawl": 13,
+     "fall": 13,
+     "pound": 532,
+     "ledge": 600,
+     "damage": 600,
+     "edge": 600
+    },
+    "ttc_n64_red_coins_random_seed2": {
+     "crawl": 13,
+     "fall": 13,
+     "pound": 180,
+     "ledge": 180,
+     "damage": 180,
+     "edge": 180
+    },
+    "ttc_n64_red_coins_random_seed3": {
+     "crawl": 13,
+     "fall": 13,
+     "pound": 402,
+     "ledge": 402,
+     "damage": 402,
+     "edge": 402
+    },
+    "ttc_n64_red_coins_random_seed4": {
+     "crawl": 14,
+     "fall": 14,
+     "pound": 187,
+     "ledge": 189,
+     "damage": 189,
+     "edge": 358
+    },
+    "ttc_n64_red_coins_random_seed5": {
+     "crawl": 13,
+     "fall": 13,
+     "pound": 600,
+     "ledge": 600,
+     "damage": 600,
+     "edge": 600
+    },
+    "ttc_n64_red_coins_random_seed6": {
+     "crawl": 13,
+     "fall": 13,
+     "pound": 600,
+     "ledge": 600,
+     "damage": 600,
+     "edge": 600
+    },
+    "ttc_n64_red_coins_random_seed7": {
+     "crawl": 18,
+     "fall": 18,
+     "pound": 156,
+     "ledge": 81,
+     "damage": 81,
+     "edge": 81
+    },
+    "ttc_n64_red_coins_slow": {
+     "crawl": 13,
+     "fall": 13,
+     "pound": 241,
+     "ledge": 241,
+     "damage": 241,
+     "edge": 241
+    },
+    "ttc_n64_red_coins_stopped": {
+     "crawl": 163,
+     "fall": 163,
+     "pound": 219,
+     "ledge": 219,
+     "damage": 219,
+     "edge": 219
+    },
+    "ttc_n64_roll_into_the_cage_fast": {
+     "crawl": 3,
+     "fall": 3,
+     "pound": 468,
+     "ledge": 468,
+     "damage": 468,
+     "edge": 468
+    },
+    "ttc_n64_roll_into_the_cage_random_seed5": {
+     "crawl": 30,
+     "fall": 30,
+     "pound": 387,
+     "ledge": 465,
+     "damage": 465,
+     "edge": 465
+    }
+   }
+  },
+  "without_crouch": {
+   "distinct_inputs": 33,
+   "summary": {
+    "crawl": {
+     "0.01": {
+      "median_controls_followed": 90.0,
+      "total_controls_followed": 4171
+     },
+     "0.1": {
+      "median_controls_followed": 147.0,
+      "total_controls_followed": 5511
+     },
+     "0.5": {
+      "median_controls_followed": 165.0,
+      "total_controls_followed": 5988
+     }
+    },
+    "fall": {
+     "0.01": {
+      "median_controls_followed": 90.0,
+      "total_controls_followed": 4203
+     },
+     "0.1": {
+      "median_controls_followed": 147.0,
+      "total_controls_followed": 5700
+     },
+     "0.5": {
+      "median_controls_followed": 165.0,
+      "total_controls_followed": 6237
+     }
+    },
+    "pound": {
+     "0.01": {
+      "median_controls_followed": 90.0,
+      "total_controls_followed": 4379
+     },
+     "0.1": {
+      "median_controls_followed": 171.0,
+      "total_controls_followed": 6209
+     },
+     "0.5": {
+      "median_controls_followed": 175.0,
+      "total_controls_followed": 6742
+     }
+    },
+    "ledge": {
+     "0.01": {
+      "median_controls_followed": 145.0,
+      "total_controls_followed": 5587
+     },
+     "0.1": {
+      "median_controls_followed": 208.0,
+      "total_controls_followed": 7974
+     },
+     "0.5": {
+      "median_controls_followed": 208.0,
+      "total_controls_followed": 8553
+     }
+    },
+    "damage": {
+     "0.01": {
+      "median_controls_followed": 145.0,
+      "total_controls_followed": 5587
+     },
+     "0.1": {
+      "median_controls_followed": 208.0,
+      "total_controls_followed": 7975
+     },
+     "0.5": {
+      "median_controls_followed": 208.0,
+      "total_controls_followed": 8554
+     }
+    },
+    "edge": {
+     "0.01": {
+      "median_controls_followed": 145.0,
+      "total_controls_followed": 5798
+     },
+     "0.1": {
+      "median_controls_followed": 208.0,
+      "total_controls_followed": 8128
+     },
+     "0.5": {
+      "median_controls_followed": 208.0,
+      "total_controls_followed": 8659
+     }
+    }
+   },
+   "controls_within_10cm_by_input": {
+    "ttc_n64_get_a_hand_fast": {
+     "crawl": 74,
+     "fall": 74,
+     "pound": 74,
+     "ledge": 215,
+     "damage": 215,
+     "edge": 215
+    },
+    "ttc_n64_get_a_hand_random_seed0": {
+     "crawl": 72,
+     "fall": 128,
+     "pound": 128,
+     "ledge": 128,
+     "damage": 128,
+     "edge": 128
+    },
+    "ttc_n64_get_a_hand_random_seed1": {
+     "crawl": 74,
+     "fall": 74,
+     "pound": 74,
+     "ledge": 145,
+     "damage": 145,
+     "edge": 145
+    },
+    "ttc_n64_get_a_hand_random_seed2": {
+     "crawl": 72,
+     "fall": 128,
+     "pound": 128,
+     "ledge": 128,
+     "damage": 128,
+     "edge": 128
+    },
+    "ttc_n64_get_a_hand_random_seed3": {
+     "crawl": 68,
+     "fall": 64,
+     "pound": 64,
+     "ledge": 66,
+     "damage": 66,
+     "edge": 66
+    },
+    "ttc_n64_get_a_hand_random_seed4": {
+     "crawl": 74,
+     "fall": 74,
+     "pound": 74,
+     "ledge": 145,
+     "damage": 145,
+     "edge": 145
+    },
+    "ttc_n64_get_a_hand_random_seed5": {
+     "crawl": 64,
+     "fall": 64,
+     "pound": 64,
+     "ledge": 130,
+     "damage": 130,
+     "edge": 130
+    },
+    "ttc_n64_get_a_hand_random_seed6": {
+     "crawl": 64,
+     "fall": 64,
+     "pound": 64,
+     "ledge": 130,
+     "damage": 130,
+     "edge": 130
+    },
+    "ttc_n64_get_a_hand_random_seed7": {
+     "crawl": 64,
+     "fall": 64,
+     "pound": 64,
+     "ledge": 213,
+     "damage": 214,
+     "edge": 214
+    },
+    "ttc_n64_get_a_hand_slow": {
+     "crawl": 74,
+     "fall": 74,
+     "pound": 74,
+     "ledge": 145,
+     "damage": 145,
+     "edge": 145
+    },
+    "ttc_n64_get_a_hand_stopped": {
+     "crawl": 67,
+     "fall": 85,
+     "pound": 85,
+     "ledge": 85,
+     "damage": 85,
+     "edge": 120
+    },
+    "ttc_n64_hundred_coins_random_seed0": {
+     "crawl": 228,
+     "fall": 228,
+     "pound": 228,
+     "ledge": 323,
+     "damage": 323,
+     "edge": 323
+    },
+    "ttc_n64_hundred_coins_random_seed1": {
+     "crawl": 341,
+     "fall": 341,
+     "pound": 341,
+     "ledge": 341,
+     "damage": 341,
+     "edge": 341
+    },
+    "ttc_n64_hundred_coins_random_seed2": {
+     "crawl": 339,
+     "fall": 339,
+     "pound": 339,
+     "ledge": 386,
+     "damage": 386,
+     "edge": 386
+    },
+    "ttc_n64_hundred_coins_random_seed3": {
+     "crawl": 319,
+     "fall": 329,
+     "pound": 374,
+     "ledge": 374,
+     "damage": 374,
+     "edge": 374
+    },
+    "ttc_n64_hundred_coins_random_seed4": {
+     "crawl": 303,
+     "fall": 303,
+     "pound": 303,
+     "ledge": 350,
+     "damage": 350,
+     "edge": 350
+    },
+    "ttc_n64_hundred_coins_random_seed6": {
+     "crawl": 147,
+     "fall": 147,
+     "pound": 192,
+     "ledge": 192,
+     "damage": 192,
+     "edge": 192
+    },
+    "ttc_n64_hundred_coins_random_seed7": {
+     "crawl": 116,
+     "fall": 169,
+     "pound": 169,
+     "ledge": 169,
+     "damage": 169,
+     "edge": 169
+    },
+    "ttc_n64_hundred_coins_slow": {
+     "crawl": 151,
+     "fall": 151,
+     "pound": 292,
+     "ledge": 354,
+     "damage": 354,
+     "edge": 354
+    },
+    "ttc_n64_pit_and_the_pendulums_stopped": {
+     "crawl": 132,
+     "fall": 132,
+     "pound": 132,
+     "ledge": 132,
+     "damage": 132,
+     "edge": 132
+    },
+    "ttc_n64_red_coins_fast": {
+     "crawl": 272,
+     "fall": 272,
+     "pound": 272,
+     "ledge": 272,
+     "damage": 272,
+     "edge": 335
+    },
+    "ttc_n64_red_coins_random_seed0": {
+     "crawl": 115,
+     "fall": 115,
+     "pound": 115,
+     "ledge": 115,
+     "damage": 115,
+     "edge": 115
+    },
+    "ttc_n64_red_coins_random_seed1": {
+     "crawl": 175,
+     "fall": 175,
+     "pound": 175,
+     "ledge": 175,
+     "damage": 175,
+     "edge": 175
+    },
+    "ttc_n64_red_coins_random_seed2": {
+     "crawl": 531,
+     "fall": 531,
+     "pound": 600,
+     "ledge": 600,
+     "damage": 600,
+     "edge": 600
+    },
+    "ttc_n64_red_coins_random_seed3": {
+     "crawl": 193,
+     "fall": 193,
+     "pound": 193,
+     "ledge": 211,
+     "damage": 211,
+     "edge": 211
+    },
+    "ttc_n64_red_coins_random_seed4": {
+     "crawl": 186,
+     "fall": 186,
+     "pound": 186,
+     "ledge": 453,
+     "damage": 453,
+     "edge": 453
+    },
+    "ttc_n64_red_coins_random_seed5": {
+     "crawl": 176,
+     "fall": 176,
+     "pound": 176,
+     "ledge": 600,
+     "damage": 600,
+     "edge": 600
+    },
+    "ttc_n64_red_coins_random_seed6": {
+     "crawl": 292,
+     "fall": 292,
+     "pound": 336,
+     "ledge": 336,
+     "damage": 336,
+     "edge": 336
+    },
+    "ttc_n64_red_coins_random_seed7": {
+     "crawl": 40,
+     "fall": 40,
+     "pound": 40,
+     "ledge": 40,
+     "damage": 40,
+     "edge": 96
+    },
+    "ttc_n64_red_coins_slow": {
+     "crawl": 171,
+     "fall": 171,
+     "pound": 171,
+     "ledge": 243,
+     "damage": 243,
+     "edge": 242
+    },
+    "ttc_n64_red_coins_stopped": {
+     "crawl": 258,
+     "fall": 258,
+     "pound": 378,
+     "ledge": 378,
+     "damage": 378,
+     "edge": 378
+    },
+    "ttc_n64_roll_into_the_cage_fast": {
+     "crawl": 112,
+     "fall": 112,
+     "pound": 112,
+     "ledge": 208,
+     "damage": 208,
+     "edge": 208
+    },
+    "ttc_n64_roll_into_the_cage_random_seed5": {
+     "crawl": 147,
+     "fall": 147,
+     "pound": 192,
+     "ledge": 192,
+     "damage": 192,
+     "edge": 192
+    }
+   }
+  }
+ },
+ "static_course_without_crouch_causes": {
+  "ledge": {
+   "never_3cm_from_libsm64": 20,
+   "of_which_reach_the_death_plane": 18
+  },
+  "edge": {
+   "never_3cm_from_libsm64": 22,
+   "of_which_reach_the_death_plane": 20
+  }
+ },
+ "static_course_start": "the simulator starts facing and standing exactly where libsm64 settles; these figures supersede n64_static_course_facing_20261130, which aligned the facing but left a 5 mm offset from libsm64's rounded spawn",
+ "not_ported": [
+  "ceilings and hanging from them",
+  "diving, kicking and punching",
+  "slippery floors and slopes",
+  "death planes that kill within 20 m above them"
+ ],
+ "reference_libsm64_sha256": "fac6b5bfbf495acd2fe4f477188c40337568f0755e5bfaf8fb8e9f9d40183b09",
+ "reference_rom_sha1": "9bef1128717f958171a4afac3ed78ee2bb4e86ce",
+ "native_library_sha256": {
+  "gnu": "a1f9e9d1bb0eb9add16284f80ed3a69e20329541ddaadf998232407e57129c25",
+  "msvc": "47d87805d20ff8a02d5a41ed537aa3e52b0b92da8d0f68febda8dfe9bda10383"
+ },
+ "walking_off_repeats_published_captures": true,
+ "earlier_matrix_rows_changed_by_over_1mm": {
+  "improved": [],
+  "worse": []
+ },
+ "identical_windows_runtime_results": true,
+ "linux_simulator_recheck": {
+  "traces": {
+   "native_library_sha256": "6a79ee281d97795f9b68208248fd64c0743aa27c4366d8498e8a7c5eb9855d6e",
+   "samples": 128104,
+   "max_abs_position_component_m": 9.5367431640625e-07,
+   "max_abs_velocity_component_mps": 1.9073486328125e-06,
+   "ground_flag_mismatches": 0
+  },
+  "side_flip_presses": {
+   "native_library_sha256": "6a79ee281d97795f9b68208248fd64c0743aa27c4366d8498e8a7c5eb9855d6e",
+   "presses": 1480,
+   "differences": 0
+  }
+ },
+ "side_flip_presses": {
+  "presses": 1480,
+  "agree": 1480
+ },
+ "replay_corpus": {
+  "gnu": {
+   "native_sha256": "a1f9e9d1bb0eb9add16284f80ed3a69e20329541ddaadf998232407e57129c25",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   },
+   "episodes": 928
+  },
+  "msvc": {
+   "native_sha256": "47d87805d20ff8a02d5a41ed537aa3e52b0b92da8d0f68febda8dfe9bda10383",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   },
+   "episodes": 928
+  },
+  "linux": {
+   "native_sha256": "6a79ee281d97795f9b68208248fd64c0743aa27c4366d8498e8a7c5eb9855d6e",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   },
+   "episodes": 928
+  }
+ },
+ "raw_sha256": {
+  "edge-off-gnu": "e7d0bd5a7c1e45532a05fe2ed88b5bf5838d17b8b59f827b77e7d8e621a86519",
+  "edge-off-msvc": "a5c2e12a79f13684bc6a344d55f7f42a43157be34c2f4dcf1254164d3f9dd797",
+  "edge-on-gnu": "7dfe613e57016c9ad88a6114840546823d39a201d48a6d6ab16ec56649adfc06",
+  "edge-on-msvc": "78dbfb93c0f5e0aeac0d2099f13b099a6a3ca8837eb0821644402c86ee6c5afe",
+  "edgeheld-off-gnu": "2f68e5bf052f1fd42e2e4352ec8df990143335290f184f425559c390392f7b42",
+  "edgeheld-off-msvc": "e190452bb98f4b5abe81dd40ab85e81831de6493cfc173febfab869ab1c70ebb",
+  "edgeheld-on-gnu": "0b2a279145b2d7519c7672f396e66d4f4f9056eba5794cee24578ba0ab008474",
+  "edgeheld-on-msvc": "bec19aebad3238ae7cde5edc552de04c6380a6fcb03cad323931943725548db5",
+  "damage-off-gnu": "847510b355afcd7b2e226addcbfd9c35115793bef21e32d05d0ce80351d24c6a",
+  "damage-off-msvc": "8c173d7ba3c8ba615ef8b783cc1bec42457b53a0e94fe0c4baebc611117eb30e",
+  "damage-on-gnu": "19db9234162e17413ec3193a7c9f8ceb247225d9f55af2dbf0c2a31b77f2b33c",
+  "damage-on-msvc": "944abb8bf24041d514734101d72d8d1013a4f772213e38d8c2bdad155d3e339e",
+  "damageheld-off-gnu": "d1e1e8d37acb621d8605ae9a998c14604a6d10d58d861fb8f3014a71c7232a67",
+  "damageheld-off-msvc": "ce4a8fa5eef337d809ee982cbbdbb71f781cc7b47df003e01e442611f2f0ff2c",
+  "damageheld-on-gnu": "8b6018374dd8f057860e0f8a937c9bafe7a75c3a6a2016432b0a031c2590d97e",
+  "damageheld-on-msvc": "934ed0f69a3b6efc5f71f777accf282f7422613dac48f1037a8fdead64e2c3e2",
+  "ledge-off-gnu": "4286952e0b90cd0c9126fce7b0f8f3cb6c3051f16afa1f0d32691702c29f4fcf",
+  "ledge-off-msvc": "814bb5b0834fc378dc90944a1ff8a821276440f990b6d7f5bad4328b4ee4c7a3",
+  "ledge-on-gnu": "e55c1bd13adfc6fcf4d5928b5376c11e565545137b4add96fd221b0e84acb048",
+  "ledge-on-msvc": "8401ebcd0704d45322495cae09241b3de4d14fc24c0e5a164d7ba49e6bbfa1fc",
+  "ledgeheld-off-gnu": "f96f5977419d1b856294cd163873509cc180482576dce77e0d656627ed7f2fb9",
+  "ledgeheld-off-msvc": "5efd97e69924faf8602989e68b45d3ad751bd3f0ff6f98f43bf7c8ac77eed521",
+  "ledgeheld-on-gnu": "4f12c5ff19db4e4213e98564268d24b7d0ca66e93aae4d69a49610f351d06a5f",
+  "ledgeheld-on-msvc": "5507e68dea6d885c483c0d0ad53e2dd27443b30b293d233f961a84e3347a2615",
+  "pound-off-gnu": "ad15ecb15fd8e0b3a9153dd47e5bae30d3672c5aaa32bfe4984b3e7b70358f78",
+  "pound-off-msvc": "c8aacb915d20db46266086dac75dbbb9721cd96c937d2202988e3a74d1e7da6b",
+  "pound-on-gnu": "eaeda8208fae2f5528cf35cba2d054128f421d99967436e109ecd82c11e8d4ee",
+  "pound-on-msvc": "916a6231ee5f9863efb239361d007c7eb1eeee659d281027eebd7fa0b5dd92ee",
+  "poundheld-off-gnu": "06e0e620721cac35aaade4c31deb53113bfefd72e417a4b8b0d70289eef2b2e7",
+  "poundheld-off-msvc": "0e88c97fe023e0276bf85c75918edd628a5d60e1b2d5b28c55a0d693869f117b",
+  "poundheld-on-gnu": "2885286c65931a16cac15ca6506ccb3ddf87454cbca49803ad6f920355310d93",
+  "poundheld-on-msvc": "173e316befa868dbd2da89ae4a4ff9e86544787e825ec56e590ca61c10c43769",
+  "wall-off-gnu": "cf79c594831610cfadce55f9f06a2b4cd3c6a0d6d4a715ed402419f0c290f7ba",
+  "wall-off-msvc": "c023722485b179a9460f5ef9a4efbd3fb0fae1e6db2303ddfed0f62368c28622",
+  "wall-on-gnu": "ce8d6b3068000a327e6c535f36324051691b9cc8881c4bfa96241cb9d7e64cea",
+  "wall-on-msvc": "3c548911b6d332954f3b8de949cb4fa80624739f4df60f5c5c7484282173e553",
+  "wallheld-off-gnu": "015e1186b6dec6ad6306382f24fb78cc557b9a6a38ed953540413bf55f2dc0fe",
+  "wallheld-off-msvc": "86330c8dffd3f27d504e2fbb992bb7ebf3ecf8078a95753f0c97dde44b5cf22b",
+  "wallheld-on-gnu": "4eafbb57d144ea04ad062a7cf11fabd93865236786c61502ead1d2354c7a4fed",
+  "wallheld-on-msvc": "7816b39080e0293edf82587d81b81f9455aded27ce68bc745350116a250cdb92",
+  "fall-off-gnu": "aec44506210e54d475696bca97708d158a85f85467846d7af3fbb9cb537b1e3d",
+  "fall-off-msvc": "0354acd2d13f8f9c9481ff20bb4409da415987d7ddf24aab500e35bded6a7573",
+  "fall-on-gnu": "fad36b34a6f605e0fa0fd4d65ebc14b8c4b574910a9d73d8519499b6f41159f7",
+  "fall-on-msvc": "9e9887be51fca961dc3a2f1c6768973b261c5874da6314e88c6d7791316ea3ae",
+  "fallheld-off-gnu": "9bc7e080789fcb5cad20dac80785e579addcc8ba9ff82641b36f8d90d9cd6288",
+  "fallheld-off-msvc": "0031c62477c12134e8350bd271a9d4642382d48347f7f2eacfc059b8f25bab21",
+  "fallheld-on-gnu": "bb60ddfcd3bae68ef47bb836a89cacceb1635702e2e0875815227df99374ee65",
+  "fallheld-on-msvc": "9467ea17edbcf8ea464ff139a6523da2f0ca9c1f5c820dded11bd42e972c2e11",
+  "crawl-off-gnu": "7295f9e0706f303da7e587a2ae1c4b2863b258652db0eff3aadad66717eef0c5",
+  "crawl-off-msvc": "c5b7a925cf829c63e6f226b893c90fad991ea4b84b5ac1a46ee3cea31e91f50b",
+  "crawl-on-gnu": "f520a03f677408516af58ee671c536576a3096219baca4cd6cf481c54161b84a",
+  "crawl-on-msvc": "856502161893f8d0df27503bf0a24708d7b87eafd9fa6b8a65e45f8d58fd5f36",
+  "crawlheld-off-gnu": "76773f41132b67d435576417395ace44150a9ba7e861ed93a0a4fe99db8daab9",
+  "crawlheld-off-msvc": "98305f4429495c833ff59e6ebe85c044dde51818354dc743ffa1dfb037193234",
+  "crawlheld-on-gnu": "f8ef7cba8ff36fb1a3d34137f2e619100f41ba335069e6e6b750abff9d449938",
+  "crawlheld-on-msvc": "69d208216df804d3fe2fbc8c46145c9744f9564e87243a4e4caa3b466873dd21",
+  "crouch-off-gnu": "43f380a24c4c5c3cf341486fe9303d1606292719c9102ce78c3d0e540e7da45a",
+  "crouch-off-msvc": "f250be818ccf7b8b547d3e6d9044f5170baabe549b3128baaa5931dc766d4e65",
+  "crouch-on-gnu": "4c24cfa02d519975aceb1f78c496d6298e279f53f889f12dc6be6a338711b542",
+  "crouch-on-msvc": "6cba8d27b4c8ea867a630c0500588cd1fa8fecbc1436557e36623861e809966d",
+  "crouchheld-off-gnu": "367e945731ca7da1057f068c0f95f12724ebff14b41d6e660bdbb3e8858ce469",
+  "crouchheld-off-msvc": "7754e4239f7a2b6da0be88f780861a3f9a356cb9d63d59e83c10f10bbc65c756",
+  "crouchheld-on-gnu": "01ed407bc0801c297931c78ea09c5e378b557121db1b9ec59317783cb6fdf762",
+  "crouchheld-on-msvc": "6b614c72cfa8fd24a34592839e9767f6a8b0be9ee24445e8dce9066dd18585a9",
+  "walking-off-gnu": "b24e575cfcd6c458fd122e420f66f958e83601bcfd0aa18514b239da7b95b58b",
+  "walking-off-msvc": "6f65899b2cd49317b486109df443e10681764439e2505526f5a0d1bf4949426a",
+  "walking-on-gnu": "b4b4a6ab176d938e6b0835a419c9411221223360bd824281a87d0c7557cfe4a3",
+  "walking-on-msvc": "c10108ee8960d1a65876ded4035245bfe0018912a85fc5eb372d6b93374ee2fa",
+  "walkheld-off-gnu": "a523efc83f7f752feb3dc41483dad1afea15cbdf478ca4d8d513e34fe9d89e84",
+  "walkheld-off-msvc": "6b7047cd5ecbab07d2d38a951649db30c2e0d8591987e8cae67ea6a241dcefc1",
+  "walkheld-on-gnu": "4988ebd8889d1918d666c2d5dd2f371af2e5f8e9a41d80c854aebc33f913eef2",
+  "walkheld-on-msvc": "df13e55dac27f9be8798db5136757ab8c5f66ff6e73b65c4d666c4e6fce79913",
+  "turn-off-gnu": "6ec2a7604d9d4a240ef3aeb3c8251f71dde05b631fe5900ce5983f99eb7fa035",
+  "turn-off-msvc": "6b15a613c1af65a5e0c889e63ab36d10926ccb50cea81be37ad1608d202995db",
+  "turn-on-gnu": "d0336887551894ec7b89f34beb212257f9423004f12a8a80d05cf5d537a6334e",
+  "turn-on-msvc": "d57b5eb7859500637484e3d6f643c00eef5f1051dd943c869bff8ae49f69349e",
+  "jumps-off-gnu": "b31cc81289278a533322761fc598c456f645c6fb8beb1a0ec5f991aa618b759f",
+  "jumps-off-msvc": "729b6b66eb172ed28b22d6cc0c40b3ac5a4c906a9f98d191c1a763478d0b5a85",
+  "jumps-on-gnu": "82aaf96c7d70ce52925bea34181b926adf40205c36482029041b95ea9acafd98",
+  "jumps-on-msvc": "09d7c70636866b4d99652b77f993cb152c3fc83ade3fb15dbdd00b2059b9810c",
+  "landing-off-gnu": "8e9cac3e33638d132da003b1ff1c6b4ba1bb1b3c8e4cf462124684f493a60887",
+  "landing-off-msvc": "482678f637d077b033f7efdbeba2e19afca5af97b16c6f1e5fb7b6c19a6e256a",
+  "landing-on-gnu": "e7003b46d5db28d8e02130b200785fa67574ce27e1edbddf2007f0c37e414563",
+  "landing-on-msvc": "c875b9f9b22480a23ff33c0463fce3e26aeeeb4f772bde824c467bc525100eac",
+  "contacts-off-gnu": "8cdd37f90a03305424fcb28e93e2b4602920220f19b642ebade45bb190d9a64a",
+  "contacts-off-msvc": "faadcc0851d68d7018900f2337965a65c600eec0107b04d32429c89a69042352",
+  "contacts-on-gnu": "95d252bb2f1a196624b283e5c857e3a9865a48e97c9d78c09aa6ec25568c8564",
+  "contacts-on-msvc": "885c304d6fd64a07a1cf157ffef16facb6ac409785e56b89f647381402700c65",
+  "longjump-off-gnu": "f2b4ec7ad2a76fc49997a39f30709acd32e5086493288d537203cd53ab90bbe6",
+  "longjump-off-msvc": "317aab9bee72491707e3c29a42a294c8a3cc0892070bd166b007a617dae823cd",
+  "longjump-on-gnu": "4a2a7c15306a3d6e31227ef207608b87452a947e1bd6a3ed563331f5925a6555",
+  "longjump-on-msvc": "edbf1a5a664ce8d9faa01393aad4b02ac37ca67a8027d076eec6af39bdc899c5",
+  "longlanding-off-gnu": "bd0583fd3a3a1aa2c5462820ba77d22e1da6316831e01e2b4b601f2effd86b97",
+  "longlanding-off-msvc": "84ea0c09d7105789ac4efe1ebcc8258d9db0c00d2da409b87a23cbd8ea7ae557",
+  "longlanding-on-gnu": "5a19751e98a2f14cc70000342e9a5e0a2d0532ef451adf24a13c3ed07d2b6af1",
+  "longlanding-on-msvc": "0d246d5a9f160f476f60f3d0e001d28ce88b9d6e977830d9ce0e24423134baaa"
+ },
+ "suites": {
+  "edge_first": {
+   "cases": 16,
+   "median_rmse_before_m": 0.0073,
+   "median_rmse_after_m": 0.0,
+   "worst_rmse_before_m": 0.3332,
+   "worst_rmse_after_m": 0.0041,
+   "cases_with_higher_rmse": {},
+   "rows": [
+    {
+     "case": "edge_0_at_1.5",
+     "rmse_before_m": 0.0116,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_0_at_1.53",
+     "rmse_before_m": 0.0014,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_0_half_stick",
+     "rmse_before_m": 0.0004,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_45_at_1.5",
+     "rmse_before_m": 0.0718,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_45_at_1.53",
+     "rmse_before_m": 0.2333,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_45_half_stick",
+     "rmse_before_m": 0.0008,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_-45_at_1.5",
+     "rmse_before_m": 0.0718,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_-45_at_1.53",
+     "rmse_before_m": 0.0087,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_-45_half_stick",
+     "rmse_before_m": 0.0008,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_70_at_1.5",
+     "rmse_before_m": 0.006,
+     "rmse_after_m": 0.0023,
+     "max_after_m": 0.0032,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_70_at_1.53",
+     "rmse_before_m": 0.0087,
+     "rmse_after_m": 0.0041,
+     "max_after_m": 0.0059,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_70_half_stick",
+     "rmse_before_m": 0.3332,
+     "rmse_after_m": 0.0035,
+     "max_after_m": 0.0044,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_along_0.4",
+     "rmse_before_m": 0.0003,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_along_0.2",
+     "rmse_before_m": 0.0003,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_along_0.05",
+     "rmse_before_m": 0.0016,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_along_0.01",
+     "rmse_before_m": 0.0098,
+     "rmse_after_m": 0.0002,
+     "max_after_m": 0.0004,
+     "vertical_rmse_after_m": 0.0
+    }
+   ]
+  },
+  "edge_further": {
+   "cases": 19,
+   "median_rmse_before_m": 0.0006,
+   "median_rmse_after_m": 0.0,
+   "worst_rmse_before_m": 0.4256,
+   "worst_rmse_after_m": 0.0343,
+   "cases_with_higher_rmse": {},
+   "rows": [
+    {
+     "case": "edge_further_20",
+     "rmse_before_m": 0.0006,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_further_-30",
+     "rmse_before_m": 0.3794,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_further_55",
+     "rmse_before_m": 0.0002,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_further_-65",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_further_80",
+     "rmse_before_m": 0.0039,
+     "rmse_after_m": 0.0039,
+     "max_after_m": 0.005,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_step_height",
+     "rmse_before_m": 0.4256,
+     "rmse_after_m": 0.0343,
+     "max_after_m": 0.0529,
+     "vertical_rmse_after_m": 0.0712
+    },
+    {
+     "case": "edge_shallow_drop",
+     "rmse_before_m": 0.2104,
+     "rmse_after_m": 0.0011,
+     "max_after_m": 0.0011,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_deep",
+     "rmse_before_m": 0.0579,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_along_turned_0",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_along_turned_12",
+     "rmse_before_m": 0.0021,
+     "rmse_after_m": 0.002,
+     "max_after_m": 0.0023,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_along_turned_-12",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_along_then_off",
+     "rmse_before_m": 0.0001,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_weave",
+     "rmse_before_m": 0.0074,
+     "rmse_after_m": 0.0033,
+     "max_after_m": 0.0042,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_jump_beside",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_stand_and_jump",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_brake_before",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_crouch_slide_off",
+     "rmse_before_m": 0.0053,
+     "rmse_after_m": 0.0017,
+     "max_after_m": 0.0023,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_crawl_along",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "edge_slow_climb_down",
+     "rmse_before_m": 0.0013,
+     "rmse_after_m": 0.0013,
+     "max_after_m": 0.0015,
+     "vertical_rmse_after_m": 0.0
+    }
+   ]
+  }
+ }
+}

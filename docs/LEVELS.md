@@ -630,7 +630,9 @@ toward the ledge and lets go with crouch or the stick away. A fall of more than
 11.5 m that lands fast costs 2 health and squishes Mario for 30 controls, with
 slower walking, half-height jumps and no crouch; past 30 m it costs 4 and knocks
 him down. A on a landing ignores the crouch button, except right after a long
-jump or a backflip. On other floors, in
+jump or a backflip. On floors made of triangles the walk stands on the floor
+under its centre, and walls reach it only through the source's wall tests. On
+other floors, in
 water, or moving with the button held after anything not listed here,
 `ground_response` and the default controller apply as before.
 [Walking measurements](SM64_REFERENCE.md#walking-on-flat-ground),
@@ -639,7 +641,8 @@ water, or moving with the button held after anything not listed here,
 [walls and wall kicks](SM64_REFERENCE.md#walls-and-wall-kicks),
 [ground pound](SM64_REFERENCE.md#ground-pound),
 [ledges](SM64_REFERENCE.md#ledge-grabs-and-landings),
-[fall damage](SM64_REFERENCE.md#fall-damage-and-hard-landings).
+[fall damage](SM64_REFERENCE.md#fall-damage-and-hard-landings),
+[triangle edges](SM64_REFERENCE.md#edges-of-triangle-floors).
 [Ordinary-jump measurements](SM64_REFERENCE.md#ordinary-jumps) and
 [side-flip trigger](SM64_REFERENCE.md#side-flip-trigger).
 

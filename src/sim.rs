@@ -81,6 +81,11 @@ const CLIMB_DOWN_SPEED: f32 = 3.0;
 const CLIMB_DOWN_DROP: f32 = 1.6;
 const CLIMB_DOWN_TEST: (f32, f32) = (-0.1, 0.1);
 const CLIMB_DOWN_INSET: f32 = 0.2;
+/// `find_wall_collision_from_list` pads a wall's top by 5 units; the walk tests walls
+/// from 30 units up, so nothing that ends this close to the floor stops it.
+const WALL_TOP_PADDING: f32 = 0.05;
+/// An edge this close to the height of a level floor lies in that floor.
+const SAME_FLOOR: f32 = 0.002;
 /// `check_fall_damage`: landing faster than 55 units/frame after falling more than
 /// 1150 units costs 2 of Mario's 8 health and squishes him for 30 controls, which
 /// quarters what the stick asks for and forbids a double jump; past 3000 units it
@@ -1301,6 +1306,15 @@ pub struct CloudPlatform {
     pub seconds_left: f32,
 }
 
+/// The floor under the centre on a substep where the ported walk stands on it: whether
+/// the walk moves, whose wall tests then handle walls, and whether it has just left.
+#[derive(Clone, Copy)]
+struct WalkFloor {
+    height: f32,
+    walking: bool,
+    left: bool,
+}
+
 #[derive(Clone, Copy, Serialize)]
 struct StepEdge {
     /// The height of the floor left behind.
@@ -1570,6 +1584,9 @@ pub struct State {
     /// Set only during the contacts of a fall that has no floor under it.
     #[serde(skip)]
     passing_ledge: bool,
+    /// Set only during the contacts of the ported walk.
+    #[serde(skip)]
+    walk_floor: Option<WalkFloor>,
     /// With `n64_walking`, the height a flight falls from: the highest point since it
     /// began or began a new action.
     #[serde(skip)]
@@ -1903,6 +1920,7 @@ impl State {
             ground_drive: None,
             n64_jump_ascent: false,
             passing_ledge: false,
+            walk_floor: None,
             stepped_from: None,
             n64_peak: 0.0,
             squished: 0,
@@ -3968,6 +3986,31 @@ impl State {
                     }
                 }
             }
+            // The source's walk stands on the floor under its centre and meets walls
+            // only through its wall tests.
+            self.walk_floor = None;
+            if walked_off {
+                // The control that leaves the floor keeps its height and meets no edge.
+                self.walk_floor = Some(WalkFloor {
+                    height: self.position.dot(self.up) - body_radius,
+                    walking: true,
+                    left: true,
+                });
+            } else if physics.n64_walking
+                && !self.n64_turnaround.on_ledge()
+                && self.grounded
+                && !in_water
+            {
+                let reach = body_radius + 2.0 * COLLISION_SKIN;
+                let floor = self.source_floor_distance(c, self.position, reach);
+                if floor < reach {
+                    self.walk_floor = Some(WalkFloor {
+                        height: self.position.dot(self.up) - floor,
+                        walking: turnaround_motion.is_some(),
+                        left: false,
+                    });
+                }
+            }
             let supported_before_collision = self.grounded;
             self.grounded = false;
             self.support = None;
@@ -4068,6 +4111,10 @@ impl State {
                         }
                     }
                     if let Some((normal, depth)) = shape.contact(self.position, body_radius) {
+                        let face = shape.face_normal(Vec3::ONE);
+                        let Some((normal, depth)) = self.walk_contact(normal, depth, face) else {
+                            return;
+                        };
                         if matches!(shape, Shape::Triangle { lethal: true, .. }) {
                             self.terminated = true;
                         }
@@ -4144,6 +4191,15 @@ impl State {
                                 shape.contact(self.position, body_radius)
                             };
                             if let Some((normal, depth)) = contact {
+                                let face = if collapsing.local_bvh.is_some() {
+                                    shape.face_normal(scale).map(|face| rotation * face)
+                                } else {
+                                    shape.face_normal(Vec3::ONE)
+                                };
+                                let Some((normal, depth)) = self.walk_contact(normal, depth, face)
+                                else {
+                                    return;
+                                };
                                 if matches!(shape, Shape::Triangle { lethal: true, .. }) {
                                     self.terminated = true;
                                 }
@@ -4198,11 +4254,17 @@ impl State {
                                 shape.scaled_triangle_contact(local, body_radius, scale)
                             };
                             if let Some((normal, depth)) = contact {
+                                let face = shape.face_normal(scale).map(|face| rotation * face);
+                                let Some((world, depth)) =
+                                    self.walk_contact(rotation * normal, depth, face)
+                                else {
+                                    return;
+                                };
                                 if matches!(shape, Shape::Triangle { lethal: true, .. }) {
                                     self.terminated = true;
                                 }
                                 if matches!(shape, Shape::Triangle { damage: true, .. }) {
-                                    self.damage(rotation * normal);
+                                    self.damage(world);
                                 }
                                 let props = if let Shape::Triangle { props, .. } = shape {
                                     *props
@@ -4210,7 +4272,7 @@ impl State {
                                     SurfaceProps::default()
                                 };
                                 self.resolve(
-                                    rotation * normal,
+                                    world,
                                     depth,
                                     Some(Support::Mesh(j)),
                                     mesh.motion
@@ -4231,6 +4293,7 @@ impl State {
                 }
             }
             self.passing_ledge = false;
+            self.walk_floor = None;
             let walking_on = self.air_reaction.is_none();
             self.stepped_from = self
                 .stepped_from
@@ -4648,6 +4711,34 @@ impl State {
         }
         reward
     }
+    /// The contact the ported walk takes with a triangle facing `face`, if any. A
+    /// wall that does not rise above the floor is none to the source, and a moving
+    /// walk meets walls only through the source's tests. An edge lying in a level
+    /// floor that holds the walk, such as the diagonal between two of its triangles,
+    /// pushes only up, as the face under the centre would; leaving a floor, the walk
+    /// meets no edge or corner at its height.
+    fn walk_contact(&self, normal: Vec3, depth: f32, face: Option<Vec3>) -> Option<(Vec3, f32)> {
+        let (Some(face), Some(floor)) = (face, self.walk_floor) else {
+            return Some((normal, depth));
+        };
+        let radius = self.body_radius();
+        let height = self.position.dot(self.up);
+        let point = height - normal.dot(self.up) * (radius - depth);
+        let low = point <= floor.height + WALL_TOP_PADDING;
+        if face.dot(self.up).abs() <= walls::WALL_NORMAL {
+            return (!floor.walking && !low).then_some((normal, depth));
+        }
+        let edge = normal.dot(face).abs() < 0.99999;
+        if floor.left {
+            return (!(edge && low)).then_some((normal, depth));
+        }
+        if edge && face.dot(self.up).abs() > 0.99999 && (point - floor.height).abs() < SAME_FLOOR {
+            let sunk = floor.height + radius - height;
+            return (sunk > 0.0).then_some((self.up, sunk));
+        }
+        Some((normal, depth))
+    }
+
     fn resolve(
         &mut self,
         normal: Vec3,

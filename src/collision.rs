@@ -157,6 +157,14 @@ impl Shape {
             self.contact(pos, radius)
         }
     }
+    /// A triangle's face normal once scaled.
+    pub(crate) fn face_normal(&self, scale: Vec3) -> Option<Vec3> {
+        let Self::Triangle { vertices, .. } = self else {
+            return None;
+        };
+        let [a, b, c] = vertices.map(|v| v * scale);
+        Some((b - a).cross(c - a).normalize_or_zero())
+    }
     pub fn platform(p: &Platform, time: f32) -> Self {
         let (center, rotation) = p.pose(time);
         if p.shape == "sphere" {

@@ -252,7 +252,7 @@ dividiam assim:
   mediana (a 10 cm), em vez de 13. As bordas também seguem o original: agarrar
   nos pulos e quedas, pendurar-se, subir, soltar e descer ao andar devagar. Em
   46 casos escritos depois da primeira matriz, 45 ficaram em até 1 cm na
-  primeira execução. Na colisão parada do TTC, a mediana subiu de 180 para 236
+  primeira execução. Na colisão parada do TTC, a mediana subiu de 180 para 228
   controles.
   O dano de queda e o pouso forte também seguem o original, inclusive o Mario
   achatado depois de uma queda e o A no pouso, que não lê o agachar. Em 37 casos
@@ -260,8 +260,13 @@ dividiam assim:
   com a mesma vida; agora são 37 nos dois. As quedas fortes que pareciam a maior
   diferença na fase parada eram pousos no plano de morte, que o libsm64 não
   trata como morte. A comparação nessa fase também foi corrigida: o original
-  começava virado para outro lado. Com os dois iguais e sem agachar, 20 das 33
-  sequências nunca passam de 3 cm do original, 17 delas até o plano de morte.
+  começava virado para outro lado e 5 mm adiante. As bordas de pisos feitos de
+  triângulos também seguem o original: o lado da borda não levanta nem empurra
+  mais o Mario. Em 19 casos escritos antes da mudança, 17 ficaram em até 1 cm na
+  primeira execução; agora são 18, e o outro termina a 4 cm. A diagonal entre
+  dois triângulos do mesmo piso também deixou de jogar o Mario para cima. Na fase
+  parada, a mediana subiu de 228 para 240 controles a 10 cm; sem agachar, 22 das
+  33 sequências nunca passam de 3 cm do original, 20 delas até o plano de morte.
   Faltam os tetos, o andar em rampas e pisos escorregadios, a entrada em alta
   velocidade, as superfícies especiais e a morte a partir de 20 m acima do plano
   de morte (o simulador só encerra no contato).
@@ -281,6 +286,7 @@ dividiam assim:
   [Pisão](SM64_REFERENCE.md#ground-pound).
   [Bordas](SM64_REFERENCE.md#ledge-grabs-and-landings).
   [Dano de queda](SM64_REFERENCE.md#fall-damage-and-hard-landings).
+  [Bordas de triângulos](SM64_REFERENCE.md#edges-of-triangle-floors).
   [Cambalhota e recuo](SM64_REFERENCE.md#backflip-and-wall-rebound).
 - Completar os estados dos jogadores, aceleração/direção, soltura dos botões,
   contatos e formas de colisão. A esfera e os controladores atuais são adaptações.

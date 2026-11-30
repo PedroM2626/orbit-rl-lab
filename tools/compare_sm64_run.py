@@ -960,6 +960,31 @@ def tower_pad(height, edge):
     return document
 
 
+def mesh_edge_pad(height, degrees, distance):
+    """A raised floor made of triangles, as imported courses are: its edge passes
+    `distance` metres from the start, turned `degrees` from facing the walk, with a
+    vertical side hanging from it."""
+    angle = np.radians(degrees)
+    normal = np.array([np.cos(angle), 0.0, np.sin(angle)])
+    corners = [[(distance - z * normal[2]) / normal[0], height, z] for z in (-8.0, 8.0)]
+    far = [[-14.0, height, -8.0], [-14.0, height, 8.0]]
+    vertices = [*far, *corners, *[[x, 0.0, z] for x, _, z in corners]]
+
+    def facing(triangle, out):
+        a, b, c = (np.array(vertices[i]) for i in triangle)
+        return triangle if np.cross(b - a, c - a) @ out > 0 else [triangle[0], triangle[2], triangle[1]]
+
+    document = flat_pad()
+    document["spawn"]["position"] = [0, height + 0.55, 0]
+    document["meshes"] = [{
+        "id": "edge",
+        "vertices": [[round(float(v), 4) for v in vertex] for vertex in vertices],
+        "triangles": [facing(t, (0, 1, 0)) for t in ([0, 2, 3], [0, 3, 1])]
+        + [facing(t, normal) for t in ([2, 4, 5], [2, 5, 3])],
+    }]
+    return document
+
+
 def geometry_pad(geometry):
     """The pad a row of the geometry matrices runs on, or None for the flat pad."""
     if geometry is None:
@@ -967,7 +992,8 @@ def geometry_pad(geometry):
     kind, value = geometry
     if kind == "walls":
         return walled_pad(value)
-    return {"ledge": ledge_pad, "box": box_pad, "tower": tower_pad}[kind](*value)
+    return {"ledge": ledge_pad, "box": box_pad, "tower": tower_pad,
+            "mesh_edge": mesh_edge_pad}[kind](*value)
 
 
 def ledge_grab_schedules():
@@ -1167,6 +1193,50 @@ def fall_damage_held_out_schedules():
     yield "fall_hard_pushes_early", *case(32.0, total=230, stick=[run, (120, 100, back)])
 
 
+def mesh_edge_schedules():
+    """Walking off and along the edge of a floor made of triangles."""
+    ahead, along = (1.0, 0.0), (0.0, 1.0)
+
+    def row(geometry, stick, strength=1.0, total=60):
+        value = (stick[0] * strength, stick[1] * strength)
+        return ("mesh_edge", geometry), timeline(total, stick=[(1, 40, value)])
+
+    for degrees in (0, 45, -45, 70):
+        for distance in (1.5, 1.53):
+            yield f"edge_{degrees}_at_{distance}", *row((3.0, degrees, distance), ahead)
+        yield f"edge_{degrees}_half_stick", *row((3.0, degrees, 0.8), ahead, 0.7)
+    for distance in (0.4, 0.2, 0.05, 0.01):
+        yield f"edge_along_{distance}", *row((3.0, 0, distance), along)
+
+
+def mesh_edge_held_out_schedules():
+    """Further walks at triangle edges, written before running them."""
+    ahead, along = (1.0, 0.0), (0.0, 1.0)
+
+    def row(geometry, stick=(), crouch=(), jump=(), total=70):
+        return ("mesh_edge", geometry), timeline(total, stick=stick, crouch=crouch, jump=jump)
+
+    for degrees, distance in ((20, 1.2), (-30, 2.07), (55, 1.77), (-65, 1.31), (80, 0.62)):
+        yield f"edge_further_{degrees}", *row((3.0, degrees, distance), stick=[(1, 40, ahead)])
+    yield "edge_step_height", *row((0.6, 45, 1.4), stick=[(1, 40, ahead)])
+    yield "edge_shallow_drop", *row((0.3, -20, 1.1), stick=[(1, 40, ahead)])
+    yield "edge_deep", *row((9.0, 35, 1.9), stick=[(1, 30, ahead)])
+    for degrees in (0, 12, -12):
+        yield f"edge_along_turned_{degrees}", *row(
+            (3.0, degrees, 0.3), stick=[(1, 14, along)])
+    yield "edge_along_then_off", *row(
+        (3.0, 0, 0.25), stick=[(1, 14, along), (15, 20, ahead)])
+    yield "edge_weave", *row(
+        (3.0, 0, 0.35), stick=[(1, 8, along), (9, 6, (0.4, 0.9)), (15, 8, along), (23, 20, (0.7, 0.7))])
+    yield "edge_jump_beside", *row((3.0, 0, 0.2), stick=[(1, 30, along)], jump=[10])
+    yield "edge_stand_and_jump", *row((3.0, 0, 0.08), jump=[10])
+    yield "edge_brake_before", *row(
+        (3.0, 25, 1.6), stick=[(1, 9, ahead), (10, 20, (-1.0, 0.0))])
+    yield "edge_crouch_slide_off", *row((3.0, 30, 1.9), stick=[(1, 40, ahead)], crouch=[(9, 20)])
+    yield "edge_crawl_along", *row((3.0, 8, 0.4), stick=[(12, 40, along)], crouch=[(3, 50)])
+    yield "edge_slow_climb_down", *row((3.0, 40, 0.5), stick=[(1, 20, (0.35, 0.0))])
+
+
 def sample(state, start):
     return {
         "position_offset_m": (np.asarray(state["position"]) - start["position"]).tolist(),
@@ -1317,6 +1387,12 @@ def main():
         "--fall-damage-held-out-matrix", action="store_true", help="Further falls that hurt"
     )
     suite.add_argument(
+        "--mesh-edge-matrix", action="store_true", help="Walking at edges made of triangles"
+    )
+    suite.add_argument(
+        "--mesh-edge-held-out-matrix", action="store_true", help="Further walks at triangle edges"
+    )
+    suite.add_argument(
         "--fall-held-out-matrix", action="store_true", help="Further walks off ledges"
     )
     suite.add_argument(
@@ -1350,7 +1426,7 @@ def main():
         or args.fall_matrix or args.fall_held_out_matrix or args.wall_matrix
         or args.wall_held_out_matrix or args.pound_matrix or args.pound_held_out_matrix
         or args.ledge_matrix or args.ledge_held_out_matrix or args.fall_damage_matrix
-        or args.fall_damage_held_out_matrix
+        or args.fall_damage_held_out_matrix or args.mesh_edge_matrix or args.mesh_edge_held_out_matrix
     )
     library = _find_library(args.native_library)
     responses = {
@@ -1432,10 +1508,13 @@ def main():
             cases = crawl_held_out_schedules()
         elif (args.pound_matrix or args.pound_held_out_matrix or args.ledge_matrix
               or args.ledge_held_out_matrix or args.fall_damage_matrix
-              or args.fall_damage_held_out_matrix):
+              or args.fall_damage_held_out_matrix or args.mesh_edge_matrix
+              or args.mesh_edge_held_out_matrix):
             report["geometry"] = "authored flat pad, with walls, blocks or a raised start"
             cases = []
-            rows = (fall_damage_schedules() if args.fall_damage_matrix else
+            rows = (mesh_edge_schedules() if args.mesh_edge_matrix else
+                    mesh_edge_held_out_schedules() if args.mesh_edge_held_out_matrix else
+                    fall_damage_schedules() if args.fall_damage_matrix else
                     fall_damage_held_out_schedules() if args.fall_damage_held_out_matrix else
                     pound_schedules() if args.pound_matrix else
                     pound_held_out_schedules() if args.pound_held_out_matrix else

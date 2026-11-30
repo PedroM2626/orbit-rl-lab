@@ -878,9 +878,9 @@ it before; every other row is unchanged, and so is every capture with
 On the static course the pound is where most recorded inputs first left libsm64.
 Over the 33 distinct inputs, replayed from the spawn with every option on, the
 simulator now stays within 10 cm for 180 controls at the median instead of 13,
-and 7,771 in total instead of 989: all 33 follow longer. (These are
-[corrected figures](../benchmarks/n64_static_course_facing_20261130.json): the
-first ones started libsm64 facing another way than the simulator.) Windows
+and 7,745 in total instead of 989: all 33 follow longer. (These are
+[corrected figures](#edges-of-triangle-floors): the first ones started the
+simulator facing another way and 5 mm from libsm64.) Windows
 GNU and MSVC captured identical results. On Linux GNU all 1,480 presses and
 every ground contact matched, and over 81,984 trace samples positions differ by
 at most 0.000001 m and velocities by 0.000002 m/s. The 186 applicable
@@ -935,10 +935,10 @@ agrees on all 1,480 presses, and 16 authored runs on ramps repeat the previous
 build.
 
 On the static course, over the 33 distinct inputs with every option on, the
-simulator now stays within 10 cm for 236 controls at the median instead of 180:
-17 follow longer and one less long. Without crouch it is 208 instead of 171, with
-18 longer and none shorter. 20 of the 33 inputs without crouch never come 3 cm
-from libsm64, 17 of them until they reach the death plane under the course.
+simulator now stays within 10 cm for 228 controls at the median instead of 180:
+16 follow longer and one less long. Without crouch it is 208 instead of 171, with
+17 longer and none shorter. 20 of the 33 inputs without crouch never come 3 cm
+from libsm64, 18 of them until they reach the death plane under the course.
 The one followed less long drifts beside an overhang; the cause there is not
 established. Windows GNU and MSVC captured identical results. On Linux GNU all
 1,480 presses and every ground contact matched, and over 97,424 trace samples
@@ -1002,11 +1002,11 @@ looked like the leading remaining cause were landings on the death plane under
 the course: the game kills Mario above it, but libsm64 has no warp, so it lets
 him land and walk on, while the simulator ends the episode. And a difference on
 the third control of three inputs came from the comparison itself: the level
-spawns Mario turned 316 degrees, which libsm64 ignores. With both facing the same
-way and those runs ending at the plane,
-[the corrected comparison](../benchmarks/n64_static_course_facing_20261130.json)
-has 20 of the 33 inputs without crouch never 3 cm from libsm64, 17 of them until
-they reach the plane. The simulator ends an episode only on touching it; the
+spawns Mario turned 316 degrees, which libsm64 ignores, and 5 mm from where
+libsm64 rounds the spawn. With both starting alike and those runs ending at the
+plane, 20 of the 33 inputs without crouch never come 3 cm from libsm64, 18 of
+them until they reach the plane. The simulator ends an episode only on touching
+it; the
 source kills from 20 m above it, which is not ported. Ceilings, slopes and
 slippery floors, diving and kicking, and special surfaces are not ported either.
 Windows GNU and MSVC captured identical results. On Linux GNU all 1,480 presses
@@ -1020,6 +1020,68 @@ python tools/compare_sm64_run.py --fall-damage-held-out-matrix --physics-from le
 
 `--fall-damage-matrix` runs the first set.
 [Fall damage evidence](../benchmarks/n64_fall_damage_20261130.json).
+
+### Edges of triangle floors
+
+Imported courses are made of triangles, and the static course showed the walk
+losing its floor a control early at an edge. The top of the side hanging from
+the edge, and the diagonal between that side's two triangles, pushed the sphere
+up. The source never does: its walk stands on the floor under its centre, and
+it meets walls only through its tests 30 and 60 cm above the feet. With
+`n64_walking`, where the walk stands on that floor, the sphere now takes no
+contact from a wall triangle that does not rise above it. While the walk moves
+it takes none from any wall triangle, since the source's tests, which see moving
+meshes too, already push it out. On the control that leaves the floor it meets
+no edge or corner at that floor's height. An edge lying in a level floor that
+holds the walk now pushes only up, as the face under the centre does: the sphere
+could meet the diagonal between two coplanar triangles before the face and leave
+the ground at 0.7 m/s. Ramps are walked as before.
+
+The first matrix and the further one were written before the change, on raised
+floors of triangles with a vertical side: walks off the edge at several angles,
+along it from 1 to 40 cm inside, steps down, jumps, slides and crawls. Errors are
+the largest distance from libsm64 at any control, from the published fall damage
+build to this one, both with `n64_walking` on.
+
+| Matrix | Cases | Within 1 cm | Largest error |
+| --- | ---: | ---: | --- |
+| First edge matrix, first run | 16 | 13 | 19 mm |
+| First edge matrix | 16 | 16 (published build: 8) | 76 cm → 6 mm |
+| Further edge matrix, first run | 19 | 17 | 60 cm |
+| Further edge matrix | 19 | 18 (published build: 14) | 88 cm → 60 cm |
+
+The further matrix's two steps down failed on the diagonal of the side. The one
+case left over 1 cm has its edge on the very centimetre the source truncates
+to, where libsm64's rounded vertices keep the floor one control longer; the two
+end 4 cm apart. A Rust test then showed that standing 1 cm inside an edge pushed
+the sphere 9.5 mm in before the first step, which the matrices, measured from
+the settled start, could not see. Fixing that exposed the diagonal: the walk
+along 1 cm from the edge, exact before, now left its floor near the end of the
+pad, 73 cm from libsm64, because the push had hidden it by chance. Every row of
+the earlier matrices is unchanged, as is every capture with `n64_walking` off
+and the side-flip presses; the ramp runs differ by at most 0.2 mm from the
+previous build, and the low steps repeat it.
+
+The static course comparison now also starts the simulator exactly where and the
+way libsm64 settles; these figures replace the earlier static course ones. With
+every option on, the simulator stays within 10 cm for 240 controls at the median
+instead of the fall damage build's 228: two inputs follow longer and none
+shorter. Without crouch the median stays 208, three follow longer and one a
+single control less. Without crouch, 22 of the 33 inputs now never come 3 cm
+from libsm64, 20 of them until they reach the death plane. Ceilings, slopes and
+slippery floors, diving and kicking, death planes that kill from above and
+special surfaces are not ported. Windows GNU and MSVC captured identical results.
+On Linux GNU all 1,480 presses and every ground contact matched, and over
+128,104 trace samples positions differ by at most 0.000001 m and velocities by
+0.000002 m/s. The 186 applicable recordings pass over 928 episodes on each of the
+three builds.
+
+```powershell
+python tools/compare_sm64_run.py --mesh-edge-held-out-matrix --physics-from levels/tick_tock_clock_original.json --ground-response --jump-response --long-jump-response --backflip-response --turnaround-motion --touchdown-stop --landing-recovery --walking --native-library target/release/mario_rl.dll --output runs/n64_edges.json
+```
+
+`--mesh-edge-matrix` runs the first set.
+[Triangle edge evidence](../benchmarks/n64_triangle_edges_20261130.json).
 
 ## Python and Gymnasium API
 

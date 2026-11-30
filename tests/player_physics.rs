@@ -1598,6 +1598,100 @@ fn hard_falls_hurt_squish_and_knock_down_as_the_source_does() {
 }
 
 #[test]
+fn walking_at_triangle_edges_stands_on_the_floor_under_the_centre() {
+    // A raised floor of two triangles whose edge, turned `degrees` from facing the
+    // walk, passes `distance` metres from the start, with a side hanging from it.
+    let raised = |height: f32, degrees: f32, distance: f32| {
+        let mut level = fixture();
+        level["physics_profile"] = json!("mario64");
+        for name in ["jump_response", "long_jump_response"] {
+            level["player_physics"][name] = json!({
+                "drive": 13.5, "coast_deceleration": 3.15, "limit_deceleration": 9.0,
+                "forward_threshold": if name == "jump_response" { 9.6 } else { 14.4 },
+                "reverse_threshold": 4.8, "lateral_speed": 3.0,
+            });
+        }
+        level["player_physics"]["ground_response"] = json!({
+            "start_speed": 2.4, "drive": 9.9, "drag": 0.7, "coast_deceleration": 9.0,
+            "brake_deceleration": 36.0, "brake_threshold": 4.8, "turn_speed": 6.0,
+        });
+        for option in [
+            "n64_turnaround_motion",
+            "n64_touchdown_stop",
+            "n64_landing_recovery",
+            "n64_walking",
+        ] {
+            level["player_physics"][option] = json!(true);
+        }
+        let (sin, cos) = degrees.to_radians().sin_cos();
+        let edge = |z: f32| (distance - z * sin) / cos;
+        level["spawn"] = json!({"position": [0, height + 0.45, 0]});
+        level["meshes"] = json!([{
+            "id": "raised",
+            "vertices": [
+                [-14.0, height, -8.0], [-14.0, height, 8.0],
+                [edge(-8.0), height, -8.0], [edge(8.0), height, 8.0],
+                [edge(-8.0), 0.0, -8.0], [edge(8.0), 0.0, 8.0],
+            ],
+            "triangles": [[0, 3, 2], [0, 1, 3], [2, 5, 4], [2, 3, 5]],
+        }]);
+        compile(level)
+    };
+    let settle = |c: &CompiledLevel| {
+        let mut state = State::new(c, 0);
+        for _ in 0..8 {
+            state.step(c, &[0.; 5]);
+        }
+        state
+    };
+
+    // Walking 1 cm inside an edge stays level and on the ground, across the diagonal
+    // between the floor's two triangles near the end.
+    let c = raised(3.0, 0.0, 0.01);
+    let mut state = settle(&c);
+    let top = state.position.y;
+    for _ in 0..37 {
+        state.step(&c, &[0., 1., 0., 0., 0.]);
+        assert!(state.grounded && (state.position.y - top).abs() < 1e-3);
+        assert!(state.position.x.abs() < 1e-3, "{:?}", state.position);
+        assert!(
+            state.velocity.x.abs() < 1e-3 && state.velocity.y.abs() < 1e-3,
+            "{:?}",
+            state.velocity
+        );
+    }
+
+    // Walking off keeps the height on the control that leaves, then falls.
+    let c = raised(3.0, 45.0, 1.5);
+    let mut state = settle(&c);
+    let mut left = false;
+    for _ in 0..30 {
+        let was = state.grounded;
+        state.step(&c, &[1., 0., 0., 0., 0.]);
+        assert!(state.position.y <= top + 1e-3, "{:?}", state.position);
+        if was && !state.grounded {
+            left = true;
+            assert!((state.position.y - top).abs() < 1e-3);
+            break;
+        }
+    }
+    assert!(left);
+
+    // A 30 cm step down stays a walk, and the side behind pushes Mario clear.
+    let c = raised(0.3, -20.0, 1.1);
+    let mut state = settle(&c);
+    for _ in 0..30 {
+        state.step(&c, &[1., 0., 0., 0., 0.]);
+        assert!(state.grounded, "{:?}", state.position);
+    }
+    assert!(
+        (state.position.y - 0.45).abs() < 1e-3 && state.position.z < -0.05,
+        "{:?}",
+        state.position
+    );
+}
+
+#[test]
 fn long_jump_wall_rebound_applies_once_contact_has_resolved() {
     let mut level = fixture();
     level["physics_profile"] = json!("mario64");

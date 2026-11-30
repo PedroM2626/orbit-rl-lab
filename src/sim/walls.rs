@@ -6,7 +6,7 @@ use crate::collision::{Aabb, Shape};
 use glam::{Quat, Vec3};
 
 /// Surfaces this close to vertical are walls: the source's limit on `normal.y`.
-const WALL_NORMAL: f32 = 0.01;
+pub(super) const WALL_NORMAL: f32 = 0.01;
 /// The source gives each triangle 5 units of height beyond its vertices.
 const HEIGHT_MARGIN: f32 = 0.05;
 
