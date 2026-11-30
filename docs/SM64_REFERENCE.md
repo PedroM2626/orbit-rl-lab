@@ -717,10 +717,8 @@ gravity, and `act_freefall` starts on the next one: the ordinary jumps' air
 control, gravity from the control after it, A ignored, and the landing recovery
 on touchdown, where A gives a double jump. The fall lands when the floor under
 the centre is no more than 78 cm above the feet. The sphere passes the edge it is
-leaving as the source's wall tests do: in the air nothing pushes it until the
-feet are 30 cm below the edge, and then it is kept 50 cm out; on the ground a
-step of 30 cm or more keeps it 24 cm out, and one of 60 cm or more 50 cm, from
-the substep after the one that steps down. A floor counts as a step down only
+leaving, and the [wall tests](#walls-and-wall-kicks) added afterwards keep it
+clear of the ledge's side. A floor counts as a step down only
 when it falls by more than half the distance moved, which no floor the walk
 covers does, so walking on gentle ramps and up low steps is unchanged. The first
 version missed this: it took a gentle descent for a step and then ignored the
@@ -773,7 +771,73 @@ python tools/compare_sm64_run.py --fall-held-out-matrix --physics-from levels/ti
 ```
 
 `--fall-matrix` runs the first set.
-[Ledge fall evidence](../benchmarks/n64_fall_20261130.json).
+[Ledge fall evidence](../benchmarks/n64_fall_20261130.json). These figures are
+from the build that added the falls; the wall tests below later brought several
+of its remaining rows closer.
+
+### Walls and wall kicks
+
+`n64_walking` also tests walls as `find_wall_collisions` does, in place of the
+sphere's own contacts: surfaces within 0.01 of upright, around points above the
+feet, pushing the centre out horizontally. The walk tests 30 cm up with a 24 cm
+radius and 60 cm up with 50 cm; its flights test 150 cm and 30 cm up with 50 cm.
+
+A flight whose facing is within 45 degrees of head on stops at the wall. At
+4.8 m/s or less it only loses its horizontal speed. Faster, it reflects its
+facing and waits a control, as `act_air_hit_wall` does: A on that control kicks
+off the wall, leaving at the wall kick's rise and at least 7.2 m/s forward.
+Without A it flies back at 2.4 m/s or less (`act_soft_bonk`), or at 4.8 m/s
+knocked on its back from 11.4 m/s (`act_backward_air_kb`, which a long jump
+reaches), and A still kicks on the next four controls. With the option on, these
+flights no longer take the simulator's lenient wall jump or `air_wall_rebound`.
+
+On the ground, a wall within 60 degrees of head on at the end of a control holds
+the walk to 1.8 m/s and stops decelerating, slow braking and slow crouch slides.
+Braking or sliding faster than 4.8 m/s knocks Mario down: on his back from
+braking or a knocked landing for 31 controls, or on his front from a slide for
+41, all of which ignore A and the stick. Two older differences were fixed on the
+way: a jump pressed while walking backwards now takes its height from the signed
+speed, and a press of A just after a knockback starts from the stick's heading.
+
+Each row uses the flat pad with walls 12 m tall. The first matrix was written
+after the first build; its three ground knockback rows were added before those
+were ported. The further matrix was written once the first matched. It showed the
+jump while walking backwards and the turn after a knockback, and one of its rows
+started inside the wall radius, so that wall was moved. Errors are the largest
+distance from libsm64 at any control, from the published ledge-fall build to this
+one, both with `n64_walking` on.
+
+| Matrix | Cases | Within 1 cm | Largest error |
+| --- | ---: | ---: | --- |
+| First wall matrix, first run | 35 | 34 | 2.33 m |
+| First wall matrix | 38 | 38 (published build: 1) | 11.62 m → 6 mm |
+| Further wall matrix, first run | 49 | 43 | 3.25 m |
+| Further wall matrix | 49 | 47 (published build: 1) | 12.11 → 3.25 m |
+
+The row with the largest remaining error presses crouch in the air, where the
+source starts its ground pound, which is not ported; the other is a long jump at
+an angle, 1.9 cm off. In the earlier matrices, 12 rows moved closer to libsm64 by
+more than 1 mm, none moved away, and every capture with `n64_walking` off repeats
+its published one. The side-flip comparison agrees on all 1,480 presses.
+
+The recorded Tick Tock Clock inputs were also replayed from the spawn on the
+static course, whose collision libsm64 runs. Almost all of them press crouch in
+the air within a few controls, so they were repeated without the crouch button.
+Over the 33 distinct inputs, six stay within 10 cm of libsm64 for longer than
+the published build and none for less, 5,467 controls in total against 5,079.
+They leave libsm64 for other reasons that are still open. Windows GNU and MSVC
+captured identical results. On Linux GNU all 1,480 presses and every ground
+contact matched, and over 67,004 trace samples positions differ by at most
+0.000001 m and velocities by 0.000002 m/s. The 186 applicable recordings pass
+over 928 episodes on each of the three builds. Ledge grabs, the ground pound,
+fall damage, ceilings, diving and kicking are not ported.
+
+```powershell
+python tools/compare_sm64_run.py --wall-held-out-matrix --physics-from levels/tick_tock_clock_original.json --ground-response --jump-response --long-jump-response --backflip-response --turnaround-motion --touchdown-stop --landing-recovery --walking --native-library target/release/mario_rl.dll --output runs/n64_walls.json
+```
+
+`--wall-matrix` runs the first set.
+[Wall evidence](../benchmarks/n64_walls_20261130.json).
 
 ## Python and Gymnasium API
 

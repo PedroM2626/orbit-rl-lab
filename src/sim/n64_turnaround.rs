@@ -41,6 +41,18 @@ const DECELERATION: f32 = 0.3;
 const BRAKE_STOP_CONTROLS: u32 = 17;
 /// `push_or_sidle_wall` holds a blocked Mario to 6 units/frame.
 const PUSHING_SPEED: f32 = 1.8;
+/// A crawl into a wall is held to 10 units/frame.
+const BLOCKED_CRAWL_SPEED: f32 = 3.0;
+/// `slide_bonk` knocks Mario back above 16 units/frame.
+const BONK_ENTRY_SPEED: f32 = 4.8;
+/// How many controls a ground knockback slides with `apply_landing_accel(m, 0.9f)`: on
+/// his back after a flight or a braking, and on his front after a crouch slide. Eight
+/// more controls then creep at 0.1 units/frame before Mario stands idle.
+pub(super) const BACKWARD_SLIDE_CONTROLS: u32 = 23;
+const BONK_SLIDE_CONTROLS: u32 = 33;
+const KNOCKBACK_TAIL_CONTROLS: u32 = 8;
+const KNOCKBACK_FRICTION: f32 = 0.9;
+const KNOCKBACK_CREEP: f32 = 0.03;
 /// A velocity this far short of the last control's speed was stopped by something.
 const BLOCKED_MARGIN: f32 = 0.5;
 /// 48 units/frame, the walking speed limit.
@@ -111,6 +123,19 @@ pub(super) enum Turnaround {
     },
     /// The stick released below that.
     Decelerating {
+        heading: Vec3,
+        speed: f32,
+    },
+    /// Knocked down on the ground. The speed is signed along the heading and `slides`
+    /// is the number of controls that slide before the creeping tail.
+    Knockback {
+        heading: Vec3,
+        speed: f32,
+        control: u32,
+        slides: u32,
+    },
+    /// Standing again after a knockback, still carrying its creep.
+    KnockedStop {
         heading: Vec3,
         speed: f32,
     },
@@ -214,6 +239,14 @@ impl Control {
             ..Self::default()
         }
     }
+    /// The same press from a walk whose heading and speed are known. The speed is
+    /// signed: walking backwards lowers the jump, as the source's forward speed does.
+    fn walking_jump(heading: Vec3, speed: f32) -> Self {
+        Self {
+            takeoff: Some((heading, speed)),
+            ..Self::ordinary_jump()
+        }
+    }
     /// A still control of an action that does not read A.
     fn standing_deaf(heading: Vec3, jump: bool) -> Self {
         Self {
@@ -279,6 +312,8 @@ impl Turnaround {
             Self::Touchdown { long: true, .. } | Self::Landed { long: true, .. } => {
                 LONG_LANDING_CONTROLS
             }
+            // A knocked-down landing has no landing action.
+            Self::Knockback { .. } => 1,
             _ => LANDING_CONTROLS,
         }
     }
@@ -413,6 +448,53 @@ impl Turnaround {
         )
     }
 
+    /// One control of a ground knockback, which reads no input.
+    fn knocked(&mut self, jump: bool) -> Control {
+        let Self::Knockback {
+            heading,
+            mut speed,
+            control,
+            slides,
+        } = *self
+        else {
+            return Control::default();
+        };
+        let control = control + 1;
+        let moved;
+        if control <= slides {
+            // The control moves at the speed it starts with, unless friction stops it.
+            let mut next = speed * KNOCKBACK_FRICTION;
+            moved = if next.abs() < MOVING_SPEED {
+                next = 0.0;
+                0.0
+            } else {
+                speed
+            };
+            speed = next;
+        } else {
+            speed = if speed >= 0.0 {
+                KNOCKBACK_CREEP
+            } else {
+                -KNOCKBACK_CREEP
+            };
+            moved = speed;
+        }
+        *self = if control >= slides + KNOCKBACK_TAIL_CONTROLS {
+            Self::KnockedStop { heading, speed }
+        } else {
+            Self::Knockback {
+                heading,
+                speed,
+                control,
+                slides,
+            }
+        };
+        Control {
+            lost_jump: jump,
+            ..Control::moving(heading, moved)
+        }
+    }
+
     /// One control of a crouch or crawl action. As in the source, an action that
     /// hands over on its checks lets the next one run on the same control.
     fn crouched(&mut self, stick: Vec3, up: Vec3, jump: bool, held: bool) -> Control {
@@ -487,7 +569,7 @@ impl Turnaround {
                 Self::Crawling { heading, speed } => {
                     if jump {
                         *self = Self::Off;
-                        return Control::ordinary_jump();
+                        return Control::walking_jump(heading, speed);
                     }
                     let Some(direction) = direction.filter(|_| held) else {
                         *self = Self::StoppingCrawl {
@@ -530,7 +612,9 @@ impl Turnaround {
     ) -> Option<Control> {
         let direction = (stick.length() > 0.001).then(|| stick.normalize());
         if jump {
-            return crouch.pressed.then(Control::ordinary_jump);
+            return crouch
+                .pressed
+                .then(|| Control::walking_jump(crouch.facing, 0.0));
         }
         *self = match direction {
             // The slide this press starts has no speed and ends at once.
@@ -637,6 +721,8 @@ impl Turnaround {
                 | Self::Decelerating { .. }
                 | Self::BrakeStop { .. }
                 | Self::CrouchSlide { .. }
+                | Self::Knockback { .. }
+                | Self::KnockedStop { .. }
         ) || self.is_crouched()
         {
             *self = Self::Off;
@@ -675,6 +761,65 @@ impl Turnaround {
         Control::moving(heading, speed)
     }
 
+    /// What a wall ahead, with normal `normal`, does to the walk at the end of a
+    /// control: pushing is held to 6 units/frame, slow braking, sliding and
+    /// decelerating stop, and fast braking or sliding knocks Mario down. Returns the
+    /// heading and speed.
+    pub(super) fn meet_wall(&mut self, normal: Vec3) -> Option<(Vec3, f32)> {
+        // `mario_bonk_reflection` with the speed negated keeps him facing the wall.
+        let knock = |state: &mut Self, facing: Vec3, speed: f32, slides: u32| {
+            let heading = normal * (2.0 * facing.dot(normal)) - facing;
+            *state = Self::Knockback {
+                heading,
+                speed: -speed,
+                control: 0,
+                slides,
+            };
+            Some((heading, -speed))
+        };
+        match *self {
+            Self::Braking { heading, speed } if speed > BONK_ENTRY_SPEED => {
+                knock(self, heading, speed, BACKWARD_SLIDE_CONTROLS)
+            }
+            Self::CrouchSlide {
+                velocity, facing, ..
+            } => {
+                let speed = velocity.length().copysign(velocity.dot(facing));
+                if speed > BONK_ENTRY_SPEED {
+                    return knock(self, facing, speed, BONK_SLIDE_CONTROLS);
+                }
+                *self = Self::Crouching { heading: facing };
+                Some((facing, 0.0))
+            }
+            Self::Crawling { heading, speed } if speed > BLOCKED_CRAWL_SPEED => {
+                *self = Self::Crawling {
+                    heading,
+                    speed: BLOCKED_CRAWL_SPEED,
+                };
+                Some((heading, BLOCKED_CRAWL_SPEED))
+            }
+            Self::Reversing { heading, speed } if speed > PUSHING_SPEED => {
+                *self = Self::Reversing {
+                    heading,
+                    speed: PUSHING_SPEED,
+                };
+                Some((heading, PUSHING_SPEED))
+            }
+            Self::Decelerating { heading, .. } => {
+                *self = Self::Off;
+                Some((heading, 0.0))
+            }
+            Self::Braking { heading, .. } => {
+                *self = Self::BrakeStop {
+                    heading,
+                    left: BRAKE_STOP_CONTROLS,
+                };
+                Some((heading, 0.0))
+            }
+            _ => None,
+        }
+    }
+
     /// Slow a walking Mario whom something stopped short of the speed that moved him on
     /// the previous control, as pushing a wall does.
     fn push_into_walls(&mut self, velocity: Vec3) {
@@ -697,7 +842,7 @@ impl Turnaround {
             Self::Reversing { heading, speed } => {
                 if jump {
                     *self = Self::Off;
-                    return Some(Control::ordinary_jump());
+                    return Some(Control::walking_jump(heading, speed));
                 }
                 if direction.is_none() {
                     return Some(self.release(heading, speed));
@@ -707,7 +852,7 @@ impl Turnaround {
                 let braking = matches!(self, Self::Braking { .. });
                 if jump {
                     *self = Self::Off;
-                    return Some(Control::ordinary_jump());
+                    return Some(Control::walking_jump(heading, speed));
                 }
                 if direction.is_none() {
                     return Some(if braking {
@@ -721,10 +866,24 @@ impl Turnaround {
                     speed: start_walking(speed, strength),
                 };
             }
+            Self::KnockedStop { heading, speed } => {
+                if jump {
+                    *self = Self::Off;
+                    return Some(Control::walking_jump(heading, 0.0));
+                }
+                let Some(direction) = direction else {
+                    *self = Self::Off;
+                    return Some(Control::moving(heading, 0.0));
+                };
+                *self = Self::Reversing {
+                    heading: direction,
+                    speed: start_walking(speed, strength),
+                };
+            }
             Self::BrakeStop { heading, left } => {
                 if jump {
                     *self = Self::Off;
-                    return Some(Control::ordinary_jump());
+                    return Some(Control::walking_jump(heading, 0.0));
                 }
                 if direction.is_none() {
                     *self = if left <= 1 {
@@ -780,6 +939,13 @@ impl Turnaround {
         crouch: Crouch,
     ) -> Control {
         if walk {
+            if matches!(self, Self::Knockback { .. }) {
+                return self.knocked(jump);
+            }
+            if matches!(self, Self::KnockedStop { .. }) && crouch.held {
+                // Standing idle, the crouch button crouches.
+                *self = Self::Off;
+            }
             self.push_into_walls(velocity);
             if matches!(self, Self::CrouchSlide { .. }) {
                 return self.slide(stick, up, jump, crouch.held);

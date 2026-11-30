@@ -617,12 +617,18 @@ crawling is an ordinary jump, and starting or stopping the crawl loses a press o
 A. While this walk is active, a floor up to 1 m down keeps Mario on the ground;
 past that he free falls with the ordinary jumps' air control, A is ignored until
 he lands, and A on the landing gives a double jump. A slow walk over a deeper
-drop falls too, where the source would hang from the ledge. On other floors, in
+drop falls too, where the source would hang from the ledge. It also tests walls
+as the source does, keeping the centre 50 cm out: pushing is held to 1.8 m/s, and
+fast braking or sliding into a wall knocks Mario down. Its jumps and falls that
+hit a wall head on above 4.8 m/s bounce off it, and A on the next control or the
+four after it wall kicks; the lenient wall jump and `air_wall_rebound` no longer
+apply to them. On other floors, in
 water, or moving with the button held after anything not listed here,
 `ground_response` and the default controller apply as before.
 [Walking measurements](SM64_REFERENCE.md#walking-on-flat-ground),
 [crouching and crawling](SM64_REFERENCE.md#crouching-and-crawling),
-[walking off ledges](SM64_REFERENCE.md#walking-off-ledges).
+[walking off ledges](SM64_REFERENCE.md#walking-off-ledges),
+[walls and wall kicks](SM64_REFERENCE.md#walls-and-wall-kicks).
 [Ordinary-jump measurements](SM64_REFERENCE.md#ordinary-jumps) and
 [side-flip trigger](SM64_REFERENCE.md#side-flip-trigger).
 

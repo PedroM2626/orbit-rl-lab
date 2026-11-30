@@ -1144,6 +1144,130 @@ fn walking_off_a_ledge_falls_as_the_source_does() {
 }
 
 #[test]
+fn walls_stop_bounce_and_kick_as_the_source_does() {
+    let mut level = fixture();
+    level["physics_profile"] = json!("mario64");
+    for name in ["jump_response", "long_jump_response"] {
+        level["player_physics"][name] = json!({
+            "drive": 13.5, "coast_deceleration": 3.15, "limit_deceleration": 9.0,
+            "forward_threshold": if name == "jump_response" { 9.6 } else { 14.4 },
+            "reverse_threshold": 4.8, "lateral_speed": 3.0,
+        });
+    }
+    level["player_physics"]["ground_response"] = json!({
+        "start_speed": 2.4, "drive": 9.9, "drag": 0.7, "coast_deceleration": 9.0,
+        "brake_deceleration": 36.0, "brake_threshold": 4.8, "turn_speed": 6.0,
+    });
+    for option in [
+        "n64_turnaround_motion",
+        "n64_touchdown_stop",
+        "n64_landing_recovery",
+        "n64_walking",
+    ] {
+        level["player_physics"][option] = json!(true);
+    }
+    // A wall whose face stands 3.6 metres ahead, met high in a running jump.
+    level["platforms"].as_array_mut().unwrap().push(json!({
+        "id": "wall", "position": [3.85, 6, 0], "size": [0.5, 12, 40],
+    }));
+    let c = compile(level);
+    let run = [1., 0., 0., 0., 0.];
+    let jump = [1., 0., 1., 0., 0.];
+    let mut start = State::new(&c, 0);
+    for _ in 0..8 {
+        start.step(&c, &[0.; 5]);
+    }
+
+    // Walking into the wall stops the centre half a metre short, pushing at 1.8 m/s.
+    let mut walking = start.clone();
+    for _ in 0..60 {
+        walking.step(&c, &run);
+    }
+    assert!(
+        (walking.position.x - 3.1).abs() < 1e-3 && (walking.velocity.x - 1.8).abs() < 1e-3,
+        "{:?} {:?}",
+        walking.position,
+        walking.velocity
+    );
+
+    // A jump stops at the same distance, still moving into the wall.
+    let mut flying = start.clone();
+    for control in 0..60 {
+        flying.step(
+            &c,
+            if control == 13 || control == 14 {
+                &jump
+            } else {
+                &run
+            },
+        );
+        if control > 14 && flying.position.x > 3.099 {
+            break;
+        }
+    }
+    assert!(
+        !flying.grounded && (flying.position.x - 3.1).abs() < 1e-3 && flying.velocity.x > 4.8,
+        "{:?} {:?}",
+        flying.position,
+        flying.velocity
+    );
+    // Without A, the next control bounces back at 2.4 m/s.
+    let mut bounced = flying.clone();
+    bounced.step(&c, &run);
+    assert!(
+        (bounced.velocity.x + 2.4).abs() < 1e-3,
+        "{:?}",
+        bounced.velocity
+    );
+    // A on that control kicks off the wall, and so does A on the four after it.
+    for late in [0, 4] {
+        let mut state = flying.clone();
+        for _ in 0..late {
+            state.step(&c, &run);
+        }
+        state.step(&c, &jump);
+        assert!(
+            state.velocity.y > 16. && state.velocity.x < -6.,
+            "{late} {:?}",
+            state.velocity
+        );
+    }
+    let mut state = flying;
+    for _ in 0..5 {
+        state.step(&c, &run);
+    }
+    let falling = state.velocity.y;
+    state.step(&c, &jump);
+    assert!(state.velocity.y < falling, "{:?}", state.velocity);
+
+    // Braking fast into the wall knocks Mario down; he ignores A while he lies there.
+    let mut braking = start;
+    for _ in 0..60 {
+        braking.step(&c, &run);
+        // The first braking control covers 16 cm and takes the centre to the wall.
+        if braking.position.x > 2.96 {
+            break;
+        }
+        assert!(braking.grounded);
+    }
+    assert!(braking.velocity.x > 6., "{:?}", braking.velocity);
+    braking.step(&c, &[0.; 5]);
+    assert!(braking.velocity.x < -4.8, "{:?}", braking.velocity);
+    for _ in 0..29 {
+        braking.step(&c, &jump);
+        braking.step(&c, &run);
+        if braking.velocity.x.abs() < 0.05 {
+            break;
+        }
+        assert!(
+            braking.grounded && braking.velocity.x < 0.,
+            "{:?}",
+            braking.velocity
+        );
+    }
+}
+
+#[test]
 fn long_jump_wall_rebound_applies_once_contact_has_resolved() {
     let mut level = fixture();
     level["physics_profile"] = json!("mario64");

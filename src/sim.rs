@@ -24,6 +24,7 @@ mod sensors;
 mod sunshine;
 mod sunshine_air;
 mod ttc;
+mod walls;
 pub use render::{Camera, RenderScene};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -44,15 +45,24 @@ const STEP_DOWN: f32 = 1.0;
 /// this share of the distance moved, which is more than any floor the walk covers falls.
 const STEP_DROP: f32 = 0.002;
 const STEP_SLOPE: f32 = 0.5;
-/// How a ledge pushes the source's character away: nothing until the feet are far enough
-/// below its edge for a wall test to reach it. Each row is (feet below the edge, distance
-/// kept from it). `perform_air_quarter_step` tests 30 units up with a 50 unit radius;
-/// `perform_ground_quarter_step` 60 up with 50 and 30 up with 24.
-const AIR_LEDGE_PUSH: [(f32, f32); 1] = [(0.301, 0.5)];
-const GROUND_LEDGE_PUSH: [(f32, f32); 2] = [(0.601, 0.5), (0.301, 0.24)];
 /// `find_floor` accepts a floor up to 78 units above the point it looks from, so a fall
 /// lands on one that far above the feet.
 const FLOOR_REACH_UP: f32 = 0.78;
+/// `perform_ground_quarter_step` and `perform_air_quarter_step`: the heights above the
+/// feet at which walls are tested, with each test's radius.
+const GROUND_WALL_TESTS: [(f32, f32); 2] = [(0.3, 0.24), (0.6, 0.5)];
+const AIR_WALL_TESTS: [(f32, f32); 2] = [(1.5, 0.5), (0.3, 0.5)];
+/// A wall within 45 degrees of head on stops a flight; one within 60 stops the walk.
+const AIR_HEAD_ON: f32 = std::f32::consts::FRAC_1_SQRT_2;
+const GROUND_HEAD_ON: f32 = 0.5;
+/// Above 16 units/frame a flight that hits a wall bounces off it. Without a wall kick it
+/// then flies back at no more than 8 units/frame, or from 38 at 16, knocked down.
+const BONK_SPEED: f32 = 4.8;
+const BONK_BACK: f32 = 2.4;
+const KNOCKBACK_SPEED: f32 = 11.4;
+const KNOCKBACK_BACK: f32 = 4.8;
+/// A still kicks off the wall on these controls after the one that bounces.
+const LATE_KICK_CONTROLS: u8 = 4;
 const DT: f32 = CONTROL_DT / SUBSTEPS as f32;
 pub const BODY_RADIUS: f32 = 0.45;
 const COLLISION_SKIN: f32 = 0.0001;
@@ -1266,7 +1276,7 @@ struct StepEdge {
     height: f32,
     /// Whether the sphere touched the ledge on this substep.
     touching: bool,
-    /// The substep that stepped down: the source tests walls from the next one on.
+    /// The substep that stepped down, which keeps the edge even before the sphere meets it.
     fresh: bool,
 }
 
@@ -1275,6 +1285,17 @@ enum AirReaction {
     Backflip,
     /// The ported walk left a ledge; the source's free fall steers as a jump does.
     Fall,
+    /// A wall stopped a flight on the last control, at this forward speed; the facing is
+    /// already reflected off it.
+    HitWall {
+        speed: f32,
+    },
+    /// Bouncing back off a wall at a constant speed along the facing.
+    Bonk {
+        speed: f32,
+        kicks: u8,
+        knocked: bool,
+    },
     Jump,
     Rebound(Vec3),
     SampledJump {
@@ -2559,6 +2580,114 @@ impl State {
         }
         heading * forward + sideways_stick * response.lateral_speed
     }
+    /// With `n64_walking`, whether the source's wall rules apply to this flight.
+    fn source_flight(&self, physics: &crate::level::PlayerPhysics) -> bool {
+        physics.n64_walking
+            && !self.grounded
+            && !self.in_water
+            && !self.diving
+            && !self.ground_pound
+            && !self.riding_yoshi
+            && self.pole.is_none()
+            && match self.air_reaction {
+                Some(
+                    AirReaction::Jump
+                    | AirReaction::Backflip
+                    | AirReaction::Fall
+                    | AirReaction::HitWall { .. }
+                    | AirReaction::Bonk { .. },
+                ) => true,
+                None => self.long_jump && physics.long_jump_response.is_some(),
+                _ => false,
+            }
+    }
+    /// The controls after a wall stops a flight. On the first, A kicks off the wall;
+    /// without it Mario bounces back, and A still kicks for a few controls.
+    fn bounce_off_wall(
+        &mut self,
+        physics: &crate::level::PlayerPhysics,
+        jump: &mut bool,
+        planar: &mut Vec3,
+        vertical: &mut Vec3,
+    ) {
+        let (speed, kicks, knocked) = match self.air_reaction {
+            Some(AirReaction::HitWall { speed }) => (speed, None, speed >= KNOCKBACK_SPEED),
+            Some(AirReaction::Bonk {
+                speed,
+                kicks,
+                knocked,
+            }) => (speed, Some(kicks), knocked),
+            _ => return,
+        };
+        if *jump && kicks != Some(0) {
+            // `ACT_WALL_KICK_AIR`: turn around and leave at 24 units/frame or more.
+            *jump = false;
+            self.facing = -self.facing;
+            *planar = self.facing * speed.max(physics.wall_jump_horizontal);
+            *vertical = self.up * physics.wall_jump_speed;
+            self.air_reaction = Some(AirReaction::Jump);
+            self.long_jump = false;
+            self.jump_combo = 1;
+            self.n64_jump_ascent = true;
+            self.last_jump = self.time;
+            self.wall_timer = 0.0;
+            return;
+        }
+        let (speed, kicks) = match kicks {
+            Some(kicks) => (speed, kicks.saturating_sub(1)),
+            None => {
+                let rising = vertical.dot(self.up).max(0.0);
+                *vertical -= self.up * rising;
+                let back = if knocked {
+                    -KNOCKBACK_BACK
+                } else if speed > BONK_BACK {
+                    -BONK_BACK
+                } else {
+                    speed
+                };
+                (back, LATE_KICK_CONTROLS)
+            }
+        };
+        self.air_reaction = Some(AirReaction::Bonk {
+            speed,
+            kicks,
+            knocked,
+        });
+        *planar = self.facing * speed;
+    }
+    /// A wall met head on by a flight that is still in the air at the end of a control.
+    fn stop_at_wall(&mut self, normal: Vec3) {
+        let reflected = normal * (2.0 * self.facing.dot(normal)) - self.facing;
+        let rising = self.velocity.dot(self.up);
+        let planar = self.velocity - self.up * rising;
+        match self.air_reaction {
+            Some(AirReaction::HitWall { .. }) => {}
+            Some(AirReaction::Bonk {
+                speed,
+                kicks,
+                knocked,
+            }) => {
+                // A flight that is already bouncing back bounces again, losing its rise.
+                self.facing = -reflected;
+                self.air_reaction = Some(AirReaction::Bonk {
+                    speed: -speed,
+                    kicks,
+                    knocked,
+                });
+                self.velocity = self.facing * -speed + self.up * rising.min(0.0);
+            }
+            _ => {
+                let forward = planar.dot(self.facing);
+                if forward > BONK_SPEED {
+                    self.facing = reflected;
+                    self.air_reaction = Some(AirReaction::HitWall { speed: forward });
+                    self.long_jump = false;
+                } else {
+                    self.velocity -= planar;
+                }
+            }
+        }
+    }
     fn apply_flight_gravity(&mut self, delta: Vec3, terminal_speed: f32) {
         self.velocity = (self.velocity + delta).clamp_length_max(65.0);
         let falling = self.velocity.dot(self.up);
@@ -2702,6 +2831,9 @@ impl State {
         let half_control = SUBSTEPS / 2;
         // The ported walk walked off a ledge on an earlier substep of this control.
         let mut walked_off = false;
+        // Walls the ported walk and its flights met on this control.
+        let mut walk_wall = None;
+        let mut flight_wall = None;
         let sampled_launch = if (physics.stationary_jump_response.is_some()
             || physics.running_jump_response.is_some())
             && jump
@@ -2846,6 +2978,9 @@ impl State {
                 planar = self.velocity - vertical;
             }
             let mut side_flip_heading = None;
+            if sub == 0 && self.source_flight(&physics) {
+                self.bounce_off_wall(&physics, &mut jump, &mut planar, &mut vertical);
+            }
             if sub == 0 && physics.jump_response.is_some() {
                 // Walking gives way to a turnaround, after the controls a landing keeps.
                 let walking = self.grounded
@@ -3036,7 +3171,11 @@ impl State {
                     self.grounded = false;
                     self.coyote = 0.0;
                     self.support = None;
-                } else if self.wall_timer > 0.0 && !self.hover_spent && self.hover_target.is_nan() {
+                } else if self.wall_timer > 0.0
+                    && !self.hover_spent
+                    && self.hover_target.is_nan()
+                    && !self.source_flight(&physics)
+                {
                     self.long_jump = false;
                     self.air_reaction = None;
                     self.n64_jump_ascent = false;
@@ -3195,7 +3334,10 @@ impl State {
                     Some(AirReaction::Backflip) => (physics.backflip_response, None),
                     Some(AirReaction::Jump | AirReaction::Fall) => (physics.jump_response, None),
                     Some(AirReaction::Rebound(velocity)) => (None, Some(velocity)),
-                    Some(AirReaction::SampledJump { .. }) => (None, None),
+                    Some(AirReaction::SampledJump { .. } | AirReaction::HitWall { .. }) => {
+                        (None, None)
+                    }
+                    Some(AirReaction::Bonk { speed, .. }) => (None, Some(self.facing * speed)),
                     None if self.long_jump => (physics.long_jump_response, None),
                     None => (None, None),
                 }
@@ -3484,6 +3626,48 @@ impl State {
                     }
                 }
             }
+            // The source tests walls before it looks for the floor.
+            let source_walk =
+                physics.n64_walking && turnaround_motion.is_some() && self.grounded && !in_water;
+            let source_air = !walked_off && self.source_flight(&physics);
+            if source_walk || source_air {
+                let tests = if source_walk {
+                    GROUND_WALL_TESTS
+                } else {
+                    AIR_WALL_TESTS
+                };
+                let platform_time = (self.time + DT) * c.time_scale;
+                let first = self.source_walls(c, tests[0].0, tests[0].1, platform_time);
+                let second = self.source_walls(c, tests[1].0, tests[1].1, platform_time);
+                // The walk keeps the upper wall; a flight the upper one, then the lower.
+                let wall = if source_walk {
+                    second
+                } else {
+                    first.or(second)
+                };
+                for contact in [first, second].into_iter().flatten() {
+                    if contact.lethal {
+                        self.terminated = true;
+                    }
+                    if contact.damage {
+                        self.damage(contact.normal);
+                    }
+                }
+                if source_walk {
+                    // `perform_ground_step` reports the wall of its last quarter only.
+                    walk_wall = None;
+                }
+                if let Some(contact) = wall {
+                    self.wall_normal = contact.normal;
+                    self.wall_timer = WALL_CONTACT_GRACE;
+                    let into = self.facing.dot(contact.normal);
+                    if source_walk && into.abs() > GROUND_HEAD_ON {
+                        walk_wall = Some(contact.normal);
+                    } else if source_air && into < -AIR_HEAD_ON {
+                        flight_wall = Some(contact.normal);
+                    }
+                }
+            }
             // The source's walk looks for the floor under Mario's centre at every
             // quarter step: it stays on a floor a short way down and falls past a ledge.
             if physics.n64_walking && turnaround_motion.is_some() && self.grounded && !in_water {
@@ -3494,8 +3678,16 @@ impl State {
                     self.velocity -= self.up * self.velocity.dot(self.up);
                     self.grounded = false;
                     self.coyote = 0.0;
+                    // A knockback that slides off a ledge stays one in the air.
+                    self.air_reaction = Some(match self.n64_turnaround {
+                        n64_turnaround::Turnaround::Knockback { speed, .. } => AirReaction::Bonk {
+                            speed: KNOCKBACK_BACK.copysign(speed),
+                            kicks: 0,
+                            knocked: true,
+                        },
+                        _ => AirReaction::Fall,
+                    });
                     self.n64_turnaround = Default::default();
-                    self.air_reaction = Some(AirReaction::Fall);
                     self.n64_jump_ascent = false;
                     // A freefall's landing gives a double jump, as a single jump's does.
                     self.jump_combo = 1;
@@ -3514,7 +3706,8 @@ impl State {
                             touching: false,
                             fresh: true,
                         });
-                        self.position -= self.up * (floor - body_radius);
+                        // Into the contact skin, so this floor holds the walk at once.
+                        self.position -= self.up * (floor - body_radius + COLLISION_SKIN);
                     }
                 }
             }
@@ -3556,8 +3749,8 @@ impl State {
                 self.position -= self.up * (2.0 * COLLISION_SKIN);
             }
             // A fall lands where the source finds the floor under its centre point, even
-            // where the sphere would slide off the edge. With no floor there, it only
-            // brushes past a ledge's edge.
+            // where the sphere would slide off the edge. With no floor there, it passes a
+            // ledge's edge, which the wall tests keep it clear of.
             let falling_from_walk = matches!(self.air_reaction, Some(AirReaction::Fall));
             let mut fall_lands = false;
             if falling_from_walk && !walked_off && incoming < 0.0 {
@@ -3799,7 +3992,8 @@ impl State {
                 }
             }
             if let Some(settings) = physics.air_wall_rebound.filter(|_| {
-                self.long_jump
+                !physics.n64_walking
+                    && self.long_jump
                     && deferred_flight
                     && rebound_next.is_none()
                     && !self.grounded
@@ -3861,13 +4055,29 @@ impl State {
                 && (long_landing
                     || matches!(
                         self.air_reaction,
-                        Some(AirReaction::Jump | AirReaction::Backflip | AirReaction::Fall)
+                        Some(
+                            AirReaction::Jump
+                                | AirReaction::Backflip
+                                | AirReaction::Fall
+                                | AirReaction::HitWall { .. }
+                                | AirReaction::Bonk { .. }
+                        )
                     ))
             {
                 // The flight kept this facing; the ground code has not turned it yet.
-                self.n64_turnaround = n64_turnaround::Turnaround::Touchdown {
-                    heading: self.facing,
-                    long: long_landing,
+                self.n64_turnaround = match self.air_reaction {
+                    Some(AirReaction::Bonk { knocked: true, .. }) => {
+                        n64_turnaround::Turnaround::Knockback {
+                            heading: self.facing,
+                            speed: self.velocity.dot(self.facing),
+                            control: 0,
+                            slides: n64_turnaround::BACKWARD_SLIDE_CONTROLS,
+                        }
+                    }
+                    _ => n64_turnaround::Turnaround::Touchdown {
+                        heading: self.facing,
+                        long: long_landing,
+                    },
                 };
             }
             let ground_pound_attack = self.ground_pound;
@@ -4046,6 +4256,15 @@ impl State {
             self.long_jump = false;
             self.air_reaction = Some(AirReaction::Rebound(velocity));
         }
+        if let Some(normal) = flight_wall.filter(|_| self.source_flight(&physics)) {
+            self.stop_at_wall(normal);
+        }
+        if let Some(normal) = walk_wall.filter(|_| self.grounded) {
+            if let Some((heading, speed)) = self.n64_turnaround.meet_wall(normal) {
+                let planar = self.velocity - self.up * self.velocity.dot(self.up);
+                self.velocity += heading * speed - planar;
+            }
+        }
         if release_after_control && self.n64_jump_ascent && !self.grounded && !self.terminated {
             let rising_speed = self.velocity.dot(self.up);
             if rising_speed > 6.0 {
@@ -4150,6 +4369,8 @@ impl State {
         props: SurfaceProps,
     ) {
         let slope = normal.dot(self.up);
+        // The walk and its falls test walls as the source does, so the sphere passes the
+        // ledge they are leaving instead of sliding off it.
         if slope > -0.05 && slope < 0.999 {
             // The side of a ledge the character is leaving; a wall ahead is not one.
             let leaving = self.velocity.dot(normal - self.up * slope) >= 0.0;
@@ -4161,16 +4382,10 @@ impl State {
                 let side = slope.abs() <= 0.05 && point < edge.height;
                 if leaving && (corner || side) {
                     edge.touching = true;
-                    let below = edge.height - (self.position.dot(self.up) - radius);
-                    if !edge.fresh {
-                        self.pass_ledge(normal, depth, below, &GROUND_LEDGE_PUSH);
-                    }
                     return;
                 }
             }
             if self.passing_ledge && (slope > 0.05 || leaving) {
-                let below = point - (self.position.dot(self.up) - radius);
-                self.pass_ledge(normal, depth, below, &AIR_LEDGE_PUSH);
                 return;
             }
         }
@@ -4192,21 +4407,6 @@ impl State {
             } else {
                 WALL_CONTACT_GRACE
             };
-        }
-    }
-    /// The edge of a ledge the character is leaving: the sphere passes it until the feet
-    /// are well below, then is pushed straight away from it.
-    fn pass_ledge(&mut self, normal: Vec3, depth: f32, below: f32, pushes: &[(f32, f32)]) {
-        let offset = normal * (self.body_radius() - depth);
-        let Some(&(_, keep)) = pushes.iter().find(|&&(least, _)| below > least) else {
-            return;
-        };
-        let side = offset - self.up * offset.dot(self.up);
-        let out = side.normalize_or_zero();
-        self.position += out * (keep - side.length()).max(0.0);
-        let into = self.velocity.dot(out);
-        if into < 0.0 {
-            self.velocity -= out * into;
         }
     }
     pub fn observe(&self, c: &CompiledLevel, out: &mut [f32]) {

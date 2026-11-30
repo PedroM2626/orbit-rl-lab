@@ -692,6 +692,146 @@ def fall_held_out_schedules():
     yield "held_fall_low_step_diagonal", (0.2, 1.5), timeline(60, stick=[(1, 59, angled(50))])
 
 
+def walled_pad(walls):
+    """The flat pad with upright walls, each (distance to its face along x, height of its
+    bottom); a negative distance puts the wall behind the start."""
+    document = flat_pad()
+    for index, (face, bottom) in enumerate(walls):
+        document["platforms"].append({
+            "id": f"wall_{index}",
+            "position": [face + float(np.copysign(0.25, face)), (bottom + 12) / 2, 0],
+            "size": [0.5, 12 - bottom, 60],
+        })
+    return document
+
+
+def wall_schedules():
+    """Running, jumping and braking into tall walls, and kicking off them. With the face
+    5 m ahead, a full-stick jump pressed on control 14 reaches it on control 26."""
+    ahead, back = (1.0, 0.0), (-1.0, 0.0)
+
+    def angled(degrees, magnitude=1.0):
+        return (magnitude * np.cos(np.radians(degrees)), magnitude * np.sin(np.radians(degrees)))
+
+    def case(walls, total=80, stick=((1, 79, ahead),), crouch=(), jump=()):
+        return [(face, bottom) for face, bottom in walls], timeline(total, stick=stick, crouch=crouch, jump=jump)
+
+    one = lambda face: [(face, 0.0)]
+    for face in (3.0, 3.6, 4.4, 5.0, 5.6):
+        yield f"wall_jump_into_{face}", *case(one(face), jump=[14])
+    # A around the hit: the control after it is the first that kicks.
+    for press in (24, 26, 27, 28, 29, 30, 31, 32):
+        yield f"wall_kick_at_{press}", *case(one(5.0), jump=[14, press])
+    yield "wall_kick_then_release", *case(one(5.0), stick=[(1, 27, ahead)], jump=[14, 27])
+    yield "wall_kick_then_back", *case(one(5.0), stick=[(1, 27, ahead), (28, 50, back)], jump=[14, 27])
+    yield "wall_bonk_then_back", *case(one(5.0), stick=[(1, 26, ahead), (27, 50, back)], jump=[14])
+    yield "wall_bonk_stick_released", *case(one(5.0), stick=[(1, 24, ahead)], jump=[14])
+    yield "wall_kick_between_two", *case([(5.0, 0.0), (-1.2, 2.2)], total=90,
+                                         stick=[(1, 89, ahead)], jump=[14, 27, 48])
+    # Angles: within 45 degrees of head on the flight bounces; further off it slides.
+    for degrees in (20, 38, 52, 65):
+        yield f"wall_angled_{degrees}", *case(one(3.6), stick=[(1, 79, angled(degrees))], jump=[10])
+    yield "wall_angled_30_kick", *case(one(3.6), stick=[(1, 79, angled(30))], jump=[10, 25])
+    # Hitting slowly only stops the flight.
+    yield "wall_slow_jump", *case(one(1.4), stick=[(1, 79, (0.55, 0.0))], jump=[6])
+    yield "wall_standing_jump_forward", *case(one(1.1), stick=[(12, 60, ahead)], jump=[11])
+    # A backflip hits a wall behind with its back, and a long jump hits hard.
+    yield "wall_behind_backflip", *case(one(-1.5), stick=(), crouch=[(3, 8)], jump=[8])
+    yield "wall_long_jump", *case(one(6.5), crouch=[(11, 3)], jump=[12])
+    yield "wall_long_jump_kick", *case(one(6.5), crouch=[(11, 3)], jump=[12, 27])
+    # On the ground.
+    yield "wall_walk_into", *case(one(2.5))
+    yield "wall_walk_angled_30", *case(one(2.0), stick=[(1, 79, angled(30))])
+    yield "wall_walk_angled_70", *case(one(1.0), stick=[(1, 79, angled(70))])
+    yield "wall_walk_then_away", *case(one(2.5), stick=[(1, 35, ahead), (36, 40, back)])
+    yield "wall_walk_into_and_jump", *case(one(2.5), jump=[40])
+    yield "wall_slow_brake_into", *case(one(1.15), stick=[(1, 9, ahead)])
+    yield "wall_decelerate_into", *case(one(0.95), stick=[(1, 6, ahead)])
+    # Braking or sliding fast into a wall knocks Mario back.
+    yield "wall_fast_brake_into", *case(one(3.0), stick=[(1, 16, ahead)], total=90)
+    yield "wall_slide_into", *case(one(3.6), stick=[(1, 79, ahead)], crouch=[(15, 60)], total=90)
+    yield "wall_fast_slide_into", *case(one(2.8), stick=[(1, 79, ahead)], crouch=[(15, 60)], total=90)
+
+
+def wall_held_out_schedules():
+    """Written after the wall matrix matched: other distances, jumps, angles, kick timings
+    and ground actions. No row reaches the top of a wall."""
+    ahead, back = (1.0, 0.0), (-1.0, 0.0)
+
+    def angled(degrees, magnitude=1.0):
+        return (magnitude * np.cos(np.radians(degrees)), magnitude * np.sin(np.radians(degrees)))
+
+    def case(walls, total=90, stick=None, crouch=(), jump=()):
+        stick = ((1, total - 1, ahead),) if stick is None else stick
+        return list(walls), timeline(total, stick=stick, crouch=crouch, jump=jump)
+
+    one = lambda face: [(face, 0.0)]
+    for face, press in ((2.4, 9), (4.0, 12), (4.8, 15), (6.2, 18), (7.4, 22)):
+        yield f"held_wall_jump_{face}_{press}", *case(one(face), jump=[press])
+    for magnitude in (0.8, 0.6):
+        yield f"held_wall_partial_{magnitude}", *case(one(3.2), stick=[(1, 89, (magnitude, 0.0))],
+                                                      jump=[14])
+    for degrees in (-12, -30, 42, -50, 58):
+        yield f"held_wall_angle_{degrees}", *case(one(3.4), stick=[(1, 89, angled(degrees))],
+                                                  jump=[11])
+    for degrees, press in ((-25, 26), (15, 29)):
+        yield f"held_wall_angle_kick_{degrees}", *case(
+            one(3.4), stick=[(1, 89, angled(degrees))], jump=[11, press])
+    # Double and triple jumps, and a side flip.
+    yield "held_wall_double_jump", *case(one(9.0), stick=[(1, 89, ahead)], jump=[10, 28])
+    yield "held_wall_double_jump_kick", *case(one(8.0), total=100, stick=[(1, 99, ahead)],
+                                              jump=[10, 28, 42])
+    yield "held_wall_triple_jump", *case(one(14.5), total=120, stick=[(1, 119, ahead)],
+                                         jump=[12, 31, 52])
+    # The wall stands clear of the source's radius at the start.
+    yield "held_wall_side_flip", *case([(-0.8, 0.0)], stick=[(1, 20, ahead), (21, 40, back)],
+                                       jump=[23])
+    yield "held_wall_side_flip_kick", *case(
+        [(-0.8, 0.0)], stick=[(1, 20, ahead), (21, 69, back)], jump=[23, 37])
+    # Kicks after kicks between two walls, and other timings after a long jump.
+    yield "held_wall_three_kicks", *case(
+        [(3.4, 0.0), (-0.6, 2.2)], total=110, jump=[10, 21, 39, 56])
+    for press in (28, 30, 31, 32):
+        yield f"held_wall_long_jump_kick_{press}", *case(one(6.5), crouch=[(11, 3)],
+                                                         jump=[12, press])
+    for face in (5.2, 8.0):
+        yield f"held_wall_long_jump_{face}", *case(one(face), crouch=[(11, 3)], jump=[12])
+    yield "held_wall_long_jump_angled", *case(
+        one(5.8), stick=[(1, 89, angled(24))], crouch=[(11, 3)], jump=[12])
+    yield "held_wall_long_jump_then_walk_back", *case(
+        one(6.5), total=100, stick=[(1, 40, ahead), (41, 59, back)], crouch=[(11, 3)], jump=[12])
+    yield "held_wall_long_jump_jump_while_down", *case(
+        one(6.5), crouch=[(11, 3)], jump=[12, 45, 75])
+    # A backflip into a wall behind, with A in the air.
+    yield "held_wall_backflip_press", *case([(-1.0, 0.0)], stick=(), crouch=[(3, 8)],
+                                            jump=[8, 20])
+    # Bouncing back, then A on the ground, and turning during the landing.
+    for press in (34, 40):
+        yield f"held_wall_bonk_then_jump_{press}", *case(one(5.0), jump=[14, press])
+    yield "held_wall_bonk_then_side", *case(one(5.0), stick=[(1, 26, ahead), (27, 63, angled(90))],
+                                            jump=[14])
+    yield "held_wall_kick_then_crouch", *case(one(5.0), stick=[(1, 40, ahead)],
+                                              crouch=[(38, 30)], jump=[14, 27])
+    # On the ground.
+    for degrees in (-20, 48, -72, 86):
+        yield f"held_wall_walk_angle_{degrees}", *case(one(1.3), stick=[(1, 89, angled(degrees))])
+    yield "held_wall_walk_weak", *case(one(1.2), stick=[(1, 89, (0.45, 0.0))])
+    yield "held_wall_walk_back_behind", *case([(-1.8, 0.0)], stick=[(1, 89, back)])
+    yield "held_wall_push_then_release", *case(one(1.6), stick=[(1, 30, ahead)])
+    yield "held_wall_push_then_along", *case(one(1.6), stick=[(1, 30, ahead), (31, 59, angled(90))])
+    yield "held_wall_brake_angled", *case(one(2.9), stick=[(1, 16, angled(22))])
+    yield "held_wall_fast_brake_later", *case(one(4.4), stick=[(1, 22, ahead)])
+    yield "held_wall_knock_then_push", *case(one(3.0), total=100,
+                                             stick=[(1, 16, ahead), (17, 83, ahead)])
+    yield "held_wall_slide_angled", *case(one(2.7), stick=[(1, 14, ahead), (15, 40, angled(20))],
+                                          crouch=[(15, 60)])
+    yield "held_wall_slide_released", *case(one(2.75), total=110, stick=[(1, 14, ahead)],
+                                            crouch=[(15, 3)])
+    yield "held_wall_knock_jump_pressed", *case(one(2.8), total=100, stick=[(1, 99, ahead)],
+                                                crouch=[(15, 30)], jump=[30, 70])
+    yield "held_wall_crawl_into", *case(one(1.1), stick=[(12, 70, ahead)], crouch=[(1, 85)])
+
+
 def sample(state, start):
     return {
         "position_offset_m": (np.asarray(state["position"]) - start["position"]).tolist(),
@@ -813,6 +953,12 @@ def main():
         "--fall-matrix", action="store_true", help="Walking off authored ledges"
     )
     suite.add_argument(
+        "--wall-matrix", action="store_true", help="Jumping, kicking and walking into walls"
+    )
+    suite.add_argument(
+        "--wall-held-out-matrix", action="store_true", help="Further walls"
+    )
+    suite.add_argument(
         "--fall-held-out-matrix", action="store_true", help="Further walks off ledges"
     )
     suite.add_argument(
@@ -843,7 +989,8 @@ def main():
         or args.turnaround_matrix or args.landing_matrix or args.long_landing_matrix
         or args.walking_matrix or args.walking_held_out_matrix or args.crouch_matrix
         or args.crouch_held_out_matrix or args.crawl_matrix or args.crawl_held_out_matrix
-        or args.fall_matrix or args.fall_held_out_matrix
+        or args.fall_matrix or args.fall_held_out_matrix or args.wall_matrix
+        or args.wall_held_out_matrix
     )
     library = _find_library(args.native_library)
     responses = {
@@ -895,6 +1042,8 @@ def main():
         ledges = {}
         if args.fall_matrix or args.fall_held_out_matrix:
             report["geometry"] = "authored flat pad with a raised start"
+        if args.wall_matrix or args.wall_held_out_matrix:
+            report["geometry"] = "authored flat pad with upright walls"
         if args.air_contact_matrix:
             cases = air_contact_schedules()
         elif args.long_jump_matrix:
@@ -921,6 +1070,16 @@ def main():
             cases = crawl_schedules()
         elif args.crawl_held_out_matrix:
             cases = crawl_held_out_schedules()
+        elif args.wall_matrix or args.wall_held_out_matrix:
+            cases = []
+            rows = wall_schedules() if args.wall_matrix else wall_held_out_schedules()
+            for name, walls, controls in rows:
+                walled = walled_pad(walls)
+                walled["player_physics"] = document.get("player_physics")
+                walled["gravity"] = document["gravity"]
+                ledges[name] = Path(temporary) / f"{name}.json"
+                ledges[name].write_text(json.dumps(walled, sort_keys=True) + "\n", encoding="utf8")
+                cases.append((name, controls))
         elif args.fall_matrix or args.fall_held_out_matrix:
             cases = []
             rows = fall_schedules() if args.fall_matrix else fall_held_out_schedules()
