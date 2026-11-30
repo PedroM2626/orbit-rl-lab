@@ -2750,7 +2750,7 @@ impl State {
             let desired = (right * action[0] + forward * action[1]).clamp_length_max(1.0);
             let mut vertical = self.up * self.velocity.dot(self.up);
             let mut planar = self.velocity - vertical;
-            let speed = planar.length();
+            let mut speed = planar.length();
             if self.grounded {
                 self.position += self.ground_velocity * DT;
             }
@@ -2816,11 +2816,18 @@ impl State {
                     self.n64_turnaround = Default::default();
                     Default::default()
                 } else if since_landing < n64_turnaround::LANDING_CONTROLS {
-                    self.n64_turnaround.land(since_landing, desired, planar)
+                    self.n64_turnaround
+                        .land(since_landing, desired, planar, jump)
                 } else {
                     self.n64_turnaround.advance(desired, planar, self.up, jump)
                 };
                 side_flip_heading = turnaround.side_flip;
+                if let Some((heading, forward)) = turnaround.takeoff {
+                    // The source jumps with its forward speed; the sideways part is gone.
+                    planar = heading * forward;
+                    speed = forward;
+                    self.facing = heading;
+                }
                 turnaround_motion = turnaround.motion.filter(|_| physics.n64_turnaround_motion);
             }
             if jump && sub == jump_substep {
@@ -3181,12 +3188,12 @@ impl State {
                 }
             } else if let Some(velocity) = running_velocity {
                 planar = velocity;
-            } else if let Some((heading, speed)) =
+            } else if let Some(motion) =
                 turnaround_motion.filter(|_| self.grounded && !in_water && !sliding)
             {
                 if sub == 0 {
-                    planar = heading * speed;
-                    self.facing = heading;
+                    planar = motion.velocity;
+                    self.facing = motion.facing;
                 }
                 self.ground_brake = None;
                 self.ground_drive = None;
@@ -3684,6 +3691,19 @@ impl State {
                 && self.grounded
             {
                 flight_landed = true;
+            }
+            if physics.n64_landing_recovery
+                && !previously_grounded
+                && self.grounded
+                && matches!(
+                    self.air_reaction,
+                    Some(AirReaction::Jump | AirReaction::Backflip)
+                )
+            {
+                // The flight kept this facing; the ground code has not turned it yet.
+                self.n64_turnaround = n64_turnaround::Turnaround::Touchdown {
+                    heading: self.facing,
+                };
             }
             let ground_pound_attack = self.ground_pound;
             if self.grounded {

@@ -239,6 +239,70 @@ def turnaround_schedules():
         yield f"other_{name}", controls
 
 
+def landing_schedules():
+    """Inputs around the touchdown of calibrated jumps. Every row starts with a neutral
+    control. The short running jump lands on control 31, the standing jump on 18."""
+    def running(after=(1.0, 0.0), release=31, *, total=75, presses=(), changes=()):
+        controls = np.zeros((total, 5), np.float32)
+        controls[1:release, 0] = 1
+        controls[release:, :2] = after
+        controls[17:19, 2] = 1
+        for first, stick in changes:
+            controls[first:, :2] = stick
+        for first in presses:
+            controls[first : first + 2, 2] = 1
+        return controls
+
+    # The stick is released before touchdown and pushed again during or after the stop.
+    for offset in (3, 4, 5, 10, 17, 18, 22):
+        yield f"landing_released_side_at_{offset}", running((0, 0), 26, changes=((31 + offset, (0, 1.0)),))
+    yield "landing_released_back_at_6", running((0, 0), 26, changes=((37, (-1.0, 0)),))
+    yield "landing_released_forward_at_8", running((0, 0), 26, changes=((39, (1.0, 0)),))
+    yield "landing_released_on_the_ground", running((1.0, 0), changes=((33, (0, 0)),))
+    # A during the landing or its stop starts the next jump.
+    for offset in (1, 3):
+        yield f"landing_side_jump_at_{offset}", running((0, 0.8), 24, presses=(31 + offset,))
+        yield f"landing_released_jump_at_{offset}", running((0, 0), 26, presses=(31 + offset,))
+    yield "landing_released_jump_at_9", running((0, 0), 26, presses=(40,))
+    yield "landing_forward_jump_at_2", running((1.0, 0), presses=(33,))
+    # Flight inputs that leave sideways or backward speed at touchdown.
+    for name, stick in (
+        ("side_left", (0.0, -1.0)), ("back_diagonal", (-0.7, 0.7)), ("back_partial", (-0.5, 0.0)),
+        ("diagonal_partial", (0.4, -0.5)),
+    ):
+        yield f"landing_{name}", running(stick, 22)
+    for name, after, back in (
+        ("back_then_forward", (-1.0, 0.0), (1.0, 0.0)), ("side_then_forward", (0.0, 1.0), (1.0, 0.0)),
+        ("side_then_release", (0.0, 1.0), (0.0, 0.0)),
+    ):
+        yield f"landing_{name}", running(after, 22, changes=((36, back),))
+    # A standing jump drifted with the stick in the air.
+    for name, air, ground in (
+        ("drift_then_release", (0.0, 1.0), (0.0, 0.0)), ("drift_held", (0.0, 1.0), (0.0, 1.0)),
+        ("drift_back_held", (-1.0, 0.0), (-1.0, 0.0)),
+    ):
+        controls = np.zeros((70, 5), np.float32)
+        controls[6:18, :2] = air
+        controls[18:, :2] = ground
+        controls[2:6, 2] = 1
+        yield f"landing_standing_{name}", controls
+    # Backflips, whose flight leaves backward speed.
+    for name, ground in (("neutral", (0.0, 0.0)), ("forward", (1.0, 0.0)), ("back", (-1.0, 0.0)), ("side", (0.0, 1.0))):
+        controls = np.zeros((85, 5), np.float32)
+        controls[4:7, 3] = 1
+        controls[5:6, 2] = 1
+        controls[30:, :2] = ground
+        yield f"landing_backflip_{name}", controls
+    # Side flips out of a turnaround.
+    for name, ground in (("held", (-1.0, 0.0)), ("released", (0.0, 0.0)), ("sideways", (0.0, 1.0))):
+        controls = np.zeros((100, 5), np.float32)
+        controls[1:31, 0] = 1
+        controls[31:60, 0] = -1
+        controls[34:37, 2] = 1
+        controls[60:, :2] = ground
+        yield f"landing_side_flip_{name}", controls
+
+
 def sample(state, start):
     return {
         "position_offset_m": (np.asarray(state["position"]) - start["position"]).tolist(),
@@ -313,6 +377,10 @@ def main():
         help="End the calibrated jumps' horizontal movement at the substep that lands",
     )
     parser.add_argument(
+        "--landing-recovery", action="store_true",
+        help="Follow the source's landing actions after a calibrated jump",
+    )
+    parser.add_argument(
         "--air-wall-rebound", action="store_true", help="Apply wall rebound during calibrated long jumps"
     )
     suite = parser.add_mutually_exclusive_group()
@@ -331,10 +399,15 @@ def main():
     suite.add_argument(
         "--turnaround-matrix", action="store_true", help="Use the flat pad and reverse the stick while running"
     )
+    suite.add_argument(
+        "--landing-matrix", action="store_true", help="Use the flat pad and vary the inputs around touchdowns"
+    )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Select a fresh output path")
+    if args.landing_recovery and not args.turnaround_motion:
+        parser.error("--landing-recovery requires --turnaround-motion")
     if args.touchdown_stop and not (
         args.jump_response or args.long_jump_response or args.backflip_response
     ):
@@ -346,7 +419,7 @@ def main():
     level = ROOT / "levels/ttc_sm64_static.json"
     use_pad = (
         args.flat_matrix or args.long_jump_matrix or args.air_contact_matrix or args.jump_matrix
-        or args.turnaround_matrix
+        or args.turnaround_matrix or args.landing_matrix
     )
     library = _find_library(args.native_library)
     responses = {
@@ -358,6 +431,7 @@ def main():
             ("air_wall_rebound", MEASURED_AIR_WALL_REBOUND, args.air_wall_rebound),
             ("n64_turnaround_motion", True, args.turnaround_motion),
             ("n64_touchdown_stop", True, args.touchdown_stop),
+            ("n64_landing_recovery", True, args.landing_recovery),
         ) if enabled
     }
     report = {
@@ -403,6 +477,8 @@ def main():
             cases = jump_schedules()
         elif args.turnaround_matrix:
             cases = turnaround_schedules()
+        elif args.landing_matrix:
+            cases = landing_schedules()
         else:
             cases = (
                 (name, controls)

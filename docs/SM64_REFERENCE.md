@@ -411,8 +411,8 @@ original keeps only the forward speed along Mario's facing. In the running jump
 with a sideways stick, 3.32 m/s at 35 degrees becomes 2.70 m/s straight ahead,
 while the simulator keeps the sideways part and steers round. After a backward
 flight, the original goes on facing forward with a negative speed. Ordinary
-jumps with such landings stay 0.3 to 1.5 m off over their whole trace. This
-landing recovery is not ported.
+jumps with such landings stay 0.3 to 1.5 m off over their whole trace. The
+[landing recovery](#landing-recovery) option ported afterwards covers this.
 
 The option is off in the imported levels. With it off, the new build repeats
 the published turnaround and jump captures exactly. Windows GNU and MSVC captured
@@ -426,6 +426,64 @@ python tools/compare_sm64_run.py --jump-matrix --physics-from levels/tick_tock_c
 
 The other matrices accept the same option.
 [Touchdown evidence](../benchmarks/n64_touchdown_stop_20261129.json).
+
+### Landing recovery
+
+`n64_landing_recovery` follows what the source does after a jump or backflip
+lands. Only the speed along the flight's facing survives, and after a backward
+flight it is negative. The landing keeps that facing for three more controls,
+losing 2% per control with a pushed stick. With a released stick it brakes by
+1.2 m/s from 4.8 m/s, or keeps its landing velocity when slower. The fourth
+control walks, or stops him. Walking raises a speed below 2.4 m/s to it, turns
+11.25 degrees per control and continues until Mario faces the stick and moves
+forwards. For 13 controls after a stop, a push still walks round from the old
+facing. A jump during any of this takes off with the forward speed. These rules
+come from `common_landing_cancels`, `common_landing_action` and
+`set_mario_action_moving` in the pinned sources. The length of the stop was
+measured.
+
+Every matrix below runs with `jump_response`, `ground_response`,
+`n64_turnaround_motion` and `n64_touchdown_stop`, with the recovery off and on.
+The errors are horizontal RMSE over each whole trace. The landing matrix was
+written after the first build of the port, which it did not change. It releases
+or turns the stick around touchdowns, presses A during landings and stops,
+lands backwards and sideways, and covers backflips and side flips.
+
+| Matrix | Cases | Median RMSE off → on | Worst off → on |
+| --- | ---: | ---: | ---: |
+| Landing inputs | 33 | 0.273 → 0.004 m | 2.603 → 0.030 m |
+| Ordinary jumps | 15 | 0.025 → 0.003 m | 1.535 → 0.088 m |
+| Backflips and wall hits | 8 | 0.370 → 0.004 m | 1.548 → 0.698 m |
+| Turnarounds | 42 | 0.005 → 0.005 m | 1.468 → 1.468 m |
+
+The 41 turnaround cases, measured from the reversal, went from a worst of 7.2 cm
+to 3.1 cm. The backward backflip went from 1.548 m to under 1 mm. With all four
+options, the side-flip comparison still agrees on 1,478 of 1,480 presses.
+
+Outside the side-flip landings at 2.1 and 3.0 cm, the traces still more than
+2 cm off have causes outside this option:
+
+- the partial-stick jump, 8.8 cm. Under a partial stick the original's running
+  speed oscillates around its target, while `ground_response` holds it, so
+  Mario takes off 0.13 m/s faster. It was 8.1 cm without the recovery, which
+  had offset part of this;
+- the three wall hits, 2.9 cm to 0.70 m, which are long jumps and end in a
+  long-jump landing;
+- restarting after braking to a stop, 1.47 m;
+- a reversal after 50 running controls, 3.7 cm, whose error starts before it.
+
+Falls without a jump, long-jump landings, slopes and special surfaces are not
+covered. The option is off in the imported levels. With it off, the new build
+repeats the earlier jump and turnaround captures exactly. Windows GNU and MSVC
+captured identical results, and Linux GNU repeated the simulator side of the
+traces and presses without a difference. The 186 applicable recordings pass
+over 928 episodes on each of the three builds.
+
+```powershell
+python tools/compare_sm64_run.py --landing-matrix --physics-from levels/tick_tock_clock_original.json --ground-response --jump-response --backflip-response --turnaround-motion --touchdown-stop --landing-recovery --native-library target/release/mario_rl.dll --output runs/n64_landings.json
+```
+
+[Landing evidence](../benchmarks/n64_landing_recovery_20261129.json).
 
 ## Python and Gymnasium API
 

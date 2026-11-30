@@ -582,6 +582,21 @@ the wall rebound, and requires one of the first three. After the 120 Hz substep
 that touches the floor, the rest of that control moves Mario only vertically.
 His velocity is unchanged for the next control.
 [Touchdown measurements](SM64_REFERENCE.md#touchdown).
+
+`player_physics.n64_landing_recovery: true` follows the source's landing
+actions after a flight under `jump_response` or `backflip_response`. It
+requires `n64_turnaround_motion`. Only the speed along the flight's facing
+survives the landing, and it can be negative. For the first three controls a
+pushed stick keeps that facing and loses 2% per control. With a released stick,
+a speed of 4.8 m/s or more brakes by 1.2 m/s and a slower one keeps the landing
+velocity. A jump on these controls takes off with the forward speed. On the
+fourth control a pushed stick starts walking: a speed below 2.4 m/s rises to it,
+and Mario turns 11.25 degrees per control until he faces the stick and moves
+forwards. A released stick stops him there. For thirteen more controls a push
+still walks round from the old facing; after that the stopped Mario is handled
+by `ground_response`. Falls, long-jump landings and restarting after braking
+keep their previous behaviour.
+[Landing measurements](SM64_REFERENCE.md#landing-recovery).
 [Ordinary-jump measurements](SM64_REFERENCE.md#ordinary-jumps) and
 [side-flip trigger](SM64_REFERENCE.md#side-flip-trigger).
 

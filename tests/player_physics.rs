@@ -427,6 +427,119 @@ fn touchdown_stop_ends_the_landing_control_at_the_substep_that_lands() {
         .is_err());
 }
 
+/// The landing actions after a calibrated jump: only the forward speed survives, a
+/// released stick brakes then stops on the fourth control, and the stop walks round
+/// from the old heading for thirteen more.
+#[test]
+fn landing_recovery_keeps_forward_speed_brakes_stops_and_walks_round() {
+    let mut level = fixture();
+    level["physics_profile"] = json!("mario64");
+    level["player_physics"]["jump_response"] = json!({
+        "drive": 13.5, "coast_deceleration": 3.15, "limit_deceleration": 9.0,
+        "forward_threshold": 9.6, "reverse_threshold": 4.8, "lateral_speed": 3.0,
+    });
+    level["player_physics"]["ground_response"] = json!({
+        "start_speed": 2.4, "drive": 9.9, "drag": 0.7, "coast_deceleration": 9.0,
+        "brake_deceleration": 36.0, "brake_threshold": 4.8, "turn_speed": 6.0,
+    });
+    level["player_physics"]["n64_turnaround_motion"] = json!(true);
+    level["player_physics"]["n64_landing_recovery"] = json!(true);
+    let c = compile(level.clone());
+    // Run along +x, jump, and hold `air` until the touchdown control.
+    let landed = |air: [f32; 2]| {
+        let mut state = State::new(&c, 0);
+        for _ in 0..8 {
+            state.step(&c, &[0.; 5]);
+        }
+        for _ in 0..30 {
+            state.step(&c, &[1., 0., 0., 0., 0.]);
+        }
+        state.step(&c, &[1., 0., 1., 0., 0.]);
+        for _ in 0..60 {
+            if state.grounded {
+                break;
+            }
+            state.step(&c, &[air[0], air[1], 0., 0., 0.]);
+        }
+        assert!(state.grounded);
+        state
+    };
+    let planar = |state: &State| Vec3::new(state.velocity.x, 0., state.velocity.z);
+    let walk_from_stop = 2.4 + 0.33 - 2.4 / 43.0;
+    let turn = std::f32::consts::PI / 16.0;
+
+    // A sideways flight lands moving forwards only, then loses 2% per control.
+    let mut side = landed([0.8, 0.8]);
+    let touchdown = planar(&side);
+    assert!(touchdown.z > 0.5, "{touchdown}");
+    side.step(&c, &[0., 1., 0., 0., 0.]);
+    assert!(
+        (planar(&side) - Vec3::X * touchdown.x).length() < 1e-4,
+        "{}",
+        planar(&side)
+    );
+    for expected in [0.98, 0.98 * 0.98] {
+        side.step(&c, &[0., 1., 0., 0., 0.]);
+        assert!((planar(&side) - Vec3::X * touchdown.x * expected).length() < 1e-4);
+    }
+    // The fourth control walks, turning 11.25 degrees toward the stick.
+    side.step(&c, &[0., 1., 0., 0., 0.]);
+    assert!((planar(&side).z.atan2(planar(&side).x) - turn).abs() < 1e-3);
+
+    // A released stick brakes by 1.2 m/s, stops on the fourth control, and a push in
+    // the stop walks round from the old heading; later it starts toward the stick.
+    let released = landed([0., 0.]);
+    let mut speed = released.velocity.x;
+    assert!((4.8..6.0).contains(&speed), "{speed}");
+    let mut state = released.clone();
+    for _ in 0..3 {
+        state.step(&c, &[0.; 5]);
+        // It brakes once, then keeps the speed it has below 4.8 m/s.
+        if speed >= 4.8 {
+            speed -= 1.2;
+        }
+        assert!(
+            (planar(&state) - Vec3::X * speed).length() < 1e-4,
+            "{}",
+            planar(&state)
+        );
+    }
+    state.step(&c, &[0.; 5]);
+    assert!(planar(&state).length() < 1e-5, "{}", planar(&state));
+    for (wait, round) in [(0, true), (12, true), (13, false)] {
+        let mut pushed = state.clone();
+        for _ in 0..wait {
+            pushed.step(&c, &[0.; 5]);
+        }
+        pushed.step(&c, &[0., 1., 0., 0., 0.]);
+        let velocity = planar(&pushed);
+        if round {
+            assert!(
+                (velocity.length() - walk_from_stop).abs() < 1e-4,
+                "{wait}: {velocity}"
+            );
+            assert!(
+                (velocity.z.atan2(velocity.x) - turn).abs() < 1e-3,
+                "{wait}: {velocity}"
+            );
+        } else {
+            assert!(
+                velocity.x.abs() < 1e-3 && velocity.z > 0.5,
+                "{wait}: {velocity}"
+            );
+        }
+    }
+
+    level["player_physics"]
+        .as_object_mut()
+        .unwrap()
+        .remove("n64_turnaround_motion");
+    assert!(serde_json::from_value::<Level>(level)
+        .unwrap()
+        .validate()
+        .is_err());
+}
+
 #[test]
 fn long_jump_wall_rebound_applies_once_contact_has_resolved() {
     let mut level = fixture();

@@ -56,7 +56,9 @@ improves measured straight stick pulses at four scenario starts across both Wii
 titles. Center's recorded paths also have an ordered geometric comparison
 through the pre-launch gate. A further optional N64 response applies the source
 rules to single, double, triple and side-flip jumps, and another moves Mario
-through a ground turnaround. A third ends a calibrated jump where it lands.
+through a ground turnaround. A third ends a calibrated jump where it lands, and
+a fourth follows the original's landing recovery.
+[Landing measurements](SM64_REFERENCE.md#landing-recovery),
 [Touchdown measurements](SM64_REFERENCE.md#touchdown),
 [Turnaround measurements](SM64_REFERENCE.md#turnaround-movement),
 [Ordinary-jump measurements](SM64_REFERENCE.md#ordinary-jumps),
