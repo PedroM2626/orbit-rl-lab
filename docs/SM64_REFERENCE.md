@@ -942,8 +942,9 @@ The one followed less long drifts beside an overhang; the cause there is not
 established. Windows GNU and MSVC captured identical results. On Linux GNU all
 1,480 presses and every ground contact matched, and over 97,424 trace samples
 positions differ by at most 0.000001 m and velocities by 0.000002 m/s. The 186
-applicable recordings pass over 928 episodes on each of the three builds. Fall
-damage, ceilings, slopes and slippery floors are not ported.
+applicable recordings pass over 928 episodes on each of the three builds.
+[Fall damage](#fall-damage-and-hard-landings) was ported next; ceilings, slopes
+and slippery floors are not ported.
 
 ```powershell
 python tools/compare_sm64_run.py --ledge-held-out-matrix --physics-from levels/tick_tock_clock_original.json --ground-response --jump-response --long-jump-response --backflip-response --turnaround-motion --touchdown-stop --landing-recovery --walking --native-library target/release/mario_rl.dll --output runs/n64_ledges.json
@@ -951,6 +952,69 @@ python tools/compare_sm64_run.py --ledge-held-out-matrix --physics-from levels/t
 
 `--ledge-matrix` runs the first set.
 [Ledge evidence](../benchmarks/n64_ledges_20261130.json).
+
+### Fall damage and hard landings
+
+With `n64_walking`, a flight keeps the height it falls from, the source's
+`peakHeight`: its highest point since it began or since a new action in the air,
+such as a wall bounce or kick, a ground pound or letting go of a ledge.
+`check_fall_damage` runs on a landing faster than 55 units a frame (16.5 m/s).
+After a fall of more than 11.5 m it costs 2 of Mario's 8 health and squishes him
+for 30 controls. After more than 30 m it costs 4 and knocks him down on his
+back: he slides for 44 controls and creeps for 37 more before he stands, reading
+no input. A knockback keeps within 32 units a frame (9.6 m/s). While Mario is
+squished the stick asks for a quarter of the speed, every jump rises half as
+fast, there is no double jump, and neither Z nor B is read, so he cannot crouch,
+pound or drop from a ledge. The original takes the health away over the
+following controls; the simulator subtracts it at once.
+
+The matrices also showed a rule of every landing. A during a landing's action or
+its stop does not read the crouch button: with crouch held it starts the jump
+the landing chains into, where the port made a backflip or a long jump. Only a
+long jump's landing action and a backflip's landing read it. 14 rows without any
+damage, added to the first matrix, confirmed this before the change.
+
+The first damage matrix was written after the first build of the port. The
+further one was written before any run of it. Errors are the largest distance
+from libsm64 at any control, from the published ledge build to this one, both
+with `n64_walking` on. Health is compared at the end of each case.
+
+| Matrix | Cases | Within 1 cm | Same final health | Largest error |
+| --- | ---: | ---: | ---: | --- |
+| First damage matrix, first run | 17 | 15 | 17 | 69 cm |
+| First damage matrix, with the landing rows | 31 | 31 (published build: 15) | 31 (published: 18) | 14.07 m → under 1 mm |
+| Further damage matrix, first run | 37 | 34 | 35 | 2.44 m |
+| Further damage matrix | 37 | 37 (published build: 15) | 37 (published: 4) | 26.56 m → under 1 mm |
+
+The first run of the first matrix jumped at full height while squished. The first
+run of the further one showed four defects: the backflip from a landing's stop,
+crouch being read while squished, a hard knockback faster than 9.6 m/s, and a
+bounce off a wall or a dropped ledge restarting the fall on every control, so
+that its landing never hurt. Every row of the earlier matrices is unchanged, as
+is every capture with `n64_walking` off. The side-flip comparison agrees on all
+1,480 presses, and the ramp and low-step runs repeat the previous build.
+
+The static course comparison no longer stops when the original takes damage. This
+build and the ledge build follow the original equally long there, apart from one
+control on one input. That corrects an earlier reading: the hard falls that looked like the leading
+remaining cause were landings on the death plane under the course. The game
+kills Mario above it, but libsm64 has no warp, so it lets him land and walk on,
+while the simulator ends the episode. Ending those runs at the plane, 18 of the
+33 inputs without crouch never come 3 cm from libsm64, 16 of them until they
+reach it. The simulator ends an episode only on touching a death plane; the
+source kills from 20 m above it, which is not ported. Ceilings, slopes and
+slippery floors, diving and kicking, and special surfaces are not ported either.
+Windows GNU and MSVC captured identical results. On Linux GNU all 1,480 presses
+and every ground contact matched, and over 123,524 trace samples positions differ
+by at most 0.000001 m and velocities by 0.000002 m/s. The 186 applicable
+recordings pass over 928 episodes on each of the three builds.
+
+```powershell
+python tools/compare_sm64_run.py --fall-damage-held-out-matrix --physics-from levels/tick_tock_clock_original.json --ground-response --jump-response --long-jump-response --backflip-response --turnaround-motion --touchdown-stop --landing-recovery --walking --native-library target/release/mario_rl.dll --output runs/n64_fall_damage.json
+```
+
+`--fall-damage-matrix` runs the first set.
+[Fall damage evidence](../benchmarks/n64_fall_damage_20261130.json).
 
 ## Python and Gymnasium API
 

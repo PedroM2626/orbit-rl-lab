@@ -254,8 +254,15 @@ dividiam assim:
   46 casos escritos depois da primeira matriz, 45 ficaram em até 1 cm na
   primeira execução. Na colisão parada do TTC, a mediana subiu de 173 para 228
   controles, e 18 das 33 sequências nunca passam de 3 cm do original.
-  Faltam o dano de queda e o pouso forte, os tetos, o andar em rampas e pisos
-  escorregadios, a entrada em alta velocidade e as superfícies especiais.
+  O dano de queda e o pouso forte também seguem o original, inclusive o Mario
+  achatado depois de uma queda e o A no pouso, que não lê o agachar. Em 37 casos
+  escritos antes de qualquer execução, 34 ficaram em até 1 cm e 35 terminaram
+  com a mesma vida; agora são 37 nos dois. As quedas fortes que pareciam a maior
+  diferença na fase parada eram pousos no plano de morte, que o libsm64 não
+  trata como morte.
+  Faltam os tetos, o andar em rampas e pisos escorregadios, a entrada em alta
+  velocidade, as superfícies especiais e a morte a partir de 20 m acima do plano
+  de morte (o simulador só encerra no contato).
   [Comparação com a tabela do TTC](SM64_REFERENCE.md#optional-ground-response-on-flat-collision).
   [Matriz do salto longo](SM64_REFERENCE.md#optional-long-jump-response).
   [Saltos comuns](SM64_REFERENCE.md#ordinary-jumps).
@@ -271,6 +278,7 @@ dividiam assim:
   [Paredes e salto de parede](SM64_REFERENCE.md#walls-and-wall-kicks).
   [Pisão](SM64_REFERENCE.md#ground-pound).
   [Bordas](SM64_REFERENCE.md#ledge-grabs-and-landings).
+  [Dano de queda](SM64_REFERENCE.md#fall-damage-and-hard-landings).
   [Cambalhota e recuo](SM64_REFERENCE.md#backflip-and-wall-rebound).
 - Completar os estados dos jogadores, aceleração/direção, soltura dos botões,
   contatos e formas de colisão. A esfera e os controladores atuais são adaptações.

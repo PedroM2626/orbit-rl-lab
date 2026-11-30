@@ -81,6 +81,16 @@ const CLIMB_DOWN_SPEED: f32 = 3.0;
 const CLIMB_DOWN_DROP: f32 = 1.6;
 const CLIMB_DOWN_TEST: (f32, f32) = (-0.1, 0.1);
 const CLIMB_DOWN_INSET: f32 = 0.2;
+/// `check_fall_damage`: landing faster than 55 units/frame after falling more than
+/// 1150 units costs 2 of Mario's 8 health and squishes him for 30 controls, which
+/// quarters what the stick asks for and forbids a double jump; past 3000 units it
+/// costs 4 and knocks him down hard.
+const DAMAGE_FALL: f32 = 11.5;
+const HARD_FALL: f32 = 30.0;
+const DAMAGE_FALL_SPEED: f32 = 16.5;
+const SQUISH_CONTROLS: u32 = 30;
+/// `set_mario_y_vel_based_on_fspeed` halves every jump of a squished Mario.
+const SQUISH_JUMP: f32 = 0.5;
 /// `let_go_of_ledge` steps 60 units back, down to 100 units, and bonks softly.
 const LET_GO_BACK: f32 = 0.6;
 const LET_GO_DROP: f32 = 1.0;
@@ -1560,6 +1570,13 @@ pub struct State {
     /// Set only during the contacts of a fall that has no floor under it.
     #[serde(skip)]
     passing_ledge: bool,
+    /// With `n64_walking`, the height a flight falls from: the highest point since it
+    /// began or began a new action.
+    #[serde(skip)]
+    n64_peak: f32,
+    /// Controls a hard enough landing keeps Mario squished.
+    #[serde(skip)]
+    squished: u32,
     /// The ledge the walk just stepped down from, while the sphere still touches it.
     #[serde(skip_serializing_if = "Option::is_none")]
     stepped_from: Option<StepEdge>,
@@ -1887,6 +1904,8 @@ impl State {
             n64_jump_ascent: false,
             passing_ledge: false,
             stepped_from: None,
+            n64_peak: 0.0,
+            squished: 0,
             n64_turnaround: Default::default(),
             floor_normal: Vec3::Y,
             spin_held: false,
@@ -2718,12 +2737,14 @@ impl State {
         self.facing = heading;
         self.grounded = false;
         self.coyote = 0.0;
+        self.n64_peak = self.position.dot(self.up);
         self.air_reaction = Some(AirReaction::Bonk {
             speed: -BONK_BACK,
             kicks: 0,
             knocked: false,
         });
     }
+
     /// A new crouch press in a jump or a fall that reads it starts the ground pound, on
     /// the same control as the jump's A if need be.
     fn start_source_pound(&mut self, physics: &crate::level::PlayerPhysics) {
@@ -2732,12 +2753,23 @@ impl State {
             Some(AirReaction::Jump | AirReaction::Backflip | AirReaction::Fall)
         );
         if reads_crouch && self.source_flight(physics) {
+            self.n64_peak = self.position.dot(self.up);
             self.air_reaction = Some(AirReaction::Pound { hung: 0 });
             self.ground_pound = true;
             self.long_jump = false;
             self.n64_jump_ascent = false;
         }
     }
+
+    /// How much of its rise a jump keeps, which is half of it while squished.
+    fn jump_scale(&self, physics: &crate::level::PlayerPhysics) -> f32 {
+        if self.squished > 0 && physics.n64_walking {
+            SQUISH_JUMP
+        } else {
+            1.0
+        }
+    }
+
     /// The controls after a wall stops a flight. On the first, A kicks off the wall;
     /// without it Mario bounces back, and A still kicks for a few controls.
     fn bounce_off_wall(
@@ -2758,10 +2790,11 @@ impl State {
         };
         if *jump && kicks != Some(0) {
             // `ACT_WALL_KICK_AIR`: turn around and leave at 24 units/frame or more.
+            self.n64_peak = self.position.dot(self.up);
             *jump = false;
             self.facing = -self.facing;
             *planar = self.facing * speed.max(physics.wall_jump_horizontal);
-            *vertical = self.up * physics.wall_jump_speed;
+            *vertical = self.up * physics.wall_jump_speed * self.jump_scale(physics);
             self.air_reaction = Some(AirReaction::Jump);
             self.long_jump = false;
             self.jump_combo = 1;
@@ -2773,6 +2806,7 @@ impl State {
         let (speed, kicks) = match kicks {
             Some(kicks) => (speed, kicks.saturating_sub(1)),
             None => {
+                self.n64_peak = self.position.dot(self.up);
                 let rising = vertical.dot(self.up).max(0.0);
                 *vertical -= self.up * rising;
                 let back = if knocked {
@@ -2963,7 +2997,9 @@ impl State {
                 self.velocity += self.up * 2.0;
             }
         }
-        let crouch = action[3] > 0.5;
+        let crouch_down = action[3] > 0.5;
+        // `update_mario_button_inputs` reads neither Z nor B while Mario is squished.
+        let crouch = crouch_down && !(self.squished > 0 && physics.n64_walking);
         let crouch_pressed = crouch && !self.crouch_held;
         if self.riding_yoshi && crouch && jump {
             self.leave_yoshi();
@@ -2979,7 +3015,7 @@ impl State {
             self.long_jump = false;
             self.air_reaction = None;
         }
-        self.crouch_held = crouch;
+        self.crouch_held = crouch_down;
         let half_control = SUBSTEPS / 2;
         // The ported walk walked off a ledge on an earlier substep of this control.
         let mut walked_off = false;
@@ -2998,6 +3034,7 @@ impl State {
             && !self.in_water
             && !self.diving
             && self.pole.is_none()
+            && self.jump_scale(&physics) == 1.0
             && self.avatar.character == crate::avatar::Character::Mario
             && self.avatar.power == crate::avatar::PowerUp::None
             && !self.riding_yoshi
@@ -3079,7 +3116,11 @@ impl State {
             }
             let launched = self.update_thrower_hold(c, body_radius);
             let (right, forward) = tangent(self.up);
-            let desired = (right * action[0] + forward * action[1]).clamp_length_max(1.0);
+            let mut desired = (right * action[0] + forward * action[1]).clamp_length_max(1.0);
+            if self.squished > 0 && physics.n64_walking {
+                // The responses square the stick, so half of it asks for a quarter.
+                desired *= 0.5;
+            }
             let mut vertical = self.up * self.velocity.dot(self.up);
             let mut planar = self.velocity - vertical;
             let mut speed = planar.length();
@@ -3187,6 +3228,9 @@ impl State {
                         },
                     )
                 };
+                if turnaround.ignores_crouch && physics.n64_walking {
+                    jump_crouch = false;
+                }
                 if let Some(crouch_jump) = turnaround.crouch_jump {
                     // The source's action decides which jump A starts.
                     jump_crouch = crouch_jump;
@@ -3195,6 +3239,9 @@ impl State {
                         // within the combo time of the last landing.
                         self.jump_combo = 0;
                     }
+                }
+                if self.squished > 0 && jump && physics.n64_walking {
+                    self.jump_combo = 0;
                 }
                 if turnaround.lost_jump {
                     jump = false;
@@ -3336,7 +3383,7 @@ impl State {
                                 && self.jump_combo <= 2;
                         }
                     }
-                    vertical = self.up * jump_speed;
+                    vertical = self.up * jump_speed * self.jump_scale(&physics);
                     self.last_jump = self.time;
                     self.grounded = false;
                     self.coyote = 0.0;
@@ -4277,20 +4324,38 @@ impl State {
                     ))
             {
                 // The flight kept this facing; the ground code has not turned it yet.
+                let fallen = self.n64_peak - self.position.dot(self.up);
+                let hurt =
+                    physics.n64_walking && incoming <= -DAMAGE_FALL_SPEED && fallen > DAMAGE_FALL;
+                let hard = hurt && fallen > HARD_FALL;
+                if hurt && !self.avatar.invincible() {
+                    self.health = self.health.saturating_sub(if hard { 4 } else { 2 });
+                    if self.health == 0 {
+                        self.terminated = true;
+                    }
+                }
+                if hurt && !hard {
+                    self.squished = SQUISH_CONTROLS;
+                }
                 self.n64_turnaround = match self.air_reaction {
+                    _ if hard => n64_turnaround::Turnaround::knocked_landing(
+                        self.facing,
+                        self.velocity.dot(self.facing),
+                        true,
+                    ),
                     Some(AirReaction::Bonk { knocked: true, .. }) => {
-                        n64_turnaround::Turnaround::Knockback {
-                            heading: self.facing,
-                            speed: self.velocity.dot(self.facing),
-                            control: 0,
-                            slides: n64_turnaround::BACKWARD_SLIDE_CONTROLS,
-                        }
+                        n64_turnaround::Turnaround::knocked_landing(
+                            self.facing,
+                            self.velocity.dot(self.facing),
+                            false,
+                        )
                     }
                     Some(AirReaction::Pound { .. }) => n64_turnaround::Turnaround::PoundLanding {
                         heading: self.facing,
                         control: 0,
                     },
                     _ => n64_turnaround::Turnaround::Touchdown {
+                        flips: matches!(self.air_reaction, Some(AirReaction::Backflip)),
                         heading: self.facing,
                         long: long_landing,
                     },
@@ -4444,6 +4509,9 @@ impl State {
                 }
                 break;
             }
+            if self.grounded || self.velocity.dot(self.up) >= 0.0 {
+                self.n64_peak = self.position.dot(self.up);
+            }
             if sampled_flight.is_some() && sub + 1 == half_control {
                 if matches!(self.air_reaction, Some(AirReaction::SampledJump { .. }))
                     && !self.grounded
@@ -4490,6 +4558,7 @@ impl State {
                 self.velocity -= self.up * (rising_speed * 0.75);
             }
         }
+        self.squished = self.squished.saturating_sub(1);
         if self.advance_sunshine_air(c) {
             reward -= 5.0;
         }

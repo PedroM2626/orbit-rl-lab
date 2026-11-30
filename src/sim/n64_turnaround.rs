@@ -51,6 +51,11 @@ const BONK_ENTRY_SPEED: f32 = 4.8;
 pub(super) const BACKWARD_SLIDE_CONTROLS: u32 = 23;
 const BONK_SLIDE_CONTROLS: u32 = 33;
 const KNOCKBACK_TAIL_CONTROLS: u32 = 8;
+/// `common_ground_knockback_action` keeps the speed within 32 units a frame.
+const KNOCKBACK_SPEED_LIMIT: f32 = 9.6;
+/// A fall of more than 30 m knocks him down for longer, sliding then creeping.
+pub(super) const HARD_SLIDE_CONTROLS: u32 = 44;
+pub(super) const HARD_TAIL_CONTROLS: u32 = 37;
 const KNOCKBACK_FRICTION: f32 = 0.9;
 const KNOCKBACK_CREEP: f32 = 0.03;
 /// `act_ground_pound_land` reads nothing for seven controls after the one that lands,
@@ -105,6 +110,7 @@ pub(super) enum Turnaround {
     Off,
     /// A calibrated jump has just landed, facing `heading`; `long` for a long jump.
     Touchdown {
+        flips: bool,
         heading: Vec3,
         long: bool,
     },
@@ -112,6 +118,7 @@ pub(super) enum Turnaround {
     /// recovery the speed is signed along the heading, and `carried` is the velocity a
     /// slow Mario with a released stick keeps.
     Landed {
+        flips: bool,
         heading: Vec3,
         speed: f32,
         carried: Vec3,
@@ -120,6 +127,7 @@ pub(super) enum Turnaround {
     },
     /// Stopped by the end of a landing with the stick released.
     Stopped {
+        flips: bool,
         heading: Vec3,
         left: u32,
         long: bool,
@@ -140,12 +148,13 @@ pub(super) enum Turnaround {
         speed: f32,
     },
     /// Knocked down on the ground. The speed is signed along the heading and `slides`
-    /// is the number of controls that slide before the creeping tail.
+    /// is the number of controls that slide before the creeping tail of `creeps`.
     Knockback {
         heading: Vec3,
         speed: f32,
         control: u32,
         slides: u32,
+        creeps: u32,
     },
     /// The impact of a ground pound, then standing up from it.
     PoundLanding {
@@ -240,6 +249,9 @@ pub(super) struct Control {
     /// long jump when fast and a backflip when not; the source decides it rather than
     /// the crouch button.
     pub crouch_jump: Option<bool>,
+    /// A landing's action does not read the crouch button, so A starts the jump the
+    /// landing chains into.
+    pub ignores_crouch: bool,
     /// The press of A is lost: this action never reads it.
     pub lost_jump: bool,
     /// A move of the character that is no motion: the step up onto a ledge.
@@ -307,6 +319,14 @@ impl Control {
         Self {
             takeoff: Some((heading, speed)),
             ..Self::default()
+        }
+    }
+    /// A press of A in a landing's action or its stop. Only a long jump's landing and a
+    /// backflip's read the crouch button.
+    fn landing_jump(heading: Vec3, speed: f32, reads_crouch: bool) -> Self {
+        Self {
+            ignores_crouch: !reads_crouch,
+            ..Self::jumping(heading, speed)
         }
     }
 }
@@ -378,8 +398,12 @@ impl Turnaround {
         velocity: Vec3,
         jump: bool,
     ) -> Control {
+        let flips = matches!(
+            self,
+            Self::Touchdown { flips: true, .. } | Self::Landed { flips: true, .. }
+        );
         let landed = match *self {
-            Self::Touchdown { heading, long } if control <= 1 => {
+            Self::Touchdown { heading, long, .. } if control <= 1 => {
                 Some((heading, velocity.dot(heading), velocity, true, long))
             }
             Self::Landed {
@@ -388,6 +412,7 @@ impl Turnaround {
                 carried,
                 recovering,
                 long,
+                ..
             } if control > 1 => Some((heading, speed, carried, recovering, long)),
             _ if control <= 1 && velocity.length() >= MOVING_SPEED => Some((
                 velocity.normalize(),
@@ -405,7 +430,7 @@ impl Turnaround {
         if recovering && jump {
             // A is read before this control's friction.
             *self = Self::Off;
-            return Control::jumping(heading, speed);
+            return Control::landing_jump(heading, speed, long || flips);
         }
         let pushed = stick.length() > 0.001;
         let output = if recovering && !pushed {
@@ -438,6 +463,7 @@ impl Turnaround {
             }
         };
         *self = Self::Landed {
+            flips,
             heading,
             speed,
             carried,
@@ -494,6 +520,22 @@ impl Turnaround {
         match *self {
             Self::Reversing { heading, speed } => Some((heading, speed)),
             _ => None,
+        }
+    }
+
+    /// The knockback a landing starts, on his back after a flight; a hard one lasts longer.
+    pub(super) fn knocked_landing(heading: Vec3, speed: f32, hard: bool) -> Self {
+        let (slides, creeps) = if hard {
+            (HARD_SLIDE_CONTROLS, HARD_TAIL_CONTROLS)
+        } else {
+            (BACKWARD_SLIDE_CONTROLS, KNOCKBACK_TAIL_CONTROLS)
+        };
+        Self::Knockback {
+            heading,
+            speed,
+            control: 0,
+            slides,
+            creeps,
         }
     }
 
@@ -619,10 +661,12 @@ impl Turnaround {
             mut speed,
             control,
             slides,
+            creeps,
         } = *self
         else {
             return Control::default();
         };
+        speed = speed.clamp(-KNOCKBACK_SPEED_LIMIT, KNOCKBACK_SPEED_LIMIT);
         let control = control + 1;
         let moved;
         if control <= slides {
@@ -643,7 +687,7 @@ impl Turnaround {
             };
             moved = speed;
         }
-        *self = if control >= slides + KNOCKBACK_TAIL_CONTROLS {
+        *self = if control >= slides + creeps {
             Self::KnockedStop { heading, speed }
         } else {
             Self::Knockback {
@@ -651,6 +695,7 @@ impl Turnaround {
                 speed,
                 control,
                 slides,
+                creeps,
             }
         };
         Control {
@@ -943,6 +988,7 @@ impl Turnaround {
                 speed: -speed,
                 control: 0,
                 slides,
+                creeps: KNOCKBACK_TAIL_CONTROLS,
             };
             Some((heading, -speed))
         };
@@ -1176,14 +1222,16 @@ impl Turnaround {
                 speed,
                 recovering: true,
                 long,
+                flips,
                 ..
             } => {
                 if jump {
                     *self = Self::Off;
-                    return Control::jumping(heading, speed);
+                    return Control::landing_jump(heading, speed, long || flips);
                 }
                 if direction.is_none() {
                     *self = Self::Stopped {
+                        flips,
                         heading,
                         // The long jump adds the crouching control after its stop.
                         left: STOP_CONTROLS,
@@ -1200,10 +1248,12 @@ impl Turnaround {
                 heading,
                 left,
                 long,
+                flips,
             } => {
                 if jump {
+                    // A long jump's stop does not read the crouch button either.
                     *self = Self::Off;
-                    return Control::jumping(heading, 0.0);
+                    return Control::landing_jump(heading, 0.0, flips);
                 }
                 if direction.is_none() {
                     *self = match left {
@@ -1213,6 +1263,7 @@ impl Turnaround {
                         },
                         0 | 1 => Self::Off,
                         _ => Self::Stopped {
+                            flips,
                             heading,
                             left: left - 1,
                             long,

@@ -1489,6 +1489,115 @@ fn ledges_are_climbed_down_caught_hung_from_and_climbed_as_the_source_does() {
 }
 
 #[test]
+fn hard_falls_hurt_squish_and_knock_down_as_the_source_does() {
+    // A walk off the edge of a tower, 1.5 m ahead of the start.
+    let tower = |height: f32| {
+        let mut level = fixture();
+        level["physics_profile"] = json!("mario64");
+        for name in ["jump_response", "long_jump_response"] {
+            level["player_physics"][name] = json!({
+                "drive": 13.5, "coast_deceleration": 3.15, "limit_deceleration": 9.0,
+                "forward_threshold": if name == "jump_response" { 9.6 } else { 14.4 },
+                "reverse_threshold": 4.8, "lateral_speed": 3.0,
+            });
+        }
+        level["player_physics"]["backflip_response"] =
+            level["player_physics"]["jump_response"].clone();
+        level["player_physics"]["ground_response"] = json!({
+            "start_speed": 2.4, "drive": 9.9, "drag": 0.7, "coast_deceleration": 9.0,
+            "brake_deceleration": 36.0, "brake_threshold": 4.8, "turn_speed": 6.0,
+        });
+        for option in [
+            "n64_turnaround_motion",
+            "n64_touchdown_stop",
+            "n64_landing_recovery",
+            "n64_walking",
+        ] {
+            level["player_physics"][option] = json!(true);
+        }
+        level["spawn"] = json!({"position": [0, height + 0.45, 0]});
+        level["platforms"].as_array_mut().unwrap().push(json!({
+            "id": "tower", "position": [-4.5, height / 2.0, 0.0], "size": [12.0, height, 40.0],
+        }));
+        compile(level)
+    };
+    let neutral = [0.; 5];
+    let land = |c: &CompiledLevel| {
+        let mut state = State::new(c, 0);
+        for _ in 0..8 {
+            state.step(c, &neutral);
+        }
+        let top = state.position.y;
+        for _ in 0..14 {
+            state.step(c, &[1., 0., 0., 0., 0.]);
+        }
+        for _ in 0..90 {
+            state.step(c, &neutral);
+            if state.grounded && state.position.y < top - 5.0 {
+                return state;
+            }
+        }
+        panic!("never landed: {:?}", state.position);
+    };
+
+    // 11 m is not high enough to hurt; 14 m costs 2 and 32 m costs 4.
+    assert_eq!(land(&tower(11.0)).health, 8);
+    assert_eq!(land(&tower(32.0)).health, 4);
+    let c = tower(14.0);
+    let mut state = land(&c);
+    assert_eq!(state.health, 6);
+    // Squished, a standing jump rises half as fast and crouch is not read.
+    for _ in 0..20 {
+        state.step(&c, &[0., 0., 0., 1., 0.]);
+    }
+    state.step(&c, &[0., 0., 1., 1., 0.]);
+    assert!(
+        (state.velocity.y - 5.1).abs() < 1e-3 && state.velocity.x.abs() < 1e-3,
+        "{:?}",
+        state.velocity
+    );
+
+    // A hard fall keeps him down: neither A nor the stick moves him up.
+    let c = tower(32.0);
+    let mut state = land(&c);
+    let floor = state.position.y;
+    for control in 0..75 {
+        let a = if control % 10 < 2 { 1. } else { 0. };
+        state.step(&c, &[-1., 0., a, 0., 0.]);
+        assert!((state.position.y - floor).abs() < 1e-3);
+        assert!(state.velocity.length() <= 9.6 + 1e-3);
+    }
+    for _ in 0..20 {
+        state.step(&c, &neutral);
+    }
+    assert!(state.velocity.length() < 1e-3, "{:?}", state.velocity);
+
+    // On a landing's stop, A with crouch held starts a plain jump, not a backflip.
+    let c = tower(1.0);
+    let mut state = State::new(&c, 0);
+    for _ in 0..8 {
+        state.step(&c, &neutral);
+    }
+    state.step(&c, &[0., 0., 1., 0., 0.]);
+    state.step(&c, &[0., 0., 1., 0., 0.]);
+    for _ in 0..40 {
+        state.step(&c, &neutral);
+        if state.grounded {
+            break;
+        }
+    }
+    for _ in 0..8 {
+        state.step(&c, &[0., 0., 0., 1., 0.]);
+    }
+    state.step(&c, &[0., 0., 1., 1., 0.]);
+    assert!(
+        !state.grounded && state.velocity.x.abs() < 1e-3 && state.velocity.y < 12.0,
+        "{:?}",
+        state.velocity
+    );
+}
+
+#[test]
 fn long_jump_wall_rebound_applies_once_contact_has_resolved() {
     let mut level = fixture();
     level["physics_profile"] = json!("mario64");

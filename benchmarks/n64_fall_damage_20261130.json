@@ -1,0 +1,805 @@
+{
+ "kind": "optional_fall_damage_and_hard_landings_vs_libsm64",
+ "scope": "30 Hz controls on the authored flat pad and a raised start with the imported TTC launch table",
+ "method": "With n64_walking a landing faster than 16.5 m/s after falling more than 11.5 m from the flight's highest point costs 2 health and squishes for 30 controls; past 30 m it costs 4 and knocks Mario down hard. While squished the stick asks for a quarter, jumps rise half as fast, there is no double jump and the crouch button is not read. The largest position error of each case is over every control.",
+ "defects_the_first_matrix_showed": [
+  "a squished jump rose at full speed"
+ ],
+ "defects_the_further_matrix_showed": [
+  "a bounce off a wall or a dropped ledge restarted the fall on every control, so its landing never hurt",
+  "A with crouch held on a landing made a backflip or a long jump where the source's landing actions do not read crouch; confirmed with 14 rows added to the first matrix before the change",
+  "the crouch button was read while squished",
+  "a hard knockback kept more than 9.6 m/s"
+ ],
+ "health_timing_not_ported": "the original drains health over the following controls; the simulator subtracts it at once",
+ "cases": {
+  "first_matrix_first_run": {
+   "cases": 17,
+   "within_1cm_at_every_control": 15,
+   "same_final_health": 17,
+   "largest_error_m": 0.6863
+  },
+  "first_matrix": {
+   "cases": 31,
+   "within_1cm_at_every_control": 31,
+   "same_final_health": 31,
+   "largest_error_m": 0.0002
+  },
+  "first_matrix_published": {
+   "cases": 31,
+   "within_1cm_at_every_control": 15,
+   "same_final_health": 18,
+   "largest_error_m": 14.0748
+  },
+  "further_matrix_first_run": {
+   "cases": 37,
+   "within_1cm_at_every_control": 34,
+   "same_final_health": 35,
+   "largest_error_m": 2.4358
+  },
+  "further_matrix": {
+   "cases": 37,
+   "within_1cm_at_every_control": 37,
+   "same_final_health": 37,
+   "largest_error_m": 0.0003
+  },
+  "further_matrix_published": {
+   "cases": 37,
+   "within_1cm_at_every_control": 15,
+   "same_final_health": 4,
+   "largest_error_m": 26.5633
+  }
+ },
+ "not_ported": [
+  "ceilings and hanging from them",
+  "diving, kicking and punching",
+  "slippery floors and slopes",
+  "death planes that kill within 20 m above them"
+ ],
+ "reference_libsm64_sha256": "fac6b5bfbf495acd2fe4f477188c40337568f0755e5bfaf8fb8e9f9d40183b09",
+ "reference_rom_sha1": "9bef1128717f958171a4afac3ed78ee2bb4e86ce",
+ "native_library_sha256": {
+  "gnu": "c56648038dca743a689336a7aeb64bff8bd2aba680f663d3f3d3a8b1a9d7fa3e",
+  "msvc": "b51e8fb908eac69a601721f5b2168d9ef55c1df78c614bb4be55ad4a0ee2ddf2"
+ },
+ "walking_off_repeats_published_captures": true,
+ "earlier_matrix_rows_changed_by_over_1mm": {
+  "improved": [],
+  "worse": []
+ },
+ "identical_windows_runtime_results": true,
+ "linux_simulator_recheck": {
+  "traces": {
+   "native_library_sha256": "796cddb7f713483231117fd026efa058fe7274d28a8d9ca71a65348052b34f1d",
+   "samples": 123524,
+   "max_abs_position_component_m": 9.5367431640625e-07,
+   "max_abs_velocity_component_mps": 1.9073486328125e-06,
+   "ground_flag_mismatches": 0
+  },
+  "side_flip_presses": {
+   "native_library_sha256": "796cddb7f713483231117fd026efa058fe7274d28a8d9ca71a65348052b34f1d",
+   "presses": 1480,
+   "differences": 0
+  }
+ },
+ "side_flip_presses": {
+  "presses": 1480,
+  "agree": 1480
+ },
+ "replay_corpus": {
+  "gnu": {
+   "native_sha256": "c56648038dca743a689336a7aeb64bff8bd2aba680f663d3f3d3a8b1a9d7fa3e",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   },
+   "episodes": 928
+  },
+  "msvc": {
+   "native_sha256": "b51e8fb908eac69a601721f5b2168d9ef55c1df78c614bb4be55ad4a0ee2ddf2",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   },
+   "episodes": 928
+  },
+  "linux": {
+   "native_sha256": "796cddb7f713483231117fd026efa058fe7274d28a8d9ca71a65348052b34f1d",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   },
+   "episodes": 928
+  }
+ },
+ "static_course": {
+  "distinct_inputs": 33,
+  "summary": {
+   "ledge": {
+    "0.01": {
+     "median_controls_followed": 222.0,
+     "total_controls_followed": 7296
+    },
+    "0.1": {
+     "median_controls_followed": 228.0,
+     "total_controls_followed": 8519
+    },
+    "0.5": {
+     "median_controls_followed": 228.0,
+     "total_controls_followed": 9214
+    }
+   },
+   "damage": {
+    "0.01": {
+     "median_controls_followed": 222.0,
+     "total_controls_followed": 7296
+    },
+    "0.1": {
+     "median_controls_followed": 228.0,
+     "total_controls_followed": 8519
+    },
+    "0.5": {
+     "median_controls_followed": 228.0,
+     "total_controls_followed": 9214
+    }
+   },
+   "routes_followed_longer_or_shorter_0.01": {
+    "damage_longer": 0,
+    "damage_shorter": 0,
+    "equal": 33
+   },
+   "routes_followed_longer_or_shorter_0.1": {
+    "damage_longer": 0,
+    "damage_shorter": 0,
+    "equal": 33
+   },
+   "routes_followed_longer_or_shorter_0.5": {
+    "damage_longer": 0,
+    "damage_shorter": 0,
+    "equal": 33
+   }
+  },
+  "note": "runs continue through fall damage; the previous measurement stopped at it"
+ },
+ "static_course_without_crouch": {
+  "distinct_inputs": 33,
+  "summary": {
+   "ledge": {
+    "0.01": {
+     "median_controls_followed": 130.0,
+     "total_controls_followed": 4859
+    },
+    "0.1": {
+     "median_controls_followed": 175.0,
+     "total_controls_followed": 7138
+    },
+    "0.5": {
+     "median_controls_followed": 175.0,
+     "total_controls_followed": 7640
+    }
+   },
+   "damage": {
+    "0.01": {
+     "median_controls_followed": 130.0,
+     "total_controls_followed": 4859
+    },
+    "0.1": {
+     "median_controls_followed": 175.0,
+     "total_controls_followed": 7139
+    },
+    "0.5": {
+     "median_controls_followed": 175.0,
+     "total_controls_followed": 7641
+    }
+   },
+   "routes_followed_longer_or_shorter_0.01": {
+    "damage_longer": 0,
+    "damage_shorter": 0,
+    "equal": 33
+   },
+   "routes_followed_longer_or_shorter_0.1": {
+    "damage_longer": 1,
+    "damage_shorter": 0,
+    "equal": 32
+   },
+   "routes_followed_longer_or_shorter_0.5": {
+    "damage_longer": 1,
+    "damage_shorter": 0,
+    "equal": 32
+   }
+  }
+ },
+ "static_course_without_crouch_inputs_never_3cm_from_libsm64": {
+  "total": 18,
+  "of_which_reach_the_death_plane": 16
+ },
+ "correction": "the hard falls counted as the leading cause after the ledge port were landings on the death plane under the static course, where the game kills Mario and libsm64, having no warp, lets him land",
+ "raw_sha256": {
+  "damage-off-gnu": "4da13fc40aaa3be9362ba399808e0bf5847ae05eba3c3e11e470ddfe3ec0a481",
+  "damage-off-msvc": "34d32f138d489ad9cc859fb2545ec2ca96509c4e996d47982eb7a4b275b5c3c7",
+  "damage-on-gnu": "3a08a187919df47317cae37b7a9f809fc8f0164cc426ed272ef4758b0f200000",
+  "damage-on-msvc": "208e2f6d1c4209d3b2fb2ba9d7ef4f817b5cdec56939cc2891031a780dde6acb",
+  "damageheld-off-gnu": "336e08fb47911140bdbc14bda5b90b17b68ea34644337027ee9e6caa827a1120",
+  "damageheld-off-msvc": "5b6c65563acdb70f44d15763b4b0ab1972003b77bee6a1b25088ead8dd820f4d",
+  "damageheld-on-gnu": "8a7cc5bfec656b481ad1af605d478ab783c3739cd8f6a0816ed1676d4ea28c75",
+  "damageheld-on-msvc": "3ae0424d542392840bd43992b5eb42917693a65bc29294d6462ee2006d61aff1",
+  "ledge-off-gnu": "f0225f158c39b2d9e3b1b89e363a076f225c22a14f91aefa7027ecf3b89ceca6",
+  "ledge-off-msvc": "c60cae0fc75cb822005c384a818e57f955fc3539cd8c731874a0c3659f9fdb5f",
+  "ledge-on-gnu": "936e4718eabca91796541bb280b7f51411980b16249628316c65df3abb57232d",
+  "ledge-on-msvc": "584aedb96c82abcbf1f6f5361f920a9c81cf512a676d4fe82a5f9e9e770b35ee",
+  "ledgeheld-off-gnu": "518f12648095792eca87185f3a35a1b3830b491023f62ab33c1446ad094bde45",
+  "ledgeheld-off-msvc": "35c6e9fd24d63558ef6aa07b106823e792e3ef73de944d22c9533124afa6d82b",
+  "ledgeheld-on-gnu": "808b57e2ba9d7179cf0d8652ea16ee7ea19e399f12ac0a1231a85f765fa470af",
+  "ledgeheld-on-msvc": "92d97e7a71fd3f4f5719ac20607c7df7db4c7b349f0fb160cc8916bcda0056e6",
+  "pound-off-gnu": "981bdb6cdbca7de1c65105eba9d1e9adb64dc235b52be777113cae39c5e5eacb",
+  "pound-off-msvc": "2480937836180ae953dbc670e9221f5b90140a6ff992e6c8fdf8fed1a7c7880c",
+  "pound-on-gnu": "a984dc7ccc4227dbec0c0cdf52590911580f411e1717579d215975978879c74f",
+  "pound-on-msvc": "be6bf40a4a38fa9e6a7891d50baa53897006d5d2463d242be71bb80ec59d3b4e",
+  "poundheld-off-gnu": "255bfd7674de14e04db731cf5c1e8a1cfb0b70005e64a6f4724e4097c81f833d",
+  "poundheld-off-msvc": "bdacdf64d09263623e958bc4db8907387f9abdc5cc064cb4143088c06e68e685",
+  "poundheld-on-gnu": "fe75062b02da39859bfedba13a58bd8cb0b8848d2320fbaceb9d7d343ca593e0",
+  "poundheld-on-msvc": "01344b108c0fb3a6c490d749f3404648ebf7672e5f689bfb57854ec0e0ceed42",
+  "wall-off-gnu": "9758838045f20ab3725db3f7809ebb366ed8dff04cd1336bbe884145cd778d11",
+  "wall-off-msvc": "642a2fffd7d29e849348d14570efbb5c92f420c9679ca4fae9b939912ddeaf26",
+  "wall-on-gnu": "d388db851ce60ee3d67858e2cc896f101523899fedce21b05a29443e603bac32",
+  "wall-on-msvc": "bcca6900a6e3c10855fa6dbb8bb9a01a4a4aca728d21c7fc2b42a28a990aa4b6",
+  "wallheld-off-gnu": "8c6f6eab9bd623cea30c448bac97736e929bb6d12a493d12ce7adc01ac8168cf",
+  "wallheld-off-msvc": "dff6daf69ded24c3333b7792af1af477f6d5c1156e479c7b261297d0e37a62df",
+  "wallheld-on-gnu": "c8267154b4464b20c64a4a531d7080aa711c1d4946ddab01e9b0f785b04795f0",
+  "wallheld-on-msvc": "6f5a99081b9ec24ba14645ef856e68f341297a7d59d282bb7a793b35d57d5458",
+  "fall-off-gnu": "222d4ac58ea6fa26f45930bd95986b5020f1c48c81b0fa76ef1dd2b87214a53e",
+  "fall-off-msvc": "6da711fc662a461a5a5cbf11d13985d1983dc5155071900c60d5d910b097873a",
+  "fall-on-gnu": "9fea6f9838b326b91ec4073f4d91507c333663f0a0833790e9e1e77a5ad8cef3",
+  "fall-on-msvc": "2e159dd50af6c12c364210c540aa0b8465789b1a3116a459433e8948c827d58b",
+  "fallheld-off-gnu": "1bbd044f19f782b73a36cec7214f0c26ce85e89d86bcf84b142d97a5696947ff",
+  "fallheld-off-msvc": "c6438f85210a56862ece7f050f64084afd797421409f63b49327e18289abb6a6",
+  "fallheld-on-gnu": "a7bd796ca3cf441d2dd2426597b3ed9b67f1e4e8d19f3f9c279e7a1a13f87c13",
+  "fallheld-on-msvc": "b250018b2ed28f11d45861321af281930396fb7c1897d32815b3fab7d5f4245c",
+  "crawl-off-gnu": "b97b439ea7b24103abd9e080b48dffed5817d75773bbccf9946af2b7bd1caff4",
+  "crawl-off-msvc": "2c69a50d912cd273863dc37ee2a53943116aba138f8e620fed0ebcdb620beb58",
+  "crawl-on-gnu": "013d4070b94b1612ae773f2aecccd5f531cdb8b71ed914f9bd6c9e3e10864cb6",
+  "crawl-on-msvc": "d4cdb3b234c581ac471f537be78165a3e3763d21f19c411870cee2173f930100",
+  "crawlheld-off-gnu": "7677a244adbf342c900e4e85cc46a4da2e2a008a97c19e8d49bffc0c9f9ee772",
+  "crawlheld-off-msvc": "e69a565bc1dcfad00fec47a7f6c63f43bb751fef870afb0e3fbdc9e5c7a7919a",
+  "crawlheld-on-gnu": "41ea751836c014707b93d05afe795db26bde40286d0ffedeffd8e172a8641241",
+  "crawlheld-on-msvc": "560330b5a73029cea884cb0c3e79162503fc73e501943bae25d0c421d6200eb1",
+  "crouch-off-gnu": "9a08584e22f3250ddbf6192c6450d42f066f5d7bf720e37f2daa2bf4893c6eb5",
+  "crouch-off-msvc": "fce04f47d3e94c3389c530992d30cad35f43e02528e065ebbfed746022529092",
+  "crouch-on-gnu": "e411c699b1ac29a917fab4049641401fb34376a2ad9d9d00c6d4545da8b7011a",
+  "crouch-on-msvc": "187b396b5bdff9b8856de65808312ffea2c4f405e5fc7805593fa788d061afdd",
+  "crouchheld-off-gnu": "01d8a89dac7b3dd4dbe2ce804ea649ef174eced6923709295bb96be6cd6d28b9",
+  "crouchheld-off-msvc": "c69f92ee40cd2e77d66d664bc7055d83f2385fb1730bd74be098ae99c935dcf7",
+  "crouchheld-on-gnu": "9741783550ecaf4b9a12e236cd62c2299bee0cc0804ede347866aa3e9466ed13",
+  "crouchheld-on-msvc": "2a76d3bef9991930064a2acdf69fd267b34d7ebf2a9c551b5485026641620424",
+  "walking-off-gnu": "a3329c913db249eec7d9b25d83743411b37fae4855ce94437ce86796f133e26d",
+  "walking-off-msvc": "aa03d6714105f4148d4be5df91d83bd2e8c10af364ca2fa4a331f4f877d51242",
+  "walking-on-gnu": "2778b103aac33066fbe1dce6b3c2e85baa2465747af9815812e3d4deb78fab42",
+  "walking-on-msvc": "943926abdff42c41fa29eab6d41ce2568b90e90eb27b975b645b6de32a0d7b7b",
+  "walkheld-off-gnu": "1d376d56ba0fb6e69c063076673e0557f9f411d8c0a39f5134f05782a4aba396",
+  "walkheld-off-msvc": "c3cf664c00e17f7845c6d21d1344ce21312a40abc7cdfd56717eb0abb97b94ff",
+  "walkheld-on-gnu": "89c1ccd2094bc7e3404779b323439a38db7b7127b703af6fdd0234258cb75a39",
+  "walkheld-on-msvc": "01a6b42194a425c43dd7cbe51e97917486934cf191107bd0600171e2a332c76a",
+  "turn-off-gnu": "06dfb7d437e223be0fb2b4aa1378e81c5c321fcd06093d885d792a68dc5b2eb7",
+  "turn-off-msvc": "46bca392f03ccc97cd2128fd7ceedd2d7a713ae896cac79254f3b2e38a132d8a",
+  "turn-on-gnu": "0253d9c410046e978f27a0208706f362db9a2c382f919b637bd363b5d58f9bba",
+  "turn-on-msvc": "6fac66a4721cfdf304fdb8982e9a1586059f0094183f21a56bbc8b8c7374da1f",
+  "jumps-off-gnu": "7ff7851c63be0127e4d9ecf8b110c3cf15a79b4c443dee5716b4dddf08e29b6b",
+  "jumps-off-msvc": "233d51132ca18eccf1c9b3a242014ea049cdf3c46f500572858cfc537ca77385",
+  "jumps-on-gnu": "9bc7305c81f73c6b8831b5c7e8e653f2aa489bd5c9405dfb0ae0f62823f3f2f6",
+  "jumps-on-msvc": "a8dda936cbf07a545e05fa024f1693bf23dfc878b8c128852a71dcbb7a7421bb",
+  "landing-off-gnu": "097264aad29d91d0f34dfc485c5814b1dfd14f3a7662a57ce2524f36cedf135e",
+  "landing-off-msvc": "cf7dc9ca529b1f8e7936ab70ceaf37bc7fd4b0c332b492978e5fd1f912a96ba1",
+  "landing-on-gnu": "5db33981c3e9d78e95eb72678ee2713afcf98dbe2cf8a2bcf3898dedbb9167ce",
+  "landing-on-msvc": "5c17ea23f81e6ca079056dd8be122b92128d803a19854b611d865f1823891d2c",
+  "contacts-off-gnu": "6a8f1bc7b20b0787a78182c3a1d88cab33893dcc5d3af0b6cfc468901773de38",
+  "contacts-off-msvc": "5fa68453a5023c3aca3a1536cc5ce73511856cdcb1f24b35dd405d59cb83aaff",
+  "contacts-on-gnu": "c841a0f0da9d982b824175542bec476121c4f7e311b5303f2385fd311c878302",
+  "contacts-on-msvc": "6752a3f7959ddd70679be47a5f87e82576e2cb0e3ed8bbeb51a8be1c4b4d214b",
+  "longjump-off-gnu": "764cee3a3ff46a20ac99a10f0e2050796f6b03125fdad94fe2dccc278372e995",
+  "longjump-off-msvc": "48f0f7f51b478e98259979250704d94c6e576b91181437cbbbb8ba7efe88413a",
+  "longjump-on-gnu": "c6742a97f4e2169ca4b10d10a63120055df97f1bb30bc67d5eb1b37a6c8242c5",
+  "longjump-on-msvc": "d8784c59d19f4e81cb75cf3b2cce3bed39e1da18c0843e68743ec80356369369",
+  "longlanding-off-gnu": "102df5c38c7fcd5ff999f22707d8cc973f91b875c7618883f351228683552427",
+  "longlanding-off-msvc": "720bd5f9910f36141f4a678dd68dbd575ad4a24a1a3ac26b15f8b0827251c78f",
+  "longlanding-on-gnu": "ca37ca0f85adf9b2e134f31901819a686dadb55539f0fd16a4f1a99146fa40de",
+  "longlanding-on-msvc": "7a9d642b7f5b5237fdadd000a109910eeb7f04a2efe196584723eee501650b21"
+ },
+ "suites": {
+  "damage_first": {
+   "cases": 31,
+   "median_rmse_before_m": 0.0166,
+   "median_rmse_after_m": 0.0,
+   "worst_rmse_before_m": 7.2396,
+   "worst_rmse_after_m": 0.0,
+   "cases_with_higher_rmse": {},
+   "rows": [
+    {
+     "case": "fall_from_10.0",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_from_11.0",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_from_11.4",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_from_11.7",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_from_14.0",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_from_20.0",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_from_29.0",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_from_31.0",
+     "rmse_before_m": 0.0714,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0001,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_from_34.0",
+     "rmse_before_m": 0.0166,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0001,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_squished_walks",
+     "rmse_before_m": 2.977,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_squished_turns",
+     "rmse_before_m": 3.7181,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_squished_jumps_twice",
+     "rmse_before_m": 4.7392,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_squished_air_control",
+     "rmse_before_m": 0.0582,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_hard_ignores_input",
+     "rmse_before_m": 7.2396,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0001,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_hard_then_walks",
+     "rmse_before_m": 0.0589,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0001,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_pound_resets_the_height",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_held_stick",
+     "rmse_before_m": 5.7248,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0001,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_stop_crouch_jump_at_38",
+     "rmse_before_m": 2.5975,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_stop_crouch_jump_at_41",
+     "rmse_before_m": 2.8523,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_stop_crouch_jump_at_47",
+     "rmse_before_m": 2.7906,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_stop_crouch_jump_at_53",
+     "rmse_before_m": 2.7275,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_stop_crouch_jump_at_60",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_jump_stop_crouch_jump_at_27",
+     "rmse_before_m": 2.2176,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_jump_stop_crouch_jump_at_31",
+     "rmse_before_m": 2.0837,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_jump_stop_crouch_jump_at_38",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_long_stop_crouch_jump_at_39",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_long_stop_crouch_jump_at_44",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_long_stop_crouch_jump_at_52",
+     "rmse_before_m": 1.5665,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_backflip_stop_crouch_jump_at_34",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_backflip_stop_crouch_jump_at_38",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_backflip_stop_crouch_jump_at_46",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    }
+   ]
+  },
+  "damage_further": {
+   "cases": 37,
+   "median_rmse_before_m": 0.1208,
+   "median_rmse_after_m": 0.0,
+   "worst_rmse_before_m": 16.2311,
+   "worst_rmse_after_m": 0.0002,
+   "cases_with_higher_rmse": {},
+   "rows": [
+    {
+     "case": "fall_near_11.45",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_near_11.55",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_near_11.62",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_near_12.8",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_near_17.0",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_near_29.9",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_near_30.1",
+     "rmse_before_m": 0.1208,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_running_stick_held_31",
+     "rmse_before_m": 16.2311,
+     "rmse_after_m": 0.0001,
+     "max_after_m": 0.0001,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_running_stick_held_18",
+     "rmse_before_m": 5.2836,
+     "rmse_after_m": 0.0001,
+     "max_after_m": 0.0001,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_slow_walk_off",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_jump_off_low_tower",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_jump_off_edge_29",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_standing_jump_beside",
+     "rmse_before_m": 2.8019,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_long_jump_off",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_long_jump_off_31",
+     "rmse_before_m": 1.4257,
+     "rmse_after_m": 0.0002,
+     "max_after_m": 0.0003,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_pound_early_14",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_pound_early_34",
+     "rmse_before_m": 1.661,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_pound_midway_34",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_pound_late_20",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_pound_then_squished_jump",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_climb_down_12",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_climb_down_14",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_squished_side_flip",
+     "rmse_before_m": 1.2668,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_squished_long_jump",
+     "rmse_before_m": 8.7097,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_squished_backflip",
+     "rmse_before_m": 2.7338,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_squished_crawls",
+     "rmse_before_m": 2.9902,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_squished_half_stick",
+     "rmse_before_m": 1.3045,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_squished_skids",
+     "rmse_before_m": 0.759,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_squish_ends_jump_at_68",
+     "rmse_before_m": 4.2501,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_squish_ends_jump_at_70",
+     "rmse_before_m": 4.02,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_squish_ends_jump_at_71",
+     "rmse_before_m": 3.5337,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_squish_ends_jump_at_72",
+     "rmse_before_m": 3.616,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_squish_ends_jump_at_74",
+     "rmse_before_m": 3.5939,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_squish_ends_double",
+     "rmse_before_m": 5.3027,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0001,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_hard_jump_after",
+     "rmse_before_m": 0.0614,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0001,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_hard_crouch_after",
+     "rmse_before_m": 0.0613,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0001,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "fall_hard_pushes_early",
+     "rmse_before_m": 1.5726,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0001,
+     "vertical_rmse_after_m": 0.0
+    }
+   ]
+  }
+ }
+}

@@ -953,6 +953,13 @@ def box_pad(height, face):
     return document
 
 
+def tower_pad(height, edge):
+    """A raised start high enough to hurt, with bounds that reach above it."""
+    document = ledge_pad(height, edge)
+    document["bounds"]["max"][1] = 80
+    return document
+
+
 def geometry_pad(geometry):
     """The pad a row of the geometry matrices runs on, or None for the flat pad."""
     if geometry is None:
@@ -960,7 +967,7 @@ def geometry_pad(geometry):
     kind, value = geometry
     if kind == "walls":
         return walled_pad(value)
-    return {"ledge": ledge_pad, "box": box_pad}[kind](*value)
+    return {"ledge": ledge_pad, "box": box_pad, "tower": tower_pad}[kind](*value)
 
 
 def ledge_grab_schedules():
@@ -1079,6 +1086,87 @@ def ledge_grab_held_out_schedules():
         ("ledge", (3.0, 1.4)), total=60, stick=[(1, 59, ahead)])
 
 
+def fall_damage_schedules():
+    """Falls from heights that hurt, and what the original does after them. Each row runs
+    off a tower; the stick drops as it leaves unless the row holds it."""
+    ahead, back, side = (1.0, 0.0), (-1.0, 0.0), (0.0, 1.0)
+
+    def case(height, total=200, stick=(), crouch=(), jump=(), edge=1.5):
+        return ("tower", (height, edge)), timeline(total, stick=stick, crouch=crouch, jump=jump)
+
+    run = (1, 14, ahead)
+    for height in (10.0, 11.0, 11.4, 11.7, 14.0, 20.0, 29.0, 31.0, 34.0):
+        yield f"fall_from_{height}", *case(height, stick=[run])
+    yield "fall_squished_walks", *case(14.0, stick=[run, (55, 100, ahead)])
+    yield "fall_squished_turns", *case(14.0, stick=[run, (50, 60, side), (110, 60, back)])
+    yield "fall_squished_jumps_twice", *case(14.0, stick=[(1, 150, ahead)], jump=[62, 82, 104])
+    yield "fall_squished_air_control", *case(14.0, stick=[run, (70, 50, ahead)], jump=[64])
+    yield "fall_hard_ignores_input", *case(32.0, stick=[run, (60, 120, ahead)], jump=[70, 100],
+                                           crouch=[(80, 20)])
+    yield "fall_hard_then_walks", *case(32.0, total=220, stick=[run, (170, 49, side)])
+    yield "fall_pound_resets_the_height", *case(14.0, stick=[run], crouch=[(35, 2)])
+    yield "fall_held_stick", *case(12.5, stick=[(1, 150, ahead)])
+    # A landing's own actions do not read the crouch button.
+    for press in (38, 41, 47, 53, 60):
+        yield f"fall_stop_crouch_jump_at_{press}", *case(
+            10.0, stick=[run], crouch=[(37, 40)], jump=[press])
+    for press in (27, 31, 38):
+        yield f"fall_jump_stop_crouch_jump_at_{press}", None, timeline(
+            80, crouch=[(24, 30)], jump=[3, press])
+    for press in (39, 44, 52):
+        yield f"fall_long_stop_crouch_jump_at_{press}", None, timeline(
+            90, stick=[(1, 14, ahead)], crouch=[(10, 4), (33, 30)], jump=[12, press])
+    for press in (34, 38, 46):
+        yield f"fall_backflip_stop_crouch_jump_at_{press}", None, timeline(
+            90, crouch=[(3, 8), (28, 30)], jump=[6, press])
+
+
+def fall_damage_held_out_schedules():
+    """Further falls that hurt, written before running them."""
+    ahead, back, side = (1.0, 0.0), (-1.0, 0.0), (0.0, 1.0)
+    half, slant = (0.5, 0.0), (0.7, 0.7)
+
+    def case(height, total=210, stick=(), crouch=(), jump=(), edge=1.5):
+        return ("tower", (height, edge)), timeline(total, stick=stick, crouch=crouch, jump=jump)
+
+    run = (1, 14, ahead)
+    for height in (11.45, 11.55, 11.62, 12.8, 17.0, 29.9, 30.1):
+        yield f"fall_near_{height}", *case(height, stick=[(1, 16, slant)])
+    yield "fall_running_stick_held_31", *case(31.5, stick=[(1, 200, ahead)])
+    yield "fall_running_stick_held_18", *case(18.0, stick=[(1, 200, slant)])
+    yield "fall_slow_walk_off", *case(13.0, stick=[(1, 60, half)], edge=0.6)
+    yield "fall_jump_off_low_tower", *case(10.0, stick=[(1, 40, ahead)], jump=[8], edge=2.0)
+    yield "fall_jump_off_edge_29", *case(28.4, stick=[(1, 40, ahead)], jump=[8], edge=2.0)
+    yield "fall_standing_jump_beside", *case(10.5, stick=[(14, 60, ahead)], jump=[12], edge=0.4)
+    yield "fall_long_jump_off", *case(12.4, stick=[(1, 40, ahead)], crouch=[(9, 6)], jump=[11], edge=2.5)
+    yield "fall_long_jump_off_31", *case(31.0, stick=[(1, 40, ahead)], crouch=[(9, 6)], jump=[11], edge=2.5)
+    yield "fall_pound_early_14", *case(14.0, stick=[run, (90, 60, ahead)], crouch=[(20, 2)])
+    yield "fall_pound_early_34", *case(34.0, stick=[run, (150, 50, ahead)], crouch=[(20, 2)])
+    yield "fall_pound_midway_34", *case(34.0, stick=[run, (150, 50, side)], crouch=[(50, 2)])
+    yield "fall_pound_late_20", *case(20.0, stick=[run], crouch=[(48, 2)], jump=[90, 120])
+    yield "fall_pound_then_squished_jump", *case(14.0, stick=[run], crouch=[(22, 2)], jump=[64, 80, 96])
+    yield "fall_climb_down_12", *case(12.2, stick=[(1, 30, (0.35, 0.0))], crouch=[(60, 2)], edge=0.5)
+    yield "fall_climb_down_14", *case(14.0, stick=[(1, 30, (0.35, 0.0))], crouch=[(60, 2)], edge=0.5)
+    yield "fall_squished_side_flip", *case(
+        14.0, stick=[run, (52, 14, ahead), (66, 60, back)], jump=[68])
+    yield "fall_squished_long_jump", *case(
+        14.0, stick=[run, (50, 80, ahead)], crouch=[(60, 8)], jump=[62])
+    yield "fall_squished_backflip", *case(14.0, stick=[run], crouch=[(48, 20)], jump=[56])
+    yield "fall_squished_crawls", *case(
+        14.0, stick=[run, (54, 40, side)], crouch=[(48, 60)])
+    yield "fall_squished_half_stick", *case(14.0, stick=[run, (48, 100, half)])
+    yield "fall_squished_skids", *case(14.0, stick=[run, (48, 14, ahead), (62, 50, back)])
+    for press in (68, 70, 71, 72, 74):
+        yield f"fall_squish_ends_jump_at_{press}", *case(
+            14.0, stick=[run, (50, 80, ahead)], jump=[press])
+    yield "fall_squish_ends_double", *case(14.0, stick=[(1, 160, ahead)], jump=[66, 90, 118])
+    yield "fall_hard_jump_after", *case(
+        32.0, total=240, stick=[run, (160, 60, ahead)], jump=[150, 175, 196])
+    yield "fall_hard_crouch_after", *case(
+        32.0, total=240, stick=[run, (175, 40, ahead)], crouch=[(146, 25)], jump=[156])
+    yield "fall_hard_pushes_early", *case(32.0, total=230, stick=[run, (120, 100, back)])
+
+
 def sample(state, start):
     return {
         "position_offset_m": (np.asarray(state["position"]) - start["position"]).tolist(),
@@ -1088,7 +1176,9 @@ def sample(state, start):
     }
 
 
-def compare(level, rom, library, controls, *, reference_library=None):
+def compare(level, rom, library, controls, *, reference_library=None, damage=False):
+    """Run the controls on both. A run is interrupted by damage unless `damage` allows
+    it, and then the health of each is recorded."""
     with SM64Reference(level, rom, "static", library=reference_library) as reference, BatchEnv(
         level, variant="static", library=library
     ) as simulator:
@@ -1108,11 +1198,14 @@ def compare(level, rom, library, controls, *, reference_library=None):
             if (
                 simulator.terminated[0] or simulator.truncated[0]
                 or states[0]["deaths"] != starts[0]["deaths"]
-                or any(row["health"] != start["health"] for row, start in zip(states, starts))
+                or not damage
+                and any(row["health"] != start["health"] for row, start in zip(states, starts))
             ):
                 raise RuntimeError("Damage or termination interrupted a trajectory")
             native.append(sample(states[0], starts[0]))
             original.append(sample(states[1], starts[1]))
+            if damage:
+                native[-1]["health"], original[-1]["health"] = states[0]["health"], states[1]["health"]
         direction = controls[0, :2]
         if direction.any() and any(
             np.dot(np.asarray(rows[7]["position_offset_m"])[[0, 2]], direction) <= 0
@@ -1218,6 +1311,12 @@ def main():
         "--ledge-held-out-matrix", action="store_true", help="Further ledge grabs"
     )
     suite.add_argument(
+        "--fall-damage-matrix", action="store_true", help="Falls that hurt"
+    )
+    suite.add_argument(
+        "--fall-damage-held-out-matrix", action="store_true", help="Further falls that hurt"
+    )
+    suite.add_argument(
         "--fall-held-out-matrix", action="store_true", help="Further walks off ledges"
     )
     suite.add_argument(
@@ -1250,7 +1349,8 @@ def main():
         or args.crouch_held_out_matrix or args.crawl_matrix or args.crawl_held_out_matrix
         or args.fall_matrix or args.fall_held_out_matrix or args.wall_matrix
         or args.wall_held_out_matrix or args.pound_matrix or args.pound_held_out_matrix
-        or args.ledge_matrix or args.ledge_held_out_matrix
+        or args.ledge_matrix or args.ledge_held_out_matrix or args.fall_damage_matrix
+        or args.fall_damage_held_out_matrix
     )
     library = _find_library(args.native_library)
     responses = {
@@ -1331,10 +1431,13 @@ def main():
         elif args.crawl_held_out_matrix:
             cases = crawl_held_out_schedules()
         elif (args.pound_matrix or args.pound_held_out_matrix or args.ledge_matrix
-              or args.ledge_held_out_matrix):
+              or args.ledge_held_out_matrix or args.fall_damage_matrix
+              or args.fall_damage_held_out_matrix):
             report["geometry"] = "authored flat pad, with walls, blocks or a raised start"
             cases = []
-            rows = (pound_schedules() if args.pound_matrix else
+            rows = (fall_damage_schedules() if args.fall_damage_matrix else
+                    fall_damage_held_out_schedules() if args.fall_damage_held_out_matrix else
+                    pound_schedules() if args.pound_matrix else
                     pound_held_out_schedules() if args.pound_held_out_matrix else
                     ledge_grab_schedules() if args.ledge_matrix else ledge_grab_held_out_schedules())
             for name, geometry, controls in rows:
@@ -1377,7 +1480,8 @@ def main():
             case_level = wall_level if wall_level is not None and name.startswith("wall_") else level
             case_level = ledges.get(name, case_level)
             native, original, reference_id = compare(
-                case_level, args.rom, library, controls, reference_library=args.reference_library
+                case_level, args.rom, library, controls, reference_library=args.reference_library,
+                damage=args.fall_damage_matrix or args.fall_damage_held_out_matrix,
             )
             report.update(reference_id)
             row = {

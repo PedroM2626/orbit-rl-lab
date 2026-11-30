@@ -626,7 +626,11 @@ ground pound, which hangs, falls and stands up as the source does; long jumps an
 bounces ignore it. Its flights land on the floor under the centre, and jumps
 other than the triple jump, falls and long jumps catch ledges; a slow walk off a
 drop of more than 1.6 m climbs down. A hanging Mario climbs with A or the stick
-toward the ledge and lets go with crouch or the stick away. On other floors, in
+toward the ledge and lets go with crouch or the stick away. A fall of more than
+11.5 m that lands fast costs 2 health and squishes Mario for 30 controls, with
+slower walking, half-height jumps and no crouch; past 30 m it costs 4 and knocks
+him down. A on a landing ignores the crouch button, except right after a long
+jump or a backflip. On other floors, in
 water, or moving with the button held after anything not listed here,
 `ground_response` and the default controller apply as before.
 [Walking measurements](SM64_REFERENCE.md#walking-on-flat-ground),
@@ -634,7 +638,8 @@ water, or moving with the button held after anything not listed here,
 [walking off ledges](SM64_REFERENCE.md#walking-off-ledges),
 [walls and wall kicks](SM64_REFERENCE.md#walls-and-wall-kicks),
 [ground pound](SM64_REFERENCE.md#ground-pound),
-[ledges](SM64_REFERENCE.md#ledge-grabs-and-landings).
+[ledges](SM64_REFERENCE.md#ledge-grabs-and-landings),
+[fall damage](SM64_REFERENCE.md#fall-damage-and-hard-landings).
 [Ordinary-jump measurements](SM64_REFERENCE.md#ordinary-jumps) and
 [side-flip trigger](SM64_REFERENCE.md#side-flip-trigger).
 
