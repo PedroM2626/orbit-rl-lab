@@ -774,7 +774,8 @@ python tools/compare_sm64_run.py --fall-held-out-matrix --physics-from levels/ti
 `--fall-matrix` runs the first set.
 [Ledge fall evidence](../benchmarks/n64_fall_20261130.json). These figures are
 from the build that added the falls; the wall tests below later brought several
-of its remaining rows closer.
+of its remaining rows closer, and the [ledge climb down](#ledge-grabs-and-landings)
+its two largest.
 
 ### Walls and wall kicks
 
@@ -892,6 +893,64 @@ python tools/compare_sm64_run.py --pound-held-out-matrix --physics-from levels/t
 
 `--pound-matrix` runs the first set.
 [Ground pound evidence](../benchmarks/n64_ground_pound_20261130.json).
+
+### Ledge grabs and landings
+
+With `n64_walking`, every flight now lands as `perform_air_quarter_step` does: on
+a floor under the centre point no more than 78 cm above the feet. With no floor
+under the centre, the sphere passes what is beside it, and the wall tests keep it
+clear. Replaying the recorded inputs on the static course showed why: a sphere
+touching a sloped side beside a landing turned the fall speed into horizontal
+speed.
+
+Single, double and side-flip jumps, wall kicks, falls and long jumps also catch
+ledges (`check_ledge_grab`); triple jumps, backflips, bounces and the ground
+pound do not. Falling, when only the lower wall test pushes against the motion
+and a floor 60 cm beyond the wall is more than 1 m above the feet, Mario hangs
+from it. As in the source, these flights never bounce off a wall the upper test
+does not reach. Walking slower than 3 m/s off a drop of more than 1.6 m climbs
+down to hang (`check_ledge_climb_down`), which takes 10 controls. While hanging,
+A climbs quickly (17 controls), the stick toward the ledge climbs slowly from the
+tenth control, the stick away or crouch lets go with a soft bonk, and a floor
+less than 1 m below the ledge behind makes him climb at once. The slow climb
+takes 35 controls, or walks or jumps from its 28th. Either ends standing 14 cm
+onto the ledge. The durations were measured.
+
+The first ledge matrix was written after the first build of the port, and the
+further one once it matched; the further one needed no change. Errors are the
+largest distance from libsm64 at any control, from the published ground pound
+build to this one, both with `n64_walking` on.
+
+| Matrix | Cases | Within 1 cm | Largest error |
+| --- | ---: | ---: | --- |
+| First ledge matrix, first run | 27 | 23 | 8.58 m |
+| First ledge matrix | 27 | 27 (published build: 14) | 14.58 m → under 1 mm |
+| Further ledge matrix, first run | 46 | 45 (published build: 12) | 9.54 m → 1.3 cm |
+
+The first run grabbed the ledge but left the sphere out of contact, so the next
+control dropped the state. In the earlier matrices, the two walks that climb down
+now repeat libsm64, 3.23 and 5.90 m from it before; every other row is
+unchanged, as is every capture with `n64_walking` off. The side-flip comparison
+agrees on all 1,480 presses, and 16 authored runs on ramps repeat the previous
+build.
+
+On the static course, over the 33 distinct inputs with every option on, the
+simulator now stays within 10 cm for 228 controls at the median instead of 173:
+17 follow longer and one less long. Without crouch it is 175 instead of 132, with
+16 longer and none shorter. 18 of the 33 inputs never come 3 cm from libsm64.
+The one followed less long drifts beside an overhang; the cause there is not
+established. Windows GNU and MSVC captured identical results. On Linux GNU all
+1,480 presses and every ground contact matched, and over 97,424 trace samples
+positions differ by at most 0.000001 m and velocities by 0.000002 m/s. The 186
+applicable recordings pass over 928 episodes on each of the three builds. Fall
+damage, ceilings, slopes and slippery floors are not ported.
+
+```powershell
+python tools/compare_sm64_run.py --ledge-held-out-matrix --physics-from levels/tick_tock_clock_original.json --ground-response --jump-response --long-jump-response --backflip-response --turnaround-motion --touchdown-stop --landing-recovery --walking --native-library target/release/mario_rl.dll --output runs/n64_ledges.json
+```
+
+`--ledge-matrix` runs the first set.
+[Ledge evidence](../benchmarks/n64_ledges_20261130.json).
 
 ## Python and Gymnasium API
 

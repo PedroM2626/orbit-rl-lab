@@ -249,10 +249,13 @@ dividiam assim:
   escritos depois da primeira matriz, 39 ficaram em até 1 cm na primeira
   execução, e agora são 40. Na colisão parada do TTC, com os comandos das rotas
   gravadas, o simulador passou a acompanhar o original por 173 controles na
-  mediana (a 10 cm), em vez de 13.
-  Faltam o andar em rampas e pisos escorregadios, descer e se pendurar na borda
-  ao andar devagar e agarrá-la, o dano de queda, os tetos, a entrada em alta
-  velocidade, outras bordas e as superfícies especiais.
+  mediana (a 10 cm), em vez de 13. As bordas também seguem o original: agarrar
+  nos pulos e quedas, pendurar-se, subir, soltar e descer ao andar devagar. Em
+  46 casos escritos depois da primeira matriz, 45 ficaram em até 1 cm na
+  primeira execução. Na colisão parada do TTC, a mediana subiu de 173 para 228
+  controles, e 18 das 33 sequências nunca passam de 3 cm do original.
+  Faltam o dano de queda e o pouso forte, os tetos, o andar em rampas e pisos
+  escorregadios, a entrada em alta velocidade e as superfícies especiais.
   [Comparação com a tabela do TTC](SM64_REFERENCE.md#optional-ground-response-on-flat-collision).
   [Matriz do salto longo](SM64_REFERENCE.md#optional-long-jump-response).
   [Saltos comuns](SM64_REFERENCE.md#ordinary-jumps).
@@ -267,6 +270,7 @@ dividiam assim:
   [Queda sem pulo](SM64_REFERENCE.md#walking-off-ledges).
   [Paredes e salto de parede](SM64_REFERENCE.md#walls-and-wall-kicks).
   [Pisão](SM64_REFERENCE.md#ground-pound).
+  [Bordas](SM64_REFERENCE.md#ledge-grabs-and-landings).
   [Cambalhota e recuo](SM64_REFERENCE.md#backflip-and-wall-rebound).
 - Completar os estados dos jogadores, aceleração/direção, soltura dos botões,
   contatos e formas de colisão. A esfera e os controladores atuais são adaptações.

@@ -57,6 +57,15 @@ const KNOCKBACK_CREEP: f32 = 0.03;
 /// and `act_butt_slide_stop` then stands up for 20 more.
 const POUND_LANDING_CONTROLS: u32 = 7;
 const POUND_STOP_CONTROLS: u32 = 20;
+/// How long the ledge animations run, in controls. A climb ends standing 14 units onto
+/// the ledge; a slow one reads A or the stick from its 28th control.
+const CLIMB_DOWN_CONTROLS: u32 = 10;
+const FAST_CLIMB_CONTROLS: u32 = 17;
+const SLOW_CLIMB_CONTROLS: u32 = 35;
+const SLOW_CLIMB_EXIT: u32 = 28;
+const CLIMB_UP_STEP: f32 = 0.14;
+/// `act_ledge_grab` reads the stick from its tenth control.
+const LEDGE_STICK_CONTROL: u32 = 10;
 /// A velocity this far short of the last control's speed was stopped by something.
 const BLOCKED_MARGIN: f32 = 0.5;
 /// 48 units/frame, the walking speed limit.
@@ -147,6 +156,21 @@ pub(super) enum Turnaround {
         heading: Vec3,
         control: u32,
     },
+    /// Climbing down to hang from a ledge walked off slowly. Each ledge state faces
+    /// onto the ledge.
+    ClimbDown {
+        heading: Vec3,
+        control: u32,
+    },
+    Hanging {
+        heading: Vec3,
+        control: u32,
+    },
+    Climbing {
+        heading: Vec3,
+        control: u32,
+        slow: bool,
+    },
     /// Standing again after a knockback, still carrying its creep.
     KnockedStop {
         heading: Vec3,
@@ -218,6 +242,10 @@ pub(super) struct Control {
     pub crouch_jump: Option<bool>,
     /// The press of A is lost: this action never reads it.
     pub lost_jump: bool,
+    /// A move of the character that is no motion: the step up onto a ledge.
+    pub shift: Vec3,
+    /// Mario lets go of the ledge he hangs from, facing this way.
+    pub let_go: Option<Vec3>,
 }
 
 /// The crouch button on a walking control, and the way Mario faces, which a standing
@@ -459,6 +487,129 @@ impl Turnaround {
                 | Self::Crawling { .. }
                 | Self::StoppingCrawl { .. }
         )
+    }
+
+    /// The heading and speed of a plain walking control, `act_walking`'s.
+    pub(super) fn walking(&self) -> Option<(Vec3, f32)> {
+        match *self {
+            Self::Reversing { heading, speed } => Some((heading, speed)),
+            _ => None,
+        }
+    }
+
+    /// Whether Mario is on a ledge, where neither walls nor floors are tested.
+    pub(super) fn on_ledge(&self) -> bool {
+        matches!(
+            self,
+            Self::ClimbDown { .. } | Self::Hanging { .. } | Self::Climbing { .. }
+        )
+    }
+
+    /// One control of the ledge actions. `low_behind` says that the floor behind a
+    /// hanging Mario is less than a metre below him.
+    pub(super) fn ledge(
+        &mut self,
+        stick: Vec3,
+        jump: bool,
+        crouch_pressed: bool,
+        low_behind: bool,
+    ) -> Control {
+        match *self {
+            Self::ClimbDown { heading, control } => {
+                let control = control + 1;
+                *self = if control >= CLIMB_DOWN_CONTROLS {
+                    Self::Hanging {
+                        heading,
+                        control: 0,
+                    }
+                } else {
+                    Self::ClimbDown { heading, control }
+                };
+                Control::standing_deaf(heading, jump)
+            }
+            Self::Hanging { heading, control } => {
+                let control = (control + 1).min(LEDGE_STICK_CONTROL);
+                let pushed = stick.length() > 0.001;
+                let toward = pushed && stick.dot(heading) >= -1e-4;
+                if crouch_pressed || control == LEDGE_STICK_CONTROL && pushed && !toward && !jump {
+                    *self = Self::Off;
+                    return Control {
+                        let_go: Some(heading),
+                        lost_jump: jump,
+                        ..Control::default()
+                    };
+                }
+                let slow = !jump && control == LEDGE_STICK_CONTROL && toward;
+                if jump || slow || low_behind {
+                    *self = Self::Climbing {
+                        heading,
+                        control: 0,
+                        slow,
+                    };
+                    // The climb runs on this control; this press of A started it.
+                    return Control {
+                        lost_jump: jump,
+                        ..self.climb(stick, false)
+                    };
+                }
+                *self = Self::Hanging { heading, control };
+                Control::moving(heading, 0.0)
+            }
+            Self::Climbing { .. } => self.climb(stick, jump),
+            _ => Control::default(),
+        }
+    }
+
+    /// One control of a climb up onto the ledge. A slow climb that reads an input late
+    /// enough stands up at once and walks or jumps on the same control.
+    fn climb(&mut self, stick: Vec3, jump: bool) -> Control {
+        let Self::Climbing {
+            heading,
+            control,
+            slow,
+        } = *self
+        else {
+            return Control::default();
+        };
+        let control = control + 1;
+        let up_step = heading * CLIMB_UP_STEP;
+        let strength = stick.length();
+        if slow && control >= SLOW_CLIMB_EXIT && (jump || strength > 0.001) {
+            if jump {
+                *self = Self::Off;
+                return Control {
+                    shift: up_step,
+                    ..Control::walking_jump(heading, 0.0)
+                };
+            }
+            let speed = walk_speed(start_walking(0.0, strength), strength);
+            let turned = turn_toward(heading, stick / strength, Vec3::Y);
+            *self = Self::Reversing {
+                heading: turned,
+                speed,
+            };
+            return Control {
+                shift: up_step,
+                ..Control::moving(turned, speed)
+            };
+        }
+        let last = if slow {
+            SLOW_CLIMB_CONTROLS
+        } else {
+            FAST_CLIMB_CONTROLS
+        };
+        let mut output = Control::standing_deaf(heading, jump);
+        *self = if control >= last {
+            output.shift = up_step;
+            Self::Off
+        } else {
+            Self::Climbing {
+                heading,
+                control,
+                slow,
+            }
+        };
+        output
     }
 
     /// One control of a ground knockback, which reads no input.
@@ -738,6 +889,9 @@ impl Turnaround {
                 | Self::KnockedStop { .. }
                 | Self::PoundLanding { .. }
                 | Self::PoundStop { .. }
+                | Self::ClimbDown { .. }
+                | Self::Hanging { .. }
+                | Self::Climbing { .. }
         ) || self.is_crouched()
         {
             *self = Self::Off;

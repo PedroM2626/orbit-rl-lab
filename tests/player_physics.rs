@@ -1388,6 +1388,107 @@ fn ground_pound_hangs_falls_and_stands_up_as_the_source_does() {
 }
 
 #[test]
+fn ledges_are_climbed_down_caught_hung_from_and_climbed_as_the_source_does() {
+    let with_block = |center: [f32; 3], size: [f32; 3], spawn: f32| {
+        let mut level = fixture();
+        level["physics_profile"] = json!("mario64");
+        for name in ["jump_response", "long_jump_response"] {
+            level["player_physics"][name] = json!({
+                "drive": 13.5, "coast_deceleration": 3.15, "limit_deceleration": 9.0,
+                "forward_threshold": if name == "jump_response" { 9.6 } else { 14.4 },
+                "reverse_threshold": 4.8, "lateral_speed": 3.0,
+            });
+        }
+        level["player_physics"]["ground_response"] = json!({
+            "start_speed": 2.4, "drive": 9.9, "drag": 0.7, "coast_deceleration": 9.0,
+            "brake_deceleration": 36.0, "brake_threshold": 4.8, "turn_speed": 6.0,
+        });
+        for option in [
+            "n64_turnaround_motion",
+            "n64_touchdown_stop",
+            "n64_landing_recovery",
+            "n64_walking",
+        ] {
+            level["player_physics"][option] = json!(true);
+        }
+        level["spawn"] = json!({"position": [0, spawn, 0]});
+        level["platforms"].as_array_mut().unwrap().push(json!({
+            "id": "block", "position": center, "size": size,
+        }));
+        compile(level)
+    };
+    let stand = |c: &CompiledLevel| {
+        let mut state = State::new(c, 0);
+        for _ in 0..8 {
+            state.step(c, &[0.; 5]);
+        }
+        state
+    };
+    let neutral = [0.; 5];
+
+    // Walking slowly off a 3 m drop whose edge is 1 m ahead climbs down to hang from it.
+    let c = with_block([-4.5, 1.5, 0.], [11., 3., 40.], 3.45);
+    let mut state = stand(&c);
+    let top = state.position.y;
+    for _ in 0..30 {
+        state.step(&c, &[0.4, 0., 0., 0., 0.]);
+    }
+    assert!(
+        (state.position.x - 0.9).abs() < 1e-3 && (state.position.y - top).abs() < 1e-3,
+        "{:?}",
+        state.position
+    );
+    for _ in 0..20 {
+        state.step(&c, &neutral);
+    }
+    assert!(state.velocity.length() < 1e-4, "{:?}", state.velocity);
+    // A climbs 14 cm onto the ledge after 17 controls.
+    let mut climbing = state.clone();
+    climbing.step(&c, &[0., 0., 1., 0., 0.]);
+    for _ in 0..15 {
+        climbing.step(&c, &neutral);
+        assert!((climbing.position.x - 0.9).abs() < 1e-3);
+    }
+    climbing.step(&c, &neutral);
+    assert!(
+        (climbing.position.x - 0.76).abs() < 1e-3,
+        "{:?}",
+        climbing.position
+    );
+    // Crouch lets go: a soft bonk back and down.
+    let mut falling = state;
+    falling.step(&c, &[0., 0., 0., 1., 0.]);
+    assert!(
+        !falling.grounded && falling.position.x > 1.5 && falling.position.y < top - 0.9,
+        "{:?}",
+        falling.position
+    );
+
+    // A running jump into a 2.2 m block catches its edge and hangs on top of it.
+    let c = with_block([10.6, 1.1, 0.], [14., 2.2, 40.], 0.45);
+    let mut state = stand(&c);
+    for control in 0..20 {
+        let a = if control == 9 || control == 10 {
+            1.
+        } else {
+            0.
+        };
+        state.step(&c, &[1., 0., a, 0., 0.]);
+    }
+    assert!(
+        state.grounded && state.velocity.length() < 1e-4 && (state.position.y - 2.65).abs() < 1e-3,
+        "{:?} {:?}",
+        state.position,
+        state.velocity
+    );
+    assert!(
+        (state.position.x - 3.7).abs() < 0.02,
+        "{:?}",
+        state.position
+    );
+}
+
+#[test]
 fn long_jump_wall_rebound_applies_once_contact_has_resolved() {
     let mut level = fixture();
     level["physics_profile"] = json!("mario64");

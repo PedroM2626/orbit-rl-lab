@@ -70,6 +70,20 @@ const POUND_RISE_CONTROLS: u8 = 10;
 const POUND_RISE: f32 = 0.2;
 const POUND_RISE_STEP: f32 = 0.02;
 const POUND_FALL_SPEED: f32 = 15.0;
+/// `check_ledge_grab`: the ledge is looked for 60 units past the wall, from 160 units
+/// above the feet, and its floor must be more than 100 units above them.
+const LEDGE_REACH: f32 = 0.6;
+const LEDGE_SEARCH_HEIGHT: f32 = 1.6;
+const LEDGE_LEAST_HEIGHT: f32 = 1.0;
+/// `check_ledge_climb_down`: walking slower than 10 units/frame off a drop of more than
+/// 160 units, found by testing for its side 10 units below the feet.
+const CLIMB_DOWN_SPEED: f32 = 3.0;
+const CLIMB_DOWN_DROP: f32 = 1.6;
+const CLIMB_DOWN_TEST: (f32, f32) = (-0.1, 0.1);
+const CLIMB_DOWN_INSET: f32 = 0.2;
+/// `let_go_of_ledge` steps 60 units back, down to 100 units, and bonks softly.
+const LET_GO_BACK: f32 = 0.6;
+const LET_GO_DROP: f32 = 1.0;
 const DT: f32 = CONTROL_DT / SUBSTEPS as f32;
 pub const BODY_RADIUS: f32 = 0.45;
 const COLLISION_SKIN: f32 = 0.0001;
@@ -2614,6 +2628,102 @@ impl State {
                 _ => false,
             }
     }
+    /// Whether this flight can catch a ledge: the source's actions that test for one.
+    fn grabs_ledges(&self) -> bool {
+        match self.air_reaction {
+            // A triple jump does not.
+            Some(AirReaction::Jump) => self.jump_combo != 3,
+            Some(AirReaction::Fall) => true,
+            None => self.long_jump,
+            _ => false,
+        }
+    }
+    /// `check_ledge_grab` after the lower wall test pushed a falling character by
+    /// `push` out of the wall with normal `normal`: hang from the floor beyond it.
+    fn grab_ledge(&mut self, c: &CompiledLevel, normal: Vec3, push: Vec3) -> bool {
+        let radius = self.body_radius();
+        let rising = self.velocity.dot(self.up) > 0.0;
+        if rising || push.dot(self.velocity - self.up * self.velocity.dot(self.up)) > 0.0 {
+            return false;
+        }
+        let ledge = self.position - normal * LEDGE_REACH;
+        // `find_floor` from 160 units up also accepts floors 78 units above that.
+        let top = LEDGE_SEARCH_HEIGHT + FLOOR_REACH_UP;
+        let from = ledge + self.up * (top - radius);
+        let reach = top - LEDGE_LEAST_HEIGHT;
+        let depth = self.source_floor_distance(c, from, reach);
+        if depth <= COLLISION_SKIN || depth >= reach {
+            return false;
+        }
+        self.position = ledge + self.up * (top - depth - COLLISION_SKIN);
+        self.facing = -normal;
+        self.velocity = Vec3::ZERO;
+        self.air_reaction = None;
+        self.long_jump = false;
+        self.n64_jump_ascent = false;
+        self.n64_turnaround = n64_turnaround::Turnaround::Hanging {
+            heading: -normal,
+            control: 0,
+        };
+        true
+    }
+    /// `check_ledge_climb_down` after a control of slow walking.
+    fn start_climb_down(&mut self, c: &CompiledLevel, time: f32) {
+        let Some((heading, speed)) = self.n64_turnaround.walking() else {
+            return;
+        };
+        if speed >= CLIMB_DOWN_SPEED {
+            return;
+        }
+        let radius = self.body_radius();
+        let walked = self.position;
+        let side = self.source_walls(c, CLIMB_DOWN_TEST.0, CLIMB_DOWN_TEST.1, time);
+        let pushed = self.position;
+        self.position = walked;
+        let Some(side) = side else {
+            return;
+        };
+        let reach = radius + CLIMB_DOWN_DROP;
+        let depth = self.source_floor_distance(c, pushed, reach);
+        if depth < reach || side.normal.dot(heading) <= 0.0 {
+            return;
+        }
+        self.position = pushed - side.normal * CLIMB_DOWN_INSET;
+        self.facing = -side.normal;
+        self.n64_turnaround = n64_turnaround::Turnaround::ClimbDown {
+            heading: -side.normal,
+            control: 0,
+        };
+    }
+    /// Whether the floor 30 units behind a hanging character is less than a metre down.
+    fn low_floor_behind(&self, c: &CompiledLevel) -> bool {
+        let reach = self.body_radius() + LET_GO_DROP;
+        let behind = self.position - self.facing * 0.3;
+        self.source_floor_distance(c, behind, reach) < reach
+    }
+    /// `let_go_of_ledge`: step back off it and down, bonking softly.
+    fn let_go_of_ledge(&mut self, c: &CompiledLevel, heading: Vec3) {
+        let radius = self.body_radius();
+        self.position -= heading * LET_GO_BACK;
+        // A floor up to 78 units above the feet or 100 below takes them.
+        let above = self.position + self.up * (FLOOR_REACH_UP - radius);
+        let reach = FLOOR_REACH_UP + LET_GO_DROP;
+        let depth = self.source_floor_distance(c, above, reach);
+        let drop = if depth < reach {
+            depth - FLOOR_REACH_UP
+        } else {
+            LET_GO_DROP
+        };
+        self.position -= self.up * drop;
+        self.facing = heading;
+        self.grounded = false;
+        self.coyote = 0.0;
+        self.air_reaction = Some(AirReaction::Bonk {
+            speed: -BONK_BACK,
+            kicks: 0,
+            knocked: false,
+        });
+    }
     /// A new crouch press in a jump or a fall that reads it starts the ground pound, on
     /// the same control as the jump's A if need be.
     fn start_source_pound(&mut self, physics: &crate::level::PlayerPhysics) {
@@ -2875,6 +2985,8 @@ impl State {
         let mut walked_off = false;
         // The ground pound hangs still on this control.
         let mut pound_hangs = false;
+        // A flight caught a ledge on an earlier substep of this control.
+        let mut ledge_grabbed = false;
         // Walls the ported walk and its flights met on this control.
         let mut walk_wall = None;
         let mut flight_wall = None;
@@ -3042,6 +3154,13 @@ impl State {
                 let turnaround = if !walking {
                     self.n64_turnaround = Default::default();
                     Default::default()
+                } else if physics.n64_walking && self.n64_turnaround.on_ledge() {
+                    let low_behind = matches!(
+                        self.n64_turnaround,
+                        n64_turnaround::Turnaround::Hanging { .. }
+                    ) && self.low_floor_behind(c);
+                    self.n64_turnaround
+                        .ledge(desired, jump, crouch_pressed, low_behind)
                 } else if since_landing < self.n64_turnaround.landing_controls() {
                     self.n64_turnaround
                         .land(since_landing, desired, planar, jump)
@@ -3079,6 +3198,13 @@ impl State {
                 }
                 if turnaround.lost_jump {
                     jump = false;
+                }
+                self.position += turnaround.shift;
+                if let Some(heading) = turnaround.let_go {
+                    self.let_go_of_ledge(c, heading);
+                    vertical = Vec3::ZERO;
+                    planar = heading * -BONK_BACK;
+                    speed = BONK_BACK;
                 }
                 side_flip_heading = turnaround.side_flip;
                 if let Some((heading, forward)) = turnaround.takeoff {
@@ -3644,10 +3770,15 @@ impl State {
             self.ability_motion(&action, desired, &mut planar, &mut vertical, &mut gscale);
             self.thrown_motion(desired, &mut planar, &mut gscale);
             self.velocity = planar + vertical;
-            if walked_off || pound_hangs {
+            if walked_off || pound_hangs || ledge_grabbed {
                 // The source skips the rest of the ground step; gravity starts in the air.
-                // A hanging ground pound takes no air step at all.
+                // A hanging ground pound takes no air step at all, and a ledge grab
+                // ends the one it happens on.
                 gscale = 0.0;
+            }
+            if ledge_grabbed {
+                self.velocity = Vec3::ZERO;
+                flight_gravity = Vec3::ZERO;
             }
             let gravity_step = gravity * DT * gscale;
             if deferred_flight {
@@ -3674,7 +3805,7 @@ impl State {
             let previous_position = self.position;
             let approach_velocity = self.velocity;
             let incoming = self.velocity.dot(self.up);
-            if walked_off || pound_hangs {
+            if walked_off || pound_hangs || ledge_grabbed {
             } else if flight_landed {
                 // perform_air_step ends at the quarter step that lands.
                 self.position += self.up * (incoming * DT);
@@ -3693,8 +3824,11 @@ impl State {
                 }
             }
             // The source tests walls before it looks for the floor.
-            let source_walk =
-                physics.n64_walking && turnaround_motion.is_some() && self.grounded && !in_water;
+            let source_walk = physics.n64_walking
+                && turnaround_motion.is_some()
+                && !self.n64_turnaround.on_ledge()
+                && self.grounded
+                && !in_water;
             let source_air = !walked_off && !pound_hangs && self.source_flight(&physics);
             if source_walk || source_air {
                 let tests = if source_walk {
@@ -3704,13 +3838,23 @@ impl State {
                 };
                 let platform_time = (self.time + DT) * c.time_scale;
                 let first = self.source_walls(c, tests[0].0, tests[0].1, platform_time);
+                let before_second = self.position;
                 let second = self.source_walls(c, tests[1].0, tests[1].1, platform_time);
                 // The walk keeps the upper wall; a flight the upper one, then the lower.
+                // A flight that grabs ledges never bonks on the lower wall alone: it
+                // looks for a ledge above it.
+                let grabbing = source_air && self.grabs_ledges();
                 let wall = if source_walk {
                     second
+                } else if grabbing {
+                    first
                 } else {
                     first.or(second)
                 };
+                if let Some(lower) = second.filter(|_| grabbing && first.is_none()) {
+                    let push = self.position - before_second;
+                    ledge_grabbed = self.grab_ledge(c, lower.normal, push);
+                }
                 for contact in [first, second].into_iter().flatten() {
                     if contact.lethal {
                         self.terminated = true;
@@ -3814,16 +3958,13 @@ impl State {
                 // A flight can return to its takeoff height exactly, within the contact skin.
                 self.position -= self.up * (2.0 * COLLISION_SKIN);
             }
-            // A fall lands where the source finds the floor under its centre point, even
-            // where the sphere would slide off the edge. With no floor there, it passes a
-            // ledge's edge, which the wall tests keep it clear of.
-            // A ground pound, which cannot grab a ledge either, falls the same way.
-            let falls_past_ledges = matches!(
-                self.air_reaction,
-                Some(AirReaction::Fall | AirReaction::Pound { .. })
-            );
+            // Every flight lands where the source finds the floor under its centre
+            // point, even where the sphere would slide off an edge. With no floor there,
+            // the sphere passes whatever is beside it, which the wall tests keep it
+            // clear of: the source only ever collides with floors under that point.
+            let source_air_step = self.source_flight(&physics);
             let mut fall_lands = false;
-            if falls_past_ledges && !walked_off && !pound_hangs && incoming < 0.0 {
+            if source_air_step && !walked_off && !pound_hangs && incoming < 0.0 {
                 let above = self.position + self.up * (FLOOR_REACH_UP - body_radius);
                 let reach = FLOOR_REACH_UP + 2.0 * COLLISION_SKIN;
                 let floor = self.source_floor_distance(c, above, reach);
@@ -3833,7 +3974,7 @@ impl State {
                     fall_lands = true;
                 }
             }
-            self.passing_ledge = falls_past_ledges
+            self.passing_ledge = source_air_step
                 && (fall_lands || {
                     let reach = body_radius / 0.55 + 0.05;
                     self.source_floor_distance(c, self.position, reach) >= reach
@@ -4054,7 +4195,7 @@ impl State {
             if touchdown_probe && !self.grounded {
                 self.position += self.up * (2.0 * COLLISION_SKIN);
             }
-            if fall_lands {
+            if fall_lands || ledge_grabbed {
                 self.velocity -= self.up * self.velocity.dot(self.up);
                 if !self.grounded {
                     self.grounded = true;
@@ -4330,6 +4471,9 @@ impl State {
         }) {
             self.long_jump = false;
             self.air_reaction = Some(AirReaction::Rebound(velocity));
+        }
+        if physics.n64_walking && self.grounded && !self.terminated && !self.in_water {
+            self.start_climb_down(c, self.time * c.time_scale);
         }
         if let Some(normal) = flight_wall.filter(|_| self.source_flight(&physics)) {
             self.stop_at_wall(normal);

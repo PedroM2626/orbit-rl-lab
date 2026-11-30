@@ -942,6 +942,143 @@ def pound_held_out_schedules():
     yield "held_pound_crouch_then_jump", *case(crouch=[(14, 2), (66, 20)], jump=[8, 75])
 
 
+def box_pad(height, face):
+    """The flat pad with a raised block whose near face stands `face` metres ahead; a
+    negative distance puts it behind the start."""
+    document = flat_pad()
+    document["platforms"].append({
+        "id": "block", "position": [face + float(np.copysign(7.0, face)), height / 2, 0],
+        "size": [14, height, 40],
+    })
+    return document
+
+
+def geometry_pad(geometry):
+    """The pad a row of the geometry matrices runs on, or None for the flat pad."""
+    if geometry is None:
+        return None
+    kind, value = geometry
+    if kind == "walls":
+        return walled_pad(value)
+    return {"ledge": ledge_pad, "box": box_pad}[kind](*value)
+
+
+def ledge_grab_schedules():
+    """Climbing down from slow walks, catching ledges in jumps and what follows a grab."""
+    ahead, back, side = (1.0, 0.0), (-1.0, 0.0), (0.0, 1.0)
+
+    def case(geometry, total=120, stick=(), crouch=(), jump=()):
+        return geometry, timeline(total, stick=stick, crouch=crouch, jump=jump)
+
+    drop = ("ledge", (3.0, 1.0))
+    slow = (1, 24, (0.4, 0.0))
+    yield "ledge_climb_down", *case(drop, stick=[slow])
+    yield "ledge_climb_down_a", *case(drop, stick=[slow], jump=[60])
+    yield "ledge_climb_down_a_early", *case(drop, stick=[slow], jump=[30])
+    yield "ledge_climb_down_toward", *case(drop, stick=[slow, (60, 59, back)])
+    yield "ledge_climb_down_toward_tap", *case(drop, stick=[slow, (60, 2, back)])
+    yield "ledge_climb_down_toward_held_early", *case(drop, stick=[slow, (28, 91, back)])
+    yield "ledge_climb_down_away", *case(drop, stick=[slow, (60, 20, ahead)])
+    yield "ledge_climb_down_z", *case(drop, stick=[slow], crouch=[(60, 2)])
+    yield "ledge_climb_down_then_walk", *case(drop, total=140, stick=[slow, (110, 29, side)],
+                                              jump=[60])
+    yield "ledge_low_drop_falls", *case(("ledge", (1.5, 1.0)), total=60, stick=[(1, 59, (0.4, 0.0))])
+    # Jumps into blocks of several heights.
+    for height, face, press in ((1.8, 3.6, 10), (2.2, 3.6, 10), (2.6, 3.6, 10), (3.0, 3.6, 10),
+                                (2.2, 5.0, 14), (1.5, 2.6, 9)):
+        yield f"ledge_jump_{height}_{face}", *case(("box", (height, face)), total=70,
+                                                   stick=[(1, 69, ahead)], jump=[press])
+    grab = ("box", (2.6, 3.6))
+    run = (1, 17, ahead)
+    yield "ledge_grab_then_wait", *case(grab, stick=[run], jump=[10])
+    yield "ledge_grab_then_a", *case(grab, stick=[run], jump=[10, 50])
+    yield "ledge_grab_then_toward", *case(grab, stick=[run, (50, 60, ahead)], jump=[10])
+    yield "ledge_grab_then_away", *case(grab, stick=[run, (50, 20, back)], jump=[10])
+    yield "ledge_grab_then_z", *case(grab, stick=[run], jump=[10], crouch=[(50, 2)])
+    yield "ledge_grab_stick_held", *case(grab, stick=[(1, 100, ahead)], jump=[10])
+    # Other flights.
+    yield "ledge_double_jump", *case(("box", (3.4, 7.0)), total=90, stick=[(1, 89, ahead)],
+                                     jump=[10, 28])
+    yield "ledge_triple_jump_never_grabs", *case(("box", (4.2, 11.5)), total=110,
+                                                 stick=[(1, 109, ahead)], jump=[12, 31, 52])
+    yield "ledge_long_jump", *case(("box", (1.6, 6.0)), total=70, stick=[(1, 69, ahead)],
+                                   crouch=[(11, 3)], jump=[12])
+    yield "ledge_standing_jump", *case(("box", (1.7, 0.8)), total=70, stick=[(12, 57, ahead)],
+                                       jump=[11])
+    yield "ledge_backflip_never_grabs", *case(("box", (2.4, -0.9)), total=70, crouch=[(3, 8)],
+                                              jump=[8])
+
+
+def ledge_grab_held_out_schedules():
+    """Written after the ledge matrix matched: other walks off, inputs while hanging and
+    climbing, other blocks, angles and flights."""
+    ahead, back, side = (1.0, 0.0), (-1.0, 0.0), (0.0, 1.0)
+
+    def angled(degrees, magnitude=1.0):
+        return (magnitude * np.cos(np.radians(degrees)), magnitude * np.sin(np.radians(degrees)))
+
+    def case(geometry, total=130, stick=(), crouch=(), jump=()):
+        return geometry, timeline(total, stick=stick, crouch=crouch, jump=jump)
+
+    # Walking off at other speeds and angles.
+    for height, magnitude in ((2.2, 0.3), (4.5, 0.45), (2.0, 0.55), (3.0, 0.65), (3.0, 0.52)):
+        yield f"held_ledge_walk_off_{height}_{magnitude}", *case(
+            ("ledge", (height, 1.2)), stick=[(1, 29, (magnitude, 0.0))])
+    for degrees in (30, -45, 65):
+        yield f"held_ledge_walk_off_angle_{degrees}", *case(
+            ("ledge", (3.0, 0.8)), stick=[(1, 29, angled(degrees, 0.45))])
+    yield "held_ledge_walk_off_after_run", *case(
+        ("ledge", (3.0, 2.2)), stick=[(1, 8, ahead), (9, 40, (0.4, 0.0))])
+    # While hanging.
+    drop = ("ledge", (3.0, 1.0))
+    slow = (1, 24, (0.4, 0.0))
+    for name, direction in (("80", angled(100)), ("100", angled(80)), ("weak", (-0.15, 0.0))):
+        yield f"held_ledge_stick_{name}", *case(drop, stick=[slow, (55, 60, direction)])
+    yield "held_ledge_away_before_stick_reads", *case(drop, stick=[slow, (29, 4, ahead)])
+    yield "held_ledge_away_then_hold_early", *case(drop, stick=[slow, (29, 30, ahead)])
+    yield "held_ledge_a_with_stick_away", *case(drop, stick=[slow, (55, 30, ahead)], jump=[55])
+    yield "held_ledge_z_with_a", *case(drop, stick=[slow], jump=[55], crouch=[(55, 2)])
+    yield "held_ledge_crouch_held_from_walk", *case(drop, stick=[slow], crouch=[(20, 80)])
+    # While climbing.
+    for press in (60, 75, 78, 90):
+        yield f"held_ledge_slow_climb_a_at_{press}", *case(
+            drop, stick=[slow, (45, 2, back)], jump=[press])
+    for first in (60, 72, 74, 82):
+        yield f"held_ledge_slow_climb_stick_at_{first}", *case(
+            drop, stick=[slow, (45, 2, back), (first, 40, side)])
+    yield "held_ledge_fast_climb_stick_held", *case(
+        drop, stick=[slow, (52, 77, side)], jump=[50])
+    yield "held_ledge_fast_climb_a_again", *case(drop, stick=[slow], jump=[50, 56, 75])
+    yield "held_ledge_climb_then_walk_off_again", *case(
+        drop, total=160, stick=[slow, (90, 69, (0.4, 0.0))], jump=[50])
+    # Blocks of other heights and distances, and angles.
+    for height, face, press in ((1.4, 2.4, 8), (1.9, 3.0, 9), (2.4, 4.2, 11), (2.8, 3.4, 10),
+                                (2.0, 5.6, 14), (2.5, 2.2, 8)):
+        yield f"held_ledge_block_{height}_{face}", *case(
+            ("box", (height, face)), total=70, stick=[(1, 69, ahead)], jump=[press])
+    for degrees in (-22, 35, 52):
+        yield f"held_ledge_block_angle_{degrees}", *case(
+            ("box", (2.1, 3.0)), total=80, stick=[(1, 79, angled(degrees))], jump=[11])
+    yield "held_ledge_block_released", *case(("box", (2.0, 3.4)), total=70,
+                                            stick=[(1, 15, ahead)], jump=[10])
+    yield "held_ledge_block_partial", *case(("box", (2.0, 3.0)), total=80,
+                                           stick=[(1, 79, (0.7, 0.0))], jump=[12])
+    yield "held_ledge_block_early_jump", *case(("box", (1.2, 1.2)), total=60,
+                                              stick=[(1, 59, ahead)], jump=[3])
+    yield "held_ledge_block_double", *case(("box", (3.0, 6.0)), total=90,
+                                          stick=[(1, 89, ahead)], jump=[9, 27])
+    yield "held_ledge_block_side_flip", *case(("box", (2.4, -1.2)), total=80,
+                                             stick=[(1, 20, ahead), (21, 59, back)], jump=[23])
+    yield "held_ledge_block_wall_kick", *case(
+        ("walls", [(3.4, 0.0)]), total=90, stick=[(1, 89, ahead)], jump=[11, 22])
+    yield "held_ledge_block_long_jump", *case(("box", (2.2, 7.0)), total=80,
+                                             stick=[(1, 79, ahead)], crouch=[(13, 3)], jump=[14])
+    yield "held_ledge_block_pound_never_grabs", *case(
+        ("box", (1.6, 3.2)), total=70, stick=[(1, 69, ahead)], jump=[10], crouch=[(15, 2)])
+    yield "held_ledge_fall_onto_block_edge", *case(
+        ("ledge", (3.0, 1.4)), total=60, stick=[(1, 59, ahead)])
+
+
 def sample(state, start):
     return {
         "position_offset_m": (np.asarray(state["position"]) - start["position"]).tolist(),
@@ -1075,6 +1212,12 @@ def main():
         "--pound-held-out-matrix", action="store_true", help="Further ground pounds"
     )
     suite.add_argument(
+        "--ledge-matrix", action="store_true", help="Ledge grabs, hanging and climbing"
+    )
+    suite.add_argument(
+        "--ledge-held-out-matrix", action="store_true", help="Further ledge grabs"
+    )
+    suite.add_argument(
         "--fall-held-out-matrix", action="store_true", help="Further walks off ledges"
     )
     suite.add_argument(
@@ -1107,6 +1250,7 @@ def main():
         or args.crouch_held_out_matrix or args.crawl_matrix or args.crawl_held_out_matrix
         or args.fall_matrix or args.fall_held_out_matrix or args.wall_matrix
         or args.wall_held_out_matrix or args.pound_matrix or args.pound_held_out_matrix
+        or args.ledge_matrix or args.ledge_held_out_matrix
     )
     library = _find_library(args.native_library)
     responses = {
@@ -1186,16 +1330,18 @@ def main():
             cases = crawl_schedules()
         elif args.crawl_held_out_matrix:
             cases = crawl_held_out_schedules()
-        elif args.pound_matrix or args.pound_held_out_matrix:
-            report["geometry"] = "authored flat pad, with walls or a raised start"
+        elif (args.pound_matrix or args.pound_held_out_matrix or args.ledge_matrix
+              or args.ledge_held_out_matrix):
+            report["geometry"] = "authored flat pad, with walls, blocks or a raised start"
             cases = []
-            rows = pound_schedules() if args.pound_matrix else pound_held_out_schedules()
+            rows = (pound_schedules() if args.pound_matrix else
+                    pound_held_out_schedules() if args.pound_held_out_matrix else
+                    ledge_grab_schedules() if args.ledge_matrix else ledge_grab_held_out_schedules())
             for name, geometry, controls in rows:
-                if geometry is None:
+                built = geometry_pad(geometry)
+                if built is None:
                     cases.append((name, controls))
                     continue
-                kind, value = geometry
-                built = walled_pad(value) if kind == "walls" else ledge_pad(*value)
                 built["player_physics"] = document.get("player_physics")
                 built["gravity"] = document["gravity"]
                 ledges[name] = Path(temporary) / f"{name}.json"
