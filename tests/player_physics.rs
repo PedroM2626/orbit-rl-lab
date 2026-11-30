@@ -1,3 +1,4 @@
+use glam::Vec3;
 use mario_rl::{
     level::Level,
     sim::{CompiledLevel, State},
@@ -280,6 +281,92 @@ fn side_flip_needs_a_turnaround_with_the_jump_response() {
     assert!(landed.grounded);
     assert!(!flips(&c, &landed, [-1., 0.], 3));
     assert!(flips(&c, &landed, [-1., 0.], 4));
+}
+
+/// libsm64's turnaround: 1.2 m/s of skid per control along the old heading, then
+/// 8 units/frame and one walking update toward the stick, and 11.25 degrees of turn
+/// per control, always the same way when the stick is exactly opposite.
+#[test]
+fn turnaround_motion_skids_leaves_at_the_source_speed_and_turns_one_way() {
+    let mut level = fixture();
+    level["physics_profile"] = json!("mario64");
+    level["player_physics"]["jump_response"] = json!({
+        "drive": 13.5, "coast_deceleration": 3.15, "limit_deceleration": 9.0,
+        "forward_threshold": 9.6, "reverse_threshold": 4.8, "lateral_speed": 3.0,
+    });
+    level["player_physics"]["ground_response"] = json!({
+        "start_speed": 2.4, "drive": 9.9, "drag": 0.7, "coast_deceleration": 9.0,
+        "brake_deceleration": 36.0, "brake_threshold": 4.8, "turn_speed": 6.0,
+    });
+    let without = compile(level.clone());
+    level["player_physics"]["n64_turnaround_motion"] = json!(true);
+    let c = compile(level.clone());
+    let run = |c: &CompiledLevel| {
+        let mut state = State::new(c, 0);
+        for _ in 0..8 {
+            state.step(c, &[0.; 5]);
+        }
+        for _ in 0..30 {
+            state.step(c, &[1., 0., 0., 0., 0.]);
+        }
+        state
+    };
+    // 135 degrees: the previous controller steers, the source skids straight on.
+    let stick = [
+        -std::f32::consts::FRAC_1_SQRT_2,
+        std::f32::consts::FRAC_1_SQRT_2,
+        0.,
+        0.,
+        0.,
+    ];
+    let (mut steering, mut state) = (run(&without), run(&c));
+    let mut speed = state.velocity.x;
+    steering.step(&without, &stick);
+    assert!(steering.velocity.z.abs() > 0.1, "{:?}", steering.velocity);
+    while speed > 1.2 {
+        state.step(&c, &stick);
+        speed -= 1.2;
+        assert!(
+            (state.velocity.x - speed).abs() < 1e-4,
+            "{:?}",
+            state.velocity
+        );
+        assert!(state.velocity.z.abs() < 1e-4);
+    }
+    state.step(&c, &stick);
+    let planar = Vec3::new(state.velocity.x, 0., state.velocity.z);
+    assert!(
+        (planar.length() - (2.4 + 0.33 - 2.4 / 43.0)).abs() < 1e-4,
+        "{planar}"
+    );
+    assert!((planar.normalize() - Vec3::new(stick[0], 0., stick[1])).length() < 1e-4);
+
+    // Stick back to exactly the opposite of the new heading during the closing turn.
+    let mut turned = run(&c);
+    let back = [-1., 0., 0., 0., 0.];
+    for _ in 0..12 {
+        if turned.velocity.x < 0. {
+            break;
+        }
+        turned.step(&c, &back);
+    }
+    assert!(turned.velocity.x < 0. && turned.velocity.z.abs() < 1e-5);
+    turned.step(&c, &[1., 0., 0., 0., 0.]);
+    let angle = turned.velocity.z.atan2(turned.velocity.x);
+    let expected = -std::f32::consts::PI + std::f32::consts::PI / 16.0;
+    assert!((angle - expected).abs() < 1e-3, "{angle}");
+
+    for missing in ["jump_response", "ground_response"] {
+        let mut incomplete = level.clone();
+        incomplete["player_physics"]
+            .as_object_mut()
+            .unwrap()
+            .remove(missing);
+        assert!(serde_json::from_value::<Level>(incomplete)
+            .unwrap()
+            .validate()
+            .is_err());
+    }
 }
 
 #[test]

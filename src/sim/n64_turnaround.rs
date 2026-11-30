@@ -1,7 +1,8 @@
 //! When the original lets A start a side flip. `act_walking` begins `ACT_TURNING_AROUND`
 //! with the stick more than 100 degrees from Mario's heading at 16 units/frame or more;
-//! only that action and `ACT_FINISH_TURNING_AROUND` side flip. This tracks the window.
-//! Ground motion itself stays with the simulator's own controller.
+//! only that action and `ACT_FINISH_TURNING_AROUND` side flip. This tracks the window,
+//! and the heading and speed those actions give Mario, which `n64_turnaround_motion`
+//! applies to the ground movement.
 use glam::{Quat, Vec3};
 
 /// `analog_stick_held_back`: cosine of 0x471C, about 100 degrees.
@@ -16,6 +17,12 @@ const ANIMATION_SPEED: f32 = 5.4;
 const ANIMATION_CONTROLS: u32 = 18;
 /// `update_walking_speed` turns Mario by 0x800 per frame.
 const WALK_TURN: f32 = std::f32::consts::PI / 16.0;
+/// A skid this slow has stopped; it absorbs the rounding of the repeated deceleration.
+const STOPPED_SPEED: f32 = 0.001;
+/// 8 units/frame, the speed Mario leaves a finished skid with.
+const TURNED_SPEED: f32 = 2.4;
+/// About one step of the 16-bit yaw.
+const OPPOSITE_TOLERANCE: f32 = 1e-4;
 /// Below this speed Mario is standing and takes the stick direction at once.
 const MOVING_SPEED: f32 = 0.3;
 /// A landing action reads A as the next jump; its fourth control after touchdown
@@ -30,15 +37,9 @@ pub(super) enum Turnaround {
     #[default]
     Off,
     /// The heading and speed of a touchdown, which the landing action keeps.
-    Landed {
-        heading: Vec3,
-        speed: f32,
-    },
+    Landed { heading: Vec3, speed: f32 },
     /// Stick held back below the entry speed: Mario keeps walking while he turns.
-    Reversing {
-        heading: Vec3,
-        speed: f32,
-    },
+    Reversing { heading: Vec3, speed: f32 },
     Skid {
         heading: Vec3,
         speed: f32,
@@ -46,8 +47,17 @@ pub(super) enum Turnaround {
     },
     Finish {
         heading: Vec3,
+        speed: f32,
         animation: u32,
     },
+}
+
+/// What one grounded control gives: the side-flip direction of this press of A, and
+/// the original's planar heading and speed for the control.
+#[derive(Clone, Copy, Default)]
+pub(super) struct Control {
+    pub side_flip: Option<Vec3>,
+    pub motion: Option<(Vec3, f32)>,
 }
 
 /// One control of `update_walking_speed`, converted to m/s.
@@ -63,43 +73,57 @@ fn walk_speed(speed: f32, strength: f32) -> f32 {
 }
 
 fn turn_toward(heading: Vec3, target: Vec3, up: Vec3) -> Vec3 {
-    let angle = heading.cross(target).dot(up).atan2(heading.dot(target));
+    let mut angle = heading.cross(target).dot(up).atan2(heading.dot(target));
+    // The 16-bit yaw difference of an exact reversal is -0x8000, so it always turns
+    // the same way; rounding must not pick the side.
+    if angle.abs() > std::f32::consts::PI - OPPOSITE_TOLERANCE {
+        angle = -std::f32::consts::PI;
+    }
     Quat::from_axis_angle(up, angle.clamp(-WALK_TURN, WALK_TURN)) * heading
 }
 
 impl Turnaround {
-    /// One of the controls after touchdown that belong to the landing action.
-    pub(super) fn land(&mut self, control: u32, velocity: Vec3) {
-        *self = match *self {
-            Self::Landed { heading, speed } if control > 1 => Self::Landed {
-                heading,
-                speed: speed * LANDING_FRICTION,
-            },
-            _ if control <= 1 && velocity.length() >= MOVING_SPEED => Self::Landed {
-                heading: velocity.normalize(),
-                speed: velocity.length(),
-            },
-            _ => Self::Off,
+    /// One of the controls after touchdown that belong to the landing action. A stick
+    /// held back keeps the landing's own motion.
+    pub(super) fn land(&mut self, control: u32, stick: Vec3, velocity: Vec3) -> Control {
+        let landed = match *self {
+            Self::Landed { heading, speed } if control > 1 => Some((heading, speed)),
+            _ if control <= 1 && velocity.length() >= MOVING_SPEED => {
+                Some((velocity.normalize(), velocity.length()))
+            }
+            _ => None,
         };
+        let Some((heading, speed)) = landed else {
+            *self = Self::Off;
+            return Control::default();
+        };
+        // The control moves at the speed it starts with; friction applies after it.
+        *self = Self::Landed {
+            heading,
+            speed: speed * LANDING_FRICTION,
+        };
+        let held_back = stick.length() > 0.001 && heading.dot(stick.normalize()) < HELD_BACK_COS;
+        Control {
+            side_flip: None,
+            motion: held_back.then_some((heading, speed)),
+        }
     }
 
     /// Advance one grounded control. `velocity` is the planar velocity before it, and
-    /// `jump` the press of A. Returns the side-flip direction when that press gives one.
-    pub(super) fn advance(
-        &mut self,
-        stick: Vec3,
-        velocity: Vec3,
-        up: Vec3,
-        jump: bool,
-    ) -> Option<Vec3> {
+    /// `jump` the press of A.
+    pub(super) fn advance(&mut self, stick: Vec3, velocity: Vec3, up: Vec3, jump: bool) -> Control {
         let strength = stick.length();
         let direction = (strength > 0.001).then(|| stick / strength);
         let held_back = |heading: Vec3| direction.is_some_and(|d| heading.dot(d) < HELD_BACK_COS);
+        let mut motion = None;
         match *self {
             // A comes first in both turnaround actions.
             Self::Skid { heading, .. } | Self::Finish { heading, .. } if jump => {
                 *self = Self::Off;
-                return Some(direction.unwrap_or(heading));
+                return Control {
+                    side_flip: Some(direction.unwrap_or(heading)),
+                    motion: None,
+                };
             }
             Self::Skid {
                 heading,
@@ -109,12 +133,17 @@ impl Turnaround {
                 *self = match direction {
                     Some(d) if held_back(heading) => {
                         let speed = speed - SKID_DECELERATION;
-                        if speed <= 0.0 {
+                        if speed <= STOPPED_SPEED {
+                            // `begin_walking_action(m, 8.0f, ...)` and its first update.
+                            let speed = walk_speed(TURNED_SPEED, strength);
+                            motion = Some((d, speed));
                             Self::Finish {
                                 heading: d,
+                                speed,
                                 animation: animation + 1,
                             }
                         } else {
+                            motion = Some((heading, speed));
                             Self::Skid {
                                 heading,
                                 speed,
@@ -125,12 +154,20 @@ impl Turnaround {
                     _ => Self::Off,
                 };
             }
-            Self::Finish { heading, animation } => {
+            Self::Finish {
+                heading,
+                speed,
+                animation,
+            } => {
+                let heading = direction.map_or(heading, |d| turn_toward(heading, d, up));
+                let speed = walk_speed(speed, strength);
+                motion = Some((heading, speed));
                 *self = if animation + 1 >= ANIMATION_CONTROLS {
                     Self::Off
                 } else {
                     Self::Finish {
-                        heading: direction.map_or(heading, |d| turn_toward(heading, d, up)),
+                        heading,
+                        speed,
                         animation: animation + 1,
                     }
                 };
@@ -138,17 +175,13 @@ impl Turnaround {
             Self::Off | Self::Landed { .. } | Self::Reversing { .. } => {
                 let (heading, speed) = match *self {
                     Self::Reversing { heading, speed } => (heading, speed),
-                    Self::Landed { heading, speed } if held_back(heading) => {
-                        (heading, speed * LANDING_FRICTION)
-                    }
+                    Self::Landed { heading, speed } if held_back(heading) => (heading, speed),
                     _ => {
                         let speed = velocity.length();
-                        if speed < MOVING_SPEED {
-                            return None;
-                        }
-                        let heading = velocity / speed;
-                        if !held_back(heading) {
-                            return None;
+                        let heading = velocity.normalize_or_zero();
+                        if speed < MOVING_SPEED || !held_back(heading) {
+                            *self = Self::Off;
+                            return Control::default();
                         }
                         (heading, speed)
                     }
@@ -158,6 +191,7 @@ impl Turnaround {
                     Some(_) if jump => Self::Off,
                     Some(_) if held_back(heading) && speed >= ENTRY_SPEED => {
                         let speed = speed - SKID_DECELERATION;
+                        motion = Some((heading, speed));
                         Self::Skid {
                             heading,
                             speed,
@@ -165,20 +199,22 @@ impl Turnaround {
                         }
                     }
                     Some(d) => {
+                        let speed = walk_speed(speed, strength);
                         let heading = turn_toward(heading, d, up);
+                        motion = Some((heading, speed));
                         if heading.dot(d) > 0.999 {
                             Self::Off
                         } else {
-                            Self::Reversing {
-                                heading,
-                                speed: walk_speed(speed, strength),
-                            }
+                            Self::Reversing { heading, speed }
                         }
                     }
                     None => Self::Off,
                 };
             }
         }
-        None
+        Control {
+            side_flip: None,
+            motion,
+        }
     }
 }

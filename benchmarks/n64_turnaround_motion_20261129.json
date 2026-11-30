@@ -1,0 +1,722 @@
+{
+ "kind": "optional_turnaround_movement_vs_libsm64",
+ "scope": "30 Hz controls on the authored flat pad with the imported TTC launch table",
+ "method": "n64_turnaround_motion takes the turn rate, skid deceleration, exit speed, walking acceleration and landing friction from the pinned libsm64 sources. The first 21 cases were compared while the movement was written. The cases named other_ were added after its first build; two defects they showed were then fixed from the source rules: the turn direction of an exact reversal and the order of the landing friction. Errors run from the control before the reversal.",
+ "not_a_turnaround": {
+  "other_released_7": "Mario brakes to a stop before the reversal, and the original then walks round from its old heading. Not ported."
+ },
+ "option_parameters": {
+  "ground_response": {
+   "start_speed": 2.4,
+   "drive": 9.9,
+   "drag": 0.7,
+   "coast_deceleration": 9.0,
+   "brake_deceleration": 36.0,
+   "brake_threshold": 4.8,
+   "turn_speed": 6.0
+  },
+  "jump_response": {
+   "drive": 13.5,
+   "coast_deceleration": 3.15,
+   "limit_deceleration": 9.0,
+   "forward_threshold": 9.6,
+   "reverse_threshold": 4.8,
+   "lateral_speed": 3.0,
+   "reverse_limit_deceleration": 18.0
+  },
+  "n64_turnaround_motion": true
+ },
+ "reference_libsm64_sha256": "fac6b5bfbf495acd2fe4f477188c40337568f0755e5bfaf8fb8e9f9d40183b09",
+ "reference_rom_sha1": "9bef1128717f958171a4afac3ed78ee2bb4e86ce",
+ "native_library_sha256": {
+  "gnu": "ed9cddffe8a1b315bf1fea1980bb10a3db11c27177943cbc037f55a5fa5e924f",
+  "msvc": "39a8e135ad17a8614f2fa60bd56c5f4dc0bdd46699e552aedea9c5beb7572edb"
+ },
+ "identical_windows_runtime_results": true,
+ "linux_simulator_recheck": {
+  "traces": {
+   "native_library_sha256": "a5171a46d636c88423d52542a26657652c72994a684b7a6ba3e1a8eee554bb65",
+   "samples": 6852,
+   "max_abs_position_component_m": 0.0,
+   "max_abs_velocity_component_mps": 0.0,
+   "ground_flag_mismatches": 0
+  },
+  "sideflip-on": {
+   "native_library_sha256": "a5171a46d636c88423d52542a26657652c72994a684b7a6ba3e1a8eee554bb65",
+   "presses": 1480,
+   "differences": 0
+  },
+  "sideflip-off": {
+   "native_library_sha256": "a5171a46d636c88423d52542a26657652c72994a684b7a6ba3e1a8eee554bb65",
+   "presses": 1480,
+   "differences": 0
+  }
+ },
+ "summary": {
+  "all_turnaround_cases": {
+   "cases": 41,
+   "worst_rmse_off_m": 3.4689,
+   "worst_rmse_on_m": 0.1902,
+   "median_rmse_off_m": 0.2112,
+   "median_rmse_on_m": 0.0027,
+   "worst_max_before_touchdown_on_m": 0.0784
+  },
+  "first_21_cases": {
+   "cases": 21,
+   "worst_rmse_off_m": 3.4689,
+   "worst_rmse_on_m": 0.072,
+   "median_rmse_off_m": 0.2224,
+   "median_rmse_on_m": 0.0025,
+   "worst_max_before_touchdown_on_m": 0.0784
+  },
+  "cases_added_after_the_port": {
+   "cases": 20,
+   "worst_rmse_off_m": 3.2156,
+   "worst_rmse_on_m": 0.1902,
+   "median_rmse_off_m": 0.2081,
+   "median_rmse_on_m": 0.0033,
+   "worst_max_before_touchdown_on_m": 0.0218
+  },
+  "without_a_later_touchdown": {
+   "cases": 31,
+   "worst_rmse_off_m": 3.4689,
+   "worst_rmse_on_m": 0.072,
+   "median_rmse_off_m": 0.2112,
+   "median_rmse_on_m": 0.0018,
+   "worst_max_before_touchdown_on_m": 0.0784
+  },
+  "with_a_later_touchdown": {
+   "cases": 10,
+   "worst_rmse_off_m": 1.9309,
+   "worst_rmse_on_m": 0.1902,
+   "median_rmse_off_m": 0.2467,
+   "median_rmse_on_m": 0.0403,
+   "worst_max_before_touchdown_on_m": 0.002
+  }
+ },
+ "ordinary_jump_matrix_with_the_option": {
+  "jumps": 19,
+  "reference_touchdown_control_matched": 19,
+  "worst_horizontal_rmse_m": 0.051039,
+  "worst_vertical_rmse_m": 0.015055
+ },
+ "side_flip_presses": {
+  "turnaround_motion_on": {
+   "presses": 1480,
+   "agree": 1478,
+   "differences": [
+    [
+     "stick0.72_run12",
+     1
+    ],
+    [
+     "stick0.72_run12",
+     18
+    ]
+   ]
+  },
+  "turnaround_motion_off": {
+   "presses": 1480,
+   "agree": 1478,
+   "differences": [
+    [
+     "stick0.72_run12",
+     1
+    ],
+    [
+     "stick0.72_run12",
+     18
+    ]
+   ]
+  }
+ },
+ "replay_corpus": {
+  "gnu": {
+   "native_sha256": "ed9cddffe8a1b315bf1fea1980bb10a3db11c27177943cbc037f55a5fa5e924f",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   }
+  },
+  "msvc": {
+   "native_sha256": "39a8e135ad17a8614f2fa60bd56c5f4dc0bdd46699e552aedea9c5beb7572edb",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   }
+  },
+  "linux": {
+   "native_sha256": "a5171a46d636c88423d52542a26657652c72994a684b7a6ba3e1a8eee554bb65",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   }
+  }
+ },
+ "raw_sha256": {
+  "jumps-on-gnu": "57b409a5c49b6c85cd3b8f62d7fc148117d094569706323c70e032f56a4bbb33",
+  "jumps-on-msvc": "ca3da38f4909cee65dbd3bf3be172b6513a608bc9603cf92e5265ac4ec8ccc6a",
+  "linux-trace-parity": "cc617f70014a7119236c45fda9fb5329662484e908136343bd78b272f1436de5",
+  "recheck-sideflip-off-linux": "e1f62adefd44d9bfddadf078c2ea666a2f8caa62fbf9c101d23c79810fefee38",
+  "recheck-sideflip-on-linux": "e1f62adefd44d9bfddadf078c2ea666a2f8caa62fbf9c101d23c79810fefee38",
+  "replay-corpus-gnu": "2dd0ebc62a1e060a287d2bdd8fc5a277b63b4449ea31b78294248838649ee61d",
+  "replay-corpus-linux": "dfad7ea41ffc04a7a3c5043558c63a26d76753324866ce569e24f0e8304ac697",
+  "replay-corpus-msvc": "6c6af3c706ec3841f5e459c22e07598cd9cf87ee9f982ce1bae0ef079f3a6ace",
+  "sideflip-off-gnu": "6583db36965f756f95acb114c54ad5cf054153affd02049c0720b5e915ac2dc8",
+  "sideflip-off-msvc": "58efe3e7757b3e8cf1df16ae87bfbf6856db40c907adc6c3c11f605c06ee0b56",
+  "sideflip-on-gnu": "cde6df89ad468e9c73c5a46bb15ce648ab8f0f6a545e0ebdaff0ea785287a027",
+  "sideflip-on-msvc": "dcad3c14bb36cd2c3bf7d448dccaabf70eae8163d65f88e407ced3efffbf607d",
+  "turn-off-gnu": "f2c39f4cea9258bd3c8a64c6c662d1565fe99e9e3abfb50c150bdde2dc19a5ef",
+  "turn-off-msvc": "4358edab0ed9c24b07070401a47ac8a6d977f8e45f197526bceb957411775dd5",
+  "turn-on-gnu": "e79737bf066ceaa2f18858e35c1cdf0dbc06c33744229c158b08b63a5b12b958",
+  "turn-on-msvc": "19bb7176e303b8a49d87738fb33445ba6a7a67c357c9facb8828b5df13fd44b3"
+ },
+ "rows": [
+  {
+   "case": "turn_back_after_4",
+   "compared_after_the_port_was_written": false,
+   "reversal_control": 5,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0019,
+   "option_off_horizontal_rmse_m": 2.0428,
+   "option_off_horizontal_max_m": 2.7707,
+   "option_off_horizontal_speed_rmse_mps": 2.8043,
+   "option_on_horizontal_rmse_m": 0.0006,
+   "option_on_horizontal_max_m": 0.0019,
+   "option_on_horizontal_speed_rmse_mps": 0.0029
+  },
+  {
+   "case": "turn_back_after_8",
+   "compared_after_the_port_was_written": false,
+   "reversal_control": 9,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0029,
+   "option_off_horizontal_rmse_m": 0.7402,
+   "option_off_horizontal_max_m": 0.9475,
+   "option_off_horizontal_speed_rmse_mps": 1.1809,
+   "option_on_horizontal_rmse_m": 0.001,
+   "option_on_horizontal_max_m": 0.0029,
+   "option_on_horizontal_speed_rmse_mps": 0.004
+  },
+  {
+   "case": "turn_back_after_12",
+   "compared_after_the_port_was_written": false,
+   "reversal_control": 13,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0035,
+   "option_off_horizontal_rmse_m": 0.2111,
+   "option_off_horizontal_max_m": 0.3107,
+   "option_off_horizontal_speed_rmse_mps": 0.4603,
+   "option_on_horizontal_rmse_m": 0.0012,
+   "option_on_horizontal_max_m": 0.0035,
+   "option_on_horizontal_speed_rmse_mps": 0.0046
+  },
+  {
+   "case": "turn_back_after_20",
+   "compared_after_the_port_was_written": false,
+   "reversal_control": 21,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0026,
+   "option_off_horizontal_rmse_m": 0.2048,
+   "option_off_horizontal_max_m": 0.3056,
+   "option_off_horizontal_speed_rmse_mps": 0.4598,
+   "option_on_horizontal_rmse_m": 0.001,
+   "option_on_horizontal_max_m": 0.0026,
+   "option_on_horizontal_speed_rmse_mps": 0.0047
+  },
+  {
+   "case": "turn_back_after_30",
+   "compared_after_the_port_was_written": false,
+   "reversal_control": 31,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.002,
+   "option_off_horizontal_rmse_m": 0.1981,
+   "option_off_horizontal_max_m": 0.3001,
+   "option_off_horizontal_speed_rmse_mps": 0.4593,
+   "option_on_horizontal_rmse_m": 0.0016,
+   "option_on_horizontal_max_m": 0.002,
+   "option_on_horizontal_speed_rmse_mps": 0.0055
+  },
+  {
+   "case": "turn_back_after_50",
+   "compared_after_the_port_was_written": false,
+   "reversal_control": 51,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0351,
+   "option_off_horizontal_rmse_m": 0.2224,
+   "option_off_horizontal_max_m": 0.3298,
+   "option_off_horizontal_speed_rmse_mps": 0.4624,
+   "option_on_horizontal_rmse_m": 0.031,
+   "option_on_horizontal_max_m": 0.0351,
+   "option_on_horizontal_speed_rmse_mps": 0.0578
+  },
+  {
+   "case": "turn_135",
+   "compared_after_the_port_was_written": false,
+   "reversal_control": 31,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0023,
+   "option_off_horizontal_rmse_m": 3.2211,
+   "option_off_horizontal_max_m": 4.4454,
+   "option_off_horizontal_speed_rmse_mps": 4.4531,
+   "option_on_horizontal_rmse_m": 0.0018,
+   "option_on_horizontal_max_m": 0.0023,
+   "option_on_horizontal_speed_rmse_mps": 0.0055
+  },
+  {
+   "case": "turn_-135",
+   "compared_after_the_port_was_written": false,
+   "reversal_control": 31,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0023,
+   "option_off_horizontal_rmse_m": 3.2211,
+   "option_off_horizontal_max_m": 4.4454,
+   "option_off_horizontal_speed_rmse_mps": 4.4531,
+   "option_on_horizontal_rmse_m": 0.0018,
+   "option_on_horizontal_max_m": 0.0023,
+   "option_on_horizontal_speed_rmse_mps": 0.0055
+  },
+  {
+   "case": "turn_105",
+   "compared_after_the_port_was_written": false,
+   "reversal_control": 31,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0116,
+   "option_off_horizontal_rmse_m": 3.4689,
+   "option_off_horizontal_max_m": 4.8467,
+   "option_off_horizontal_speed_rmse_mps": 4.3281,
+   "option_on_horizontal_rmse_m": 0.0051,
+   "option_on_horizontal_max_m": 0.0116,
+   "option_on_horizontal_speed_rmse_mps": 0.0125
+  },
+  {
+   "case": "turn_160",
+   "compared_after_the_port_was_written": false,
+   "reversal_control": 31,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0046,
+   "option_off_horizontal_rmse_m": 0.1982,
+   "option_off_horizontal_max_m": 0.3003,
+   "option_off_horizontal_speed_rmse_mps": 0.4593,
+   "option_on_horizontal_rmse_m": 0.0025,
+   "option_on_horizontal_max_m": 0.0046,
+   "option_on_horizontal_speed_rmse_mps": 0.007
+  },
+  {
+   "case": "turn_weak",
+   "compared_after_the_port_was_written": false,
+   "reversal_control": 31,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0423,
+   "option_off_horizontal_rmse_m": 0.1138,
+   "option_off_horizontal_max_m": 0.161,
+   "option_off_horizontal_speed_rmse_mps": 0.3671,
+   "option_on_horizontal_rmse_m": 0.0175,
+   "option_on_horizontal_max_m": 0.0423,
+   "option_on_horizontal_speed_rmse_mps": 0.1151
+  },
+  {
+   "case": "turn_partial_run",
+   "compared_after_the_port_was_written": false,
+   "reversal_control": 31,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.051,
+   "option_off_horizontal_rmse_m": 0.1715,
+   "option_off_horizontal_max_m": 0.2263,
+   "option_off_horizontal_speed_rmse_mps": 0.4622,
+   "option_on_horizontal_rmse_m": 0.0232,
+   "option_on_horizontal_max_m": 0.051,
+   "option_on_horizontal_speed_rmse_mps": 0.099
+  },
+  {
+   "case": "turn_released_2",
+   "compared_after_the_port_was_written": false,
+   "reversal_control": 33,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0019,
+   "option_off_horizontal_rmse_m": 0.2039,
+   "option_off_horizontal_max_m": 0.3008,
+   "option_off_horizontal_speed_rmse_mps": 0.4712,
+   "option_on_horizontal_rmse_m": 0.0011,
+   "option_on_horizontal_max_m": 0.0019,
+   "option_on_horizontal_speed_rmse_mps": 0.0052
+  },
+  {
+   "case": "turn_released_4",
+   "compared_after_the_port_was_written": false,
+   "reversal_control": 35,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0028,
+   "option_off_horizontal_rmse_m": 1.9706,
+   "option_off_horizontal_max_m": 2.6748,
+   "option_off_horizontal_speed_rmse_mps": 2.9751,
+   "option_on_horizontal_rmse_m": 0.0025,
+   "option_on_horizontal_max_m": 0.0028,
+   "option_on_horizontal_speed_rmse_mps": 0.0052
+  },
+  {
+   "case": "turn_side_flip_2",
+   "compared_after_the_port_was_written": false,
+   "reversal_control": 31,
+   "lands_after_reversal": true,
+   "max_horizontal_error_before_that_touchdown_m": 0.0007,
+   "option_off_horizontal_rmse_m": 0.0249,
+   "option_off_horizontal_max_m": 0.0734,
+   "option_off_horizontal_speed_rmse_mps": 0.1037,
+   "option_on_horizontal_rmse_m": 0.0249,
+   "option_on_horizontal_max_m": 0.0734,
+   "option_on_horizontal_speed_rmse_mps": 0.1037
+  },
+  {
+   "case": "turn_side_flip_8",
+   "compared_after_the_port_was_written": false,
+   "reversal_control": 31,
+   "lands_after_reversal": true,
+   "max_horizontal_error_before_that_touchdown_m": 0.002,
+   "option_off_horizontal_rmse_m": 0.0854,
+   "option_off_horizontal_max_m": 0.1055,
+   "option_off_horizontal_speed_rmse_mps": 0.3577,
+   "option_on_horizontal_rmse_m": 0.0158,
+   "option_on_horizontal_max_m": 0.0495,
+   "option_on_horizontal_speed_rmse_mps": 0.0868
+  },
+  {
+   "case": "turn_side_flip_14",
+   "compared_after_the_port_was_written": false,
+   "reversal_control": 31,
+   "lands_after_reversal": true,
+   "max_horizontal_error_before_that_touchdown_m": 0.002,
+   "option_off_horizontal_rmse_m": 0.1324,
+   "option_off_horizontal_max_m": 0.1551,
+   "option_off_horizontal_speed_rmse_mps": 0.3629,
+   "option_on_horizontal_rmse_m": 0.0083,
+   "option_on_horizontal_max_m": 0.0303,
+   "option_on_horizontal_speed_rmse_mps": 0.072
+  },
+  {
+   "case": "turn_after_landing_0",
+   "compared_after_the_port_was_written": false,
+   "reversal_control": 30,
+   "lands_after_reversal": true,
+   "max_horizontal_error_before_that_touchdown_m": 0.0003,
+   "option_off_horizontal_rmse_m": 0.6944,
+   "option_off_horizontal_max_m": 0.8648,
+   "option_off_horizontal_speed_rmse_mps": 1.3007,
+   "option_on_horizontal_rmse_m": 0.06,
+   "option_on_horizontal_max_m": 0.063,
+   "option_on_horizontal_speed_rmse_mps": 0.0033
+  },
+  {
+   "case": "turn_after_landing_4",
+   "compared_after_the_port_was_written": false,
+   "reversal_control": 34,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0012,
+   "option_off_horizontal_rmse_m": 0.6318,
+   "option_off_horizontal_max_m": 0.7731,
+   "option_off_horizontal_speed_rmse_mps": 0.969,
+   "option_on_horizontal_rmse_m": 0.0009,
+   "option_on_horizontal_max_m": 0.0012,
+   "option_on_horizontal_speed_rmse_mps": 0.0036
+  },
+  {
+   "case": "turn_after_landing_8",
+   "compared_after_the_port_was_written": false,
+   "reversal_control": 38,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0784,
+   "option_off_horizontal_rmse_m": 0.2613,
+   "option_off_horizontal_max_m": 0.373,
+   "option_off_horizontal_speed_rmse_mps": 0.4783,
+   "option_on_horizontal_rmse_m": 0.072,
+   "option_on_horizontal_max_m": 0.0784,
+   "option_on_horizontal_speed_rmse_mps": 0.1353
+  },
+  {
+   "case": "turn_after_landing_side_flip",
+   "compared_after_the_port_was_written": false,
+   "reversal_control": 30,
+   "lands_after_reversal": true,
+   "max_horizontal_error_before_that_touchdown_m": 0.0003,
+   "option_off_horizontal_rmse_m": 0.3611,
+   "option_off_horizontal_max_m": 0.4216,
+   "option_off_horizontal_speed_rmse_mps": 0.795,
+   "option_on_horizontal_rmse_m": 0.0558,
+   "option_on_horizontal_max_m": 0.071,
+   "option_on_horizontal_speed_rmse_mps": 0.0868
+  },
+  {
+   "case": "other_back_after_6",
+   "compared_after_the_port_was_written": true,
+   "reversal_control": 7,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0024,
+   "option_off_horizontal_rmse_m": 1.3634,
+   "option_off_horizontal_max_m": 1.7856,
+   "option_off_horizontal_speed_rmse_mps": 2.0121,
+   "option_on_horizontal_rmse_m": 0.0008,
+   "option_on_horizontal_max_m": 0.0024,
+   "option_on_horizontal_speed_rmse_mps": 0.0034
+  },
+  {
+   "case": "other_back_after_10",
+   "compared_after_the_port_was_written": true,
+   "reversal_control": 11,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0036,
+   "option_off_horizontal_rmse_m": 0.2112,
+   "option_off_horizontal_max_m": 0.3107,
+   "option_off_horizontal_speed_rmse_mps": 0.4603,
+   "option_on_horizontal_rmse_m": 0.0012,
+   "option_on_horizontal_max_m": 0.0036,
+   "option_on_horizontal_speed_rmse_mps": 0.0046
+  },
+  {
+   "case": "other_back_after_16",
+   "compared_after_the_port_was_written": true,
+   "reversal_control": 17,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0031,
+   "option_off_horizontal_rmse_m": 0.205,
+   "option_off_horizontal_max_m": 0.3059,
+   "option_off_horizontal_speed_rmse_mps": 0.4598,
+   "option_on_horizontal_rmse_m": 0.0011,
+   "option_on_horizontal_max_m": 0.0031,
+   "option_on_horizontal_speed_rmse_mps": 0.0047
+  },
+  {
+   "case": "other_back_after_40",
+   "compared_after_the_port_was_written": true,
+   "reversal_control": 41,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0033,
+   "option_off_horizontal_rmse_m": 0.1912,
+   "option_off_horizontal_max_m": 0.2943,
+   "option_off_horizontal_speed_rmse_mps": 0.4588,
+   "option_on_horizontal_rmse_m": 0.0027,
+   "option_on_horizontal_max_m": 0.0033,
+   "option_on_horizontal_speed_rmse_mps": 0.007
+  },
+  {
+   "case": "other_120",
+   "compared_after_the_port_was_written": true,
+   "reversal_control": 25,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0063,
+   "option_off_horizontal_rmse_m": 3.1364,
+   "option_off_horizontal_max_m": 4.4122,
+   "option_off_horizontal_speed_rmse_mps": 4.1295,
+   "option_on_horizontal_rmse_m": 0.0027,
+   "option_on_horizontal_max_m": 0.0063,
+   "option_on_horizontal_speed_rmse_mps": 0.0079
+  },
+  {
+   "case": "other_-110",
+   "compared_after_the_port_was_written": true,
+   "reversal_control": 25,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0072,
+   "option_off_horizontal_rmse_m": 3.2156,
+   "option_off_horizontal_max_m": 4.5343,
+   "option_off_horizontal_speed_rmse_mps": 4.098,
+   "option_on_horizontal_rmse_m": 0.0038,
+   "option_on_horizontal_max_m": 0.0072,
+   "option_on_horizontal_speed_rmse_mps": 0.0067
+  },
+  {
+   "case": "other_150",
+   "compared_after_the_port_was_written": true,
+   "reversal_control": 25,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0036,
+   "option_off_horizontal_rmse_m": 0.1987,
+   "option_off_horizontal_max_m": 0.3008,
+   "option_off_horizontal_speed_rmse_mps": 0.4593,
+   "option_on_horizontal_rmse_m": 0.0017,
+   "option_on_horizontal_max_m": 0.0036,
+   "option_on_horizontal_speed_rmse_mps": 0.006
+  },
+  {
+   "case": "other_partial_run",
+   "compared_after_the_port_was_written": true,
+   "reversal_control": 25,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0218,
+   "option_off_horizontal_rmse_m": 0.1319,
+   "option_off_horizontal_max_m": 0.1674,
+   "option_off_horizontal_speed_rmse_mps": 0.4556,
+   "option_on_horizontal_rmse_m": 0.0113,
+   "option_on_horizontal_max_m": 0.0218,
+   "option_on_horizontal_speed_rmse_mps": 0.1171
+  },
+  {
+   "case": "other_released_3",
+   "compared_after_the_port_was_written": true,
+   "reversal_control": 28,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0018,
+   "option_off_horizontal_rmse_m": 1.3175,
+   "option_off_horizontal_max_m": 1.7297,
+   "option_off_horizontal_speed_rmse_mps": 2.071,
+   "option_on_horizontal_rmse_m": 0.0016,
+   "option_on_horizontal_max_m": 0.0018,
+   "option_on_horizontal_speed_rmse_mps": 0.0042
+  },
+  {
+   "case": "other_released_7",
+   "compared_after_the_port_was_written": true,
+   "reversal_control": 32,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 2.3704,
+   "option_off_horizontal_rmse_m": 2.0723,
+   "option_off_horizontal_max_m": 2.3704,
+   "option_off_horizontal_speed_rmse_mps": 3.5977,
+   "option_on_horizontal_rmse_m": 2.0723,
+   "option_on_horizontal_max_m": 2.3704,
+   "option_on_horizontal_speed_rmse_mps": 3.5977
+  },
+  {
+   "case": "other_side_flip_5",
+   "compared_after_the_port_was_written": true,
+   "reversal_control": 25,
+   "lands_after_reversal": true,
+   "max_horizontal_error_before_that_touchdown_m": 0.0013,
+   "option_off_horizontal_rmse_m": 0.02,
+   "option_off_horizontal_max_m": 0.0643,
+   "option_off_horizontal_speed_rmse_mps": 0.0975,
+   "option_on_horizontal_rmse_m": 0.02,
+   "option_on_horizontal_max_m": 0.0643,
+   "option_on_horizontal_speed_rmse_mps": 0.0975
+  },
+  {
+   "case": "other_side_flip_11",
+   "compared_after_the_port_was_written": true,
+   "reversal_control": 25,
+   "lands_after_reversal": true,
+   "max_horizontal_error_before_that_touchdown_m": 0.0015,
+   "option_off_horizontal_rmse_m": 0.1106,
+   "option_off_horizontal_max_m": 0.1316,
+   "option_off_horizontal_speed_rmse_mps": 0.3607,
+   "option_on_horizontal_rmse_m": 0.0119,
+   "option_on_horizontal_max_m": 0.0412,
+   "option_on_horizontal_speed_rmse_mps": 0.0804
+  },
+  {
+   "case": "other_side_flip_19",
+   "compared_after_the_port_was_written": true,
+   "reversal_control": 25,
+   "lands_after_reversal": true,
+   "max_horizontal_error_before_that_touchdown_m": 0.0015,
+   "option_off_horizontal_rmse_m": 1.9309,
+   "option_off_horizontal_max_m": 3.5786,
+   "option_off_horizontal_speed_rmse_mps": 2.5055,
+   "option_on_horizontal_rmse_m": 0.1902,
+   "option_on_horizontal_max_m": 0.3339,
+   "option_on_horizontal_speed_rmse_mps": 0.1114
+  },
+  {
+   "case": "other_after_landing_2",
+   "compared_after_the_port_was_written": true,
+   "reversal_control": 36,
+   "lands_after_reversal": true,
+   "max_horizontal_error_before_that_touchdown_m": 0.001,
+   "option_off_horizontal_rmse_m": 0.6654,
+   "option_off_horizontal_max_m": 0.9471,
+   "option_off_horizontal_speed_rmse_mps": 1.3481,
+   "option_on_horizontal_rmse_m": 0.0848,
+   "option_on_horizontal_max_m": 0.0929,
+   "option_on_horizontal_speed_rmse_mps": 0.0035
+  },
+  {
+   "case": "other_after_landing_6",
+   "compared_after_the_port_was_written": true,
+   "reversal_control": 40,
+   "lands_after_reversal": true,
+   "max_horizontal_error_before_that_touchdown_m": 0.0003,
+   "option_off_horizontal_rmse_m": 0.8283,
+   "option_off_horizontal_max_m": 1.1099,
+   "option_off_horizontal_speed_rmse_mps": 1.481,
+   "option_on_horizontal_rmse_m": 0.1292,
+   "option_on_horizontal_max_m": 0.1338,
+   "option_on_horizontal_speed_rmse_mps": 0.0037
+  },
+  {
+   "case": "other_forward_again_in_skid",
+   "compared_after_the_port_was_written": true,
+   "reversal_control": 25,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0164,
+   "option_off_horizontal_rmse_m": 0.0078,
+   "option_off_horizontal_max_m": 0.0164,
+   "option_off_horizontal_speed_rmse_mps": 0.0441,
+   "option_on_horizontal_rmse_m": 0.0078,
+   "option_on_horizontal_max_m": 0.0164,
+   "option_on_horizontal_speed_rmse_mps": 0.0441
+  },
+  {
+   "case": "other_sideways_in_skid",
+   "compared_after_the_port_was_written": true,
+   "reversal_control": 25,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0173,
+   "option_off_horizontal_rmse_m": 0.0146,
+   "option_off_horizontal_max_m": 0.0173,
+   "option_off_horizontal_speed_rmse_mps": 0.0564,
+   "option_on_horizontal_rmse_m": 0.0146,
+   "option_on_horizontal_max_m": 0.0173,
+   "option_on_horizontal_speed_rmse_mps": 0.0564
+  },
+  {
+   "case": "other_turns_further_in_skid",
+   "compared_after_the_port_was_written": true,
+   "reversal_control": 25,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0026,
+   "option_off_horizontal_rmse_m": 1.2263,
+   "option_off_horizontal_max_m": 1.6326,
+   "option_off_horizontal_speed_rmse_mps": 2.3172,
+   "option_on_horizontal_rmse_m": 0.0015,
+   "option_on_horizontal_max_m": 0.0026,
+   "option_on_horizontal_speed_rmse_mps": 0.0051
+  },
+  {
+   "case": "other_neutral_in_finish",
+   "compared_after_the_port_was_written": true,
+   "reversal_control": 25,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0015,
+   "option_off_horizontal_rmse_m": 0.1606,
+   "option_off_horizontal_max_m": 0.1906,
+   "option_off_horizontal_speed_rmse_mps": 0.4458,
+   "option_on_horizontal_rmse_m": 0.0015,
+   "option_on_horizontal_max_m": 0.0015,
+   "option_on_horizontal_speed_rmse_mps": 0.003
+  },
+  {
+   "case": "other_sideways_in_finish",
+   "compared_after_the_port_was_written": true,
+   "reversal_control": 25,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0055,
+   "option_off_horizontal_rmse_m": 0.1804,
+   "option_off_horizontal_max_m": 0.2692,
+   "option_off_horizontal_speed_rmse_mps": 0.4597,
+   "option_on_horizontal_rmse_m": 0.0022,
+   "option_on_horizontal_max_m": 0.0055,
+   "option_on_horizontal_speed_rmse_mps": 0.0077
+  },
+  {
+   "case": "other_reverses_in_finish",
+   "compared_after_the_port_was_written": true,
+   "reversal_control": 25,
+   "lands_after_reversal": false,
+   "max_horizontal_error_before_that_touchdown_m": 0.0149,
+   "option_off_horizontal_rmse_m": 1.5718,
+   "option_off_horizontal_max_m": 2.2234,
+   "option_off_horizontal_speed_rmse_mps": 3.2216,
+   "option_on_horizontal_rmse_m": 0.0094,
+   "option_on_horizontal_max_m": 0.0149,
+   "option_on_horizontal_speed_rmse_mps": 0.0358
+  }
+ ]
+}

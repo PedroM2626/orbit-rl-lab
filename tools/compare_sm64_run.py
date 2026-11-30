@@ -188,6 +188,57 @@ def jump_schedules():
     yield "jump_chain_after_running", inputs(30, [(30, 20), (56, 3), (80, 20)], 125)
 
 
+def turnaround_schedules():
+    def inputs(run_controls, *, back=(-1.0, 0.0), run=1.0, release=0, press=None, total=40, jumps=()):
+        controls = np.zeros((run_controls + total, 5), np.float32)
+        controls[:run_controls, 0] = run
+        controls[run_controls + release :, :2] = back
+        for first, held in jumps:
+            controls[first : first + held, 2] = 1
+        if press is not None:
+            controls[run_controls + press : run_controls + press + 3, 2] = 1
+        # A neutral first control skips the heading check of `compare` for short approaches.
+        return np.concatenate([np.zeros((1, 5), np.float32), controls])
+
+    for run_controls in (4, 8, 12, 20, 30, 50):
+        yield f"turn_back_after_{run_controls}", inputs(run_controls)
+    for name, back in (
+        ("135", (-0.7071, 0.7071)), ("-135", (-0.7071, -0.7071)), ("105", (-0.259, 0.966)),
+        ("160", (-0.94, 0.342)), ("weak", (-0.4, 0.0)),
+    ):
+        yield f"turn_{name}", inputs(30, back=back)
+    yield "turn_partial_run", inputs(30, run=0.72, back=(-0.86, 0.0))
+    for release in (2, 4):
+        yield f"turn_released_{release}", inputs(30, release=release)
+    for press in (2, 8, 14):
+        yield f"turn_side_flip_{press}", inputs(30, press=press, total=60)
+    # A short running jump lands about twelve controls after the press at 17.
+    for delay in (0, 4, 8):
+        yield f"turn_after_landing_{delay}", inputs(29 + delay, jumps=((17, 2),))
+    yield "turn_after_landing_side_flip", inputs(29, press=8, total=60, jumps=((17, 2),))
+    # Added after the port was written, to check inputs it had not been compared on.
+    for run_controls in (6, 10, 16, 40):
+        yield f"other_back_after_{run_controls}", inputs(run_controls)
+    for name, back in (("120", (-0.5, 0.866)), ("-110", (-0.342, -0.94)), ("150", (-0.866, 0.5))):
+        yield f"other_{name}", inputs(24, back=back)
+    yield "other_partial_run", inputs(24, run=0.86, back=(-0.65, -0.2))
+    for release in (3, 7):
+        yield f"other_released_{release}", inputs(24, release=release)
+    for press in (5, 11, 19):
+        yield f"other_side_flip_{press}", inputs(24, press=press, total=60)
+    for delay in (2, 6):
+        yield f"other_after_landing_{delay}", inputs(33 + delay, jumps=((21, 6),))
+    # The stick changes again while the turnaround is under way.
+    for name, first, later in (
+        ("forward_again_in_skid", 3, (1.0, 0.0)), ("sideways_in_skid", 3, (0.0, 1.0)),
+        ("turns_further_in_skid", 3, (-0.7071, -0.7071)), ("neutral_in_finish", 9, (0.0, 0.0)),
+        ("sideways_in_finish", 9, (-0.5, 0.866)), ("reverses_in_finish", 10, (1.0, 0.0)),
+    ):
+        controls = inputs(24)
+        controls[1 + 24 + first :, :2] = later
+        yield f"other_{name}", controls
+
+
 def sample(state, start):
     return {
         "position_offset_m": (np.asarray(state["position"]) - start["position"]).tolist(),
@@ -254,6 +305,10 @@ def main():
         help="Apply the source response to single, double, triple and side-flip jumps",
     )
     parser.add_argument(
+        "--turnaround-motion", action="store_true",
+        help="Move through the turnaround with the source heading and speed",
+    )
+    parser.add_argument(
         "--air-wall-rebound", action="store_true", help="Apply wall rebound during calibrated long jumps"
     )
     suite = parser.add_mutually_exclusive_group()
@@ -269,15 +324,21 @@ def main():
     suite.add_argument(
         "--jump-matrix", action="store_true", help="Use the flat pad and vary the ordinary jumps"
     )
+    suite.add_argument(
+        "--turnaround-matrix", action="store_true", help="Use the flat pad and reverse the stick while running"
+    )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Select a fresh output path")
     if args.air_wall_rebound and not args.long_jump_response:
         parser.error("--air-wall-rebound requires --long-jump-response")
+    if args.turnaround_motion and not (args.jump_response and args.ground_response):
+        parser.error("--turnaround-motion requires --jump-response and --ground-response")
     level = ROOT / "levels/ttc_sm64_static.json"
     use_pad = (
         args.flat_matrix or args.long_jump_matrix or args.air_contact_matrix or args.jump_matrix
+        or args.turnaround_matrix
     )
     library = _find_library(args.native_library)
     responses = {
@@ -287,6 +348,7 @@ def main():
             ("backflip_response", MEASURED_BACKFLIP_RESPONSE, args.backflip_response),
             ("jump_response", MEASURED_JUMP_RESPONSE, args.jump_response),
             ("air_wall_rebound", MEASURED_AIR_WALL_REBOUND, args.air_wall_rebound),
+            ("n64_turnaround_motion", True, args.turnaround_motion),
         ) if enabled
     }
     report = {
@@ -330,6 +392,8 @@ def main():
             cases = flat_schedules()
         elif args.jump_matrix:
             cases = jump_schedules()
+        elif args.turnaround_matrix:
+            cases = turnaround_schedules()
         else:
             cases = (
                 (name, controls)

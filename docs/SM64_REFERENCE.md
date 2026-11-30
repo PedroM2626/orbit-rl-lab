@@ -311,11 +311,10 @@ press starts a side flip.
 
 The two remaining differences come from a 72% stick after 12 running
 controls. The simulator's ground response reaches the entry speed one control
-earlier, which moves both ends of the window. The trigger only decides which
-jump A starts. Ground motion before it stays with the simulator's controller:
-at 135 degrees, for example, the simulator turns without skidding, so positions
-before the jump still differ. Landings with a neutral stick, the longer
-long-jump landing, slopes and special surfaces were not measured.
+earlier, which moves both ends of the window. By itself the trigger only
+decides which jump A starts; [turnaround movement](#turnaround-movement) is a
+separate option. Landings with a neutral stick, the longer long-jump landing,
+slopes and special surfaces were not measured.
 
 ```powershell
 python tools/compare_sm64_side_flip.py --native-library target/release/mario_rl.dll --output runs/n64_side_flip.json
@@ -327,6 +326,58 @@ MSVC gave identical results, and Linux GNU repeated the simulator side of all
 1,480 presses, with and without the option. The 186 applicable recordings pass
 over 928 episodes on each of the three builds.
 [Press-by-press evidence](../benchmarks/n64_side_flip_trigger_20261129.json).
+
+### Turnaround movement
+
+`n64_turnaround_motion` also moves Mario with the heading and speed of the
+turnaround tracker. Without it, the previous ground response steers through a
+105 or 135 degree reversal and never skids. With it, the walk before the
+turnaround turns 11.25 degrees per control, the skid keeps its heading and
+loses 1.2 m/s per control, Mario leaves the finished skid at 8 units/frame plus
+one walking update, and a landing with the stick held back keeps its heading.
+An exactly opposite stick turns him the same way as the original's 16-bit yaw.
+
+The flat-pad matrix reverses the stick after different run-ups, at 105 to 180
+degrees on both sides, with partial sticks, after short releases, around
+landings, before side flips, and with the stick changing again during the turn.
+Errors run from the control before the reversal. 21 cases were compared while
+the movement was written. 20 more were added after its first build. Those
+showed two defects, an exact reversal turning the wrong way (2.55 m off) and
+landing friction applied before the move, which were fixed from the source
+rules. The added cases are therefore no longer blind.
+
+| Turnaround cases | Count | Median horizontal RMSE off → on | Worst off → on |
+| --- | ---: | ---: | ---: |
+| Compared while porting | 21 | 0.222 → 0.003 m | 3.469 → 0.072 m |
+| Added after the first build | 20 | 0.208 → 0.003 m | 3.216 → 0.190 m |
+| All | 41 | 0.211 → 0.003 m | 3.469 → 0.190 m |
+
+The 105 degree case went from 3.469 to 0.005 m, the 135 degree case from 3.221
+to 0.002 m, and a reversal after only four running controls from 2.043 to
+0.001 m. Before any touchdown that follows the reversal, no turnaround case is
+more than 7.8 cm off. Most of the larger remaining errors start on the control
+where Mario lands: the original stops horizontal motion at the quarter step
+that touches the floor, while the simulator completes the control.
+
+One further input releases the stick until Mario has braked to a stop, then
+reverses it. That is not a turnaround. The original walks round gradually from
+the old heading, the simulator takes the stick direction at once, and the case
+stays 2.072 m off. Walls, slopes, special surfaces and the long-jump landing
+were not measured.
+
+With the option, the 19 flat-pad jumps still touch down on the reference
+control, and the side-flip comparison still agrees on 1,478 of 1,480 presses.
+Windows GNU and MSVC captured identical results. Linux GNU repeated the
+simulator side of the traces and presses without a difference. The option is
+off in the imported levels, and the 186 applicable recordings pass over 928
+episodes on each of the three builds.
+
+```powershell
+python tools/compare_sm64_run.py --turnaround-matrix --physics-from levels/tick_tock_clock_original.json --ground-response --jump-response --turnaround-motion --native-library target/release/mario_rl.dll --output runs/n64_turnaround.json
+```
+
+Remove `--turnaround-motion` for the baseline.
+[Trajectory evidence](../benchmarks/n64_turnaround_motion_20261129.json).
 
 ## Python and Gymnasium API
 

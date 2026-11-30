@@ -564,6 +564,16 @@ gives one only during a turnaround, which starts with the stick more than 100
 degrees from the heading at 4.8 m/s or more. A on the reversing control is an
 ordinary jump. Wall kicks, falls without a jump and ground motion keep their
 previous behaviour. Imported levels leave the option off.
+
+`player_physics.n64_turnaround_motion: true` also moves Mario through the
+turnaround as the source does. It requires `jump_response` and
+`ground_response`. While the turnaround or its slow lead-in lasts, each control
+takes the source heading and speed: the walk turns 11.25 degrees per control,
+the skid keeps its heading and loses 1.2 m/s per control, and Mario leaves a
+finished skid at 2.4 m/s plus one walking update. A landing with the stick held
+back keeps its heading and loses 2% per control. Everything else on the ground
+stays with `ground_response`, including braking and starting again from a stop.
+[Turnaround movement](SM64_REFERENCE.md#turnaround-movement).
 [Ordinary-jump measurements](SM64_REFERENCE.md#ordinary-jumps) and
 [side-flip trigger](SM64_REFERENCE.md#side-flip-trigger).
 

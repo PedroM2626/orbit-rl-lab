@@ -215,14 +215,18 @@ dividiam assim:
   triplo e lateral: o primeiro controle no chão coincidiu nos 19 saltos do
   piso plano, e no salto curto da entrada do TTC o erro vertical ficou abaixo
   de 1 mm. O disparo do salto lateral agora exige a meia-volta, como no
-  original, e concordou em 1.478 de 1.480 apertos de A. Faltam o movimento no
-  chão durante a meia-volta, o salto de parede, a entrada em alta velocidade,
+  original, e concordou em 1.478 de 1.480 apertos de A. Com
+  `n64_turnaround_motion`, o movimento na meia-volta também segue o original:
+  em 41 trajetórias, o erro horizontal mediano caiu de 21 cm para 3 mm, e o
+  pior, de 3,47 m para 19 cm. Faltam voltar a andar depois de parar, o toque no
+  chão no meio do controle, o salto de parede, a entrada em alta velocidade,
   outras paredes e bordas, a recuperação após o pouso e as superfícies
   especiais.
   [Comparação com a tabela do TTC](SM64_REFERENCE.md#optional-ground-response-on-flat-collision).
   [Matriz do salto longo](SM64_REFERENCE.md#optional-long-jump-response).
   [Saltos comuns](SM64_REFERENCE.md#ordinary-jumps).
   [Salto lateral](SM64_REFERENCE.md#side-flip-trigger).
+  [Movimento na meia-volta](SM64_REFERENCE.md#turnaround-movement).
   [Cambalhota e recuo](SM64_REFERENCE.md#backflip-and-wall-rebound).
 - Completar os estados dos jogadores, aceleração/direção, soltura dos botões,
   contatos e formas de colisão. A esfera e os controladores atuais são adaptações.

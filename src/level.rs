@@ -1680,6 +1680,9 @@ pub struct PlayerPhysics {
     /// Apply the measured N64 release rule to single and double jumps.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub n64_jump_release: bool,
+    /// Move through the N64 turnaround with the source heading and speed.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub n64_turnaround_motion: bool,
     pub terminal_speed: f32,
 }
 impl Default for PlayerPhysics {
@@ -1713,6 +1716,7 @@ impl Default for PlayerPhysics {
             long_jump_response: None,
             air_wall_rebound: None,
             n64_jump_release: false,
+            n64_turnaround_motion: false,
             terminal_speed: 65.0,
         }
     }
@@ -2179,6 +2183,12 @@ impl Level {
             self.physics_profile == "mario64"
                 || self.player_physics.is_none_or(|p| !p.n64_jump_release),
             "n64_jump_release requires the mario64 physics profile",
+        )?;
+        check(
+            self.player_physics.is_none_or(|p| {
+                !p.n64_turnaround_motion || p.jump_response.is_some() && p.ground_response.is_some()
+            }),
+            "n64_turnaround_motion requires jump_response and ground_response",
         )?;
         check(
             matches!(self.physics_profile.as_str(), "mario64" | "galaxy")

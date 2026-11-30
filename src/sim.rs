@@ -2706,6 +2706,7 @@ impl State {
         };
         let mut reward = -0.002 + ability_reward;
         let mut release_after_control = false;
+        let mut turnaround_motion = None;
         let mut flight_gravity = Vec3::ZERO;
         let mut rebound_next = None;
         for sub in 0..SUBSTEPS {
@@ -2810,13 +2811,16 @@ impl State {
                 let since_landing = ((self.time - self.last_landing) / CONTROL_DT - 0.001)
                     .ceil()
                     .max(1.0) as u32;
-                if !walking {
+                let turnaround = if !walking {
                     self.n64_turnaround = Default::default();
+                    Default::default()
                 } else if since_landing < n64_turnaround::LANDING_CONTROLS {
-                    self.n64_turnaround.land(since_landing, planar);
+                    self.n64_turnaround.land(since_landing, desired, planar)
                 } else {
-                    side_flip_heading = self.n64_turnaround.advance(desired, planar, self.up, jump);
-                }
+                    self.n64_turnaround.advance(desired, planar, self.up, jump)
+                };
+                side_flip_heading = turnaround.side_flip;
+                turnaround_motion = turnaround.motion.filter(|_| physics.n64_turnaround_motion);
             }
             if jump && sub == jump_substep {
                 if in_water && !self.grounded && !c.sunshine {
@@ -3176,6 +3180,15 @@ impl State {
                 }
             } else if let Some(velocity) = running_velocity {
                 planar = velocity;
+            } else if let Some((heading, speed)) =
+                turnaround_motion.filter(|_| self.grounded && !in_water && !sliding)
+            {
+                if sub == 0 {
+                    planar = heading * speed;
+                    self.facing = heading;
+                }
+                self.ground_brake = None;
+                self.ground_drive = None;
             } else if let Some(response) = measured_ground {
                 // Measure and update at control boundaries while collision retains its substeps.
                 if sub == 0 {
