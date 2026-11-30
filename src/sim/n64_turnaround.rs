@@ -5,7 +5,7 @@
 //! applies to the ground movement. `n64_landing_recovery` starts it from a calibrated
 //! jump's touchdown and follows the landing actions until Mario walks straight again.
 //! `n64_walking` keeps the source's walking on flat ground afterwards, with its braking,
-//! deceleration and the stop that follows braking.
+//! deceleration, the stop that follows braking and the crouch slide.
 use glam::{Quat, Vec3};
 
 /// `analog_stick_held_back`: cosine of 0x471C, about 100 degrees.
@@ -45,6 +45,18 @@ const PUSHING_SPEED: f32 = 1.8;
 const BLOCKED_MARGIN: f32 = 0.5;
 /// 48 units/frame, the walking speed limit.
 const WALK_SPEED_LIMIT: f32 = 14.4;
+/// `act_crouch_slide` reads A as a long jump while its action timer is below 30, above
+/// 10 units/frame. The slide counts that timer up too, except at 5, so the window is the
+/// first 16 controls.
+const CROUCH_SLIDE_JUMP_TIMER: u32 = 30;
+const SLIDE_JUMP_TIMER: u32 = 5;
+const LONG_JUMP_ENTRY_SPEED: f32 = 3.0;
+/// With Z released, a stopped slide takes nine more controls to stand up.
+const SLIDE_STAND_UP_CONTROLS: u32 = 9;
+/// `common_slide_action_with_jump` stops below 4 units/frame.
+const SLIDE_STOP_SPEED: f32 = 1.2;
+/// `update_sliding_angle` turns Mario by 0x200 per frame toward his slide.
+const SLIDE_TURN: f32 = std::f32::consts::PI / 64.0;
 /// About one step of the 16-bit yaw.
 const OPPOSITE_TOLERANCE: f32 = 1e-4;
 /// Below this speed Mario is standing and takes the stick direction at once.
@@ -86,6 +98,12 @@ pub(super) enum Turnaround {
     Decelerating { heading: Vec3, speed: f32 },
     /// Stopped by braking.
     BrakeStop { heading: Vec3, left: u32 },
+    /// Sliding on flat ground after Z while running.
+    CrouchSlide {
+        velocity: Vec3,
+        facing: Vec3,
+        timer: u32,
+    },
     /// Stick held back below the entry speed: Mario keeps walking while he turns.
     Reversing { heading: Vec3, speed: f32 },
     Skid {
@@ -108,6 +126,16 @@ pub(super) struct Control {
     pub side_flip: Option<Vec3>,
     pub motion: Option<Motion>,
     pub takeoff: Option<(Vec3, f32)>,
+    /// With `n64_walking`, whether the press of A on this control long jumps; the
+    /// source decides it rather than the crouch button.
+    pub long_jump: Option<bool>,
+}
+
+/// The crouch button on a walking control.
+#[derive(Clone, Copy)]
+pub(super) struct Crouch {
+    pub pressed: bool,
+    pub held: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -123,6 +151,13 @@ impl Control {
                 velocity: heading * speed,
                 facing: heading,
             }),
+            ..Self::default()
+        }
+    }
+    /// A press of A while walking, which never long jumps.
+    fn ordinary_jump() -> Self {
+        Self {
+            long_jump: Some(false),
             ..Self::default()
         }
     }
@@ -263,6 +298,121 @@ impl Turnaround {
         output
     }
 
+    /// Z while walking or decelerating, after the checks `act_walking` makes first.
+    fn start_slide(&mut self, stick: Vec3, up: Vec3, held: bool) -> Option<Control> {
+        let pushed = stick.length() > 0.001;
+        let (heading, speed) = match *self {
+            Self::Reversing { heading, speed } if pushed => {
+                // A stick held back at turnaround speed turns around instead.
+                if speed >= ENTRY_SPEED && heading.dot(stick.normalize()) < HELD_BACK_COS {
+                    return None;
+                }
+                (heading, speed)
+            }
+            Self::Decelerating { heading, speed } if !pushed => (heading, speed),
+            _ => return None,
+        };
+        *self = Self::CrouchSlide {
+            velocity: heading * speed,
+            facing: heading,
+            timer: 0,
+        };
+        Some(self.slide(stick, up, false, held))
+    }
+
+    /// Whether Mario is in one of these states, where the source ignores a held crouch
+    /// button; only a new press starts a slide.
+    pub(super) fn ignores_held_crouch(&self) -> bool {
+        !matches!(self, Self::Off)
+    }
+
+    /// One control of `act_crouch_slide`.
+    fn slide(&mut self, stick: Vec3, up: Vec3, jump: bool, held: bool) -> Control {
+        let Self::CrouchSlide {
+            mut velocity,
+            mut facing,
+            mut timer,
+        } = *self
+        else {
+            return Control::default();
+        };
+        let mut long = false;
+        if timer < CROUCH_SLIDE_JUMP_TIMER {
+            timer += 1;
+            long = velocity.length() > LONG_JUMP_ENTRY_SPEED;
+        }
+        if jump {
+            *self = Self::Off;
+            let speed = if velocity.dot(facing) < 0.0 {
+                -velocity.length()
+            } else {
+                velocity.length()
+            };
+            return Control {
+                takeoff: Some((facing, speed)),
+                long_jump: Some(long),
+                ..Control::default()
+            };
+        }
+        // `common_slide_action_with_jump` counts the same timer.
+        if timer != SLIDE_JUMP_TIMER {
+            timer += 1;
+        }
+        // `update_sliding`: the stick turns the slide and sets its friction.
+        let strength = stick.length_squared().min(1.0);
+        let speed = velocity.length();
+        let (mut forward, mut sideward) = (0.0, 0.0);
+        if strength > 0.000001 && speed > 0.0 {
+            let direction = stick.normalize();
+            let heading = velocity / speed;
+            forward = direction.dot(heading);
+            sideward = heading.cross(direction).dot(up);
+        }
+        if forward < 0.0 {
+            // speed / 100 in units/frame, 30 of which make a metre per second.
+            forward *= 0.5 + 0.5 * speed / 30.0;
+        }
+        // The source adds the new x to z, which keeps its slightly lopsided turn.
+        let turn = strength * sideward * 0.05;
+        let x = velocity.x + velocity.z * turn;
+        let z = velocity.z - x * turn;
+        let turned = Vec3::new(x, 0.0, z);
+        if speed > 0.0 && turned.length() > 0.0 {
+            velocity = turned * (speed / turned.length());
+        }
+        velocity *= strength * forward * 0.02 + 0.92;
+        if velocity.length() < SLIDE_STOP_SPEED {
+            // Held Z leads to crouching and crawling, left to the simulator.
+            *self = if held {
+                Self::Off
+            } else {
+                Self::StandingUp {
+                    heading: facing,
+                    left: SLIDE_STAND_UP_CONTROLS,
+                }
+            };
+            return Control::moving(facing, 0.0);
+        }
+        // `update_sliding_angle`: Mario turns toward the slide, or its reverse.
+        let slide = velocity.normalize();
+        let toward = if facing.dot(slide) < 0.0 {
+            -slide
+        } else {
+            slide
+        };
+        let angle = facing.cross(toward).dot(up).atan2(facing.dot(toward));
+        facing = Quat::from_axis_angle(up, angle.clamp(-SLIDE_TURN, SLIDE_TURN)) * facing;
+        *self = Self::CrouchSlide {
+            velocity,
+            facing,
+            timer,
+        };
+        Control {
+            motion: Some(Motion { velocity, facing }),
+            ..Control::default()
+        }
+    }
+
     /// Hand a walking Mario back to the simulator's controller, as when the walk does
     /// not apply to this control.
     pub(super) fn leave_walking(&mut self) {
@@ -272,6 +422,7 @@ impl Turnaround {
                 | Self::Braking { .. }
                 | Self::Decelerating { .. }
                 | Self::BrakeStop { .. }
+                | Self::CrouchSlide { .. }
         ) {
             *self = Self::Off;
         }
@@ -331,7 +482,7 @@ impl Turnaround {
             Self::Reversing { heading, speed } => {
                 if jump {
                     *self = Self::Off;
-                    return Some(Control::default());
+                    return Some(Control::ordinary_jump());
                 }
                 if direction.is_none() {
                     return Some(self.release(heading, speed));
@@ -341,7 +492,7 @@ impl Turnaround {
                 let braking = matches!(self, Self::Braking { .. });
                 if jump {
                     *self = Self::Off;
-                    return Some(Control::default());
+                    return Some(Control::ordinary_jump());
                 }
                 if direction.is_none() {
                     return Some(if braking {
@@ -358,7 +509,7 @@ impl Turnaround {
             Self::BrakeStop { heading, left } => {
                 if jump {
                     *self = Self::Off;
-                    return Some(Control::default());
+                    return Some(Control::ordinary_jump());
                 }
                 if direction.is_none() {
                     *self = if left <= 1 {
@@ -384,7 +535,7 @@ impl Turnaround {
                 };
                 if jump {
                     *self = Self::Off;
-                    return Some(Control::default());
+                    return Some(Control::ordinary_jump());
                 }
                 let speed = velocity.length();
                 let (heading, speed) = if speed < MOVING_SPEED {
@@ -410,9 +561,18 @@ impl Turnaround {
         up: Vec3,
         jump: bool,
         walk: bool,
+        crouch: Crouch,
     ) -> Control {
         if walk {
             self.push_into_walls(velocity);
+            if matches!(self, Self::CrouchSlide { .. }) {
+                return self.slide(stick, up, jump, crouch.held);
+            }
+            if crouch.pressed && !jump {
+                if let Some(control) = self.start_slide(stick, up, crouch.held) {
+                    return control;
+                }
+            }
         }
         let strength = stick.length();
         let direction = (strength > 0.001).then(|| stick / strength);

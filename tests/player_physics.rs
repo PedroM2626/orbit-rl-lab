@@ -780,6 +780,129 @@ fn source_walking_swings_at_top_speed_brakes_and_restarts_from_the_old_heading()
         .is_err());
 }
 
+/// `act_crouch_slide`: 6% of the speed goes each control with the stick forward, A long
+/// jumps only on the first 16 controls, and a slide that stops with Z released takes
+/// nine more controls to stand up.
+#[test]
+fn crouch_slide_slows_long_jumps_early_and_stands_up_after_stopping() {
+    let mut level = fixture();
+    level["physics_profile"] = json!("mario64");
+    let flight = json!({
+        "drive": 13.5, "coast_deceleration": 3.15, "limit_deceleration": 9.0,
+        "forward_threshold": 14.4, "reverse_threshold": 4.8, "lateral_speed": 3.0,
+    });
+    level["player_physics"]["long_jump_response"] = flight.clone();
+    let mut ordinary = flight;
+    ordinary["forward_threshold"] = json!(9.6);
+    level["player_physics"]["jump_response"] = ordinary;
+    level["player_physics"]["ground_response"] = json!({
+        "start_speed": 2.4, "drive": 9.9, "drag": 0.7, "coast_deceleration": 9.0,
+        "brake_deceleration": 36.0, "brake_threshold": 4.8, "turn_speed": 6.0,
+    });
+    for option in [
+        "n64_turnaround_motion",
+        "n64_landing_recovery",
+        "n64_walking",
+    ] {
+        level["player_physics"][option] = json!(true);
+    }
+    let c = compile(level);
+    let mut running = State::new(&c, 0);
+    for _ in 0..8 {
+        running.step(&c, &[0.; 5]);
+    }
+    for _ in 0..40 {
+        running.step(&c, &[1., 0., 0., 0., 0.]);
+    }
+    let slide = [1., 0., 0., 1., 0.];
+    // Slide for `controls`, then press A on the next one with Z released.
+    let slid = |controls: usize| {
+        let mut state = running.clone();
+        let mut speed = state.velocity.x;
+        for _ in 0..controls {
+            state.step(&c, &slide);
+            speed *= 0.94;
+            assert!(
+                (state.velocity.x - speed).abs() < 1e-3,
+                "{} {speed}",
+                state.velocity.x
+            );
+        }
+        state
+    };
+    for (controls, long) in [(1, true), (15, true), (16, false)] {
+        let mut state = slid(controls);
+        let before = state.velocity.x;
+        assert!(before > 3.0, "{controls}: {before}");
+        state.step(&c, &[1., 0., 1., 0., 0.]);
+        assert!(!state.grounded);
+        // A long jump multiplies the forward speed by 1.5; a jump keeps 80% of it.
+        if long {
+            assert!(
+                state.velocity.x > before * 1.3,
+                "{controls}: {before} {:?}",
+                state.velocity
+            );
+        } else {
+            assert!(
+                state.velocity.x < before,
+                "{controls}: {before} {:?}",
+                state.velocity
+            );
+        }
+    }
+
+    // A and Z on the same walking control give an ordinary jump.
+    let mut both = running.clone();
+    both.step(&c, &[1., 0., 1., 1., 0.]);
+    assert!(
+        !both.grounded && both.velocity.x < running.velocity.x,
+        "{:?}",
+        both.velocity
+    );
+
+    // After a tap the slide goes on with Z released, stops, and ignores the stick while
+    // Mario stands up.
+    let mut state = running.clone();
+    state.step(&c, &slide);
+    let mut controls = 0;
+    while Vec3::new(state.velocity.x, 0., state.velocity.z).length() > 1e-5 {
+        state.step(&c, &[1., 0., 0., 0., 0.]);
+        controls += 1;
+        assert!(controls < 60);
+    }
+    for control in 0..9 {
+        state.step(&c, &[0., 1., 0., 0., 0.]);
+        assert!(
+            state.velocity.x.abs() < 1e-5 && state.velocity.z.abs() < 1e-5,
+            "{control}"
+        );
+    }
+    state.step(&c, &[0., 1., 0., 0., 0.]);
+    assert!(
+        state.velocity.z > 2.0 && state.velocity.x.abs() < 1e-3,
+        "{:?}",
+        state.velocity
+    );
+
+    // Held Z does not interrupt a turnaround.
+    let mut turning = running.clone();
+    let mut free = running.clone();
+    for _ in 0..25 {
+        turning.step(&c, &[-1., 0., 0., 0., 0.]);
+        free.step(&c, &[-1., 0., 0., 0., 0.]);
+        assert_eq!(turning.position, free.position);
+    }
+    let mut held = running;
+    held.step(&c, &[-1., 0., 0., 0., 0.]);
+    let mut released = held.clone();
+    for _ in 0..12 {
+        held.step(&c, &[-1., 0., 0., 1., 0.]);
+        released.step(&c, &[-1., 0., 0., 0., 0.]);
+        assert_eq!(held.position, released.position);
+    }
+}
+
 #[test]
 fn long_jump_wall_rebound_applies_once_contact_has_resolved() {
     let mut level = fixture();

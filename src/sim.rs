@@ -2654,6 +2654,7 @@ impl State {
             }
         }
         let crouch = action[3] > 0.5;
+        let crouch_pressed = crouch && !self.crouch_held;
         if self.riding_yoshi && crouch && jump {
             self.leave_yoshi();
         }
@@ -2801,6 +2802,7 @@ impl State {
             let (pole_velocity, pole_blocks_jump) =
                 self.update_pole(c, &action, jump && sub == 0, crouch);
             let mut jump = jump && !pole_blocks_jump;
+            let mut jump_crouch = crouch;
             let mut launched_running = false;
             if pole_blocks_jump && self.pole.is_none() {
                 vertical = self.up * self.velocity.dot(self.up);
@@ -2830,16 +2832,29 @@ impl State {
                 } else {
                     // The source walk is ported for flat, firm ground.
                     let walk = physics.n64_walking
-                        && !crouch
+                        && (!crouch || self.n64_turnaround.ignores_held_crouch())
                         && !c.slide
                         && self.ground_props.grip >= 1.0
                         && self.floor_normal.dot(self.up) > FLAT_FLOOR_COS;
                     if physics.n64_walking && !walk {
                         self.n64_turnaround.leave_walking();
                     }
-                    self.n64_turnaround
-                        .advance(desired, planar, self.up, jump, walk)
+                    self.n64_turnaround.advance(
+                        desired,
+                        planar,
+                        self.up,
+                        jump,
+                        walk,
+                        n64_turnaround::Crouch {
+                            pressed: crouch_pressed,
+                            held: crouch,
+                        },
+                    )
                 };
+                if let Some(long) = turnaround.long_jump {
+                    // The source's action decides which jump A starts.
+                    jump_crouch = long;
+                }
                 side_flip_heading = turnaround.side_flip;
                 if let Some((heading, forward)) = turnaround.takeoff {
                     // The source jumps with its forward speed; the sideways part is gone.
@@ -2867,7 +2882,7 @@ impl State {
                         if physics.combo_from_landing {
                             self.jump_combo = 0;
                         }
-                    } else if crouch && speed > 3.0 {
+                    } else if jump_crouch && speed > 3.0 {
                         jump_speed = physics.long_jump_speed;
                         let forward = if physics.long_jump_multiplier > 0.0 {
                             (speed * physics.long_jump_multiplier).min(physics.long_jump_forward)
@@ -2882,7 +2897,7 @@ impl State {
                         if physics.combo_from_landing {
                             self.jump_combo = 0;
                         }
-                    } else if crouch {
+                    } else if jump_crouch {
                         jump_speed = physics.backflip_speed;
                         planar = -self.facing * physics.backflip_horizontal;
                         if physics.backflip_response.is_some() {

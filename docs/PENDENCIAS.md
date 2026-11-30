@@ -229,11 +229,13 @@ dividiam assim:
   5,10 m para 6,9 cm. Com `n64_walking`, o andar em piso plano e firme segue o
   original, com a oscilação da velocidade, a freada e o recomeço: em 30 casos de
   corrida em piso plano escritos depois das correções, o erro ficou em até 8 mm,
-  e o salto lateral concordou nos 1.480 apertos de A. Faltam o deslizamento
-  agachado antes do salto longo, a batida na parede e o recuo que vem depois, o
-  andar em rampas e pisos escorregadios, quedas sem pulo, o salto de parede, a
-  entrada em alta velocidade, outras paredes e bordas e as superfícies
-  especiais.
+  e o salto lateral concordou nos 1.480 apertos de A. A mesma opção agora faz o
+  deslizamento agachado: 21 de 23 manobras novas coincidiram na primeira
+  execução, e as outras 2 passaram depois de corrigir a janela do salto longo e
+  o tempo para se levantar. Faltam engatinhar depois do deslizamento, o pisão de
+  A e Z no mesmo controle, a batida na parede e o recuo que vem depois, o andar
+  em rampas e pisos escorregadios, quedas sem pulo, o salto de parede, a entrada
+  em alta velocidade, outras paredes e bordas e as superfícies especiais.
   [Comparação com a tabela do TTC](SM64_REFERENCE.md#optional-ground-response-on-flat-collision).
   [Matriz do salto longo](SM64_REFERENCE.md#optional-long-jump-response).
   [Saltos comuns](SM64_REFERENCE.md#ordinary-jumps).
@@ -243,6 +245,7 @@ dividiam assim:
   [Recuperação do pouso](SM64_REFERENCE.md#landing-recovery).
   [Pouso do salto longo](SM64_REFERENCE.md#long-jump-landing).
   [Andar em piso plano](SM64_REFERENCE.md#walking-on-flat-ground).
+  [Deslizamento agachado](SM64_REFERENCE.md#crouch-slide).
   [Cambalhota e recuo](SM64_REFERENCE.md#backflip-and-wall-rebound).
 - Completar os estados dos jogadores, aceleração/direção, soltura dos botões,
   contatos e formas de colisão. A esfera e os controladores atuais são adaptações.

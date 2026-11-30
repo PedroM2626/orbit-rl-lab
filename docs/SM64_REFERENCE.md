@@ -552,8 +552,10 @@ its braking and deceleration actions, `set_mario_action_moving` and
 `push_or_sidle_wall`; the 17 controls were measured.
 
 The option applies on floors within 15 degrees of flat with full grip, outside
-slide courses and while the crouch button is up. Elsewhere the simulator's
-controller runs as before. Every matrix below runs with all the options above,
+slide courses. A held crouch button does not interrupt it; pressing it while
+running starts the [crouch slide](#crouch-slide), added later to the same
+option. Standing or after a slide with the button held, and elsewhere, the
+simulator's controller runs as before. Every matrix below runs with all the options above,
 with `n64_walking` off and on, and the errors are horizontal RMSE over whole
 traces. The first walking matrix was used while the port was written. The
 earlier matrices and that one showed two defects, an extra walking step on the
@@ -585,7 +587,7 @@ The remaining larger errors are outside this option:
   jump in a crouch slide, which multiplies the speed by 0.94 at full stick; the
   simulator does not. The high-speed stick release also differs in flight.
   Three long jumps ended 0.6 to 1.9 cm further off than with the held speed,
-  which had offset part of this.
+  which had offset part of this. The crouch slide below removed these.
 
 With all options the side-flip comparison agrees on all 1,480 presses. The two
 earlier differences came from the previous ground speed. With `n64_walking` off,
@@ -603,6 +605,57 @@ python tools/compare_sm64_run.py --walking-held-out-matrix --physics-from levels
 
 `--walking-matrix` runs the first set.
 [Walking evidence](../benchmarks/n64_walking_20261130.json).
+
+### Crouch slide
+
+Since `n64_walking` now covers it, pressing crouch while walking or
+decelerating slides as `act_crouch_slide` does. With the stick pushed forward
+the speed keeps 94% per control, with it released or neutral 92%, and a stick to
+the side turns the slide while Mario turns 2.8 degrees per control toward it,
+including the source's slightly lopsided turn. A long jump needs A on one of the
+first 16 controls above 3 m/s. The source's timer advances twice per control,
+so its limit of 30 is reached there. Later or slower, A is an ordinary jump, and
+so is A pressed with crouch on the same walking control. Releasing crouch does
+not stop the slide. It ends below 1.2 m/s. With crouch released by then, Mario
+takes nine more controls to stand up. A turnaround comes before the crouch
+press, and braking ignores it.
+
+Every matrix runs with all the options above and `n64_walking` on. The first
+crouch matrix was used while the slide was written. It showed one defect, a held
+button switching the walk off, which was fixed. The further crouch matrix was
+written after that. It showed two more, the long-jump window taken as 30
+controls and the missing stand-up, which were fixed from the sources, so those
+two of its 23 cases are no longer blind. Errors are horizontal RMSE.
+
+| Matrix | Cases | Worst before the slide → with it |
+| --- | ---: | ---: |
+| First crouch matrix, apart from the four cases below | 9 | 4.96 m → under 1 mm |
+| Further crouch matrix, first run of the slide | 23 | 6.65 → 1.71 m, 21 cases within 8 mm |
+| Further crouch matrix, after the two fixes | 23 | 6.65 → 0.006 m |
+| Long jumps | 13 | 0.211 → 0.011 m |
+| Long-jump landings | 28 | 0.016 → 0.010 m |
+
+Two things are not ported. Pressing A and crouch on the same control gives an
+ordinary jump in both, but the original then ground-pounds in the air, which the
+simulator does not (5.95 m off). With crouch held after the slide stops, the
+original crawls at about 1 m/s while the simulator keeps its own crouched
+movement (0.80 to 1.00 m off in the slides that end that way).
+
+With all options the side-flip comparison still agrees on all 1,480 presses.
+The other walking and jump matrices without a crouch press repeat their
+published captures exactly, and the build with `n64_walking` off repeats the
+captures from before it. Windows GNU and MSVC captured identical results. On
+Linux GNU all 1,480 presses and every ground contact matched, and over 35,894
+trace samples positions differ by at most 0.000001 m and velocities by
+0.000002 m/s, as in the walking comparison. The 186 applicable recordings pass
+over 928 episodes on each of the three builds.
+
+```powershell
+python tools/compare_sm64_run.py --crouch-held-out-matrix --physics-from levels/tick_tock_clock_original.json --ground-response --jump-response --long-jump-response --turnaround-motion --touchdown-stop --landing-recovery --walking --native-library target/release/mario_rl.dll --output runs/n64_crouch.json
+```
+
+`--crouch-matrix` runs the first set.
+[Crouch slide evidence](../benchmarks/n64_crouch_slide_20261130.json).
 
 ## Python and Gymnasium API
 

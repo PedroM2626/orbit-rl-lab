@@ -416,6 +416,71 @@ def walking_held_out_schedules():
     yield "wall_walk_away", inputs(80, (1, (1.0, 0)), (40, (-1.0, 0)))
 
 
+def crouch_schedules():
+    """Crouch slides from a run: when A comes, the stick during the slide and releasing Z.
+    Every row starts with a neutral control."""
+    def slide(run=24, *, press=None, z_held=40, during=(1.0, 0.0), stick=(1.0, 0.0), total=75, release=None):
+        controls = np.zeros((total, 5), np.float32)
+        controls[1 : run + 1, :2] = stick
+        controls[run + 1 :, :2] = during
+        controls[run + 1 : run + 1 + z_held, 3] = 1
+        if release is not None:
+            controls[release:, :2] = 0
+        if press is not None:
+            controls[run + 1 + press : run + 3 + press, 2] = 1
+        return controls
+
+    for press in (0, 1, 2, 4, 8, 20):
+        yield f"crouch_jump_after_{press}", slide(press=press)
+    yield "crouch_slide_to_stop", slide()
+    yield "crouch_slide_neutral", slide(during=(0.0, 0.0))
+    yield "crouch_slide_sideways", slide(during=(0.0, 1.0))
+    yield "crouch_slide_diagonal", slide(during=(0.7071, -0.7071))
+    yield "crouch_slide_back", slide(during=(-1.0, 0.0))
+    yield "crouch_released_then_jump_3", slide(press=3, z_held=1)
+    yield "crouch_slow_jump", slide(4, press=6)
+
+
+def crouch_held_out_schedules():
+    """Written after the crouch slide matched the first crouch matrix: other run-ups,
+    press timings, slide directions, a second Z and Z outside a run. The slides end
+    with a jump or a release before Mario would start to crawl."""
+    def inputs(run, *, stick=(1.0, 0.0), z=(0, 6), during=None, press=None, total=None, extra=(), changes=()):
+        total = total or run + 55
+        controls = np.zeros((total, 5), np.float32)
+        controls[1 : run + 1, :2] = stick
+        controls[run + 1 :, :2] = stick if during is None else during
+        controls[run + 1 + z[0] : run + 1 + z[0] + z[1], 3] = 1
+        for first, held in extra:
+            controls[run + 1 + first : run + 1 + first + held, 3] = 1
+        for first, new in changes:
+            controls[run + 1 + first :, :2] = new
+        if press is not None:
+            controls[run + 1 + press : run + 3 + press, 2] = 1
+        return controls
+
+    def angled(degrees, magnitude=1.0):
+        return (magnitude * np.cos(np.radians(degrees)), magnitude * np.sin(np.radians(degrees)))
+
+    for run, press in ((7, 3), (11, 6), (15, 12), (40, 3), (40, 16), (60, 9), (13, 16)):
+        yield f"held_crouch_run_{run}_jump_{press}", inputs(run, z=(0, press + 2), press=press)
+    for degrees in (45, -60, 99, -30):
+        yield f"held_crouch_slide_{degrees}_jump_10", inputs(30, during=angled(degrees), z=(0, 12), press=10)
+    yield "held_crouch_partial_run_jump_5", inputs(30, stick=angled(0, 0.72), z=(0, 7), press=5)
+    yield "held_crouch_weak_slide_jump_8", inputs(30, during=angled(70, 0.4), z=(0, 10), press=8)
+    yield "held_crouch_neutral_after_2_jump_9", inputs(30, z=(0, 11), changes=((2, (0, 0)),), press=9)
+    yield "held_crouch_tap_z_jump_14", inputs(30, z=(0, 1), press=14)
+    yield "held_crouch_second_z_jump_9", inputs(30, z=(0, 2), extra=((7, 4),), press=9)
+    # Z while braking or decelerating, and while a turnaround is under way.
+    yield "held_crouch_z_while_braking", inputs(30, z=(2, 3), changes=((0, (0, 0)),), total=75)
+    yield "held_crouch_z_while_decelerating", inputs(6, z=(2, 8), changes=((0, (0, 0)),), press=6)
+    yield "held_crouch_z_in_turnaround", inputs(30, during=(-1.0, 0.0), z=(3, 30), total=70)
+    yield "held_crouch_turn_back_after_slide", inputs(30, z=(0, 2), changes=((4, (-1.0, 0.0)),), total=70)
+    # Long jumps with other flight inputs after longer slides.
+    for name, flight in (("side", (0.0, 1.0)), ("back", (-1.0, 0.0)), ("neutral", (0.0, 0.0))):
+        yield f"held_crouch_long_jump_{name}", inputs(34, z=(0, 6), press=4, changes=((6, flight),), total=100)
+
+
 def sample(state, start):
     return {
         "position_offset_m": (np.asarray(state["position"]) - start["position"]).tolist(),
@@ -522,6 +587,12 @@ def main():
         "--walking-held-out-matrix", action="store_true", help="Further running inputs and pushes into a wall"
     )
     suite.add_argument(
+        "--crouch-held-out-matrix", action="store_true", help="Further crouch slides"
+    )
+    suite.add_argument(
+        "--crouch-matrix", action="store_true", help="Crouch slides out of a run"
+    )
+    suite.add_argument(
         "--long-landing-matrix", action="store_true", help="Use the flat pad and vary the inputs around long-jump landings"
     )
     suite.add_argument(
@@ -547,7 +618,8 @@ def main():
     use_pad = (
         args.flat_matrix or args.long_jump_matrix or args.air_contact_matrix or args.jump_matrix
         or args.turnaround_matrix or args.landing_matrix or args.long_landing_matrix
-        or args.walking_matrix or args.walking_held_out_matrix
+        or args.walking_matrix or args.walking_held_out_matrix or args.crouch_matrix
+        or args.crouch_held_out_matrix
     )
     library = _find_library(args.native_library)
     responses = {
@@ -614,6 +686,10 @@ def main():
             cases = walking_schedules()
         elif args.walking_held_out_matrix:
             cases = walking_held_out_schedules()
+        elif args.crouch_matrix:
+            cases = crouch_schedules()
+        elif args.crouch_held_out_matrix:
+            cases = crouch_held_out_schedules()
         else:
             cases = (
                 (name, controls)
