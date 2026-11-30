@@ -212,14 +212,17 @@ dividiam assim:
   atinge 5,120 m nos cinco testes planos. O recuo de parede opcional reduziu o
   erro horizontal aéreo de 0,808 m para 0,034 m na entrada +X do TTC. A opção
   `jump_response` aplica as regras do código original aos saltos simples, duplo,
-  triplo e lateral: o primeiro controle no chão coincidiu em 18 de 19 saltos
-  no piso plano, e no salto curto da entrada do TTC o erro vertical ficou abaixo
-  de 1 mm. Faltam o disparo do salto lateral (o original exige um controle de
-  meia-volta), o salto de parede, a entrada em alta velocidade, outras paredes
-  e bordas, a recuperação após o pouso e as superfícies especiais.
+  triplo e lateral: o primeiro controle no chão coincidiu nos 19 saltos do
+  piso plano, e no salto curto da entrada do TTC o erro vertical ficou abaixo
+  de 1 mm. O disparo do salto lateral agora exige a meia-volta, como no
+  original, e concordou em 1.478 de 1.480 apertos de A. Faltam o movimento no
+  chão durante a meia-volta, o salto de parede, a entrada em alta velocidade,
+  outras paredes e bordas, a recuperação após o pouso e as superfícies
+  especiais.
   [Comparação com a tabela do TTC](SM64_REFERENCE.md#optional-ground-response-on-flat-collision).
   [Matriz do salto longo](SM64_REFERENCE.md#optional-long-jump-response).
   [Saltos comuns](SM64_REFERENCE.md#ordinary-jumps).
+  [Salto lateral](SM64_REFERENCE.md#side-flip-trigger).
   [Cambalhota e recuo](SM64_REFERENCE.md#backflip-and-wall-rebound).
 - Completar os estados dos jogadores, aceleração/direção, soltura dos botões,
   contatos e formas de colisão. A esfera e os controladores atuais são adaptações.

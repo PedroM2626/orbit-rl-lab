@@ -218,6 +218,70 @@ fn jump_response_reproduces_the_reference_release_rise_and_air_drag() {
     assert!((apex - floor - 5.12).abs() < 1e-3, "{}", apex - floor);
 }
 
+/// The windows measured in libsm64: A on the reversing control still jumps normally,
+/// the side flip then lasts through the 18th control of the turnaround animation, and
+/// after a landing the turnaround waits for the fourth control.
+#[test]
+fn side_flip_needs_a_turnaround_with_the_jump_response() {
+    let mut level = fixture();
+    level["physics_profile"] = json!("mario64");
+    level["player_physics"]["sideflip_speed"] = json!(18.6);
+    level["player_physics"]["sideflip_horizontal"] = json!(2.4);
+    let without = compile(level.clone());
+    level["player_physics"]["jump_response"] = json!({
+        "drive": 13.5, "coast_deceleration": 3.15, "limit_deceleration": 9.0,
+        "forward_threshold": 9.6, "reverse_threshold": 4.8, "lateral_speed": 3.0,
+        "reverse_limit_deceleration": 18.0,
+    });
+    let c = compile(level);
+    // A side flip leaves its launch control rising at 18.6 - 36 / 30 m/s.
+    let flips = |c: &CompiledLevel, start: &State, stick: [f32; 2], wait: usize| {
+        let mut state = start.clone();
+        for _ in 0..wait {
+            state.step(c, &[stick[0], stick[1], 0., 0., 0.]);
+        }
+        state.step(c, &[stick[0], stick[1], 1., 0., 0.]);
+        (state.velocity.y - 17.4).abs() < 1e-3
+    };
+    let run = |c: &CompiledLevel, controls: usize| {
+        let mut state = State::new(c, 0);
+        for _ in 0..8 {
+            state.step(c, &[0.; 5]);
+        }
+        for _ in 0..controls {
+            state.step(c, &[1., 0., 0., 0., 0.]);
+        }
+        state
+    };
+    let running = run(&c, 30);
+    assert!(!flips(&c, &running, [-1., 0.], 0));
+    for wait in [1, 4, 12, 20] {
+        assert!(flips(&c, &running, [-1., 0.], wait), "{wait}");
+    }
+    assert!(!flips(&c, &running, [-1., 0.], 21));
+    // 105 degrees from the heading turns around; 95 degrees does not.
+    assert!(flips(&c, &running, [-0.2588, 0.9659], 2));
+    assert!(!flips(&c, &running, [-0.0872, 0.9962], 2));
+    // Standing still has no turnaround.
+    let rest = run(&c, 0);
+    assert!(!flips(&c, &rest, [-1., 0.], 3));
+    // The previous rule is unchanged without the option.
+    assert!(flips(&without, &run(&without, 30), [-1., 0.], 0));
+
+    // Reverse just after touching down: A stays a combo jump until the fifth control.
+    let mut landed = running.clone();
+    landed.step(&c, &[1., 0., 1., 0., 0.]);
+    for _ in 0..60 {
+        if landed.grounded {
+            break;
+        }
+        landed.step(&c, &[1., 0., 0., 0., 0.]);
+    }
+    assert!(landed.grounded);
+    assert!(!flips(&c, &landed, [-1., 0.], 3));
+    assert!(flips(&c, &landed, [-1., 0.], 4));
+}
+
 #[test]
 fn long_jump_wall_rebound_applies_once_contact_has_resolved() {
     let mut level = fixture();

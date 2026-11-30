@@ -256,10 +256,11 @@ the position before takeoff until two controls after the reference flight.
 
 The first grounded control matched the reference in 18 of the 19 jumps. In
 those 18, vertical error stayed at or below 1.5 cm and horizontal error at or
-below 5.1 cm. The remaining one presses A on the same control that reverses the stick. The
-original needs a control of turnaround first and performs an ordinary jump,
-2.111 m high. The simulator side flips at once, with or without the option
-(3.685 m before, 5.120 m with it). The side-flip trigger is still uncalibrated.
+below 5.1 cm. The remaining one pressed A on the control that reversed the
+stick, where the original performs an ordinary jump. The first version of the
+option side flipped there. With the [turnaround trigger](#side-flip-trigger)
+added to it, that jump also lands on the reference control, 1.4 mm off
+horizontally, so all 19 match. The other 18 traces did not change.
 
 On the static TTC entrance, both headings of the short running jump went from
 0.375 to 0.037 m of horizontal error and from 0.213 m to under 1 mm of
@@ -278,6 +279,54 @@ Without `--jump-response` the command captures the baseline with no release
 rule. For the comparison column, point `--physics-from` at a copy of the table
 with `n64_jump_release` enabled.
 [Captures and fingerprints](../benchmarks/n64_jump_response_20261129.json).
+
+### Side-flip trigger
+
+With `jump_response`, a side flip needs a turnaround, as in `act_walking`.
+The stick has to be more than 100 degrees from Mario's heading at 4.8 m/s or
+more. Below that speed Mario keeps walking and turns 11.25 degrees per control,
+so a slow reversal can start the turnaround a few controls later. A on the
+control that starts it still gives an ordinary jump. The skid then loses
+1.2 m/s per control. Once it is below 5.4 m/s the closing animation runs, and A
+gives a side flip through the 18th control of that animation. Releasing the
+stick or bringing it within 100 degrees ends the skid. After a touchdown the
+landing keeps A for the next combo jump. A reversed stick starts the
+turnaround on the fourth control, from the landing's heading and speed.
+
+The angle, speeds, skid, turn rate, landing length and landing friction come
+from the pinned sources. The length of the closing animation was measured.
+Each press below runs from the start in both controllers and asks whether that
+press starts a side flip.
+
+| Group | Presses | Previous trigger agrees | `jump_response` agrees | Used to derive the rules |
+| --- | ---: | ---: | ---: | --- |
+| Run-ups used to measure the phases | 494 | 148 | 494 | yes |
+| Reversal angles and a weak stick | 156 | 56 | 156 | yes |
+| Stick released before reversing | 131 | 49 | 131 | yes |
+| After one short-jump landing | 93 | 26 | 93 | yes |
+| Other run-ups | 130 | 73 | 130 | no |
+| 72% and 86% stick | 104 | 23 | 102 | no |
+| After four other landings | 372 | 75 | 372 | no |
+| Total | 1,480 | 450 | 1,478 | |
+
+The two remaining differences come from a 72% stick after 12 running
+controls. The simulator's ground response reaches the entry speed one control
+earlier, which moves both ends of the window. The trigger only decides which
+jump A starts. Ground motion before it stays with the simulator's controller:
+at 135 degrees, for example, the simulator turns without skidding, so positions
+before the jump still differ. Landings with a neutral stick, the longer
+long-jump landing, slopes and special surfaces were not measured.
+
+```powershell
+python tools/compare_sm64_side_flip.py --native-library target/release/mario_rl.dll --output runs/n64_side_flip.json
+```
+
+`--without-jump-response` measures the previous trigger. `--recheck` repeats
+only the simulator side of a saved report, without the ROM. Windows GNU and
+MSVC gave identical results, and Linux GNU repeated the simulator side of all
+1,480 presses, with and without the option. The 186 applicable recordings pass
+over 928 episodes on each of the three builds.
+[Press-by-press evidence](../benchmarks/n64_side_flip_trigger_20261129.json).
 
 ## Python and Gymnasium API
 

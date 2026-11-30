@@ -14,6 +14,7 @@ mod ds_thwomp;
 mod gravity_road;
 mod launch;
 mod lava_prominence;
+mod n64_turnaround;
 mod normal_lift;
 mod npc_throw;
 mod render;
@@ -1378,6 +1379,8 @@ pub struct State {
     #[serde(skip)]
     air_reaction: Option<AirReaction>,
     #[serde(skip)]
+    n64_turnaround: n64_turnaround::Turnaround,
+    #[serde(skip)]
     last_landing: f32,
     #[serde(skip)]
     heart_cooldown: Vec<f32>,
@@ -1798,6 +1801,7 @@ impl State {
             ground_brake: None,
             ground_drive: None,
             n64_jump_ascent: false,
+            n64_turnaround: Default::default(),
             spin_held: false,
             crouch_held: false,
             ground_pound: false,
@@ -1881,6 +1885,7 @@ impl State {
         self.ground_pound = false;
         self.long_jump = false;
         self.air_reaction = None;
+        self.n64_turnaround = Default::default();
         self.invulnerable = 1.0;
         self.spin_cooldown = 0.0;
         true
@@ -2793,6 +2798,26 @@ impl State {
                 vertical = self.up * self.velocity.dot(self.up);
                 planar = self.velocity - vertical;
             }
+            let mut side_flip_heading = None;
+            if sub == 0 && physics.jump_response.is_some() {
+                // Walking gives way to a turnaround, after the controls a landing keeps.
+                let walking = self.grounded
+                    && !in_water
+                    && !self.diving
+                    && !self.ground_pound
+                    && !self.riding_yoshi
+                    && self.pole.is_none();
+                let since_landing = ((self.time - self.last_landing) / CONTROL_DT - 0.001)
+                    .ceil()
+                    .max(1.0) as u32;
+                if !walking {
+                    self.n64_turnaround = Default::default();
+                } else if since_landing < n64_turnaround::LANDING_CONTROLS {
+                    self.n64_turnaround.land(since_landing, planar);
+                } else {
+                    side_flip_heading = self.n64_turnaround.advance(desired, planar, self.up, jump);
+                }
+            }
             if jump && sub == jump_substep {
                 if in_water && !self.grounded && !c.sunshine {
                     // A swim stroke.
@@ -2803,7 +2828,15 @@ impl State {
                     self.long_jump = false;
                     self.air_reaction = None;
                     self.n64_jump_ascent = false;
-                    if crouch && speed > 3.0 {
+                    if let Some(heading) = side_flip_heading {
+                        jump_speed = physics.sideflip_speed;
+                        planar = heading * physics.sideflip_horizontal;
+                        self.facing = heading;
+                        self.air_reaction = Some(AirReaction::Jump);
+                        if physics.combo_from_landing {
+                            self.jump_combo = 0;
+                        }
+                    } else if crouch && speed > 3.0 {
                         jump_speed = physics.long_jump_speed;
                         let forward = if physics.long_jump_multiplier > 0.0 {
                             (speed * physics.long_jump_multiplier).min(physics.long_jump_forward)
@@ -2827,16 +2860,13 @@ impl State {
                         if physics.combo_from_landing {
                             self.jump_combo = 0;
                         }
-                    } else if desired.length_squared() > 0.5
+                    } else if physics.jump_response.is_none()
+                        && desired.length_squared() > 0.5
                         && self.facing.dot(desired.normalize()) < -0.6
                         && speed > 5.0
                     {
                         jump_speed = physics.sideflip_speed;
                         planar = desired.normalize() * physics.sideflip_horizontal;
-                        if physics.jump_response.is_some() {
-                            self.facing = desired.normalize();
-                            self.air_reaction = Some(AirReaction::Jump);
-                        }
                         if physics.combo_from_landing {
                             self.jump_combo = 0;
                         }

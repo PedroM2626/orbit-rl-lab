@@ -559,9 +559,13 @@ ground. The takeoff heading stays fixed for the flight; a side flip takes it
 from the stick. Single and double jumps also use the release rule of
 `n64_jump_release`: once the button is up, an ascent faster than 6 m/s keeps a
 quarter of its speed after one more control of movement. Triple jumps and side
-flips ignore the release. Wall kicks, falls without a jump and landing recovery
-keep their previous behaviour. Imported levels leave the option off.
-[Ordinary-jump measurements](SM64_REFERENCE.md#ordinary-jumps).
+flips ignore the release. The option also changes which press side flips: A
+gives one only during a turnaround, which starts with the stick more than 100
+degrees from the heading at 4.8 m/s or more. A on the reversing control is an
+ordinary jump. Wall kicks, falls without a jump and ground motion keep their
+previous behaviour. Imported levels leave the option off.
+[Ordinary-jump measurements](SM64_REFERENCE.md#ordinary-jumps) and
+[side-flip trigger](SM64_REFERENCE.md#side-flip-trigger).
 
 `air_wall_rebound` is an additional option for a calibrated long jump. A wall
 contact can schedule outward velocity for the next control. `min_impact_speed`
