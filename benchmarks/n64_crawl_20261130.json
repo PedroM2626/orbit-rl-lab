@@ -1,0 +1,818 @@
+{
+ "kind": "optional_crouching_and_crawling_vs_libsm64",
+ "scope": "30 Hz controls on the authored flat pad with the imported TTC launch table",
+ "method": "n64_walking now follows act_start_crouching, act_crouching, act_stop_crouching, act_start_crawling, act_crawling and act_stop_crawling in the pinned libsm64 sources; the animation lengths were measured. Errors are horizontal RMSE over whole traces.",
+ "defects_the_further_matrix_showed": [
+  "a press of A while starting or stopping the crawl jumped",
+  "releasing the stick on the control that presses crouch decelerated instead of sliding, also in the published crouch slide"
+ ],
+ "further_matrix_cases_within_2mm_on_the_first_run": 20,
+ "not_ported": [
+  "the ground pound of A and crouch on one control"
+ ],
+ "reference_libsm64_sha256": "fac6b5bfbf495acd2fe4f477188c40337568f0755e5bfaf8fb8e9f9d40183b09",
+ "reference_rom_sha1": "9bef1128717f958171a4afac3ed78ee2bb4e86ce",
+ "native_library_sha256": {
+  "gnu": "6868e50a5169ecce328b4b8886784bc3d8de212d6cf8098904930806ca6064eb",
+  "msvc": "29778bf2afc448bac0495917b1893f3e240599f1382601f23b4d23f61263467b"
+ },
+ "walking_off_repeats_published_captures": true,
+ "walking_suites_unchanged": [
+  "crouchheld",
+  "walking",
+  "walkheld",
+  "turn",
+  "jumps",
+  "landing",
+  "contacts",
+  "longjump",
+  "longlanding"
+ ],
+ "crouch_slides_that_now_crawl": [
+  "crouch_slide_to_stop",
+  "crouch_slide_sideways",
+  "crouch_slide_diagonal"
+ ],
+ "identical_windows_runtime_results": true,
+ "linux_simulator_recheck": {
+  "traces": {
+   "native_library_sha256": "2e7d77604ec1ba7cb0cc989520ccf77144c7319eda62c22a260d114762a07217",
+   "samples": 42294,
+   "max_abs_position_component_m": 9.5367431640625e-07,
+   "max_abs_velocity_component_mps": 1.9073486328125e-06,
+   "ground_flag_mismatches": 0
+  },
+  "side_flip_presses": {
+   "native_library_sha256": "2e7d77604ec1ba7cb0cc989520ccf77144c7319eda62c22a260d114762a07217",
+   "presses": 1480,
+   "differences": 0
+  }
+ },
+ "side_flip_presses": {
+  "presses": 1480,
+  "agree": 1480
+ },
+ "replay_corpus": {
+  "gnu": {
+   "native_sha256": "6868e50a5169ecce328b4b8886784bc3d8de212d6cf8098904930806ca6064eb",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   },
+   "episodes": 928
+  },
+  "msvc": {
+   "native_sha256": "29778bf2afc448bac0495917b1893f3e240599f1382601f23b4d23f61263467b",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   },
+   "episodes": 928
+  },
+  "linux": {
+   "native_sha256": "2e7d77604ec1ba7cb0cc989520ccf77144c7319eda62c22a260d114762a07217",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   },
+   "episodes": 928
+  }
+ },
+ "raw_sha256": {
+  "contacts-off-gnu": "3637a5a37878eb4c3217717b84bd5a77d88d4c92d6b13bcfb6c02015d6ddccd2",
+  "contacts-off-msvc": "51c951427b0bae6b3928f65bcd5997350d574984c73ae2e0310d47159b62c979",
+  "contacts-on-gnu": "214c9f45aa0de2d1a70304c5d50d2e14935c7088683278208c0417e03a2997a4",
+  "contacts-on-msvc": "0c9d5dfa9ed121333449097e43dbccf072a6273fdaba3cbd822ead18e4033977",
+  "crawl-off-gnu": "2a004c476c07ea99732616fc2da6d4114e85f6cdbf8a5fb6d42e4c91eb74c8e3",
+  "crawl-off-msvc": "dba3b071d7f12dd54cc22c1a05c06944696c927b2773acc1f3eb6ff745094f63",
+  "crawl-on-gnu": "f0b83e7ae0fe92a54e432ea72c4557f5364a071b0dc0cf2219ae3e5b0ad4cfb6",
+  "crawl-on-msvc": "37e556f580933ad9bdeaeac4d3ef77011fc787e77b9cdb6768de0221c7d4f12b",
+  "crawlheld-first-new": "2a9b10bcabf23b2ec0a32334c0181439c6c2539354c321811d130a5a4a26eb14",
+  "crawlheld-first-previous": "d768af20df606dbc8748fc48a2cdfb4599ba6b911e72f92d88a12c3a0bcdff7d",
+  "crawlheld-off-gnu": "15546103a452579447c48beb000bef6361efb7eb9a838a4942b23148613e1e37",
+  "crawlheld-off-msvc": "572f4cba35bf1855f9638f2ac68f7bea35e7704d53e72964c901f78567ac508d",
+  "crawlheld-on-gnu": "92eb88122cd2c6a2951a88c8812f38b3be4b50c91b3700885a64b026c4f1559a",
+  "crawlheld-on-msvc": "6d3d7b4c7dae65cfd6072cffbc467f0e466e2226f4eee85f33a957b996eb4bad",
+  "crouch-off-gnu": "64acbd92734b59629499a152c412dd3365989d7112e61dc0960d687f276e4843",
+  "crouch-off-msvc": "3e5afd9611b7047599bb6bd6b0bde4756b1f78f8d3331c1388a48338e817e897",
+  "crouch-on-gnu": "45efe30552fcfa3127bf153c97b6b7a72fdd72d729ddef22584355c97d3190dd",
+  "crouch-on-msvc": "71129a9be0ae468bfcefc00592597c54a6a49c8df9f74d170080f2d1faaf35c9",
+  "crouchheld-off-gnu": "385fe0793ba99381d1859c6c8a5c9eeb3232e7dfa35c9ef1e1d54910b2c8abf6",
+  "crouchheld-off-msvc": "c85462e75bea3fad4475ab9f302b63441f27013bb9806682dbfcecf67f8ba88c",
+  "crouchheld-on-gnu": "55073771d1f015bffb031a0a24af770e4cde688cb5bf021eeec2e93cfd929d7e",
+  "crouchheld-on-msvc": "0e0a2def9cfbc21568dfb7fb213d3259aed2cf8e164fc2f163896f85110932f0",
+  "jumps-off-gnu": "96604fbb9807243b8b4fc66709f65852e04d659a50155ca764f3c7f86a635f49",
+  "jumps-off-msvc": "8a2a9dd0508e1aa7d8aa481db2a4d02b801ac80bffa42bb583fbd84235387ee3",
+  "jumps-on-gnu": "9476f64fc516e96b2037913f1a53c0d293b2b0238968529667ade5ed72dcbeec",
+  "jumps-on-msvc": "238b9a4f81df518894dc3ed7de5f9ff5d03be9d90e78562d2958dff35aa40386",
+  "landing-off-gnu": "433ae1343cd0ba5a50e5a33d9b9b4c645b7e68e2c9d1512888f2ea6e903e79e6",
+  "landing-off-msvc": "9a243aa565a8743122cf2562f3573b8de93782662bb78915edb61f81c89ea798",
+  "landing-on-gnu": "8adcc157a10eb5f882bd2042a785273f7de8c7352acf510a1fbd04dbcfe289fb",
+  "landing-on-msvc": "6658756caa824d2926ac36ef995e80f92e9b6db234d704d98aa49b4a0a4a84a1",
+  "linux-trace-parity": "fc6911b1f67572d47f4961a555b035058b261b178496fde97b131bd76fc29865",
+  "longjump-off-gnu": "88a13b7c6c135787aacb58979e4eb0a0c1e488f413c6dc6431c13fe61080faad",
+  "longjump-off-msvc": "76e5044dc26597e088509a71517df2ca00e0cd21d382fa3328ca181f0257ce27",
+  "longjump-on-gnu": "a82c01e9b7fca3d34c274b5f881eb01d5561a7143edfb3b22b8e42e2306d5807",
+  "longjump-on-msvc": "05d0259eddc915f0910adda7261e195d191cae1626615dc30eb47cee06e15ebf",
+  "longlanding-off-gnu": "2f1deea6e2e63103f2e60416b549bdacaa9e26590d794672a5e6297f5346252a",
+  "longlanding-off-msvc": "76d066f08872155035b94f838fe6b30abcf82e125ed6d72c7f1d0df1d7b02f67",
+  "longlanding-on-gnu": "2448f2495bd5eff81e642903f5074ee25d1fc39c72845387f9c78850566fafa4",
+  "longlanding-on-msvc": "0f2a0c3c17c8b851f6f7aee4da6b3439eb1c88e42776fb5198431f605b3f4b05",
+  "recheck-sideflip-all-linux": "62cb93013bbe9d8e91168c68f0b73dc5d68afe09a3bb5cd5113ce2dbbaee3988",
+  "replay-corpus-gnu": "626c923904d4fe7bb21b21842b871f15dd1ec980819aba5f61c064948670f44e",
+  "replay-corpus-linux": "cd89a34fd074356fe51dcd95d0230f4e6f9543616414bf4b6193a84e4eb30879",
+  "replay-corpus-msvc": "dad83b3573506bee1b0597f0cb43907553c15a0fd164d71fd7acd50546949cfd",
+  "sideflip-all-gnu": "bf7da3f3bbe9812323cea17620b19e2524452955dd2f7d2f58fa2365daaa3921",
+  "sideflip-all-msvc": "90ce2702b7b776258501beff8e2fb866f0933c152633e8c1f26fc2cd583eac0f",
+  "turn-off-gnu": "60f76edea9d106935d061a8f766782b9c66deba011036aed634216916c48f0c8",
+  "turn-off-msvc": "83dc49119c04d148cd71926e4efaaaf589d06ec879fabb0ebbc0b1a940ffa7e9",
+  "turn-on-gnu": "a2697967d0ac3fd9411e241b6901a99e14db29b48b174c8666eef4164c80bf37",
+  "turn-on-msvc": "5824b36ba1c08185be1815eaec50318fe8fb1175f58e0ae4dd8c39523f88d4e6",
+  "walkheld-off-gnu": "bc0856cd4921e16caffd0f4f517647b28de379570ab6d691d17c35f1b246028d",
+  "walkheld-off-msvc": "c6287248ab5872a537f836709113ddc352a8aa64bd8d7f20ba9a61f2959d8b2f",
+  "walkheld-on-gnu": "183222ba21a8850dc50cff0150fb7d80887e054ee6034352e702f6b8e8b7e3ee",
+  "walkheld-on-msvc": "459160886f08857d96dd0681cd13fe139106925a773d368ed27c6b64fceb767e",
+  "walking-off-gnu": "0a19356b127fb905e7c441ab5de3f8227962eb75ddda6852e2fed398cdb072f6",
+  "walking-off-msvc": "89a3bbc1a4583c0ac90337dc8083bf388a01e6d4cc13f9d0febb4024346a83b8",
+  "walking-on-gnu": "50c30edc08cfdd8707b31c608bc4a1cd4a1347785aef10c6aae91b85673e8d97",
+  "walking-on-msvc": "bdd09b1baeb3ce0171a2c7793f1dddb5f87d1dae55bbdaed2cd31683274db2f6"
+ },
+ "suites": {
+  "crawl_first": {
+   "cases": 12,
+   "median_rmse_before_m": 0.9727,
+   "median_rmse_after_m": 0.0,
+   "worst_rmse_before_m": 5.5819,
+   "worst_rmse_after_m": 0.0,
+   "cases_with_higher_rmse": {},
+   "rows": [
+    {
+     "case": "crawl_crouch_and_stand",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "crawl_crouch_tap",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "crawl_forward_release_stick",
+     "rmse_before_m": 3.4702,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "crawl_forward_release_crouch",
+     "rmse_before_m": 4.5602,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "crawl_stick_with_crouch",
+     "rmse_before_m": 3.435,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "crawl_turns",
+     "rmse_before_m": 3.2145,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "crawl_partial",
+     "rmse_before_m": 0.6475,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "crawl_stand_jump_at_2",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "crawl_stand_jump_at_6",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "crawl_stand_jump_at_20",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "crawl_moving_jump",
+     "rmse_before_m": 5.5819,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "crawl_walk_after_standing",
+     "rmse_before_m": 1.2978,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    }
+   ]
+  },
+  "crawl_further": {
+   "cases": 32,
+   "median_rmse_before_m": 1.7732,
+   "median_rmse_after_m": 0.0,
+   "worst_rmse_before_m": 8.1433,
+   "worst_rmse_after_m": 0.0012,
+   "cases_with_higher_rmse": {},
+   "rows": [
+    {
+     "case": "held_crawl_stand_jump_at_3",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_stand_jump_at_5",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_stand_jump_at_7",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_starting_jump_at_13",
+     "rmse_before_m": 1.823,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_starting_jump_at_16",
+     "rmse_before_m": 7.9357,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_starting_jump_at_19",
+     "rmse_before_m": 8.1433,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_standing_up_jump_at_22",
+     "rmse_before_m": 2.1883,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_standing_up_jump_at_26",
+     "rmse_before_m": 2.0326,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_standing_up_jump_at_30",
+     "rmse_before_m": 1.8639,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_stopping_jump_at_31",
+     "rmse_before_m": 4.0712,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_stopping_jump_at_34",
+     "rmse_before_m": 1.116,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_stopping_jump_at_37",
+     "rmse_before_m": 1.255,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_released_during_start",
+     "rmse_before_m": 2.7502,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_stick_released_during_start",
+     "rmse_before_m": 0.6745,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_stick_during_start_crouch",
+     "rmse_before_m": 0.5729,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_z_again_while_standing_up",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_stick_back_while_stopping",
+     "rmse_before_m": 2.9579,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_walks_off_standing",
+     "rmse_before_m": 2.0415,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_weak",
+     "rmse_before_m": 0.2714,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0001,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_reversal",
+     "rmse_before_m": 1.7235,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_strength_changes",
+     "rmse_before_m": 1.7007,
+     "rmse_after_m": 0.0002,
+     "max_after_m": 0.0004,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_z_gap",
+     "rmse_before_m": 4.2381,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_z_with_stick_jump",
+     "rmse_before_m": 5.938,
+     "rmse_after_m": 0.0012,
+     "max_after_m": 0.0019,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_slide_released_jump_at_14",
+     "rmse_before_m": 0.2458,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_slide_released_jump_at_18",
+     "rmse_before_m": 2.0061,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_slide_released_jump_at_22",
+     "rmse_before_m": 1.8658,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_slide_to_crouch",
+     "rmse_before_m": 0.1708,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_slide_to_backflip",
+     "rmse_before_m": 0.1839,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_slide_to_side_crawl",
+     "rmse_before_m": 2.908,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_slide_stick_held",
+     "rmse_before_m": 4.9922,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_z_held_through_braking",
+     "rmse_before_m": 0.0056,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_z_held_then_walk",
+     "rmse_before_m": 0.0758,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    }
+   ]
+  },
+  "crawl_further_first_run_of_the_port": {
+   "cases": 32,
+   "median_rmse_before_m": 1.7732,
+   "median_rmse_after_m": 0.0,
+   "worst_rmse_before_m": 8.1433,
+   "worst_rmse_after_m": 3.1166,
+   "cases_with_higher_rmse": {
+    "held_crawl_starting_jump_at_13": [
+     1.823,
+     3.1166
+    ],
+    "held_crawl_stopping_jump_at_34": [
+     1.116,
+     1.8436
+    ],
+    "held_crawl_stopping_jump_at_37": [
+     1.255,
+     1.7142
+    ]
+   },
+   "rows": [
+    {
+     "case": "held_crawl_stand_jump_at_3",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_stand_jump_at_5",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_stand_jump_at_7",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_starting_jump_at_13",
+     "rmse_before_m": 1.823,
+     "rmse_after_m": 3.1166,
+     "max_after_m": 4.225,
+     "vertical_rmse_after_m": 2.5102
+    },
+    {
+     "case": "held_crawl_starting_jump_at_16",
+     "rmse_before_m": 7.9357,
+     "rmse_after_m": 2.8984,
+     "max_after_m": 4.0671,
+     "vertical_rmse_after_m": 2.5102
+    },
+    {
+     "case": "held_crawl_starting_jump_at_19",
+     "rmse_before_m": 8.1433,
+     "rmse_after_m": 2.6875,
+     "max_after_m": 3.9258,
+     "vertical_rmse_after_m": 2.5102
+    },
+    {
+     "case": "held_crawl_standing_up_jump_at_22",
+     "rmse_before_m": 2.1883,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_standing_up_jump_at_26",
+     "rmse_before_m": 2.0326,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_standing_up_jump_at_30",
+     "rmse_before_m": 1.8639,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_stopping_jump_at_31",
+     "rmse_before_m": 4.0712,
+     "rmse_after_m": 1.9646,
+     "max_after_m": 3.416,
+     "vertical_rmse_after_m": 2.4263
+    },
+    {
+     "case": "held_crawl_stopping_jump_at_34",
+     "rmse_before_m": 1.116,
+     "rmse_after_m": 1.8436,
+     "max_after_m": 3.416,
+     "vertical_rmse_after_m": 2.4263
+    },
+    {
+     "case": "held_crawl_stopping_jump_at_37",
+     "rmse_before_m": 1.255,
+     "rmse_after_m": 1.7142,
+     "max_after_m": 3.416,
+     "vertical_rmse_after_m": 2.4263
+    },
+    {
+     "case": "held_crawl_released_during_start",
+     "rmse_before_m": 2.7502,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_stick_released_during_start",
+     "rmse_before_m": 0.6745,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_stick_during_start_crouch",
+     "rmse_before_m": 0.5729,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_z_again_while_standing_up",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_stick_back_while_stopping",
+     "rmse_before_m": 2.9579,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_walks_off_standing",
+     "rmse_before_m": 2.0415,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_weak",
+     "rmse_before_m": 0.2714,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0001,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_reversal",
+     "rmse_before_m": 1.7235,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_strength_changes",
+     "rmse_before_m": 1.7007,
+     "rmse_after_m": 0.0002,
+     "max_after_m": 0.0004,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_z_gap",
+     "rmse_before_m": 4.2381,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_z_with_stick_jump",
+     "rmse_before_m": 5.938,
+     "rmse_after_m": 0.0012,
+     "max_after_m": 0.0019,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_slide_released_jump_at_14",
+     "rmse_before_m": 0.2458,
+     "rmse_after_m": 0.2448,
+     "max_after_m": 0.3024,
+     "vertical_rmse_after_m": 0.0135
+    },
+    {
+     "case": "held_crawl_slide_released_jump_at_18",
+     "rmse_before_m": 2.0061,
+     "rmse_after_m": 2.0069,
+     "max_after_m": 3.22,
+     "vertical_rmse_after_m": 2.2539
+    },
+    {
+     "case": "held_crawl_slide_released_jump_at_22",
+     "rmse_before_m": 1.8658,
+     "rmse_after_m": 1.8666,
+     "max_after_m": 3.22,
+     "vertical_rmse_after_m": 2.2539
+    },
+    {
+     "case": "held_crawl_slide_to_crouch",
+     "rmse_before_m": 0.1708,
+     "rmse_after_m": 0.1698,
+     "max_after_m": 0.196,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_slide_to_backflip",
+     "rmse_before_m": 0.1839,
+     "rmse_after_m": 0.1725,
+     "max_after_m": 0.196,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_slide_to_side_crawl",
+     "rmse_before_m": 2.908,
+     "rmse_after_m": 0.1698,
+     "max_after_m": 0.196,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_slide_stick_held",
+     "rmse_before_m": 4.9922,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_z_held_through_braking",
+     "rmse_before_m": 0.0056,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "held_crawl_z_held_then_walk",
+     "rmse_before_m": 0.0758,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    }
+   ]
+  },
+  "crouch_first": {
+   "cases": 13,
+   "median_rmse_before_m": 0.0,
+   "median_rmse_after_m": 0.0,
+   "worst_rmse_before_m": 5.9537,
+   "worst_rmse_after_m": 5.9537,
+   "cases_with_higher_rmse": {},
+   "rows": [
+    {
+     "case": "crouch_jump_after_0",
+     "rmse_before_m": 5.9537,
+     "rmse_after_m": 5.9537,
+     "max_after_m": 10.7333,
+     "vertical_rmse_after_m": 0.2722
+    },
+    {
+     "case": "crouch_jump_after_1",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "crouch_jump_after_2",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0001,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "crouch_jump_after_4",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "crouch_jump_after_8",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "crouch_jump_after_20",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "crouch_slide_to_stop",
+     "rmse_before_m": 0.8007,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "crouch_slide_neutral",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "crouch_slide_sideways",
+     "rmse_before_m": 0.9975,
+     "rmse_after_m": 0.0006,
+     "max_after_m": 0.0013,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "crouch_slide_diagonal",
+     "rmse_before_m": 0.85,
+     "rmse_after_m": 0.0004,
+     "max_after_m": 0.0007,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "crouch_slide_back",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "crouch_released_then_jump_3",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    },
+    {
+     "case": "crouch_slow_jump",
+     "rmse_before_m": 0.0,
+     "rmse_after_m": 0.0,
+     "max_after_m": 0.0,
+     "vertical_rmse_after_m": 0.0
+    }
+   ]
+  }
+ }
+}

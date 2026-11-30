@@ -5,7 +5,7 @@
 //! applies to the ground movement. `n64_landing_recovery` starts it from a calibrated
 //! jump's touchdown and follows the landing actions until Mario walks straight again.
 //! `n64_walking` keeps the source's walking on flat ground afterwards, with its braking,
-//! deceleration, the stop that follows braking and the crouch slide.
+//! deceleration, the stop that follows braking, the crouch slide, crouching and crawling.
 use glam::{Quat, Vec3};
 
 /// `analog_stick_held_back`: cosine of 0x471C, about 100 degrees.
@@ -51,8 +51,14 @@ const WALK_SPEED_LIMIT: f32 = 14.4;
 const CROUCH_SLIDE_JUMP_TIMER: u32 = 30;
 const SLIDE_JUMP_TIMER: u32 = 5;
 const LONG_JUMP_ENTRY_SPEED: f32 = 3.0;
-/// With Z released, a stopped slide takes nine more controls to stand up.
-const SLIDE_STAND_UP_CONTROLS: u32 = 9;
+/// How many controls each crouch animation runs. The last one of each already counts
+/// as the next action.
+const CROUCH_START_CONTROLS: u32 = 6;
+const CROUCH_STOP_CONTROLS: u32 = 10;
+const CRAWL_START_CONTROLS: u32 = 8;
+const CRAWL_STOP_CONTROLS: u32 = 8;
+/// `act_crawling` walks toward a tenth of the stick's usual target speed.
+const CRAWL_TARGET: f32 = 0.1;
 /// `common_slide_action_with_jump` stops below 4 units/frame.
 const SLIDE_STOP_SPEED: f32 = 1.2;
 /// `update_sliding_angle` turns Mario by 0x200 per frame toward his slide.
@@ -73,7 +79,10 @@ pub(super) enum Turnaround {
     #[default]
     Off,
     /// A calibrated jump has just landed, facing `heading`; `long` for a long jump.
-    Touchdown { heading: Vec3, long: bool },
+    Touchdown {
+        heading: Vec3,
+        long: bool,
+    },
     /// The heading and speed of a touchdown, which the landing action keeps. With the
     /// recovery the speed is signed along the heading, and `carried` is the velocity a
     /// slow Mario with a released stick keeps.
@@ -91,21 +100,60 @@ pub(super) enum Turnaround {
         long: bool,
     },
     /// Standing up after a long jump's stop.
-    StandingUp { heading: Vec3, left: u32 },
+    StandingUp {
+        heading: Vec3,
+        left: u32,
+    },
     /// The stick released at 16 units/frame or more.
-    Braking { heading: Vec3, speed: f32 },
+    Braking {
+        heading: Vec3,
+        speed: f32,
+    },
     /// The stick released below that.
-    Decelerating { heading: Vec3, speed: f32 },
+    Decelerating {
+        heading: Vec3,
+        speed: f32,
+    },
     /// Stopped by braking.
-    BrakeStop { heading: Vec3, left: u32 },
+    BrakeStop {
+        heading: Vec3,
+        left: u32,
+    },
     /// Sliding on flat ground after Z while running.
     CrouchSlide {
         velocity: Vec3,
         facing: Vec3,
         timer: u32,
     },
+    /// The standing crouch and the crawl, in the source's six actions.
+    StartingCrouch {
+        heading: Vec3,
+        left: u32,
+    },
+    Crouching {
+        heading: Vec3,
+    },
+    StoppingCrouch {
+        heading: Vec3,
+        left: u32,
+    },
+    StartingCrawl {
+        heading: Vec3,
+        left: u32,
+    },
+    Crawling {
+        heading: Vec3,
+        speed: f32,
+    },
+    StoppingCrawl {
+        heading: Vec3,
+        left: u32,
+    },
     /// Stick held back below the entry speed: Mario keeps walking while he turns.
-    Reversing { heading: Vec3, speed: f32 },
+    Reversing {
+        heading: Vec3,
+        speed: f32,
+    },
     Skid {
         heading: Vec3,
         speed: f32,
@@ -126,16 +174,21 @@ pub(super) struct Control {
     pub side_flip: Option<Vec3>,
     pub motion: Option<Motion>,
     pub takeoff: Option<(Vec3, f32)>,
-    /// With `n64_walking`, whether the press of A on this control long jumps; the
-    /// source decides it rather than the crouch button.
-    pub long_jump: Option<bool>,
+    /// With `n64_walking`, whether the press of A on this control is a crouch jump, a
+    /// long jump when fast and a backflip when not; the source decides it rather than
+    /// the crouch button.
+    pub crouch_jump: Option<bool>,
+    /// The press of A is lost: this action never reads it.
+    pub lost_jump: bool,
 }
 
-/// The crouch button on a walking control.
+/// The crouch button on a walking control, and the way Mario faces, which a standing
+/// crouch keeps.
 #[derive(Clone, Copy)]
 pub(super) struct Crouch {
     pub pressed: bool,
     pub held: bool,
+    pub facing: Vec3,
 }
 
 #[derive(Clone, Copy)]
@@ -157,7 +210,22 @@ impl Control {
     /// A press of A while walking, which never long jumps.
     fn ordinary_jump() -> Self {
         Self {
-            long_jump: Some(false),
+            crouch_jump: Some(false),
+            ..Self::default()
+        }
+    }
+    /// A still control of an action that does not read A.
+    fn standing_deaf(heading: Vec3, jump: bool) -> Self {
+        Self {
+            lost_jump: jump,
+            ..Self::moving(heading, 0.0)
+        }
+    }
+    /// A press of A while crouched.
+    fn backflip(heading: Vec3) -> Self {
+        Self {
+            takeoff: Some((heading, 0.0)),
+            crouch_jump: Some(true),
             ..Self::default()
         }
     }
@@ -181,7 +249,10 @@ fn start_walking(speed: f32, strength: f32) -> f32 {
 
 /// One control of `update_walking_speed`, converted to m/s.
 fn walk_speed(speed: f32, strength: f32) -> f32 {
-    let target = 9.6 * (strength * strength).min(1.0);
+    approach_walk_speed(speed, 9.6 * (strength * strength).min(1.0))
+}
+
+fn approach_walk_speed(speed: f32, target: f32) -> f32 {
     if speed <= 0.0 {
         speed + 0.33
     } else if speed <= target {
@@ -309,6 +380,8 @@ impl Turnaround {
                 }
                 (heading, speed)
             }
+            // A release on the same control starts decelerating first.
+            Self::Reversing { heading, speed } if speed < ENTRY_SPEED => (heading, speed),
             Self::Decelerating { heading, speed } if !pushed => (heading, speed),
             _ => return None,
         };
@@ -320,10 +393,156 @@ impl Turnaround {
         Some(self.slide(stick, up, false, held))
     }
 
-    /// Whether Mario is in one of these states, where the source ignores a held crouch
-    /// button; only a new press starts a slide.
-    pub(super) fn ignores_held_crouch(&self) -> bool {
-        !matches!(self, Self::Off)
+    /// Whether the walk handles a control with the crouch button held: every state
+    /// here does, and so does a standing Mario, who crouches.
+    pub(super) fn owns_held_crouch(&self, velocity: Vec3) -> bool {
+        !matches!(self, Self::Off) || velocity.length() < MOVING_SPEED
+    }
+
+    fn is_crouched(&self) -> bool {
+        matches!(
+            self,
+            Self::StartingCrouch { .. }
+                | Self::Crouching { .. }
+                | Self::StoppingCrouch { .. }
+                | Self::StartingCrawl { .. }
+                | Self::Crawling { .. }
+                | Self::StoppingCrawl { .. }
+        )
+    }
+
+    /// One control of a crouch or crawl action. As in the source, an action that
+    /// hands over on its checks lets the next one run on the same control.
+    fn crouched(&mut self, stick: Vec3, up: Vec3, jump: bool, held: bool) -> Control {
+        let strength = stick.length();
+        let direction = (strength > 0.001).then(|| stick / strength);
+        loop {
+            match *self {
+                Self::StartingCrouch { heading, left } => {
+                    if jump {
+                        *self = Self::Off;
+                        return Control::backflip(heading);
+                    }
+                    *self = if left <= 1 {
+                        Self::Crouching { heading }
+                    } else {
+                        Self::StartingCrouch {
+                            heading,
+                            left: left - 1,
+                        }
+                    };
+                    return Control::moving(heading, 0.0);
+                }
+                Self::Crouching { heading } => {
+                    if jump {
+                        *self = Self::Off;
+                        return Control::backflip(heading);
+                    }
+                    if !held {
+                        *self = Self::StoppingCrouch {
+                            heading,
+                            left: CROUCH_STOP_CONTROLS,
+                        };
+                    } else if direction.is_some() {
+                        *self = Self::StartingCrawl {
+                            heading,
+                            left: CRAWL_START_CONTROLS,
+                        };
+                    } else {
+                        return Control::moving(heading, 0.0);
+                    }
+                }
+                Self::StoppingCrouch { heading, left } => {
+                    if jump {
+                        *self = Self::Off;
+                        return Control::backflip(heading);
+                    }
+                    *self = if left <= 1 {
+                        Self::Off
+                    } else {
+                        Self::StoppingCrouch {
+                            heading,
+                            left: left - 1,
+                        }
+                    };
+                    return Control::moving(heading, 0.0);
+                }
+                // Starting and stopping the crawl read neither A nor the crouch button.
+                Self::StartingCrawl { heading, left } => {
+                    *self = if left <= 1 {
+                        Self::Crawling {
+                            heading,
+                            speed: 0.0,
+                        }
+                    } else {
+                        Self::StartingCrawl {
+                            heading,
+                            left: left - 1,
+                        }
+                    };
+                    return Control::standing_deaf(heading, jump);
+                }
+                Self::Crawling { heading, speed } => {
+                    if jump {
+                        *self = Self::Off;
+                        return Control::ordinary_jump();
+                    }
+                    let Some(direction) = direction.filter(|_| held) else {
+                        *self = Self::StoppingCrawl {
+                            heading,
+                            left: CRAWL_STOP_CONTROLS,
+                        };
+                        continue;
+                    };
+                    let target = CRAWL_TARGET * 9.6 * (strength * strength).min(1.0);
+                    let speed = approach_walk_speed(speed, target);
+                    let heading = turn_toward(heading, direction, up);
+                    *self = Self::Crawling { heading, speed };
+                    return Control::moving(heading, speed);
+                }
+                Self::StoppingCrawl { heading, left } => {
+                    *self = if left <= 1 {
+                        Self::Crouching { heading }
+                    } else {
+                        Self::StoppingCrawl {
+                            heading,
+                            left: left - 1,
+                        }
+                    };
+                    return Control::standing_deaf(heading, jump);
+                }
+                _ => return Control::default(),
+            }
+        }
+    }
+
+    /// The crouch button while Mario stands still: it starts the crouch, or the crawl
+    /// when a new press comes with the stick. A new press on the same control as A
+    /// gives an ordinary jump.
+    fn crouch_from_standing(
+        &mut self,
+        stick: Vec3,
+        up: Vec3,
+        jump: bool,
+        crouch: Crouch,
+    ) -> Option<Control> {
+        let direction = (stick.length() > 0.001).then(|| stick.normalize());
+        if jump {
+            return crouch.pressed.then(Control::ordinary_jump);
+        }
+        *self = match direction {
+            // The slide this press starts has no speed and ends at once.
+            Some(heading) if crouch.pressed => Self::StartingCrawl {
+                heading,
+                left: CRAWL_START_CONTROLS,
+            },
+            None if crouch.held => Self::StartingCrouch {
+                heading: crouch.facing,
+                left: CROUCH_START_CONTROLS,
+            },
+            _ => return None,
+        };
+        Some(self.crouched(stick, up, false, crouch.held))
     }
 
     /// One control of `act_crouch_slide`.
@@ -350,7 +569,7 @@ impl Turnaround {
             };
             return Control {
                 takeoff: Some((facing, speed)),
-                long_jump: Some(long),
+                crouch_jump: Some(long),
                 ..Control::default()
             };
         }
@@ -382,16 +601,9 @@ impl Turnaround {
         }
         velocity *= strength * forward * 0.02 + 0.92;
         if velocity.length() < SLIDE_STOP_SPEED {
-            // Held Z leads to crouching and crawling, left to the simulator.
-            *self = if held {
-                Self::Off
-            } else {
-                Self::StandingUp {
-                    heading: facing,
-                    left: SLIDE_STAND_UP_CONTROLS,
-                }
-            };
-            return Control::moving(facing, 0.0);
+            // The crouch runs on this control and stands up, stays down or crawls.
+            *self = Self::Crouching { heading: facing };
+            return self.crouched(stick, up, false, held);
         }
         // `update_sliding_angle`: Mario turns toward the slide, or its reverse.
         let slide = velocity.normalize();
@@ -423,7 +635,8 @@ impl Turnaround {
                 | Self::Decelerating { .. }
                 | Self::BrakeStop { .. }
                 | Self::CrouchSlide { .. }
-        ) {
+        ) || self.is_crouched()
+        {
             *self = Self::Off;
         }
     }
@@ -528,7 +741,8 @@ impl Turnaround {
                 };
             }
             _ => {
-                // From standing Mario takes the stick direction at once.
+                // From standing Mario takes the stick direction at once. The caller
+                // has already given him the crouch button.
                 let Some(direction) = direction else {
                     *self = Self::Off;
                     return Some(Control::default());
@@ -567,6 +781,14 @@ impl Turnaround {
             self.push_into_walls(velocity);
             if matches!(self, Self::CrouchSlide { .. }) {
                 return self.slide(stick, up, jump, crouch.held);
+            }
+            if self.is_crouched() {
+                return self.crouched(stick, up, jump, crouch.held);
+            }
+            if matches!(self, Self::Off) && velocity.length() < MOVING_SPEED {
+                if let Some(control) = self.crouch_from_standing(stick, up, jump, crouch) {
+                    return control;
+                }
             }
             if crouch.pressed && !jump {
                 if let Some(control) = self.start_slide(stick, up, crouch.held) {

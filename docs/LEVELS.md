@@ -609,12 +609,15 @@ speed, turns 11.25 degrees per control, brakes by 1.2 m/s or decelerates by
 0.3 m/s after a release, restarts from his old facing for 17 controls after a
 braked stop, and is held to 1.8 m/s while pushing into something. Pressing
 crouch while running starts the source's crouch slide, whose first 16 controls
-give a long jump on A above 3 m/s; later or slower it is an ordinary jump, and a
-slide that stops with crouch released stands up for nine controls. A held button
-does not interrupt walking or a turnaround. On other floors, in water, standing
-crouched or after a slide with the button held, `ground_response` and the
-default controller apply as before.
-[Walking measurements](SM64_REFERENCE.md#walking-on-flat-ground).
+give a long jump on A above 3 m/s; later or slower it is an ordinary jump. A held
+button does not interrupt walking or a turnaround. A slide that ends, or a
+standing Mario with the button held, crouches, stands up or crawls as the source
+does, at up to about 1 m/s; A while crouched or standing up backflips, A while
+crawling is an ordinary jump, and starting or stopping the crawl loses a press of
+A. On other floors, in water, or moving with the button held after anything not
+listed here, `ground_response` and the default controller apply as before.
+[Walking measurements](SM64_REFERENCE.md#walking-on-flat-ground),
+[crouching and crawling](SM64_REFERENCE.md#crouching-and-crawling).
 [Ordinary-jump measurements](SM64_REFERENCE.md#ordinary-jumps) and
 [side-flip trigger](SM64_REFERENCE.md#side-flip-trigger).
 

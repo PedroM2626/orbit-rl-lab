@@ -481,6 +481,99 @@ def crouch_held_out_schedules():
         yield f"held_crouch_long_jump_{name}", inputs(34, z=(0, 6), press=4, changes=((6, flight),), total=100)
 
 
+def crawl_schedules():
+    """Crouching from a stop, crawling, and standing up again. Every row starts with a
+    neutral control."""
+    def timeline(total, *spans):
+        controls = np.zeros((total, 5), np.float32)
+        for first, held, column, value in spans:
+            if column == 0:
+                controls[first : first + held, :2] = value
+            else:
+                controls[first : first + held, column] = value
+        return controls
+
+    stick, jump, crouch = 0, 2, 3
+    ahead, side, back = (1.0, 0.0), (0.0, 1.0), (-1.0, 0.0)
+    yield "crawl_crouch_and_stand", timeline(40, (1, 20, crouch, 1))
+    yield "crawl_crouch_tap", timeline(30, (1, 1, crouch, 1))
+    yield "crawl_forward_release_stick", timeline(80, (1, 70, crouch, 1), (12, 40, stick, ahead))
+    yield "crawl_forward_release_crouch", timeline(80, (1, 50, crouch, 1), (12, 60, stick, ahead))
+    yield "crawl_stick_with_crouch", timeline(60, (1, 40, crouch, 1), (1, 40, stick, ahead))
+    yield "crawl_turns", timeline(110, (1, 100, crouch, 1), (12, 30, stick, ahead), (42, 30, stick, side),
+                                  (72, 30, stick, back))
+    yield "crawl_partial", timeline(60, (1, 50, crouch, 1), (12, 36, stick, (0.5, 0.0)))
+    for press in (2, 6, 20):
+        yield f"crawl_stand_jump_at_{press}", timeline(60, (1, 40, crouch, 1), (press, 2, jump, 1))
+    yield "crawl_moving_jump", timeline(70, (1, 40, crouch, 1), (12, 40, stick, ahead), (30, 2, jump, 1))
+    yield "crawl_walk_after_standing", timeline(70, (1, 20, crouch, 1), (24, 40, stick, ahead))
+
+
+def crawl_held_out_schedules():
+    """Written after crouching and crawling matched the first crawl matrix: buttons during
+    the animations, jumps out of every action, slides that end crouched and other sticks.
+    No row presses A on the control that first presses Z."""
+    def timeline(total, stick=(), crouch=(), jump=()):
+        controls = np.zeros((total, 5), np.float32)
+        for first, held, value in stick:
+            controls[first : first + held, :2] = value
+        for first, held in crouch:
+            controls[first : first + held, 3] = 1
+        for first in jump:
+            controls[first : first + 2, 2] = 1
+        return controls
+
+    def angled(degrees, magnitude=1.0):
+        return (magnitude * np.cos(np.radians(degrees)), magnitude * np.sin(np.radians(degrees)))
+
+    ahead = (1.0, 0.0)
+    # Inside the standing crouch and the crawl.
+    for press in (3, 5, 7):
+        yield f"held_crawl_stand_jump_at_{press}", timeline(60, crouch=[(1, 40)], jump=[press])
+    for press in (13, 16, 19):
+        yield f"held_crawl_starting_jump_at_{press}", timeline(
+            70, stick=[(12, 30, ahead)], crouch=[(1, 45)], jump=[press])
+    for press in (22, 26, 30):
+        yield f"held_crawl_standing_up_jump_at_{press}", timeline(70, crouch=[(1, 20)], jump=[press])
+    for press in (31, 34, 37):
+        yield f"held_crawl_stopping_jump_at_{press}", timeline(
+            75, stick=[(12, 18, ahead)], crouch=[(1, 60)], jump=[press])
+    yield "held_crawl_released_during_start", timeline(60, stick=[(12, 20, ahead)], crouch=[(1, 14)])
+    yield "held_crawl_stick_released_during_start", timeline(60, stick=[(12, 3, ahead)], crouch=[(1, 45)])
+    yield "held_crawl_stick_during_start_crouch", timeline(60, stick=[(3, 2, ahead)], crouch=[(1, 45)])
+    yield "held_crawl_z_again_while_standing_up", timeline(60, crouch=[(1, 10), (14, 30)])
+    yield "held_crawl_stick_back_while_stopping", timeline(
+        80, stick=[(12, 20, ahead), (35, 20, angled(90))], crouch=[(1, 70)])
+    yield "held_crawl_walks_off_standing", timeline(
+        80, stick=[(12, 15, ahead), (40, 25, angled(-45))], crouch=[(1, 28)])
+    yield "held_crawl_weak", timeline(70, stick=[(12, 45, angled(25, 0.3))], crouch=[(1, 60)])
+    yield "held_crawl_reversal", timeline(
+        90, stick=[(12, 25, ahead), (37, 40, angled(180))], crouch=[(1, 80)])
+    yield "held_crawl_strength_changes", timeline(
+        90, stick=[(12, 20, ahead), (32, 20, angled(135, 0.6)), (52, 25, angled(-150, 0.85))],
+        crouch=[(1, 80)])
+    yield "held_crawl_z_gap", timeline(80, stick=[(12, 50, ahead)], crouch=[(1, 25), (30, 40)])
+    yield "held_crawl_z_with_stick_jump", timeline(
+        60, stick=[(1, 40, angled(60))], crouch=[(1, 40)], jump=[20])
+    # Slides that end crouched, standing up or crawling.
+    run = [(1, 8, ahead)]
+    for press in (14, 18, 22):
+        yield f"held_crawl_slide_released_jump_at_{press}", timeline(
+            75, stick=[(1, 8, ahead)], crouch=[(9, 3)], jump=[press + 8])
+    yield "held_crawl_slide_to_crouch", timeline(
+        90, stick=run, crouch=[(9, 55)])
+    yield "held_crawl_slide_to_backflip", timeline(
+        100, stick=run, crouch=[(9, 60)], jump=[55])
+    yield "held_crawl_slide_to_side_crawl", timeline(
+        90, stick=[(1, 8, ahead), (30, 40, angled(90))], crouch=[(9, 70)])
+    yield "held_crawl_slide_stick_held", timeline(
+        110, stick=[(1, 90, ahead)], crouch=[(9, 85)])
+    yield "held_crawl_z_held_through_braking", timeline(
+        100, stick=[(1, 30, ahead)], crouch=[(33, 55)])
+    yield "held_crawl_z_held_then_walk", timeline(
+        90, stick=[(1, 30, ahead), (70, 18, ahead)], crouch=[(33, 25)])
+
+
 def sample(state, start):
     return {
         "position_offset_m": (np.asarray(state["position"]) - start["position"]).tolist(),
@@ -593,6 +686,12 @@ def main():
         "--crouch-matrix", action="store_true", help="Crouch slides out of a run"
     )
     suite.add_argument(
+        "--crawl-matrix", action="store_true", help="Crouching, crawling and standing up"
+    )
+    suite.add_argument(
+        "--crawl-held-out-matrix", action="store_true", help="Further crouching and crawling"
+    )
+    suite.add_argument(
         "--long-landing-matrix", action="store_true", help="Use the flat pad and vary the inputs around long-jump landings"
     )
     suite.add_argument(
@@ -619,7 +718,7 @@ def main():
         args.flat_matrix or args.long_jump_matrix or args.air_contact_matrix or args.jump_matrix
         or args.turnaround_matrix or args.landing_matrix or args.long_landing_matrix
         or args.walking_matrix or args.walking_held_out_matrix or args.crouch_matrix
-        or args.crouch_held_out_matrix
+        or args.crouch_held_out_matrix or args.crawl_matrix or args.crawl_held_out_matrix
     )
     library = _find_library(args.native_library)
     responses = {
@@ -690,6 +789,10 @@ def main():
             cases = crouch_schedules()
         elif args.crouch_held_out_matrix:
             cases = crouch_held_out_schedules()
+        elif args.crawl_matrix:
+            cases = crawl_schedules()
+        elif args.crawl_held_out_matrix:
+            cases = crawl_held_out_schedules()
         else:
             cases = (
                 (name, controls)

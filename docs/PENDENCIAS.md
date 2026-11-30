@@ -232,8 +232,12 @@ dividiam assim:
   e o salto lateral concordou nos 1.480 apertos de A. A mesma opção agora faz o
   deslizamento agachado: 21 de 23 manobras novas coincidiram na primeira
   execução, e as outras 2 passaram depois de corrigir a janela do salto longo e
-  o tempo para se levantar. Faltam engatinhar depois do deslizamento, o pisão de
-  A e Z no mesmo controle, a batida na parede e o recuo que vem depois, o andar
+  o tempo para se levantar. Agachar parado e engatinhar também seguem o
+  original: em 32 manobras novas, 20 coincidiram na primeira execução, e as
+  outras 12 passaram depois de corrigir o A ignorado ao começar ou parar de
+  engatinhar e o deslizamento quando o analógico é solto no mesmo controle do Z.
+  Faltam o pisão de A e Z no mesmo controle, a batida na parede e o recuo que
+  vem depois, o andar
   em rampas e pisos escorregadios, quedas sem pulo, o salto de parede, a entrada
   em alta velocidade, outras paredes e bordas e as superfícies especiais.
   [Comparação com a tabela do TTC](SM64_REFERENCE.md#optional-ground-response-on-flat-collision).
@@ -246,6 +250,7 @@ dividiam assim:
   [Pouso do salto longo](SM64_REFERENCE.md#long-jump-landing).
   [Andar em piso plano](SM64_REFERENCE.md#walking-on-flat-ground).
   [Deslizamento agachado](SM64_REFERENCE.md#crouch-slide).
+  [Agachar e engatinhar](SM64_REFERENCE.md#crouching-and-crawling).
   [Cambalhota e recuo](SM64_REFERENCE.md#backflip-and-wall-rebound).
 - Completar os estados dos jogadores, aceleração/direção, soltura dos botões,
   contatos e formas de colisão. A esfera e os controladores atuais são adaptações.

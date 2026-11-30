@@ -2832,7 +2832,7 @@ impl State {
                 } else {
                     // The source walk is ported for flat, firm ground.
                     let walk = physics.n64_walking
-                        && (!crouch || self.n64_turnaround.ignores_held_crouch())
+                        && (!crouch || self.n64_turnaround.owns_held_crouch(planar))
                         && !c.slide
                         && self.ground_props.grip >= 1.0
                         && self.floor_normal.dot(self.up) > FLAT_FLOOR_COS;
@@ -2848,12 +2848,16 @@ impl State {
                         n64_turnaround::Crouch {
                             pressed: crouch_pressed,
                             held: crouch,
+                            facing: self.facing,
                         },
                     )
                 };
-                if let Some(long) = turnaround.long_jump {
+                if let Some(crouch_jump) = turnaround.crouch_jump {
                     // The source's action decides which jump A starts.
-                    jump_crouch = long;
+                    jump_crouch = crouch_jump;
+                }
+                if turnaround.lost_jump {
+                    jump = false;
                 }
                 side_flip_heading = turnaround.side_flip;
                 if let Some((heading, forward)) = turnaround.takeoff {

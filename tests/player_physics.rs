@@ -904,6 +904,115 @@ fn crouch_slide_slows_long_jumps_early_and_stands_up_after_stopping() {
 }
 
 #[test]
+fn crouching_and_crawling_follow_the_source_actions() {
+    let mut level = fixture();
+    level["physics_profile"] = json!("mario64");
+    level["player_physics"]["jump_response"] = json!({
+        "drive": 13.5, "coast_deceleration": 3.15, "limit_deceleration": 9.0,
+        "forward_threshold": 9.6, "reverse_threshold": 4.8, "lateral_speed": 3.0,
+    });
+    level["player_physics"]["ground_response"] = json!({
+        "start_speed": 2.4, "drive": 9.9, "drag": 0.7, "coast_deceleration": 9.0,
+        "brake_deceleration": 36.0, "brake_threshold": 4.8, "turn_speed": 6.0,
+    });
+    for option in [
+        "n64_turnaround_motion",
+        "n64_landing_recovery",
+        "n64_walking",
+    ] {
+        level["player_physics"][option] = json!(true);
+    }
+    let c = compile(level);
+    let mut standing = State::new(&c, 0);
+    for _ in 0..8 {
+        standing.step(&c, &[0.; 5]);
+    }
+    let horizontal = |state: &State| Vec3::new(state.velocity.x, 0., state.velocity.z).length();
+    let hold = |state: &mut State, action: [f32; 5], controls: usize| {
+        for control in 0..controls {
+            state.step(&c, &action);
+            assert!(
+                state.grounded && horizontal(state) < 1e-5,
+                "{control}: {:?}",
+                state.velocity
+            );
+        }
+    };
+    let crouch = [0., 0., 0., 1., 0.];
+    let creep = [1., 0., 0., 1., 0.];
+    let creep_and_jump = [1., 0., 1., 1., 0.];
+
+    // A on any crouched control backflips.
+    for controls in [1, 12] {
+        let mut state = standing.clone();
+        hold(&mut state, crouch, controls);
+        state.step(&c, &[0., 0., 1., 1., 0.]);
+        assert!(!state.grounded && horizontal(&state) > 0.5, "{controls}");
+    }
+
+    // Starting to crawl lasts eight still controls and loses a press of A.
+    let mut state = standing.clone();
+    hold(&mut state, crouch, 10);
+    hold(&mut state, creep, 3);
+    hold(&mut state, creep_and_jump, 1);
+    hold(&mut state, creep, 4);
+    for _ in 0..40 {
+        state.step(&c, &creep);
+    }
+    assert!(
+        state.grounded && (0.5..1.2).contains(&state.velocity.x),
+        "{:?}",
+        state.velocity
+    );
+    // A while crawling is an ordinary jump, which keeps going forward.
+    let mut jumped = state.clone();
+    jumped.step(&c, &creep_and_jump);
+    assert!(
+        !jumped.grounded && jumped.velocity.x > 0.,
+        "{:?}",
+        jumped.velocity
+    );
+    // Stopping the crawl loses A too.
+    hold(&mut state, crouch, 3);
+    hold(&mut state, [0., 0., 1., 1., 0.], 1);
+    hold(&mut state, crouch, 6);
+
+    // A new press with the stick crawls without crouching first.
+    let mut state = standing.clone();
+    hold(&mut state, creep, 8);
+    state.step(&c, &creep);
+    assert!(state.velocity.x > 0.1, "{:?}", state.velocity);
+
+    // Releasing the stick on the control that presses Z still slides.
+    let mut running = standing;
+    for _ in 0..8 {
+        running.step(&c, &[1., 0., 0., 0., 0.]);
+    }
+    let before = running.velocity.x;
+    assert!((2.4..4.8).contains(&before), "{before}");
+    running.step(&c, &crouch);
+    assert!(
+        (running.velocity.x - before * 0.92).abs() < 1e-3,
+        "{before} {:?}",
+        running.velocity
+    );
+    // Released, the slide ends standing up, where A still backflips.
+    let mut controls = 0;
+    while horizontal(&running) > 1e-5 {
+        running.step(&c, &[0.; 5]);
+        controls += 1;
+        assert!(controls < 60);
+    }
+    hold(&mut running, [0.; 5], 4);
+    running.step(&c, &[0., 0., 1., 0., 0.]);
+    assert!(
+        !running.grounded && running.velocity.x < -0.5,
+        "{:?}",
+        running.velocity
+    );
+}
+
+#[test]
 fn long_jump_wall_rebound_applies_once_contact_has_resolved() {
     let mut level = fixture();
     level["physics_profile"] = json!("mario64");
