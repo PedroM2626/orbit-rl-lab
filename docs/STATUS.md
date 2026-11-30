@@ -58,6 +58,8 @@ through the pre-launch gate. A further optional N64 response applies the source
 rules to single, double, triple and side-flip jumps, and another moves Mario
 through a ground turnaround. A third ends a calibrated jump where it lands, and
 a fourth follows the original's landing recovery.
+A fifth option walks, brakes and restarts as the original does on flat ground.
+[Walking measurements](SM64_REFERENCE.md#walking-on-flat-ground),
 [Landing measurements](SM64_REFERENCE.md#landing-recovery),
 [Touchdown measurements](SM64_REFERENCE.md#touchdown),
 [Turnaround measurements](SM64_REFERENCE.md#turnaround-movement),

@@ -641,6 +641,145 @@ fn long_jump_landing_ignores_a_without_z_and_stands_up_after_its_stop() {
     }
 }
 
+/// `act_walking` and its exits: the speed swings around 32 units/frame, a release
+/// brakes or decelerates, a restart starts at 2.4 m/s from the old heading until the
+/// braked stop ends, and pushing a wall holds Mario to 6 units/frame.
+#[test]
+fn source_walking_swings_at_top_speed_brakes_and_restarts_from_the_old_heading() {
+    let mut level = fixture();
+    level["physics_profile"] = json!("mario64");
+    level["player_physics"]["jump_response"] = json!({
+        "drive": 13.5, "coast_deceleration": 3.15, "limit_deceleration": 9.0,
+        "forward_threshold": 9.6, "reverse_threshold": 4.8, "lateral_speed": 3.0,
+    });
+    level["player_physics"]["ground_response"] = json!({
+        "start_speed": 2.4, "drive": 9.9, "drag": 0.7, "coast_deceleration": 9.0,
+        "brake_deceleration": 36.0, "brake_threshold": 4.8, "turn_speed": 6.0,
+    });
+    level["player_physics"]["n64_turnaround_motion"] = json!(true);
+    level["player_physics"]["n64_landing_recovery"] = json!(true);
+    level["player_physics"]["n64_walking"] = json!(true);
+    level["platforms"].as_array_mut().unwrap().push(json!({
+        "id": "wall", "position": [40.25, 3, 0], "size": [0.5, 6, 40]
+    }));
+    let c = compile(level.clone());
+    let planar = |state: &State| Vec3::new(state.velocity.x, 0., state.velocity.z);
+    let forward = [1., 0., 0., 0., 0.];
+    let side = [0., 1., 0., 0., 0.];
+    let turn = std::f32::consts::PI / 16.0;
+    let first_walk = 2.4 + 0.33 - 2.4 / 43.0;
+    let mut state = State::new(&c, 0);
+    for _ in 0..8 {
+        state.step(&c, &[0.; 5]);
+    }
+    // From standing, the first control walks at 8 units/frame plus one update.
+    state.step(&c, &forward);
+    assert!(
+        (state.velocity.x - first_walk).abs() < 1e-4,
+        "{}",
+        state.velocity.x
+    );
+    let running = {
+        let mut run = state.clone();
+        let (mut low, mut high) = (f32::MAX, f32::MIN);
+        for control in 0..70 {
+            let before = run.velocity.x;
+            run.step(&c, &forward);
+            if control >= 40 {
+                let expected = if before <= 9.6 {
+                    before + 0.33 - before / 43.0
+                } else {
+                    before - 0.3
+                };
+                assert!(
+                    (run.velocity.x - expected).abs() < 1e-4,
+                    "{before} {}",
+                    run.velocity.x
+                );
+                low = low.min(run.velocity.x);
+                high = high.max(run.velocity.x);
+            }
+        }
+        assert!(low < 9.4 && high > 9.65, "{low} {high}");
+        run
+    };
+
+    // Braking takes 1.2 m/s per control; a push restarts from the old heading for the
+    // next 17 controls and toward the stick afterwards.
+    let mut braking = running.clone();
+    let mut speed = braking.velocity.x;
+    let mut braked = 0;
+    while speed - 1.2 > 0.001 {
+        braking.step(&c, &[0.; 5]);
+        speed -= 1.2;
+        braked += 1;
+        assert!(
+            (braking.velocity.x - speed).abs() < 1e-3,
+            "{}",
+            braking.velocity.x
+        );
+    }
+    braking.step(&c, &[0.; 5]);
+    assert!(braked >= 6 && planar(&braking).length() < 1e-5);
+    for (wait, old_heading) in [(0, true), (16, true), (17, false)] {
+        let mut pushed = braking.clone();
+        for _ in 0..wait {
+            pushed.step(&c, &[0.; 5]);
+        }
+        pushed.step(&c, &side);
+        let velocity = planar(&pushed);
+        assert!(
+            (velocity.length() - first_walk).abs() < 1e-3,
+            "{wait}: {velocity}"
+        );
+        let angle = velocity.z.atan2(velocity.x);
+        let expected = if old_heading {
+            turn
+        } else {
+            std::f32::consts::FRAC_PI_2
+        };
+        assert!((angle - expected).abs() < 1e-3, "{wait}: {angle}");
+    }
+
+    // A slow release only decelerates, and the restart keeps the old heading.
+    let mut slow = state.clone();
+    let mut speed = slow.velocity.x;
+    for _ in 0..3 {
+        slow.step(&c, &[0.; 5]);
+        speed -= 0.3;
+        assert!(
+            (slow.velocity.x - speed).abs() < 1e-4,
+            "{}",
+            slow.velocity.x
+        );
+    }
+    slow.step(&c, &side);
+    assert!((planar(&slow).z.atan2(planar(&slow).x) - turn).abs() < 1e-3);
+
+    // Pushing into the wall holds the walking speed near 6 units/frame.
+    let mut pushing = running;
+    for _ in 0..200 {
+        pushing.step(&c, &forward);
+    }
+    assert!(
+        pushing.position.x < 40.0 && pushing.velocity.x.abs() < 2.4,
+        "{:?} {:?}",
+        pushing.position,
+        pushing.velocity
+    );
+    pushing.step(&c, &[-1., 0., 0., 0., 0.]);
+    assert!(planar(&pushing).length() < 3.0, "{}", planar(&pushing));
+
+    level["player_physics"]
+        .as_object_mut()
+        .unwrap()
+        .remove("n64_landing_recovery");
+    assert!(serde_json::from_value::<Level>(level)
+        .unwrap()
+        .validate()
+        .is_err());
+}
+
 #[test]
 fn long_jump_wall_rebound_applies_once_contact_has_resolved() {
     let mut level = fixture();

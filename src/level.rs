@@ -1689,6 +1689,9 @@ pub struct PlayerPhysics {
     /// Follow the source's landing actions after a calibrated jump.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub n64_landing_recovery: bool,
+    /// Walk, brake and stop on flat ground as the source does.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub n64_walking: bool,
     pub terminal_speed: f32,
 }
 impl Default for PlayerPhysics {
@@ -1725,6 +1728,7 @@ impl Default for PlayerPhysics {
             n64_turnaround_motion: false,
             n64_touchdown_stop: false,
             n64_landing_recovery: false,
+            n64_walking: false,
             terminal_speed: 65.0,
         }
     }
@@ -2211,6 +2215,11 @@ impl Level {
             self.player_physics
                 .is_none_or(|p| !p.n64_landing_recovery || p.n64_turnaround_motion),
             "n64_landing_recovery requires n64_turnaround_motion",
+        )?;
+        check(
+            self.player_physics
+                .is_none_or(|p| !p.n64_walking || p.n64_landing_recovery),
+            "n64_walking requires n64_landing_recovery",
         )?;
         check(
             matches!(self.physics_profile.as_str(), "mario64" | "galaxy")

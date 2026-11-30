@@ -226,9 +226,12 @@ dividiam assim:
   o erro mediano caiu de 27 cm para 4 mm, e o pior, de 2,60 m para 3 cm. A mesma
   opção cobre o pouso do salto longo: em 28 manobras escritas depois do primeiro
   build, o erro mediano depois do toque caiu de 67 cm para 6 mm, e o pior, de
-  5,10 m para 6,9 cm. Faltam a oscilação da velocidade de corrida, com o
-  direcional parcial ou no máximo, a batida na parede e o recuo que vem depois,
-  quedas sem pulo, voltar a andar depois de uma freada, o salto de parede, a
+  5,10 m para 6,9 cm. Com `n64_walking`, o andar em piso plano e firme segue o
+  original, com a oscilação da velocidade, a freada e o recomeço: em 30 casos de
+  corrida em piso plano escritos depois das correções, o erro ficou em até 8 mm,
+  e o salto lateral concordou nos 1.480 apertos de A. Faltam o deslizamento
+  agachado antes do salto longo, a batida na parede e o recuo que vem depois, o
+  andar em rampas e pisos escorregadios, quedas sem pulo, o salto de parede, a
   entrada em alta velocidade, outras paredes e bordas e as superfícies
   especiais.
   [Comparação com a tabela do TTC](SM64_REFERENCE.md#optional-ground-response-on-flat-collision).
@@ -239,6 +242,7 @@ dividiam assim:
   [Toque no chão](SM64_REFERENCE.md#touchdown).
   [Recuperação do pouso](SM64_REFERENCE.md#landing-recovery).
   [Pouso do salto longo](SM64_REFERENCE.md#long-jump-landing).
+  [Andar em piso plano](SM64_REFERENCE.md#walking-on-flat-ground).
   [Cambalhota e recuo](SM64_REFERENCE.md#backflip-and-wall-rebound).
 - Completar os estados dos jogadores, aceleração/direção, soltura dos botões,
   contatos e formas de colisão. A esfera e os controladores atuais são adaptações.

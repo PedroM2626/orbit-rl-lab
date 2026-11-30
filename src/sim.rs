@@ -36,6 +36,8 @@ pub const EXTENDED_ACTION_DIM: usize = 8;
 pub const FEATURE_DIM: usize = 12;
 pub const CONTROL_DT: f32 = 1.0 / 30.0;
 const SUBSTEPS: usize = 4;
+/// `mario_floor_is_slope` on default ground: floors steeper than 15 degrees are slopes.
+const FLAT_FLOOR_COS: f32 = 0.965_925_8;
 const DT: f32 = CONTROL_DT / SUBSTEPS as f32;
 pub const BODY_RADIUS: f32 = 0.45;
 const COLLISION_SKIN: f32 = 0.0001;
@@ -1380,6 +1382,9 @@ pub struct State {
     air_reaction: Option<AirReaction>,
     #[serde(skip)]
     n64_turnaround: n64_turnaround::Turnaround,
+    /// The normal of the latest floor contact.
+    #[serde(skip)]
+    floor_normal: Vec3,
     #[serde(skip)]
     last_landing: f32,
     #[serde(skip)]
@@ -1802,6 +1807,7 @@ impl State {
             ground_drive: None,
             n64_jump_ascent: false,
             n64_turnaround: Default::default(),
+            floor_normal: Vec3::Y,
             spin_held: false,
             crouch_held: false,
             ground_pound: false,
@@ -2822,7 +2828,17 @@ impl State {
                     self.n64_turnaround
                         .land(since_landing, desired, planar, jump)
                 } else {
-                    self.n64_turnaround.advance(desired, planar, self.up, jump)
+                    // The source walk is ported for flat, firm ground.
+                    let walk = physics.n64_walking
+                        && !crouch
+                        && !c.slide
+                        && self.ground_props.grip >= 1.0
+                        && self.floor_normal.dot(self.up) > FLAT_FLOOR_COS;
+                    if physics.n64_walking && !walk {
+                        self.n64_turnaround.leave_walking();
+                    }
+                    self.n64_turnaround
+                        .advance(desired, planar, self.up, jump, walk)
                 };
                 side_flip_heading = turnaround.side_flip;
                 if let Some((heading, forward)) = turnaround.takeoff {
@@ -3998,6 +4014,7 @@ impl State {
         let slope = normal.dot(self.up);
         if slope > 0.55 {
             self.grounded = true;
+            self.floor_normal = normal;
             self.support = support;
             self.ground_velocity = surface_velocity;
             self.ground_props = props;

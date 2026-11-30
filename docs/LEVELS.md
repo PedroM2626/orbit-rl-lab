@@ -601,6 +601,16 @@ ignore the stick. Falls, wall bonks and restarting after braking keep their
 previous behaviour.
 [Landing measurements](SM64_REFERENCE.md#landing-recovery) and
 [long-jump landing](SM64_REFERENCE.md#long-jump-landing).
+
+`player_physics.n64_walking: true` requires `n64_landing_recovery` and moves
+Mario as the source walks on floors within 15 degrees of flat with full grip,
+outside slide courses and with crouch released: he swings around his target
+speed, turns 11.25 degrees per control, brakes by 1.2 m/s or decelerates by
+0.3 m/s after a release, restarts from his old facing for 17 controls after a
+braked stop, and is held to 1.8 m/s while pushing into something. On other
+floors, in water or while crouching, `ground_response` and the default
+controller apply as before.
+[Walking measurements](SM64_REFERENCE.md#walking-on-flat-ground).
 [Ordinary-jump measurements](SM64_REFERENCE.md#ordinary-jumps) and
 [side-flip trigger](SM64_REFERENCE.md#side-flip-trigger).
 

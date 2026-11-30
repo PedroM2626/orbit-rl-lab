@@ -344,6 +344,78 @@ def long_landing_schedules():
     yield "long_landing_turns_back_at_2", jump(changes=((land + 2, (-1.0, 0)),))
 
 
+def walking_schedules():
+    """Flat-ground running, stick changes, releases and restarts. Every row starts with a
+    neutral control."""
+    def inputs(total, *changes, jumps=()):
+        controls = np.zeros((total, 5), np.float32)
+        for first, stick in changes:
+            controls[first:, :2] = stick
+        for first in jumps:
+            controls[first : first + 3, 2] = 1
+        return controls
+
+    for magnitude in (1.0, 0.86, 0.72, 0.58, 0.43, 0.3):
+        yield f"walk_steady_{magnitude:.2f}", inputs(75, (1, (magnitude, 0)))
+    yield "walk_slows_to_half", inputs(80, (1, (1.0, 0)), (31, (0.5, 0)))
+    yield "walk_speeds_up", inputs(80, (1, (0.5, 0)), (31, (1.0, 0)))
+    for name, stick in (("45", (0.7071, 0.7071)), ("90", (0.0, 1.0))):
+        yield f"walk_turn_{name}", inputs(70, (1, (1.0, 0)), (31, stick))
+    circle = inputs(80, (1, (1.0, 0)))
+    angles = np.radians(np.arange(60) * 4.0)
+    circle[20:, 0], circle[20:, 1] = np.cos(angles), np.sin(angles)
+    yield "walk_circle", circle
+    # Releases from a run (braking) and from a slow start (decelerating), then a push.
+    for wait in (2, 6, 7, 9, 12, 16, 20, 24, 28):
+        yield f"walk_braked_then_side_{wait}", inputs(90, (1, (1.0, 0)), (31, (0, 0)), (31 + wait, (0, 1.0)))
+    yield "walk_braked_then_back_14", inputs(90, (1, (1.0, 0)), (31, (0, 0)), (45, (-1.0, 0)))
+    yield "walk_slow_release_then_side_3", inputs(70, (1, (1.0, 0)), (7, (0, 0)), (10, (0, 1.0)))
+    yield "walk_slow_release_then_side_12", inputs(70, (1, (1.0, 0)), (7, (0, 0)), (19, (0, 1.0)))
+    yield "walk_braked_then_jump_12", inputs(70, (1, (1.0, 0)), (31, (0, 0)), jumps=(43,))
+    yield "walk_running_jump", inputs(90, (1, (1.0, 0)), jumps=(45,))
+
+
+def walking_held_out_schedules():
+    """Written after the walk matched the first matrix and its two defects were fixed:
+    other stick strengths, turns, release timings and restarts, and pushes into a wall."""
+    def inputs(total, *changes, jumps=()):
+        controls = np.zeros((total, 5), np.float32)
+        for first, stick in changes:
+            controls[first:, :2] = stick
+        for first in jumps:
+            controls[first : first + 3, 2] = 1
+        return controls
+
+    def angled(degrees, magnitude=1.0):
+        return (magnitude * np.cos(np.radians(degrees)), magnitude * np.sin(np.radians(degrees)))
+
+    for magnitude in (0.93, 0.65, 0.5, 0.36, 0.2):
+        yield f"held_steady_{magnitude:.2f}", inputs(70, (1, angled(25, magnitude)))
+    for degrees in (60, 99, 101, -75):
+        yield f"held_turn_{degrees}", inputs(75, (1, (1.0, 0)), (28, angled(degrees)))
+    yield "held_turn_135_slow", inputs(70, (1, (1.0, 0)), (6, angled(135)))
+    zigzag = inputs(90, (1, (1.0, 0)))
+    for index, first in enumerate(range(20, 90, 7)):
+        zigzag[first:, :2] = angled(35 if index % 2 == 0 else -35)
+    yield "held_zigzag", zigzag
+    for run, wait, back in ((3, 1, 180), (5, 4, 135), (9, 1, 0), (9, 10, -90), (15, 1, 90), (15, 4, 180),
+                            (21, 18, 60), (21, 19, -135), (40, 1, 0), (40, 3, 180), (40, 30, -120)):
+        yield (f"held_release_after_{run}_push_{back}_at_{wait}",
+               inputs(run + wait + 40, (1, (1.0, 0)), (1 + run, (0, 0)), (1 + run + wait, angled(back))))
+    yield "held_partial_release_push", inputs(80, (1, angled(0, 0.72)), (30, (0, 0)), (36, angled(70, 0.5)))
+    yield "held_slow_push_after_stop", inputs(80, (1, (1.0, 0)), (25, (0, 0)), (36, angled(40, 0.35)))
+    yield "held_double_release", inputs(
+        90, (1, (1.0, 0)), (20, (0, 0)), (23, angled(150)), (27, (0, 0)), (31, angled(-60)), (50, (0, 0)))
+    for name, release, jump in (("walking", None, 40), ("braking", 30, 32), ("slowing", 5, 8), ("stopped", 30, 44)):
+        changes = [(1, angled(0, 0.86))] + ([] if release is None else [(release, (0, 0))])
+        yield f"held_jump_while_{name}", inputs(75, *changes, jumps=(jump,))
+    yield "held_jump_release_push", inputs(100, (1, (1.0, 0)), (24, (0, 0)), (48, angled(110)), jumps=(20,))
+    # A wall 6.5 m ahead: walk into it, then steer or back away.
+    yield "wall_walk_into", inputs(60, (1, (1.0, 0)))
+    yield "wall_walk_along", inputs(80, (1, (1.0, 0)), (40, (0, 1.0)))
+    yield "wall_walk_away", inputs(80, (1, (1.0, 0)), (40, (-1.0, 0)))
+
+
 def sample(state, start):
     return {
         "position_offset_m": (np.asarray(state["position"]) - start["position"]).tolist(),
@@ -422,6 +494,9 @@ def main():
         help="Follow the source's landing actions after a calibrated jump",
     )
     parser.add_argument(
+        "--walking", action="store_true", help="Walk, brake and stop on flat ground as the source does"
+    )
+    parser.add_argument(
         "--air-wall-rebound", action="store_true", help="Apply wall rebound during calibrated long jumps"
     )
     suite = parser.add_mutually_exclusive_group()
@@ -441,6 +516,12 @@ def main():
         "--turnaround-matrix", action="store_true", help="Use the flat pad and reverse the stick while running"
     )
     suite.add_argument(
+        "--walking-matrix", action="store_true", help="Use the flat pad and vary running, releases and restarts"
+    )
+    suite.add_argument(
+        "--walking-held-out-matrix", action="store_true", help="Further running inputs and pushes into a wall"
+    )
+    suite.add_argument(
         "--long-landing-matrix", action="store_true", help="Use the flat pad and vary the inputs around long-jump landings"
     )
     suite.add_argument(
@@ -452,6 +533,8 @@ def main():
         parser.error("Select a fresh output path")
     if args.landing_recovery and not args.turnaround_motion:
         parser.error("--landing-recovery requires --turnaround-motion")
+    if args.walking and not args.landing_recovery:
+        parser.error("--walking requires --landing-recovery")
     if args.touchdown_stop and not (
         args.jump_response or args.long_jump_response or args.backflip_response
     ):
@@ -464,6 +547,7 @@ def main():
     use_pad = (
         args.flat_matrix or args.long_jump_matrix or args.air_contact_matrix or args.jump_matrix
         or args.turnaround_matrix or args.landing_matrix or args.long_landing_matrix
+        or args.walking_matrix or args.walking_held_out_matrix
     )
     library = _find_library(args.native_library)
     responses = {
@@ -476,6 +560,7 @@ def main():
             ("n64_turnaround_motion", True, args.turnaround_motion),
             ("n64_touchdown_stop", True, args.touchdown_stop),
             ("n64_landing_recovery", True, args.landing_recovery),
+            ("n64_walking", True, args.walking),
         ) if enabled
     }
     report = {
@@ -503,7 +588,7 @@ def main():
             level.write_text(json.dumps(document, sort_keys=True) + "\n", encoding="utf8")
             report["ground_response"] = (document.get("player_physics") or {}).get("ground_response")
             report.update(responses)
-            if args.air_contact_matrix:
+            if args.air_contact_matrix or args.walking_held_out_matrix:
                 wall = {"id": "wall", "position": [6.75, 3, 0], "size": [0.5, 6, 40]}
                 document["platforms"].append(wall)
                 wall_level = Path(temporary) / "wall.json"
@@ -525,6 +610,10 @@ def main():
             cases = landing_schedules()
         elif args.long_landing_matrix:
             cases = long_landing_schedules()
+        elif args.walking_matrix:
+            cases = walking_schedules()
+        elif args.walking_held_out_matrix:
+            cases = walking_held_out_schedules()
         else:
             cases = (
                 (name, controls)

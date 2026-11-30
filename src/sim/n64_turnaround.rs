@@ -4,6 +4,8 @@
 //! and the heading and speed those actions give Mario, which `n64_turnaround_motion`
 //! applies to the ground movement. `n64_landing_recovery` starts it from a calibrated
 //! jump's touchdown and follows the landing actions until Mario walks straight again.
+//! `n64_walking` keeps the source's walking on flat ground afterwards, with its braking,
+//! deceleration and the stop that follows braking.
 use glam::{Quat, Vec3};
 
 /// `analog_stick_held_back`: cosine of 0x471C, about 100 degrees.
@@ -33,6 +35,16 @@ const LONG_LANDING_CONTROLS: u32 = 6;
 /// After a long jump's stop Mario crouches for a control that still walks from the old
 /// heading, then stands up for this many controls that ignore the stick.
 const STAND_UP_CONTROLS: u32 = 10;
+/// `update_decelerating_speed`: 1 unit/frame per frame.
+const DECELERATION: f32 = 0.3;
+/// Controls after a braked stop in which the stick still walks from the old heading.
+const BRAKE_STOP_CONTROLS: u32 = 17;
+/// `push_or_sidle_wall` holds a blocked Mario to 6 units/frame.
+const PUSHING_SPEED: f32 = 1.8;
+/// A velocity this far short of the last control's speed was stopped by something.
+const BLOCKED_MARGIN: f32 = 0.5;
+/// 48 units/frame, the walking speed limit.
+const WALK_SPEED_LIMIT: f32 = 14.4;
 /// About one step of the 16-bit yaw.
 const OPPOSITE_TOLERANCE: f32 = 1e-4;
 /// Below this speed Mario is standing and takes the stick direction at once.
@@ -68,6 +80,12 @@ pub(super) enum Turnaround {
     },
     /// Standing up after a long jump's stop.
     StandingUp { heading: Vec3, left: u32 },
+    /// The stick released at 16 units/frame or more.
+    Braking { heading: Vec3, speed: f32 },
+    /// The stick released below that.
+    Decelerating { heading: Vec3, speed: f32 },
+    /// Stopped by braking.
+    BrakeStop { heading: Vec3, left: u32 },
     /// Stick held back below the entry speed: Mario keeps walking while he turns.
     Reversing { heading: Vec3, speed: f32 },
     Skid {
@@ -245,9 +263,157 @@ impl Turnaround {
         output
     }
 
-    /// Advance one grounded control. `velocity` is the planar velocity before it, and
-    /// `jump` the press of A.
-    pub(super) fn advance(&mut self, stick: Vec3, velocity: Vec3, up: Vec3, jump: bool) -> Control {
+    /// Hand a walking Mario back to the simulator's controller, as when the walk does
+    /// not apply to this control.
+    pub(super) fn leave_walking(&mut self) {
+        if matches!(
+            self,
+            Self::Reversing { .. }
+                | Self::Braking { .. }
+                | Self::Decelerating { .. }
+                | Self::BrakeStop { .. }
+        ) {
+            *self = Self::Off;
+        }
+    }
+
+    /// A control that starts braking or decelerating, as `begin_braking_action` does.
+    fn release(&mut self, heading: Vec3, speed: f32) -> Control {
+        if speed >= ENTRY_SPEED {
+            self.brake(heading, speed)
+        } else {
+            self.decelerate(heading, speed)
+        }
+    }
+
+    fn brake(&mut self, heading: Vec3, speed: f32) -> Control {
+        let speed = speed - SKID_DECELERATION;
+        if speed <= STOPPED_SPEED {
+            *self = Self::BrakeStop {
+                heading,
+                left: BRAKE_STOP_CONTROLS,
+            };
+            return Control::moving(heading, 0.0);
+        }
+        *self = Self::Braking { heading, speed };
+        Control::moving(heading, speed)
+    }
+
+    fn decelerate(&mut self, heading: Vec3, speed: f32) -> Control {
+        let speed = speed.signum() * (speed.abs() - DECELERATION).max(0.0);
+        *self = if speed.abs() <= STOPPED_SPEED {
+            Self::Off
+        } else {
+            Self::Decelerating { heading, speed }
+        };
+        Control::moving(heading, speed)
+    }
+
+    /// Slow a walking Mario whom something stopped short of the speed that moved him on
+    /// the previous control, as pushing a wall does.
+    fn push_into_walls(&mut self, velocity: Vec3) {
+        if let Self::Reversing { heading, speed }
+        | Self::Braking { heading, speed }
+        | Self::Decelerating { heading, speed } = self
+        {
+            if *speed > PUSHING_SPEED && velocity.dot(*heading) < *speed - BLOCKED_MARGIN {
+                *speed = PUSHING_SPEED;
+            }
+        }
+    }
+
+    /// With `n64_walking`, the ground states outside a turnaround and a landing. Returns
+    /// the control to give, or leaves the state ready for the walking update.
+    fn walking_exits(&mut self, stick: Vec3, velocity: Vec3, jump: bool) -> Option<Control> {
+        let strength = stick.length();
+        let direction = (strength > 0.001).then(|| stick / strength);
+        match *self {
+            Self::Reversing { heading, speed } => {
+                if jump {
+                    *self = Self::Off;
+                    return Some(Control::default());
+                }
+                if direction.is_none() {
+                    return Some(self.release(heading, speed));
+                }
+            }
+            Self::Braking { heading, speed } | Self::Decelerating { heading, speed } => {
+                let braking = matches!(self, Self::Braking { .. });
+                if jump {
+                    *self = Self::Off;
+                    return Some(Control::default());
+                }
+                if direction.is_none() {
+                    return Some(if braking {
+                        self.brake(heading, speed)
+                    } else {
+                        self.decelerate(heading, speed)
+                    });
+                }
+                *self = Self::Reversing {
+                    heading,
+                    speed: start_walking(speed, strength),
+                };
+            }
+            Self::BrakeStop { heading, left } => {
+                if jump {
+                    *self = Self::Off;
+                    return Some(Control::default());
+                }
+                if direction.is_none() {
+                    *self = if left <= 1 {
+                        Self::Off
+                    } else {
+                        Self::BrakeStop {
+                            heading,
+                            left: left - 1,
+                        }
+                    };
+                    return Some(Control::moving(heading, 0.0));
+                }
+                *self = Self::Reversing {
+                    heading,
+                    speed: start_walking(0.0, strength),
+                };
+            }
+            _ => {
+                // From standing Mario takes the stick direction at once.
+                let Some(direction) = direction else {
+                    *self = Self::Off;
+                    return Some(Control::default());
+                };
+                if jump {
+                    *self = Self::Off;
+                    return Some(Control::default());
+                }
+                let speed = velocity.length();
+                let (heading, speed) = if speed < MOVING_SPEED {
+                    (direction, 0.0)
+                } else {
+                    (velocity / speed, speed)
+                };
+                *self = Self::Reversing {
+                    heading,
+                    speed: start_walking(speed, strength),
+                };
+            }
+        }
+        None
+    }
+
+    /// Advance one grounded control. `velocity` is the planar velocity before it, `jump`
+    /// the press of A and `walk` whether `n64_walking` owns this control.
+    pub(super) fn advance(
+        &mut self,
+        stick: Vec3,
+        velocity: Vec3,
+        up: Vec3,
+        jump: bool,
+        walk: bool,
+    ) -> Control {
+        if walk {
+            self.push_into_walls(velocity);
+        }
         let strength = stick.length();
         let direction = (strength > 0.001).then(|| stick / strength);
         let held_back = |heading: Vec3| direction.is_some_and(|d| heading.dot(d) < HELD_BACK_COS);
@@ -325,6 +491,11 @@ impl Turnaround {
             Self::Touchdown { .. } => *self = Self::Off,
             _ => {}
         }
+        if walk && !matches!(self, Self::Skid { .. } | Self::Finish { .. }) {
+            if let Some(control) = self.walking_exits(stick, velocity, jump) {
+                return control;
+            }
+        }
         let mut motion = Control::default();
         match *self {
             // A comes first in both turnaround actions.
@@ -361,6 +532,16 @@ impl Turnaround {
                             }
                         }
                     }
+                    // Releasing the stick brakes; turning it back walks again.
+                    None if walk => {
+                        return self.brake(heading, speed);
+                    }
+                    Some(d) if walk => {
+                        let speed = walk_speed(speed, strength).min(WALK_SPEED_LIMIT);
+                        let heading = turn_toward(heading, d, up);
+                        motion = Control::moving(heading, speed);
+                        Self::Reversing { heading, speed }
+                    }
                     _ => Self::Off,
                 };
             }
@@ -373,7 +554,11 @@ impl Turnaround {
                 let speed = walk_speed(speed, strength);
                 motion = Control::moving(heading, speed);
                 *self = if animation + 1 >= ANIMATION_CONTROLS {
-                    Self::Off
+                    if walk {
+                        Self::Reversing { heading, speed }
+                    } else {
+                        Self::Off
+                    }
                 } else {
                     Self::Finish {
                         heading,
@@ -412,10 +597,13 @@ impl Turnaround {
                         }
                     }
                     Some(d) => {
-                        let speed = walk_speed(speed, strength);
+                        let mut speed = walk_speed(speed, strength);
+                        if walk {
+                            speed = speed.min(WALK_SPEED_LIMIT);
+                        }
                         let heading = turn_toward(heading, d, up);
                         motion = Control::moving(heading, speed);
-                        if heading.dot(d) > 0.999 && speed > 0.0 {
+                        if !walk && heading.dot(d) > 0.999 && speed > 0.0 {
                             Self::Off
                         } else {
                             Self::Reversing { heading, speed }

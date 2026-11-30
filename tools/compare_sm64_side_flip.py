@@ -90,7 +90,8 @@ def cases(level, rom, library, reference_library):
                 yield group, f"{name}_reverse{delay:+d}", rows_for_delay
 
 
-def level_document(jump_response, turnaround_motion=False, touchdown_stop=False, landing_recovery=False):
+def level_document(jump_response, turnaround_motion=False, touchdown_stop=False, landing_recovery=False,
+                   walking=False):
     imported = json.loads((ROOT / "levels/tick_tock_clock_original.json").read_bytes())
     document = flat_pad()
     document["player_physics"] = {**imported["player_physics"], "ground_response": MEASURED_GROUND_RESPONSE}
@@ -103,6 +104,8 @@ def level_document(jump_response, turnaround_motion=False, touchdown_stop=False,
         document["player_physics"]["n64_touchdown_stop"] = True
     if landing_recovery:
         document["player_physics"]["n64_landing_recovery"] = True
+    if walking:
+        document["player_physics"]["n64_walking"] = True
     return document
 
 
@@ -134,12 +137,17 @@ def main():
         help="Also follow the source's landing actions; needs --turnaround-motion",
     )
     parser.add_argument(
+        "--walking", action="store_true", help="Also walk as the source does; needs --landing-recovery"
+    )
+    parser.add_argument(
         "--recheck", type=Path, help="Repeat only the simulator side of a report, without the ROM"
     )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Select a fresh output path")
+    if args.walking and not args.landing_recovery:
+        parser.error("--walking requires --landing-recovery")
     if args.landing_recovery and not args.turnaround_motion:
         parser.error("--landing-recovery requires --turnaround-motion")
     if (args.turnaround_motion or args.touchdown_stop) and args.without_jump_response:
@@ -152,7 +160,8 @@ def main():
     )
     touchdown_stop = previous.get("touchdown_stop", False) if previous else args.touchdown_stop
     landing_recovery = previous.get("landing_recovery", False) if previous else args.landing_recovery
-    document = level_document(jump_response, turnaround_motion, touchdown_stop, landing_recovery)
+    walking = previous.get("walking", False) if previous else args.walking
+    document = level_document(jump_response, turnaround_motion, touchdown_stop, landing_recovery, walking)
     with TemporaryDirectory(prefix="mario-rl-side-flip-") as temporary:
         level = Path(temporary) / "level.json"
         level.write_text(json.dumps(document, sort_keys=True) + "\n", encoding="utf8")
@@ -170,7 +179,7 @@ def main():
             report = {
                 "native_sha256": digest(library), "jump_response": jump_response,
                 "turnaround_motion": turnaround_motion, "touchdown_stop": touchdown_stop,
-                "landing_recovery": landing_recovery,
+                "landing_recovery": landing_recovery, "walking": walking,
                 "level_sha256": digest(level), "rows": [],
             }
             for group, approach, presses in cases(level, args.rom, library, args.reference_library):

@@ -520,7 +520,8 @@ that take off faster than the original, by 2 and 27 cm/s, ended with a larger
 whole-trace error than before: 4.5 and 6.2 cm against 3.6 and 5.1 cm. The old
 landing had offset part of their lead. Most of the remaining error after
 touchdown builds up once Mario runs again. At full stick the original's speed
-moves between 9.32 and 9.70 m/s, while `ground_response` holds 9.60 m/s.
+moves between 9.32 and 9.70 m/s, while `ground_response` holds 9.60 m/s. The
+[walking option](#walking-on-flat-ground) ported afterwards covers this.
 
 The other matrices of the landing recovery repeat their earlier captures
 exactly, and the side-flip comparison still agrees on 1,478 of 1,480 presses.
@@ -535,6 +536,73 @@ python tools/compare_sm64_run.py --long-landing-matrix --physics-from levels/tic
 ```
 
 [Long-jump landing evidence](../benchmarks/n64_long_jump_landing_20261129.json).
+
+### Walking on flat ground
+
+`n64_walking` replaces `ground_response` on flat, firm ground with the source's
+walking. Below its target speed Mario gains 1.1 − v/43 units/frame per control;
+above it he loses 1 unit/frame at once, so he swings around the target instead of
+holding it. The walk turns 11.25 degrees per control and a turnaround starts as
+[above](#turnaround-movement). A released stick brakes by 1.2 m/s per control
+from 4.8 m/s, or decelerates by 0.3 m/s below it. After a braked stop a push
+walks round from the old facing for 17 more controls. Any restart begins with at
+least 2.4 m/s when the stick is full. Pushing into something that stops Mario
+holds him to 1.8 m/s. The rules come from `act_walking`, `update_walking_speed`,
+its braking and deceleration actions, `set_mario_action_moving` and
+`push_or_sidle_wall`; the 17 controls were measured.
+
+The option applies on floors within 15 degrees of flat with full grip, outside
+slide courses and while the crouch button is up. Elsewhere the simulator's
+controller runs as before. Every matrix below runs with all the options above,
+with `n64_walking` off and on, and the errors are horizontal RMSE over whole
+traces. The first walking matrix was used while the port was written. The
+earlier matrices and that one showed two defects, an extra walking step on the
+crouch control before a long jump and the wall rule slowing a restart, which
+were fixed. The further walking matrix was written after both fixes and did not
+change the port.
+
+| Matrix | Cases | Median off → on | Worst off → on |
+| --- | ---: | ---: | ---: |
+| Walking, used while porting | 25 | 4.8 cm → under 1 mm | 1.519 → 0.004 m |
+| Further walking, flat floor | 30 | 3.1 cm → under 1 mm | 0.858 → 0.008 m |
+| Further walking, into a wall | 3 | 85 → 3.9 cm | 1.366 → 0.039 m |
+| Turnarounds | 42 | 5 mm → under 1 mm | 1.468 → 0.005 m |
+| Ordinary jumps | 15 | 3 mm → under 1 mm | 0.087 m → under 1 mm |
+| Landing inputs | 33 | 4 mm → under 1 mm | 0.030 m → under 1 mm |
+| Long-jump landing inputs | 28 | 1.6 → 1.1 cm | 0.055 → 0.016 m |
+| Long jumps | 13 | 1.5 → 1.4 cm | 0.462 → 0.211 m |
+| Backflips and wall hits | 8 | 4 mm → under 1 mm | 0.698 → 0.826 m |
+
+On flat ground the further walking cases stay within 8 mm. Walking into a wall
+and steering away went from up to 1.37 m to 3.9 cm, which is where the
+simulator's collision sphere stops compared with the original's wall radius.
+The remaining larger errors are outside this option:
+
+- two long jumps into a wall, which end in the unported bonk and knockback.
+  Walking changes their approach, and their errors went from 0.70 to 0.83 m and
+  from 0.64 to 0.66 m;
+- long jumps, up to 21 cm. The original spends the crouch control before the
+  jump in a crouch slide, which multiplies the speed by 0.94 at full stick; the
+  simulator does not. The high-speed stick release also differs in flight.
+  Three long jumps ended 0.6 to 1.9 cm further off than with the held speed,
+  which had offset part of this.
+
+With all options the side-flip comparison agrees on all 1,480 presses. The two
+earlier differences came from the previous ground speed. With `n64_walking` off,
+the build repeats the published captures exactly. Windows
+GNU and MSVC captured identical results. On Linux GNU all 1,480 presses and
+every ground contact matched. In 203 of 30,120 trace samples, all in runs where
+Mario turns, positions differ by at most 0.000001 m and velocities by
+0.000002 m/s, because each system's sine and cosine round differently, so a
+turning walk is not bit-identical across systems. The 186 applicable
+recordings pass over 928 episodes on each of the three builds.
+
+```powershell
+python tools/compare_sm64_run.py --walking-held-out-matrix --physics-from levels/tick_tock_clock_original.json --ground-response --jump-response --turnaround-motion --touchdown-stop --landing-recovery --walking --native-library target/release/mario_rl.dll --output runs/n64_walking.json
+```
+
+`--walking-matrix` runs the first set.
+[Walking evidence](../benchmarks/n64_walking_20261130.json).
 
 ## Python and Gymnasium API
 
