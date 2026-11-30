@@ -877,10 +877,10 @@ it before; every other row is unchanged, and so is every capture with
 
 On the static course the pound is where most recorded inputs first left libsm64.
 Over the 33 distinct inputs, replayed from the spawn with every option on, the
-simulator now stays within 10 cm for 173 controls at the median instead of 13,
-and 7,333 in total instead of 679: 31 follow longer and none shorter. (A first
-measurement reported 167 and 6,280, because it stopped a build's count when the
-other build died.) Windows
+simulator now stays within 10 cm for 180 controls at the median instead of 13,
+and 7,771 in total instead of 989: all 33 follow longer. (These are
+[corrected figures](../benchmarks/n64_static_course_facing_20261130.json): the
+first ones started libsm64 facing another way than the simulator.) Windows
 GNU and MSVC captured identical results. On Linux GNU all 1,480 presses and
 every ground contact matched, and over 81,984 trace samples positions differ by
 at most 0.000001 m and velocities by 0.000002 m/s. The 186 applicable
@@ -935,9 +935,10 @@ agrees on all 1,480 presses, and 16 authored runs on ramps repeat the previous
 build.
 
 On the static course, over the 33 distinct inputs with every option on, the
-simulator now stays within 10 cm for 228 controls at the median instead of 173:
-17 follow longer and one less long. Without crouch it is 175 instead of 132, with
-16 longer and none shorter. 18 of the 33 inputs never come 3 cm from libsm64.
+simulator now stays within 10 cm for 236 controls at the median instead of 180:
+17 follow longer and one less long. Without crouch it is 208 instead of 171, with
+18 longer and none shorter. 20 of the 33 inputs without crouch never come 3 cm
+from libsm64, 17 of them until they reach the death plane under the course.
 The one followed less long drifts beside an overhang; the cause there is not
 established. Windows GNU and MSVC captured identical results. On Linux GNU all
 1,480 presses and every ground contact matched, and over 97,424 trace samples
@@ -996,12 +997,16 @@ is every capture with `n64_walking` off. The side-flip comparison agrees on all
 
 The static course comparison no longer stops when the original takes damage. This
 build and the ledge build follow the original equally long there, apart from one
-control on one input. That corrects an earlier reading: the hard falls that looked like the leading
-remaining cause were landings on the death plane under the course. The game
-kills Mario above it, but libsm64 has no warp, so it lets him land and walk on,
-while the simulator ends the episode. Ending those runs at the plane, 18 of the
-33 inputs without crouch never come 3 cm from libsm64, 16 of them until they
-reach it. The simulator ends an episode only on touching a death plane; the
+control on one input. That corrects two earlier readings. The hard falls that
+looked like the leading remaining cause were landings on the death plane under
+the course: the game kills Mario above it, but libsm64 has no warp, so it lets
+him land and walk on, while the simulator ends the episode. And a difference on
+the third control of three inputs came from the comparison itself: the level
+spawns Mario turned 316 degrees, which libsm64 ignores. With both facing the same
+way and those runs ending at the plane,
+[the corrected comparison](../benchmarks/n64_static_course_facing_20261130.json)
+has 20 of the 33 inputs without crouch never 3 cm from libsm64, 17 of them until
+they reach the plane. The simulator ends an episode only on touching it; the
 source kills from 20 m above it, which is not ported. Ceilings, slopes and
 slippery floors, diving and kicking, and special surfaces are not ported either.
 Windows GNU and MSVC captured identical results. On Linux GNU all 1,480 presses
