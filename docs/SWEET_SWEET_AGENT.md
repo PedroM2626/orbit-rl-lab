@@ -1,5 +1,10 @@
 # Sweet Sweet Galaxy: measured results and limits
 
+Since 1 December 2026 the level ships with the
+[measured Galaxy walk and jumps](IMPORT_GALAXY.md#measured-responses-in-the-imported-courses-1-december-2026).
+The recorded route was made again and still takes 2,128 controls. The training
+and policy results below used the earlier controller and were not repeated.
+
 Historical training results retain their recorded code and hardware context. Selected Sweet Sweet checkpoints were reevaluated on the replacement computer; [current evaluations](LEARNER_COMPARISON.md#historical-checkpoint-reevaluation) record that separate evidence and its limits. Current implementation/course evidence: [STATUS](STATUS.md) and [completion ledger](LEVEL_COMPLETION_PROGRESS.md); performance: [BENCHMARKS](BENCHMARKS.md). Historical imitation remains outside the current pure-RL plan.
 
 The current simulator contains all six original `ElectricRail` paths. A searched sequence and a neural imitation policy complete this version from the full start in **2,128 actions (about 70.9 s)**. The neural policy succeeds in 8/8 deterministic evaluations, but 0/8 with 1% random action replacement. These are deterministic simulator results, not a robust policy or a completion of the Wii game. With pure reinforcement learning (PPO and a BTR-style agent, no demonstrations), exploration from self-discovered snapshots reaches the star, but no policy has completed the course from the spawn yet ([details](#pure-reinforcement-learning)).

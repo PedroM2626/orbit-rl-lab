@@ -1,0 +1,117 @@
+{
+ "kind": "galaxy_course_speed_before_and_now",
+ "envs": 64,
+ "batch_steps": 300,
+ "rounds": 7,
+ "pinned_cpu": 2,
+ "threads": 1,
+ "machine": {
+  "system": "Windows",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "machine": "AMD64",
+  "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "logical_cpus": 32,
+  "python": "3.11.9",
+  "usable_ram_bytes": 34049417216,
+  "cpu_utilization_percent_at_probe": 0,
+  "physical_cores": 24,
+  "os_build": "26300",
+  "cpu_name": "Intel(R) Core(TM) i9-14900HX",
+  "logical_processors": 32,
+  "os_name": "Microsoft Windows 11 Home Single Language",
+  "windows_power_scheme": "GUID do Esquema de Energia: 381b4222-f694-41f0-9685-ff5bb260df2e  (Equilibrado)",
+  "nvidia_gpus": [
+   {
+    "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+    "driver": "556.29",
+    "memory_mib": "8188",
+    "utilization_percent_at_probe": "0",
+    "temperature_c_at_probe": "47"
+   }
+  ]
+ },
+ "libraries_sha256": {
+  "before": "3f8c7babc850d9f2c76d45a11d6c0fab17688c2b084a42b6bffd2d0d87c1f69b",
+  "now": "ea4d4c06f4eb6e85b2626e165935bd2109ff57298460f982fb3387422df8c5fd"
+ },
+ "median_ratio": 1.0054,
+ "rows": [
+  {
+   "level": "levels/center_of_the_universe_original.json",
+   "before": 16014,
+   "now": 16445,
+   "median_ratio": 1.0907
+  },
+  {
+   "level": "levels/luigis_purple_coin_chaos_original.json",
+   "before": 197240,
+   "now": 202016,
+   "median_ratio": 1.0136
+  },
+  {
+   "level": "levels/luigis_purple_coins_original.json",
+   "before": 66116,
+   "now": 66552,
+   "median_ratio": 0.9973
+  },
+  {
+   "level": "levels/sweet_sweet_human_route.json",
+   "before": 100746,
+   "now": 99698,
+   "median_ratio": 0.9896
+  },
+  {
+   "level": "levels/sweet_sweet_original.json",
+   "before": 94426,
+   "now": 87034,
+   "median_ratio": 0.8518
+  },
+  {
+   "level": "levels/twisty_trials_original.json",
+   "before": 403868,
+   "now": 421189,
+   "median_ratio": 1.0338
+  }
+ ],
+ "repeat": {
+  "median_ratio": 1.021,
+  "rows": [
+   {
+    "level": "levels/center_of_the_universe_original.json",
+    "before": 18729,
+    "now": 19207,
+    "median_ratio": 1.0289
+   },
+   {
+    "level": "levels/luigis_purple_coin_chaos_original.json",
+    "before": 204910,
+    "now": 208385,
+    "median_ratio": 1.0193
+   },
+   {
+    "level": "levels/luigis_purple_coins_original.json",
+    "before": 68143,
+    "now": 69693,
+    "median_ratio": 1.0227
+   },
+   {
+    "level": "levels/sweet_sweet_human_route.json",
+    "before": 103181,
+    "now": 82082,
+    "median_ratio": 0.7933
+   },
+   {
+    "level": "levels/sweet_sweet_original.json",
+    "before": 108730,
+    "now": 108576,
+    "median_ratio": 0.9986
+   },
+   {
+    "level": "levels/twisty_trials_original.json",
+    "before": 415824,
+    "now": 426792,
+    "median_ratio": 1.0319
+   }
+  ]
+ }
+}

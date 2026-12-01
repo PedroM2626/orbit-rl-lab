@@ -1,5 +1,16 @@
 # Performance measurements
 
+## Galaxy courses with the measured responses on 1 December 2026
+
+Each of the six changed Galaxy files as it was, run by the library before the
+Galaxy change, is compared with the file as it ships, on one pinned logical core
+(64 environments, 300 batch steps, seven alternating rounds). The pass was run
+twice. The median ratios were 1.005 and 1.021. One file was slow in each pass and
+not in the other: Sweet Sweet at 0.85 and then 1.00, the Sweet Sweet search level
+at 0.99 and then 0.79. The other four stayed between 1.00 and 1.09. No loss is
+established for a particular file. The ratios include the different places the
+same controls reach. [Both passes](../benchmarks/galaxy_courses_speed_20261201.json).
+
 ## Collision tree and nearby-shape lists on 1 December 2026
 
 Two engine changes alter no result. The collision tree now has up to four

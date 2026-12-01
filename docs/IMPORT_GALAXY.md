@@ -226,6 +226,40 @@ Repeat the 12-control run-up in the D3D probe with `--frames-per-decision 2
 --steps 88 --ground-response --running-jump-response`. The option applies to
 the probe's temporary level. [Running-jump evidence](../benchmarks/galaxy_running_jump_response_20261129.json).
 
+## Measured responses in the imported courses (1 December 2026)
+
+The five imported Galaxy courses and `sweet_sweet_human_route.json`, the Sweet
+Sweet search level, now ship with the three responses above: walking and braking,
+the standing jump and the forward running jump. The importer writes them, from
+[`tools/galaxy_responses.py`](../tools/galaxy_responses.py). Authored Galaxy
+levels are unchanged. `compare_dolphin.py` removes the three from a course before
+adding the ones its options name, so a comparison without options still measures
+the earlier controller.
+
+All three were measured with Mario, so Luigi keeps his own walk and jumps: the
+walking response does not apply to him on a Galaxy level, and the two jump
+responses already required Mario. What the captures do not cover is still not
+calibrated: turning, a partly pushed stick, double and triple jumps, the other
+jump types, powered forms, surfaces with less grip and changing gravity. The
+walking response runs on all of these floors and directions with the same
+figures. One of the six held-out running jumps was slightly worse than the
+earlier controller (0.064 m to 0.079 m), and after the 16-control run-up the
+simulator still leaves the platform the game lands on.
+
+All four recorded Galaxy routes finish on these files. Each was recorded again:
+the feedback controller followed the earlier recording's trace on the new
+physics, and the controls it applied now replay from the spawn without
+corrections. Sweet Sweet still takes 2,128 controls, Spinning Spinning 1,810 and
+the Center course 10,662 instead of 10,688; Double Time takes 2,625 instead of
+2,594. Every variant of the five courses keeps an idle Mario alive, supported and
+at full health for 120 controls, and no more random episodes end early than
+before.
+
+Training results and checkpoints made on Sweet Sweet or Center before this change
+used the earlier controller. They do not describe these files. To repeat them,
+remove the three keys from `player_physics` in a copy of the level, or use the
+previous commit.
+
 ## Luigi's Purple Coins and Luigi's Purple Coin Chaos
 
 ```powershell

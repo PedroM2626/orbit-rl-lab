@@ -17,6 +17,7 @@ import re
 import tempfile
 
 from galaxy_formats import FormatError, parse_bcsv, parse_kcl, rarc_files
+from galaxy_responses import add_measured_responses
 
 IDENTITY = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
 ZERO = (0.0, 0.0, 0.0)
@@ -1160,7 +1161,7 @@ class GalaxyImporter:
                              "spawn":variants[0]["spawn"],"goal_star":finish["id"]})
             document["default_variant"] = course
             report["derived_variants"]={course:"Reach the boss-entrance switch placement after the final launch and stairs; finish marker is an authored evaluation boundary."}
-        return document
+        return add_measured_responses(document)
 
 
 def write_atomic(path, payload, force=False):

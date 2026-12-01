@@ -1873,6 +1873,31 @@ fn ground_activation_ramps_and_retains_one_release_control() {
 }
 
 #[test]
+fn galaxy_walk_measured_with_mario_leaves_luigi_as_he_was() {
+    let run = |character: &str, response: bool| {
+        let mut level = fixture();
+        level["physics_profile"] = json!("galaxy");
+        level["character"] = json!(character);
+        if response {
+            level["player_physics"]["ground_response"] = json!({
+                "start_speed": 0, "drive": 15.6, "drag": 0.28,
+                "coast_deceleration": 9.0, "brake_deceleration": 36.0, "brake_threshold": 4.8,
+                "turn_speed": 6.0,
+            });
+        }
+        let c = compile(level);
+        let mut state = State::new(&c, 0);
+        for step in 0..40 {
+            let stick = if (8..24).contains(&step) { 1.0 } else { 0.0 };
+            state.step(&c, &[stick, 0., 0., 0., 0.]);
+        }
+        (state.position, state.velocity)
+    };
+    assert_ne!(run("mario", true), run("mario", false));
+    assert_eq!(run("luigi", true), run("luigi", false));
+}
+
+#[test]
 fn stationary_jump_samples_launch_and_release_on_alternating_halves() {
     let mut level = fixture();
     level["physics_profile"] = json!("galaxy");

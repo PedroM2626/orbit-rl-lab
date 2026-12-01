@@ -2000,6 +2000,15 @@ ship with the source player figures, gravity and the Mario 64 responses. None
 of them had a recorded route, and this adds no completion claim.
 [Per-course comparison](IMPORT_COURSES.md#source-player-physics-1-december-2026).
 
+## Galaxy with the measured responses — 1 December 2026
+
+The five imported Galaxy courses and the Sweet Sweet search level now ship with
+the walking, standing-jump and running-jump responses fitted in Dolphin. The four
+recorded routes were recorded again by following their earlier traces and finish
+from the spawn: Sweet Sweet scenario 1 (2,128 controls), Spinning Spinning
+(1,810), Double Time (2,625) and the Center course to the Bowser entrance
+(10,662). [Scope and limits](IMPORT_GALAXY.md#measured-responses-in-the-imported-courses-1-december-2026).
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

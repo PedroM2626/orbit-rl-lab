@@ -16,6 +16,11 @@ and a separate landing-to-goal policy. The pair reached 16/16 from control
 evaluations still had no full-course finishes.
 [Exact-state curriculum evidence](LEARNER_COMPARISON.md#center-from-before-the-final-launch).
 
+Since 1 December 2026 the imported Galaxy courses ship with the measured walk,
+standing jump and running jump. Their four routes were recorded again. The Center
+and Sweet Sweet training results used the earlier controller and were not
+repeated. [Scope](IMPORT_GALAXY.md#measured-responses-in-the-imported-courses-1-december-2026).
+
 DS Silver Stars now have a nominal dry bounce and pickup delay, with a bounded
 [source-method/native comparison](../benchmarks/ds_silver_star_20261125.json).
 Contacts and special states remain adaptations or unported. Luigi has

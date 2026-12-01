@@ -3,7 +3,7 @@
   "scope": "Current course ledger: Twisty, TTC N64/DS, Center before Bowser, Sunshine secrets",
   "limits": "Coverage means existence of replay evidence for the recorded character/build, not every character, a learned policy, original-game equivalence or impossibility of missing routes. Raw importer diagnostics can overlap later adapters and include visuals/metadata; they are not automatically unimplemented gameplay requirements.",
   "report_semantic_sha256": {
-    "benchmarks/course_sequences.json": "665144664fa13cb0f9090a861b1e80219bef5ab59ac2e9892665a21c868842e1",
+    "benchmarks/course_sequences.json": "8636611bdc65eca60509e504f476556586382ee4c1a7e07c2a648c4c237f1170",
     "benchmarks/ttc_n64_random_cage_seed_plans_20261201.json": "3ef8d7926ef2b871d9201ed30e17b2d307c27a0577f6b542f6fe8c282ab81e2d",
     "benchmarks/ttc_n64_random_hand_seed_plans_20261201.json": "cb93f854f50a8796dc5b28aafd5119d7a5fb1467ffe3d8365f38f5cc12379c28",
     "benchmarks/ttc_n64_random_red_seed_plans_20261201.json": "b0afd24060a8bb974bb5fa94ed8cead0834b23509c71b0a0a02a8c286ef837f1",
@@ -51,7 +51,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+          "native_sha256": "ea4d4c06f4eb6e85b2626e165935bd2109ff57298460f982fb3387422df8c5fd"
         }
       ]
     },
@@ -3651,7 +3651,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+          "native_sha256": "ea4d4c06f4eb6e85b2626e165935bd2109ff57298460f982fb3387422df8c5fd"
         }
       ]
     },
@@ -3678,7 +3678,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+          "native_sha256": "ea4d4c06f4eb6e85b2626e165935bd2109ff57298460f982fb3387422df8c5fd"
         }
       ]
     }
@@ -3978,7 +3978,7 @@
     },
     {
       "level": "levels/center_of_the_universe_original.json",
-      "level_semantic_sha256": "369c6097240b25b23cb3171ec46b9e699ee1194d8442add01f63ac722347ce04",
+      "level_semantic_sha256": "8f3dda7611911146eb10aa4196638171a2c286554075c2520e0cf9c5bdcae544",
       "variants": [
         {
           "level": "levels/center_of_the_universe_original.json",
@@ -4012,7 +4012,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+              "native_sha256": "ea4d4c06f4eb6e85b2626e165935bd2109ff57298460f982fb3387422df8c5fd"
             }
           ]
         }
@@ -4113,7 +4113,7 @@
     },
     {
       "level": "levels/luigis_purple_coin_chaos_original.json",
-      "level_semantic_sha256": "4b779f5575906e34d9bd50edd2640e6895ebb3c483b0a4a10da180e40c99b80b",
+      "level_semantic_sha256": "4a850d37ca3e10ac367c179256952875b16080fc1b14e2ef395687ab8af7e3c7",
       "variants": [
         {
           "level": "levels/luigis_purple_coin_chaos_original.json",
@@ -4149,7 +4149,7 @@
     },
     {
       "level": "levels/luigis_purple_coins_original.json",
-      "level_semantic_sha256": "972b5d14c2444b01734046db1f8d9112992d0a7ad0acb3346c09a95d21ca23f6",
+      "level_semantic_sha256": "4fa5fad20754b65da2d2bdb06cdf5874be95bbc7d837e90ade112d76952cef72",
       "variants": [
         {
           "level": "levels/luigis_purple_coins_original.json",
@@ -9516,7 +9516,7 @@
     },
     {
       "level": "levels/sweet_sweet_human_route.json",
-      "level_semantic_sha256": "d60bd0ae971ca46673affb61ae9eaa9f45daec4d540c1f463a3311e74661744a",
+      "level_semantic_sha256": "017431d8a1acd09ddf86e43711177d63ce24f0f238dfda59d4a505b0add6164b",
       "variants": [
         {
           "level": "levels/sweet_sweet_human_route.json",
@@ -9546,7 +9546,7 @@
     },
     {
       "level": "levels/sweet_sweet_original.json",
-      "level_semantic_sha256": "8676d942f1c680c47612a5cc2c8cd5dfde5627edadacd9deb9b04ae0c6adcb56",
+      "level_semantic_sha256": "280f1b3f5a8a006130047719bcd842c7decf51dcc6fab92912c204a6e83c47cf",
       "variants": [
         {
           "level": "levels/sweet_sweet_original.json",
@@ -12956,7 +12956,7 @@
     },
     {
       "level": "levels/twisty_trials_original.json",
-      "level_semantic_sha256": "fca9529a793d8e699612742cc104ce2544a502d5a603b25b9f7f0e48fb8e4df4",
+      "level_semantic_sha256": "d029c99c5774d9550901e8afe9fe34fd8d933077189dbc99c84ee321c1bec04d",
       "variants": [
         {
           "level": "levels/twisty_trials_original.json",
@@ -12981,7 +12981,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+              "native_sha256": "ea4d4c06f4eb6e85b2626e165935bd2109ff57298460f982fb3387422df8c5fd"
             }
           ]
         },
@@ -13008,7 +13008,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+              "native_sha256": "ea4d4c06f4eb6e85b2626e165935bd2109ff57298460f982fb3387422df8c5fd"
             }
           ]
         }

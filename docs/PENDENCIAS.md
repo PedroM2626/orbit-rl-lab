@@ -313,6 +313,14 @@ dividiam assim:
   perdeu 5%; DS e Sunshine ganharam de 6% a 19%; as fases do Galaxy medidas
   ficaram de 2% a 4% abaixo. Várias threads não foram medidas.
   [Rodada de velocidade](BENCHMARKS.md#collision-tree-and-nearby-shape-lists-on-1-december-2026).
+  Galaxy: em 1º de dezembro as cinco fases importadas e a fase de busca da Sweet
+  Sweet passaram a vir com os três ajustes medidos no Dolphin (andar e frear,
+  pulo parado e pulo correndo). Só valem para o Mario. As quatro rotas gravadas
+  foram regravadas e terminam desde o início. Continuam sem calibração: curvas,
+  alavanca parcial, pulos duplo e triplo, os outros pulos, transformações,
+  pisos escorregadios e gravidade que muda. Os treinos de aprendizado feitos na
+  Sweet Sweet e no Center usaram o controle anterior e não foram repetidos.
+  [Escopo e limites](IMPORT_GALAXY.md#measured-responses-in-the-imported-courses-1-december-2026).
   Velocidade: a meta é fidelidade máxima sem perder passos por segundo. Depois
   da segunda rodada de otimização, com todas as opções do N64 ligadas o TTC faz
   54% mais passos por segundo que a versão de 29 de novembro com elas desligadas

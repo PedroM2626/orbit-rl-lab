@@ -3618,9 +3618,15 @@ impl State {
             let sliding = c.slide && self.grounded && planar.length() > 1.0;
             let sunshine_ground = c.sunshine && self.grounded && !in_water && !sliding;
             let sunshine_swim = c.sunshine && in_water;
-            let measured_ground = physics
-                .ground_response
-                .filter(|_| self.grounded && !in_water && !sliding && !self.diving);
+            // Galaxy's walk was measured with Mario; Luigi keeps his own traction.
+            let measured_ground = physics.ground_response.filter(|_| {
+                self.grounded
+                    && !in_water
+                    && !sliding
+                    && !self.diving
+                    && (c.level.physics_profile != "galaxy"
+                        || self.avatar.character == crate::avatar::Character::Mario)
+            });
             let can_sample_flight =
                 !self.grounded && !in_water && !self.diving && self.pole.is_none();
             let (measured_flight, rebound) = if can_sample_flight {

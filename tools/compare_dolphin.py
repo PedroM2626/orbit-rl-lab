@@ -17,6 +17,10 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
+from galaxy_responses import (
+    GROUND_RESPONSE, RUNNING_JUMP_RESPONSE, STATIONARY_JUMP_RESPONSE, without_responses,
+)
+
 ROOT = Path(__file__).resolve().parents[1]
 COURSES = {
     "sweet-sweet": (
@@ -40,34 +44,6 @@ ROMS = {
     "RMGE01": "Super Mario Galaxy (USA) (En,Fr,Es).nkit.iso",
     "SB4E01": "Super Mario Galaxy 2 (USA) (En,Fr,Es).nkit.iso",
 }
-MEASURED_GALAXY_GROUND_RESPONSE = {
-    "start_speed": 0.0,
-    "drive": 15.6,
-    "drag": 0.28,
-    "coast_deceleration": 9.0,
-    "brake_deceleration": 36.0,
-    "brake_threshold": 4.8,
-    "turn_speed": 6.0,
-    "activation": {
-        "delay": 0.061,
-        "rise_time": 0.139,
-        "release_controls": 1,
-        "release_drag": 6.4,
-    },
-}
-MEASURED_STATIONARY_JUMP = {
-    "launch_speed": 13.2, "gravity_scale": 32.4 / 28.0, "release_multiplier": 2.0,
-}
-MEASURED_RUNNING_JUMP = {
-    "vertical": MEASURED_STATIONARY_JUMP,
-    "drive_acceleration": 4.68,
-    "drive_drag": 0.2,
-    "release_drive_frames": 2,
-    "coast_frames": 10,
-    "release_speed_multiplier": 0.98,
-}
-
-
 def controls(action):
     x, z, jump, crouch, spin = action
     names = []
@@ -202,18 +178,18 @@ def main():
     try:
         responses = {}
         if args.ground_response:
-            responses["ground_response"] = MEASURED_GALAXY_GROUND_RESPONSE
+            responses["ground_response"] = GROUND_RESPONSE
         if args.stationary_jump_response:
-            responses["stationary_jump_response"] = MEASURED_STATIONARY_JUMP
+            responses["stationary_jump_response"] = STATIONARY_JUMP_RESPONSE
         if args.running_jump_response:
-            responses["running_jump_response"] = MEASURED_RUNNING_JUMP
-        if responses:
+            responses["running_jump_response"] = RUNNING_JUMP_RESPONSE
+        # The shipped courses turn the responses on; a comparison names the ones it uses.
+        document = json.loads(level.read_bytes())
+        shipped = document.get("player_physics") or {}
+        physics = {**without_responses(shipped), **responses}
+        if physics != shipped:
             temp = TemporaryDirectory(prefix="mario-rl-dolphin-")
-            document = json.loads(level.read_bytes())
-            document["player_physics"] = {
-                **(document.get("player_physics") or {}),
-                **responses,
-            }
+            document["player_physics"] = physics
             level = Path(temp.name) / level.name
             level.write_text(json.dumps(document, sort_keys=True) + "\n", encoding="utf-8")
             result["simulation_level_sha256"] = hashlib.sha256(level.read_bytes()).hexdigest()

@@ -507,8 +507,9 @@ squared magnitude scales the target speed. `start_speed` and `brake_threshold`
 are in m/s, `drive`, `coast_deceleration` and `brake_deceleration` in m/s²,
 `drag` in inverse seconds, and `turn_speed` in rad/s. A neutral stick selects
 the braking rate from the speed at release and holds that rate until input
-resumes. Floor grip scales acceleration, deceleration and turning. Existing
-level files other than the imported N64 Tick Tock Clock leave this object unset.
+resumes. Floor grip scales acceleration, deceleration and turning. The imported
+Mario 64 and Galaxy courses set it; authored levels leave it unset. On a `galaxy`
+level it applies to Mario only, whose walk it was measured from.
 [Ground-response measurements](SM64_REFERENCE.md#optional-ground-response-on-flat-collision).
 
 The optional `ground_response.activation` adds a quadratic increase in drive
@@ -646,10 +647,12 @@ water, or moving with the button held after anything not listed here,
 [Ordinary-jump measurements](SM64_REFERENCE.md#ordinary-jumps) and
 [side-flip trigger](SM64_REFERENCE.md#side-flip-trigger).
 
-The imported N64 Tick Tock Clock turns on `ground_response`, `jump_response`,
+The imported Mario 64 courses turn on `ground_response`, `jump_response`,
 `long_jump_response`, `backflip_response`, `n64_turnaround_motion`,
-`n64_touchdown_stop`, `n64_landing_recovery` and `n64_walking`; no other level
-file does. [Details and new routes](IMPORT_SM64_DYNAMIC.md#source-player-responses-1-december-2026).
+`n64_touchdown_stop`, `n64_landing_recovery` and `n64_walking`. Authored levels
+and `ttc_sm64_static.json`, the comparison tools' baseline, do not.
+[Tick Tock Clock](IMPORT_SM64_DYNAMIC.md#source-player-responses-1-december-2026),
+[other courses](IMPORT_COURSES.md#source-player-physics-1-december-2026).
 
 `air_wall_rebound` is an additional option for a calibrated long jump. A wall
 contact can schedule outward velocity for the next control. `min_impact_speed`
