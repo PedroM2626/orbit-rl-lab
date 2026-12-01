@@ -337,6 +337,88 @@ its older “bounce is not modeled” notices predate this runtime adapter. The
 level geometry, placements and parameters were retained; new imports emit the
 updated notice from [the source contract](../tools/sm64ds_silver_star.py).
 
+## Movement measured in the game (1 December 2026)
+
+[`tools/measure_sm64ds.py`](../tools/measure_sm64ds.py) records Mario in the
+game, running in DeSmuME through py-desmume, control by control. It starts from
+a savestate on the flat wooden floor at the end of The Princess's Secret Slide,
+and takes one long fall from the entrance of Tick Tock Clock. The game updates
+at 30 Hz. A second run gave identical positions. The savestates and the memory
+address of Mario's position come from the author's `mario64ds-rl` project.
+[Recorded moves](../benchmarks/ds_player_moves_20261201.json) (19 moves),
+[comparison](../benchmarks/ds_player_moves_comparison_20261201.json).
+
+```powershell
+python tools/measure_sm64ds.py --rom ROM --state FLAT --fall-state CLOCK --output moves.json
+python tools/compare_sm64ds_moves.py --output report.json
+```
+
+The first command needs a Python with py-desmume. The second needs only this
+project.
+
+### What the game does
+
+Speeds are in game units per control; one unit per control is 0.3 m/s at the
+import scale.
+
+**Vertical.** A short rule gives the heights of 22 recorded jumps to within
+0.034 units, from the buttons and the speed before each jump alone. Gravity is 4.
+While Mario rises with the jump button held it is 3.25, and after letting go of
+it while rising it is 8. The first airborne control uses 4. Letting go does not
+cut the triple jump. The long jump uses 2 throughout. The fastest fall is 75.
+Launch speeds are 42 for a single jump, 52 for a double, 69 for a triple, 62 for
+a backflip and a side flip and 30 for a long jump. The first three add a quarter
+of the horizontal speed. These speeds and the quarter are the ones the importer
+had already read from the ROM. One more jump started while Mario pushed into a
+wall, where his movement no longer shows the speed the game uses, and is left
+out. The backflip and side flip kept the button held through the rise, so
+whether letting go cuts them was not measured.
+
+**Walking and running.** Without Y, Mario gains 1 per control up to 9 and loses
+1 per control after the pad is released. With Y he gains 1 per control up to 36,
+which takes 36 controls. Releasing from 36 drops at once to 13.4 and then loses
+0.7 per control.
+
+**In the air.** A running jump leaves at 0.8 times the ground speed (36 becomes
+28.8), gains about 0.8 per control with the pad held, up to 29.7, and loses 0.5
+per control with it released. Landing keeps the speed; with the pad released Mario
+then loses 4 per control. A backflip moves back at 16 and loses 0.5 per control.
+A long jump leaves at 54, which is 1.5 times 36, and loses speed in flight with
+the pad held. A side flip, started in the controls after pressing the opposite
+direction at a run, leaves at 8 and speeds up to about 15.
+
+**Jump chain.** Pressing B 2 or 5 controls after landing gave the double and then
+the triple jump. After 8 or 12 controls the chain did not continue.
+
+### How far the simulator is
+
+The simulator replayed the same inputs on a flat floor with the DS player
+figures that the imported Tick Tock Clock carries. Walking matches in top speed
+and nearly in distance, with the stick strength chosen to give 9. Most other
+moves differ:
+
+| Move | Game | Simulator |
+| --- | --- | --- |
+| Top running speed | 36, reached in 36 controls | 32, reached in about 3 |
+| Standing jump: one-control press, full hold | 110 and 241.5 high | 143.8 and 215 |
+| Running jump, full hold | 363.7 high | 306 |
+| Triple jump, pressed 2 controls after landing | 838.3 high | 709.8 |
+| Backflip | 546.8 high, 264 along | 472.5 high, 532 along |
+| Side flip | 546.8 high | 256.7: it made an ordinary jump |
+| Long jump, top horizontal speed | 54 | 32 |
+| Ground pound | hangs, then 282.8 at the highest | 209.9 |
+
+None of this is ported yet: the DS controller is the same adaptation as before,
+and no DS level or recorded route changed.
+
+### Limits
+
+One character (Mario), one flat floor and the digital pad, in an emulator rather
+than on a console. Turning, camera-relative control, walls and wall kicks,
+slopes and slides, water, poles, ledges, punches and dives and the other
+characters were not measured. The ground pound was recorded but its rule was not
+worked out.
+
 ## Unsupported records and behavior limits
 
 | Records or subsystem | Current limit |
@@ -348,7 +430,7 @@ updated notice from [the source contract](../tools/sm64ds_silver_star.py).
 | Power Flower blocks (2), 1-up block, Wario-only brick, heart and poles (2) | **Mapped** reference interactions. Original cap/block states, exact contact volumes and pole headstands remain incomplete; see [AVATARS](AVATARS.md). |
 | CLPS effects | Death/burning and type 17 Vanish walls are mapped; other friction, sound, water and camera behavior remains unported. Full `clps_semantics_resolved` stays false. |
 | Path/node tables, doors, exits, teleports | TTC does not use these categories. Synthetic reader tests do not validate all original layouts. |
-| DS player controller | Source character ratios and selected powers exist; the complete movement state machine is not ported. |
+| DS player controller | Source character ratios and selected powers exist; the complete movement state machine is not ported. [Measured gaps](#movement-measured-in-the-game-1-december-2026). |
 
 Limits that still hold for what was imported: the mechanism adapters marked as
 approximate; the random setting; coins with the framework's simplified collection
