@@ -20,12 +20,15 @@ from urllib.parse import quote, urlparse
 try:
     from . import import_sm64 as static
     from .sm64_player_params import from_source
+    from .sm64_responses import COURSE_RESPONSES
 except ImportError:
     import import_sm64 as static
     from sm64_player_params import from_source
+    from sm64_responses import COURSE_RESPONSES
 
 TAU = math.tau
 FPS = 30.0
+HUNDRED_COIN_MAX_STEPS = 9000
 TICKS_TO_RAD = TAU / 65536.0
 CLOCKS = ("slow", "fast", "stopped", "random")
 STAR_NAMES = ("Roll into the Cage", "The Pit and the Pendulums", "Get a Hand",
@@ -197,7 +200,7 @@ def import_ttc(source, *, scale=.01, clocks=CLOCKS, base_level=None, origin_url=
                                        origin_url=origin_url)
     document = copy.deepcopy(document)
     parameters, gravity, evidence = from_source(source, scale)
-    document["player_physics"] = parameters
+    document["player_physics"] = {**parameters, **copy.deepcopy(COURSE_RESPONSES)}
     document["gravity"] = {"mode": "uniform", "vector": [0, -gravity, 0]}
     document.setdefault("metadata", {})["player_parameter_adapter"] = evidence
     original_variants = document.get("variants") or [{"id": "inspection", "name": "Collision inspection"}]
@@ -224,6 +227,10 @@ def import_ttc(source, *, scale=.01, clocks=CLOCKS, base_level=None, origin_url=
                 label = "Collision inspection"
             variant.update(id=f"{original['id']}_{clock}", name=f"{label} · clock {clock}", time_scale=1)
             variant["source_clock_setting"] = clock
+            if original["id"] == "hundred_coins":
+                # The original game times no mission; this is the episode limit of this
+                # environment, longer where the source movement needs it.
+                variant["max_steps"] = HUNDRED_COIN_MAX_STEPS
             remap[original["id"]].append(variant["id"])
             variants.append(variant)
     for group in ("meshes", "platforms", "collectibles", "enemies", "hazards", "gravity_fields", "switches", "breakables"):

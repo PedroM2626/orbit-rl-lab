@@ -1,0 +1,321 @@
+{
+  "kind": "per_seed_native_planner_reachability_not_one_fixed_policy",
+  "created_utc": "2026-12-01T10:17:55.039737+00:00",
+  "full_start": true,
+  "required_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "variant": "star_03_random",
+  "results": [
+    {
+      "sequence": "examples/sequences/ttc_n64_get_a_hand_random_seed0.json",
+      "sequence_sha256": "8b86923ccad7f63c8b9d6870ae951b79b020b720660935608fac442ab22250c2",
+      "sequence_semantic_sha256": "c78beb3d596edb0b23b3996d12693b9db445902a1571ad685ebac728a2a74beb",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "40d60e6b72f106886f8ca35f308fa18a7f613fca2d2eff14450cc3557b92b68e",
+      "level_semantic_sha256": "de9826d51900b4bf97d1a0002af146270ff026e77c1207911e6509a0ac2f4a17",
+      "variant": "star_03_random",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "gnu-frozen.dll",
+      "native_sha256": "6293d46df901315c32e4f24b649dc2ce391446f8e08ba72eefe4fb134da0b978",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 1006,
+          "stars": 1,
+          "position": [
+            -12.047870635986328,
+            -22.282756805419922,
+            -12.803383827209473
+          ],
+          "return": 33.72393086180091
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_get_a_hand_random_seed1.json",
+      "sequence_sha256": "0468d8abf3a761868b821d372ed039423f6c6e553526a0102407134a1f422ad0",
+      "sequence_semantic_sha256": "6bc1c768b705ac1024571ea40c46f4e65d847bbb7818521b0b77bbdc0f07fb83",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "40d60e6b72f106886f8ca35f308fa18a7f613fca2d2eff14450cc3557b92b68e",
+      "level_semantic_sha256": "de9826d51900b4bf97d1a0002af146270ff026e77c1207911e6509a0ac2f4a17",
+      "variant": "star_03_random",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "gnu-frozen.dll",
+      "native_sha256": "6293d46df901315c32e4f24b649dc2ce391446f8e08ba72eefe4fb134da0b978",
+      "results": [
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 1128,
+          "stars": 1,
+          "position": [
+            -13.160308837890625,
+            -22.08346176147461,
+            -12.116497993469238
+          ],
+          "return": 33.48005727434065
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_get_a_hand_random_seed2.json",
+      "sequence_sha256": "a1529aba3679f7c063cb446472740d11e2f8e4a8db85174530cd9f7ea1d7818c",
+      "sequence_semantic_sha256": "8fc35addc8ab4072dd9309ea5f1a98069b18a21d10ad2014d6ad4d816c664d45",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "40d60e6b72f106886f8ca35f308fa18a7f613fca2d2eff14450cc3557b92b68e",
+      "level_semantic_sha256": "de9826d51900b4bf97d1a0002af146270ff026e77c1207911e6509a0ac2f4a17",
+      "variant": "star_03_random",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "gnu-frozen.dll",
+      "native_sha256": "6293d46df901315c32e4f24b649dc2ce391446f8e08ba72eefe4fb134da0b978",
+      "results": [
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 1158,
+          "stars": 1,
+          "position": [
+            -13.390546798706055,
+            -22.809894561767578,
+            -12.200157165527344
+          ],
+          "return": 33.42100381664932
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_get_a_hand_random_seed3.json",
+      "sequence_sha256": "11882dda74ae949c108ecbe4e40d6143c9f1e1eca5859c349b0a35aa49d11006",
+      "sequence_semantic_sha256": "aaee159ab018d06161676001c1794be9cef4a0802574ae638a02112de4dff8b0",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "40d60e6b72f106886f8ca35f308fa18a7f613fca2d2eff14450cc3557b92b68e",
+      "level_semantic_sha256": "de9826d51900b4bf97d1a0002af146270ff026e77c1207911e6509a0ac2f4a17",
+      "variant": "star_03_random",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "gnu-frozen.dll",
+      "native_sha256": "6293d46df901315c32e4f24b649dc2ce391446f8e08ba72eefe4fb134da0b978",
+      "results": [
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 1004,
+          "stars": 1,
+          "position": [
+            -12.47677230834961,
+            -21.928714752197266,
+            -13.631851196289062
+          ],
+          "return": 33.72407579468563
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_get_a_hand_random_seed4.json",
+      "sequence_sha256": "18ef462238b1455a7fd15a61c5325441ba14835344aca31e128e5b94b8e361dc",
+      "sequence_semantic_sha256": "be3258d4443b934401ad2e3345b651eab902b1f84e6cd03326dc348551520fb9",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "40d60e6b72f106886f8ca35f308fa18a7f613fca2d2eff14450cc3557b92b68e",
+      "level_semantic_sha256": "de9826d51900b4bf97d1a0002af146270ff026e77c1207911e6509a0ac2f4a17",
+      "variant": "star_03_random",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "gnu-frozen.dll",
+      "native_sha256": "6293d46df901315c32e4f24b649dc2ce391446f8e08ba72eefe4fb134da0b978",
+      "results": [
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 1069,
+          "stars": 1,
+          "position": [
+            -12.485977172851562,
+            -21.697635650634766,
+            -12.872422218322754
+          ],
+          "return": 33.598627197905444
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_get_a_hand_random_seed5.json",
+      "sequence_sha256": "1d6719e0dabc0420de6a2f2c83fe2ebd8b99a63eb12a0e164b168f42c0f29e19",
+      "sequence_semantic_sha256": "a03c180f9bd7e9b4ecf8662690cfff81ab73609a0f460b0f5c86b3d85fcf4e60",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "40d60e6b72f106886f8ca35f308fa18a7f613fca2d2eff14450cc3557b92b68e",
+      "level_semantic_sha256": "de9826d51900b4bf97d1a0002af146270ff026e77c1207911e6509a0ac2f4a17",
+      "variant": "star_03_random",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "gnu-frozen.dll",
+      "native_sha256": "6293d46df901315c32e4f24b649dc2ce391446f8e08ba72eefe4fb134da0b978",
+      "results": [
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 1075,
+          "stars": 1,
+          "position": [
+            -12.737292289733887,
+            -21.55824851989746,
+            -12.899504661560059
+          ],
+          "return": 33.586199435638264
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_get_a_hand_random_seed6.json",
+      "sequence_sha256": "d5c3ca72b9e5fa6dee7eb95b1279670968b7f2ec2b08bdc6edfade495b648516",
+      "sequence_semantic_sha256": "104cfaad95c902564016181baaf903aa66fb8f38c1bae2081ab2a28a4bbb0219",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "40d60e6b72f106886f8ca35f308fa18a7f613fca2d2eff14450cc3557b92b68e",
+      "level_semantic_sha256": "de9826d51900b4bf97d1a0002af146270ff026e77c1207911e6509a0ac2f4a17",
+      "variant": "star_03_random",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "gnu-frozen.dll",
+      "native_sha256": "6293d46df901315c32e4f24b649dc2ce391446f8e08ba72eefe4fb134da0b978",
+      "results": [
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 1029,
+          "stars": 1,
+          "position": [
+            -12.027523040771484,
+            -22.364917755126953,
+            -13.01972770690918
+          ],
+          "return": 33.67821305105463
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_n64_get_a_hand_random_seed7.json",
+      "sequence_sha256": "292e1a43ed8ce88b88f28e4486ab9772594f76ad129361c6f7bfb16c66ec831b",
+      "sequence_semantic_sha256": "6c494836a8e8486fb297a8ce984bcfbfc8de003b165b8e8c4847ca859a428461",
+      "level": "levels/tick_tock_clock_original.json",
+      "level_sha256": "40d60e6b72f106886f8ca35f308fa18a7f613fca2d2eff14450cc3557b92b68e",
+      "level_semantic_sha256": "de9826d51900b4bf97d1a0002af146270ff026e77c1207911e6509a0ac2f4a17",
+      "variant": "star_03_random",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "gnu-frozen.dll",
+      "native_sha256": "6293d46df901315c32e4f24b649dc2ce391446f8e08ba72eefe4fb134da0b978",
+      "results": [
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 1250,
+          "stars": 1,
+          "position": [
+            -12.083065032958984,
+            -22.52846908569336,
+            -12.603821754455566
+          ],
+          "return": 33.23586827830877
+        }
+      ]
+    }
+  ],
+  "player_physics": "every optional N64 response on",
+  "supersedes": "benchmarks/ttc_n64_random_hand_seed_plans_20261126.json",
+  "method_limits": "Routes come from privileged snapshot search, one per seed, guided by routes of the earlier physics and by routes already found with the new one.",
+  "source_archive": "benchmarks/sources/ttc_n64_random_hand_seed_plans_20261201.zip",
+  "source_archive_sha256": "f7b72342f01864b976ebc5e1928c90b524fe3192d86a4d8ab7e65a57bbd05497",
+  "archive_sha256": {
+    "examples/sequences/ttc_n64_get_a_hand_random_seed0.json": "8b86923ccad7f63c8b9d6870ae951b79b020b720660935608fac442ab22250c2",
+    "examples/sequences/ttc_n64_get_a_hand_random_seed0.npz": "fdd83a234460c1bb8fdb8c46a6d1820189ba0fc91e06d17c073e9cbe5265f483",
+    "search/ttc_n64_get_a_hand_random_seed0.json": "aa0174a8c4874fb904a17a3451ea7929e47e0fe6971ee884f5c384abc6330d78",
+    "examples/sequences/ttc_n64_get_a_hand_random_seed1.json": "0468d8abf3a761868b821d372ed039423f6c6e553526a0102407134a1f422ad0",
+    "examples/sequences/ttc_n64_get_a_hand_random_seed1.npz": "9b8b91588733353cfcf6bcb1b21e20b27e2fc7f951ac4b92e9056dbee3f69679",
+    "search/ttc_n64_get_a_hand_random_seed1.json": "02b63818c0138a40fd0bb6bae78605305c1ccbba2237be0954429439de99f74c",
+    "examples/sequences/ttc_n64_get_a_hand_random_seed2.json": "a1529aba3679f7c063cb446472740d11e2f8e4a8db85174530cd9f7ea1d7818c",
+    "examples/sequences/ttc_n64_get_a_hand_random_seed2.npz": "c9a15684845604c4c0730bbc83dcfd4b613c5f31a7c4fa1804a255ed6a9ba3ab",
+    "search/ttc_n64_get_a_hand_random_seed2.json": "49e2ec18708984f885173f62d56ea7371e5628df54b93b78c665443439651d82",
+    "examples/sequences/ttc_n64_get_a_hand_random_seed3.json": "11882dda74ae949c108ecbe4e40d6143c9f1e1eca5859c349b0a35aa49d11006",
+    "examples/sequences/ttc_n64_get_a_hand_random_seed3.npz": "1ef399730a33aabe5b22319442ad66d2d31f698c587ddbd747bcb52aefa801b6",
+    "search/ttc_n64_get_a_hand_random_seed3.json": "f701aeb19ed72f1f2cf6944edd42d163da612f9769f536803b766812a344d58c",
+    "examples/sequences/ttc_n64_get_a_hand_random_seed4.json": "18ef462238b1455a7fd15a61c5325441ba14835344aca31e128e5b94b8e361dc",
+    "examples/sequences/ttc_n64_get_a_hand_random_seed4.npz": "17ee03b64fb1d0ea851041c575a918a940eebb37977b1d4271e882e822137e6a",
+    "search/ttc_n64_get_a_hand_random_seed4.json": "1d0eeba770a0ae3d2b73efd561febe654505c933485d1287fed6c5fb2de61f6e",
+    "examples/sequences/ttc_n64_get_a_hand_random_seed5.json": "1d6719e0dabc0420de6a2f2c83fe2ebd8b99a63eb12a0e164b168f42c0f29e19",
+    "examples/sequences/ttc_n64_get_a_hand_random_seed5.npz": "ec510de2e185fe9bb56a2f5f1c4558ac5fe1fe00aec012659742965ecf183c7a",
+    "search/ttc_n64_get_a_hand_random_seed5.json": "5dbc38a622ebdc66167bb874a00b70c629a142f2a7bf124a6985046325d4adb5",
+    "examples/sequences/ttc_n64_get_a_hand_random_seed6.json": "d5c3ca72b9e5fa6dee7eb95b1279670968b7f2ec2b08bdc6edfade495b648516",
+    "examples/sequences/ttc_n64_get_a_hand_random_seed6.npz": "252a34923635b3e81c81333fadf472a2ae7b3c810f52a95bc0a6a483faec3006",
+    "search/ttc_n64_get_a_hand_random_seed6.json": "04a68ad4f67e21dc499aa3330172c9ba806d4f228a7e796af02f4f78902f77d3",
+    "examples/sequences/ttc_n64_get_a_hand_random_seed7.json": "292e1a43ed8ce88b88f28e4486ab9772594f76ad129361c6f7bfb16c66ec831b",
+    "examples/sequences/ttc_n64_get_a_hand_random_seed7.npz": "4b008f9cef9c990c6902aa685292c700c7a6b09bde7b212fd71d7a15fe24a813",
+    "search/ttc_n64_get_a_hand_random_seed7.json": "b2a559ee10ea5511b26dbb1a71f3357688674fbda97bf749cc14a9c7f0545b3e",
+    "verification/explore_route_20261127.py": "43a96076c8ce72659268af33ae4fb4cc68fe1aabfa9168eab24f2e5812f0d5b2",
+    "verification/explore_route_20261130.py": "e02dc9a0e832a5d8ac4c738a243845421f33190bddfba111d2088d104ba173c8",
+    "verification/ttc_compose_guide_20261201.py": "a26c05265e5d3ed4c3c8c597105128bfb5828f2c6cbca698d78d7d51e754970d",
+    "verification/ttc_enable_level_20261130.py": "5633e500deb1259d20969d74a5eb5d363d3792e2286944983ac6ee13d3a8707c",
+    "verification/ttc_search_batch_20261130.py": "c29aaefd0292e63b69bbe9584426a5b9d773461d89c254d618614eb2a235c7db",
+    "verification/ttc_second_stage_20261130.py": "bdac3b35885f9c03880f1a36d0f3f67805bdd95382f68a856c6fd71b58c42d91",
+    "verification/ttc_hundred_20261201.py": "6c45a7da2dfb7dfd1e2b57e1130c676083c72be1e9f4b48030bca15735489068",
+    "verification/ttc_freeze_routes_20261201.py": "d065c89871a77cff1c20df6805edf7cb3ed8e3aa35154674fa38a8a65998c58d"
+  }
+}

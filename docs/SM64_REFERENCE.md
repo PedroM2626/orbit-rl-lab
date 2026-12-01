@@ -11,6 +11,11 @@ the US ROM supplied at `roms/baserom.us.z64` to obtain animations and textures i
 memory. No ROM is downloaded or embedded in the framework's library. The
 supported ROM has SHA-1 `9bef1128717f958171a4afac3ed78ee2bb4e86ce`.
 
+Since 1 December 2026 the imported N64 Tick Tock Clock turns on the eight
+responses measured below, and every other level leaves them off. Statements that
+an option is off in the imported levels describe the state when it was measured.
+[What changed](IMPORT_SM64_DYNAMIC.md#source-player-responses-1-december-2026).
+
 ## Build and run
 
 ```powershell
@@ -130,9 +135,9 @@ diagonal were held out during the straight-line fit.
 The long jump in libsm64 continues accelerating in the air under held forward
 input. The native profile preserves its takeoff speed, so improving the
 approach can increase the horizontal flight error. The standing backflip
-reaches 4.394 m with the option and 5.120 m in libsm64. Existing levels keep
-their current movement profile while slopes, surfaces and airborne states
-still need comparisons.
+reaches 4.394 m with the option and 5.120 m in libsm64. When this was measured,
+the imported levels kept their movement profile while slopes, surfaces and
+airborne states still needed comparisons.
 
 Run the flat sample with the chosen native library. Remove `--ground-response`
 and select a different output path to capture its baseline. Remove

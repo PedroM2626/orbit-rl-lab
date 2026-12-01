@@ -4,9 +4,10 @@
 
 Both step every level with the same seeded controls, and every observation, reward
 and episode end must match bit for bit. So must the distance sensors, which every
-tenth control look around and below each character, near and far. N64 levels also
-run with the optional N64 responses on. Use it for changes meant only to make the
-simulator faster.
+tenth control look around and below each character, near and far. N64 levels with
+measured player figures also run without any optional N64 response and with all of
+them, whichever they ship with. Use it for changes meant only to make the simulator
+faster.
 """
 import argparse
 import json
@@ -18,7 +19,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "python"), str(ROOT / "tools")]
-from benchmark_libraries import controls, n64_options
+from benchmark_libraries import controls, with_responses
 from mario_rl import BatchEnv
 
 
@@ -78,12 +79,14 @@ def main():
             document = json.loads(path.read_text(encoding="utf-8-sig"))
             if "spawn" not in document:
                 continue
-            runs = [(path, variant, "off") for variant in variants(document)]
+            runs = [(path, variant, "shipped") for variant in variants(document)]
             if document.get("physics_profile") == "mario64" and "run_speed" in (document.get("player_physics") or {}):
-                changed = Path(temporary) / f"{path.stem}-on.json"
-                changed.write_text(json.dumps({**document, "player_physics": {
-                    **document["player_physics"], **n64_options()}}), encoding="utf-8")
-                runs += [(changed, variant, "on") for variant in variants(document)]
+                for mode, enabled in (("off", False), ("on", True)):
+                    changed = with_responses(document, enabled)
+                    if changed != document:
+                        copy = Path(temporary) / f"{path.stem}-{mode}.json"
+                        copy.write_text(json.dumps(changed), encoding="utf-8")
+                        runs += [(copy, variant, mode) for variant in variants(document)]
             for level, variant, mode in runs:
                 difference = first_difference(level, variant, old, new, actions)
                 checked += 1

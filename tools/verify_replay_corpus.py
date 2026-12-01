@@ -25,7 +25,6 @@ FAST_SILVER_LINUX = FAST_SILVER + "_linux"
 CORO_EX2_RED = "sunshine_coro_ex2_red_coins"
 CORO_EX2_RED_MSVC = CORO_EX2_RED + "_msvc"
 LINUX_EXPECTED_STEPS = {
-    "ttc_n64_pit_and_the_pendulums_slow": 1665,
     "sunshine_coro_ex0_main": 6810,
 }
 

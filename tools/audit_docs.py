@@ -33,13 +33,13 @@ from ds_silver_star_evidence import evidence_errors as ds_silver_star_errors
 START = "<!-- verified-summary:start -->"
 END = "<!-- verified-summary:end -->"
 N64_RANDOM_REPORTS = (
-    "benchmarks/ttc_random_clock_plans.json",
-    "benchmarks/ttc_n64_random_hand_seed_plans_20261126.json",
-    "benchmarks/ttc_n64_random_red_seed_plans_20261126.json",
-    "benchmarks/ttc_n64_random_pit_seed_plans_20261126.json",
-    "benchmarks/ttc_n64_random_bars_seed_plans_20261126.json",
-    "benchmarks/ttc_n64_random_thwomp_seed_plans_20261126.json",
-    "benchmarks/ttc_n64_random_hundred_seed_plans_20261128.json",
+    "benchmarks/ttc_n64_random_cage_seed_plans_20261201.json",
+    "benchmarks/ttc_n64_random_hand_seed_plans_20261201.json",
+    "benchmarks/ttc_n64_random_red_seed_plans_20261201.json",
+    "benchmarks/ttc_n64_random_pit_seed_plans_20261201.json",
+    "benchmarks/ttc_n64_random_bars_seed_plans_20261201.json",
+    "benchmarks/ttc_n64_random_thwomp_seed_plans_20261201.json",
+    "benchmarks/ttc_n64_random_hundred_seed_plans_20261201.json",
 )
 
 

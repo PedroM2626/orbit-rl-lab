@@ -1985,6 +1985,14 @@ recording for the red-coin variant. The new build also passes all eight
 random-clock N64 100-coin seeds and the Windows fast DS Silver Star recording.
 [MSVC verification and build details](CI.md#local-windows-msvc-build-on-28-november-2026).
 
+## Tick Tock Clock with the Mario 64 responses — 1 December 2026
+
+The imported N64 Tick Tock Clock now turns on every optional Mario 64 player
+response, so all 77 of its recordings were searched and written again, and its
+100-coin variants allow 9,000 controls. Entries above about this course describe
+the routes and the physics before this change.
+[What changed, and the new seed reports](IMPORT_SM64_DYNAMIC.md#source-player-responses-1-december-2026).
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

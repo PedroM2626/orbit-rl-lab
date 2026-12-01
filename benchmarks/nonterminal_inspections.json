@@ -1,10 +1,10 @@
 {
   "kind": "native_collision_inspection",
-  "created_utc": "2026-11-26T05:53:23.075211+00:00",
+  "created_utc": "2026-12-01T10:18:30.370528+00:00",
   "level": "levels/tick_tock_clock_original.json",
-  "level_semantic_sha256": "1ec05db791948d9cb72120763181574f6c4113b7363c0b41ff6718ee0ee72219",
+  "level_semantic_sha256": "de9826d51900b4bf97d1a0002af146270ff026e77c1207911e6509a0ac2f4a17",
   "full_start": true,
-  "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687",
+  "native_sha256": "6293d46df901315c32e4f24b649dc2ce391446f8e08ba72eefe4fb134da0b978",
   "results": [
     {
       "variant": "static_slow",

@@ -26,24 +26,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "python"), str(ROOT / "tools")]
 from benchmark_metadata import digest, machine_report
 from mario_rl import BatchEnv
+from sm64_responses import COURSE_RESPONSES, without_responses
 
-# The optional N64 responses, with the values the SM64 comparisons measured.
-N64_FLAGS = ("n64_turnaround_motion", "n64_touchdown_stop", "n64_landing_recovery", "n64_walking")
 LEVELS = (
     ("levels/tick_tock_clock_original.json", True),
     ("levels/ttc_sm64_static.json", True),
     ("levels/tutorial.json", False),
     ("levels/sweet_sweet_original.json", False),
 )
-
-
-def n64_options():
-    import compare_sm64_run as run
-    return {
-        "ground_response": run.MEASURED_GROUND_RESPONSE, "jump_response": run.MEASURED_JUMP_RESPONSE,
-        "long_jump_response": run.MEASURED_LONG_JUMP_RESPONSE,
-        "backflip_response": run.MEASURED_BACKFLIP_RESPONSE, **{flag: True for flag in N64_FLAGS},
-    }
 
 
 def controls(steps, envs, seed=20261130):
@@ -58,6 +48,20 @@ def controls(steps, envs, seed=20261130):
     values[..., 2] = rng.random((blocks, envs)) < 0.2
     values[..., 3] = rng.random((blocks, envs)) < 0.08
     return np.repeat(values, 8, axis=0)[:steps]
+
+
+def with_responses(document, enabled):
+    """The course with every optional response, or with none, whatever it ships with."""
+    physics = document.get("player_physics")
+    if not enabled:
+        return document if physics is None else {**document, "player_physics": without_responses(physics)}
+    changed = dict(document)
+    if "run_speed" not in (physics or {}):
+        # A course without measured Mario 64 figures borrows Tick Tock Clock's.
+        course = json.loads((ROOT / "levels/tick_tock_clock_original.json").read_bytes())
+        physics, changed["gravity"] = course["player_physics"], course["gravity"]
+    changed["player_physics"] = {**without_responses(physics), **COURSE_RESPONSES}
+    return changed
 
 
 def pin(cpu):
@@ -118,14 +122,9 @@ def main():
                         mario64 and document.get("physics_profile") == "mario64"):
                     continue
                 path = ROOT / relative
-                if mode == "on":
-                    changed = {**document, "player_physics": {**(document.get("player_physics") or {}),
-                                                              **n64_options()}}
-                    if "run_speed" not in changed["player_physics"]:
-                        course = json.loads((ROOT / "levels/tick_tock_clock_original.json").read_bytes())
-                        changed["player_physics"] = {**course["player_physics"], **n64_options()}
-                        changed["gravity"] = course["gravity"]
-                    path = Path(temporary) / f"{Path(relative).stem}-on.json"
+                changed = with_responses(document, mode == "on")
+                if changed != document:
+                    path = Path(temporary) / f"{Path(relative).stem}-{mode}.json"
                     path.write_text(json.dumps(changed), encoding="utf-8")
                 rates = {name: [] for name in libraries}
                 for round_index in range(args.rounds):

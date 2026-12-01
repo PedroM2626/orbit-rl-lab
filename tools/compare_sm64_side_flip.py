@@ -14,6 +14,7 @@ from compare_sm64_run import (
 )
 from mario_rl import BatchEnv
 from mario_rl.env import _find_library
+from sm64_responses import without_responses
 
 
 ACT_SIDE_FLIP = 0x01000887
@@ -94,7 +95,8 @@ def level_document(jump_response, turnaround_motion=False, touchdown_stop=False,
                    walking=False):
     imported = json.loads((ROOT / "levels/tick_tock_clock_original.json").read_bytes())
     document = flat_pad()
-    document["player_physics"] = {**imported["player_physics"], "ground_response": MEASURED_GROUND_RESPONSE}
+    document["player_physics"] = {**without_responses(imported["player_physics"]),
+                                  "ground_response": MEASURED_GROUND_RESPONSE}
     document["gravity"] = imported["gravity"]
     if jump_response:
         document["player_physics"]["jump_response"] = MEASURED_JUMP_RESPONSE

@@ -12,48 +12,8 @@ from compare_sm64_jumps import ROOT
 from mario_rl import BatchEnv
 from mario_rl.env import _find_library
 from mario_rl.reference import SM64Reference
-
-
-MEASURED_GROUND_RESPONSE = {
-    "start_speed": 2.4,
-    "drive": 9.9,
-    "drag": 0.7,
-    "coast_deceleration": 9.0,
-    "brake_deceleration": 36.0,
-    "brake_threshold": 4.8,
-    "turn_speed": 6.0,
-}
-
-MEASURED_LONG_JUMP_RESPONSE = {
-    "drive": 13.5,
-    "coast_deceleration": 3.15,
-    "limit_deceleration": 9.0,
-    "forward_threshold": 14.4,
-    "reverse_threshold": 4.8,
-    "lateral_speed": 3.0,
-}
-
-MEASURED_BACKFLIP_RESPONSE = {
-    **MEASURED_LONG_JUMP_RESPONSE,
-    "limit_deceleration": 18.0,
-    "forward_threshold": 9.6,
-}
-
-# `update_air_without_turn` for the single, double, triple and side-flip actions: 32 units/frame
-# forward threshold with 1 unit/frame of drag, 16 units/frame backwards with 2.
-MEASURED_JUMP_RESPONSE = {
-    **MEASURED_LONG_JUMP_RESPONSE,
-    "forward_threshold": 9.6,
-    "reverse_limit_deceleration": 18.0,
-}
-
-MEASURED_AIR_WALL_REBOUND = {
-    "min_impact_speed": 2.4,
-    "full_impact_speed": 8.0,
-    "full_alignment": 0.995,
-    "full_speed": 4.8,
-    "glancing_speed": 2.4,
-}
+from sm64_responses import (MEASURED_AIR_WALL_REBOUND, MEASURED_BACKFLIP_RESPONSE, MEASURED_GROUND_RESPONSE,
+                            MEASURED_JUMP_RESPONSE, MEASURED_LONG_JUMP_RESPONSE, without_responses)
 
 
 def schedules(direction):
@@ -1455,7 +1415,7 @@ def main():
             document = flat_pad() if use_pad else json.loads(level.read_bytes())
             if args.physics_from:
                 parameters = json.loads(args.physics_from.read_bytes())
-                document["player_physics"] = parameters["player_physics"]
+                document["player_physics"] = without_responses(parameters["player_physics"])
                 document["gravity"] = parameters["gravity"]
                 report["physics_from_sha256"] = digest(args.physics_from)
             if responses:

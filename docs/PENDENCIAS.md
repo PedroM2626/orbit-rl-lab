@@ -287,6 +287,13 @@ dividiam assim:
   [Bordas](SM64_REFERENCE.md#ledge-grabs-and-landings).
   [Dano de queda](SM64_REFERENCE.md#fall-damage-and-hard-landings).
   [Bordas de triângulos](SM64_REFERENCE.md#edges-of-triangle-floors).
+  Desde 1º de dezembro, o TTC N64 vem com todas essas opções ligadas, e só ele.
+  As 77 rotas gravadas deixaram de funcionar e foram buscadas de novo desde o
+  início, sem dano nem mortes. No total, as novas levam 226.016 controles, contra
+  249.085 das antigas. As de 100 moedas ficaram 6% mais longas: seis das onze
+  passam dos 7.200 controles de antes, e as quatro variantes dessa missão agora
+  permitem 9.000.
+  [TTC com as opções](IMPORT_SM64_DYNAMIC.md#source-player-responses-1-december-2026).
   Velocidade: a meta é fidelidade máxima sem perder passos por segundo. Depois
   da segunda rodada de otimização, com todas as opções do N64 ligadas o TTC faz
   54% mais passos por segundo que a versão de 29 de novembro com elas desligadas

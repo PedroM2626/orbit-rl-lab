@@ -118,6 +118,46 @@ does not guarantee that all routes and missions are completable with the
 approximate physics. Inspect the records and validate traversal before using a
 mission as an evaluation of fidelity to the game.
 
+## Source player responses (1 December 2026)
+
+The importer now turns on the eight optional Mario 64 player responses that the
+libsm64 comparisons measured: `ground_response`, `jump_response`,
+`long_jump_response`, `backflip_response`, `n64_turnaround_motion`,
+`n64_touchdown_stop`, `n64_landing_recovery` and `n64_walking`, with the values
+in `tools/sm64_responses.py`. [What each one does](LEVELS.md#dynamic-events) is
+described with the level format, and [the measurements](SM64_REFERENCE.md) with
+the reference comparisons. The comparison and benchmark tools take the course's
+physics without them and state which they turn on.
+
+All 77 recorded routes failed once the responses were on, with or without their
+bounded feedback, so each was searched again from the spawn. Every new route
+finishes without damage or a death, and passes the whole replay corpus. A
+mission needs its own star, and the red-coin star also the eight coins; some
+earlier routes picked up other stars on the way, which the new ones do not.
+Together the new routes take 226,016 controls against 249,085 before. The
+100-coin star takes 6% longer: six of its eleven routes need more than the
+earlier limit of 7,200 controls, up to 7,881, so its four variants now allow
+9,000. The original game times no mission; the limit is this environment's own.
+
+The search used privileged native snapshots, with each earlier route, and later
+the new ones, as guides. In the climb to the blue-coin switch the earlier routes
+relied on a wall kick chain that the source's walls do not allow, and the way up
+found for the Thwomp star replaced it. These routes show that the missions can
+be finished; they are neither a learned policy nor the original game's replay.
+The Windows GNU build replays all 77 as recorded. The MSVC build needs the
+bounded feedback on 2 of them and the Linux GNU build on 23; with it, all pass
+on the three.
+
+[Roll into the Cage seed plans](../benchmarks/ttc_n64_random_cage_seed_plans_20261201.json).
+[Get a Hand seed plans](../benchmarks/ttc_n64_random_hand_seed_plans_20261201.json).
+[Red-coin seed plans](../benchmarks/ttc_n64_random_red_seed_plans_20261201.json).
+[Pit and the Pendulums seed plans](../benchmarks/ttc_n64_random_pit_seed_plans_20261201.json).
+[Moving Bars seed plans](../benchmarks/ttc_n64_random_bars_seed_plans_20261201.json).
+[Thwomp seed plans](../benchmarks/ttc_n64_random_thwomp_seed_plans_20261201.json).
+[100-coin seed plans](../benchmarks/ttc_n64_random_hundred_seed_plans_20261201.json).
+
+The sections below record the routes and limits of the earlier physics.
+
 ## Source launch parameters and verified traversal (18 November 2026)
 
 The TTC importer reads Mario's launch constants from the local `mario.c`,
