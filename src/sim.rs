@@ -1,5 +1,5 @@
 use crate::{
-    collision::{Aabb, Bvh, Nearby, Shape, SurfaceProps},
+    collision::{Aabb, Bvh, Near, Nearby, Shape, SurfaceProps},
     level::{
         active, AirResponse, Collectible, GroundResponse, Level, NoveltyReward, RewardConfig,
         RouteReward, RunningJumpResponse, Spawn, StationaryJumpResponse,
@@ -102,6 +102,10 @@ const LET_GO_DROP: f32 = 1.0;
 const DT: f32 = CONTROL_DT / SUBSTEPS as f32;
 pub const BODY_RADIUS: f32 = 0.45;
 const COLLISION_SKIN: f32 = 0.0001;
+/// Each quarter control lists the static shapes this far around the character, and
+/// again only once its searches could leave the box listed.
+const NEAR_REACH: f32 = 1.6;
+const NEAR_MARGIN: f32 = 0.4;
 const WALL_CONTACT_GRACE: f32 = 0.15;
 /// Lateral steering acceleration (m/s²) on slide terrain.
 const SLIDE_STEER: f32 = 14.0;
@@ -1398,6 +1402,9 @@ struct GroundDrive {
 
 #[derive(Clone, Serialize)]
 pub struct State {
+    /// The static shapes around the character: only a shortcut for its searches.
+    #[serde(skip)]
+    near: Option<Box<Near>>,
     #[serde(skip)]
     gravity_road: Option<usize>,
     #[serde(skip)]
@@ -1954,6 +1961,7 @@ impl State {
             passing_ledge: false,
             walk_floor: None,
             resolved: false,
+            near: None,
             stepped_from: None,
             n64_peak: 0.0,
             squished: 0,
@@ -3922,6 +3930,11 @@ impl State {
                     }
                 }
             }
+            c.bvh.follow(
+                self.near.get_or_insert_with(Default::default),
+                Aabb::sphere(self.position, NEAR_REACH),
+                NEAR_MARGIN,
+            );
             // The source tests walls before it looks for the floor.
             let source_walk = physics.n64_walking
                 && turnaround_motion.is_some()
@@ -4139,7 +4152,8 @@ impl State {
                         }
                     }
                 }
-                c.bvh.query(broad, |shape| {
+                let near = self.near.take();
+                c.bvh.query_near(near.as_deref(), broad, |shape| {
                     if let Shape::Triangle { props, .. } = shape {
                         if self.ability_passes_surface(*props) {
                             return;
@@ -4172,6 +4186,7 @@ impl State {
                         self.resolve(normal, depth, None, velocity, props);
                     }
                 });
+                self.near = near;
                 for (j, &i) in c.moving.iter().enumerate() {
                     if !broad.overlaps(c.moving_bounds[j]) {
                         continue;

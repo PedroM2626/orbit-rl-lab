@@ -1,0 +1,134 @@
+{
+ "envs": 64,
+ "batch_steps": 300,
+ "rounds": 7,
+ "pinned_cpu": 2,
+ "threads": "1",
+ "machine": {
+  "system": "Windows",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "machine": "AMD64",
+  "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "logical_cpus": 32,
+  "python": "3.11.9",
+  "usable_ram_bytes": 34049417216,
+  "cpu_utilization_percent_at_probe": 10,
+  "physical_cores": 24,
+  "os_build": "26300",
+  "cpu_name": "Intel(R) Core(TM) i9-14900HX",
+  "logical_processors": 32,
+  "os_name": "Microsoft Windows 11 Home Single Language",
+  "windows_power_scheme": "GUID do Esquema de Energia: 381b4222-f694-41f0-9685-ff5bb260df2e  (Equilibrado)",
+  "nvidia_gpus": [
+   {
+    "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+    "driver": "556.29",
+    "memory_mib": "8188",
+    "utilization_percent_at_probe": "0",
+    "temperature_c_at_probe": "44"
+   }
+  ]
+ },
+ "libraries_sha256": {
+  "previous": "5d506eb83d3fd9d462948cdc49f5d23d98586f3558a88ef7f3b53c04eda26207",
+  "now": "3f8c7babc850d9f2c76d45a11d6c0fab17688c2b084a42b6bffd2d0d87c1f69b"
+ },
+ "rows": [
+  {
+   "level": "levels/tick_tock_clock_original.json",
+   "options": "on",
+   "libraries": {
+    "previous": {
+     "median_steps_per_second": 118771,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      100426,
+      119954,
+      118771,
+      115997,
+      120090,
+      119401,
+      118477
+     ]
+    },
+    "now": {
+     "median_steps_per_second": 148295,
+     "median_ratio_to_first": 1.2547,
+     "rounds": [
+      155041,
+      150501,
+      148295,
+      147133,
+      146811,
+      150012,
+      119787
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/ttc_sm64_static.json",
+   "options": "on",
+   "libraries": {
+    "previous": {
+     "median_steps_per_second": 240419,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      251570,
+      239675,
+      240022,
+      241664,
+      240419,
+      241848,
+      225055
+     ]
+    },
+    "now": {
+     "median_steps_per_second": 373347,
+     "median_ratio_to_first": 1.5449,
+     "rounds": [
+      376188,
+      373182,
+      374793,
+      373347,
+      376065,
+      372433,
+      228407
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/tutorial.json",
+   "options": "on",
+   "libraries": {
+    "previous": {
+     "median_steps_per_second": 518894,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      546081,
+      482544,
+      515464,
+      523960,
+      524158,
+      516421,
+      518894
+     ]
+    },
+    "now": {
+     "median_steps_per_second": 462812,
+     "median_ratio_to_first": 0.8876,
+     "rounds": [
+      462812,
+      458071,
+      464111,
+      455090,
+      463269,
+      463306,
+      460544
+     ]
+    }
+   }
+  }
+ ]
+}

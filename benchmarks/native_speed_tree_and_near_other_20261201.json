@@ -1,0 +1,326 @@
+{
+ "envs": 64,
+ "batch_steps": 300,
+ "rounds": 7,
+ "pinned_cpu": 2,
+ "threads": "1",
+ "machine": {
+  "system": "Windows",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "machine": "AMD64",
+  "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "logical_cpus": 32,
+  "python": "3.11.9",
+  "usable_ram_bytes": 34049417216,
+  "cpu_utilization_percent_at_probe": 2,
+  "physical_cores": 24,
+  "os_build": "26300",
+  "cpu_name": "Intel(R) Core(TM) i9-14900HX",
+  "logical_processors": 32,
+  "os_name": "Microsoft Windows 11 Home Single Language",
+  "windows_power_scheme": "GUID do Esquema de Energia: 381b4222-f694-41f0-9685-ff5bb260df2e  (Equilibrado)",
+  "nvidia_gpus": [
+   {
+    "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+    "driver": "556.29",
+    "memory_mib": "8188",
+    "utilization_percent_at_probe": "0",
+    "temperature_c_at_probe": "45"
+   }
+  ]
+ },
+ "libraries_sha256": {
+  "previous": "5d506eb83d3fd9d462948cdc49f5d23d98586f3558a88ef7f3b53c04eda26207",
+  "now": "3f8c7babc850d9f2c76d45a11d6c0fab17688c2b084a42b6bffd2d0d87c1f69b"
+ },
+ "rows": [
+  {
+   "level": "levels/ttc_ds_original.json",
+   "options": "off",
+   "libraries": {
+    "previous": {
+     "median_steps_per_second": 171692,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      146038,
+      172113,
+      172172,
+      171268,
+      126030,
+      171780,
+      171692
+     ]
+    },
+    "now": {
+     "median_steps_per_second": 187909,
+     "median_ratio_to_first": 1.0972,
+     "rounds": [
+      189390,
+      187374,
+      185394,
+      187909,
+      176240,
+      189233,
+      188344
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/sm64ds_rainbow_cruise_original.json",
+   "options": "off",
+   "libraries": {
+    "previous": {
+     "median_steps_per_second": 300983,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      288530,
+      300983,
+      300003,
+      304849,
+      301036,
+      299614,
+      301555
+     ]
+    },
+    "now": {
+     "median_steps_per_second": 357784,
+     "median_ratio_to_first": 1.1865,
+     "rounds": [
+      355396,
+      354440,
+      310871,
+      360845,
+      360000,
+      358081,
+      357784
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/sms_dolpic_ex0_original.json",
+   "options": "off",
+   "libraries": {
+    "previous": {
+     "median_steps_per_second": 171835,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      172566,
+      173142,
+      168289,
+      167212,
+      172904,
+      171835,
+      168503
+     ]
+    },
+    "now": {
+     "median_steps_per_second": 197847,
+     "median_ratio_to_first": 1.1556,
+     "rounds": [
+      199422,
+      199555,
+      197443,
+      195543,
+      197847,
+      199809,
+      184377
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/sms_mam_ex0_original.json",
+   "options": "off",
+   "libraries": {
+    "previous": {
+     "median_steps_per_second": 174038,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      176088,
+      174038,
+      172301,
+      173449,
+      113724,
+      174693,
+      175281
+     ]
+    },
+    "now": {
+     "median_steps_per_second": 184923,
+     "median_ratio_to_first": 1.0629,
+     "rounds": [
+      186358,
+      183529,
+      185023,
+      184357,
+      179848,
+      186964,
+      184923
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/sweet_sweet_original.json",
+   "options": "off",
+   "libraries": {
+    "previous": {
+     "median_steps_per_second": 109095,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      109302,
+      109349,
+      109123,
+      100885,
+      109095,
+      108929,
+      107653
+     ]
+    },
+    "now": {
+     "median_steps_per_second": 104272,
+     "median_ratio_to_first": 0.9558,
+     "rounds": [
+      97291,
+      110912,
+      84171,
+      64912,
+      104272,
+      110873,
+      107796
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/center_of_the_universe_original.json",
+   "options": "off",
+   "libraries": {
+    "previous": {
+     "median_steps_per_second": 18623,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      18164,
+      19199,
+      15079,
+      18623,
+      19398,
+      18537,
+      18661
+     ]
+    },
+    "now": {
+     "median_steps_per_second": 17987,
+     "median_ratio_to_first": 0.9645,
+     "rounds": [
+      16091,
+      18517,
+      16081,
+      19279,
+      18746,
+      17526,
+      17987
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/luigis_purple_coins_original.json",
+   "options": "off",
+   "libraries": {
+    "previous": {
+     "median_steps_per_second": 67630,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      67288,
+      67792,
+      67630,
+      53621,
+      68432,
+      68057,
+      59138
+     ]
+    },
+    "now": {
+     "median_steps_per_second": 64936,
+     "median_ratio_to_first": 0.975,
+     "rounds": [
+      65608,
+      64277,
+      61306,
+      69000,
+      69207,
+      54502,
+      64936
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/tick_tock_clock.json",
+   "options": "off",
+   "libraries": {
+    "previous": {
+     "median_steps_per_second": 120943,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      121243,
+      71682,
+      116472,
+      120943,
+      84561,
+      121178,
+      121622
+     ]
+    },
+    "now": {
+     "median_steps_per_second": 121027,
+     "median_ratio_to_first": 1.0092,
+     "rounds": [
+      121027,
+      113083,
+      122052,
+      121572,
+      100339,
+      122297,
+      119587
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/tutorial.json",
+   "options": "off",
+   "libraries": {
+    "previous": {
+     "median_steps_per_second": 372645,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      366507,
+      372645,
+      373142,
+      364790,
+      371968,
+      635661,
+      632634
+     ]
+    },
+    "now": {
+     "median_steps_per_second": 352444,
+     "median_ratio_to_first": 0.9468,
+     "rounds": [
+      347001,
+      352444,
+      350740,
+      344907,
+      407649,
+      620572,
+      605481
+     ]
+    }
+   }
+  }
+ ]
+}

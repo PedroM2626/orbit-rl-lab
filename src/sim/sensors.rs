@@ -123,7 +123,9 @@ impl State {
                 nearest = nearest.min(t);
             }
         };
-        c.bvh.query(bounds, |shape| test(shape, origin, delta));
+        c.bvh.query_near(self.near.as_deref(), bounds, |shape| {
+            test(shape, origin, delta)
+        });
         for (j, &i) in c.moving.iter().enumerate() {
             if bounds.overlaps(c.moving_bounds[j]) {
                 test(

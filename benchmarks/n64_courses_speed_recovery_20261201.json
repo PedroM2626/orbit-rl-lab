@@ -1,0 +1,254 @@
+{
+ "kind": "n64_course_speed_recovery",
+ "envs": 64,
+ "batch_steps": 300,
+ "rounds": 5,
+ "pinned_cpu": 2,
+ "threads": 1,
+ "physics_commit": "a689897",
+ "machine": {
+  "system": "Windows",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "machine": "AMD64",
+  "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "logical_cpus": 32,
+  "python": "3.11.9",
+  "usable_ram_bytes": 34049417216,
+  "cpu_utilization_percent_at_probe": 0,
+  "physical_cores": 24,
+  "os_build": "26300",
+  "cpu_name": "Intel(R) Core(TM) i9-14900HX",
+  "logical_processors": 32,
+  "os_name": "Microsoft Windows 11 Home Single Language",
+  "windows_power_scheme": "GUID do Esquema de Energia: 381b4222-f694-41f0-9685-ff5bb260df2e  (Equilibrado)",
+  "nvidia_gpus": [
+   {
+    "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+    "driver": "556.29",
+    "memory_mib": "8188",
+    "utilization_percent_at_probe": "0",
+    "temperature_c_at_probe": "45"
+   }
+  ]
+ },
+ "libraries_sha256": {
+  "previous": "5d506eb83d3fd9d462948cdc49f5d23d98586f3558a88ef7f3b53c04eda26207",
+  "now": "3f8c7babc850d9f2c76d45a11d6c0fab17688c2b084a42b6bffd2d0d87c1f69b"
+ },
+ "summary": {
+  "now_to_previous": {
+   "median": 1.3593,
+   "lowest": 1.0361,
+   "highest": 1.8548,
+   "levels_below_one": 0
+  },
+  "now_to_before_physics": {
+   "median": 0.9655,
+   "lowest": 0.7716,
+   "highest": 1.0785,
+   "levels_below_one": 17
+  }
+ },
+ "rows": [
+  {
+   "level": "levels/sm64_bbh_static.json",
+   "before_physics": 419850,
+   "previous": 259669,
+   "now": 440236,
+   "now_to_before_physics": 1.0512,
+   "now_to_previous": 1.6903
+  },
+  {
+   "level": "levels/sm64_bitdw_static.json",
+   "before_physics": 275440,
+   "previous": 217639,
+   "now": 252750,
+   "now_to_before_physics": 0.9209,
+   "now_to_previous": 1.1591
+  },
+  {
+   "level": "levels/sm64_bitfs_static.json",
+   "before_physics": 238643,
+   "previous": 169501,
+   "now": 232177,
+   "now_to_before_physics": 0.9778,
+   "now_to_previous": 1.3678
+  },
+  {
+   "level": "levels/sm64_bits_static.json",
+   "before_physics": 317972,
+   "previous": 226708,
+   "now": 295187,
+   "now_to_before_physics": 0.9315,
+   "now_to_previous": 1.3021
+  },
+  {
+   "level": "levels/sm64_bob_static.json",
+   "before_physics": 296107,
+   "previous": 143709,
+   "now": 261620,
+   "now_to_before_physics": 0.8545,
+   "now_to_previous": 1.3581
+  },
+  {
+   "level": "levels/sm64_ccm_slide_original.json",
+   "before_physics": 303112,
+   "previous": 223726,
+   "now": 313752,
+   "now_to_before_physics": 1.0303,
+   "now_to_previous": 1.3849
+  },
+  {
+   "level": "levels/sm64_ccm_static.json",
+   "before_physics": 319360,
+   "previous": 206192,
+   "now": 308130,
+   "now_to_before_physics": 0.9655,
+   "now_to_previous": 1.4986
+  },
+  {
+   "level": "levels/sm64_cotmc_static.json",
+   "before_physics": 347909,
+   "previous": 218691,
+   "now": 315149,
+   "now_to_before_physics": 0.9214,
+   "now_to_previous": 1.4315
+  },
+  {
+   "level": "levels/sm64_ddd_static.json",
+   "before_physics": 647666,
+   "previous": 613291,
+   "now": 676378,
+   "now_to_before_physics": 1.0507,
+   "now_to_previous": 1.0669
+  },
+  {
+   "level": "levels/sm64_hmc_static.json",
+   "before_physics": 183993,
+   "previous": 159719,
+   "now": 224691,
+   "now_to_before_physics": 0.906,
+   "now_to_previous": 1.3584
+  },
+  {
+   "level": "levels/sm64_jrb_static.json",
+   "before_physics": 338072,
+   "previous": 255551,
+   "now": 314023,
+   "now_to_before_physics": 0.9352,
+   "now_to_previous": 1.2288
+  },
+  {
+   "level": "levels/sm64_lll_static.json",
+   "before_physics": 276743,
+   "previous": 212852,
+   "now": 287961,
+   "now_to_before_physics": 1.0356,
+   "now_to_previous": 1.3504
+  },
+  {
+   "level": "levels/sm64_princess_secret_slide_original.json",
+   "before_physics": 399543,
+   "previous": 310276,
+   "now": 387229,
+   "now_to_before_physics": 0.9754,
+   "now_to_previous": 1.2471
+  },
+  {
+   "level": "levels/sm64_rainbow_ride_original.json",
+   "before_physics": 162996,
+   "previous": 121219,
+   "now": 134833,
+   "now_to_before_physics": 0.8272,
+   "now_to_previous": 1.113
+  },
+  {
+   "level": "levels/sm64_rainbow_ride_static.json",
+   "before_physics": 447797,
+   "previous": 300569,
+   "now": 408767,
+   "now_to_before_physics": 0.906,
+   "now_to_previous": 1.3593
+  },
+  {
+   "level": "levels/sm64_sa_static.json",
+   "before_physics": 603318,
+   "previous": 600206,
+   "now": 620534,
+   "now_to_before_physics": 1.0268,
+   "now_to_previous": 1.0361
+  },
+  {
+   "level": "levels/sm64_sl_static.json",
+   "before_physics": 325126,
+   "previous": 185836,
+   "now": 326424,
+   "now_to_before_physics": 0.9991,
+   "now_to_previous": 1.7501
+  },
+  {
+   "level": "levels/sm64_ssl_static.json",
+   "before_physics": 317367,
+   "previous": 192888,
+   "now": 329509,
+   "now_to_before_physics": 1.0237,
+   "now_to_previous": 1.706
+  },
+  {
+   "level": "levels/sm64_thi_static.json",
+   "before_physics": 332642,
+   "previous": 192323,
+   "now": 359769,
+   "now_to_before_physics": 1.0785,
+   "now_to_previous": 1.8548
+  },
+  {
+   "level": "levels/sm64_ttm_slide_original.json",
+   "before_physics": 355989,
+   "previous": 219452,
+   "now": 275404,
+   "now_to_before_physics": 0.7716,
+   "now_to_previous": 1.2497
+  },
+  {
+   "level": "levels/sm64_ttm_static.json",
+   "before_physics": 315952,
+   "previous": 192689,
+   "now": 295982,
+   "now_to_before_physics": 0.9343,
+   "now_to_previous": 1.5231
+  },
+  {
+   "level": "levels/sm64_vcutm_static.json",
+   "before_physics": 358650,
+   "previous": 210457,
+   "now": 338316,
+   "now_to_before_physics": 0.9433,
+   "now_to_previous": 1.6079
+  },
+  {
+   "level": "levels/sm64_wdw_static.json",
+   "before_physics": 383378,
+   "previous": 260204,
+   "now": 390399,
+   "now_to_before_physics": 1.0149,
+   "now_to_previous": 1.4953
+  },
+  {
+   "level": "levels/sm64_wf_static.json",
+   "before_physics": 282361,
+   "previous": 196574,
+   "now": 271908,
+   "now_to_before_physics": 0.9677,
+   "now_to_previous": 1.3801
+  },
+  {
+   "level": "levels/sm64_wmotr_static.json",
+   "before_physics": 326333,
+   "previous": 211030,
+   "now": 259521,
+   "now_to_before_physics": 0.7975,
+   "now_to_previous": 1.2231
+  }
+ ]
+}

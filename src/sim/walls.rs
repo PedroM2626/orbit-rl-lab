@@ -139,7 +139,8 @@ impl State {
             ),
             Shape::Sphere { .. } => {}
         };
-        c.bvh.query(bounds, |shape| test(shape, None));
+        c.bvh
+            .query_near(self.near.as_deref(), bounds, |shape| test(shape, None));
         for (j, &i) in c.moving.iter().enumerate() {
             if bounds.overlaps(c.moving_bounds[j]) {
                 test(&Shape::platform(&c.level.platforms[i], time), None);

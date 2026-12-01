@@ -306,6 +306,13 @@ dividiam assim:
   A mudança custa velocidade: em um núcleo, a mediana dos 25 arquivos faz 32%
   menos passos por segundo, de nenhuma perda a 42%.
   [Medida](BENCHMARKS.md#n64-courses-with-the-source-player-physics-on-1-december-2026).
+  Ainda em 1º de dezembro, uma árvore de colisão com quatro ramos e uma lista
+  das formas próximas do personagem, sem mudar nenhum resultado, recuperaram
+  quase tudo: a mediana dos 25 arquivos ficou em 0,97 vez a velocidade de antes
+  da física nova (de 0,77 a 1,08), com 1,36 vez o motor anterior. O tutorial
+  perdeu 5%; DS e Sunshine ganharam de 6% a 19%; as fases do Galaxy medidas
+  ficaram de 2% a 4% abaixo. Várias threads não foram medidas.
+  [Rodada de velocidade](BENCHMARKS.md#collision-tree-and-nearby-shape-lists-on-1-december-2026).
   Velocidade: a meta é fidelidade máxima sem perder passos por segundo. Depois
   da segunda rodada de otimização, com todas as opções do N64 ligadas o TTC faz
   54% mais passos por segundo que a versão de 29 de novembro com elas desligadas

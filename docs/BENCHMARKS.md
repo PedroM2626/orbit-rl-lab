@@ -1,5 +1,53 @@
 # Performance measurements
 
+## Collision tree and nearby-shape lists on 1 December 2026
+
+Two engine changes alter no result. The collision tree now has up to four
+branches per node and tests their boxes together. Each quarter control also keeps
+a short list of the static shapes around the character, and rebuilds it only when
+a search could leave the box it covers. A search inside that box reads the list;
+any other search, and any place where more than 32 shapes lie in the box, walks
+the tree as before. Both visit shapes in the previous order. The imported N64
+courses have a median of 2 to 5 static triangles near the character and at most
+18 in the sampled controls.
+
+On one pinned logical core (64 environments, 300 batch steps, five alternating
+rounds), the 25 N64 level files changed earlier the same day run a median of 1.36
+times the steps of the previous GNU library, from 1.04 to 1.85 times, and none is
+slower. Against the same files before the source player physics, run by the
+previous library, the median is now 0.97 times, from 0.77 to 1.08; 17 files are
+below 1. The lowest are the Tall, Tall Mountain slide (0.77), Wing Mario over the
+Rainbow (0.80), Rainbow Ride (0.83) and Bob-omb Battlefield (0.86). Absolute
+figures moved between runs on this machine, so compare the ratios within a run.
+[Per-level figures](../benchmarks/n64_courses_speed_recovery_20261201.json).
+
+Other levels, seven rounds, new library against the previous one:
+
+| Level | Ratio |
+| --- | ---: |
+| Tick Tock Clock (N64), as shipped | 1.26 |
+| Static TTC collision, N64 responses on | 1.55 |
+| Rainbow Cruise (DS) | 1.19 |
+| Tick Tock Clock (DS) | 1.10 |
+| Dolpic ex0 and Mamma ex0 (Sunshine) | 1.16 and 1.06 |
+| Authored Tick Tock Clock | 1.01 |
+| Sweet Sweet, Center and Luigi's Purple Coins (Galaxy) | 0.96 to 0.98 |
+| Tutorial, as shipped | 0.95 |
+| Tutorial with the N64 responses added | 0.89 |
+
+The tutorial has only a few static shapes. It lost the same with the new tree
+alone, and a shortcut for one-node trees did not recover it, so it was not kept.
+Link-time optimization across all crates changed nothing; building for a newer
+processor gave at most 9% and was not adopted. Several threads were not measured.
+
+With GNU and with MSVC, every trajectory that `tools/compare_libraries.py` checks
+in the 343 level variants matches the previous library of the same compiler. Two
+Rust tests check the visit order of the new tree and the lists against the tree.
+The 263 Rust tests pass with GNU, MSVC and Linux, the 186 recordings for each
+target pass on all three, and the Python tests pass with GNU.
+[TTC figures](../benchmarks/native_speed_tree_and_near_n64_20261201.json),
+[other levels](../benchmarks/native_speed_tree_and_near_other_20261201.json).
+
 ## N64 courses with the source player physics on 1 December 2026
 
 The 25 other imported N64 level files now ship with the source player physics

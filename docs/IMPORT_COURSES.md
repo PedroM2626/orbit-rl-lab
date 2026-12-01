@@ -71,6 +71,9 @@ most runs still part from the original within a few seconds. Known gaps:
 The new physics costs speed: the median file runs 32% fewer steps per second on
 one core, and the range is from no change to 42% fewer.
 [Measurement](BENCHMARKS.md#n64-courses-with-the-source-player-physics-on-1-december-2026).
+A speed pass later that day changed no result and brought the median file to 0.97
+times its speed before the new physics, from 0.77 to 1.08.
+[Speed pass](BENCHMARKS.md#collision-tree-and-nearby-shape-lists-on-1-december-2026).
 
 ## What is not simulated
 
