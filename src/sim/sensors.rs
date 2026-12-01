@@ -133,7 +133,8 @@ impl State {
                 );
             }
         }
-        for (j, m) in c.collapse_meshes.iter().enumerate() {
+        c.near_collapsing.near(bounds, |j| {
+            let m = &c.collapse_meshes[j];
             if !self.collapsed[j]
                 && m.require.is_none_or(|s| self.signals[s])
                 && m.block.is_none_or(|s| !self.signals[s])
@@ -149,10 +150,11 @@ impl State {
                     m.bvh.query(bounds, |shape| test(shape, origin, delta));
                 }
             }
-        }
-        for (j, m) in c.moving_meshes.iter().enumerate() {
+        });
+        c.near_moving.near(bounds, |j| {
+            let m = &c.moving_meshes[j];
             if !self.mesh_solid(c, j) || !bounds.overlaps(m.bounds) {
-                continue;
+                return;
             }
             let (p, q) = self.mesh_pose(c, j);
             let scale = self.mesh_scale(c, j);
@@ -161,7 +163,7 @@ impl State {
             let reach = margin / scale.abs().min_element().max(1e-6);
             m.local_bvh
                 .query(around(local, ray, reach), |shape| test(shape, local, ray));
-        }
+        });
         if self.cloud_form {
             for cloud in &self.cloud_platforms {
                 test(

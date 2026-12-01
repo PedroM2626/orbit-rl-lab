@@ -1,5 +1,5 @@
 use crate::{
-    collision::{Aabb, Bvh, Shape, SurfaceProps},
+    collision::{Aabb, Bvh, Nearby, Shape, SurfaceProps},
     level::{
         active, AirResponse, Collectible, GroundResponse, Level, NoveltyReward, RewardConfig,
         RouteReward, RunningJumpResponse, Spawn, StationaryJumpResponse,
@@ -501,6 +501,9 @@ pub struct CompiledLevel {
     /// Per moving mesh: the signal index an assembly part needs to be awake.
     moving_sleep: Vec<Option<usize>>,
     collapse_meshes: Vec<CollapseMesh>,
+    /// Which collapsing and moving meshes can reach a query's bounds.
+    near_collapsing: Nearby,
+    near_moving: Nearby,
     /// Indices of the active replay clones in `level.clones`.
     clones: Vec<usize>,
 }
@@ -1106,6 +1109,9 @@ impl CompiledLevel {
             })
             .collect();
         let launchers = launch::compile(&level, &variant);
+        let near_collapsing =
+            Nearby::new(&collapse_meshes.iter().map(|m| m.bounds).collect::<Vec<_>>());
+        let near_moving = Nearby::new(&moving_meshes.iter().map(|m| m.bounds).collect::<Vec<_>>());
         let mut compiled = Self {
             character,
             character_physics,
@@ -1133,6 +1139,8 @@ impl CompiledLevel {
             ttc_frames,
             moving_sleep,
             collapse_meshes,
+            near_collapsing,
+            near_moving,
             clones: level_clones,
             waypoints,
             ordered_waypoints,
@@ -1608,6 +1616,9 @@ pub struct State {
     /// Set only during the contacts of the ported walk.
     #[serde(skip)]
     walk_floor: Option<WalkFloor>,
+    /// Whether the current contact pass reached `resolve`.
+    #[serde(skip)]
+    resolved: bool,
     /// With `n64_walking`, the height a flight falls from: the highest point since it
     /// began or began a new action.
     #[serde(skip)]
@@ -1942,6 +1953,7 @@ impl State {
             n64_jump_ascent: false,
             passing_ledge: false,
             walk_floor: None,
+            resolved: false,
             stepped_from: None,
             n64_peak: 0.0,
             squished: 0,
@@ -4104,6 +4116,7 @@ impl State {
                 self.interact_stomp_breakables(c);
             }
             for _ in 0..2 {
+                self.resolved = false;
                 if self.cloud_form {
                     for i in 0..self.cloud_platforms.len() {
                         let cloud = &self.cloud_platforms[i];
@@ -4174,143 +4187,16 @@ impl State {
                         );
                     }
                 }
-                for (j, collapsing) in c.collapse_meshes.iter().enumerate() {
-                    if self.collapsed[j]
-                        || !collapsing.require.is_none_or(|s| self.signals[s])
-                        || !collapsing.block.is_none_or(|s| !self.signals[s])
-                        || !broad.overlaps(collapsing.bounds)
-                    {
-                        continue;
-                    }
-                    let (position, rotation, scale) = self.collapse_pose(c, j);
-                    let local = rotation.conjugate() * (self.position - position);
-                    let unscaled = local / scale;
-                    let query = if collapsing.local_bvh.is_some() {
-                        let radius = Vec3::splat(body_radius) / scale;
-                        Aabb {
-                            min: unscaled - radius,
-                            max: unscaled + radius,
-                        }
-                    } else {
-                        broad
-                    };
-                    collapsing
-                        .local_bvh
-                        .as_ref()
-                        .unwrap_or(&collapsing.bvh)
-                        .query(query, |shape| {
-                            if let Shape::Triangle { props, .. } = shape {
-                                if self.ability_passes_surface(*props) {
-                                    return;
-                                }
-                            }
-                            let contact = if collapsing.local_bvh.is_some() {
-                                shape
-                                    .scaled_triangle_contact(local, body_radius, scale)
-                                    .map(|(normal, depth)| (rotation * normal, depth))
-                            } else {
-                                shape.contact(self.position, body_radius)
-                            };
-                            if let Some((normal, depth)) = contact {
-                                let face = if collapsing.local_bvh.is_some() {
-                                    self.walk_face(shape, scale).map(|face| rotation * face)
-                                } else {
-                                    self.walk_face(shape, Vec3::ONE)
-                                };
-                                let Some((normal, depth)) = self.walk_contact(normal, depth, face)
-                                else {
-                                    return;
-                                };
-                                if matches!(shape, Shape::Triangle { lethal: true, .. }) {
-                                    self.terminated = true;
-                                }
-                                if matches!(shape, Shape::Triangle { damage: true, .. }) {
-                                    self.damage(normal);
-                                }
-                                let props = if let Shape::Triangle { props, .. } = shape {
-                                    *props
-                                } else {
-                                    SurfaceProps::default()
-                                };
-                                self.resolve(
-                                    normal,
-                                    depth,
-                                    Some(Support::Collapse(j)),
-                                    Vec3::ZERO,
-                                    props,
-                                );
-                            }
-                        });
+                if !c.collapse_meshes.is_empty() {
+                    self.collapsing_contacts(c, broad, body_radius);
                 }
-                for (j, moving) in c.moving_meshes.iter().enumerate() {
-                    if !broad.overlaps(moving.bounds) || !self.mesh_solid(c, j) {
-                        continue;
-                    }
-                    let mesh = &c.level.meshes[moving.mesh];
-                    if self.velocity.y > 0.0
-                        && !supported_before_collision
-                        && !self.grounded
-                        && mesh.motion.as_ref().is_some_and(|m| m.ride_cloud.is_some())
-                    {
-                        // The sphere adapter has uphill tangential Y velocity
-                        // even while walking. Only airborne ascent maps to the
-                        // source actor's rising-Mario pass-through condition.
-                        continue;
-                    }
-                    let (position, rotation) = self.mesh_pose(c, j);
-                    let scale = self.mesh_scale(c, j);
-                    let local_position = rotation.conjugate() * (self.position - position) / scale;
-                    moving.local_bvh.query(
-                        Aabb::sphere(local_position, body_radius + 0.6),
-                        |shape| {
-                            if let Shape::Triangle { props, .. } = shape {
-                                if self.ability_passes_surface(*props) {
-                                    return;
-                                }
-                            }
-                            let local = rotation.conjugate() * (self.position - position);
-                            let contact = if scale == Vec3::ONE {
-                                shape.contact(local, body_radius)
-                            } else {
-                                shape.scaled_triangle_contact(local, body_radius, scale)
-                            };
-                            if let Some((normal, depth)) = contact {
-                                let face = self.walk_face(shape, scale).map(|face| rotation * face);
-                                let Some((world, depth)) =
-                                    self.walk_contact(rotation * normal, depth, face)
-                                else {
-                                    return;
-                                };
-                                if matches!(shape, Shape::Triangle { lethal: true, .. }) {
-                                    self.terminated = true;
-                                }
-                                if matches!(shape, Shape::Triangle { damage: true, .. }) {
-                                    self.damage(world);
-                                }
-                                let props = if let Shape::Triangle { props, .. } = shape {
-                                    *props
-                                } else {
-                                    SurfaceProps::default()
-                                };
-                                self.resolve(
-                                    world,
-                                    depth,
-                                    Some(Support::Mesh(j)),
-                                    mesh.motion
-                                        .as_ref()
-                                        .and_then(|m| m.ttc.as_ref())
-                                        .filter(|s| s.actor == "treadmill")
-                                        .map_or(mesh.surface_velocity, |s| {
-                                            mesh.motion.as_ref().unwrap().axis
-                                                * self.mesh_dyn[j].ttc.velocity
-                                                * s.scale
-                                                * 30.0
-                                        }),
-                                    props,
-                                );
-                            }
-                        },
-                    );
+                if !c.moving_meshes.is_empty() {
+                    self.moving_contacts(c, broad, body_radius, supported_before_collision);
+                }
+                if !self.resolved {
+                    // Every effect of a contact goes through `resolve`. Without one
+                    // a second pass would find exactly what this one did.
+                    break;
                 }
             }
             self.passing_ledge = false;
@@ -4732,6 +4618,153 @@ impl State {
         }
         reward
     }
+    /// Pushes the character out of the nearby collapsing meshes. Courses without
+    /// any skip this, which keeps it out of the way of the step's other contacts.
+    #[inline(never)]
+    fn collapsing_contacts(&mut self, c: &CompiledLevel, broad: Aabb, body_radius: f32) {
+        c.near_collapsing.near(broad, |j| {
+            let collapsing = &c.collapse_meshes[j];
+            if self.collapsed[j]
+                || !collapsing.require.is_none_or(|s| self.signals[s])
+                || !collapsing.block.is_none_or(|s| !self.signals[s])
+                || !broad.overlaps(collapsing.bounds)
+            {
+                return;
+            }
+            let (position, rotation, scale) = self.collapse_pose(c, j);
+            let local = rotation.conjugate() * (self.position - position);
+            let unscaled = local / scale;
+            let query = if collapsing.local_bvh.is_some() {
+                let radius = Vec3::splat(body_radius) / scale;
+                Aabb {
+                    min: unscaled - radius,
+                    max: unscaled + radius,
+                }
+            } else {
+                broad
+            };
+            collapsing
+                .local_bvh
+                .as_ref()
+                .unwrap_or(&collapsing.bvh)
+                .query(query, |shape| {
+                    if let Shape::Triangle { props, .. } = shape {
+                        if self.ability_passes_surface(*props) {
+                            return;
+                        }
+                    }
+                    let contact = if collapsing.local_bvh.is_some() {
+                        shape
+                            .scaled_triangle_contact(local, body_radius, scale)
+                            .map(|(normal, depth)| (rotation * normal, depth))
+                    } else {
+                        shape.contact(self.position, body_radius)
+                    };
+                    if let Some((normal, depth)) = contact {
+                        let face = if collapsing.local_bvh.is_some() {
+                            self.walk_face(shape, scale).map(|face| rotation * face)
+                        } else {
+                            self.walk_face(shape, Vec3::ONE)
+                        };
+                        let Some((normal, depth)) = self.walk_contact(normal, depth, face) else {
+                            return;
+                        };
+                        if matches!(shape, Shape::Triangle { lethal: true, .. }) {
+                            self.terminated = true;
+                        }
+                        if matches!(shape, Shape::Triangle { damage: true, .. }) {
+                            self.damage(normal);
+                        }
+                        let props = if let Shape::Triangle { props, .. } = shape {
+                            *props
+                        } else {
+                            SurfaceProps::default()
+                        };
+                        self.resolve(normal, depth, Some(Support::Collapse(j)), Vec3::ZERO, props);
+                    }
+                });
+        });
+    }
+    /// The same for the nearby moving meshes.
+    #[inline(never)]
+    fn moving_contacts(
+        &mut self,
+        c: &CompiledLevel,
+        broad: Aabb,
+        body_radius: f32,
+        supported_before_collision: bool,
+    ) {
+        c.near_moving.near(broad, |j| {
+            let moving = &c.moving_meshes[j];
+            if !broad.overlaps(moving.bounds) || !self.mesh_solid(c, j) {
+                return;
+            }
+            let mesh = &c.level.meshes[moving.mesh];
+            if self.velocity.y > 0.0
+                && !supported_before_collision
+                && !self.grounded
+                && mesh.motion.as_ref().is_some_and(|m| m.ride_cloud.is_some())
+            {
+                // The sphere adapter has uphill tangential Y velocity
+                // even while walking. Only airborne ascent maps to the
+                // source actor's rising-Mario pass-through condition.
+                return;
+            }
+            let (position, rotation) = self.mesh_pose(c, j);
+            let scale = self.mesh_scale(c, j);
+            let local_position = rotation.conjugate() * (self.position - position) / scale;
+            moving
+                .local_bvh
+                .query(Aabb::sphere(local_position, body_radius + 0.6), |shape| {
+                    if let Shape::Triangle { props, .. } = shape {
+                        if self.ability_passes_surface(*props) {
+                            return;
+                        }
+                    }
+                    let local = rotation.conjugate() * (self.position - position);
+                    let contact = if scale == Vec3::ONE {
+                        shape.contact(local, body_radius)
+                    } else {
+                        shape.scaled_triangle_contact(local, body_radius, scale)
+                    };
+                    if let Some((normal, depth)) = contact {
+                        let face = self.walk_face(shape, scale).map(|face| rotation * face);
+                        let Some((world, depth)) =
+                            self.walk_contact(rotation * normal, depth, face)
+                        else {
+                            return;
+                        };
+                        if matches!(shape, Shape::Triangle { lethal: true, .. }) {
+                            self.terminated = true;
+                        }
+                        if matches!(shape, Shape::Triangle { damage: true, .. }) {
+                            self.damage(world);
+                        }
+                        let props = if let Shape::Triangle { props, .. } = shape {
+                            *props
+                        } else {
+                            SurfaceProps::default()
+                        };
+                        self.resolve(
+                            world,
+                            depth,
+                            Some(Support::Mesh(j)),
+                            mesh.motion
+                                .as_ref()
+                                .and_then(|m| m.ttc.as_ref())
+                                .filter(|s| s.actor == "treadmill")
+                                .map_or(mesh.surface_velocity, |s| {
+                                    mesh.motion.as_ref().unwrap().axis
+                                        * self.mesh_dyn[j].ttc.velocity
+                                        * s.scale
+                                        * 30.0
+                                }),
+                            props,
+                        );
+                    }
+                });
+        });
+    }
     /// A triangle's face normal, computed only while the ported walk needs it.
     fn walk_face(&self, shape: &Shape, scale: Vec3) -> Option<Vec3> {
         self.walk_floor.and_then(|_| shape.face_normal(scale))
@@ -4773,6 +4806,7 @@ impl State {
         surface_velocity: Vec3,
         props: SurfaceProps,
     ) {
+        self.resolved = true;
         let slope = normal.dot(self.up);
         // The walk and its falls test walls as the source does, so the sphere passes the
         // ledge they are leaving instead of sliding off it.

@@ -151,13 +151,14 @@ impl State {
             let reach = (radius + HEIGHT_MARGIN) / scale.abs().min_element().max(1e-6);
             Aabb::sphere(centre, reach)
         };
-        for (j, mesh) in c.collapse_meshes.iter().enumerate() {
+        c.near_collapsing.near(bounds, |j| {
+            let mesh = &c.collapse_meshes[j];
             if this.collapsed[j]
                 || !mesh.require.is_none_or(|s| this.signals[s])
                 || !mesh.block.is_none_or(|s| !this.signals[s])
                 || !bounds.overlaps(mesh.bounds)
             {
-                continue;
+                return;
             }
             if let Some(bvh) = &mesh.local_bvh {
                 let (position, rotation, scale) = this.collapse_pose(c, j);
@@ -167,10 +168,11 @@ impl State {
             } else {
                 mesh.bvh.query(bounds, |shape| test(shape, None));
             }
-        }
-        for (j, mesh) in c.moving_meshes.iter().enumerate() {
+        });
+        c.near_moving.near(bounds, |j| {
+            let mesh = &c.moving_meshes[j];
             if !this.mesh_solid(c, j) || !bounds.overlaps(mesh.bounds) {
-                continue;
+                return;
             }
             let (position, rotation) = this.mesh_pose(c, j);
             let scale = this.mesh_scale(c, j);
@@ -178,7 +180,7 @@ impl State {
                 .query(local(position, rotation, scale), |shape| {
                     test(shape, Some((position, rotation, scale)))
                 });
-        }
+        });
         self.position += total;
         last
     }

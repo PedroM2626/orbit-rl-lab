@@ -1,0 +1,519 @@
+{
+ "kind": "native_steps_per_second_second_pass",
+ "method": "tools/benchmark_libraries.py: identical seeded controls, 64 environments of 600 controls, one simulator thread pinned to logical CPU 2 of an i9-14900HX at high priority, libraries taking turns in alternating order; medians over the rounds. november29 predates the walking port; previous is the build of commit 8734a45.",
+ "changes": [
+  "each query searches only the moving and collapsing meshes near its bounds, in the same order, through per-axis bit sets built once per level",
+  "the collision tree is stored in visiting order and walked without a stack",
+  "the second contact pass of a substep is skipped when the first one never reached resolve"
+ ],
+ "identity": {
+  "levels": "tools/compare_libraries.py against the previous build of the same compiler: observations, rewards, episode ends and the distance sensors at 1.5, 30 and 500 m, bit for bit",
+  "compare_libraries": {
+   "gnu": "271 level variants checked over 600 steps and 8 environments; 0 differ",
+   "msvc": "271 level variants checked over 600 steps and 8 environments; 0 differ"
+  },
+  "libsm64_captures": "all 24 suites with n64_walking off and on, on GNU and MSVC, equal the previous build's (MSVC against the captures of commit ccc10e7, which 8734a45 did not change)",
+  "side_flip_presses_equal_the_previous_build": {
+   "gnu": true,
+   "msvc": true
+  }
+ },
+ "libraries_sha256": {
+  "november29": "ed9cddffe8a1b315bf1fea1980bb10a3db11c27177943cbc037f55a5fa5e924f",
+  "previous": "eecf39ec63c804c289070e19a9679c029d266cbe85e4628c9d1307402d4d7485",
+  "now": "6293d46df901315c32e4f24b649dc2ce391446f8e08ba72eefe4fb134da0b978"
+ },
+ "machine": {
+  "system": "Windows",
+  "platform": "Windows-10-10.0.26200-SP0",
+  "machine": "AMD64",
+  "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "logical_cpus": 32,
+  "python": "3.11.9",
+  "usable_ram_bytes": 34049417216,
+  "cpu_utilization_percent_at_probe": 0,
+  "physical_cores": 24,
+  "os_build": "26200",
+  "cpu_name": "Intel(R) Core(TM) i9-14900HX",
+  "logical_processors": 32,
+  "os_name": "Microsoft Windows 11 Home Single Language",
+  "windows_power_scheme": "GUID do Esquema de Energia: 381b4222-f694-41f0-9685-ff5bb260df2e  (Equilibrado)",
+  "nvidia_gpus": [
+   {
+    "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+    "driver": "556.29",
+    "memory_mib": "8188",
+    "utilization_percent_at_probe": "0",
+    "temperature_c_at_probe": "43"
+   }
+  ]
+ },
+ "levels": [
+  {
+   "level": "levels/\tick_tock_clock_original.json",
+   "options": "off",
+   "libraries": {
+    "november29": {
+     "median_steps_per_second": 79640,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      79459,
+      78930,
+      80572,
+      79172,
+      79640,
+      79829,
+      80415
+     ]
+    },
+    "previous": {
+     "median_steps_per_second": 162020,
+     "median_ratio_to_first": 2.03,
+     "rounds": [
+      158327,
+      160225,
+      151315,
+      162440,
+      162675,
+      165242,
+      162020
+     ]
+    },
+    "now": {
+     "median_steps_per_second": 175003,
+     "median_ratio_to_first": 2.2069,
+     "rounds": [
+      177520,
+      176057,
+      168017,
+      175003,
+      153805,
+      176176,
+      140431
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/\tick_tock_clock_original.json",
+   "options": "on",
+   "libraries": {
+    "november29": {
+     "median_steps_per_second": 82192,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      82785,
+      82348,
+      81214,
+      80757,
+      82192,
+      82736,
+      79112
+     ]
+    },
+    "previous": {
+     "median_steps_per_second": 88479,
+     "median_ratio_to_first": 1.0804,
+     "rounds": [
+      89438,
+      80451,
+      89581,
+      90311,
+      88479,
+      87626,
+      88223
+     ]
+    },
+    "now": {
+     "median_steps_per_second": 122970,
+     "median_ratio_to_first": 1.4854,
+     "rounds": [
+      122970,
+      123533,
+      123550,
+      103879,
+      121858,
+      122540,
+      123392
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/\ttc_sm64_static.json",
+   "options": "off",
+   "libraries": {
+    "november29": {
+     "median_steps_per_second": 366591,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      264946,
+      369137,
+      369271,
+      365714,
+      370813,
+      366591,
+      270668
+     ]
+    },
+    "previous": {
+     "median_steps_per_second": 360214,
+     "median_ratio_to_first": 0.9729,
+     "rounds": [
+      361625,
+      358633,
+      359264,
+      360428,
+      360214,
+      361992,
+      222754
+     ]
+    },
+    "now": {
+     "median_steps_per_second": 377450,
+     "median_ratio_to_first": 1.0225,
+     "rounds": [
+      376050,
+      377450,
+      374005,
+      340122,
+      378264,
+      379973,
+      388437
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/\ttc_sm64_static.json",
+   "options": "on",
+   "libraries": {
+    "november29": {
+     "median_steps_per_second": 380685,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      384962,
+      381234,
+      380685,
+      225049,
+      313965,
+      310798,
+      380777
+     ]
+    },
+    "previous": {
+     "median_steps_per_second": 235717,
+     "median_ratio_to_first": 0.6215,
+     "rounds": [
+      236923,
+      212790,
+      234314,
+      220069,
+      236883,
+      235717,
+      236648
+     ]
+    },
+    "now": {
+     "median_steps_per_second": 243346,
+     "median_ratio_to_first": 0.6421,
+     "rounds": [
+      244879,
+      243351,
+      239443,
+      243124,
+      243346,
+      242798,
+      244508
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/\tutorial.json",
+   "options": "off",
+   "libraries": {
+    "november29": {
+     "median_steps_per_second": 606419,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      606419,
+      591058,
+      607478,
+      608420,
+      598844,
+      603262,
+      610576
+     ]
+    },
+    "previous": {
+     "median_steps_per_second": 581291,
+     "median_ratio_to_first": 0.9637,
+     "rounds": [
+      584382,
+      581291,
+      529485,
+      578684,
+      580613,
+      581794,
+      581869
+     ]
+    },
+    "now": {
+     "median_steps_per_second": 597221,
+     "median_ratio_to_first": 0.9848,
+     "rounds": [
+      597221,
+      597145,
+      594134,
+      597465,
+      599842,
+      594566,
+      597579
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/\tutorial.json",
+   "options": "on",
+   "libraries": {
+    "november29": {
+     "median_steps_per_second": 604591,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      609071,
+      587573,
+      605798,
+      588678,
+      604591,
+      606640,
+      603818
+     ]
+    },
+    "previous": {
+     "median_steps_per_second": 480438,
+     "median_ratio_to_first": 0.7972,
+     "rounds": [
+      354642,
+      480438,
+      483569,
+      477253,
+      477294,
+      482275,
+      481345
+     ]
+    },
+    "now": {
+     "median_steps_per_second": 496635,
+     "median_ratio_to_first": 0.8219,
+     "rounds": [
+      464851,
+      502859,
+      502298,
+      499501,
+      445148,
+      496635,
+      496271
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/\sweet_sweet_original.json",
+   "options": "off",
+   "libraries": {
+    "november29": {
+     "median_steps_per_second": 63383,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      54924,
+      66124,
+      65918,
+      65546,
+      56524,
+      63383,
+      63108
+     ]
+    },
+    "previous": {
+     "median_steps_per_second": 93630,
+     "median_ratio_to_first": 1.4827,
+     "rounds": [
+      95593,
+      93197,
+      93630,
+      93622,
+      94102,
+      93978,
+      93587
+     ]
+    },
+    "now": {
+     "median_steps_per_second": 109183,
+     "median_ratio_to_first": 1.6865,
+     "rounds": [
+      92627,
+      111319,
+      109183,
+      111114,
+      106024,
+      110081,
+      104133
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/\sm64_rainbow_ride_original.json",
+   "options": "off",
+   "libraries": {
+    "november29": {
+     "median_steps_per_second": 115448,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      115987,
+      116543,
+      93780,
+      115650,
+      115448,
+      108742,
+      115274
+     ]
+    },
+    "previous": {
+     "median_steps_per_second": 148662,
+     "median_ratio_to_first": 1.2877,
+     "rounds": [
+      149353,
+      149792,
+      150725,
+      142642,
+      145529,
+      148662,
+      148581
+     ]
+    },
+    "now": {
+     "median_steps_per_second": 162349,
+     "median_ratio_to_first": 1.4101,
+     "rounds": [
+      163556,
+      134161,
+      164094,
+      163531,
+      162349,
+      161545,
+      136982
+     ]
+    }
+   }
+  },
+  {
+   "level": "levels/\sm64_rainbow_ride_original.json",
+   "options": "on",
+   "libraries": {
+    "november29": {
+     "median_steps_per_second": 119692,
+     "median_ratio_to_first": 1.0,
+     "rounds": [
+      119641,
+      119934,
+      120072,
+      119692,
+      119823,
+      119522,
+      119476
+     ]
+    },
+    "previous": {
+     "median_steps_per_second": 102780,
+     "median_ratio_to_first": 0.8599,
+     "rounds": [
+      103964,
+      104468,
+      103425,
+      102299,
+      100958,
+      102780,
+      101543
+     ]
+    },
+    "now": {
+     "median_steps_per_second": 125492,
+     "median_ratio_to_first": 1.0478,
+     "rounds": [
+      90035,
+      113398,
+      125492,
+      125413,
+      126246,
+      125656,
+      125540
+     ]
+    }
+   }
+  }
+ ],
+ "options_on": {
+  "levels/\sm64_rainbow_ride_original.json": {
+   "against_the_previous_build_with_options_on": 1.221,
+   "against_this_build_with_options_off": 0.773,
+   "against_the_29_november_build_with_options_off": 1.087
+  },
+  "levels/\tick_tock_clock_original.json": {
+   "against_the_previous_build_with_options_on": 1.39,
+   "against_this_build_with_options_off": 0.703,
+   "against_the_29_november_build_with_options_off": 1.544
+  },
+  "levels/\ttc_sm64_static.json": {
+   "against_the_previous_build_with_options_on": 1.032,
+   "against_this_build_with_options_off": 0.645,
+   "against_the_29_november_build_with_options_off": 0.664
+  },
+  "levels/\tutorial.json": {
+   "against_the_previous_build_with_options_on": 1.034,
+   "against_this_build_with_options_off": 0.832,
+   "against_the_29_november_build_with_options_off": 0.819
+  }
+ },
+ "linux_simulator_recheck": {
+  "traces": {
+   "native_library_sha256": "778631a3396aece45d17e0603da569752198682019d44041ab963036fb60f2c3",
+   "samples": 128104,
+   "max_abs_position_component_m": 9.5367431640625e-07,
+   "max_abs_velocity_component_mps": 1.9073486328125e-06,
+   "ground_flag_mismatches": 0
+  },
+  "side_flip_presses": {
+   "presses": 1480,
+   "differences": 0
+  }
+ },
+ "replay_corpus": {
+  "gnu": {
+   "native_sha256": "6293d46df901315c32e4f24b649dc2ce391446f8e08ba72eefe4fb134da0b978",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   },
+   "episodes": 928
+  },
+  "msvc": {
+   "native_sha256": "cced0a5dabd38ece5a71f9759cab07f33a7873e288de25bab98817c2bbfe2df9",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   },
+   "episodes": 928
+  },
+  "linux": {
+   "native_sha256": "778631a3396aece45d17e0603da569752198682019d44041ab963036fb60f2c3",
+   "counts": {
+    "passed": 186,
+    "different_target": 2
+   },
+   "episodes": 928
+  }
+ }
+}

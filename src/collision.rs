@@ -299,14 +299,19 @@ fn closest_triangle(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> Vec3 {
 
 /// Built once per level/variant, shared read-only across all environments.
 pub struct Bvh {
+    /// In the order a query visits them: each node, then its second half, then
+    /// its first.
     nodes: Vec<Node>,
     pub shapes: Vec<Shape>,
 }
+/// Marks a node that holds no shape of its own.
+const BRANCH: u32 = u32::MAX;
 struct Node {
     bounds: Aabb,
-    left: usize,
-    right: usize,
-    shape: Option<usize>,
+    /// The node after this one's subtree, where a query goes when it misses.
+    past: u32,
+    /// The shape a leaf holds, or `BRANCH`.
+    shape: u32,
 }
 impl Bvh {
     pub fn new(shapes: Vec<Shape>) -> Self {
@@ -320,7 +325,7 @@ impl Bvh {
         }
         out
     }
-    fn build(&mut self, ids: &mut [usize]) -> usize {
+    fn build(&mut self, ids: &mut [usize]) {
         let mut bounds = self.shapes[ids[0]].bounds();
         for &id in &ids[1..] {
             bounds = bounds.union(self.shapes[id].bounds());
@@ -328,12 +333,11 @@ impl Bvh {
         let index = self.nodes.len();
         self.nodes.push(Node {
             bounds,
-            left: 0,
-            right: 0,
-            shape: None,
+            past: 0,
+            shape: BRANCH,
         });
         if ids.len() == 1 {
-            self.nodes[index].shape = Some(ids[0]);
+            self.nodes[index].shape = ids[0] as u32;
         } else {
             let extent = bounds.max - bounds.min;
             let axis = if extent.x > extent.y && extent.x > extent.z {
@@ -349,29 +353,121 @@ impl Bvh {
             });
             let middle = ids.len() / 2;
             let (left, right) = ids.split_at_mut(middle);
-            self.nodes[index].left = self.build(left);
-            self.nodes[index].right = self.build(right);
+            self.build(right);
+            self.build(left);
         }
-        index
+        self.nodes[index].past = self.nodes.len() as u32;
     }
+    /// Visits every shape whose bounds overlap `bounds`, always in the same order:
+    /// contacts push the character one after another, so the order matters.
     pub fn query(&self, bounds: Aabb, mut visit: impl FnMut(&Shape)) {
-        if self.nodes.is_empty() {
-            return;
-        }
-        let mut stack = [0usize; 64];
-        let mut count = 1;
-        while count > 0 {
-            count -= 1;
-            let node = &self.nodes[stack[count]];
+        let mut index = 0;
+        while let Some(node) = self.nodes.get(index) {
             if !bounds.overlaps(node.bounds) {
+                index = node.past as usize;
                 continue;
             }
-            if let Some(i) = node.shape {
-                visit(&self.shapes[i]);
+            if node.shape != BRANCH {
+                visit(&self.shapes[node.shape as usize]);
+            }
+            index += 1;
+        }
+    }
+}
+
+/// Slices of each axis that `Nearby` sorts its boxes into.
+const SLICES: usize = 64;
+/// Up to this many boxes, `Nearby` offers them all.
+const FEW: usize = 8;
+
+/// Narrows a search over boxes that never move to those near a query, without
+/// testing each one. Per axis it keeps which boxes start no later than each
+/// slice and which end no earlier, so any query costs the same few words.
+pub struct Nearby {
+    count: usize,
+    low: Vec3,
+    /// Slices per metre.
+    scale: Vec3,
+    /// Words of one set of boxes, 64 boxes to a word.
+    words: usize,
+    /// For each axis and slice: the boxes starting at or before it, then the boxes
+    /// ending at or after it.
+    sets: Vec<u64>,
+}
+impl Nearby {
+    pub fn new(boxes: &[Aabb]) -> Self {
+        let all = boxes
+            .iter()
+            .copied()
+            .reduce(Aabb::union)
+            .unwrap_or(Aabb::sphere(Vec3::ZERO, 0.0));
+        let mut out = Self {
+            count: boxes.len(),
+            low: all.min,
+            scale: Vec3::splat(SLICES as f32) / (all.max - all.min).max(Vec3::splat(1e-3)),
+            words: boxes.len().div_ceil(64),
+            sets: Vec::new(),
+        };
+        out.sets = vec![0; 6 * SLICES * out.words];
+        for (index, b) in boxes.iter().enumerate() {
+            let (first, last) = (out.slices(b.min), out.slices(b.max));
+            for axis in 0..3 {
+                for slice in 0..SLICES {
+                    for (set, member) in [slice >= first[axis], slice <= last[axis]]
+                        .into_iter()
+                        .enumerate()
+                    {
+                        if member {
+                            let at = out.set(axis, set, slice) + index / 64;
+                            out.sets[at] |= 1 << (index % 64);
+                        }
+                    }
+                }
+            }
+        }
+        out
+    }
+    /// The slice of each axis a point falls in. It never decreases along an axis,
+    /// so boxes that overlap always share slices.
+    fn slices(&self, point: Vec3) -> [usize; 3] {
+        let at = (point - self.low) * self.scale;
+        // The casts send anything below zero, and NaN, to the first slice.
+        [at.x, at.y, at.z].map(|v| (v as usize).min(SLICES - 1))
+    }
+    fn set(&self, axis: usize, set: usize, slice: usize) -> usize {
+        ((axis * 2 + set) * SLICES + slice) * self.words
+    }
+    /// Visits, in increasing order, the index of every box that may overlap
+    /// `bounds`: all that do, and perhaps a few close ones, so callers still test
+    /// each.
+    /// Always inlined: most courses have no such boxes, and then each of the
+    /// several searches per quarter control must cost only a test.
+    #[inline(always)]
+    pub fn near(&self, bounds: Aabb, mut visit: impl FnMut(usize)) {
+        if self.count == 0 {
+            return;
+        }
+        // Testing a few boxes costs less than finding their slices.
+        let sliced = self.count > FEW;
+        let mut at = [0; 6];
+        if sliced {
+            let (first, last) = (self.slices(bounds.min), self.slices(bounds.max));
+            // Overlapping boxes start by the query's end and end from its start.
+            for axis in 0..3 {
+                at[axis] = self.set(axis, 0, last[axis]);
+                at[axis + 3] = self.set(axis, 1, first[axis]);
+            }
+        }
+        for word in 0..self.words {
+            let mut bits = if sliced {
+                at.iter()
+                    .fold(u64::MAX, |bits, at| bits & self.sets[at + word])
             } else {
-                stack[count] = node.left;
-                stack[count + 1] = node.right;
-                count += 2;
+                (1 << self.count) - 1
+            };
+            while bits != 0 {
+                visit(word * 64 + bits.trailing_zeros() as usize);
+                bits &= bits - 1;
             }
         }
     }
@@ -380,6 +476,39 @@ impl Bvh {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn nearby_boxes_keep_every_overlap_in_order() {
+        // A fixed pseudo-random stream: boxes and queries of many sizes.
+        let mut state = 0x2026_1130_u64;
+        let mut next = move |low: f32, high: f32| {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1);
+            low + (state >> 40) as f32 / (1u64 << 24) as f32 * (high - low)
+        };
+        for count in [0, 1, 8, 9, 63, 64, 65, 200] {
+            let boxes: Vec<Aabb> = (0..count)
+                .map(|_| {
+                    let at = Vec3::new(next(-50.0, 50.0), next(-5.0, 90.0), next(-50.0, 50.0));
+                    Aabb::sphere(at, next(0.0, 12.0))
+                })
+                .collect();
+            let nearby = Nearby::new(&boxes);
+            for _ in 0..2000 {
+                let at = Vec3::new(next(-80.0, 80.0), next(-30.0, 120.0), next(-80.0, 80.0));
+                let query = Aabb::sphere(at, next(0.0, 20.0));
+                let mut found = Vec::new();
+                nearby.near(query, |index| found.push(index));
+                assert!(found.windows(2).all(|pair| pair[0] < pair[1]));
+                assert!(found.iter().all(|&i| i < count));
+                let overlapping = |i: &usize| query.overlaps(boxes[*i]);
+                assert_eq!(
+                    found.into_iter().filter(overlapping).collect::<Vec<_>>(),
+                    (0..count).filter(overlapping).collect::<Vec<_>>()
+                );
+            }
+        }
+    }
     #[test]
     fn rotated_box_contact() {
         let q = Quat::from_rotation_z(std::f32::consts::FRAC_PI_4);

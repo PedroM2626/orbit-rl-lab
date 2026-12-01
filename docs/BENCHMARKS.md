@@ -1,5 +1,42 @@
 # Performance measurements
 
+## Second speed pass on 30 November 2026
+
+Three more changes alter no result and mostly help courses with mechanisms and
+the optional N64 responses, whose walk makes several collision queries per quarter
+step. Each query had walked the whole list of moving meshes, 75 of them on a Tick
+Tock Clock clock, to find the one or none beside the character. An index built
+once per level now offers only the meshes near the query, in the same order. The
+static collision tree is stored in the order a query visits it. The second contact
+pass of a substep is skipped when the first one reached nothing, as in most of a
+jump.
+
+The measurement is pinned as below, over 600 controls and seven rounds. The
+columns compare with the previous build and give the share of the speed of the
+same new build with the options off.
+
+| Level | Options off, against the previous build | N64 options on, against the previous build | On, as a share of off |
+| --- | ---: | ---: | ---: |
+| Tick Tock Clock (N64) | 1.08 times | 1.39 times | 70% |
+| Rainbow Ride (N64) | 1.09 times | 1.22 times | 77% |
+| Static TTC collision, no mechanisms | 1.05 times | 1.03 times | 64% |
+| Tutorial | 1.03 times | 1.03 times | 83% |
+| Sweet Sweet, options off only | 1.17 times | | |
+
+On Tick Tock Clock one thread now does 175,003 steps per second with the options
+off and 122,970 with them on, against 162,020 and 88,479 before. Against the 29
+November build running the same levels with the options off, the new build with
+every option on does 1.54 times the steps on Tick Tock Clock and 1.09 times on
+Rainbow Ride, and still only 0.82 times on the tutorial and 0.66 times on the
+static collision. Several threads were not measured.
+
+Every observation, reward, episode end and distance sensor reading matches the
+previous build of the same compiler bit for bit on all 271 level, variant and
+option combinations, with GNU and with MSVC, and so does every libsm64 capture.
+`tools/compare_libraries.py` now compares the distance sensors too.
+
+[Second pass records](../benchmarks/native_speed_second_pass_20261130.json).
+
 ## Speed after the N64 fidelity ports on 30 November 2026
 
 Porting walls, ledges, fall damage and edges from the Mario 64 source had left

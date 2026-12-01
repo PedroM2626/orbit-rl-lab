@@ -3,8 +3,10 @@
   python tools/compare_libraries.py OLD_LIBRARY NEW_LIBRARY [--steps 600]
 
 Both step every level with the same seeded controls, and every observation, reward
-and episode end must match bit for bit. N64 levels also run with the optional N64
-responses on. Use it for changes meant only to make the simulator faster.
+and episode end must match bit for bit. So must the distance sensors, which every
+tenth control look around and below each character, near and far. N64 levels also
+run with the optional N64 responses on. Use it for changes meant only to make the
+simulator faster.
 """
 import argparse
 import json
@@ -24,14 +26,30 @@ def variants(document):
     return [v["id"] for v in document.get("variants", [])] or [""]
 
 
+def sensor_rays(observations, rng, count=24):
+    """Rays from around each character: any direction, and straight down."""
+    envs = len(observations)
+    rays = np.zeros((envs, count, 6), np.float32)
+    rays[..., :3] = observations[:, None, :3] * 50.0 + rng.uniform(-4.0, 4.0, (envs, count, 3))
+    rays[..., 3:] = rng.normal(size=(envs, count, 3))
+    rays[:, count // 2:, 3:] = (0.0, -1.0, 0.0)
+    return rays
+
+
 def first_difference(level, variant, old, new, actions):
     with BatchEnv(level, variant=variant, num_envs=actions.shape[1], library=old) as a, \
          BatchEnv(level, variant=variant, num_envs=actions.shape[1], library=new) as b:
         for env in (a, b):
             env.reset(1)
+        rng = np.random.default_rng(20261130)
         for step, action in enumerate(actions):
             for env in (a, b):
                 env.step(action)
+            if step % 10 == 0:
+                rays = sensor_rays(a.observations, rng)
+                for reach in (1.5, 30.0, 500.0):
+                    if a.raycast(rays, reach).tobytes() != b.raycast(rays, reach).tobytes():
+                        return f"step {step}, distance sensors at range {reach}"
             for name in ("observations", "rewards", "terminated", "truncated"):
                 x, y = getattr(a, name), getattr(b, name)
                 if x.tobytes() != y.tobytes():

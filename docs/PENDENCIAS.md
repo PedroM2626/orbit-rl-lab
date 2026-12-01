@@ -287,12 +287,15 @@ dividiam assim:
   [Bordas](SM64_REFERENCE.md#ledge-grabs-and-landings).
   [Dano de queda](SM64_REFERENCE.md#fall-damage-and-hard-landings).
   [Bordas de triângulos](SM64_REFERENCE.md#edges-of-triangle-floors).
-  Velocidade: a meta é fidelidade máxima sem perder passos por segundo. Com
-  todas as opções do N64 ligadas, o TTC faz 8% mais passos por segundo que a
-  versão de 29 de novembro com elas desligadas, mas o Rainbow Ride (89%), o
-  tutorial (76 a 78%) e o TTC estático (62%) ainda estão mais lentos, por causa das
-  consultas de colisão a mais em cada quarto de controle.
-  [Velocidade](BENCHMARKS.md#speed-after-the-n64-fidelity-ports-on-30-november-2026).
+  Velocidade: a meta é fidelidade máxima sem perder passos por segundo. Depois
+  da segunda rodada de otimização, com todas as opções do N64 ligadas o TTC faz
+  54% mais passos por segundo que a versão de 29 de novembro com elas desligadas
+  e o Rainbow Ride 9% mais; o tutorial (82%) e o TTC estático (66%) ainda estão
+  mais lentos. Comparado com a própria versão com as opções desligadas, ligá-las
+  custa 30% no TTC, 23% no Rainbow Ride, 17% no tutorial e 36% no TTC estático,
+  por causa das consultas de colisão a mais em cada quarto de controle. Várias
+  threads não foram medidas.
+  [Velocidade](BENCHMARKS.md#second-speed-pass-on-30-november-2026).
   [Cambalhota e recuo](SM64_REFERENCE.md#backflip-and-wall-rebound).
 - Completar os estados dos jogadores, aceleração/direção, soltura dos botões,
   contatos e formas de colisão. A esfera e os controladores atuais são adaptações.
