@@ -52,10 +52,14 @@ fn labels_map_to_surface_properties() {
     assert!(SurfaceProps::from_label("SURFACE_DEEP_QUICKSAND").2);
     assert!(SurfaceProps::from_label("SURFACE_INSTANT_QUICKSAND").2);
     assert!(!SurfaceProps::from_label("SURFACE_SHALLOW_QUICKSAND").2);
-    assert_eq!(
-        SurfaceProps::from_label("SURFACE_SHALLOW_QUICKSAND").0.slow,
-        0.5
-    );
+    // The source only slows Mario past a depth that still shallow quicksand never reaches.
+    for (label, slow) in [
+        ("SURFACE_SHALLOW_QUICKSAND", 1.0),
+        ("SURFACE_SHALLOW_MOVING_QUICKSAND@43", 0.5),
+        ("SURFACE_QUICKSAND", 0.5),
+    ] {
+        assert_eq!(SurfaceProps::from_label(label).0.slow, slow, "{label}");
+    }
     // parameter 0x2B: angle 43/256 of a turn, speed index 0 (12 units/frame = 3.6 m/s)
     let (_, flow, _) = SurfaceProps::from_label("SURFACE_SHALLOW_MOVING_QUICKSAND@43");
     assert!((flow.length() - 3.6).abs() < 1e-4 && flow.x > 0.0 && flow.z > 0.0);
@@ -84,12 +88,14 @@ fn ice_takes_longer_to_speed_up_and_to_stop() {
 }
 
 #[test]
-fn deep_quicksand_kills_and_shallow_quicksand_slows() {
+fn deep_quicksand_kills_and_quicksand_slows() {
     let (_, _, dead) = run("SURFACE_DEEP_QUICKSAND", 0, 5);
     assert!(dead);
     let (normal, _, _) = run("SURFACE_DEFAULT", 40, 0);
-    let (slow, _, dead) = run("SURFACE_SHALLOW_QUICKSAND", 40, 0);
+    let (slow, _, dead) = run("SURFACE_QUICKSAND", 40, 0);
     assert!(!dead && slow < normal * 0.7, "{slow} vs {normal}");
+    let (shallow, _, dead) = run("SURFACE_SHALLOW_QUICKSAND", 40, 0);
+    assert!(!dead && shallow == normal, "{shallow} vs {normal}");
 }
 
 #[test]

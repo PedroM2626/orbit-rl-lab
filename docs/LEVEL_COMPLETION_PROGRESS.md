@@ -1993,6 +1993,13 @@ response, so all 77 of its recordings were searched and written again, and its
 the routes and the physics before this change.
 [What changed, and the new seed reports](IMPORT_SM64_DYNAMIC.md#source-player-responses-1-december-2026).
 
+## The other imported N64 courses — 1 December 2026
+
+The 20 static N64 courses, the three N64 slides and both Rainbow Ride files now
+ship with the source player figures, gravity and the Mario 64 responses. None
+of them had a recorded route, and this adds no completion claim.
+[Per-course comparison](IMPORT_COURSES.md#source-player-physics-1-december-2026).
+
 ## Primary sources
 
 [Garigari](https://github.com/SMGCommunity/Garigari) is an existing, incomplete

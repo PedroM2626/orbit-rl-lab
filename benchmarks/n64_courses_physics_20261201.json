@@ -1,0 +1,464 @@
+{
+ "kind": "sm64_course_following",
+ "seeds": 40,
+ "controls_per_seed": 450,
+ "native_library_sha256": "5d506eb83d3fd9d462948cdc49f5d23d98586f3558a88ef7f3b53c04eda26207",
+ "limits_metres": [
+  0.1,
+  0.5,
+  2.0
+ ],
+ "meaning": "Controls followed before the simulator and libsm64 are the limit apart, summed over the seeds.",
+ "courses": {
+  "sm64_bbh_static": {
+   "level_sha256": "4bc4440628fc90308962f80ebace16691ae4cf384de35936a98afc85df5fcffb",
+   "default": {
+    "0.1": 430,
+    "0.5": 568,
+    "2.0": 1161
+   },
+   "shipped": {
+    "0.1": 12705,
+    "0.5": 13264,
+    "2.0": 15016
+   },
+   "seeds_followed_0.5": {
+    "shipped_longer": 40,
+    "shipped_shorter": 0,
+    "equal": 0
+   }
+  },
+  "sm64_bitdw_static": {
+   "level_sha256": "70172af50aa1da2a556910868ca2245cffe6200cd770edc561b9da3300421656",
+   "default": {
+    "0.1": 430,
+    "0.5": 568,
+    "2.0": 1161
+   },
+   "shipped": {
+    "0.1": 4409,
+    "0.5": 4781,
+    "2.0": 5032
+   },
+   "seeds_followed_0.5": {
+    "shipped_longer": 40,
+    "shipped_shorter": 0,
+    "equal": 0
+   }
+  },
+  "sm64_bitfs_static": {
+   "level_sha256": "ec93754e54201a4a6610424d3db14efad57b41165aa547986ee2d1d77ca7fb36",
+   "default": {
+    "0.1": 430,
+    "0.5": 568,
+    "2.0": 1162
+   },
+   "shipped": {
+    "0.1": 2732,
+    "0.5": 3011,
+    "2.0": 3351
+   },
+   "seeds_followed_0.5": {
+    "shipped_longer": 40,
+    "shipped_shorter": 0,
+    "equal": 0
+   }
+  },
+  "sm64_bits_static": {
+   "level_sha256": "b96dbe99693cc48441b05f6059c9acb2c50d7fad122842164b085662225c1098",
+   "default": {
+    "0.1": 430,
+    "0.5": 568,
+    "2.0": 1114
+   },
+   "shipped": {
+    "0.1": 4000,
+    "0.5": 4335,
+    "2.0": 4830
+   },
+   "seeds_followed_0.5": {
+    "shipped_longer": 40,
+    "shipped_shorter": 0,
+    "equal": 0
+   }
+  },
+  "sm64_bob_static": {
+   "level_sha256": "c867ad9f64257135f11da74ab6aa2c544b4a624fcf3911d8be76c1aea4d58245",
+   "default": {
+    "0.1": 430,
+    "0.5": 568,
+    "2.0": 1161
+   },
+   "shipped": {
+    "0.1": 3215,
+    "0.5": 3440,
+    "2.0": 4507
+   },
+   "seeds_followed_0.5": {
+    "shipped_longer": 40,
+    "shipped_shorter": 0,
+    "equal": 0
+   }
+  },
+  "sm64_ccm_slide_original": {
+   "level_sha256": "cb9686a8200cba25239c1e01585b2c0481df47d19d42d393f6dc3b82bb4ed5ea",
+   "default": {
+    "0.1": 345,
+    "0.5": 624,
+    "2.0": 1335
+   },
+   "shipped": {
+    "0.1": 922,
+    "0.5": 1389,
+    "2.0": 2908
+   },
+   "seeds_followed_0.5": {
+    "shipped_longer": 40,
+    "shipped_shorter": 0,
+    "equal": 0
+   }
+  },
+  "sm64_ccm_static": {
+   "level_sha256": "61b4c6030183260ff9dc5bb43bb8e68724d1c88a1136481406c5d2cbcc372952",
+   "default": {
+    "0.1": 430,
+    "0.5": 568,
+    "2.0": 1161
+   },
+   "shipped": {
+    "0.1": 4098,
+    "0.5": 4556,
+    "2.0": 6404
+   },
+   "seeds_followed_0.5": {
+    "shipped_longer": 40,
+    "shipped_shorter": 0,
+    "equal": 0
+   }
+  },
+  "sm64_cotmc_static": {
+   "level_sha256": "1d1ae6d8266ad25a0f7babd34baef8f53f963c6cfeae0a8a687a03c9299d8290",
+   "default": {
+    "0.1": 430,
+    "0.5": 568,
+    "2.0": 1550
+   },
+   "shipped": {
+    "0.1": 8433,
+    "0.5": 8675,
+    "2.0": 11659
+   },
+   "seeds_followed_0.5": {
+    "shipped_longer": 40,
+    "shipped_shorter": 0,
+    "equal": 0
+   }
+  },
+  "sm64_ddd_static": {
+   "level_sha256": "aca37249a6846c31384023576c159c42fafe6484f53b8ccd50a546c4124fc114",
+   "default": {
+    "0.1": 430,
+    "0.5": 568,
+    "2.0": 1112
+   },
+   "shipped": {
+    "0.1": 2754,
+    "0.5": 3030,
+    "2.0": 4237
+   },
+   "seeds_followed_0.5": {
+    "shipped_longer": 40,
+    "shipped_shorter": 0,
+    "equal": 0
+   }
+  },
+  "sm64_hmc_static": {
+   "level_sha256": "1c4a9b42531be77123ce34e5bb2c992f1e3f6793dcf088f53bac7b6009fe48ed",
+   "default": {
+    "0.1": 430,
+    "0.5": 568,
+    "2.0": 1158
+   },
+   "shipped": {
+    "0.1": 11013,
+    "0.5": 11183,
+    "2.0": 13107
+   },
+   "seeds_followed_0.5": {
+    "shipped_longer": 40,
+    "shipped_shorter": 0,
+    "equal": 0
+   }
+  },
+  "sm64_jrb_static": {
+   "level_sha256": "be4b9ef27a6b0455236a2aaa92f723c3ba647c38a7b27de04bd50d4d19f02106",
+   "default": {
+    "0.1": 430,
+    "0.5": 568,
+    "2.0": 1161
+   },
+   "shipped": {
+    "0.1": 8531,
+    "0.5": 9291,
+    "2.0": 11903
+   },
+   "seeds_followed_0.5": {
+    "shipped_longer": 40,
+    "shipped_shorter": 0,
+    "equal": 0
+   }
+  },
+  "sm64_lll_static": {
+   "level_sha256": "b43729ebb7d7ccb236ef214e0d9584d1ff43088c5b133c6ca946bd453d1d768f",
+   "default": {
+    "0.1": 430,
+    "0.5": 568,
+    "2.0": 1095
+   },
+   "shipped": {
+    "0.1": 2829,
+    "0.5": 2845,
+    "2.0": 3050
+   },
+   "seeds_followed_0.5": {
+    "shipped_longer": 40,
+    "shipped_shorter": 0,
+    "equal": 0
+   }
+  },
+  "sm64_princess_secret_slide_original": {
+   "level_sha256": "7cae1a7896b61b4ef92a656132167ee7e1f30e22b4aeecab894a31f976b15853",
+   "default": {
+    "0.1": 346,
+    "0.5": 620,
+    "2.0": 1327
+   },
+   "shipped": {
+    "0.1": 922,
+    "0.5": 1377,
+    "2.0": 2817
+   },
+   "seeds_followed_0.5": {
+    "shipped_longer": 40,
+    "shipped_shorter": 0,
+    "equal": 0
+   }
+  },
+  "sm64_rainbow_ride_original": {
+   "level_sha256": "1c5ee256c7ee8e91e4a4711c2e30eaa1e8b5adce2aecb4b9f97b92731f45550b",
+   "default": {
+    "0.1": 430,
+    "0.5": 568,
+    "2.0": 1161
+   },
+   "shipped": {
+    "0.1": 6584,
+    "0.5": 6992,
+    "2.0": 8175
+   },
+   "seeds_followed_0.5": {
+    "shipped_longer": 40,
+    "shipped_shorter": 0,
+    "equal": 0
+   }
+  },
+  "sm64_rainbow_ride_static": {
+   "level_sha256": "1262f8281836333ed6987dd0f21bd58b3b193187465a3d5db3ca585ff9045248",
+   "default": {
+    "0.1": 430,
+    "0.5": 568,
+    "2.0": 1161
+   },
+   "shipped": {
+    "0.1": 6584,
+    "0.5": 6992,
+    "2.0": 8197
+   },
+   "seeds_followed_0.5": {
+    "shipped_longer": 40,
+    "shipped_shorter": 0,
+    "equal": 0
+   }
+  },
+  "sm64_sa_static": {
+   "level_sha256": "3617358188d83b64b265b9eaa1bdb1a5a6d50cffbd64351abbc9f7f8f18b55ff",
+   "default": {
+    "0.1": 430,
+    "0.5": 568,
+    "2.0": 1115
+   },
+   "shipped": {
+    "0.1": 4572,
+    "0.5": 4784,
+    "2.0": 7656
+   },
+   "seeds_followed_0.5": {
+    "shipped_longer": 40,
+    "shipped_shorter": 0,
+    "equal": 0
+   }
+  },
+  "sm64_sl_static": {
+   "level_sha256": "039f9cfcb11763e32fa70b67cccac1a6dceafff1cce058c66121854b508fca17",
+   "default": {
+    "0.1": 353,
+    "0.5": 838,
+    "2.0": 1863
+   },
+   "shipped": {
+    "0.1": 963,
+    "0.5": 1670,
+    "2.0": 3328
+   },
+   "seeds_followed_0.5": {
+    "shipped_longer": 21,
+    "shipped_shorter": 19,
+    "equal": 0
+   }
+  },
+  "sm64_ssl_static": {
+   "level_sha256": "1cf49fcb35b40f1b946e2587c0bb5ccacac1c6894c3c0eef2be73575c90459c8",
+   "default": {
+    "0.1": 430,
+    "0.5": 568,
+    "2.0": 1157
+   },
+   "shipped": {
+    "0.1": 3193,
+    "0.5": 3769,
+    "2.0": 6220
+   },
+   "seeds_followed_0.5": {
+    "shipped_longer": 40,
+    "shipped_shorter": 0,
+    "equal": 0
+   }
+  },
+  "sm64_thi_static": {
+   "level_sha256": "80f7a3c0958332349ebb913d1f3a3f9e0b826597374f9cd4e7907c464999f55e",
+   "default": {
+    "0.1": 430,
+    "0.5": 568,
+    "2.0": 1161
+   },
+   "shipped": {
+    "0.1": 8393,
+    "0.5": 8646,
+    "2.0": 10206
+   },
+   "seeds_followed_0.5": {
+    "shipped_longer": 40,
+    "shipped_shorter": 0,
+    "equal": 0
+   }
+  },
+  "sm64_ttm_slide_original": {
+   "level_sha256": "636512d344e352b212eb5fb4188438f42721cbf6af8d1619c3b1b52a6c701256",
+   "default": {
+    "0.1": 346,
+    "0.5": 624,
+    "2.0": 1289
+   },
+   "shipped": {
+    "0.1": 922,
+    "0.5": 1377,
+    "2.0": 2837
+   },
+   "seeds_followed_0.5": {
+    "shipped_longer": 40,
+    "shipped_shorter": 0,
+    "equal": 0
+   }
+  },
+  "sm64_ttm_static": {
+   "level_sha256": "d04e87dae03870c391800b5c5db41fd8e9b7c03d5415896961a6ff97ffbc3fdb",
+   "default": {
+    "0.1": 430,
+    "0.5": 568,
+    "2.0": 1113
+   },
+   "shipped": {
+    "0.1": 2385,
+    "0.5": 3374,
+    "2.0": 5083
+   },
+   "seeds_followed_0.5": {
+    "shipped_longer": 40,
+    "shipped_shorter": 0,
+    "equal": 0
+   }
+  },
+  "sm64_vcutm_static": {
+   "level_sha256": "bb5e3d0acfdfc54cb1d8a66952bd20466f22d7e0862f7ed4474d7eef422d2fdb",
+   "default": {
+    "0.1": 430,
+    "0.5": 568,
+    "2.0": 1412
+   },
+   "shipped": {
+    "0.1": 7001,
+    "0.5": 7406,
+    "2.0": 8377
+   },
+   "seeds_followed_0.5": {
+    "shipped_longer": 40,
+    "shipped_shorter": 0,
+    "equal": 0
+   }
+  },
+  "sm64_wdw_static": {
+   "level_sha256": "101ed20539b95d0c51946b3aab71edefd702b20344f680e51d40cd0666e887bb",
+   "default": {
+    "0.1": 430,
+    "0.5": 568,
+    "2.0": 1170
+   },
+   "shipped": {
+    "0.1": 11515,
+    "0.5": 11827,
+    "2.0": 13850
+   },
+   "seeds_followed_0.5": {
+    "shipped_longer": 40,
+    "shipped_shorter": 0,
+    "equal": 0
+   }
+  },
+  "sm64_wf_static": {
+   "level_sha256": "a78b23c684dd3e6108ba7f33214ec25340db844192e72a82960ef67adcce210f",
+   "default": {
+    "0.1": 430,
+    "0.5": 568,
+    "2.0": 1373
+   },
+   "shipped": {
+    "0.1": 8951,
+    "0.5": 9838,
+    "2.0": 10610
+   },
+   "seeds_followed_0.5": {
+    "shipped_longer": 40,
+    "shipped_shorter": 0,
+    "equal": 0
+   }
+  },
+  "sm64_wmotr_static": {
+   "level_sha256": "aca5a93916bcdd7bfc6afe978943acb80b69e8b306504ecb5b54669de40f34e4",
+   "default": {
+    "0.1": 430,
+    "0.5": 568,
+    "2.0": 1172
+   },
+   "shipped": {
+    "0.1": 4122,
+    "0.5": 5327,
+    "2.0": 6641
+   },
+   "seeds_followed_0.5": {
+    "shipped_longer": 40,
+    "shipped_shorter": 0,
+    "equal": 0
+   }
+  }
+ }
+}

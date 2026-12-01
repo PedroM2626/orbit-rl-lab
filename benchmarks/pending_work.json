@@ -4305,7 +4305,7 @@
     },
     {
       "level": "levels/sm64_bbh_static.json",
-      "level_semantic_sha256": "3fe09ebefcf8b39507eaf4c20af8684eef5aabed4e81e66df206479b7901cb09",
+      "level_semantic_sha256": "7c5dd00358d13f5d3dfbaec3d9926dc659153246e07250fbfc467ff3a4d613c8",
       "variants": [
         {
           "level": "levels/sm64_bbh_static.json",
@@ -4492,7 +4492,7 @@
     },
     {
       "level": "levels/sm64_bitdw_static.json",
-      "level_semantic_sha256": "9827542ac161ae43b17c2718167d24163dedc9bc5bf9840298cfa588bf0cc944",
+      "level_semantic_sha256": "6ba24bca17988244e4741c2d7d109159e50ccbc47b4be2282cd7194f28e082d4",
       "variants": [
         {
           "level": "levels/sm64_bitdw_static.json",
@@ -4606,7 +4606,7 @@
     },
     {
       "level": "levels/sm64_bitfs_static.json",
-      "level_semantic_sha256": "367feccda2ef3232b600870a5cc417b1392d948553668b6b6d093ebfc5de7100",
+      "level_semantic_sha256": "ce7eb4765dec59655cdd1af2c8eac5798d36d773b015e111b621ee0e041272da",
       "variants": [
         {
           "level": "levels/sm64_bitfs_static.json",
@@ -4700,7 +4700,7 @@
     },
     {
       "level": "levels/sm64_bits_static.json",
-      "level_semantic_sha256": "20f9278b93eeae05b7a9a04d9a4a17f771a3ecb67b98fb77f47c7af561814571",
+      "level_semantic_sha256": "372e3a5146fac39c78ef9c7e83ef4146abeb5fd88138d42a5fada2616d116b96",
       "variants": [
         {
           "level": "levels/sm64_bits_static.json",
@@ -4814,7 +4814,7 @@
     },
     {
       "level": "levels/sm64_bob_static.json",
-      "level_semantic_sha256": "67d512e3f249736c1fed120f79239c0c755da10d91c89adde0771e5a24edefe1",
+      "level_semantic_sha256": "c6104365166f853387a56ecbebf54da1ac05c3dd6ae54c8bb02b7853ca00fb66",
       "variants": [
         {
           "level": "levels/sm64_bob_static.json",
@@ -5016,7 +5016,7 @@
     },
     {
       "level": "levels/sm64_ccm_slide_original.json",
-      "level_semantic_sha256": "6a29e02b9f283de938f0f74c66dc4e59ffa5e66653062f2f7e49516180267dc3",
+      "level_semantic_sha256": "e1f0b4e81dfada58a15d8b32e73e112fb7f46c06985ad4c8aa3c6a1047f789e4",
       "variants": [
         {
           "level": "levels/sm64_ccm_slide_original.json",
@@ -5100,7 +5100,7 @@
     },
     {
       "level": "levels/sm64_ccm_static.json",
-      "level_semantic_sha256": "99fef03b073bf51d27ffc2f108e448f98d7ae983637aad3651e9e863d6798ae9",
+      "level_semantic_sha256": "f9868b886573dc34e5171400b06b8bbcb775b4bdda649be869849e0b06de0089",
       "variants": [
         {
           "level": "levels/sm64_ccm_static.json",
@@ -5237,7 +5237,7 @@
     },
     {
       "level": "levels/sm64_cotmc_static.json",
-      "level_semantic_sha256": "1f6ff53fac60f01c0e2f1100ca03f8da88ea0604c2affbecc6609560b780e3a3",
+      "level_semantic_sha256": "e0ed6623efd4d297ed523f7a6b65fff8bd8e9c319de52bb25a2b30382eeef7ae",
       "variants": [
         {
           "level": "levels/sm64_cotmc_static.json",
@@ -5315,7 +5315,7 @@
     },
     {
       "level": "levels/sm64_ddd_static.json",
-      "level_semantic_sha256": "7f2655b5daf7af23f48362bbd375f436f55ffc5b258c027700efa003ed5b4e16",
+      "level_semantic_sha256": "dd4723d0576ef3e463f7aa0768e8d9ff168678e6b851fc3210c3e77d2bff0997",
       "variants": [
         {
           "level": "levels/sm64_ddd_static.json",
@@ -5409,7 +5409,7 @@
     },
     {
       "level": "levels/sm64_hmc_static.json",
-      "level_semantic_sha256": "088bdd541bb9e0f5e449ad4798eea4269056e73688fa124ab9adb11c0cd4768d",
+      "level_semantic_sha256": "d5a223cbfca22aaa4b9589a91e41867f5552ec842839780e1a8d2e4d73b3db8a",
       "variants": [
         {
           "level": "levels/sm64_hmc_static.json",
@@ -5587,7 +5587,7 @@
     },
     {
       "level": "levels/sm64_jrb_static.json",
-      "level_semantic_sha256": "8477523f41b57ede97d1b2d22c6eaed6e5000ab73d5b2eeb8a13b5d7086fd72d",
+      "level_semantic_sha256": "b47fe45b8808ea65d810a62b709de0c2761631d99b9cefc441ea3d4051ac4f0c",
       "variants": [
         {
           "level": "levels/sm64_jrb_static.json",
@@ -5813,7 +5813,7 @@
     },
     {
       "level": "levels/sm64_lll_static.json",
-      "level_semantic_sha256": "97b2d225fb06dc1fe7de962fc4aa49dcbbb419f94cf3a7ebf9e48d4db4cac81f",
+      "level_semantic_sha256": "fc5ab7882ab622e42bd18af07d5c6e55251a10da3409e8bfafc53702857437cb",
       "variants": [
         {
           "level": "levels/sm64_lll_static.json",
@@ -5995,7 +5995,7 @@
     },
     {
       "level": "levels/sm64_princess_secret_slide_original.json",
-      "level_semantic_sha256": "d2c685401d161a6c5f2305ec55e15fa98b2b442a02af734c98a6e74ec11643ad",
+      "level_semantic_sha256": "0667abe49fb4a0cc518b7c67d4a9e2860689a726d8a8e577e9d44deef75de824",
       "variants": [
         {
           "level": "levels/sm64_princess_secret_slide_original.json",
@@ -6064,7 +6064,7 @@
     },
     {
       "level": "levels/sm64_rainbow_ride_original.json",
-      "level_semantic_sha256": "5376bf66de8a536eaf3f4334f20505869a08628550a4bf6b6e711e458ea855f7",
+      "level_semantic_sha256": "dfbf666e36995f5c04901f3e4b8690e4127cb768c3b735b132787adf8b58ff99",
       "variants": [
         {
           "level": "levels/sm64_rainbow_ride_original.json",
@@ -6223,7 +6223,7 @@
     },
     {
       "level": "levels/sm64_rainbow_ride_static.json",
-      "level_semantic_sha256": "f245b80ace41c3749f474535977581abfdffb83fcd26e75578f237eece85df40",
+      "level_semantic_sha256": "1db4537079d9876893c671176d75addb04ddf0c5c2481978eba132bc6ef1b784",
       "variants": [
         {
           "level": "levels/sm64_rainbow_ride_static.json",
@@ -6482,7 +6482,7 @@
     },
     {
       "level": "levels/sm64_sa_static.json",
-      "level_semantic_sha256": "f2a82c0273a2272dd67b689f6d0e366e673cda641fbf845b890454046f06bc35",
+      "level_semantic_sha256": "f15417d80877ec583a31d3317980473546e9e7c67abbd35227e8753ded2bb12f",
       "variants": [
         {
           "level": "levels/sm64_sa_static.json",
@@ -6555,7 +6555,7 @@
     },
     {
       "level": "levels/sm64_sl_static.json",
-      "level_semantic_sha256": "89ca40b8f185326989db78853406cd6520c5fa3a27aa9fd62861f6db56b348d5",
+      "level_semantic_sha256": "8febbf6b35f69e91d1c84865c58d08fb51560581c9dac232457333591daeda83",
       "variants": [
         {
           "level": "levels/sm64_sl_static.json",
@@ -6706,7 +6706,7 @@
     },
     {
       "level": "levels/sm64_ssl_static.json",
-      "level_semantic_sha256": "30d7399ada7a41a29b1c36389c830203b4fd0bd919a6418e777c85e035ae1ccc",
+      "level_semantic_sha256": "c1250ef4e26be1d3e0205eac89adbf34ef46a05a76e642331f700518e4d029e5",
       "variants": [
         {
           "level": "levels/sm64_ssl_static.json",
@@ -6863,7 +6863,7 @@
     },
     {
       "level": "levels/sm64_thi_static.json",
-      "level_semantic_sha256": "6c9ee5d3ee4f22b538ec5297628052bbc7990b7ba8ad812a478941b147f167a1",
+      "level_semantic_sha256": "2fe441f0186d045eb8856e4a8b2918036f14c816a35aed6796977a0cc2dc81aa",
       "variants": [
         {
           "level": "levels/sm64_thi_static.json",
@@ -7007,7 +7007,7 @@
     },
     {
       "level": "levels/sm64_ttm_slide_original.json",
-      "level_semantic_sha256": "461f3cfca0ccdbf147ce4d1d1580746ba246a1ee5ed2f11c6b0950240e68c8fc",
+      "level_semantic_sha256": "9dbe844cca9797803e15a7b650ba1b575e9275eae57b3d348efe160646baee23",
       "variants": [
         {
           "level": "levels/sm64_ttm_slide_original.json",
@@ -7066,7 +7066,7 @@
     },
     {
       "level": "levels/sm64_ttm_static.json",
-      "level_semantic_sha256": "a2e1f34e2839991b4cda325290eabe9ee29d2ce8c22fc2f6443b133a26d873c8",
+      "level_semantic_sha256": "f1f697e4bfa082102a355c452c6c4b326f650760bb594fa62bbe66b5a6fc15a8",
       "variants": [
         {
           "level": "levels/sm64_ttm_static.json",
@@ -7255,7 +7255,7 @@
     },
     {
       "level": "levels/sm64_vcutm_static.json",
-      "level_semantic_sha256": "6247a8fad196ad26f6ea9fec4e889d88731d71b0632237eeb1d004121a2b23f1",
+      "level_semantic_sha256": "c095c9f384d77d9f77746fe2a176894b3fcd6566f8477e910a49382078313174",
       "variants": [
         {
           "level": "levels/sm64_vcutm_static.json",
@@ -7328,7 +7328,7 @@
     },
     {
       "level": "levels/sm64_wdw_static.json",
-      "level_semantic_sha256": "a432c5f9b92438bbdd37c372b7bf25ce3c1f646a89a62fa296a2a9ca17b7c29b",
+      "level_semantic_sha256": "f793303d0f65996472f473efa4a5cd1bddacbcd0c6cb1fbfa1b3ad805b862f43",
       "variants": [
         {
           "level": "levels/sm64_wdw_static.json",
@@ -7516,7 +7516,7 @@
     },
     {
       "level": "levels/sm64_wf_static.json",
-      "level_semantic_sha256": "d47c53df489dc80aed37f80311fede16f8a0c2567b8d5abbbc04d42fd875a7ee",
+      "level_semantic_sha256": "e83af913b474b6e0a3b32e7bb6b160350723291494f5faf0d179181cec6a9a27",
       "variants": [
         {
           "level": "levels/sm64_wf_static.json",
@@ -7765,7 +7765,7 @@
     },
     {
       "level": "levels/sm64_wmotr_static.json",
-      "level_semantic_sha256": "75565b937001dc1c3b3981026a142549821677230b5eba1baf972f4efc8b839a",
+      "level_semantic_sha256": "481b213a24419569ee16f07ee3fa36758c3f97b0899588ee1b57a7a698232d1c",
       "variants": [
         {
           "level": "levels/sm64_wmotr_static.json",

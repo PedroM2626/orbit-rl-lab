@@ -8,6 +8,9 @@ python tools/import_sm64_rr.py --source local_assets/sm64_source --output levels
 
 The checkout only needs `levels/rr` (including `levels/rr/areas/1/trajectory.inc.c` and `levels/rr/*/collision.inc.c`), `actors/purple_switch/collision.inc.c`, `data/behavior_data.c`, `include` and `src/game/behaviors`; add them to the sparse checkout with `git sparse-checkout add` (on Git Bash set `MSYS_NO_PATHCONV=1` so the leading `/` is not rewritten). `tools/import_roms.py` runs this importer when those files are present. Every record the importer maps or leaves out is in `metadata.import_report`; the generated file is game-derived data, see the rights note in the README.
 
+Since 1 December 2026 the level ships with the source player figures, gravity of
+36 m/s² and the [source player responses](IMPORT_COURSES.md#source-player-physics-1-december-2026).
+
 ## What is imported and how it moves
 
 All collision models, positions, yaw angles, trajectories and constants are read from the source files; the behavior of each object is the **reference motion** derived from its decompiled behavior, not the original state machine.
@@ -51,4 +54,4 @@ per generation and required grounded endpoints. They stopped with closest
 recorded distances of 30.84 m and 28.93 m. Full routes still need to be
 established in the simulator. [Staged search evidence](../benchmarks/rainbow_ride_star05_search_20261128.json).
 
-**Not verified:** whether each star is reachable with the framework's `mario64` profile (it is a simplified movement model), and whether the enemies and boxes that are missing are needed for any star. The constants of the pole, the seesaw, the flames and the hearts come from the decompiled code but were not compared with a recording of the game. Treat the level as a platforming course with the moving objects of the original, not as a faithful port of the missions.
+**Not verified:** whether each star is reachable with the framework's `mario64` profile (its movement is ported only in part), and whether the enemies and boxes that are missing are needed for any star. The constants of the pole, the seesaw, the flames and the hearts come from the decompiled code but were not compared with a recording of the game. Treat the level as a platforming course with the moving objects of the original, not as a faithful port of the missions.

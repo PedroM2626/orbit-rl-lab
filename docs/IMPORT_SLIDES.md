@@ -25,6 +25,11 @@ The collision, macro objects and script of each course are read from the checkou
 - **Finish:** Cool, Cool Mountain: the `special_wooden_door_warp` at the end of the slide; Princess's Secret Slide: the centroid of the `SURFACE_TIMER_END` triangles; Tall Tall Mountain: the `bhvExitPodiumWarp`. A star there ends the episode with success. The finish star has a 2 m radius.
 - **Tall Tall Mountain** continues through two instant warps (`INSTANT_WARP` in `levels/ttm/script.c`, displacements (10240, 7168, 10240) and (−11264, 13312, 3072)). The three areas are placed in one frame by subtracting those displacements; the seam is not simulated otherwise.
 
+Since 1 December 2026 the three N64 slides ship with the source player figures,
+gravity of 36 m/s² and the [source player responses](IMPORT_COURSES.md#source-player-physics-1-december-2026).
+Slide terrain keeps its own simplified ground movement; the walk does not run on
+it. The DS slides did not change.
+
 ## Super Mario 64 DS
 
 ```powershell

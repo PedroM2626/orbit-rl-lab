@@ -1,0 +1,190 @@
+{
+ "kind": "n64_course_speed_before_and_now",
+ "envs": 64,
+ "batch_steps": 300,
+ "rounds": 5,
+ "pinned_cpu": 2,
+ "threads": 1,
+ "machine": {
+  "system": "Windows",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "machine": "AMD64",
+  "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "logical_cpus": 32,
+  "python": "3.11.9",
+  "usable_ram_bytes": 34049417216,
+  "cpu_utilization_percent_at_probe": 5,
+  "physical_cores": 24,
+  "os_build": "26300",
+  "cpu_name": "Intel(R) Core(TM) i9-14900HX",
+  "logical_processors": 32,
+  "os_name": "Microsoft Windows 11 Home Single Language",
+  "windows_power_scheme": "GUID do Esquema de Energia: 381b4222-f694-41f0-9685-ff5bb260df2e  (Equilibrado)",
+  "nvidia_gpus": [
+   {
+    "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+    "driver": "556.29",
+    "memory_mib": "8188",
+    "utilization_percent_at_probe": "0",
+    "temperature_c_at_probe": "44"
+   }
+  ]
+ },
+ "libraries_sha256": {
+  "before": "6293d46df901315c32e4f24b649dc2ce391446f8e08ba72eefe4fb134da0b978",
+  "now": "5d506eb83d3fd9d462948cdc49f5d23d98586f3558a88ef7f3b53c04eda26207"
+ },
+ "median_ratio": 0.6759,
+ "rows": [
+  {
+   "level": "levels/sm64_bbh_static.json",
+   "before": 427925,
+   "now": 263178,
+   "median_ratio": 0.5962
+  },
+  {
+   "level": "levels/sm64_bitdw_static.json",
+   "before": 286649,
+   "now": 226301,
+   "median_ratio": 0.7778
+  },
+  {
+   "level": "levels/sm64_bitfs_static.json",
+   "before": 239333,
+   "now": 172464,
+   "median_ratio": 0.7187
+  },
+  {
+   "level": "levels/sm64_bits_static.json",
+   "before": 314854,
+   "now": 230878,
+   "median_ratio": 0.7248
+  },
+  {
+   "level": "levels/sm64_bob_static.json",
+   "before": 300792,
+   "now": 196566,
+   "median_ratio": 0.6533
+  },
+  {
+   "level": "levels/sm64_ccm_slide_original.json",
+   "before": 307828,
+   "now": 229863,
+   "median_ratio": 0.7444
+  },
+  {
+   "level": "levels/sm64_ccm_static.json",
+   "before": 322820,
+   "now": 207681,
+   "median_ratio": 0.6438
+  },
+  {
+   "level": "levels/sm64_cotmc_static.json",
+   "before": 350414,
+   "now": 226831,
+   "median_ratio": 0.6459
+  },
+  {
+   "level": "levels/sm64_ddd_static.json",
+   "before": 650995,
+   "now": 645867,
+   "median_ratio": 0.9923
+  },
+  {
+   "level": "levels/sm64_hmc_static.json",
+   "before": 248508,
+   "now": 168185,
+   "median_ratio": 0.6742
+  },
+  {
+   "level": "levels/sm64_jrb_static.json",
+   "before": 343883,
+   "now": 261232,
+   "median_ratio": 0.7597
+  },
+  {
+   "level": "levels/sm64_lll_static.json",
+   "before": 216226,
+   "now": 170933,
+   "median_ratio": 0.7725
+  },
+  {
+   "level": "levels/sm64_princess_secret_slide_original.json",
+   "before": 397970,
+   "now": 312931,
+   "median_ratio": 0.7836
+  },
+  {
+   "level": "levels/sm64_rainbow_ride_original.json",
+   "before": 164042,
+   "now": 123495,
+   "median_ratio": 0.7528
+  },
+  {
+   "level": "levels/sm64_rainbow_ride_static.json",
+   "before": 444911,
+   "now": 303093,
+   "median_ratio": 0.684
+  },
+  {
+   "level": "levels/sm64_sa_static.json",
+   "before": 597868,
+   "now": 599805,
+   "median_ratio": 1.0086
+  },
+  {
+   "level": "levels/sm64_sl_static.json",
+   "before": 322321,
+   "now": 185948,
+   "median_ratio": 0.5776
+  },
+  {
+   "level": "levels/sm64_ssl_static.json",
+   "before": 321762,
+   "now": 193279,
+   "median_ratio": 0.6007
+  },
+  {
+   "level": "levels/sm64_thi_static.json",
+   "before": 333143,
+   "now": 196065,
+   "median_ratio": 0.5845
+  },
+  {
+   "level": "levels/sm64_ttm_slide_original.json",
+   "before": 359453,
+   "now": 224007,
+   "median_ratio": 0.6232
+  },
+  {
+   "level": "levels/sm64_ttm_static.json",
+   "before": 313327,
+   "now": 199843,
+   "median_ratio": 0.6364
+  },
+  {
+   "level": "levels/sm64_vcutm_static.json",
+   "before": 362195,
+   "now": 211953,
+   "median_ratio": 0.584
+  },
+  {
+   "level": "levels/sm64_wdw_static.json",
+   "before": 383661,
+   "now": 259318,
+   "median_ratio": 0.6759
+  },
+  {
+   "level": "levels/sm64_wf_static.json",
+   "before": 283115,
+   "now": 198750,
+   "median_ratio": 0.7081
+  },
+  {
+   "level": "levels/sm64_wmotr_static.json",
+   "before": 323562,
+   "now": 211366,
+   "median_ratio": 0.6535
+  }
+ ]
+}

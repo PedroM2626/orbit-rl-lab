@@ -560,6 +560,8 @@ def main(argv=None):
     parser.add_argument("--version", choices=sorted(VERSIONS), help="Resolve #ifdef VERSION_* blocks of the collision source for this game version (otherwise conditionals are refused)")
     parser.add_argument("--spawn", type=float, nargs=3, metavar=("X", "Y", "Z"), help="Explicit avatar CENTER in meters")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--source-player", action="store_true",
+                        help="Add the player figures and gravity read from --source, with the optional Mario 64 responses")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args(argv)
     try:
@@ -575,6 +577,14 @@ def main(argv=None):
                                script=args.script or (folder / "script.c" if folder else None),
                                macro=args.macro or (folder / "areas" / str(args.area) / "macro.inc.c" if folder else None), spawn=args.spawn,
                                origin_url=args.origin_url, version=args.version)
+        if args.source_player:
+            if not args.source:
+                raise ImportFailure("--source-player needs --source")
+            try:
+                from .sm64_responses import add_source_player
+            except ImportError:
+                from sm64_responses import add_source_player
+            add_source_player(payload, args.source, args.scale)
         write_atomic(args.output, payload, args.force)
         counts = [sum(len(m[k]) for m in payload["meshes"]) for k in ("vertices", "triangles")]
         print(f"Imported STATIC collision: {counts[0]} vertices, {counts[1]} triangles -> {args.output}")

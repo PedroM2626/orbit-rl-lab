@@ -19,12 +19,10 @@ from urllib.parse import quote, urlparse
 
 try:
     from . import import_sm64 as static
-    from .sm64_player_params import from_source
-    from .sm64_responses import COURSE_RESPONSES
+    from .sm64_responses import add_source_player
 except ImportError:
     import import_sm64 as static
-    from sm64_player_params import from_source
-    from sm64_responses import COURSE_RESPONSES
+    from sm64_responses import add_source_player
 
 TAU = math.tau
 FPS = 30.0
@@ -199,10 +197,7 @@ def import_ttc(source, *, scale=.01, clocks=CLOCKS, base_level=None, origin_url=
                                        level="ttc", area=1, scale=scale, script=ttc / "script.c", macro=macro_path,
                                        origin_url=origin_url)
     document = copy.deepcopy(document)
-    parameters, gravity, evidence = from_source(source, scale)
-    document["player_physics"] = {**parameters, **copy.deepcopy(COURSE_RESPONSES)}
-    document["gravity"] = {"mode": "uniform", "vector": [0, -gravity, 0]}
-    document.setdefault("metadata", {})["player_parameter_adapter"] = evidence
+    add_source_player(document, source, scale)
     original_variants = document.get("variants") or [{"id": "inspection", "name": "Collision inspection"}]
     if not any(variant.get("id") == "hundred_coins" for variant in original_variants):
         goal_id = "ttc_hundred_coins_reference_star"

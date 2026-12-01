@@ -3262,6 +3262,7 @@ impl State {
                         && (!crouch || self.n64_turnaround.owns_held_crouch(planar))
                         && !c.slide
                         && self.ground_props.grip >= 1.0
+                        && self.ground_props.slow >= 1.0
                         && self.floor_normal.dot(self.up) > FLAT_FLOOR_COS;
                     if physics.n64_walking && !walk {
                         self.n64_turnaround.leave_walking();

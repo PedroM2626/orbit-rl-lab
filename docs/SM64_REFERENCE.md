@@ -11,10 +11,12 @@ the US ROM supplied at `roms/baserom.us.z64` to obtain animations and textures i
 memory. No ROM is downloaded or embedded in the framework's library. The
 supported ROM has SHA-1 `9bef1128717f958171a4afac3ed78ee2bb4e86ce`.
 
-Since 1 December 2026 the imported N64 Tick Tock Clock turns on the eight
-responses measured below, and every other level leaves them off. Statements that
-an option is off in the imported levels describe the state when it was measured.
-[What changed](IMPORT_SM64_DYNAMIC.md#source-player-responses-1-december-2026).
+Since 1 December 2026 the imported N64 courses turn on the eight responses
+measured below: Tick Tock Clock, the 20 static courses, the three slides and
+Rainbow Ride. The DS, Galaxy, Sunshine and authored levels do not. Statements
+that an option is off in the imported levels describe the state when it was
+measured. [Tick Tock Clock](IMPORT_SM64_DYNAMIC.md#source-player-responses-1-december-2026),
+[the other courses](IMPORT_COURSES.md#source-player-physics-1-december-2026).
 
 ## Build and run
 

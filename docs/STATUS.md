@@ -156,7 +156,7 @@ and player/trajectory calibration remain incomplete. See [Sunshine](IMPORT_SUNSH
 
 ## Other N64 courses
 
-`sm64_<course>_static.json` (20 courses) have collision (with slippery, icy, quicksand and wind surfaces), water, generic moving platforms, poles, flamethrowers, hearts, coin formations, stationary enemy markers, 1-ups and the star placements; course-specific machinery and enemy behavior are not simulated; see [IMPORT_COURSES](IMPORT_COURSES.md).
+`sm64_<course>_static.json` (20 courses) have collision (with slippery, icy, quicksand and wind surfaces), water, generic moving platforms, poles, flamethrowers, hearts, coin formations, stationary enemy markers, 1-ups and the star placements; course-specific machinery and enemy behavior are not simulated; see [IMPORT_COURSES](IMPORT_COURSES.md). Since 1 December 2026 these courses, the N64 slides and Rainbow Ride ship with the source player figures, gravity and the Mario 64 responses; ice, quicksand depth, ground wind and water remain approximations, and none has recorded routes. [Per-course comparison](IMPORT_COURSES.md#source-player-physics-1-december-2026).
 
 ## Curriculum maps
 

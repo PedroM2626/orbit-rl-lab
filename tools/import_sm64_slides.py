@@ -20,6 +20,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import import_sm64 as base  # noqa: E402
+from sm64_responses import add_source_player  # noqa: E402
 
 SCALE = 0.01
 COIN_PRESETS = {"macro_yellow_coin_1", "macro_yellow_coin_2"}
@@ -214,7 +215,7 @@ def main(argv=None):
         for spec in SLIDES:
             if args.only and spec["id"] not in args.only:
                 continue
-            level = build_slide(spec, args.source)
+            level = add_source_player(build_slide(spec, args.source), args.source, SCALE)
             target = args.output_dir / f"sm64_{spec['id']}_original.json"
             base.write_atomic(target, level, args.force)
             print(f"{target}: {len(level['meshes'])} meshes, {level['metadata']['coins']} coins, finish at {[round(v, 1) for v in level['collectibles'][-1]['position']]}")

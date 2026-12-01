@@ -1,5 +1,21 @@
 # Performance measurements
 
+## N64 courses with the source player physics on 1 December 2026
+
+The 25 other imported N64 level files now ship with the source player physics
+and the Mario 64 responses. On one pinned logical core (64 environments, 300
+batch steps, five alternating rounds, held random controls), each file as it was
+with the previous GNU library is compared with the file as it ships with the
+current one. The median file runs 32% fewer steps per second. The range goes
+from no change, in the two files where the controls stay in water (Dire, Dire
+Docks and Secret Aquarium, 0.99 and 1.01 times), to 42% fewer in Snowman's Land.
+Big Boo's Haunt goes from 428,000 to 263,000 steps per second and Rainbow Ride
+from 164,000 to 123,000. The ratios include both the extra collision queries and
+the different places the same controls now reach. The engine change itself gave
+identical trajectories in the 343 level variants that `compare_libraries.py`
+checks. Several threads were not measured.
+[Per-level figures](../benchmarks/n64_courses_speed_20261201.json).
+
 ## Second speed pass on 30 November 2026
 
 Three more changes alter no result and mostly help courses with mechanisms and

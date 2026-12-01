@@ -294,6 +294,18 @@ dividiam assim:
   passam dos 7.200 controles de antes, e as quatro variantes dessa missão agora
   permitem 9.000.
   [TTC com as opções](IMPORT_SM64_DYNAMIC.md#source-player-responses-1-december-2026).
+  No mesmo dia, as outras fases importadas do N64 passaram a vir com os valores
+  do jogador lidos do código original, a gravidade de 36 m/s² e as mesmas
+  opções: 20 cursos, três escorregadores e os dois arquivos da Rainbow Ride.
+  Em sequências aleatórias contra o libsm64, 24 dos 25 arquivos acompanham o
+  original por mais tempo em todas as 40 sequências. No Snowman's Land são 21
+  de 40, mas o total dobra. Continuam em aberto o gelo e o piso muito
+  escorregadio, o afundamento na areia movediça, o vento no chão e a água. Essas
+  fases não têm rotas gravadas.
+  [Comparação por fase](IMPORT_COURSES.md#source-player-physics-1-december-2026).
+  A mudança custa velocidade: em um núcleo, a mediana dos 25 arquivos faz 32%
+  menos passos por segundo, de nenhuma perda a 42%.
+  [Medida](BENCHMARKS.md#n64-courses-with-the-source-player-physics-on-1-december-2026).
   Velocidade: a meta é fidelidade máxima sem perder passos por segundo. Depois
   da segunda rodada de otimização, com todas as opções do N64 ligadas o TTC faz
   54% mais passos por segundo que a versão de 29 de novembro com elas desligadas

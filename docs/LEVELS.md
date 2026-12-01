@@ -732,9 +732,12 @@ A mesh's per-triangle `surfaces` labels (SM64 `SURFACE_*` names) have these effe
 | `BURNING`, `DAMAGE`, `NEEDLE` | damages (and bounces) the character |
 | `SLIPPERY` (not `NOT_SLIPPERY`) | ground grip 0.4: slower to speed up and to stop |
 | `VERY_SLIPPERY`, `ICE` | ground grip 0.12 |
-| `SHALLOW_QUICKSAND`, `MOVING_QUICKSAND` (non-deep) | top ground speed halved |
+| `QUICKSAND`, `MOVING_QUICKSAND`, `SHALLOW_MOVING_QUICKSAND` (non-deep) | top ground speed halved |
+| `SHALLOW_QUICKSAND` (still) | no slowdown: the source slows Mario only past a depth this sand never reaches |
 | `MOVING_QUICKSAND@p` | carries the character along the push angle `(p & 255) / 256` turns (0 = +Z) at 12, 8, 4 or 0 units/frame (3.6, 2.4, 1.2, 0 m/s) chosen by `p >> 8` (`sMovingSandSpeeds`) |
 | `HORIZONTAL_WIND@p` | pushes at 10.8 m/s² along the same angle while standing on it (`check_horizontal_wind` adds 1.2 units/frame per frame) |
+
+With `n64_walking`, floors with less than full grip and quicksand that slows keep this simpler ground model: neither the walk nor `ground_response` runs on them. The walk does run on wind floors, where it stays closer to the original than the push in the table.
 
 The `@p` suffix is the triangle's force parameter, written by the N64 importer for wind and moving sand. The grips and the wind push are approximations of the game's friction and slide machinery, not its values; `terrain: "slide"` still replaces the ground model for the whole level. Cameras, warps, hangable ceilings, flowing water and vertical wind remain metadata. Tagged Vanish/phase, Drill and Bulb surfaces have runtime power-dependent collision rules; see [AVATARS](AVATARS.md). A `one_up` collectible increments `one_ups` (no lives are modelled).
 

@@ -57,6 +57,31 @@ How to read the results above:
 - **Closest approach of 0 m with `not found`** (Whomp's Fortress star 3, Lethal Lava Land star 1, Snowman's Land star 3, Cool, Cool Mountain star 1): the search touched the star's position without collecting it. A star may be gated by a requirement of the level (the red-coin stars need their eight red coins first; this was not investigated per star) that the blind search did not satisfy; it does not mean the star is unreachable.
 - **Not found with a large distance:** the Rainbow Ride stars (most need the poles, the carpets or the switch, and the search does not plan), the N64 Tall Tall Mountain and Princess's Secret Slide, the DS Princess's Secret Slide (inferred spawn) and the far stars of the static courses. Nothing is proven for them; a bigger budget (`--population 1024 --generations 200`) or a planner might find routes.
 
+## N64 courses with the source player physics (1 December 2026)
+
+The two tables above predate the [source player physics](IMPORT_COURSES.md#source-player-physics-1-december-2026)
+that the N64 courses now ship with. Their N64 rows were searched again with the
+same budgets and one native build, on the levels as they were just before the
+change and as they are now. With the old files the search collects one star, the
+Cool, Cool Mountain slide. With the new ones it collects three: that slide,
+Princess's Secret Slide (generation 17, 40.6 s of play) and Snowman's Land
+star 2 (generation 0, 21.1 s of play). No `found` row was lost. The Jolly Roger
+Bay star 3 that the older table marks as found is not found by the current build
+with either file. The two new winning sequences are not kept in the repository.
+
+| Rows not found with either file | Closest approach before | Now |
+| --- | ---: | ---: |
+| Tall Tall Mountain slide | 16.3 m | 24.9 m |
+| Rainbow Ride stars 1 to 5 | 56.8, 107.1, 50.1, 69.5, 30.3 m | 57.1, 85.5, 0.3, 71.0, 32.0 m |
+| Bob-omb Battlefield stars 1 and 2 | 18.0, 5.8 m | 17.8, 7.3 m |
+| Whomp's Fortress stars 1 to 5 | 42.7, 61.2, 0.0, 27.2, 24.3 m | 42.2, 29.0, 0.1, 28.0, 9.5 m |
+| Cool, Cool Mountain stars 1 and 2 | 0.1, 10.9 m | 0.2, 3.9 m |
+| Jolly Roger Bay stars 1 to 3 | 13.1, 8.5, 26.4 m | 13.2, 7.8, 10.4 m |
+| Lethal Lava Land stars 1 and 2 | 0.1, 3.7 m | 1.7, 6.9 m |
+| Snowman's Land stars 1 and 3 | 21.4, 0.1 m | 23.8, 0.1 m |
+
+The search is blind, so these distances do not say whether a star can be reached.
+
 ## Sweet Sweet revalidated with electric rails (2026-11-17)
 
 The earlier 2,216-action sequence was invalidated by adding the six original electric rails. Exact-prefix staged search found a replacement at 2,128 actions (about 70.9 seconds). `examples/sequences/sweet_sweet_scenario_1.json` stores it, and `tests/test_sweet_sweet_sequence.py` verifies collection from the full original-data start. This establishes reachability in the current approximate simulator only.

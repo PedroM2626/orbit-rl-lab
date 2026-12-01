@@ -31,6 +31,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import import_sm64 as static  # noqa: E402
+from sm64_responses import add_source_player  # noqa: E402
 import import_sm64_dynamic as dynamic  # noqa: E402
 
 FPS = 30.0
@@ -479,6 +480,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         document = import_rr(args.source, scale=args.scale, version=args.version, origin_url=args.origin_url)
+        add_source_player(document, args.source, args.scale)
         static.write_atomic(args.output, document, force=args.force)
         report = document["metadata"]["import_report"]
         print(f"Wrote {args.output}: {len(document['meshes'])} meshes ({report['moving_or_gated_meshes']} moving, collapsing or gated), "

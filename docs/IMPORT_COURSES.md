@@ -21,6 +21,57 @@ The output of `import_sm64.py` ([IMPORT](IMPORT.md)) plus the generic object lay
 
 Each star is one variant (`star_01`, ...) whose goal it is. Only the stars the course script places as `bhvStar` or red-coin stars are imported; stars that come from bosses, boxes, cannons or other objects are in the report as unsupported, which is why some courses show fewer than six (the Bowser courses, Dire, Dire Docks and Tiny-Huge Island show none). `metadata.import_report.generic_objects` counts what was added.
 
+## Source player physics (1 December 2026)
+
+The 20 courses here, the three N64 slides and both Rainbow Ride files now ship
+with the player figures that the importers read from the source checkout, its
+gravity of 36 m/s² (they had 25 m/s² and the simulator's default player) and the
+eight [source player responses](IMPORT_SM64_DYNAMIC.md#source-player-responses-1-december-2026)
+that Tick Tock Clock already had. `sm64_rainbow_ride_static.json` comes from the
+generic importer, which adds them with `--source-player`.
+`ttc_sm64_static.json`, the base of the comparison tools, and the authored
+courses keep their physics.
+
+`tools/compare_sm64_courses.py` measures how long the simulator stays with
+libsm64 on each of these 25 files: 40 seeded sets of 450 controls from the start,
+on collision only, with water removed, seesaws held still, the surface force
+parameter kept and the slides marked as slide terrain on the original side.
+Dire, Dire Docks starts on the floor, as its entrance is 77 m up in the water.
+
+| Controls followed, of 450,000 | Default player | As shipped |
+| --- | ---: | ---: |
+| Within 0.1 m | 10,420 | 131,748 |
+| Within 0.5 m | 14,634 | 143,179 |
+| Within 2 m | 30,805 | 180,001 |
+
+At 0.5 m, 24 of the 25 files are followed longer with all 40 sets. Snowman's
+Land is the exception: 21 sets last longer and 19 shorter, and its total still
+doubles. The three slides and Snowman's Land gain least, 2.0 to 2.2 times.
+[Per-course figures](../benchmarks/n64_courses_physics_20261201.json).
+
+This is a measure of the player on the collision near each start. It is not a
+measure of a whole course: the other side has no water, objects or warps, and
+most runs still part from the original within a few seconds. Known gaps:
+
+- **Ice and very slippery floors** are not faithful with either physics. On a
+  flat pad, walking there is now up to 12 m from the original after 100
+  controls; the default player was 3 to 13 m. Slipping down slopes and the
+  braking of each floor class are not ported.
+- **Quicksand:** the walk does not run on quicksand that slows. Without that
+  rule, a flat pad drifted up to 11 m from the original, and with it up to 5 m.
+  Still shallow quicksand no longer slows, as in the source, and then walking on
+  it matches the pad exactly. The sinking depth is not ported. The seeded runs
+  above did not reach sand, so only the pads measure this.
+- **Wind** on the ground is still the simulator's own push, which the walk does
+  not take. Wind in the air, water and swimming are as before.
+- None of these courses has recorded routes. Whether each star can still be
+  collected is not established; [REACHABILITY](REACHABILITY.md) has the
+  search results.
+
+The new physics costs speed: the median file runs 32% fewer steps per second on
+one core, and the range is from no change to 42% fewer.
+[Measurement](BENCHMARKS.md#n64-courses-with-the-source-player-physics-on-1-december-2026).
+
 ## What is not simulated
 
 Everything in each file's `metadata.import_report.unsupported_records`: the course-specific objects (Whomp's Fortress platforms and elevators, the Bowser machinery, rotating cubes, doors, warps, switches other than the blue-coin one, cannons, signposts, breakable boxes, cap boxes, Monty Moles, Boos and the other enemies' real behavior), the toxic haze, lava volumes that are not surface labels, vertical wind and flowing water, camera and warps. Complete original missions are not implemented for all courses; [REACHABILITY](REACHABILITY.md) says which stars a search could and could not reach. The Rainbow Ride, Tick Tock Clock and slide courses have richer importers ([IMPORT_RAINBOW_RIDE](IMPORT_RAINBOW_RIDE.md), [IMPORT_SM64_DYNAMIC](IMPORT_SM64_DYNAMIC.md), [IMPORT_SLIDES](IMPORT_SLIDES.md)). The Tower of the Wing Cap is left out because its Mario start is not over any collision triangle (its floor is made of special surfaces).

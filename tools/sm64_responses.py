@@ -1,8 +1,15 @@
 """The optional Mario 64 player responses, with the values the libsm64 comparisons measured.
 
-Tick Tock Clock ships with them. The comparison tools take a course's physics
-without them, so that each comparison states which responses it turns on.
+The imported Mario 64 courses ship with them. The comparison tools take a course's
+physics without them, so that each comparison states which responses it turns on.
 """
+
+import copy
+
+try:
+    from .sm64_player_params import from_source
+except ImportError:
+    from sm64_player_params import from_source
 
 MEASURED_GROUND_RESPONSE = {
     "start_speed": 2.4,
@@ -57,6 +64,15 @@ COURSE_RESPONSES = {
     "n64_walking": True,
 }
 OPTIONAL_KEYS = (*COURSE_RESPONSES, "air_wall_rebound")
+
+
+def add_source_player(document, source, scale=0.01):
+    """Give an imported course the source's player figures and gravity, with the responses."""
+    parameters, gravity, evidence = from_source(source, scale)
+    document["player_physics"] = {**parameters, **copy.deepcopy(COURSE_RESPONSES)}
+    document["gravity"] = {"mode": "uniform", "vector": [0, -gravity, 0]}
+    document.setdefault("metadata", {})["player_parameter_adapter"] = evidence
+    return document
 
 
 def without_responses(physics):

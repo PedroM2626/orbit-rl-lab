@@ -113,7 +113,9 @@ impl SurfaceProps {
         if has("QUICKSAND") {
             if has("DEEP") || has("INSTANT") {
                 lethal = true;
-            } else {
+            } else if !has("SHALLOW") || has("MOVING") {
+                // Still shallow quicksand sinks Mario 10 units at most, and
+                // `update_walking_speed` only slows him past that depth.
                 props.slow = 0.5;
             }
             if has("MOVING") {
