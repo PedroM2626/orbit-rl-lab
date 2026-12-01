@@ -408,8 +408,60 @@ moves differ:
 | Long jump, top horizontal speed | 54 | 32 |
 | Ground pound | hangs, then 282.8 at the highest | 209.9 |
 
-None of this is ported yet: the DS controller is the same adaptation as before,
-and no DS level or recorded route changed.
+### Ported as optional responses (1 December 2026)
+
+[`tools/ds_responses.py`](../tools/ds_responses.py) holds the figures, and a
+`mario64_ds` level turns them on through `player_physics`. **No imported course
+does yet.** The measured moves above come out of the simulator with them as
+follows (`python tools/compare_sm64ds_moves.py` prints the three columns for
+every recorded move):
+
+| Move | Game | Courses now | With the responses |
+| --- | --- | --- | --- |
+| Walk and run speed, control by control (rms error in units) | | 2.4 and 11.0 | 0.00 and 0.00 |
+| Standing jump: tap, full hold | 110, 241.5 | 143.8, 215 | 110, 241.5 |
+| Running jump, full hold | 363.7 | 306 | 363.7 |
+| Triple jump, pressed 2 and 5 controls after landing | 838.3, 849.8 | 709.8 | 838.3, 849.8 |
+| Backflip: high, along | 546.8, 264 | 472.5, 532 | 546.7, 264 |
+| Side flip | 546.8 | 256.7 | 546.7 |
+| Long jump, top horizontal speed | 54 | 32 | 54 |
+| Ground pound | 282.8 | 209.9 | 220.3 (not ported) |
+
+A running jump's speed matches within 0.13 units rms across the take-off, flight
+and landing. The four triple-jump chains match to 0.03 units in height and 0.2 in
+speed until control 87, where the game's floor ends. What the options are:
+
+- `discrete_gravity` takes one gravity step per control, before the move, with
+  the measured scales for a held and a released button while rising. The launch
+  control takes the full step and a triple jump never takes the released one.
+  Flights then follow the 30 Hz rule exactly instead of four sub-steps.
+- `ground_response` gains a unit per control (`drive`), starts a control after
+  the pad (`start_delay_controls`), keeps the old pad for three controls after
+  it is let go (`release_delay_controls`), drops a run to 13.4 when it is
+  (`release_cap`), brakes 2.8 a control against a reversed pad without turning
+  Mario (`reverse_deceleration`), and follows a landing's slow-down
+  (`landing`). `crouch_keeps_speed` leaves a run alone while crouching for a
+  long jump.
+- `air_jump_response`, `side_flip_response`, `backflip_response` and
+  `long_jump_response` give the speed in flight: a jump gains 1.3 and loses 0.5
+  a control up to 29.7, a side flip 2 and 0.5 around 14 to 15.5, a long jump
+  loses 0.68 and 0.85 more above 50.5 (a fit to 0.22 units).
+- Only Mario gets them, as the Galaxy walk does. Luigi, Wario and Yoshi keep
+  their figures, and a power-up keeps its own motion.
+
+What the options leave unported or unmeasured: the ground pound, the long
+jump's landing (the game drops to 10 where the simulator keeps its speed), the
+sideways speed in the air and the walk's turning speed (both taken from the
+Mario 64 responses), a backflip's drive (the jump's), and the pad's all-or-
+nothing push, since the simulator's stick is analog: a jump begun on a walk, a
+half stick, gains speed at a quarter of the game's rate.
+
+**Why no course has them on.** The 64 recorded Tick Tock Clock DS routes were
+found with the old movement. On a copy of the course with the responses every
+one fails, and re-recording two of them through the feedback controller, as the
+Galaxy routes were, ended the episode early. Turning them on needs new routes,
+so it is left for a decision. `add_measured_responses(document)` in
+`tools/ds_responses.py` adds them to a course document.
 
 ### Limits
 
@@ -430,7 +482,7 @@ worked out.
 | Power Flower blocks (2), 1-up block, Wario-only brick, heart and poles (2) | **Mapped** reference interactions. Original cap/block states, exact contact volumes and pole headstands remain incomplete; see [AVATARS](AVATARS.md). |
 | CLPS effects | Death/burning and type 17 Vanish walls are mapped; other friction, sound, water and camera behavior remains unported. Full `clps_semantics_resolved` stays false. |
 | Path/node tables, doors, exits, teleports | TTC does not use these categories. Synthetic reader tests do not validate all original layouts. |
-| DS player controller | Source character ratios and selected powers exist; the complete movement state machine is not ported. [Measured gaps](#movement-measured-in-the-game-1-december-2026). |
+| DS player controller | Source character ratios and selected powers exist; the complete movement state machine is not ported. Walk, run, jumps, flips and the long jump are [measured and available as options](#ported-as-optional-responses-1-december-2026), not on in any course. |
 
 Limits that still hold for what was imported: the mechanism adapters marked as
 approximate; the random setting; coins with the framework's simplified collection

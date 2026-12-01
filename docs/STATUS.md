@@ -17,8 +17,11 @@ evaluations still had no full-course finishes.
 [Exact-state curriculum evidence](LEARNER_COMPARISON.md#center-from-before-the-final-launch).
 
 Also on 1 December 2026, Mario's walk, run and jumps were recorded from Super
-Mario 64 DS in an emulator. Most differ from the simulator's DS controller,
-which is unchanged. [Measurements and gaps](IMPORT_DS.md#movement-measured-in-the-game-1-december-2026).
+Mario 64 DS in an emulator, and the simulator can now reproduce them as optional
+responses (heights exact, speeds within 0.13 units for running jumps). No course
+has them on: the 64 recorded DS routes fail with them.
+[Measurements](IMPORT_DS.md#movement-measured-in-the-game-1-december-2026) and
+[the options](IMPORT_DS.md#ported-as-optional-responses-1-december-2026).
 
 Since 1 December 2026 the imported Galaxy courses ship with the measured walk,
 standing jump and running jump. Their four routes were recorded again. The Center

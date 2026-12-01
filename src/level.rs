@@ -1664,6 +1664,16 @@ pub struct PlayerPhysics {
     /// Optional 30 Hz response for single, double, triple and side-flip jumps.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub jump_response: Option<AirResponse>,
+    /// The same response for the `mario64_ds` profile, without the Mario 64 walking rules.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub air_jump_response: Option<AirResponse>,
+    /// The flight of a side flip, for the `mario64_ds` profile; `air_jump_response` when absent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub side_flip_response: Option<AirResponse>,
+    /// Gravity applied once per 30 Hz control, before the move, with its own scales for a
+    /// held and a released jump button while rising (Super Mario 64 DS).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub discrete_gravity: Option<DiscreteGravity>,
     pub sideflip_speed: f32,
     pub sideflip_horizontal: f32,
     pub wall_jump_speed: f32,
@@ -1713,6 +1723,9 @@ impl Default for PlayerPhysics {
             backflip_horizontal: 3.5,
             backflip_response: None,
             jump_response: None,
+            air_jump_response: None,
+            side_flip_response: None,
+            discrete_gravity: None,
             sideflip_speed: 15.0,
             sideflip_horizontal: 5.0,
             wall_jump_speed: 12.0,
@@ -1774,11 +1787,35 @@ impl PlayerPhysics {
                 .is_none_or(|flight| flight.validate())
             && self.jump_response.is_none_or(|flight| flight.validate())
             && self
+                .air_jump_response
+                .is_none_or(|flight| flight.validate())
+            && self
+                .side_flip_response
+                .is_none_or(|flight| flight.validate())
+            && self.discrete_gravity.is_none_or(|rule| rule.validate())
+            && self
                 .long_jump_response
                 .is_none_or(|flight| flight.validate())
             && self
                 .air_wall_rebound
                 .is_none_or(|rebound| rebound.validate())
+    }
+}
+/// Gravity as one step per 30 Hz control, as `Super Mario 64 DS` applies it: the step comes
+/// before the move, a launch control always takes the full step, and a rising character takes
+/// `held_rising` times gravity while the jump button is held and `released_rising` times after
+/// letting go. A triple jump does not take the released step.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct DiscreteGravity {
+    pub held_rising: f32,
+    pub released_rising: f32,
+}
+impl DiscreteGravity {
+    fn validate(&self) -> bool {
+        self.held_rising.is_finite()
+            && self.held_rising > 0.0
+            && self.released_rising.is_finite()
+            && self.released_rising >= self.held_rising
     }
 }
 /// Optional 60 Hz vertical response for a single jump from rest.
@@ -1837,6 +1874,47 @@ pub struct GroundResponse {
     pub turn_speed: f32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub activation: Option<GroundActivation>,
+    /// Releasing the stick at or above `brake_threshold` first drops the speed to this
+    /// (Super Mario 64 DS), then slows at `brake_deceleration`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub release_cap: Option<f32>,
+    /// Slows at this rate against a stick that is turned around, keeping the facing until
+    /// the character stops, in place of `brake_deceleration`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reverse_deceleration: Option<f32>,
+    /// Controls a stick pushed from rest moves nothing before the walk begins.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub start_delay_controls: u32,
+    /// Controls the walk goes on with the old stick after it is let go.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub release_delay_controls: u32,
+    /// How a landing slows the character before the walk takes over again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub landing: Option<GroundLanding>,
+    /// Holding crouch does not cut the running speed (the jump that follows needs it).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub crouch_keeps_speed: bool,
+}
+fn is_zero(value: &u32) -> bool {
+    *value == 0
+}
+/// The controls after a landing (Super Mario 64 DS): the first keeps the flight's speed; the
+/// next `hold_controls` slow it by `deceleration`, down to `speed_limit` with the stick held
+/// and down to nothing without it; a stick let go goes on slowing at that rate until it stops.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct GroundLanding {
+    pub hold_controls: u32,
+    pub speed_limit: f32,
+    pub deceleration: f32,
+}
+impl GroundLanding {
+    fn validate(&self) -> bool {
+        self.hold_controls > 0
+            && self.speed_limit.is_finite()
+            && self.speed_limit > 0.0
+            && self.deceleration.is_finite()
+            && self.deceleration > 0.0
+    }
 }
 impl GroundResponse {
     fn validate(&self) -> bool {
@@ -1851,7 +1929,14 @@ impl GroundResponse {
             ]
             .into_iter()
             .all(|v| v.is_finite() && v > 0.0)
-            && self.brake_deceleration >= self.coast_deceleration
+            // A release cap is for a run that slows more gently than a walk does.
+            && (self.brake_deceleration >= self.coast_deceleration || self.release_cap.is_some())
+            && self
+                .release_cap
+                .into_iter()
+                .chain(self.reverse_deceleration)
+                .all(|v| v.is_finite() && v > 0.0)
+            && self.landing.is_none_or(|landing| landing.validate())
             && self
                 .activation
                 .is_none_or(|activation| activation.validate())
@@ -1888,16 +1973,21 @@ pub struct AirResponse {
     /// Extra drag beyond `reverse_threshold`; `limit_deceleration` when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reverse_limit_deceleration: Option<f32>,
+    /// The forward speed never exceeds this.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub forward_limit: Option<f32>,
 }
 
 pub type LongJumpResponse = AirResponse;
 
 impl AirResponse {
     fn validate(&self) -> bool {
-        [self.drive, self.forward_threshold, self.reverse_threshold]
+        [self.forward_threshold, self.reverse_threshold]
             .into_iter()
+            .chain(self.forward_limit)
             .all(|value| value.is_finite() && value > 0.0)
             && [
+                self.drive,
                 self.coast_deceleration,
                 self.limit_deceleration,
                 self.lateral_speed,
@@ -2236,25 +2326,36 @@ impl Level {
             "n64_walking requires n64_landing_recovery",
         )?;
         check(
-            matches!(self.physics_profile.as_str(), "mario64" | "galaxy")
-                || self
-                    .player_physics
-                    .is_none_or(|p| p.ground_response.is_none()),
-            "ground_response requires the mario64 or galaxy physics profile",
+            matches!(
+                self.physics_profile.as_str(),
+                "mario64" | "galaxy" | "mario64_ds"
+            ) || self
+                .player_physics
+                .is_none_or(|p| p.ground_response.is_none()),
+            "ground_response requires the mario64, galaxy or mario64_ds physics profile",
         )?;
         check(
-            self.physics_profile == "mario64"
+            matches!(self.physics_profile.as_str(), "mario64" | "mario64_ds")
                 || self
                     .player_physics
                     .is_none_or(|p| p.long_jump_response.is_none()),
-            "long_jump_response requires the mario64 physics profile",
+            "long_jump_response requires the mario64 or mario64_ds physics profile",
         )?;
         check(
-            self.physics_profile == "mario64"
+            matches!(self.physics_profile.as_str(), "mario64" | "mario64_ds")
                 || self
                     .player_physics
                     .is_none_or(|p| p.backflip_response.is_none()),
-            "backflip_response requires the mario64 physics profile",
+            "backflip_response requires the mario64 or mario64_ds physics profile",
+        )?;
+        check(
+            self.physics_profile == "mario64_ds"
+                || self.player_physics.is_none_or(|p| {
+                    p.air_jump_response.is_none()
+                        && p.side_flip_response.is_none()
+                        && p.discrete_gravity.is_none()
+                }),
+            "air_jump_response, side_flip_response and discrete_gravity require the mario64_ds physics profile",
         )?;
         check(
             self.physics_profile == "mario64"

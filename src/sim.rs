@@ -1617,6 +1617,12 @@ pub struct State {
     ground_drive: Option<GroundDrive>,
     #[serde(skip)]
     n64_jump_ascent: bool,
+    /// The last jump from the floor was a triple jump (Super Mario 64 DS gravity).
+    #[serde(skip)]
+    ds_triple: bool,
+    /// The flight in progress began as a side flip (Super Mario 64 DS).
+    #[serde(skip)]
+    ds_side_flip: bool,
     /// Set only during the contacts of a fall that has no floor under it.
     #[serde(skip)]
     passing_ledge: bool,
@@ -1958,6 +1964,8 @@ impl State {
             ground_brake: None,
             ground_drive: None,
             n64_jump_ascent: false,
+            ds_triple: false,
+            ds_side_flip: false,
             passing_ledge: false,
             walk_floor: None,
             resolved: false,
@@ -2620,9 +2628,50 @@ impl State {
                 .clamp(0.0, 1.0)
                 .powi(2);
             self.ground_drive = Some(drive);
+        } else if response.start_delay_controls > 0 || response.release_delay_controls > 0 {
+            // Super Mario 64 DS: the walk begins and ends a few controls after the stick.
+            // `seconds` counts the controls spent waiting at rest.
+            let mut drive = self.ground_drive.unwrap_or_default();
+            if desired.length_squared() > 0.001 {
+                drive.stick = desired;
+                drive.release_left = response.release_delay_controls;
+            } else if drive.release_left > 0 {
+                drive.release_left -= 1;
+                desired = drive.stick;
+            } else {
+                drive.seconds = 0.0;
+            }
+            if desired.length_squared() > 0.001
+                && speed < 0.0001
+                && drive.seconds < response.start_delay_controls as f32
+            {
+                drive.seconds += 1.0;
+                self.ground_drive = Some(drive);
+                return Vec3::ZERO;
+            }
+            self.ground_drive = Some(drive);
+        }
+        if let Some(landing) = response.landing {
+            let since_landing = ((self.time - self.last_landing) / CONTROL_DT - 0.001)
+                .ceil()
+                .max(1.0) as u32;
+            if since_landing <= landing.hold_controls + 1 && speed > 0.0001 {
+                if since_landing == 1 {
+                    return planar;
+                }
+                let heading = planar / speed;
+                if desired.length_squared() > 0.001 {
+                    self.ground_brake = None;
+                    let kept = landing.speed_limit.min(speed);
+                    return heading * (speed - landing.deceleration * CONTROL_DT).max(kept);
+                }
+                let deceleration = *self.ground_brake.get_or_insert(landing.deceleration);
+                return heading * (speed - deceleration * CONTROL_DT).max(0.0);
+            }
         }
         let intensity = desired.length_squared();
         if intensity <= 0.001 {
+            let first = self.ground_brake.is_none();
             let deceleration =
                 *self
                     .ground_brake
@@ -2631,6 +2680,11 @@ impl State {
                     } else {
                         response.coast_deceleration
                     });
+            if let Some(cap) = response.release_cap {
+                if first && speed >= response.brake_threshold && speed > cap {
+                    return planar.normalize_or_zero() * cap;
+                }
+            }
             return planar.normalize_or_zero()
                 * (speed - deceleration * grip * CONTROL_DT).max(0.0);
         }
@@ -2646,7 +2700,10 @@ impl State {
         let heading = planar / speed;
         let alignment = heading.dot(direction);
         if alignment < -0.75 {
-            return heading * (speed - response.brake_deceleration * dt).max(0.0);
+            let deceleration = response
+                .reverse_deceleration
+                .unwrap_or(response.brake_deceleration);
+            return heading * (speed - deceleration * dt).max(0.0);
         }
         let (turn_sin, turn_cos) = (response.turn_speed * dt)
             .min(std::f32::consts::PI)
@@ -2680,6 +2737,9 @@ impl State {
                 .reverse_limit_deceleration
                 .unwrap_or(response.limit_deceleration)
                 * CONTROL_DT;
+        }
+        if let Some(limit) = response.forward_limit {
+            forward = forward.min(limit);
         }
         heading * forward + sideways_stick * response.lateral_speed
     }
@@ -3223,12 +3283,16 @@ impl State {
                 self.hover_target = f32::NAN;
                 self.hover_spent = false;
                 self.n64_jump_ascent = false;
+                self.ds_triple = false;
+                self.ds_side_flip = false;
             }
             let (pole_velocity, pole_blocks_jump) =
                 self.update_pole(c, &action, jump && sub == 0, crouch);
             let mut jump = jump && !pole_blocks_jump;
             let mut jump_crouch = crouch;
             let mut launched_running = false;
+            // A jump or kick leaves the floor on this substep.
+            let mut launched_jump = false;
             if pole_blocks_jump && self.pole.is_none() {
                 vertical = self.up * self.velocity.dot(self.up);
                 planar = self.velocity - vertical;
@@ -3332,6 +3396,9 @@ impl State {
                     self.long_jump = false;
                     self.air_reaction = None;
                     self.n64_jump_ascent = false;
+                    self.ds_triple = false;
+                    self.ds_side_flip = false;
+                    launched_jump = true;
                     if let Some(heading) = side_flip_heading {
                         jump_speed = physics.sideflip_speed;
                         planar = heading * physics.sideflip_horizontal;
@@ -3371,6 +3438,12 @@ impl State {
                     {
                         jump_speed = physics.sideflip_speed;
                         planar = desired.normalize() * physics.sideflip_horizontal;
+                        if physics.air_jump_response.is_some() {
+                            // The flight turns to the new heading and follows its own response.
+                            self.facing = desired.normalize();
+                            self.air_reaction = Some(AirReaction::Jump);
+                            self.ds_side_flip = true;
+                        }
                         if physics.combo_from_landing {
                             self.jump_combo = 0;
                         }
@@ -3405,6 +3478,7 @@ impl State {
                             if self.jump_combo == 3 && speed < physics.triple_min_speed {
                                 self.jump_combo = 1;
                             }
+                            self.ds_triple = self.jump_combo == 3;
                             if let Some((vertical, heading)) = sampled_launch {
                                 jump_speed = vertical.launch_speed;
                                 let drive = heading.map(|heading| RunningJumpDrive {
@@ -3426,7 +3500,9 @@ impl State {
                                         * speed;
                             }
                             planar *= physics.jump_horizontal_factor;
-                            if physics.jump_response.is_some() {
+                            if physics.jump_response.is_some()
+                                || physics.air_jump_response.is_some()
+                            {
                                 // The flight keeps the takeoff heading, forwards or backwards.
                                 if planar.length_squared() > 1e-6 {
                                     let heading = planar.normalize();
@@ -3456,6 +3532,8 @@ impl State {
                     self.long_jump = false;
                     self.air_reaction = None;
                     self.n64_jump_ascent = false;
+                    self.ds_triple = false;
+                    launched_jump = true;
                     if physics.combo_from_landing {
                         self.jump_combo = 0;
                     }
@@ -3624,15 +3702,28 @@ impl State {
                     && !in_water
                     && !sliding
                     && !self.diving
-                    && (c.level.physics_profile != "galaxy"
+                    && (!matches!(c.level.physics_profile.as_str(), "galaxy" | "mario64_ds")
                         || self.avatar.character == crate::avatar::Character::Mario)
             });
+            // Super Mario 64 DS was measured with Mario alone, as the Galaxy walk was.
+            let ds_measured = c.level.physics_profile != "mario64_ds"
+                || self.avatar.character == crate::avatar::Character::Mario;
             let can_sample_flight =
                 !self.grounded && !in_water && !self.diving && self.pole.is_none();
-            let (measured_flight, rebound) = if can_sample_flight {
+            let (measured_flight, rebound) = if can_sample_flight && ds_measured {
                 match self.air_reaction {
                     Some(AirReaction::Backflip) => (physics.backflip_response, None),
-                    Some(AirReaction::Jump | AirReaction::Fall) => (physics.jump_response, None),
+                    Some(AirReaction::Jump | AirReaction::Fall) => {
+                        let jump = physics.jump_response.or(physics.air_jump_response);
+                        (
+                            if self.ds_side_flip {
+                                physics.side_flip_response.or(jump)
+                            } else {
+                                jump
+                            },
+                            None,
+                        )
+                    }
                     Some(AirReaction::Rebound(velocity)) => (None, Some(velocity)),
                     Some(AirReaction::SampledJump { .. } | AirReaction::HitWall { .. }) => {
                         (None, None)
@@ -3665,8 +3756,17 @@ impl State {
                     Some(planar)
                 }
             });
+            // With one gravity step per control the flight moves after its step, not before.
+            let discrete_gravity = physics.discrete_gravity.filter(|_| {
+                ds_measured
+                    && self.avatar.power == crate::avatar::PowerUp::None
+                    && !self.riding_yoshi
+                    && !self.cloud_form
+                    && !c.sunshine
+            });
             let deferred_flight =
-                measured_flight.is_some() || rebound.is_some() || sampled_flight.is_some();
+                (measured_flight.is_some() || rebound.is_some() || sampled_flight.is_some())
+                    && discrete_gravity.is_none();
             if measured_ground.is_none() {
                 self.ground_brake = None;
                 self.ground_drive = None;
@@ -3706,7 +3806,8 @@ impl State {
                     planar = velocity - self.up * velocity.dot(self.up);
                 }
             } else if let Some(response) = measured_flight {
-                if sub == 0 {
+                // The control that leaves the floor keeps its takeoff speed (DS).
+                if sub == 0 && !(launched_jump && discrete_gravity.is_some()) {
                     planar = self.measured_air_velocity(response, planar, desired);
                 }
             } else if let Some(velocity) = running_velocity {
@@ -3721,12 +3822,22 @@ impl State {
                 self.ground_brake = None;
                 self.ground_drive = None;
             } else if let Some(response) = measured_ground {
+                // A turned-around stick brakes first and leaves the facing alone (DS).
+                let reversing = response.reverse_deceleration.is_some()
+                    && planar.length_squared() > 1e-8
+                    && desired.length_squared() > 0.001
+                    && planar.normalize().dot(desired.normalize()) < -0.75;
                 // Measure and update at control boundaries while collision retains its substeps.
                 if sub == 0 {
+                    let ground_max = if response.crouch_keeps_speed && crouch {
+                        physics.run_speed * self.ground_props.slow
+                    } else {
+                        max_speed
+                    };
                     planar =
-                        self.ground_velocity(response, planar, desired, max_speed, ground_grip);
+                        self.ground_velocity(response, planar, desired, ground_max, ground_grip);
                 }
-                if desired.length_squared() > 0.001 {
+                if desired.length_squared() > 0.001 && !reversing {
                     let turning = self.facing.lerp(desired.normalize(), (DT * 14.0).min(1.0));
                     self.facing = (turning - self.up * turning.dot(self.up)).normalize_or_zero();
                 }
@@ -3880,6 +3991,25 @@ impl State {
                     self.yoshi_flutter_left = (self.yoshi_flutter_left - DT).max(0.0);
                 }
             }
+            let mut gravity_dt = DT;
+            if let Some(rule) = discrete_gravity.filter(|_| {
+                !self.grounded && !in_water && !hovering && !self.ground_pound && !self.diving
+            }) {
+                // One step per control, before the move: the launch control takes the full
+                // step, and so does a fall; a rise takes the held or the released step.
+                gravity_dt = CONTROL_DT;
+                gscale = if sub != 0 {
+                    0.0
+                } else if self.long_jump {
+                    physics.long_jump_gravity_scale
+                } else if launched_jump || rising_speed <= 0.0 {
+                    1.0
+                } else if self.jump_held || self.ds_triple {
+                    rule.held_rising
+                } else {
+                    rule.released_rising
+                };
+            }
             self.ability_motion(&action, desired, &mut planar, &mut vertical, &mut gscale);
             self.thrown_motion(desired, &mut planar, &mut gscale);
             self.velocity = planar + vertical;
@@ -3893,7 +4023,7 @@ impl State {
                 self.velocity = Vec3::ZERO;
                 flight_gravity = Vec3::ZERO;
             }
-            let gravity_step = gravity * DT * gscale;
+            let gravity_step = gravity * gravity_dt * gscale;
             if deferred_flight {
                 // Move at the previous control's vertical velocity, with normal collision substeps.
                 flight_gravity += gravity_step;

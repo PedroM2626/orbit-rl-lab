@@ -1,7 +1,7 @@
 {
  "kind": "sm64ds_moves_against_the_simulator",
  "moves_sha256": "1878cdcb89f9d76a574ee024daa8d5585963dc7244220312f8806ee3d07770d9",
- "native_sha256": "ea4d4c06f4eb6e85b2626e165935bd2109ff57298460f982fb3387422df8c5fd",
+ "native_sha256": "ac3a1722bf08cbacb9d8fbbf91bf23d0aadff8bf06b2614fd18cf71b5e310664",
  "vertical_rule": {
   "gravity": 4.0,
   "held_rising_gravity": 3.25,
@@ -473,6 +473,278 @@
    },
    "height_rmse": 31.9,
    "speed_rmse": 21.23
+  }
+ ],
+ "simulator_with_responses": [
+  {
+   "move": "walk",
+   "game": {
+    "highest": 0.0,
+    "distance": 422.9,
+    "top_speed": 9.0
+   },
+   "simulator": {
+    "highest": 0.0,
+    "distance": 423.0,
+    "top_speed": 9.0
+   },
+   "height_rmse": 0.0,
+   "speed_rmse": 0.0
+  },
+  {
+   "move": "run",
+   "game": {
+    "highest": 0.0,
+    "distance": 1089.0,
+    "top_speed": 36.0
+   },
+   "simulator": {
+    "highest": 0.0,
+    "distance": 1089.0,
+    "top_speed": 36.0
+   },
+   "height_rmse": 0.0,
+   "speed_rmse": 0.0
+  },
+  {
+   "move": "jump_tap",
+   "game": {
+    "highest": 110.0,
+    "distance": 0.0,
+    "top_speed": 0.0
+   },
+   "simulator": {
+    "highest": 110.0,
+    "distance": 0.0,
+    "top_speed": 0.0
+   },
+   "height_rmse": 0.0,
+   "speed_rmse": 0.0
+  },
+  {
+   "move": "jump_hold4",
+   "game": {
+    "highest": 169.2,
+    "distance": 0.0,
+    "top_speed": 0.0
+   },
+   "simulator": {
+    "highest": 169.2,
+    "distance": 0.0,
+    "top_speed": 0.0
+   },
+   "height_rmse": 0.0,
+   "speed_rmse": 0.0
+  },
+  {
+   "move": "jump_hold10",
+   "game": {
+    "highest": 234.5,
+    "distance": 0.0,
+    "top_speed": 0.0
+   },
+   "simulator": {
+    "highest": 234.5,
+    "distance": 0.0,
+    "top_speed": 0.0
+   },
+   "height_rmse": 0.0,
+   "speed_rmse": 0.0
+  },
+  {
+   "move": "jump_hold40",
+   "game": {
+    "highest": 241.5,
+    "distance": 0.0,
+    "top_speed": 0.0
+   },
+   "simulator": {
+    "highest": 241.5,
+    "distance": 0.0,
+    "top_speed": 0.0
+   },
+   "height_rmse": 0.0,
+   "speed_rmse": 0.0
+  },
+  {
+   "move": "walk_jump",
+   "game": {
+    "highest": 269.7,
+    "distance": 671.6,
+    "top_speed": 28.8
+   },
+   "simulator": {
+    "highest": 269.8,
+    "distance": 275.5,
+    "top_speed": 9.0
+   },
+   "height_rmse": 0.0,
+   "speed_rmse": 12.18
+  },
+  {
+   "move": "run_jump",
+   "game": {
+    "highest": 363.7,
+    "distance": 1782.0,
+    "top_speed": 36.0
+   },
+   "simulator": {
+    "highest": 363.7,
+    "distance": 1782.2,
+    "top_speed": 36.0
+   },
+   "height_rmse": 0.0,
+   "speed_rmse": 0.0
+  },
+  {
+   "move": "run_jump_release",
+   "game": {
+    "highest": 277.5,
+    "distance": 1406.8,
+    "top_speed": 36.0
+   },
+   "simulator": {
+    "highest": 277.5,
+    "distance": 1409.9,
+    "top_speed": 36.0
+   },
+   "height_rmse": 0.0,
+   "speed_rmse": 0.13
+  },
+  {
+   "move": "run_jump_let_go",
+   "game": {
+    "highest": 362.2,
+    "distance": 1625.2,
+    "top_speed": 36.0
+   },
+   "simulator": {
+    "highest": 362.3,
+    "distance": 1628.3,
+    "top_speed": 36.0
+   },
+   "height_rmse": 0.0,
+   "speed_rmse": 0.13
+  },
+  {
+   "move": "backflip",
+   "game": {
+    "highest": 546.8,
+    "distance": 264.0,
+    "top_speed": 16.0
+   },
+   "simulator": {
+    "highest": 546.7,
+    "distance": 264.0,
+    "top_speed": 16.0
+   },
+   "height_rmse": 0.0,
+   "speed_rmse": 0.0
+  },
+  {
+   "move": "long_jump",
+   "game": {
+    "highest": 210.0,
+    "distance": 2106.1,
+    "top_speed": 53.99
+   },
+   "simulator": {
+    "highest": 210.0,
+    "distance": 2304.3,
+    "top_speed": 54.0
+   },
+   "height_rmse": 0.3,
+   "speed_rmse": 7.83
+  },
+  {
+   "move": "side_flip",
+   "game": {
+    "highest": 546.8,
+    "distance": 1527.6,
+    "top_speed": 36.0
+   },
+   "simulator": {
+    "highest": 546.7,
+    "distance": 1478.7,
+    "top_speed": 36.0
+   },
+   "height_rmse": 0.0,
+   "speed_rmse": 1.93
+  },
+  {
+   "move": "ground_pound",
+   "game": {
+    "highest": 282.8,
+    "distance": 0.0,
+    "top_speed": 0.0
+   },
+   "simulator": {
+    "highest": 220.3,
+    "distance": 0.0,
+    "top_speed": 0.0
+   },
+   "height_rmse": 117.9,
+   "speed_rmse": 0.0
+  },
+  {
+   "move": "triple_delay2",
+   "game": {
+    "highest": 838.3,
+    "distance": 2297.8,
+    "top_speed": 29.7
+   },
+   "simulator": {
+    "highest": 838.3,
+    "distance": 4751.8,
+    "top_speed": 36.0
+   },
+   "height_rmse": 0.0,
+   "speed_rmse": 20.44
+  },
+  {
+   "move": "triple_delay5",
+   "game": {
+    "highest": 849.8,
+    "distance": 2289.0,
+    "top_speed": 30.8
+   },
+   "simulator": {
+    "highest": 849.8,
+    "distance": 4739.6,
+    "top_speed": 36.0
+   },
+   "height_rmse": 0.0,
+   "speed_rmse": 20.62
+  },
+  {
+   "move": "triple_delay8",
+   "game": {
+    "highest": 354.5,
+    "distance": 2389.9,
+    "top_speed": 33.8
+   },
+   "simulator": {
+    "highest": 354.5,
+    "distance": 4878.3,
+    "top_speed": 36.0
+   },
+   "height_rmse": 28.0,
+   "speed_rmse": 20.76
+  },
+  {
+   "move": "triple_delay12",
+   "game": {
+    "highest": 362.2,
+    "distance": 2384.0,
+    "top_speed": 36.0
+   },
+   "simulator": {
+    "highest": 362.3,
+    "distance": 4872.6,
+    "top_speed": 36.0
+   },
+   "height_rmse": 41.9,
+   "speed_rmse": 20.59
   }
  ]
 }

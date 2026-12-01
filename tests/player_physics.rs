@@ -1969,3 +1969,136 @@ fn forward_running_jump_retains_momentum_and_coasts_before_braking() {
     assert_eq!(state.position, restored.position);
     assert_eq!(state.velocity, restored.velocity);
 }
+
+/// What `tools/ds_responses.py` gives an imported Super Mario 64 DS course, in metres.
+fn measured_ds(mut level: Value) -> Value {
+    let unit = 0.3;
+    level["player_physics"]["run_speed"] = json!(36.0 * unit);
+    level["player_physics"]["jump_horizontal_factor"] = json!(0.8);
+    level["player_physics"]["ground_response"] = json!({
+        "start_speed": 0.0, "drive": 9.0, "drag": 0.0, "coast_deceleration": 9.0,
+        "brake_deceleration": 6.3, "brake_threshold": 13.4 * unit, "release_cap": 13.4 * unit,
+        "reverse_deceleration": 25.2, "start_delay_controls": 1, "release_delay_controls": 3,
+        "landing": {"hold_controls": 2, "speed_limit": 28.8 * unit, "deceleration": 36.0},
+        "crouch_keeps_speed": true, "turn_speed": 6.0,
+    });
+    level["player_physics"]["discrete_gravity"] =
+        json!({"held_rising": 0.8125, "released_rising": 2.0});
+    level["player_physics"]["air_jump_response"] = json!({
+        "drive": 11.7, "coast_deceleration": 4.5, "limit_deceleration": 0.0,
+        "forward_threshold": 1000.0, "reverse_threshold": 1000.0, "lateral_speed": 3.0,
+        "forward_limit": 29.7 * unit,
+    });
+    level
+}
+
+fn planar_speed(state: &State) -> f32 {
+    Vec3::new(state.velocity.x, 0.0, state.velocity.z).length()
+}
+
+#[test]
+fn ds_run_starts_a_control_late_gains_a_unit_each_and_lets_go_three_controls_late() {
+    let c = compile(measured_ds(fixture()));
+    let mut state = State::new(&c, 0);
+    // Settle on the floor first: a landing slows the control after it.
+    for _ in 0..10 {
+        state.step(&c, &[0.; 5]);
+    }
+    let mut speeds = vec![];
+    for control in 0..70 {
+        let stick = if control < 42 { 1.0 } else { 0.0 };
+        state.step(&c, &[stick, 0., 0., 0., 0.]);
+        speeds.push(planar_speed(&state) / 0.3);
+    }
+    assert!(speeds[0] < 1e-3, "{speeds:?}");
+    for control in 1..=36 {
+        assert!(
+            (speeds[control] - control as f32).abs() < 1e-3,
+            "{control} {speeds:?}"
+        );
+    }
+    // The pad is let go at control 42, and the speed keeps through control 44.
+    assert!((speeds[44] - 36.0).abs() < 1e-3);
+    assert!((speeds[45] - 13.4).abs() < 1e-3 && (speeds[46] - 12.7).abs() < 1e-3);
+    assert!(speeds[69] < 1e-3);
+}
+
+#[test]
+fn ds_standing_jump_rises_by_the_recorded_rule_and_a_tap_cuts_it_short() {
+    let c = compile(measured_ds(fixture()));
+    let apex = |held: usize| {
+        let mut state = State::new(&c, 0);
+        for _ in 0..8 {
+            state.step(&c, &[0.; 5]);
+        }
+        let floor = state.position.y;
+        let mut apex = floor;
+        for control in 0..60 {
+            let jump = if control < held { 1.0 } else { 0.0 };
+            state.step(&c, &[0., 0., jump, 0., 0.]);
+            apex = apex.max(state.position.y);
+        }
+        assert!(state.grounded);
+        (apex - floor) / 0.01
+    };
+    // 110 and 241.5 game units were recorded in the game, by the rule within 0.034.
+    assert!((apex(1) - 110.0).abs() < 0.1, "{}", apex(1));
+    assert!((apex(40) - 241.5).abs() < 0.1, "{}", apex(40));
+}
+
+#[test]
+fn ds_running_jump_keeps_four_fifths_of_the_speed_and_gains_to_the_limit() {
+    let c = compile(measured_ds(fixture()));
+    let mut state = State::new(&c, 0);
+    for _ in 0..40 {
+        state.step(&c, &[1., 0., 0., 0., 0.]);
+    }
+    state.step(&c, &[1., 0., 1., 0., 0.]);
+    assert!(
+        (planar_speed(&state) / 0.3 - 28.8).abs() < 0.01,
+        "{}",
+        planar_speed(&state)
+    );
+    state.step(&c, &[1., 0., 1., 0., 0.]);
+    assert!(
+        (planar_speed(&state) / 0.3 - 29.6).abs() < 0.01,
+        "{}",
+        planar_speed(&state)
+    );
+    state.step(&c, &[1., 0., 1., 0., 0.]);
+    assert!((planar_speed(&state) / 0.3 - 29.7).abs() < 0.01);
+    state.step(&c, &[0.; 5]);
+    assert!((planar_speed(&state) / 0.3 - 29.2).abs() < 0.01);
+}
+
+#[test]
+fn ds_responses_need_the_ds_profile_and_keep_to_mario() {
+    let mut other = measured_ds(fixture());
+    other["physics_profile"] = json!("mario64");
+    assert!(CompiledLevel::new(serde_json::from_value::<Level>(other).unwrap(), "").is_err());
+    // Only the plain figures (the recording's run speed and jump factor) reach every character.
+    let run = |character: &str, responses: bool| {
+        let mut level = fixture();
+        level["character"] = json!(character);
+        if responses {
+            level = measured_ds(level);
+        } else {
+            level["player_physics"]["run_speed"] = json!(36.0 * 0.3);
+            level["player_physics"]["jump_horizontal_factor"] = json!(0.8);
+        }
+        let c = compile(level);
+        let mut state = State::new(&c, 0);
+        for control in 0..60 {
+            let (stick, jump) = if control < 30 {
+                (1.0, 0.0)
+            } else {
+                (0.5, (control % 7 < 3) as u8 as f32)
+            };
+            state.step(&c, &[stick, 0., jump, 0., 0.]);
+        }
+        (state.position, state.velocity)
+    };
+    assert_ne!(run("mario", true), run("mario", false));
+    // Luigi keeps his own walk, jump and gravity.
+    assert_eq!(run("luigi", true), run("luigi", false));
+}

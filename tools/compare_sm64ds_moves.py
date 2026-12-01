@@ -18,6 +18,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
+sys.path.insert(0, str(ROOT / "tools"))
+from ds_responses import add_measured_responses, without_responses  # noqa: E402
 
 # The measured vertical rule, in game units and 30 Hz controls.
 GRAVITY, HELD_GRAVITY, RELEASED_GRAVITY = 4.0, 3.25, 8.0
@@ -97,24 +99,30 @@ def check_rule(moves):
     return rows
 
 
-def flat_pad():
+def flat_pad(responses=False):
     course = json.loads((ROOT / "levels/ttc_ds_original.json").read_text(encoding="utf-8-sig"))
+    physics = without_responses(course["player_physics"])
+    if responses:
+        physics = add_measured_responses({"player_physics": physics})["player_physics"]
     return {"schema_version": 1, "id": "ds_pad", "name": "DS flat pad", "physics_profile": "mario64_ds",
             "spawn": {"position": [0, 0.45, 0]}, "gravity": course["gravity"],
-            "player_physics": course["player_physics"], "max_steps": 100000,
+            "player_physics": physics, "max_steps": 100000,
             "bounds": {"min": [-900, -50, -900], "max": [900, 200, 900]},
             "platforms": [{"id": "ground", "position": [0, -0.5, 0], "size": [1700, 1, 1700]}]}
 
 
-def control(entry, run_speed):
+def control(entry, run_speed, responses):
     # The moves go one way along x (UL, the run) and back (DR). Without Y the walk's top
-    # speed in the game is 9 units, which the stick's strength stands in for.
+    # speed in the game is 9 units, which the stick's strength stands in for. The measured
+    # ground response squares the stick, so it takes the root.
     along = {"UL": 1.0, "DR": -1.0, "U": 1.0, "": 0.0}[entry["pad"]]
     strength = 1.0 if "Y" in entry["keys"] else 0.09 * 30 / run_speed
+    if responses and "Y" not in entry["keys"]:
+        strength = strength ** 0.5
     return [along * strength, 0.0, float("B" in entry["keys"]), float("c" in entry["keys"]), 0.0]
 
 
-def simulate(level, library, move, run_speed):
+def simulate(level, library, move, run_speed, responses=False):
     from mario_rl import BatchEnv
 
     with BatchEnv(level, library=library) as env:
@@ -123,14 +131,14 @@ def simulate(level, library, move, run_speed):
             env.step(np.zeros((1, 5), np.float32))
         positions = [env.state()["position"]]
         for entry in move["buttons"]:
-            env.step(np.array([control(entry, run_speed)], np.float32))
+            env.step(np.array([control(entry, run_speed, responses)], np.float32))
             positions.append(env.state()["position"])
     # Metres to game units.
     return np.asarray(positions) * 100
 
 
-def compare_simulator(moves, library):
-    pad = flat_pad()
+def compare_simulator(moves, library, responses=False):
+    pad = flat_pad(responses)
     run_speed = pad["player_physics"]["run_speed"]
     rows = []
     with TemporaryDirectory() as folder:
@@ -140,7 +148,7 @@ def compare_simulator(moves, library):
             if name == "fall":
                 continue
             game = np.asarray([move["start"], *move["samples"]])
-            ours = simulate(level, library, move, run_speed)
+            ours = simulate(level, library, move, run_speed, responses)
             figures = {}
             for label, path in (("game", game), ("simulator", ours)):
                 speeds = horizontal_speeds(path)
@@ -167,15 +175,19 @@ def main():
     library = _find_library(args.library)
     rule = check_rule(record["moves"])
     simulator = compare_simulator(record["moves"], library)
+    measured = compare_simulator(record["moves"], library, responses=True)
     checked = [row for row in rule if "left_out" not in row]
     worst = max(row["max_height_error"] for row in checked)
     print(f"vertical rule: {len(checked)} jumps, largest height error {worst} game units; "
           f"left out {len(rule) - len(checked)} started against a wall")
-    for row in simulator:
-        game, ours = row["game"], row["simulator"]
-        print(f"{row['move']:18} height {game['highest']:6.1f} / {ours['highest']:6.1f}  "
-              f"distance {game['distance']:7.1f} / {ours['distance']:7.1f}  "
-              f"top speed {game['top_speed']:5.1f} / {ours['top_speed']:5.1f}  (game / simulator)")
+    print("game / simulator as the courses have it / simulator with the measured responses")
+    for row, with_responses in zip(simulator, measured):
+        game, ours, ported = row["game"], row["simulator"], with_responses["simulator"]
+        print(f"{row['move']:18} height {game['highest']:6.1f} / {ours['highest']:6.1f} / {ported['highest']:6.1f}  "
+              f"distance {game['distance']:7.1f} / {ours['distance']:7.1f} / {ported['distance']:7.1f}  "
+              f"top speed {game['top_speed']:5.1f} / {ours['top_speed']:5.1f} / {ported['top_speed']:5.1f}  "
+              f"rmse height {row['height_rmse']:6.1f} / {with_responses['height_rmse']:6.1f}  "
+              f"speed {row['speed_rmse']:5.2f} / {with_responses['speed_rmse']:5.2f}")
     if args.output:
         report = {"kind": "sm64ds_moves_against_the_simulator", "moves_sha256": sha256(
             args.moves.read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
@@ -186,7 +198,7 @@ def main():
                                     "run_bonus": RUN_BONUS, "terminal": TERMINAL,
                                     "jumps_checked": len(checked), "largest_height_error": worst,
                                     "jumps": rule},
-                  "simulator": simulator}
+                  "simulator": simulator, "simulator_with_responses": measured}
         args.output.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8", newline="\n")
 
 

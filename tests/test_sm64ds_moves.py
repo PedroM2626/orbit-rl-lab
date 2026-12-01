@@ -42,5 +42,40 @@ class SecondGameMovesTests(unittest.TestCase):
         self.assertLess(apexes["jump_hold4"], apexes["jump_hold40"])
 
 
+@unittest.skipUnless(READY, "needs NumPy")
+class SecondGameResponsesTests(unittest.TestCase):
+    """The measured responses reproduce the recorded moves in the native simulator."""
+
+    @classmethod
+    def setUpClass(cls):
+        from compare_sm64ds_moves import compare_simulator
+        from mario_rl.env import NativeError, _find_library
+
+        try:
+            library = _find_library(None)
+        except FileNotFoundError:
+            raise unittest.SkipTest("needs the native library")
+        record = json.loads((ROOT / "benchmarks/ds_player_moves_20261201.json").read_text(encoding="utf-8"))
+        try:
+            cls.rows = {row["move"]: row for row in compare_simulator(record["moves"], library, responses=True)}
+        except NativeError:
+            raise unittest.SkipTest("the native library is older than the DS responses; rebuild it")
+
+    def test_walk_and_run_follow_the_recorded_speed_control_by_control(self):
+        for name in ("walk", "run"):
+            self.assertLess(self.rows[name]["speed_rmse"], 0.05, name)
+
+    def test_every_jump_reaches_the_recorded_height(self):
+        moves = ("jump_tap", "jump_hold4", "jump_hold10", "jump_hold40", "run_jump", "run_jump_release",
+                 "run_jump_let_go", "backflip", "side_flip", "long_jump", "triple_delay2", "triple_delay5")
+        for name in moves:
+            game, simulator = self.rows[name]["game"]["highest"], self.rows[name]["simulator"]["highest"]
+            self.assertLess(abs(game - simulator), 0.2, name)
+
+    def test_running_jumps_keep_the_recorded_speed_through_the_landing(self):
+        for name in ("run_jump", "run_jump_release", "run_jump_let_go", "backflip"):
+            self.assertLess(self.rows[name]["speed_rmse"], 0.2, name)
+
+
 if __name__ == "__main__":
     unittest.main()
