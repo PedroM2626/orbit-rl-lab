@@ -299,6 +299,7 @@ def import_rom(rom_path, *, scale=10.0, spawn=None):
                             "CLPS indices remain labels; death, friction and surface-specific effects are not inferred.",
                             "Default spawn is a supported inspection platform, not the original game entrance.",
                             "Scale maps SM64DSe coordinate units to approximate framework meters and is explicitly editable."]}}
+    add_ds_player(level, rom, files, scale)
     return level, rom, files
 
 
@@ -394,6 +395,25 @@ def decode_object_param(name, param):
     elif name and name.startswith("CT_MECHA"):
         fields.update(low_byte=param & 0xFF, high_byte=(param >> 8) & 0xFF)
     return fields
+
+
+def add_ds_player(level, rom, files, scale):
+    """Give a DS level the player figures read from the ROM, with the measured responses."""
+    import ds_player_params
+    try:
+        overlays = read_ttc_level_data(rom, files)["decoded_overlays"]
+    except FormatError:
+        return level  # No overlay table to read the player figures from.
+    if 2 not in overlays:
+        return level
+    try:
+        physics, gravity, evidence = ds_player_params.from_overlay(overlays[2], scale)
+    except ValueError as exc:
+        raise FormatError(str(exc)) from exc
+    level["player_physics"] = physics
+    level["gravity"] = {"mode": "uniform", "vector": [0, -gravity, 0]}
+    level["metadata"]["player_parameter_adapter"] = evidence
+    return add_measured_responses(level)
 
 
 def read_ttc_level_data(rom, files):

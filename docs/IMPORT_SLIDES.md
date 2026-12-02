@@ -28,7 +28,11 @@ The collision, macro objects and script of each course are read from the checkou
 Since 1 December 2026 the three N64 slides ship with the source player figures,
 gravity of 36 m/s² and the [source player responses](IMPORT_COURSES.md#source-player-physics-1-december-2026).
 Slide terrain keeps its own simplified ground movement; the walk does not run on
-it. The DS slides did not change.
+it. The DS slides, Rainbow Cruise and the static Tick Tock Clock now have the DS player
+figures read from the ROM, gravity of 36 m/s² and the
+[movement measured in the game](IMPORT_DS.md#ported-as-optional-responses-1-december-2026),
+as the original-overlay Tick Tock Clock does (`tools/import_sm64ds.py`, `add_ds_player`).
+The searches in [REACHABILITY](REACHABILITY.md) for the DS slides were made before this.
 
 ## Super Mario 64 DS
 

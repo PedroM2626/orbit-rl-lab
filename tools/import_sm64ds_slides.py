@@ -234,6 +234,7 @@ def main(argv=None):
             if spec.get("archive"):
                 stage_files = {**files, **narc_children(rom, files[spec["archive"]])}
             level = build_slide(spec, rom, stage_files)
+            ds.add_ds_player(level, rom, files, SCALE)
             target = args.output_dir / f"sm64ds_{spec['id']}_original.json"
             import_json_write(target, level, args.force)
             print(f"{target}: {len(level['meshes'][0]['triangles'])} triangles, {level['metadata']['coins']} coins")
