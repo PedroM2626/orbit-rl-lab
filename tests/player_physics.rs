@@ -2152,3 +2152,57 @@ fn slippery_floors_brake_slowly_and_ice_gives_a_walk_no_start_speed() {
         }
     }
 }
+
+/// `mario_update_windy_ground`: a standing Mario is pushed along the wind by 3.2 plus the
+/// frame counter mod 4 units/frame, a walking one by half its speed times the cosine to
+/// the wind, and none of it is speed he keeps.
+#[test]
+fn ground_wind_pushes_a_standing_mario_and_a_walker_across_it_not() {
+    let mut level = fixture();
+    level["physics_profile"] = json!("mario64");
+    level["platforms"] = json!([]);
+    level["meshes"] = json!([{
+        "id": "pad",
+        "vertices": [[-110, 0, -110], [-110, 0, 110], [110, 0, 110], [110, 0, -110]],
+        "triangles": [[0, 1, 2], [0, 2, 3]],
+        "surfaces": ["SURFACE_HORIZONTAL_WIND@64", "SURFACE_HORIZONTAL_WIND@64"]
+    }]);
+    level["player_physics"]["jump_response"] = json!({
+        "drive": 13.5, "coast_deceleration": 3.15, "limit_deceleration": 9.0,
+        "forward_threshold": 9.6, "reverse_threshold": 4.8, "lateral_speed": 3.0,
+    });
+    level["player_physics"]["ground_response"] = json!({
+        "start_speed": 2.4, "drive": 9.9, "drag": 0.7, "coast_deceleration": 9.0,
+        "brake_deceleration": 36.0, "brake_threshold": 4.8, "turn_speed": 6.0,
+    });
+    level["player_physics"]["n64_turnaround_motion"] = json!(true);
+    level["player_physics"]["n64_landing_recovery"] = json!(true);
+    level["player_physics"]["n64_walking"] = json!(true);
+    let c = compile(level);
+    let mut state = State::new(&c, 0);
+    for _ in 0..4 {
+        state.step(&c, &[0.; 5]);
+    }
+    // Standing, the wind (towards +x, 90 degrees) moves him 0.96 to 1.86 m/s, and he keeps none.
+    let before = state.position.x;
+    state.step(&c, &[0.; 5]);
+    let moved = (state.position.x - before) * 30.0;
+    assert!((0.96 - 1e-3..=1.86 + 1e-3).contains(&moved), "{moved}");
+    assert!(state.velocity.x.abs() < 1e-4, "{}", state.velocity.x);
+    // Walking forward, along +z, across the wind: no push.
+    let across = state.position.x;
+    for _ in 0..20 {
+        state.step(&c, &[0., 1., 0., 0., 0.]);
+    }
+    // The first controls of the walk still stand (the push ends as the walk begins).
+    assert!(
+        state.position.x - across < 0.2,
+        "{}",
+        state.position.x - across
+    );
+    let steady = state.position.x;
+    for _ in 0..20 {
+        state.step(&c, &[0., 1., 0., 0., 0.]);
+    }
+    assert!((state.position.x - steady).abs() < 1e-3);
+}

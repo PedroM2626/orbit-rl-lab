@@ -3198,6 +3198,8 @@ impl State {
         let mut flight_landed = false;
         let mut flight_gravity = Vec3::ZERO;
         let mut rebound_next = None;
+        // A standing Mario pushed by ground wind moves, but carries no speed from it.
+        let mut wind_push: Option<(Vec3, bool)> = None;
         for sub in 0..SUBSTEPS {
             let previously_grounded = self.grounded;
             self.update_gravity_fields(c);
@@ -3586,7 +3588,10 @@ impl State {
             if self.grounded {
                 max_speed *= self.ground_props.slow;
                 acceleration *= ground_grip;
-                planar += self.ground_props.wind * DT;
+                // The source's walk is not pushed by ground wind; a standing Mario is.
+                if !physics.n64_walking {
+                    planar += self.ground_props.wind * DT;
+                }
             }
             if in_water {
                 max_speed = SWIM_SPEED;
@@ -3875,6 +3880,37 @@ impl State {
                     1.0
                 };
                 planar *= (1.0 - 12.0 * ground_grip * DT * traction).max(0.0);
+            }
+            if physics.n64_walking && self.grounded && !in_water && !sliding {
+                if sub == 0 {
+                    wind_push = None;
+                    let wind = self.ground_props.wind;
+                    if wind != Vec3::ZERO {
+                        // `mario_update_windy_ground`: a standing Mario is pushed 3.2 plus the
+                        // frame counter mod 4 units/frame; a moving one by half its speed
+                        // (8 units/frame when backing) times the cosine to the wind. The
+                        // push moves him but is no speed he carries.
+                        let direction = wind.normalize_or_zero();
+                        let forward = planar.dot(self.facing);
+                        let along = self.facing.dot(direction).abs();
+                        let standing =
+                            planar.length_squared() < 1e-8 && desired.length_squared() < 1e-6;
+                        wind_push = Some(if standing {
+                            (direction * ((3.2 + (self.steps % 4) as f32) * 0.3), true)
+                        } else if forward > 0.0 {
+                            (direction * (0.5 * forward * along), false)
+                        } else {
+                            (direction * (8.0 * 0.3 * along), false)
+                        });
+                    }
+                }
+                if let Some((push, standing)) = wind_push {
+                    if standing {
+                        planar = push;
+                    } else if sub == 0 {
+                        planar += push;
+                    }
+                }
             }
             if in_water && !c.sunshine {
                 planar *= (1.0 - 1.5 * DT).max(0.0);
@@ -4659,6 +4695,10 @@ impl State {
             && self.pole.is_none()
         {
             self.apply_flight_gravity(flight_gravity, physics.terminal_speed);
+        }
+        if let Some((push, _)) = wind_push.filter(|_| self.grounded) {
+            // The push moved Mario but is no speed he carries on.
+            self.velocity -= push;
         }
         if let Some(velocity) = rebound_next.filter(|_| {
             self.long_jump

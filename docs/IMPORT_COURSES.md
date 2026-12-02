@@ -66,8 +66,13 @@ most runs still part from the original within a few seconds. Known gaps:
   Still shallow quicksand no longer slows, as in the source, and then walking on
   it matches the pad exactly. The sinking depth is not ported. The seeded runs
   above did not reach sand, so only the pads measure this.
-- **Wind** on the ground is still the simulator's own push, which the walk does
-  not take. Wind in the air, water and swimming are as before.
+- **Wind** on the ground follows the source for the ported walk since 2 December
+  2026: a standing Mario is pushed 3.2 plus the frame counter mod 4 units/frame, a
+  walker by half its speed times the cosine to the wind, and none of it is speed
+  he keeps. On a flat wind pad walking and turning stay within 0.4 m of libsm64
+  over 100 controls (up to 5.5 m before). No shipped course has ground wind, so no
+  result changed. Wind in the air (`check_horizontal_wind`), water and swimming
+  are as before; a running jump in wind is still up to 4.8 m off.
 - None of these courses has recorded routes. Whether each star can still be
   collected is not established; [REACHABILITY](REACHABILITY.md) has the
   search results.
