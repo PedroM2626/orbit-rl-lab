@@ -9,6 +9,8 @@ import json
 from pathlib import Path
 import zipfile
 
+from ds_pound_evidence import level_before_ground_pound
+
 REPORT = "benchmarks/ds_random_clock_20261202.json"
 ENTITY_LISTS = ("platforms", "meshes", "collectibles", "switches", "breakables", "enemies", "hazards",
                 "poles", "hearts")
@@ -34,7 +36,11 @@ def archived_levels(root, report=None):
 
 
 def level_before_random_clock(root, current):
-    """The level an older piece of evidence saw, when `current` is the level with the random clock."""
+    """The level an older piece of evidence saw, when `current` is the level with the random clock.
+
+    A later step, the ground pound, is undone first when `current` is the level that has it.
+    """
+    current = level_before_ground_pound(root, current)
     path = Path(root) / REPORT
     if not path.is_file():
         return current
@@ -67,7 +73,8 @@ def evidence_errors(root, report):
             or report["original_game_equivalence"] is not False or report["training_data"] is not False):
         errors.append("DS random-clock scope changed")
     before, after = archived_levels(root, report)
-    if after != json.loads((root / "levels/ttc_ds_original.json").read_text(encoding="utf-8")):
+    current = json.loads((root / "levels/ttc_ds_original.json").read_text(encoding="utf-8"))
+    if after != level_before_ground_pound(root, current):
         errors.append("DS random-clock current level differs from the archived one")
     stripped = without_random(after)
     for key in set(before) | set(stripped):

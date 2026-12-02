@@ -229,6 +229,16 @@ both clocks passed 8/8 per build. The importer defaults to the averaged
 hand already used by the shipped levels. Live DS timing and collisions
 still need comparison. [Pose and replay results](../benchmarks/ttc_ds_sampled_hand_20261128.json).
 
+#### Ground pound (option, 2 December 2026)
+
+The recorded pound (`ground_pound` of `benchmarks/ds_player_moves_20261201.json`) is a rule too: gravity acts on a
+standstill on the control of the press (-4 units), twelve controls rise 6 units without gravity, one more control
+is gravity on a standstill, then the fall leaves at 50 and gains 4 a control (54, 58, 62, 66), and the horizontal
+speed is lost. `ground_pound_response` in `player_physics` runs it (`tools/ds_responses.py`,
+`OPTIONAL_RESPONSES`); on the recorded pound the height error falls from 118 to 1.9 units. It is not in the imported
+courses: the 20 recorded Mario routes all press crouch in the air, and none replays with it on. Turning it on means
+searching them again, and `tools/ds_pound_evidence.py` is ready to chain the older proofs to the level before it.
+
 ### Thwomp collision and nominal cycle
 
 The TTC Thwomp now uses its own `data/enemy/dosune/dosune.kcl`: 44 triangles,

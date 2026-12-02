@@ -313,6 +313,15 @@ dividiam assim:
   perdeu 5%; DS e Sunshine ganharam de 6% a 19%; as fases do Galaxy medidas
   ficaram de 2% a 4% abaixo. Várias threads não foram medidas.
   [Rodada de velocidade](BENCHMARKS.md#collision-tree-and-nearby-shape-lists-on-1-december-2026).
+  Galaxy, 2 de dezembro: 49 capturas novas no Dolphin (andar longo, giro no ar e
+  no chão, pulo duplo, pulo correndo e pouso, cambalhota, salto longo, curvas).
+  Entraram no simulador: a corrida que chega a 7,8 m/s (antes 10), o giro no ar
+  que levanta uma vez por voo, o giro no chão que segura ou freia, o pulo duplo,
+  o impulso do ápice e o pouso medidos. As rotas de Twisty Trials (duas) e Sweet
+  Sweet foram refeitas; o percurso do Center não, e a fase do Center fica com os
+  ajustes anteriores. Faltam a partida da cambalhota, o horizontal do salto longo,
+  salto lateral, pisão, curvas e o analógico parcial (o harness só tem teclas).
+  [Dolphin](IMPORT_GALAXY.md#moves-measured-in-dolphin-2-december-2026).
   Galaxy: em 1º de dezembro as cinco fases importadas e a fase de busca da Sweet
   Sweet passaram a vir com os três ajustes medidos no Dolphin (andar e frear,
   pulo parado e pulo correndo). Só valem para o Mario. As quatro rotas gravadas
@@ -326,7 +335,10 @@ dividiam assim:
   erro de até 0,034 unidade. Essas regras já estão no simulador como opções
   opções (`tools/ds_responses.py`): andar, correr, pulos, saltos e salto longo
   batem com o jogo (alturas exatas). A Tick Tock Clock DS importada as liga e as 20
-  rotas do Mario foram buscadas de novo; as 43 do Luigi não mudam. Falta a bundada,
+  rotas do Mario foram buscadas de novo; as 43 do Luigi não mudam. O pisão do DS
+  foi medido e portado (erro de altura de 118 para 1,9 unidades), mas não está
+  ligado nas fases: todas as 20 rotas do Mario o usam e teriam de ser buscadas de
+  novo. Falta a bundada,
   o pouso do salto longo, curvas, paredes, rampas, água e os outros personagens.
   [Medidas](IMPORT_DS.md#movement-measured-in-the-game-1-december-2026) e
   [opções](IMPORT_DS.md#ported-as-optional-responses-1-december-2026).

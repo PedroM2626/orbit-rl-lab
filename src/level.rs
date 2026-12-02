@@ -1709,6 +1709,16 @@ pub struct PlayerPhysics {
     pub stationary_jump_response: Option<StationaryJumpResponse>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub running_jump_response: Option<RunningJumpResponse>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub air_spin_response: Option<AirSpinResponse>,
+    /// The vertical response of the jump that follows a landing at once (Galaxy has no triple jump).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub double_jump_response: Option<StationaryJumpResponse>,
+    /// The ground pound of Super Mario 64 DS: a hop, a pause, then a fall that speeds up.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ground_pound_response: Option<GroundPoundResponse>,
+    /// Gravity of every flight that has no measured response of its own, as a share of the level's.
+    pub air_gravity_scale: f32,
     pub triple_min_speed: f32,
     pub combo_min_speed: f32,
     pub combo_seconds: f32,
@@ -1771,6 +1781,10 @@ impl Default for PlayerPhysics {
             jump_horizontal_factor: 1.0,
             stationary_jump_response: None,
             running_jump_response: None,
+            air_spin_response: None,
+            double_jump_response: None,
+            ground_pound_response: None,
+            air_gravity_scale: 1.0,
             triple_min_speed: 0.0,
             combo_min_speed: 4.0,
             combo_seconds: 1.15,
@@ -1814,6 +1828,7 @@ impl PlayerPhysics {
             self.long_jump_speed,
             self.long_jump_forward,
             self.long_jump_gravity_scale,
+            self.air_gravity_scale,
             self.terminal_speed,
         ]
         .into_iter()
@@ -1838,6 +1853,11 @@ impl PlayerPhysics {
             && self
                 .running_jump_response
                 .is_none_or(|jump| jump.validate())
+            && self.air_spin_response.is_none_or(|spin| spin.validate())
+            && self.double_jump_response.is_none_or(|jump| jump.validate())
+            && self
+                .ground_pound_response
+                .is_none_or(|pound| pound.validate())
             && self
                 .backflip_response
                 .is_none_or(|flight| flight.validate())
@@ -1894,6 +1914,63 @@ impl StationaryJumpResponse {
             && (self.gravity_scale * self.release_multiplier).is_finite()
     }
 }
+/// Optional ground pound of Super Mario 64 DS, in metres per second.
+///
+/// On the control of the press gravity acts on a standstill; then `hop_controls` controls rise at `rise_speed`
+/// without gravity; one more control is gravity on a standstill; then the fall leaves at `fall_speed` and
+/// gravity goes on. The horizontal speed is lost.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct GroundPoundResponse {
+    pub hop_controls: u32,
+    pub rise_speed: f32,
+    pub fall_speed: f32,
+}
+impl GroundPoundResponse {
+    fn validate(&self) -> bool {
+        (1..=120).contains(&self.hop_controls)
+            && self.rise_speed.is_finite()
+            && self.rise_speed >= 0.0
+            && self.fall_speed.is_finite()
+            && self.fall_speed >= 0.0
+    }
+}
+/// Optional lift of the first spin in a flight, as measured in Super Mario Galaxy.
+///
+/// The control after the press takes `lift_speed`, each following control `step` less, for
+/// `lift_controls` controls; `tail` then gives the next vertical speeds, and gravity returns.
+/// Speeds are in metres per second and `step` is per control.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct AirSpinResponse {
+    pub lift_speed: f32,
+    pub step: f32,
+    pub lift_controls: u32,
+    pub tail: [f32; 4],
+    pub tail_controls: u32,
+    /// The vertical speed gravity takes over from once the table ends.
+    pub release_speed: f32,
+}
+impl AirSpinResponse {
+    fn validate(&self) -> bool {
+        self.lift_speed.is_finite()
+            && self.lift_speed > 0.0
+            && self.step.is_finite()
+            && self.step >= 0.0
+            && (1..=64).contains(&self.lift_controls)
+            && self.tail_controls <= 4
+            && self.release_speed.is_finite()
+            && self.tail.iter().all(|speed| speed.is_finite())
+    }
+    /// The vertical speed of the `index`th control after the press, or none once the response is over.
+    pub fn speed(&self, index: u32) -> Option<f32> {
+        if index < self.lift_controls {
+            Some(self.lift_speed - self.step * index as f32)
+        } else if index < self.lift_controls + self.tail_controls {
+            Some(self.tail[(index - self.lift_controls) as usize])
+        } else {
+            None
+        }
+    }
+}
 /// Optional response to a single, forward jump after a run-up.
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub struct RunningJumpResponse {
@@ -1903,6 +1980,17 @@ pub struct RunningJumpResponse {
     pub release_drive_frames: u32,
     pub coast_frames: u32,
     pub release_speed_multiplier: f32,
+    /// Speed added once, when the stick is held, on the control the jump turns downward.
+    #[serde(default)]
+    pub apex_boost: f32,
+    /// After that control the held stick pulls the speed toward `descent_target` by this share a control.
+    #[serde(default)]
+    pub descent_rate: f32,
+    #[serde(default)]
+    pub descent_target: f32,
+    /// With the stick let go, the speed falls this much a control once the jump turns downward.
+    #[serde(default)]
+    pub release_deceleration: f32,
 }
 impl RunningJumpResponse {
     fn validate(&self) -> bool {
@@ -1916,6 +2004,15 @@ impl RunningJumpResponse {
                 .checked_add(self.coast_frames)
                 .is_some()
             && (0.0..=1.0).contains(&self.release_speed_multiplier)
+            && [
+                self.apex_boost,
+                self.descent_rate,
+                self.descent_target,
+                self.release_deceleration,
+            ]
+            .into_iter()
+            .all(|value| value.is_finite() && value >= 0.0)
+            && self.descent_rate <= 1.0
     }
 }
 /// Optional ground response for the reference controller, using SI units.
@@ -1950,6 +2047,13 @@ pub struct GroundResponse {
     /// The speed a full stick asks for, in place of `run_speed`, which the other characters keep.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub top_speed: Option<f32>,
+    /// A landing turns the speed `v` into `scale * v + offset` (Super Mario Galaxy, measured after
+    /// running jumps) before the walk takes over.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub landing_map: Option<[f32; 2]>,
+    /// What a spin on the ground does to the walk (Super Mario Galaxy).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spin: Option<GroundSpin>,
     /// Holding crouch does not cut the running speed (the jump that follows needs it).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub crouch_keeps_speed: bool,
@@ -1997,9 +2101,30 @@ impl GroundResponse {
                 .chain(self.top_speed)
                 .all(|v| v.is_finite() && v > 0.0)
             && self.landing.is_none_or(|landing| landing.validate())
+            && self.spin.is_none_or(|spin| spin.validate())
+            && self
+                .landing_map
+                .is_none_or(|[scale, offset]| scale.is_finite() && offset.is_finite() && scale >= 0.0)
             && self
                 .activation
                 .is_none_or(|activation| activation.validate())
+    }
+}
+/// A spin on the ground holds a standing Mario still and slows a moving one to `speed`, for `controls`.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct GroundSpin {
+    pub controls: u32,
+    pub speed: f32,
+    /// The share of the speed above `speed` that is left each control.
+    pub relax: f32,
+}
+impl GroundSpin {
+    fn validate(&self) -> bool {
+        self.controls > 0
+            && self.controls <= 600
+            && self.speed.is_finite()
+            && self.speed > 0.0
+            && (0.0..=1.0).contains(&self.relax)
     }
 }
 /// Input onset and release timing for the optional ground response.
@@ -2437,6 +2562,20 @@ impl Level {
                     .player_physics
                     .is_none_or(|p| p.running_jump_response.is_none()),
             "running_jump_response requires the galaxy physics profile",
+        )?;
+        check(
+            self.physics_profile == "mario64_ds"
+                || self
+                    .player_physics
+                    .is_none_or(|p| p.ground_pound_response.is_none()),
+            "ground_pound_response requires the mario64_ds physics profile",
+        )?;
+        check(
+            self.physics_profile == "galaxy"
+                || self.player_physics.is_none_or(|p| {
+                    p.air_spin_response.is_none() && p.double_jump_response.is_none()
+                }),
+            "air_spin_response and double_jump_response require the galaxy physics profile",
         )?;
         check(
             self.player_physics

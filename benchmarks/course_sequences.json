@@ -5,11 +5,11 @@
   "results": [
     {
       "sequence": "examples/sequences/twisty_spinning_spinning.json",
-      "sequence_sha256": "c3f7e7779e714934f5203caf170f4f0216b9dc86e8ee83c7a64ac9692af65457",
-      "sequence_semantic_sha256": "3f62a4b61e0a508dfa474de4b6d8a61324f02ea1e9f9844e28b58eab9449017a",
+      "sequence_sha256": "0e93a41eda26fde6412ffb772cc633f7cada13861a5ec753f35bdde58be27ed6",
+      "sequence_semantic_sha256": "0d28d784eafb0dac693c2e57b6905908c25aff6725fdcc4e15c4131f538ea480",
       "level": "levels/twisty_trials_original.json",
-      "level_sha256": "a7c02e50ff5dd5f774c0ca8d2a61c48dc1b116c6ab1acca69fadb1d4a5b1b947",
-      "level_semantic_sha256": "d029c99c5774d9550901e8afe9fe34fd8d933077189dbc99c84ee321c1bec04d",
+      "level_sha256": "bb9f863c4033109058e14012aa1c830a727c2dd62e5f42d8f6a724c8cde29eb8",
+      "level_semantic_sha256": "76eaea56b29e687087ff397542a89a21fe218ff3e8f95ed468a6baac3700929a",
       "variant": "spinning_spinning",
       "character": null,
       "secondary_nozzle": null,
@@ -19,114 +19,114 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "gnu-final.dll",
-      "native_sha256": "ea4d4c06f4eb6e85b2626e165935bd2109ff57298460f982fb3387422df8c5fd",
+      "native_library": "mario_rl.dll",
+      "native_sha256": "e34dc7a6c52901d9aa02705769507dea113ee9be905ce4185a3a1b57724d0531",
       "results": [
         {
           "seed": 0,
           "success": true,
-          "steps": 1810,
+          "steps": 1812,
           "stars": 1,
           "position": [
-            -27.812864303588867,
-            -1.8110121488571167,
-            -371.0790100097656
+            -28.06802749633789,
+            -1.6463993787765503,
+            -370.9053039550781
           ],
-          "return": 38.92032379261218
+          "return": 38.9164152413141
         },
         {
           "seed": 1,
           "success": true,
-          "steps": 1810,
+          "steps": 1812,
           "stars": 1,
           "position": [
-            -27.812864303588867,
-            -1.8110121488571167,
-            -371.0790100097656
+            -28.06802749633789,
+            -1.6463993787765503,
+            -370.9053039550781
           ],
-          "return": 38.92032379261218
+          "return": 38.9164152413141
         },
         {
           "seed": 2,
           "success": true,
-          "steps": 1810,
+          "steps": 1812,
           "stars": 1,
           "position": [
-            -27.812864303588867,
-            -1.8110121488571167,
-            -371.0790100097656
+            -28.06802749633789,
+            -1.6463993787765503,
+            -370.9053039550781
           ],
-          "return": 38.92032379261218
+          "return": 38.9164152413141
         },
         {
           "seed": 3,
           "success": true,
-          "steps": 1810,
+          "steps": 1812,
           "stars": 1,
           "position": [
-            -27.812864303588867,
-            -1.8110121488571167,
-            -371.0790100097656
+            -28.06802749633789,
+            -1.6463993787765503,
+            -370.9053039550781
           ],
-          "return": 38.92032379261218
+          "return": 38.9164152413141
         },
         {
           "seed": 4,
           "success": true,
-          "steps": 1810,
+          "steps": 1812,
           "stars": 1,
           "position": [
-            -27.812864303588867,
-            -1.8110121488571167,
-            -371.0790100097656
+            -28.06802749633789,
+            -1.6463993787765503,
+            -370.9053039550781
           ],
-          "return": 38.92032379261218
+          "return": 38.9164152413141
         },
         {
           "seed": 5,
           "success": true,
-          "steps": 1810,
+          "steps": 1812,
           "stars": 1,
           "position": [
-            -27.812864303588867,
-            -1.8110121488571167,
-            -371.0790100097656
+            -28.06802749633789,
+            -1.6463993787765503,
+            -370.9053039550781
           ],
-          "return": 38.92032379261218
+          "return": 38.9164152413141
         },
         {
           "seed": 6,
           "success": true,
-          "steps": 1810,
+          "steps": 1812,
           "stars": 1,
           "position": [
-            -27.812864303588867,
-            -1.8110121488571167,
-            -371.0790100097656
+            -28.06802749633789,
+            -1.6463993787765503,
+            -370.9053039550781
           ],
-          "return": 38.92032379261218
+          "return": 38.9164152413141
         },
         {
           "seed": 7,
           "success": true,
-          "steps": 1810,
+          "steps": 1812,
           "stars": 1,
           "position": [
-            -27.812864303588867,
-            -1.8110121488571167,
-            -371.0790100097656
+            -28.06802749633789,
+            -1.6463993787765503,
+            -370.9053039550781
           ],
-          "return": 38.92032379261218
+          "return": 38.9164152413141
         }
       ]
     },
     {
       "sequence": "examples/sequences/twisty_double_time.json",
-      "sequence_sha256": "3930fedcf1e8a02e058e5fa9d49270abc8343f2e0a721d43451c738f16605132",
-      "sequence_semantic_sha256": "6c6613b94773b7872650e44519994379362e05fddb0364f57f12c10835168ce8",
+      "sequence_sha256": "aa9e8a7138c3b7242ac972c21e254f5ac6ebd4467dc0448bad05efb57f35fb3e",
+      "sequence_semantic_sha256": "89c08fd5249e0b8926490db906286e6ba5f0cf48f313ca56b1a2afb7bc2a9f3b",
       "level": "levels/twisty_trials_original.json",
-      "level_sha256": "a7c02e50ff5dd5f774c0ca8d2a61c48dc1b116c6ab1acca69fadb1d4a5b1b947",
-      "level_semantic_sha256": "d029c99c5774d9550901e8afe9fe34fd8d933077189dbc99c84ee321c1bec04d",
+      "level_sha256": "bb9f863c4033109058e14012aa1c830a727c2dd62e5f42d8f6a724c8cde29eb8",
+      "level_semantic_sha256": "76eaea56b29e687087ff397542a89a21fe218ff3e8f95ed468a6baac3700929a",
       "variant": "double_time",
       "character": null,
       "secondary_nozzle": null,
@@ -136,104 +136,104 @@
       "episodes": 8,
       "successes": 8,
       "expected_steps_match": true,
-      "native_library": "gnu-final.dll",
-      "native_sha256": "ea4d4c06f4eb6e85b2626e165935bd2109ff57298460f982fb3387422df8c5fd",
+      "native_library": "mario_rl.dll",
+      "native_sha256": "e34dc7a6c52901d9aa02705769507dea113ee9be905ce4185a3a1b57724d0531",
       "results": [
         {
           "seed": 0,
           "success": true,
-          "steps": 2625,
+          "steps": 2612,
           "stars": 1,
           "position": [
-            -28.639625549316406,
-            -3.556143283843994,
-            -526.2192993164062
+            -28.52098846435547,
+            -3.5968821048736572,
+            -526.137939453125
           ],
-          "return": 40.66742263024207
+          "return": 40.49378523172345
         },
         {
           "seed": 1,
           "success": true,
-          "steps": 2625,
+          "steps": 2612,
           "stars": 1,
           "position": [
-            -28.639625549316406,
-            -3.556143283843994,
-            -526.2192993164062
+            -28.52098846435547,
+            -3.5968821048736572,
+            -526.137939453125
           ],
-          "return": 40.66742263024207
+          "return": 40.49378523172345
         },
         {
           "seed": 2,
           "success": true,
-          "steps": 2625,
+          "steps": 2612,
           "stars": 1,
           "position": [
-            -28.639625549316406,
-            -3.556143283843994,
-            -526.2192993164062
+            -28.52098846435547,
+            -3.5968821048736572,
+            -526.137939453125
           ],
-          "return": 40.66742263024207
+          "return": 40.49378523172345
         },
         {
           "seed": 3,
           "success": true,
-          "steps": 2625,
+          "steps": 2612,
           "stars": 1,
           "position": [
-            -28.639625549316406,
-            -3.556143283843994,
-            -526.2192993164062
+            -28.52098846435547,
+            -3.5968821048736572,
+            -526.137939453125
           ],
-          "return": 40.66742263024207
+          "return": 40.49378523172345
         },
         {
           "seed": 4,
           "success": true,
-          "steps": 2625,
+          "steps": 2612,
           "stars": 1,
           "position": [
-            -28.639625549316406,
-            -3.556143283843994,
-            -526.2192993164062
+            -28.52098846435547,
+            -3.5968821048736572,
+            -526.137939453125
           ],
-          "return": 40.66742263024207
+          "return": 40.49378523172345
         },
         {
           "seed": 5,
           "success": true,
-          "steps": 2625,
+          "steps": 2612,
           "stars": 1,
           "position": [
-            -28.639625549316406,
-            -3.556143283843994,
-            -526.2192993164062
+            -28.52098846435547,
+            -3.5968821048736572,
+            -526.137939453125
           ],
-          "return": 40.66742263024207
+          "return": 40.49378523172345
         },
         {
           "seed": 6,
           "success": true,
-          "steps": 2625,
+          "steps": 2612,
           "stars": 1,
           "position": [
-            -28.639625549316406,
-            -3.556143283843994,
-            -526.2192993164062
+            -28.52098846435547,
+            -3.5968821048736572,
+            -526.137939453125
           ],
-          "return": 40.66742263024207
+          "return": 40.49378523172345
         },
         {
           "seed": 7,
           "success": true,
-          "steps": 2625,
+          "steps": 2612,
           "stars": 1,
           "position": [
-            -28.639625549316406,
-            -3.556143283843994,
-            -526.2192993164062
+            -28.52098846435547,
+            -3.5968821048736572,
+            -526.137939453125
           ],
-          "return": 40.66742263024207
+          "return": 40.49378523172345
         }
       ]
     },

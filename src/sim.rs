@@ -1406,6 +1406,8 @@ struct RunningJumpDrive {
     heading: Vec3,
     takeoff_speed: f32,
     released_frames: u32,
+    /// Half controls since the jump turned downward, once it has.
+    since_apex: Option<u32>,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -1659,6 +1661,21 @@ pub struct State {
     stepped_from: Option<StepEdge>,
     #[serde(skip)]
     spin_held: bool,
+    /// Controls since the first spin of this flight began its lift; none before it and after it ends.
+    air_spin_index: Option<u32>,
+    /// The flight's spin was spent.
+    air_spin_done: bool,
+    air_spin_pending: bool,
+    /// Controls left of a spin on the ground, which holds or slows the walk.
+    ground_spin_left: u32,
+    /// The walking velocity a landing resumes with on the next control (Galaxy keeps still for the rest of the landing control).
+    landing_resume: Option<Vec3>,
+    /// The control after a landing keeps the landing speed before the walk speeds up again.
+    landing_hold: bool,
+    /// A Galaxy backflip is not cut short when the button is let go.
+    backflip_hold: bool,
+    /// Controls since a DS ground pound began.
+    pound_index: Option<u32>,
     #[serde(skip)]
     crouch_held: bool,
     #[serde(skip)]
@@ -1998,6 +2015,14 @@ impl State {
             n64_turnaround: Default::default(),
             floor_normal: Vec3::Y,
             spin_held: false,
+            air_spin_index: None,
+            air_spin_done: false,
+            air_spin_pending: false,
+            ground_spin_left: 0,
+            landing_resume: None,
+            landing_hold: false,
+            backflip_hold: false,
+            pound_index: None,
             crouch_held: false,
             ground_pound: false,
             jump_combo: 0,
@@ -2070,6 +2095,14 @@ impl State {
         self.ground_drive = None;
         self.n64_jump_ascent = false;
         self.spin_held = false;
+        self.air_spin_index = None;
+        self.air_spin_done = false;
+        self.air_spin_pending = false;
+        self.ground_spin_left = 0;
+        self.landing_resume = None;
+        self.landing_hold = false;
+        self.backflip_hold = false;
+        self.pound_index = None;
         self.npc_throw = Default::default();
         self.hover_target = f32::NAN;
         self.hover_spent = false;
@@ -2304,6 +2337,15 @@ impl State {
             SpawnTrigger::Breakable(i),
             c.level.breakables[i].position,
         );
+    }
+    /// Whether the measured Galaxy spin lift applies to this Mario, whose spin otherwise gets the generic boost.
+    fn air_spin_measured(&self, c: &CompiledLevel, physics: &crate::level::PlayerPhysics) -> bool {
+        physics.air_spin_response.is_some()
+            && c.level.physics_profile == "galaxy"
+            && self.avatar.character == crate::avatar::Character::Mario
+            && self.avatar.power == crate::avatar::PowerUp::None
+            && !self.riding_yoshi
+            && !self.cloud_form
     }
     fn interact_spin(&mut self, c: &CompiledLevel) {
         for (j, &i) in c.breakables.iter().enumerate() {
@@ -2619,6 +2661,41 @@ impl State {
         })
     }
     fn ground_velocity(
+        &mut self,
+        response: GroundResponse,
+        planar: Vec3,
+        desired: Vec3,
+        max_speed: f32,
+        grip: f32,
+    ) -> Vec3 {
+        if std::mem::take(&mut self.landing_hold) {
+            return planar;
+        }
+        let Some(spin) = response.spin.filter(|_| self.ground_spin_left > 0) else {
+            return self.ground_walk(response, planar, desired, max_speed, grip);
+        };
+        // A spin holds a standing Mario still and keeps a moving one at the spin's speed or below.
+        // The control of the press itself walks as usual.
+        self.ground_spin_left -= 1;
+        if self.ground_spin_left >= spin.controls {
+            return self.ground_walk(response, planar, desired, max_speed, grip);
+        }
+        let speed = planar.length();
+        if speed < 1e-4 {
+            return Vec3::ZERO;
+        }
+        if speed > spin.speed {
+            return planar / speed * (spin.speed + (speed - spin.speed) * spin.relax);
+        }
+        let walked = self.ground_walk(response, planar, desired, max_speed, grip);
+        let length = walked.length();
+        if length > spin.speed {
+            walked / length * spin.speed
+        } else {
+            walked
+        }
+    }
+    fn ground_walk(
         &mut self,
         response: GroundResponse,
         planar: Vec3,
@@ -3021,6 +3098,7 @@ impl State {
         settings: RunningJumpResponse,
         planar: Vec3,
         desired: Vec3,
+        turning_down: bool,
     ) -> Option<Vec3> {
         let Some(AirReaction::SampledJump {
             vertical,
@@ -3045,13 +3123,36 @@ impl State {
         } else {
             0
         };
+        let measured = settings.apex_boost > 0.0 || settings.descent_rate > 0.0;
+        let mut boost = 0.0;
+        if measured && drive.since_apex.is_none() && turning_down {
+            drive.since_apex = Some(0);
+            if !neutral {
+                boost = settings.apex_boost;
+            }
+        } else if let Some(count) = drive.since_apex {
+            drive.since_apex = Some(count + 1);
+        }
         let next = if drive.released_frames <= settings.release_drive_frames {
-            let added_speed = (speed - drive.takeoff_speed).max(0.0);
+            match drive.since_apex {
+                // The control after the turn still drives, then the speed relaxes.
+                Some(count) if count > 2 && settings.descent_rate > 0.0 => {
+                    speed - settings.descent_rate * (speed - settings.descent_target) * 0.5
+                }
+                Some(0) => speed + boost,
+                _ => {
+                    let added_speed = (speed - drive.takeoff_speed).max(0.0);
+                    speed
+                        + (settings.drive_acceleration - settings.drive_drag * added_speed).max(0.0)
+                            * (CONTROL_DT * 0.5)
+                }
+            }
+        } else if drive.released_frames <= settings.release_drive_frames + settings.coast_frames
+            || (measured && drive.since_apex.is_none())
+        {
             speed
-                + (settings.drive_acceleration - settings.drive_drag * added_speed).max(0.0)
-                    * (CONTROL_DT * 0.5)
-        } else if drive.released_frames <= settings.release_drive_frames + settings.coast_frames {
-            speed
+        } else if measured && settings.release_deceleration > 0.0 {
+            (speed - settings.release_deceleration * 0.5).max(0.0)
         } else {
             speed * settings.release_speed_multiplier
         };
@@ -3097,6 +3198,7 @@ impl State {
             && !self.spin_held
             && self.spin_cooldown <= 0.0
             && c.level.physics_profile == "galaxy";
+        let spin_edge = action[4] > 0.5 && !self.spin_held;
         self.jump_held = action[2] > 0.5;
         self.spin_held = action[4] > 0.5;
         if self.gravity_road.is_none() {
@@ -3114,6 +3216,24 @@ impl State {
             self.air_reaction = None;
             self.n64_jump_ascent = false;
             return reward;
+        }
+        if !self.grounded {
+            self.ground_spin_left = 0;
+        } else if let Some(resume) = self.landing_resume.take() {
+            let up = self.up;
+            self.velocity = resume + up * self.velocity.dot(up);
+            self.landing_hold = true;
+        }
+        if spin_edge
+            && self.grounded
+            && c.level.physics_profile == "galaxy"
+            && self.avatar.character == crate::avatar::Character::Mario
+            && self.avatar.power == crate::avatar::PowerUp::None
+            && !self.riding_yoshi
+        {
+            if let Some(spin_response) = physics.ground_response.and_then(|g| g.spin) {
+                self.ground_spin_left = spin_response.controls + 1;
+            }
         }
         if spin {
             self.interact_spin(c);
@@ -3134,7 +3254,7 @@ impl State {
                 self.grounded = true;
                 self.support = None;
                 self.coyote = 0.1;
-            } else if !self.grounded {
+            } else if !self.grounded && !self.air_spin_measured(c, &physics) {
                 self.velocity += self.up * 2.0;
             }
         }
@@ -3189,12 +3309,23 @@ impl State {
             let speed = planar.length();
             let single = self.time - since >= physics.combo_seconds
                 || (physics.combo_min_speed > 0.0 && speed <= physics.combo_min_speed);
+            // After a jump a quick landing and press make the double jump; the next one is ordinary again.
+            let double =
+                !single && physics.double_jump_response.is_some() && self.jump_combo % 2 == 1;
+            // With the double jump measured, a press right after a double jump is an ordinary jump.
+            let ordinary = single || (physics.double_jump_response.is_some() && !double);
             let strength = action[0] * action[0] + action[1] * action[1];
-            if single && speed <= 0.1 && strength <= 0.001 {
-                physics
-                    .stationary_jump_response
-                    .map(|vertical| (vertical, None))
-            } else if single && speed > 0.1 && strength >= 0.9 {
+            if (ordinary || double) && speed <= 0.1 && strength <= 0.001 {
+                if double {
+                    physics
+                        .double_jump_response
+                        .map(|vertical| (vertical, None))
+                } else {
+                    physics
+                        .stationary_jump_response
+                        .map(|vertical| (vertical, None))
+                }
+            } else if (ordinary || double) && speed > 0.1 && strength >= 0.9 {
                 let (right, forward) = tangent(self.up);
                 let heading = (right * action[0] + forward * action[1]).normalize_or_zero();
                 physics
@@ -3202,7 +3333,14 @@ impl State {
                     .filter(|_| {
                         planar.dot(heading) >= 0.98 * speed && self.facing.dot(heading) >= 0.0
                     })
-                    .map(|response| (response.vertical, Some(heading)))
+                    .map(|response| {
+                        let vertical = if double {
+                            physics.double_jump_response.unwrap_or(response.vertical)
+                        } else {
+                            response.vertical
+                        };
+                        (vertical, Some(heading))
+                    })
             } else {
                 None
             }
@@ -3457,6 +3595,8 @@ impl State {
                     } else if jump_crouch {
                         jump_speed = physics.backflip_speed;
                         planar = -self.facing * physics.backflip_horizontal;
+                        self.backflip_hold =
+                            c.level.physics_profile == "galaxy" && physics.air_gravity_scale != 1.0;
                         if physics.backflip_response.is_some() && ds_measured {
                             self.air_reaction = Some(AirReaction::Backflip);
                         }
@@ -3490,7 +3630,13 @@ impl State {
                                 || physics.combo_min_speed == 0.0
                                 || speed > physics.combo_min_speed)
                         {
-                            (self.jump_combo % 3) + 1
+                            (self.jump_combo
+                                % if physics.double_jump_response.is_some() {
+                                    2
+                                } else {
+                                    3
+                                })
+                                + 1
                         } else {
                             1
                         };
@@ -3518,6 +3664,7 @@ impl State {
                                     takeoff_speed: planar.dot(heading)
                                         * physics.jump_horizontal_factor,
                                     released_frames: 0,
+                                    since_apex: None,
                                 });
                                 launched_running = drive.is_some();
                                 self.air_reaction =
@@ -3783,7 +3930,10 @@ impl State {
                 {
                     None
                 } else if !launched_running && (sub == 0 || sub == half_control) {
-                    self.update_running_jump(settings, planar, desired)
+                    // The control's average vertical speed is below zero from here on.
+                    let turning_down =
+                        vertical.dot(self.up) - 0.5 * CONTROL_DT * gravity.length() <= 0.0;
+                    self.update_running_jump(settings, planar, desired, turning_down)
                 } else {
                     Some(planar)
                 }
@@ -3937,11 +4087,36 @@ impl State {
             if in_water && !c.sunshine {
                 planar *= (1.0 - 1.5 * DT).max(0.0);
             }
+            let mut pound_holds = false;
             if self.ground_pound
                 && !self.grounded
                 && !matches!(self.air_reaction, Some(AirReaction::Pound { .. }))
             {
-                vertical = -self.up * 24.0;
+                let measured = physics
+                    .ground_pound_response
+                    .filter(|_| c.level.physics_profile == "mario64_ds" && ds_measured);
+                if let Some(pound) = measured {
+                    // The DS pound hops, hangs for a control and then falls faster each control.
+                    if sub == 0 {
+                        self.pound_index = Some(self.pound_index.map_or(0, |index| index + 1));
+                    }
+                    let index = self.pound_index.unwrap_or(0);
+                    planar = Vec3::ZERO;
+                    if index == 0 || index == pound.hop_controls + 1 {
+                        if sub == 0 {
+                            vertical = Vec3::ZERO;
+                        }
+                    } else if index <= pound.hop_controls {
+                        vertical = self.up * pound.rise_speed;
+                        pound_holds = true;
+                    } else if index == pound.hop_controls + 2 && sub == 0 {
+                        vertical = -self.up * pound.fall_speed;
+                    }
+                } else {
+                    vertical = -self.up * 24.0;
+                }
+            } else if !self.ground_pound {
+                self.pound_index = None;
             }
             let rising_speed = vertical.dot(self.up);
             if self.ground_pound || rising_speed <= 0.0 {
@@ -3954,7 +4129,11 @@ impl State {
             }
             let mut gscale = if self.n64_jump_ascent && release_after_control {
                 0.0
-            } else if !self.n64_jump_ascent && !self.jump_held && rising_speed > 0.0 {
+            } else if !self.n64_jump_ascent
+                && !self.jump_held
+                && rising_speed > 0.0
+                && !self.backflip_hold
+            {
                 1.65
             } else {
                 1.0
@@ -3963,6 +4142,9 @@ impl State {
                 gscale = physics.long_jump_gravity_scale;
             } else if deferred_flight && !(self.n64_jump_ascent && release_after_control) {
                 gscale = 1.0;
+            }
+            if !self.long_jump {
+                gscale *= physics.air_gravity_scale;
             }
             if let Some(response) = sampled_flight {
                 // The measured input transition arrives between the two 60 Hz samples.
@@ -4075,6 +4257,44 @@ impl State {
                 } else {
                     rule.released_rising
                 };
+            }
+            if pound_holds {
+                gscale = 0.0;
+            }
+            if let Some(response) = physics.air_spin_response {
+                if self.grounded {
+                    self.air_spin_done = false;
+                    self.air_spin_index = None;
+                    self.air_spin_pending = false;
+                } else if sub == 0 {
+                    if self.air_spin_pending {
+                        // The press control fell as usual; the lift starts on this one.
+                        self.air_spin_pending = false;
+                        self.air_spin_index = Some(0);
+                    } else if let Some(index) = self.air_spin_index {
+                        if response.speed(index + 1).is_some() {
+                            self.air_spin_index = Some(index + 1);
+                        } else {
+                            // Gravity takes over from the measured release speed.
+                            self.air_spin_index = None;
+                            vertical = self.up * response.release_speed;
+                        }
+                    }
+                    if spin_edge
+                        && !self.air_spin_done
+                        && self.air_spin_measured(c, &physics)
+                        && !in_water
+                        && self.pole.is_none()
+                        && !self.ground_pound
+                    {
+                        self.air_spin_done = true;
+                        self.air_spin_pending = true;
+                    }
+                }
+                if let Some(speed) = self.air_spin_index.and_then(|index| response.speed(index)) {
+                    vertical = self.up * speed;
+                    gscale = 0.0;
+                }
             }
             self.ability_motion(&action, desired, &mut planar, &mut vertical, &mut gscale);
             self.thrown_motion(desired, &mut planar, &mut gscale);
@@ -4553,8 +4773,36 @@ impl State {
             if self.grounded {
                 if !previously_grounded {
                     self.last_landing = self.time;
+                    if let Some([scale, offset]) =
+                        physics.ground_response.and_then(|g| g.landing_map)
+                    {
+                        if c.level.physics_profile == "galaxy"
+                            && self.avatar.character == crate::avatar::Character::Mario
+                        {
+                            let up = self.up;
+                            let planar = self.velocity - up * self.velocity.dot(up);
+                            let speed = planar.length();
+                            if speed > 1e-4 {
+                                let landed = (scale * speed + offset).clamp(0.0, speed);
+                                let resume = planar * (landed / speed);
+                                self.velocity = up * self.velocity.dot(up);
+                                self.landing_resume = Some(resume);
+                                // The walk goes on at full drive: the stick was held through the jump.
+                                if let Some(activation) =
+                                    physics.ground_response.and_then(|g| g.activation)
+                                {
+                                    self.ground_drive = Some(GroundDrive {
+                                        seconds: activation.delay + activation.rise_time,
+                                        stick: planar / speed,
+                                        release_left: activation.release_controls,
+                                    });
+                                }
+                            }
+                        }
+                    }
                 }
                 self.long_jump = false;
+                self.backflip_hold = false;
                 self.air_reaction = None;
                 self.coyote = 0.10;
                 self.ground_pound = false;

@@ -86,6 +86,10 @@ SIDE_FLIP_RESPONSE = {
 # the ROM's, which the other characters use) and a jump keeps 0.8 of the speed, where the
 # ROM figure gives 0.7998: the difference is under 0.01 units.
 
+# A ground pound in the air: gravity acts on a standstill on the control of the press, 12 controls rise at 6 units
+# without gravity, one more control is gravity on a standstill, then the fall leaves at 50 and speeds up 4 a control.
+GROUND_POUND_RESPONSE = {"hop_controls": 12, "rise_speed": 6.0 * UNIT_SPEED, "fall_speed": 50.0 * UNIT_SPEED}
+
 COURSE_RESPONSES = {
     "ground_response": GROUND_RESPONSE,
     "discrete_gravity": DISCRETE_GRAVITY,
@@ -94,6 +98,10 @@ COURSE_RESPONSES = {
     "backflip_response": BACKFLIP_RESPONSE,
     "long_jump_response": LONG_JUMP_RESPONSE,
 }
+
+# Not yet in the courses: turning it on changes every recorded Mario route (they all pound), so the routes
+# have to be searched again first. `without_responses` removes it from a course's physics all the same.
+OPTIONAL_RESPONSES = {"ground_pound_response": GROUND_POUND_RESPONSE}
 
 
 def add_measured_responses(document):
@@ -105,4 +113,5 @@ def add_measured_responses(document):
 
 def without_responses(physics):
     """A course's player physics without any measured response."""
-    return {key: value for key, value in (physics or {}).items() if key not in COURSE_RESPONSES}
+    return {key: value for key, value in (physics or {}).items()
+            if key not in COURSE_RESPONSES and key not in OPTIONAL_RESPONSES}

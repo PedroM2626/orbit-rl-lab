@@ -2206,3 +2206,243 @@ fn ground_wind_pushes_a_standing_mario_and_a_walker_across_it_not() {
     }
     assert!((state.position.x - steady).abs() < 1e-3);
 }
+
+fn galaxy_fixture(extra: Value) -> CompiledLevel {
+    let mut level = fixture();
+    level["physics_profile"] = json!("galaxy");
+    level["gravity"]["vector"] = json!([0, -28, 0]);
+    level["player_physics"] = json!({
+        "stationary_jump_response": {"launch_speed": 13.2, "gravity_scale": 32.4 / 28.0, "release_multiplier": 2},
+        "run_speed": 10.0, "combo_seconds": 0.14, "combo_from_landing": true, "combo_min_speed": 0,
+    });
+    for (key, value) in extra.as_object().unwrap() {
+        level["player_physics"][key] = value.clone();
+    }
+    compile(level)
+}
+
+const AIR_SPIN: fn() -> Value = || {
+    json!({"air_spin_response": {"lift_speed": 7.05, "step": 0.3, "lift_controls": 11,
+        "tail": [3.27, 1.14, -0.78, 0.0], "tail_controls": 3, "release_speed": -1.62}})
+};
+
+#[test]
+fn the_first_air_spin_lifts_by_the_measured_table_and_a_second_does_nothing() {
+    let c = galaxy_fixture(AIR_SPIN());
+    let flight = |presses: &[usize]| {
+        let mut state = State::new(&c, 0);
+        for _ in 0..8 {
+            state.step(&c, &[0.; 5]);
+        }
+        let floor = state.position.y;
+        state.step(&c, &[0., 0., 1., 0., 0.]);
+        let mut heights = vec![];
+        for control in 0..40 {
+            let spin = if presses.contains(&control) { 1.0 } else { 0.0 };
+            state.step(&c, &[0., 0., 0., 0., spin]);
+            heights.push(state.position.y - floor);
+        }
+        heights
+    };
+    let plain = flight(&[]);
+    let spun = flight(&[4]);
+    // The control of the press falls as usual and the next rises by 23.5 cm.
+    assert!((spun[4] - plain[4]).abs() < 1e-5);
+    assert!(
+        (spun[5] - spun[4] - 0.235).abs() < 2e-3,
+        "{:?}",
+        &spun[3..8]
+    );
+    assert!((spun[6] - spun[5] - 0.225).abs() < 2e-3);
+    assert!(
+        spun.iter().cloned().fold(0.0, f32::max) > plain.iter().cloned().fold(0.0, f32::max) + 1.5
+    );
+    // A second press in the same flight changes nothing.
+    assert_eq!(flight(&[4, 20]), spun);
+    // A new flight can spin again.
+    let mut state = State::new(&c, 0);
+    for _ in 0..8 {
+        state.step(&c, &[0.; 5]);
+    }
+    for round in 0..2 {
+        let floor = state.position.y;
+        state.step(&c, &[0., 0., 1., 0., 0.]);
+        let mut peak = 0.0f32;
+        for control in 0..60 {
+            state.step(&c, &[0., 0., 0., 0., if control == 4 { 1. } else { 0. }]);
+            peak = peak.max(state.position.y - floor);
+            if state.grounded {
+                break;
+            }
+        }
+        assert!(peak > 3.5, "round {round}: {peak}");
+        state.step(&c, &[0.; 5]);
+        state.step(&c, &[0.; 5]);
+    }
+}
+
+#[test]
+fn the_air_spin_response_needs_the_galaxy_profile_and_mario() {
+    let mut level = fixture();
+    level["player_physics"]["air_spin_response"] = AIR_SPIN()["air_spin_response"].clone();
+    assert!(CompiledLevel::new(serde_json::from_value::<Level>(level).unwrap(), "").is_err());
+    let lift = |character: &str| {
+        let mut level = fixture();
+        level["physics_profile"] = json!("galaxy");
+        level["character"] = json!(character);
+        level["player_physics"]["air_spin_response"] = AIR_SPIN()["air_spin_response"].clone();
+        let c = compile(level);
+        let mut state = State::new(&c, 0);
+        for _ in 0..8 {
+            state.step(&c, &[0.; 5]);
+        }
+        state.step(&c, &[0., 0., 1., 0., 0.]);
+        for _ in 0..3 {
+            state.step(&c, &[0.; 5]);
+        }
+        state.step(&c, &[0., 0., 0., 0., 1.]);
+        state.step(&c, &[0.; 5]);
+        state.velocity.y
+    };
+    // Mario's tape holds the speed; Luigi keeps the generic boost.
+    assert!(lift("mario") > 6.5, "{}", lift("mario"));
+    assert!(lift("luigi") < 6.5);
+}
+
+#[test]
+fn a_spin_on_the_ground_holds_a_standing_mario_and_slows_a_running_one() {
+    let ground = json!({"ground_response": {"start_speed": 0, "drive": 22.0, "drag": 2.6, "top_speed": 7.8,
+        "coast_deceleration": 9.0, "brake_deceleration": 36.0, "brake_threshold": 4.8, "turn_speed": 6.0,
+        "spin": {"controls": 18, "speed": 3.93, "relax": 0.86}}});
+    let c = galaxy_fixture(ground);
+    let mut standing = State::new(&c, 0);
+    for _ in 0..3 {
+        standing.step(&c, &[0.; 5]);
+    }
+    standing.step(&c, &[0., 0., 0., 0., 1.]);
+    let start = standing.position;
+    for _ in 0..16 {
+        standing.step(&c, &[1., 0., 0., 0., 0.]);
+    }
+    assert!((standing.position - start).length() < 1e-4);
+    for _ in 0..12 {
+        standing.step(&c, &[1., 0., 0., 0., 0.]);
+    }
+    assert!((standing.position - start).length() > 0.1);
+    let mut running = State::new(&c, 0);
+    for _ in 0..40 {
+        running.step(&c, &[1., 0., 0., 0., 0.]);
+    }
+    let before = running.velocity.length();
+    running.step(&c, &[1., 0., 0., 0., 1.]);
+    let mut last = running.velocity.length();
+    assert!(before > 7.0 && last > 7.0);
+    for _ in 0..12 {
+        running.step(&c, &[1., 0., 0., 0., 0.]);
+        assert!(running.velocity.length() <= last + 1e-5);
+        last = running.velocity.length();
+    }
+    assert!((3.9..4.7).contains(&last), "{last}");
+}
+
+#[test]
+fn a_press_right_after_a_landing_is_a_higher_double_jump_and_the_next_is_ordinary() {
+    let c = galaxy_fixture(json!({
+        "double_jump_response": {"launch_speed": 15.6, "gravity_scale": 32.4 / 28.0, "release_multiplier": 2},
+    }));
+    let mut state = State::new(&c, 0);
+    for _ in 0..8 {
+        state.step(&c, &[0.; 5]);
+    }
+    let mut peaks = vec![];
+    for wait in [1usize, 1, 8] {
+        let floor = state.position.y;
+        let mut peak = 0.0f32;
+        state.step(&c, &[0., 0., 1., 0., 0.]);
+        for _ in 0..80 {
+            peak = peak.max(state.position.y - floor);
+            if state.grounded {
+                break;
+            }
+            state.step(&c, &[0.; 5]);
+        }
+        peaks.push(peak);
+        for _ in 0..wait.saturating_sub(1) + 1 {
+            state.step(&c, &[0.; 5]);
+        }
+        if wait == 8 {
+            break;
+        }
+    }
+    assert!(peaks[1] > peaks[0] + 0.5, "{peaks:?}");
+    assert!((peaks[2] - peaks[0]).abs() < 0.05, "{peaks:?}");
+}
+
+#[test]
+fn a_landing_turns_the_speed_by_the_measured_map_and_holds_it_one_control() {
+    let ground = json!({
+        "ground_response": {"start_speed": 0, "drive": 22.0, "drag": 2.6, "top_speed": 7.8,
+            "coast_deceleration": 9.0, "brake_deceleration": 36.0, "brake_threshold": 4.8, "turn_speed": 6.0,
+            "landing_map": [1.24, -2.16]},
+        "running_jump_response": {"vertical": {"launch_speed": 13.2, "gravity_scale": 32.4 / 28.0, "release_multiplier": 2},
+            "drive_acceleration": 3.87, "drive_drag": 0.0, "release_drive_frames": 2, "coast_frames": 10,
+            "release_speed_multiplier": 0.98},
+    });
+    let c = galaxy_fixture(ground);
+    let mut state = State::new(&c, 0);
+    for _ in 0..14 {
+        state.step(&c, &[1., 0., 0., 0., 0.]);
+    }
+    state.step(&c, &[1., 0., 1., 0., 0.]);
+    let mut air_speed = 0.0;
+    for _ in 0..80 {
+        if state.grounded {
+            break;
+        }
+        air_speed = state.velocity.length();
+        state.step(&c, &[1., 0., 0., 0., 0.]);
+    }
+    assert!(state.grounded);
+    state.step(&c, &[1., 0., 0., 0., 0.]);
+    let held = state.velocity.length();
+    state.step(&c, &[1., 0., 0., 0., 0.]);
+    let next = state.velocity.length();
+    assert!(held < air_speed - 0.5, "{air_speed} {held}");
+    assert!(next > held, "{held} {next}");
+}
+
+#[test]
+fn ds_ground_pound_hops_for_twelve_controls_stands_one_and_falls_faster_each_control() {
+    let mut level = measured_ds(fixture());
+    level["player_physics"]["ground_pound_response"] =
+        json!({"hop_controls": 12, "rise_speed": 6.0 * 0.3, "fall_speed": 50.0 * 0.3});
+    let c = compile(level);
+    let mut state = State::new(&c, 0);
+    for _ in 0..10 {
+        state.step(&c, &[0.; 5]);
+    }
+    state.step(&c, &[0., 0., 1., 0., 0.]);
+    for _ in 0..4 {
+        state.step(&c, &[0.; 5]);
+    }
+    assert!(!state.grounded);
+    let mut steps = vec![];
+    let mut before = state.position.y;
+    state.step(&c, &[0., 0., 0., 1., 0.]);
+    for control in 0..20 {
+        steps.push((state.position.y - before) / 0.01);
+        before = state.position.y;
+        state.step(&c, &[0., 0., 0., if control < 2 { 1. } else { 0. }, 0.]);
+        if state.grounded {
+            break;
+        }
+    }
+    // Units per control: gravity on a standstill, twelve rising by 6, gravity on a standstill, then 54, 58, 62...
+    assert!((steps[0] + 4.0).abs() < 0.05, "{steps:?}");
+    for rise in &steps[1..13] {
+        assert!((rise - 6.0).abs() < 0.05, "{steps:?}");
+    }
+    assert!((steps[13] + 4.0).abs() < 0.05, "{steps:?}");
+    assert!((steps[14] + 54.0).abs() < 0.05, "{steps:?}");
+    assert!((steps[15] + 58.0).abs() < 0.05, "{steps:?}");
+}

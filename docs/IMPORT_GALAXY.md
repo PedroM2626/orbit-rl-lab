@@ -260,6 +260,37 @@ used the earlier controller. They do not describe these files. To repeat them,
 remove the three keys from `player_physics` in a copy of the level, or use the
 previous commit.
 
+## Moves measured in Dolphin (2 December 2026)
+
+[`tools/dolphin_scenario.py`](../tools/dolphin_scenario.py) records Mario in Dolphin for a scripted list of
+digital inputs, one sample per native control (two Wii frames), from the Sweet Sweet and Twisty Trials save
+states. [`tools/dolphin_scenario_compare.py`](../tools/dolphin_scenario_compare.py) replays the same inputs in the
+simulator, and `dolphin_dy.py` and `dolphin_planar.py` print the vertical and horizontal steps side by side.
+The 49 captures are in [`benchmarks/galaxy_moves_dolphin_20261202.json`](../benchmarks/galaxy_moves_dolphin_20261202.json);
+the figures are in [`tools/galaxy_responses.py`](../tools/galaxy_responses.py) and every Galaxy course except
+the Center course (see below) ships with them.
+
+| Move | What the captures show | In the simulator |
+| --- | --- | --- |
+| Walk | The speed approaches 7.8 m/s, not 10: 0.12 m/s after 4 controls, 3.6 m/s after 10, 7.3 m/s after 26. The earlier figures fitted only the first 16 controls and then ran on to 10 m/s. | `ground_response`: drive 22, drag 2.6, top speed 7.8, rise 0.17 s; within 0.4 cm a control of the capture |
+| Spin in the air | The control after the press rises 23.5 cm, each next 1 cm less for 11 controls, then 10.9, 3.8, -2.6 and gravity. Only the first spin of a flight does it, at any height or speed of the fall. | `air_spin_response` (table, once a flight); exact to the centimetre while it lasts, within 3 cm after |
+| Spin on the ground | A standing Mario is held for about 18 controls; a running one is slowed to 3.93 m/s, keeping 0.86 of the excess each control, and walks on afterwards. | `ground_response.spin` |
+| Jump, double jump | A press up to three controls after a landing leaves at 15.6 m/s instead of 13.2 (a 2.25 m apex instead of 1.66 m); five controls after is an ordinary jump. A press right after a double jump is ordinary: no triple jump appeared. | `double_jump_response`; exact to 0.1 cm |
+| Running jump | Up to the turn the stick adds 0.13 m/s a control, the control the jump turns downward adds 1.09 m/s more, afterwards the speed relaxes toward 3.93 m/s by 4% a control; with the stick let go it holds, then falls 0.15 m/s a control. | `running_jump_response` (`apex_boost`, `descent_rate`, `release_deceleration`); within 0.5 cm a control |
+| Landing | A landing turns the speed v into 1.24 v - 2.16 (m/s), holds it for a control and the walk goes on at full drive. | `ground_response.landing_map` |
+| Backflip, long jump | Gravity 32.4 m/s^2 for the backflip, 17.1 for the long jump; the backflip leaves at 19.5 m/s and is not cut by letting go; the long jump leaves at 10 m/s however fast the run. | `air_gravity_scale`, `backflip_*`, `long_jump_*` |
+
+What the captures also showed and the simulator does not follow yet: the backflip waits a control before it
+leaves; a long jump gains 0.13 m/s a control while rising, 0.9 m/s more at the apex and then loses 1.8% a
+control; the ground pound hangs for 7 controls and then falls at 12, 59, 101 and 136 cm a control; a
+turn at speed swings the heading in 8 controls with growing steps (6 to 17 degrees) and keeps the speed. A stick
+pushed part of the way could not be captured, as the harness presses keys.
+
+Re-recorded routes: both Twisty Trials routes and the Sweet Sweet route replay from the spawn on the new
+figures (Spinning and Spinning 1,812 controls, Double Time 2,612, Sweet Sweet 1,770). The Center course route
+did not survive: it dies on a fire bar at control 1,115, and a search from before it has not passed there. The
+Center level therefore keeps the earlier responses until a route exists.
+
 ## Luigi's Purple Coins and Luigi's Purple Coin Chaos
 
 ```powershell
