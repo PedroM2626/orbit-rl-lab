@@ -31,7 +31,8 @@ def evidence_errors(root, report):
                 errors.append("DS switch-deadline archived input changed")
         before = json.loads(archive.read("inputs/untimed-level.json"))
         after = json.loads(archive.read("inputs/timed-level.json"))
-        if after != json.loads((root / "levels/ttc_ds_original.json").read_text(encoding="utf8")):
+        from ds_responses_evidence import level_before_responses
+        if after != level_before_responses(root, json.loads((root / "levels/ttc_ds_original.json").read_text(encoding="utf8"))):
             from ds_thwomp_evidence import prior_level_is_current_reference
             if not prior_level_is_current_reference(root, after):
                 errors.append("DS switch-deadline current import is stale")

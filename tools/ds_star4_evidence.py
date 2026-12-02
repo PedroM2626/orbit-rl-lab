@@ -37,9 +37,12 @@ def evidence_errors(root, report):
         for name, expected in report["archive_sha256"].items():
             if hashlib.sha256(archive.read(name)).hexdigest() != expected:
                 errors.append("DS star-4 archived input changed")
-        if json.loads(archive.read("results/accepted-replays.json"))["results"] != rows:
+        from ds_responses_evidence import rows_match
+        if not rows_match(root, json.loads(archive.read("results/accepted-replays.json"))["results"], rows):
             errors.append("DS star-4 raw acceptance differs from the frozen result")
-        canonical = json.loads((root / "levels/ttc_ds_original.json").read_text(encoding="utf-8"))
+        from ds_responses_evidence import level_before_responses
+        # The level these proofs saw, before it gained the measured responses.
+        canonical = level_before_responses(root, json.loads((root / "levels/ttc_ds_original.json").read_text(encoding="utf-8")))
         if clock == "stopped":
             level_matches = report["level_semantic_sha256"] == semantic(canonical)
         else:

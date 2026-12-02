@@ -1891,6 +1891,9 @@ pub struct GroundResponse {
     /// How a landing slows the character before the walk takes over again.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub landing: Option<GroundLanding>,
+    /// The speed a full stick asks for, in place of `run_speed`, which the other characters keep.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub top_speed: Option<f32>,
     /// Holding crouch does not cut the running speed (the jump that follows needs it).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub crouch_keeps_speed: bool,
@@ -1935,6 +1938,7 @@ impl GroundResponse {
                 .release_cap
                 .into_iter()
                 .chain(self.reverse_deceleration)
+                .chain(self.top_speed)
                 .all(|v| v.is_finite() && v > 0.0)
             && self.landing.is_none_or(|landing| landing.validate())
             && self

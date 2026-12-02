@@ -324,11 +324,10 @@ dividiam assim:
   DS: em 1º de dezembro o andar, a corrida e os pulos do Mario foram medidos no
   próprio jogo, no emulador, quadro a quadro. Uma regra curta prevê 22 pulos com
   erro de até 0,034 unidade. Essas regras já estão no simulador como opções
-  desligadas (`tools/ds_responses.py`): andar, correr, pulos, saltos e salto
-  longo batem com o jogo (alturas exatas). Nenhuma fase DS as liga ainda: as 64
-  rotas gravadas falham com elas e regravar duas pelo controlador ficou pelo
-  caminho. Falta a bundada, o pouso do salto longo, curvas, paredes, rampas,
-  água e os outros personagens.
+  opções (`tools/ds_responses.py`): andar, correr, pulos, saltos e salto longo
+  batem com o jogo (alturas exatas). A Tick Tock Clock DS importada as liga e as 20
+  rotas do Mario foram buscadas de novo; as 43 do Luigi não mudam. Falta a bundada,
+  o pouso do salto longo, curvas, paredes, rampas, água e os outros personagens.
   [Medidas](IMPORT_DS.md#movement-measured-in-the-game-1-december-2026) e
   [opções](IMPORT_DS.md#ported-as-optional-responses-1-december-2026).
   Velocidade: a meta é fidelidade máxima sem perder passos por segundo. Depois

@@ -139,7 +139,8 @@ def simulate(level, library, move, run_speed, responses=False):
 
 def compare_simulator(moves, library, responses=False):
     pad = flat_pad(responses)
-    run_speed = pad["player_physics"]["run_speed"]
+    physics = pad["player_physics"]
+    run_speed = physics["ground_response"]["top_speed"] if responses else physics["run_speed"]
     rows = []
     with TemporaryDirectory() as folder:
         level = Path(folder) / "ds_pad.json"

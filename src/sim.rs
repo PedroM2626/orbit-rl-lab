@@ -3233,6 +3233,9 @@ impl State {
                     self.avatar.clear_power();
                 }
             }
+            // Super Mario 64 DS was measured with Mario alone, as the Galaxy walk was.
+            let ds_measured = c.level.physics_profile != "mario64_ds"
+                || self.avatar.character == crate::avatar::Character::Mario;
             let launched = self.update_thrower_hold(c, body_radius);
             let (right, forward) = tangent(self.up);
             let mut desired = (right * action[0] + forward * action[1]).clamp_length_max(1.0);
@@ -3415,7 +3418,7 @@ impl State {
                             physics.long_jump_forward
                         };
                         planar = planar.normalize_or_zero() * forward;
-                        if physics.long_jump_response.is_some() {
+                        if physics.long_jump_response.is_some() && ds_measured {
                             self.facing = planar.normalize_or_zero();
                         }
                         self.long_jump = true;
@@ -3425,7 +3428,7 @@ impl State {
                     } else if jump_crouch {
                         jump_speed = physics.backflip_speed;
                         planar = -self.facing * physics.backflip_horizontal;
-                        if physics.backflip_response.is_some() {
+                        if physics.backflip_response.is_some() && ds_measured {
                             self.air_reaction = Some(AirReaction::Backflip);
                         }
                         if physics.combo_from_landing {
@@ -3438,7 +3441,7 @@ impl State {
                     {
                         jump_speed = physics.sideflip_speed;
                         planar = desired.normalize() * physics.sideflip_horizontal;
-                        if physics.air_jump_response.is_some() {
+                        if physics.air_jump_response.is_some() && ds_measured {
                             // The flight turns to the new heading and follows its own response.
                             self.facing = desired.normalize();
                             self.air_reaction = Some(AirReaction::Jump);
@@ -3501,7 +3504,7 @@ impl State {
                             }
                             planar *= physics.jump_horizontal_factor;
                             if physics.jump_response.is_some()
-                                || physics.air_jump_response.is_some()
+                                || (physics.air_jump_response.is_some() && ds_measured)
                             {
                                 // The flight keeps the takeoff heading, forwards or backwards.
                                 if planar.length_squared() > 1e-6 {
@@ -3705,9 +3708,6 @@ impl State {
                     && (!matches!(c.level.physics_profile.as_str(), "galaxy" | "mario64_ds")
                         || self.avatar.character == crate::avatar::Character::Mario)
             });
-            // Super Mario 64 DS was measured with Mario alone, as the Galaxy walk was.
-            let ds_measured = c.level.physics_profile != "mario64_ds"
-                || self.avatar.character == crate::avatar::Character::Mario;
             let can_sample_flight =
                 !self.grounded && !in_water && !self.diving && self.pole.is_none();
             let (measured_flight, rebound) = if can_sample_flight && ds_measured {
@@ -3829,10 +3829,13 @@ impl State {
                     && planar.normalize().dot(desired.normalize()) < -0.75;
                 // Measure and update at control boundaries while collision retains its substeps.
                 if sub == 0 {
+                    let scale = response
+                        .top_speed
+                        .map_or(1.0, |top| top / physics.run_speed);
                     let ground_max = if response.crouch_keeps_speed && crouch {
-                        physics.run_speed * self.ground_props.slow
+                        physics.run_speed * self.ground_props.slow * scale
                     } else {
-                        max_speed
+                        max_speed * scale
                     };
                     planar =
                         self.ground_velocity(response, planar, desired, ground_max, ground_grip);

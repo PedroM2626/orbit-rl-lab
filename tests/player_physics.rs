@@ -1973,10 +1973,8 @@ fn forward_running_jump_retains_momentum_and_coasts_before_braking() {
 /// What `tools/ds_responses.py` gives an imported Super Mario 64 DS course, in metres.
 fn measured_ds(mut level: Value) -> Value {
     let unit = 0.3;
-    level["player_physics"]["run_speed"] = json!(36.0 * unit);
-    level["player_physics"]["jump_horizontal_factor"] = json!(0.8);
     level["player_physics"]["ground_response"] = json!({
-        "start_speed": 0.0, "drive": 9.0, "drag": 0.0, "coast_deceleration": 9.0,
+        "top_speed": 36.0 * unit, "start_speed": 0.0, "drive": 9.0, "drag": 0.0, "coast_deceleration": 9.0,
         "brake_deceleration": 6.3, "brake_threshold": 13.4 * unit, "release_cap": 13.4 * unit,
         "reverse_deceleration": 25.2, "start_delay_controls": 1, "release_delay_controls": 3,
         "landing": {"hold_controls": 2, "speed_limit": 28.8 * unit, "deceleration": 36.0},
@@ -2076,15 +2074,11 @@ fn ds_responses_need_the_ds_profile_and_keep_to_mario() {
     let mut other = measured_ds(fixture());
     other["physics_profile"] = json!("mario64");
     assert!(CompiledLevel::new(serde_json::from_value::<Level>(other).unwrap(), "").is_err());
-    // Only the plain figures (the recording's run speed and jump factor) reach every character.
     let run = |character: &str, responses: bool| {
         let mut level = fixture();
         level["character"] = json!(character);
         if responses {
             level = measured_ds(level);
-        } else {
-            level["player_physics"]["run_speed"] = json!(36.0 * 0.3);
-            level["player_physics"]["jump_horizontal_factor"] = json!(0.8);
         }
         let c = compile(level);
         let mut state = State::new(&c, 0);

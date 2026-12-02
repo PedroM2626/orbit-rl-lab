@@ -411,8 +411,8 @@ moves differ:
 ### Ported as optional responses (1 December 2026)
 
 [`tools/ds_responses.py`](../tools/ds_responses.py) holds the figures, and a
-`mario64_ds` level turns them on through `player_physics`. **No imported course
-does yet.** The measured moves above come out of the simulator with them as
+`mario64_ds` level turns them on through `player_physics`. **The imported Tick Tock
+Clock DS level has them on** (`tools/import_sm64ds.py` adds them). The measured moves above come out of the simulator with them as
 follows (`python tools/compare_sm64ds_moves.py` prints the three columns for
 every recorded move):
 
@@ -456,12 +456,32 @@ Mario 64 responses), a backflip's drive (the jump's), and the pad's all-or-
 nothing push, since the simulator's stick is analog: a jump begun on a walk, a
 half stick, gains speed at a quarter of the game's rate.
 
-**Why no course has them on.** The 64 recorded Tick Tock Clock DS routes were
-found with the old movement. On a copy of the course with the responses every
-one fails, and re-recording two of them through the feedback controller, as the
-Galaxy routes were, ended the episode early. Turning them on needs new routes,
-so it is left for a decision. `add_measured_responses(document)` in
-`tools/ds_responses.py` adds them to a course document.
+**The routes.** The 64 recorded Tick Tock Clock DS routes were found with the old
+movement. The 43 Luigi routes with a seed or a clock of their own replay
+unchanged, bit for bit, because the responses leave every character but Mario alone.
+The 20 Mario routes all failed, and re-recording them through the feedback
+controller ended the episode early, so they were searched again on the level with
+the responses (`explore_route_20261127.py`, a search over native snapshots, guided
+by the old route). Nine distinct routes cover them:
+
+| Route | Variants | Controls |
+| --- | --- | --- |
+| Get a Hand | fast, slow, stopped clock | 3370, 1821, 2578 |
+| Red coins | fast, slow, stopped clock | 3546, 3071, 1772 |
+| 100 coins, fast clock | every star filter but 6 | 5539 |
+| 100 coins, fast clock | star filter 6 | 4115 |
+| 100 coins, slow clock | every star filter but 6 | 6354 |
+| 100 coins, slow clock | star filter 6 | 4309 |
+
+Every one replays from the spawn with eight seeds on the Windows GNU and MSVC
+builds (`benchmarks/course_sequences.json`). The 100-coin routes now end with 107,
+108, 104 and 105 coins, where the old ones ended with 102 and 108. The searches,
+their settings and logs are in
+`benchmarks/sources/ds_routes_with_responses_20261201.zip`. The older DS proofs
+(red coins, star 4, switch deadline, Thwomp) were made on the level before the
+responses; [`benchmarks/ds_measured_responses_20261201.json`](../benchmarks/ds_measured_responses_20261201.json)
+keeps that level and this one, and shows they differ in `player_physics` only. The red-coin
+proofs stand for the routes they were made for, which these replace.
 
 ### Limits
 
@@ -482,7 +502,7 @@ worked out.
 | Power Flower blocks (2), 1-up block, Wario-only brick, heart and poles (2) | **Mapped** reference interactions. Original cap/block states, exact contact volumes and pole headstands remain incomplete; see [AVATARS](AVATARS.md). |
 | CLPS effects | Death/burning and type 17 Vanish walls are mapped; other friction, sound, water and camera behavior remains unported. Full `clps_semantics_resolved` stays false. |
 | Path/node tables, doors, exits, teleports | TTC does not use these categories. Synthetic reader tests do not validate all original layouts. |
-| DS player controller | Source character ratios and selected powers exist; the complete movement state machine is not ported. Walk, run, jumps, flips and the long jump are [measured and available as options](#ported-as-optional-responses-1-december-2026), not on in any course. |
+| DS player controller | Source character ratios and selected powers exist; the complete movement state machine is not ported. Walk, run, jumps, flips and the long jump are [measured and available as options](#ported-as-optional-responses-1-december-2026), on in the imported Tick Tock Clock DS level. |
 
 Limits that still hold for what was imported: the mechanism adapters marked as
 approximate; the random setting; coins with the framework's simplified collection

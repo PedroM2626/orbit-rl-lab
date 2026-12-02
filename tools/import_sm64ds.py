@@ -20,6 +20,7 @@ import tempfile
 from galaxy_formats import FormatError, _cross, _dot, _range, _unpack
 from import_sm64 import write_atomic
 import sm64ds_level_data as level_data
+from ds_responses import add_measured_responses
 import sm64ds_mechanisms as mechanisms
 import sm64ds_thwomp as thwomp
 
@@ -1040,6 +1041,8 @@ def import_original_rom(rom_path, *, scale=10.0, sampled_hand=False):
     }
     add_hundred_coin_objectives(level, scale)
     if player_physics is not None:level["player_physics"]=player_physics
+    # Mario's walk, run and jumps as measured in the game (docs/IMPORT_DS.md).
+    add_measured_responses(level)
     return level, rom, files
 
 

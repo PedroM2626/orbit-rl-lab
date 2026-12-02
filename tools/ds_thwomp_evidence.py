@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import zipfile
 
+from ds_responses_evidence import level_before_responses
 from sm64ds_thwomp import SOURCE
 
 
@@ -29,15 +30,38 @@ def prior_level_is_current_reference(root, previous):
         return False
     report = json.loads(path.read_text(encoding="utf-8"))
     before, after = archived_levels(root, report)
-    current = json.loads((Path(root) / "levels/ttc_ds_original.json").read_text(encoding="utf-8"))
+    current = level_before_responses(root, json.loads((Path(root) / "levels/ttc_ds_original.json").read_text(encoding="utf-8")))
     return previous == before and current == after
+
+
+# What a replay row says about the level and the build it ran on.
+BUILD_FIELDS = ("level_sha256", "level_semantic_sha256", "native_library", "native_sha256")
+
+
+def replays_stand(root, rows, current_rows):
+    """The archived rows, or their repeat on the level with the measured responses."""
+    if rows == current_rows:
+        return True
+    level = json.loads((Path(root) / "levels/ttc_ds_original.json").read_text(encoding="utf-8"))
+    if level_before_responses(root, level) == level or len(rows) != len(current_rows):
+        return False
+    for old, new in zip(rows, current_rows):
+        if old["sequence"] != new["sequence"] or new["successes"] != new["episodes"] or not new["expected_steps_match"]:
+            return False
+        if old["sequence_sha256"] == new["sequence_sha256"]:
+            # The same route on the same movement: the same replay, on another build.
+            keep = lambda row: {k: v for k, v in row.items() if k not in BUILD_FIELDS}
+            if keep(old) != keep(new):
+                return False
+    return True
 
 
 def evidence_errors(root, report):
     root = Path(root)
     errors = []
     before, after = archived_levels(root, report)
-    if after != json.loads((root / "levels/ttc_ds_original.json").read_text(encoding="utf-8")):
+    current = level_before_responses(root, json.loads((root / "levels/ttc_ds_original.json").read_text(encoding="utf-8")))
+    if after != current:
         errors.append("DS Thwomp current import differs from the verified one")
     if (report["primary_source"] != SOURCE or not report["complete"]
             or report["original_game_equivalence"] is not False
@@ -93,7 +117,7 @@ def evidence_errors(root, report):
     recorded_names = {r["sequence"] for r in rows}
     current_rows = [r for r in current["results"]
                     if r["level"] == "levels/ttc_ds_original.json" and r["sequence"] in recorded_names]
-    if frozen_replays != report["ds_raw_replays"] or rows != current_rows:
+    if frozen_replays != report["ds_raw_replays"] or not replays_stand(root, rows, current_rows):
         errors.append("DS Thwomp current canonical replays differ from the archived checks")
     if (len(rows) != 13 or len({r["sequence"] for r in rows}) != 13
             or any(r["episodes"] != 8 or r["successes"] != 8 or not r["expected_steps_match"]

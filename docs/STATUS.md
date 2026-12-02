@@ -18,8 +18,9 @@ evaluations still had no full-course finishes.
 
 Also on 1 December 2026, Mario's walk, run and jumps were recorded from Super
 Mario 64 DS in an emulator, and the simulator can now reproduce them as optional
-responses (heights exact, speeds within 0.13 units for running jumps). No course
-has them on: the 64 recorded DS routes fail with them.
+responses (heights exact, speeds within 0.13 units for running jumps). The imported
+Tick Tock Clock DS level has them on; its 20 Mario routes were searched again and the
+43 Luigi routes replay unchanged.
 [Measurements](IMPORT_DS.md#movement-measured-in-the-game-1-december-2026) and
 [the options](IMPORT_DS.md#ported-as-optional-responses-1-december-2026).
 

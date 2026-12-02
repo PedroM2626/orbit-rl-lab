@@ -1,7 +1,7 @@
 {
  "kind": "sm64ds_moves_against_the_simulator",
  "moves_sha256": "1878cdcb89f9d76a574ee024daa8d5585963dc7244220312f8806ee3d07770d9",
- "native_sha256": "ac3a1722bf08cbacb9d8fbbf91bf23d0aadff8bf06b2614fd18cf71b5e310664",
+ "native_sha256": "e9175fb3520f0b9488e7a45b26f0bfb21483e93d4640ddfff95dccfaa3b58c02",
  "vertical_rule": {
   "gravity": 4.0,
   "held_rising_gravity": 3.25,
@@ -575,11 +575,11 @@
    },
    "simulator": {
     "highest": 269.8,
-    "distance": 275.5,
+    "distance": 275.4,
     "top_speed": 9.0
    },
    "height_rmse": 0.0,
-   "speed_rmse": 12.18
+   "speed_rmse": 12.19
   },
   {
    "move": "run_jump",
@@ -695,7 +695,7 @@
    },
    "simulator": {
     "highest": 838.3,
-    "distance": 4751.8,
+    "distance": 4751.6,
     "top_speed": 36.0
    },
    "height_rmse": 0.0,
@@ -710,7 +710,7 @@
    },
    "simulator": {
     "highest": 849.8,
-    "distance": 4739.6,
+    "distance": 4739.5,
     "top_speed": 36.0
    },
    "height_rmse": 0.0,
@@ -725,7 +725,7 @@
    },
    "simulator": {
     "highest": 354.5,
-    "distance": 4878.3,
+    "distance": 4878.2,
     "top_speed": 36.0
    },
    "height_rmse": 28.0,
@@ -740,7 +740,7 @@
    },
    "simulator": {
     "highest": 362.3,
-    "distance": 4872.6,
+    "distance": 4872.5,
     "top_speed": 36.0
    },
    "height_rmse": 41.9,

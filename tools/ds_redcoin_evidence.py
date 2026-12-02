@@ -6,6 +6,8 @@ import zipfile
 
 import numpy as np
 
+from ds_responses_evidence import level_before_responses
+
 
 def evidence_errors(root, report):
     return _evidence_errors(root, report, clock="slow", steps=1207, msvc_successes=8)
@@ -28,6 +30,14 @@ def _evidence_errors(root, report, *, clock, steps, msvc_successes):
     sequence = root / sequence_name
     level_data = json.loads(level.read_text(encoding="utf8"))
     record = json.loads(sequence.read_text(encoding="utf8"))
+    # A later route (searched on the level with the measured responses) replaces the one this
+    # proof was made for. The proof then stands for the archived route on the level it saw.
+    with zipfile.ZipFile(root / report["source_archive"]) as early:
+        archived_early = json.loads(early.read("inputs/sequence.json"))
+    superseded = archived_early["controls"] != record["controls"]
+    level_data = level_before_responses(root, level_data)
+    if superseded:
+        record = {**archived_early, "level": "levels/ttc_ds_original.json"}
     required = {c["id"] for c in level_data["collectibles"] if c["kind"] == "red_coin"} | {"ds_ttc_star_6_a0_t1_019"}
     if (record["level"] != "levels/ttc_ds_original.json"
             or record["variant"] != f"star_6_{clock}" or record["steps"] != steps or record["hold"] != 1
@@ -88,7 +98,7 @@ def _evidence_errors(root, report, *, clock, steps, msvc_successes):
                 ledger_row["sequence_semantic_sha256"] = hashlib.sha256(
                     json.dumps(portable_record, sort_keys=True, separators=(",", ":")).encode("utf-8")
                 ).hexdigest()
-        if len(matches) != 1 or matches[0] != ledger_row:
+        if not superseded and (len(matches) != 1 or matches[0] != ledger_row):
             errors.append(f"DS {clock} red-coin canonical ledger differs from raw replay")
         if clock == "fast":
             feedback = report["feedback_replays"]
@@ -107,6 +117,8 @@ def _evidence_errors(root, report, *, clock, steps, msvc_successes):
                             or state["red_coins"] != 8 or state["stars"] != 1 or state["health"] != 8
                             or state["deaths"] != 0 or not required <= set(state["collected"])):
                         errors.append("DS fast red-coin feedback did not finish the actual mission safely")
+    if superseded:
+        return errors
     trace = root / f"examples/sequences/ttc_ds_red_coins_{clock}.npz"
     if hashlib.sha256(trace.read_bytes()).hexdigest() != report["trace_sha256"]:
         errors.append(f"DS {clock} red-coin feedback trace changed")

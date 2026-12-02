@@ -34,7 +34,7 @@ class DSRedCoinEvidence(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             fixture = Path(folder)
             for name in ("levels/ttc_ds_original.json", "examples/sequences/ttc_ds_red_coins_fast.json",
-                         "examples/sequences/ttc_ds_red_coins_fast.npz", "benchmarks/course_sequences.json",
+                         "examples/sequences/ttc_ds_red_coins_fast.npz", "benchmarks/course_sequences.json", "benchmarks/ds_measured_responses_20261201.json", "benchmarks/sources/ds_measured_responses_20261201.zip",
                          report["source_archive"]):
                 destination = fixture / name
                 destination.parent.mkdir(parents=True, exist_ok=True)
@@ -61,16 +61,18 @@ class DSRedCoinEvidence(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             fixture = Path(folder)
             for name in ("levels/ttc_ds_original.json", "examples/sequences/ttc_ds_red_coins_slow.json",
-                         "examples/sequences/ttc_ds_red_coins_slow.npz", "benchmarks/course_sequences.json",
+                         "examples/sequences/ttc_ds_red_coins_slow.npz", "benchmarks/course_sequences.json", "benchmarks/ds_measured_responses_20261201.json", "benchmarks/sources/ds_measured_responses_20261201.zip",
                          report["source_archive"]):
                 destination = fixture / name
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 data = (ROOT / name).read_bytes()
                 destination.write_bytes(data.replace(b"\r\n", b"\n") if name.endswith(".json") else data)
             self.assertEqual(evidence_errors(fixture, report), [])
-            path = fixture / "examples/sequences/ttc_ds_red_coins_slow.json"
+            # The proof is for the route and level it was made on: a level that is neither that
+            # one nor the one with the measured responses does not carry it.
+            path = fixture / "levels/ttc_ds_original.json"
             changed = json.loads(path.read_text(encoding="utf8"))
-            changed["controls"][0][0] = 0 if changed["controls"][0][0] == 1 else 1
+            changed["spawn"]["position"][0] += 1
             path.write_text(json.dumps(changed), encoding="utf8")
             self.assertTrue(evidence_errors(fixture, report))
 

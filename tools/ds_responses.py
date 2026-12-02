@@ -21,6 +21,7 @@ GROUND_RESPONSE = {
     "start_speed": 0.0,
     "drive": 1.0 * UNIT_ACCELERATION,
     "drag": 0.0,
+    "top_speed": 36.0 * UNIT_SPEED,
     "coast_deceleration": 1.0 * UNIT_ACCELERATION,
     "brake_deceleration": 0.7 * UNIT_ACCELERATION,
     "brake_threshold": 13.4 * UNIT_SPEED,
@@ -81,9 +82,9 @@ SIDE_FLIP_RESPONSE = {
     "lateral_speed": 3.0,
 }
 
-# Plain player figures the recording corrected: the run reaches 36 units and a jump keeps
-# exactly 0.8 of the speed.
-PLAYER_FIGURES = {"run_speed": 36.0 * UNIT_SPEED, "jump_horizontal_factor": 0.8}
+# The run reaches 36 units (the ground response's `top_speed`; the plain `run_speed` stays
+# the ROM's, which the other characters use) and a jump keeps 0.8 of the speed, where the
+# ROM figure gives 0.7998: the difference is under 0.01 units.
 
 COURSE_RESPONSES = {
     "ground_response": GROUND_RESPONSE,
@@ -97,7 +98,7 @@ COURSE_RESPONSES = {
 
 def add_measured_responses(document):
     """Give a Super Mario 64 DS course the measured responses."""
-    physics = {**(document.get("player_physics") or {}), **PLAYER_FIGURES, **copy.deepcopy(COURSE_RESPONSES)}
+    physics = {**(document.get("player_physics") or {}), **copy.deepcopy(COURSE_RESPONSES)}
     document["player_physics"] = physics
     return document
 

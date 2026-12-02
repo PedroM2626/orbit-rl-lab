@@ -1,0 +1,16 @@
+{
+  "kind": "ds_measured_player_responses_added_to_the_level",
+  "created_utc": "2026-12-02T00:26:59.500372+00:00",
+  "scope": "levels/ttc_ds_original.json gains the options of tools/ds_responses.py in player_physics; nothing else in the level changes. Mario only.",
+  "original_game_equivalence": false,
+  "training_data": false,
+  "figures": "tools/ds_responses.py",
+  "measurements": "benchmarks/ds_player_moves_20261201.json",
+  "comparison": "benchmarks/ds_player_moves_comparison_20261201.json",
+  "source_archive": "benchmarks/sources/ds_measured_responses_20261201.zip",
+  "source_archive_sha256": "619a2554efedb7e6e86af0c5b46de8ce804717b25a4d2b7fe9f056ad9840dfb8",
+  "archive_sha256": {
+    "inputs/level-before.json": "e4a74163a54efa060b2766ed08698c26acc499e0fd8ed3d464cae21b62239a88",
+    "inputs/level-after.json": "027ed138fc24935b2e606b1645f81e7c894057f8d64f03d5482407fe571c4f61"
+  }
+}
