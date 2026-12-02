@@ -80,7 +80,10 @@ impl State {
         self.advance_collectible_timers(c);
         self.truncated |= self.steps >= c.max_steps && !self.terminated;
         if self.launch_elapsed >= l.flight_seconds + l.charge_seconds {
-            self.position = *l.path.last().unwrap();
+            // The source's rail points are where Mario's feet end up; the simulator tracks the
+            // body centre. Landing the centre on the rail end put it exactly on the floor's
+            // plane, so the next step could push it through to the underside.
+            self.position = *l.path.last().unwrap() + self.up * self.body_radius();
             self.launcher = None;
         }
         Some(reward)

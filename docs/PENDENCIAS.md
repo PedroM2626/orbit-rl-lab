@@ -323,9 +323,12 @@ dividiam assim:
   no chão, pulo duplo, pulo correndo e pouso, cambalhota, salto longo, curvas).
   Entraram no simulador: a corrida que chega a 7,8 m/s (antes 10), o giro no ar
   que levanta uma vez por voo, o giro no chão que segura ou freia, o pulo duplo,
-  o impulso do ápice e o pouso medidos. As rotas de Twisty Trials (duas) e Sweet
-  Sweet foram refeitas; o percurso do Center não, e a fase do Center fica com os
-  ajustes anteriores. Faltam a partida da cambalhota, o horizontal do salto longo,
+  o impulso do ápice e o pouso medidos. As rotas de Twisty Trials (duas), Sweet
+  Sweet e o percurso do Center foram refeitas (Center: 8.373 controles em vez de
+  10.662, oito sementes, todos os cinco feixes de luz e o lançador final). Dois
+  obstáculos: a busca só creditava 22 m de percurso por vez, então feixes e
+  lançador não contavam, e o lançador soltava o Mario com o centro do corpo no
+  plano do chão, deixando-o preso sob a plataforma (agora um raio acima). Faltam a partida da cambalhota, o horizontal do salto longo,
   salto lateral, pisão, curvas e o analógico parcial (o harness só tem teclas).
   [Dolphin](IMPORT_GALAXY.md#moves-measured-in-dolphin-2-december-2026).
   Galaxy: em 1º de dezembro as cinco fases importadas e a fase de busca da Sweet

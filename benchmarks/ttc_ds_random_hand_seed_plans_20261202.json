@@ -1,6 +1,6 @@
 {
   "kind": "per_seed_native_planner_reachability_not_one_fixed_policy",
-  "created_utc": "2026-12-02T16:15:49.587589+00:00",
+  "created_utc": "2026-12-02T23:22:33.053855+00:00",
   "full_start": true,
   "required_seeds": [
     0,
@@ -16,8 +16,8 @@
   "results": [
     {
       "sequence": "examples/sequences/ttc_ds_get_a_hand_random_seed0.json",
-      "sequence_sha256": "50ded2ec38cab19c0e57bb8354b06869292321c6404dfb27b59108f9c96029f7",
-      "sequence_semantic_sha256": "896655539c64492279423301f16f34e44ba48dabcf8628ba90636ef8f808439f",
+      "sequence_sha256": "03bf1886f4dcc2e6ff89af9c81bb5437d70aa37082501f9f3ab891f02bf035b2",
+      "sequence_semantic_sha256": "f6a30bdf964f9f5386fe15478f8de498d20beeb56603bd2f7a0b964a41207b70",
       "level": "levels/ttc_ds_original.json",
       "level_sha256": "df424856866a981f0c87ef7b29e0b6e11197ba8dfd1f93609b16124c4eb6868a",
       "level_semantic_sha256": "19a7a3ded3423cbef3b1c436a74c3694a2e3f4cab9dda7f7ad7575be80512c13",
@@ -31,7 +31,7 @@
       "successes": 1,
       "expected_steps_match": true,
       "native_library": "mario_rl.dll",
-      "native_sha256": "2c7eb81488c341815e5a570ccccc32dde60d8bcd4e6eaa17d3b57313932dc666",
+      "native_sha256": "bb448b249e068b517300e7c340cc10180c1a25b266287e5478a54f4ac5d03de4",
       "results": [
         {
           "seed": 0,
@@ -49,8 +49,8 @@
     },
     {
       "sequence": "examples/sequences/ttc_ds_get_a_hand_random_seed1.json",
-      "sequence_sha256": "b76958ad58079d0b454f4b5a93f5452712ae2dd15b8f59cbdf73e6033b7e82f3",
-      "sequence_semantic_sha256": "d8adff36b104ef1e81ef83370793be11ea9d18875de9bee4cae2911eb507ce11",
+      "sequence_sha256": "3392e0961de8c447d2e2f2d5b64899042275dc1071ecae67fde792ed58c11055",
+      "sequence_semantic_sha256": "cf0ec62f41b80cddfc5160cfcf42d113076afdb95b167145173aae97de3b2822",
       "level": "levels/ttc_ds_original.json",
       "level_sha256": "df424856866a981f0c87ef7b29e0b6e11197ba8dfd1f93609b16124c4eb6868a",
       "level_semantic_sha256": "19a7a3ded3423cbef3b1c436a74c3694a2e3f4cab9dda7f7ad7575be80512c13",
@@ -64,7 +64,7 @@
       "successes": 1,
       "expected_steps_match": true,
       "native_library": "mario_rl.dll",
-      "native_sha256": "2c7eb81488c341815e5a570ccccc32dde60d8bcd4e6eaa17d3b57313932dc666",
+      "native_sha256": "bb448b249e068b517300e7c340cc10180c1a25b266287e5478a54f4ac5d03de4",
       "results": [
         {
           "seed": 1,
@@ -82,8 +82,8 @@
     },
     {
       "sequence": "examples/sequences/ttc_ds_get_a_hand_random_seed2.json",
-      "sequence_sha256": "d508073125e155455ee6589f4ed449e3c8a40b9feb11736bbf9dd41a205cfb8b",
-      "sequence_semantic_sha256": "9cf99674134785efa125cace31fedf1d247b2a0a4fa984461365b91274b2b103",
+      "sequence_sha256": "dd21907d955940f95ac89d6ed33a506f3a903c3d64880a24a95a2ddc4549b62e",
+      "sequence_semantic_sha256": "22ff0ca552aaa94063dadd36f5d0476db2d0136752cd24d2ef6d8f02908369c4",
       "level": "levels/ttc_ds_original.json",
       "level_sha256": "df424856866a981f0c87ef7b29e0b6e11197ba8dfd1f93609b16124c4eb6868a",
       "level_semantic_sha256": "19a7a3ded3423cbef3b1c436a74c3694a2e3f4cab9dda7f7ad7575be80512c13",
@@ -97,7 +97,7 @@
       "successes": 1,
       "expected_steps_match": true,
       "native_library": "mario_rl.dll",
-      "native_sha256": "2c7eb81488c341815e5a570ccccc32dde60d8bcd4e6eaa17d3b57313932dc666",
+      "native_sha256": "bb448b249e068b517300e7c340cc10180c1a25b266287e5478a54f4ac5d03de4",
       "results": [
         {
           "seed": 2,
@@ -115,8 +115,8 @@
     },
     {
       "sequence": "examples/sequences/ttc_ds_get_a_hand_random_seed3.json",
-      "sequence_sha256": "98dc69b2725825ae5ca3e1dd479aa8d030fccaabf2d4b69e1ee1631a8a3859f0",
-      "sequence_semantic_sha256": "1a4b934c0d725d3c4986ed036a0abdaacf1cfc74761ac5d23cc95f13421ecf1c",
+      "sequence_sha256": "3a86cc19a019d7b1a185b8ab35641b09b82f2630cbcc62ebb3be22745a2024ef",
+      "sequence_semantic_sha256": "8faf04a31a3fb30fcc955fe1ffd2316ea345e9528da7c790eecec711e5b024f3",
       "level": "levels/ttc_ds_original.json",
       "level_sha256": "df424856866a981f0c87ef7b29e0b6e11197ba8dfd1f93609b16124c4eb6868a",
       "level_semantic_sha256": "19a7a3ded3423cbef3b1c436a74c3694a2e3f4cab9dda7f7ad7575be80512c13",
@@ -130,7 +130,7 @@
       "successes": 1,
       "expected_steps_match": true,
       "native_library": "mario_rl.dll",
-      "native_sha256": "2c7eb81488c341815e5a570ccccc32dde60d8bcd4e6eaa17d3b57313932dc666",
+      "native_sha256": "bb448b249e068b517300e7c340cc10180c1a25b266287e5478a54f4ac5d03de4",
       "results": [
         {
           "seed": 3,
@@ -148,8 +148,8 @@
     },
     {
       "sequence": "examples/sequences/ttc_ds_get_a_hand_random_seed4.json",
-      "sequence_sha256": "378e545c90a108457bdcd66f86c4969ab5d2e088d4eaa17c21df2e56866081cf",
-      "sequence_semantic_sha256": "a660e8f19dc359dff3eaddb5f89c52fdaa5f11151bd525932b42710372f663ae",
+      "sequence_sha256": "9708993ea3769a9c740d2541d8e10ab02dc3137615d93ac3701654fb4fc4d901",
+      "sequence_semantic_sha256": "8afb2f284046a8a9393497a086f851b4a769a145875b0c098d9cb7a5726c2ef9",
       "level": "levels/ttc_ds_original.json",
       "level_sha256": "df424856866a981f0c87ef7b29e0b6e11197ba8dfd1f93609b16124c4eb6868a",
       "level_semantic_sha256": "19a7a3ded3423cbef3b1c436a74c3694a2e3f4cab9dda7f7ad7575be80512c13",
@@ -163,7 +163,7 @@
       "successes": 1,
       "expected_steps_match": true,
       "native_library": "mario_rl.dll",
-      "native_sha256": "2c7eb81488c341815e5a570ccccc32dde60d8bcd4e6eaa17d3b57313932dc666",
+      "native_sha256": "bb448b249e068b517300e7c340cc10180c1a25b266287e5478a54f4ac5d03de4",
       "results": [
         {
           "seed": 4,
@@ -181,8 +181,8 @@
     },
     {
       "sequence": "examples/sequences/ttc_ds_get_a_hand_random_seed5.json",
-      "sequence_sha256": "560bb7a11c0ce93864c6a958f6867ee85263dc219a411681f7bc470e41c304ae",
-      "sequence_semantic_sha256": "01dee0f8f2559987516620c8e43aec0198d3dce0f20c894a79003ae812a491dc",
+      "sequence_sha256": "732014f282a1a26fa57075d30610f417c6c2ee3060fbfadf545fdbe6ec71d20f",
+      "sequence_semantic_sha256": "c90529a60e426f0fe0d376bef2e905e074bf9c78a74ce414a2f55b77ec4c7a4c",
       "level": "levels/ttc_ds_original.json",
       "level_sha256": "df424856866a981f0c87ef7b29e0b6e11197ba8dfd1f93609b16124c4eb6868a",
       "level_semantic_sha256": "19a7a3ded3423cbef3b1c436a74c3694a2e3f4cab9dda7f7ad7575be80512c13",
@@ -196,7 +196,7 @@
       "successes": 1,
       "expected_steps_match": true,
       "native_library": "mario_rl.dll",
-      "native_sha256": "2c7eb81488c341815e5a570ccccc32dde60d8bcd4e6eaa17d3b57313932dc666",
+      "native_sha256": "bb448b249e068b517300e7c340cc10180c1a25b266287e5478a54f4ac5d03de4",
       "results": [
         {
           "seed": 5,
@@ -214,8 +214,8 @@
     },
     {
       "sequence": "examples/sequences/ttc_ds_get_a_hand_random_seed6.json",
-      "sequence_sha256": "54559b7913c2ed561f9d9dea0b3c0e3f1ffd4c8e657101bcd16075b2fa758218",
-      "sequence_semantic_sha256": "9af4890ed339f3ec403aa4a0155748c8996cdc1fb37ca67a65f421b8c875a121",
+      "sequence_sha256": "7984b9acc2771d1269192ec512e87196b16b95a486ba38d960b697f831dd284e",
+      "sequence_semantic_sha256": "aad4db3ba55e28520deedc2e300ec0b84f78802a24e86692dae7e9c2c62c107e",
       "level": "levels/ttc_ds_original.json",
       "level_sha256": "df424856866a981f0c87ef7b29e0b6e11197ba8dfd1f93609b16124c4eb6868a",
       "level_semantic_sha256": "19a7a3ded3423cbef3b1c436a74c3694a2e3f4cab9dda7f7ad7575be80512c13",
@@ -229,7 +229,7 @@
       "successes": 1,
       "expected_steps_match": true,
       "native_library": "mario_rl.dll",
-      "native_sha256": "2c7eb81488c341815e5a570ccccc32dde60d8bcd4e6eaa17d3b57313932dc666",
+      "native_sha256": "bb448b249e068b517300e7c340cc10180c1a25b266287e5478a54f4ac5d03de4",
       "results": [
         {
           "seed": 6,
@@ -247,8 +247,8 @@
     },
     {
       "sequence": "examples/sequences/ttc_ds_get_a_hand_random_seed7.json",
-      "sequence_sha256": "6f1f9b4dd824acfb7c5344510052b3cb0b2c61157c15e68a80e19281ba0ff256",
-      "sequence_semantic_sha256": "65329c5591289891ebe7096176712064f210cdff5d777f58f95c5d0423817378",
+      "sequence_sha256": "d7a3219f331fa60cefc2ec125495baa688b4b001e0bbe793aad16939bec07544",
+      "sequence_semantic_sha256": "c6e2e256e2fb47324af81e15da357e8afa6d9391d48bf2f974f042b559b68870",
       "level": "levels/ttc_ds_original.json",
       "level_sha256": "df424856866a981f0c87ef7b29e0b6e11197ba8dfd1f93609b16124c4eb6868a",
       "level_semantic_sha256": "19a7a3ded3423cbef3b1c436a74c3694a2e3f4cab9dda7f7ad7575be80512c13",
@@ -262,7 +262,7 @@
       "successes": 1,
       "expected_steps_match": true,
       "native_library": "mario_rl.dll",
-      "native_sha256": "2c7eb81488c341815e5a570ccccc32dde60d8bcd4e6eaa17d3b57313932dc666",
+      "native_sha256": "bb448b249e068b517300e7c340cc10180c1a25b266287e5478a54f4ac5d03de4",
       "results": [
         {
           "seed": 7,
@@ -283,24 +283,24 @@
   "random_clock": "benchmarks/ds_random_clock_20261202.json",
   "method_limits": "Routes come from privileged snapshot search, one per seed of the random clock, guided by the slow-clock route of the same mission.",
   "source_archive": "benchmarks/sources/ttc_ds_random_hand_seed_plans_20261202.zip",
-  "source_archive_sha256": "de19179c6f838441c9744c4db9a4221029c208876246455832cde8087bbb4c1e",
+  "source_archive_sha256": "df749f09e5d90461bb8ab2d22792978bb9efd2ab8b190c5ee02dba5eac5d9f11",
   "archive_sha256": {
-    "examples/sequences/ttc_ds_get_a_hand_random_seed0.json": "50ded2ec38cab19c0e57bb8354b06869292321c6404dfb27b59108f9c96029f7",
-    "examples/sequences/ttc_ds_get_a_hand_random_seed0.npz": "ea5f32af1117b83510194ecef802ea0e92a3a7d811cf2b90f9c5bc8880a2ab2f",
-    "examples/sequences/ttc_ds_get_a_hand_random_seed1.json": "b76958ad58079d0b454f4b5a93f5452712ae2dd15b8f59cbdf73e6033b7e82f3",
-    "examples/sequences/ttc_ds_get_a_hand_random_seed1.npz": "30debbb1783d097b6467b280a3f1fceda8199128e9e1376f10313a162494d624",
-    "examples/sequences/ttc_ds_get_a_hand_random_seed2.json": "d508073125e155455ee6589f4ed449e3c8a40b9feb11736bbf9dd41a205cfb8b",
-    "examples/sequences/ttc_ds_get_a_hand_random_seed2.npz": "81157f20862b6583696fd0321478fcb1db6185923aee43c1169a93546ecb85c2",
-    "examples/sequences/ttc_ds_get_a_hand_random_seed3.json": "98dc69b2725825ae5ca3e1dd479aa8d030fccaabf2d4b69e1ee1631a8a3859f0",
-    "examples/sequences/ttc_ds_get_a_hand_random_seed3.npz": "46c3aec7a259692d634c04de04d5807c6f7eddb0a579d79119d07ed3d40e31d9",
-    "examples/sequences/ttc_ds_get_a_hand_random_seed4.json": "378e545c90a108457bdcd66f86c4969ab5d2e088d4eaa17c21df2e56866081cf",
-    "examples/sequences/ttc_ds_get_a_hand_random_seed4.npz": "7d22fbd0c2213370b177b5040c393526077dd01f48010ba52efb68b72297142b",
-    "examples/sequences/ttc_ds_get_a_hand_random_seed5.json": "560bb7a11c0ce93864c6a958f6867ee85263dc219a411681f7bc470e41c304ae",
-    "examples/sequences/ttc_ds_get_a_hand_random_seed5.npz": "2d76b2295af588e2b25659ecc77816590d3cfe5ae2014586a56c6b993dffcfd0",
-    "examples/sequences/ttc_ds_get_a_hand_random_seed6.json": "54559b7913c2ed561f9d9dea0b3c0e3f1ffd4c8e657101bcd16075b2fa758218",
-    "examples/sequences/ttc_ds_get_a_hand_random_seed6.npz": "859ca02f9c6639c11a6200c6755fd6630ccba4af8673a79fef5cbee118cb6b49",
-    "examples/sequences/ttc_ds_get_a_hand_random_seed7.json": "6f1f9b4dd824acfb7c5344510052b3cb0b2c61157c15e68a80e19281ba0ff256",
-    "examples/sequences/ttc_ds_get_a_hand_random_seed7.npz": "5f561ad659784028ae26a812a7d753b8a3b38ac0508b90c3a03499e2b56be7c3",
+    "examples/sequences/ttc_ds_get_a_hand_random_seed0.json": "03bf1886f4dcc2e6ff89af9c81bb5437d70aa37082501f9f3ab891f02bf035b2",
+    "examples/sequences/ttc_ds_get_a_hand_random_seed0.npz": "38433f3c5be5ac2bbda079afe9ed1377c20685d52bc6dcfdfd5b27074a33e06f",
+    "examples/sequences/ttc_ds_get_a_hand_random_seed1.json": "3392e0961de8c447d2e2f2d5b64899042275dc1071ecae67fde792ed58c11055",
+    "examples/sequences/ttc_ds_get_a_hand_random_seed1.npz": "c69567769f2515c1897013617a15d3ed45ded67e780d854d9378e62de8511840",
+    "examples/sequences/ttc_ds_get_a_hand_random_seed2.json": "dd21907d955940f95ac89d6ed33a506f3a903c3d64880a24a95a2ddc4549b62e",
+    "examples/sequences/ttc_ds_get_a_hand_random_seed2.npz": "283952fe8d73352cbb4e935603171ad5a84dc2d001c88fcc11853eca03c86a3c",
+    "examples/sequences/ttc_ds_get_a_hand_random_seed3.json": "3a86cc19a019d7b1a185b8ab35641b09b82f2630cbcc62ebb3be22745a2024ef",
+    "examples/sequences/ttc_ds_get_a_hand_random_seed3.npz": "b0534b65fc485fc198bbcba7a5b587f93d601057583ff358810141004a089de6",
+    "examples/sequences/ttc_ds_get_a_hand_random_seed4.json": "9708993ea3769a9c740d2541d8e10ab02dc3137615d93ac3701654fb4fc4d901",
+    "examples/sequences/ttc_ds_get_a_hand_random_seed4.npz": "19c3c87746136f8e606e94268abe87309f675601e4f41692dfc1d49def44745c",
+    "examples/sequences/ttc_ds_get_a_hand_random_seed5.json": "732014f282a1a26fa57075d30610f417c6c2ee3060fbfadf545fdbe6ec71d20f",
+    "examples/sequences/ttc_ds_get_a_hand_random_seed5.npz": "8cc46b121a6ce3ac29dbafbe3cbf35b9dfd7394d51bbb95edd5bcab77395aae2",
+    "examples/sequences/ttc_ds_get_a_hand_random_seed6.json": "7984b9acc2771d1269192ec512e87196b16b95a486ba38d960b697f831dd284e",
+    "examples/sequences/ttc_ds_get_a_hand_random_seed6.npz": "5c8713045d513d50798e85be4ca67ed279299a6c82c706da2b2e2ce1a62f8779",
+    "examples/sequences/ttc_ds_get_a_hand_random_seed7.json": "d7a3219f331fa60cefc2ec125495baa688b4b001e0bbe793aad16939bec07544",
+    "examples/sequences/ttc_ds_get_a_hand_random_seed7.npz": "b77109c2d1f390e042ea773c638464a49d3b671fec12d1791d215deba927ff67",
     "search/ttc_ds_get_a_hand_random_seed0.json": "17f0ab67af033d0c0bbb82b9b4c6c1bd4476976a2bb839c0739326cdf009b81b",
     "search/ttc_ds_get_a_hand_random_seed1.json": "ba143a4d2117151ceb32f59cf4b9f9505b0849f9637fd996133a5fd692705de6",
     "search/ttc_ds_get_a_hand_random_seed2.json": "43f59bf4f372acec7081dd585a1bf332bb1c742fcc57725b4f2975e5e84a0d3f",
@@ -309,6 +309,6 @@
     "search/ttc_ds_get_a_hand_random_seed5.json": "3fded69486f3c879a8d77b719ce8a144b578d73a8395cdd59121bbcb321c1d42",
     "search/ttc_ds_get_a_hand_random_seed6.json": "5ef9f7f00ff077fca38fe8bf427c5b3fe2bbe57f6251a1718d46846e8accc524",
     "search/ttc_ds_get_a_hand_random_seed7.json": "35d4f7fe73f5dcea84f54df252065955e8fd238c8c5b835f4bfd86c3da9b08da",
-    "verification/explore_route_20261127.py": "43a96076c8ce72659268af33ae4fb4cc68fe1aabfa9168eab24f2e5812f0d5b2"
+    "verification/explore_route_20261127.py": "2500da35ad45c3c439383dbc46cc22940e213cfbf2bf2c5ce570432d3e0fdce0"
   }
 }

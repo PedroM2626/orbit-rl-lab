@@ -14,7 +14,7 @@ No imitation or demonstration labels are supplied to RL learners.
 | Double Time | 2,594 control steps; eight of eight seeded full-start native replays collect the star | Robust pure-RL policy; original Yoshi behavior/calibration |
 | TTC N64 | All 21 objectives on the three fixed clocks have verified recordings. Each of the seven random-clock objectives, including 100 coins, has a verified plan for each of eight seeds. Nine source mechanism families and four clock settings | Original player/enemy behavior, complete RNG actor order, a single policy tested across seeds |
 | TTC DS | Get a Hand uses 5,628/2,319/3,973 controls with stopped/slow/fast clocks. Red coins use 2,786/1,207/4,315 on GNU. Luigi in the Cage uses 6,440/5,427/5,148. Star-ID 5 uses 6,659/5,606/5,340. Star-ID 2 uses 6,132/5,121/4,988 with a source-derived 300-control lifetime. Luigi's Star-ID 7 uses 2,779 stopped, 5,139 slow and 5,390 fast on Windows GNU. The Linux GNU fast recording uses 5,720 controls. All 21 100-coin variants are verified. The fast variants finish in 4,773 controls. Each fixed recording passes 8/8 seeded full-start replays on its recorded build. Star-ID 4 has eight seed plans per clock within 7,200 controls. All 42 objectives have simulator evidence. ROM jump parameters, lethal CLPS mapping, source pole dimensions, switches and heart healing are implemented | Original-game calibration, approximate mechanisms, random clock, other CLPS effects, missing actors and abilities |
-| Center course | Complete spawn-to-boundary traversal: 10,688 controls, 8/8 independent seeded replays, all five tractor beams, final launcher and stairs; native success with zero stars | Remaining original actor details and calibration. Original Bowser fight stays outside this work's scope |
+| Center course | Complete spawn-to-boundary traversal: 8,373 controls, 8/8 independent seeded replays, all five tractor beams, final launcher and stairs; native success with zero stars | Remaining original actor details and calibration. Original Bowser fight stays outside this work's scope |
 | Sunshine | 20 scenes and 42 variants with 32 rolling blocks, 87 NormalLift adapters (including 52 wood/Yoshi blocks) and 38 RailBlock graph actors. The 32 explicit dummy rails remain static. All 39 Shine variants have eight full-start replay successes on their recorded runtimes. All three collection-only variants meet their all-active-coins criterion. | Remaining moving actors, arbitrary rail branches, original enemy/player/water behavior and calibration |
 
 The Twisty and TTC results are searched control sequences, not learned policies
@@ -260,7 +260,7 @@ Primary actor/collision references:
 
 ## Complete Center traversal and Coro ex1
 
-`examples/sequences/center_course_before_bowser.json` records 10,688 actual
+`examples/sequences/center_course_before_bowser.json` records 8,373 actual
 native control steps from the original spawn. It crosses all five beams,
 the assembly sections, the launch star and the final stairs. Eight independent
 seeded replays using the final `4bb94db6ed3c4d07` GNU DLL reach native success

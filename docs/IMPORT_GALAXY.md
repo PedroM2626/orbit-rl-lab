@@ -288,8 +288,13 @@ pushed part of the way could not be captured, as the harness presses keys.
 
 Re-recorded routes: both Twisty Trials routes and the Sweet Sweet route replay from the spawn on the new
 figures (Spinning and Spinning 1,812 controls, Double Time 2,612, Sweet Sweet 1,770). The Center course route
-did not survive: it dies on a fire bar at control 1,115, and a search from before it has not passed there. The
-Center level therefore keeps the earlier responses until a route exists.
+did not survive the new walk (it falls at control 878), so it was searched again on the new responses: the new
+route takes 8,373 controls instead of 10,662 and finishes at full health, 8/8 seeds. The search crosses all five
+gravity-light beams and the final launcher. Two things stood in its way. The archive search credited at most
+22 m of reference path at a time, so a beam or launcher ride (50 to 110 m) never counted; `explore_route`
+now has `--forward-window`. And the launcher released Mario with his body centre exactly on the floor's plane
+(the source's rail point is where his feet end up), so he sank under the plate and could jump only 0.6 m; the
+flight now ends one body radius above the rail point. The Center level ships with the new responses.
 
 ## Luigi's Purple Coins and Luigi's Purple Coin Chaos
 

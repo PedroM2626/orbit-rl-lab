@@ -31,6 +31,7 @@ Clock got the same DS player physics.
 
 Since 1 December 2026 the imported Galaxy courses ship with the measured walk,
 standing jump and running jump. Their four routes were recorded again. The Center
+route was searched anew on the 2 December responses (8,373 controls). The Center
 and Sweet Sweet training results used the earlier controller and were not
 repeated. [Scope](IMPORT_GALAXY.md#measured-responses-in-the-imported-courses-1-december-2026).
 

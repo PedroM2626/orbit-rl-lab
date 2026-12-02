@@ -4088,6 +4088,7 @@ impl State {
                 planar *= (1.0 - 1.5 * DT).max(0.0);
             }
             let mut pound_holds = false;
+            let mut pound_measured = false;
             if self.ground_pound
                 && !self.grounded
                 && !matches!(self.air_reaction, Some(AirReaction::Pound { .. }))
@@ -4096,6 +4097,7 @@ impl State {
                     .ground_pound_response
                     .filter(|_| c.level.physics_profile == "mario64_ds" && ds_measured);
                 if let Some(pound) = measured {
+                    pound_measured = true;
                     // The DS pound hops, hangs for a control and then falls faster each control.
                     if sub == 0 {
                         self.pound_index = Some(self.pound_index.map_or(0, |index| index + 1));
@@ -4241,7 +4243,11 @@ impl State {
             }
             let mut gravity_dt = DT;
             if let Some(rule) = discrete_gravity.filter(|_| {
-                !self.grounded && !in_water && !hovering && !self.ground_pound && !self.diving
+                !self.grounded
+                    && !in_water
+                    && !hovering
+                    && (!self.ground_pound || pound_measured)
+                    && !self.diving
             }) {
                 // One step per control, before the move: the launch control takes the full
                 // step, and so does a fall; a rise takes the held or the released step.
