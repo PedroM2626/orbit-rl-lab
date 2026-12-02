@@ -2096,3 +2096,59 @@ fn ds_responses_need_the_ds_profile_and_keep_to_mario() {
     // Luigi keeps his own walk, jump and gravity.
     assert_eq!(run("luigi", true), run("luigi", false));
 }
+
+/// `apply_slope_decel` takes 2.0, 0.7 or 0.2 times its coefficient by floor class, and
+/// `set_mario_action_moving` gives a walk on a very slippery floor no start speed.
+#[test]
+fn slippery_floors_brake_slowly_and_ice_gives_a_walk_no_start_speed() {
+    let run = |surface: &str| {
+        let mut level = fixture();
+        level["physics_profile"] = json!("mario64");
+        level["platforms"] = json!([]);
+        let (low, high) = (-110.0, 110.0);
+        level["meshes"] = json!([{
+            "id": "pad",
+            "vertices": [[low, 0, low], [low, 0, high], [high, 0, high], [high, 0, low]],
+            "triangles": [[0, 1, 2], [0, 2, 3]], "surfaces": [surface, surface]
+        }]);
+        level["player_physics"]["jump_response"] = json!({
+            "drive": 13.5, "coast_deceleration": 3.15, "limit_deceleration": 9.0,
+            "forward_threshold": 9.6, "reverse_threshold": 4.8, "lateral_speed": 3.0,
+        });
+        level["player_physics"]["ground_response"] = json!({
+            "start_speed": 2.4, "drive": 9.9, "drag": 0.7, "coast_deceleration": 9.0,
+            "brake_deceleration": 36.0, "brake_threshold": 4.8, "turn_speed": 6.0,
+        });
+        level["player_physics"]["n64_turnaround_motion"] = json!(true);
+        level["player_physics"]["n64_landing_recovery"] = json!(true);
+        level["player_physics"]["n64_walking"] = json!(true);
+        let c = compile(level);
+        let mut state = State::new(&c, 0);
+        for _ in 0..30 {
+            state.step(&c, &[0.; 5]);
+        }
+        state.step(&c, &[1., 0., 0., 0., 0.]);
+        let first = state.velocity.x;
+        for _ in 0..60 {
+            state.step(&c, &[1., 0., 0., 0., 0.]);
+        }
+        let mut speeds = vec![];
+        for _ in 0..8 {
+            state.step(&c, &[0.; 5]);
+            speeds.push(state.velocity.x);
+        }
+        (first, speeds)
+    };
+    let (first, plain) = run("SURFACE_DEFAULT");
+    let (slippery_first, slippery) = run("SURFACE_SLIPPERY");
+    let (ice_first, ice) = run("SURFACE_ICE");
+    assert!((first - (2.4 + 0.33 - 2.4 / 43.0)).abs() < 1e-3, "{first}");
+    assert!((slippery_first - first).abs() < 1e-4);
+    assert!((ice_first - 0.33).abs() < 1e-3, "{ice_first}");
+    // The release control brakes by the floor's own step: 1.2, 0.42 and 0.12 m/s.
+    for (speeds, step) in [(&plain, 1.2), (&slippery, 0.42), (&ice, 0.12)] {
+        for pair in speeds.windows(2).take(3) {
+            assert!((pair[0] - pair[1] - step).abs() < 1e-3, "{step} {speeds:?}");
+        }
+    }
+}

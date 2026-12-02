@@ -82,8 +82,8 @@
     },
     {
       "sequence": "examples/sequences/ttc_n64_stomp_on_the_thwomp_random_seed2.json",
-      "sequence_sha256": "9e438fe61553bbb8f15f4820baaf540726ab16d2582fcf835b8a9e4764ae8070",
-      "sequence_semantic_sha256": "773fc5cc3bf869b29110640ef98f41ffe81cc742fb1dc7c50681a1fb8221ab8c",
+      "sequence_sha256": "45e0c13f7c9a40033468420eecd67046cdfdd3970646231890a6c9be9ac89ab6",
+      "sequence_semantic_sha256": "40143ab48eb93cf85bb2038e76db2ee867f9d45f244fdca218aa5c7fd0f5e2c3",
       "level": "levels/tick_tock_clock_original.json",
       "level_sha256": "40d60e6b72f106886f8ca35f308fa18a7f613fca2d2eff14450cc3557b92b68e",
       "level_semantic_sha256": "de9826d51900b4bf97d1a0002af146270ff026e77c1207911e6509a0ac2f4a17",
@@ -96,20 +96,20 @@
       "episodes": 1,
       "successes": 1,
       "expected_steps_match": true,
-      "native_library": "gnu-frozen.dll",
-      "native_sha256": "6293d46df901315c32e4f24b649dc2ce391446f8e08ba72eefe4fb134da0b978",
+      "native_library": "n64-ice.dll",
+      "native_sha256": "6da82477dcbd653ff2ea40661b591b970fdd25d15c2b9ffa9f35e2f97a105f82",
       "results": [
         {
           "seed": 2,
           "success": true,
-          "steps": 4429,
+          "steps": 4786,
           "stars": 1,
           "position": [
-            22.931028366088867,
-            73.1041488647461,
-            22.440860748291016
+            22.72203826904297,
+            73.5198974609375,
+            21.669532775878906
           ],
-          "return": 28.60264393989928
+          "return": 27.883077547186986
         }
       ]
     },

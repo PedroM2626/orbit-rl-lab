@@ -16,6 +16,10 @@ and a separate landing-to-goal policy. The pair reached 16/16 from control
 evaluations still had no full-course finishes.
 [Exact-state curriculum evidence](LEARNER_COMPARISON.md#center-from-before-the-final-launch).
 
+On 2 December 2026 the ported N64 walk gained the source's floor classes: flat ice and
+slippery floors now match libsm64 exactly on pads. The Thwomp random-seed-2 route of
+Tick Tock Clock N64 was searched again because of it.
+
 Also on 1 December 2026, Mario's walk, run and jumps were recorded from Super
 Mario 64 DS in an emulator, and the simulator can now reproduce them as optional
 responses (heights exact, speeds within 0.13 units for running jumps). The imported

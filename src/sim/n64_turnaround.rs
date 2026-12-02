@@ -14,6 +14,43 @@ const HELD_BACK_COS: f32 = -0.173_648;
 const ENTRY_SPEED: f32 = 4.8;
 /// `apply_slope_decel(m, 2.0)` on default ground: 4 units/frame per frame.
 const SKID_DECELERATION: f32 = 1.2;
+
+/// `mario_get_floor_class`: how slippery the floor under a walking Mario is.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) enum Floor {
+    #[default]
+    Default,
+    Slippery,
+    VerySlippery,
+}
+impl Floor {
+    /// The class of a floor with this grip (`SurfaceProps::from_label`).
+    pub(super) fn from_grip(grip: f32) -> Self {
+        if grip >= 1.0 {
+            Self::Default
+        } else if grip > 0.3 {
+            Self::Slippery
+        } else {
+            Self::VerySlippery
+        }
+    }
+    /// `apply_slope_decel` takes 0.2, 0.7 or 2.0 times its coefficient.
+    fn skid(self) -> f32 {
+        SKID_DECELERATION
+            * match self {
+                Self::Default => 1.0,
+                Self::Slippery => 0.35,
+                Self::VerySlippery => 0.1,
+            }
+    }
+}
+thread_local! {
+    /// The floor class of the control being stepped; each entry point sets it first.
+    static FLOOR: std::cell::Cell<Floor> = const { std::cell::Cell::new(Floor::Default) };
+}
+fn skid_deceleration() -> f32 {
+    FLOOR.with(|floor| floor.get()).skid()
+}
 /// The second turnaround animation starts below 18 units/frame.
 const ANIMATION_SPEED: f32 = 5.4;
 /// The 18th control of that animation returns to walking.
@@ -260,13 +297,14 @@ pub(super) struct Control {
     pub let_go: Option<Vec3>,
 }
 
-/// The crouch button on a walking control, and the way Mario faces, which a standing
-/// crouch keeps.
+/// The crouch button on a walking control, the way Mario faces, which a standing crouch
+/// keeps, and the class of the floor he walks on.
 #[derive(Clone, Copy)]
 pub(super) struct Crouch {
     pub pressed: bool,
     pub held: bool,
     pub facing: Vec3,
+    pub floor: Floor,
 }
 
 #[derive(Clone, Copy)]
@@ -333,6 +371,10 @@ impl Control {
 
 /// The speed `set_mario_action_moving` gives as Mario starts to walk.
 fn start_walking(speed: f32, strength: f32) -> f32 {
+    // `set_mario_action_moving` gives a walk no start speed on very slippery floors.
+    if FLOOR.with(|floor| floor.get()) == Floor::VerySlippery {
+        return speed;
+    }
     let least = (9.6 * (strength * strength).min(1.0)).min(WALK_START_SPEED);
     if (0.0..least).contains(&speed) {
         least
@@ -397,7 +439,9 @@ impl Turnaround {
         stick: Vec3,
         velocity: Vec3,
         jump: bool,
+        floor: Floor,
     ) -> Control {
+        FLOOR.with(|cell| cell.set(floor));
         let flips = matches!(
             self,
             Self::Touchdown { flips: true, .. } | Self::Landed { flips: true, .. }
@@ -436,7 +480,7 @@ impl Turnaround {
         let output = if recovering && !pushed {
             // `apply_slope_decel` from 16 units/frame; a slower Mario keeps moving as before.
             if speed >= LANDING_BRAKE_SPEED {
-                speed -= SKID_DECELERATION;
+                speed -= skid_deceleration();
                 carried = heading * speed;
             }
             Control {
@@ -953,7 +997,7 @@ impl Turnaround {
     }
 
     fn brake(&mut self, heading: Vec3, speed: f32) -> Control {
-        let speed = speed - SKID_DECELERATION;
+        let speed = speed - skid_deceleration();
         if speed <= STOPPED_SPEED {
             *self = Self::BrakeStop {
                 heading,
@@ -1174,6 +1218,7 @@ impl Turnaround {
         walk: bool,
         crouch: Crouch,
     ) -> Control {
+        FLOOR.with(|cell| cell.set(crouch.floor));
         if walk {
             if matches!(self, Self::Knockback { .. }) {
                 return self.knocked(jump);
@@ -1316,7 +1361,7 @@ impl Turnaround {
             } => {
                 *self = match direction {
                     Some(d) if held_back(heading) => {
-                        let speed = speed - SKID_DECELERATION;
+                        let speed = speed - skid_deceleration();
                         if speed <= STOPPED_SPEED {
                             // `begin_walking_action(m, 8.0f, ...)` and its first update.
                             let speed = walk_speed(TURNED_SPEED, strength);
@@ -1391,7 +1436,7 @@ impl Turnaround {
                         return Control::default();
                     }
                     Some(_) if held_back(heading) && speed >= ENTRY_SPEED => {
-                        let speed = speed - SKID_DECELERATION;
+                        let speed = speed - skid_deceleration();
                         motion = Control::moving(heading, speed);
                         Self::Skid {
                             heading,

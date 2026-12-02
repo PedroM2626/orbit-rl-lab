@@ -9,7 +9,7 @@
     "benchmarks/ttc_n64_random_red_seed_plans_20261201.json": "b0afd24060a8bb974bb5fa94ed8cead0834b23509c71b0a0a02a8c286ef837f1",
     "benchmarks/ttc_n64_random_pit_seed_plans_20261201.json": "32662c4a2adaa2504d6235a398efbf1c67a724926402b1cac8d1957efaf597e2",
     "benchmarks/ttc_n64_random_bars_seed_plans_20261201.json": "a0cf853ff510585474910b2b4c917e5d15c521adc682bd2f7b855d255fa005e8",
-    "benchmarks/ttc_n64_random_thwomp_seed_plans_20261201.json": "86c206e204967190e61d4326071d5b8eb21c32d30673fa32a4f4bdefdd0919a7",
+    "benchmarks/ttc_n64_random_thwomp_seed_plans_20261201.json": "66e3b33115b02ba848b21e607d8ce4d78f366ef1858237ecbf6ab7c645d56819",
     "benchmarks/ttc_n64_random_hundred_seed_plans_20261201.json": "db4e9e409bd8f287ac4869bff3cab92ff629ca15eba849f349ed2c60c36606c6",
     "benchmarks/ttc_ds_thwomp_seed_plans_20261125.json": "29bda2fa70329f181f1233790c547c4ff099aa99930aed5bdcb93e32d423a744",
     "benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json": "b948fc8aae3c17844ed330dadb38050d86850f72acaf237b068f1d32bbdec88b",
@@ -1738,7 +1738,7 @@
             2
           ],
           "character": null,
-          "native_sha256": "6293d46df901315c32e4f24b649dc2ce391446f8e08ba72eefe4fb134da0b978"
+          "native_sha256": "6da82477dcbd653ff2ea40661b591b970fdd25d15c2b9ffa9f35e2f97a105f82"
         },
         {
           "kind": "separate_seed_plan",
@@ -10457,7 +10457,7 @@
                 2
               ],
               "character": null,
-              "native_sha256": "6293d46df901315c32e4f24b649dc2ce391446f8e08ba72eefe4fb134da0b978"
+              "native_sha256": "6da82477dcbd653ff2ea40661b591b970fdd25d15c2b9ffa9f35e2f97a105f82"
             },
             {
               "kind": "separate_seed_plan",

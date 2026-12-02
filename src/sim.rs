@@ -3329,14 +3329,18 @@ impl State {
                     self.n64_turnaround
                         .ledge(desired, jump, crouch_pressed, low_behind)
                 } else if since_landing < self.n64_turnaround.landing_controls() {
-                    self.n64_turnaround
-                        .land(since_landing, desired, planar, jump)
+                    self.n64_turnaround.land(
+                        since_landing,
+                        desired,
+                        planar,
+                        jump,
+                        n64_turnaround::Floor::from_grip(self.ground_props.grip),
+                    )
                 } else {
                     // The source walk is ported for flat, firm ground.
                     let walk = physics.n64_walking
                         && (!crouch || self.n64_turnaround.owns_held_crouch(planar))
                         && !c.slide
-                        && self.ground_props.grip >= 1.0
                         && self.ground_props.slow >= 1.0
                         && self.floor_normal.dot(self.up) > FLAT_FLOOR_COS;
                     if physics.n64_walking && !walk {
@@ -3352,6 +3356,7 @@ impl State {
                             pressed: crouch_pressed,
                             held: crouch,
                             facing: self.facing,
+                            floor: n64_turnaround::Floor::from_grip(self.ground_props.grip),
                         },
                     )
                 };

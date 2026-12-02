@@ -53,10 +53,14 @@ This is a measure of the player on the collision near each start. It is not a
 measure of a whole course: the other side has no water, objects or warps, and
 most runs still part from the original within a few seconds. Known gaps:
 
-- **Ice and very slippery floors** are not faithful with either physics. On a
-  flat pad, walking there is now up to 12 m from the original after 100
-  controls; the default player was 3 to 13 m. Slipping down slopes and the
-  braking of each floor class are not ported.
+- **Ice and slippery floors, flat:** since 2 December 2026 the ported walk knows the
+  source's floor classes (`mario_get_floor_class`). A release brakes at 0.7 or 0.2
+  times the default step, and a walk on a very slippery floor starts with no
+  speed. On flat pads of slippery, very slippery and ice floors, walking, turning
+  and a running jump match libsm64 exactly over 100 controls (they were up to 12 m
+  off). Snowman's Land is followed 3.1 times longer (1670 to 5139 controls of
+  the 40 sets, all 40 now longer); the other ice courses move by 1% or less.
+  Slipping down slopes, and the slide terrain's own movement, are not ported.
 - **Quicksand:** the walk does not run on quicksand that slows. Without that
   rule, a flat pad drifted up to 11 m from the original, and with it up to 5 m.
   Still shallow quicksand no longer slows, as in the source, and then walking on
