@@ -111,10 +111,10 @@ CI checks this generated summary; narrative claims are reviewed manually and are
 not proved by the structural check.
 
 <!-- verified-summary:start -->
-- **102 fixed simulator recordings**, each with 8 verified full-start replay episodes; 56 separate random-clock plans and 24 separate DS Thwomp-seed plans. These are offline searches, not learned policies.
+- **102 fixed simulator recordings**, each with 8 verified full-start replay episodes; 128 separate random-clock plans and 24 separate DS Thwomp-seed plans. These are offline searches, not learned policies.
 - **3 nonterminal collection recordings**, with 24 accepted full-start episodes; no Shine or terminal success asserted.
 - Sunshine: **20 scenes / 42 variants**, FLUDD enabled in 32 variants, 87 moving NormalLift and 38 RailBlock adapters; 11 source-backed nominal red-coin timers.
-- TTC DS: **42 objective/clock variants and 51 collectibles**.
+- TTC DS: **56 objective/clock variants and 51 collectibles**.
 - ElectricRail initial-gravity capture and fixed endpoint layers: 2 authored before/after cases, 5 unchanged owned-disc imports; original-game equivalence remains unverified.
 - CollapsePlane local-X/Z shrinking: 218 imported tiles and 2 authored before/after cases; exact original trigger/frame timing and star-pointer interaction remain unverified.
 - LavaProminence state sequence, rails and hidden body sensor: 4 imported actors and 2 authored before/after cases; clipping, original visuals/damage response and precise sensor/frame ordering remain unverified.

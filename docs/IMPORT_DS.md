@@ -208,6 +208,17 @@ and the stream. [Evidence and behaviour statistics](../benchmarks/ds_random_cloc
 the level before and after are archived with it, and the older DS proofs, which saw the level
 without these variants, are checked against that archive.
 
+Routes on the random clock (2 December 2026): Get a Hand (`star_3_random`), the red coins (`star_6_random`) and the
+100 coins of the stars 1 to 7 (`hundred_coins_star_N_random`) each have one searched route per seed 0 to 7, replayed
+from the spawn with its seed on the GNU build (the reports are `benchmarks/ttc_ds_random_*_seed_plans_20261202.json`,
+each with its archive). The routes are seed-specific: a random clock changes with the seed, and one recording of the
+fixed clocks does not follow it. The 100-coin routes of the filters 2, 3, 4, 5 and 7 are the star 1 routes (the
+filters leave the coins the route needs in place), as on the fixed clocks. On the MSVC build 68 of the 72 recordings replay as recorded; four (Get a Hand seeds 0 and 5, the star 6 100 coins
+seed 5, the red coins seed 7) diverge in the floating point and finish with the feedback controller (25 to 374
+corrections). Five random-clock objectives still have no
+route: the stars 1, 2, 4, 5 and 7 (Luigi's cage, silver stars and Thwomp missions), which took hours of search on
+each fixed clock.
+
 One reading is derived and not stated in the sources: the plunger's position is its travel plus
 the speed of the same control, because `Behavior` adds the speed to the travel first and
 `UpdatePos` moves the actor by it afterwards. Nothing here has been compared with the game;

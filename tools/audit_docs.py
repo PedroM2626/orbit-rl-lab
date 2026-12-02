@@ -43,6 +43,20 @@ N64_RANDOM_REPORTS = (
 )
 
 
+# Seed-specific routes on the DS random clock (December 2, 2026), one report per mission.
+DS_RANDOM_REPORTS = (
+    "benchmarks/ttc_ds_random_hand_seed_plans_20261202.json",
+    "benchmarks/ttc_ds_random_red_seed_plans_20261202.json",
+    "benchmarks/ttc_ds_random_hundred1_seed_plans_20261202.json",
+    "benchmarks/ttc_ds_random_hundred6_seed_plans_20261202.json",
+    "benchmarks/ttc_ds_random_hundred2_seed_plans_20261202.json",
+    "benchmarks/ttc_ds_random_hundred3_seed_plans_20261202.json",
+    "benchmarks/ttc_ds_random_hundred4_seed_plans_20261202.json",
+    "benchmarks/ttc_ds_random_hundred5_seed_plans_20261202.json",
+    "benchmarks/ttc_ds_random_hundred7_seed_plans_20261202.json",
+)
+
+
 def semantic_hash(document):
     return hashlib.sha256(
         json.dumps(document, sort_keys=True, separators=(",", ":")).encode()
@@ -156,7 +170,7 @@ def evidence_facts(root):
     )
     errors = replay_errors(root, report["results"])
     random_count = 0
-    for filename in N64_RANDOM_REPORTS:
+    for filename in N64_RANDOM_REPORTS + DS_RANDOM_REPORTS:
         random_report = json.loads((root / filename).read_text(encoding="utf8"))
         random_rows = random_report["results"]
         errors.extend(replay_errors(root, random_rows))

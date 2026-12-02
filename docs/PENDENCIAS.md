@@ -22,11 +22,17 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **112 objetivos com término definido** no escopo principal: **102** com gravação fixa verificada, **10** com planos distintos por semente e **0 ainda sem replay canônico verificado**.
+Há **126 objetivos com término definido** no escopo principal: **102** com gravação fixa verificada, **19** com planos distintos por semente e **5 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
-Nenhum: cada um tem uma gravação fixa ou planos por semente.
+| Arquivo | Variante | Missão |
+| --- | --- | --- |
+| `ttc_ds_original.json` | `star_1_random` | Star-ID filter 1, clock random |
+| `ttc_ds_original.json` | `star_2_random` | Star-ID filter 2, clock random |
+| `ttc_ds_original.json` | `star_4_random` | Star-ID filter 4, clock random |
+| `ttc_ds_original.json` | `star_5_random` | Star-ID filter 5, clock random |
+| `ttc_ds_original.json` | `star_7_random` | Star-ID filter 7, clock random |
 
 ### Variantes sem objetivo terminal
 
@@ -544,8 +550,9 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   executando o método `Behavior` de cada ator a 30 Hz, conferidos contra um
   oráculo independente (230.400 comparações sem diferença). Falta a ordem de
   atualização dos atores no gerador global, o corte dos tapetes fora da tela,
-  uma comparação com o jogo no emulador e as rotas gravadas para essas
-  variantes. [Relógio aleatório do DS](IMPORT_DS.md#random-clock-2-december-2026).
+  uma comparação com o jogo no emulador e as rotas das estrelas 1, 2, 4, 5 e 7
+  nessas variantes (as de Get a Hand, moedas vermelhas e 100 moedas, 72 rotas por
+  semente, estão gravadas e verificadas). [Relógio aleatório do DS](IMPORT_DS.md#random-clock-2-december-2026).
 - Completar IA dos inimigos e a máquina de movimentação original dos personagens.
 - Completar estados de bonés, blocos e Power Flower, sensores e temporizadores;
   as interações disponíveis são de referência.
