@@ -527,10 +527,13 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   tem oito provas condicionadas à semente em cada um dos três relógios.
   [Percursos com o relógio parado](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
 - Portar Amps, Flame Chomp, Heave-Ho, placas e Enemy Switch/Spawner.
-- Completar o relógio aleatório do DS e sua integração com o gerador/atores.
-  A revisão do código-fonte confirmou o gerador compartilhado entre oito
-  famílias de mecanismos. O importador de movimento fixo recusa o modo
-  aleatório antes de usar as tabelas. [Evidência do DS](IMPORT_DS.md#mechanism-tables).
+- Relógio aleatório do DS: em 2 de dezembro o nível ganhou as variantes
+  `star_N_random` e `hundred_coins_star_N_random`, com os oito mecanismos
+  executando o método `Behavior` de cada ator a 30 Hz, conferidos contra um
+  oráculo independente (230.400 comparações sem diferença). Falta a ordem de
+  atualização dos atores no gerador global, o corte dos tapetes fora da tela,
+  uma comparação com o jogo no emulador e as rotas gravadas para essas
+  variantes. [Relógio aleatório do DS](IMPORT_DS.md#random-clock-2-december-2026).
 - Completar IA dos inimigos e a máquina de movimentação original dos personagens.
 - Completar estados de bonés, blocos e Power Flower, sensores e temporizadores;
   as interações disponíveis são de referência.

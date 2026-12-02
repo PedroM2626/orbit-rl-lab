@@ -461,7 +461,8 @@ def _scaled_position(position, scale):
     return [round(value / 1000 * scale, 6) for value in position]
 
 
-def _variant_names(stars, clocks=CLOCKS):
+def _variant_names(stars, clocks=None):
+    clocks = CLOCKS if clocks is None else clocks
     return [f"star_{number}_{clock}" for number in sorted(stars) for clock in clocks]
 
 
@@ -762,7 +763,7 @@ def _asset_entry(path, files, rom):
             "sha256": hashlib.sha256(rom[entry.offset:entry.offset + entry.size]).hexdigest()}
 
 
-def build_mechanism_meshes(parsed, files, rom, ttc, tables, scale, *, sampled_hand=False):
+def build_mechanism_meshes(parsed, files, rom, ttc, tables, scale, *, sampled_hand=False, source_actors=False):
     """One mesh per mechanism record and clock setting, from the actor's own KCL and the ROM tables."""
     meshes, mapped, assets = [], [], {}
     ids = ttc["internal_paths"]
@@ -798,7 +799,7 @@ def build_mechanism_meshes(parsed, files, rom, ttc, tables, scale, *, sampled_ha
         for clock in CLOCKS:
             setting = mechanisms.CLOCK_SETTING[clock]
             rotation, motion, surface, offset, info = mechanisms.motion_for(
-                name, setting, record, tables, scale, sampled_hand=sampled_hand
+                name, setting, record, tables, scale, sampled_hand=sampled_hand, source_actors=source_actors
             )
             position = _scaled_position(record["position"], scale)
             mesh_position = [round(position[i] + offset[i], 6) for i in range(3)]
@@ -912,8 +913,23 @@ def apply_clps_runtime(mesh, clps, prefix="SM64DS", indices=None):
         for i in sorted(set(indices))]
 
 
-def import_original_rom(rom_path, *, scale=10.0, sampled_hand=False):
-    """Static KCL + original entrances/objects/CLPS/mechanisms from the user's local SM64DS ROM."""
+def import_original_rom(rom_path, *, scale=10.0, sampled_hand=False, random_clock=False, source_actors=False):
+    """Static KCL + original entrances/objects/CLPS/mechanisms from the user's local SM64DS ROM.
+
+    ``random_clock`` adds the random clock setting (variants ``star_N_random``) and ``source_actors`` drives
+    every mechanism of every clock by its source state machine instead of the mean-rate adapters.
+    """
+    global CLOCKS
+    previous = CLOCKS
+    CLOCKS = mechanisms.RANDOM_CLOCKS if random_clock else mechanisms.CLOCKS
+    try:
+        return _import_original_rom(rom_path, scale=scale, sampled_hand=sampled_hand,
+                                    source_actors=source_actors)
+    finally:
+        CLOCKS = previous
+
+
+def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors):
     rom_path = Path(rom_path)
     rom = rom_path.read_bytes()
     if rom[:12] != b"S.MARIO64DS\0":
@@ -944,7 +960,7 @@ def import_original_rom(rom_path, *, scale=10.0, sampled_hand=False):
     tables, tables_values, bases = mechanisms.read_tables(ttc["decoded_overlays"])
     tables_meta = {"tables": tables_values, "bases": bases}
     mech_meshes, mech_mapped, mech_assets = build_mechanism_meshes(
-        parsed, files, rom, ttc, tables, scale, sampled_hand=sampled_hand
+        parsed, files, rom, ttc, tables, scale, sampled_hand=sampled_hand, source_actors=source_actors
     )
     clps_blocks = _mechanism_clps(ttc,tables_meta)
     actor_clps = {b["actor"]:b for b in clps_blocks if b["actor"]}
@@ -1026,8 +1042,12 @@ def import_original_rom(rom_path, *, scale=10.0, sampled_hand=False):
             "position_conversion": "object s16 / 1000 * scale (same editor unit as KCL points / 64000 * scale); mechanism KCLs also apply the actor's load scale",
             "spawn_source": "level-wide entrance table, record 0 (player), +0.55 center offset; y not snapped to collision",
             "spawn_entrance_position": spawn["entrance_position"],
-            "variant_semantics": "star_N_clock: gCurrentStarId == N (LoadObjects filter, d_a_coin.cpp) and clock setting slow(0)/fast(1)/stopped(3); "
-                                 "the random setting (2) uses the game RNG and is not reproducible",
+            "variant_semantics": ("star_N_clock: gCurrentStarId == N (LoadObjects filter, d_a_coin.cpp) and clock setting "
+                                  "slow(0)/fast(1)/random(2)/stopped(3); the random setting draws from the level RNG, which the "
+                                  "simulator seeds per episode and shares with the Thwomps"
+                                  if "random" in CLOCKS else
+                                  "star_N_clock: gCurrentStarId == N (LoadObjects filter, d_a_coin.cpp) and clock setting slow(0)/fast(1)/stopped(3); "
+                                  "the random setting (2) uses the game RNG and is not reproducible"),
             "original_level_data": {
                 "descriptor": parsed["descriptor"], "clps": parsed["clps"], "object_tables": parsed["object_tables"],
                 "object_record_count": object_count,
@@ -1046,7 +1066,11 @@ def import_original_rom(rom_path, *, scale=10.0, sampled_hand=False):
             "limitations": [
                 "Stepped and piston-like mechanisms (CT_MECHA01, 05, 10) and the pendulum use mean-rate/sinusoid adapters "
                 "(motion_reference.fidelity = reference_approximation); gears, platforms, conveyors and elevators are exact.",
-                "The random clock setting (2) is not reproduced; there are no variants for it.",
+                *(["The random clock (variants star_N_random) runs each mechanism's source state machine (ds_clock) with one RNG "
+                   "stream seeded per episode. The original draws in actor update order and does not update belts that are off screen; "
+                   "neither is reproduced, so a random clock here is a distribution over the game's, not a replay of one session."]
+                  if "random" in CLOCKS else
+                  ["The random clock setting (2) is not reproduced; there are no variants for it."]),
                 "Goombas/Bob-omb remain stationary. Thwomp uses original KCL and its nominal untriggered cycle; egg/mega/clipping/crush and full RNG order remain unported. Amp, Flame Chomp, Heave-Ho and signs remain unported. Caps, power-up blocks and Wario bricks use reference interactions.",
                 "Switches accept standing or ground pound using reference contact sensors; original solid collision/animation is not ported.",
                 "CLPS death types 4/5, burning type 1 and vanish-wall type 17 use reference native contact effects. Other friction/sound/camera/water effects are not applied.",
@@ -1119,6 +1143,10 @@ def main(argv=None):
     parser.add_argument("--scale", type=float, default=10)
     parser.add_argument("--sampled-hand", action="store_true",
                         help="Use 30 Hz angle samples for the fixed-clock hand in original mode")
+    parser.add_argument("--random-clock", action="store_true",
+                        help="Add the random clock setting (variants star_N_random) driven by the source state machines")
+    parser.add_argument("--source-actors", action="store_true",
+                        help="Drive every clock's mechanisms by their source state machines (original mode)")
     parser.add_argument("--spawn", type=float, nargs=3, metavar=("X", "Y", "Z"))
     parser.add_argument("--extract-dir", type=Path, help="Optional local NitroFS extraction directory; compressed bytes preserved")
     parser.add_argument("--extract-all", action="store_true", help="Extract all named NitroFS files, otherwise only the TTC folder")
@@ -1133,11 +1161,12 @@ def main(argv=None):
             if args.spawn is not None:
                 raise FormatError("--spawn is not accepted in original mode: the spawn is the original entrance")
             level, rom, files = import_original_rom(
-                args.rom, scale=args.scale, sampled_hand=args.sampled_hand
+                args.rom, scale=args.scale, sampled_hand=args.sampled_hand,
+                random_clock=args.random_clock, source_actors=args.source_actors
             )
         else:
-            if args.sampled_hand:
-                raise FormatError("--sampled-hand requires original mode")
+            if args.sampled_hand or args.random_clock or args.source_actors:
+                raise FormatError("--sampled-hand, --random-clock and --source-actors require original mode")
             level, rom, files = import_rom(args.rom, scale=args.scale, spawn=args.spawn)
         if args.extract_dir:
             extracted = extract_nitrofs(rom, files, args.extract_dir, all_files=args.extract_all, force=args.force)

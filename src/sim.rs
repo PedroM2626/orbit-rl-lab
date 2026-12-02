@@ -9,6 +9,7 @@ use glam::{EulerRot, Quat, Vec3};
 use rayon::prelude::*;
 
 mod abilities;
+mod ds_clock;
 mod ds_silver_star;
 mod ds_thwomp;
 mod gravity_road;
@@ -182,6 +183,7 @@ pub struct MovingMesh {
 #[derive(Clone, Copy, Default)]
 struct MeshDyn {
     ds_thwomp: ds_thwomp::Thwomp,
+    ds_clock: ds_clock::Mechanism,
     ttc: ttc::Mechanism,
     normal_lift: normal_lift::Lift,
     ride_cloud: ride_cloud::Cloud,
@@ -1035,7 +1037,7 @@ impl CompiledLevel {
             .map(|moving| {
                 let mesh = &level.meshes[moving.mesh];
                 match &mesh.motion {
-                    Some(motion) if motion.ttc.is_some() => (
+                    Some(motion) if motion.ttc.is_some() || motion.ds_clock.is_some() => (
                         Quat::from_euler(
                             EulerRot::XYZ,
                             mesh.rotation.x,
@@ -1303,6 +1305,19 @@ fn motion_bounds(position: Vec3, radius: f32, motion: &crate::level::Motion) -> 
         for node in &rail.nodes {
             bounds = bounds.union(Aabb::sphere(node.position, radius));
         }
+    }
+    if let Some(spec) = &motion.ds_clock {
+        let (direction, reach) = match spec.actor.as_str() {
+            "elevator" => (Vec3::Y, spec.travel as f32 / 4096.0 * spec.unit_scale),
+            "plunger" => (
+                motion.axis.normalize(),
+                spec.travel as f32 / 4096.0 * spec.unit_scale,
+            ),
+            // The cube drops 0x5000 * 8 / 0x800 hundredths of a unit at most.
+            "cube" => (-Vec3::Y, 8.0 * spec.unit_scale),
+            _ => (Vec3::ZERO, 0.0),
+        };
+        bounds = bounds.union(Aabb::sphere(position + direction * reach, radius));
     }
     if let Some(spec) = &motion.ds_thwomp {
         for y in [spec.ground_y, spec.rise_y] {
@@ -1815,6 +1830,13 @@ impl State {
                         .and_then(|m| m.ttc.as_ref())
                     {
                         d.ttc.init(spec);
+                    }
+                    if let Some(spec) = c.level.meshes[mesh.mesh]
+                        .motion
+                        .as_ref()
+                        .and_then(|m| m.ds_clock.as_ref())
+                    {
+                        d.ds_clock.init(spec);
                     }
                     if let Some(spec) = c.level.meshes[mesh.mesh]
                         .motion
@@ -4949,16 +4971,26 @@ impl State {
                             world,
                             depth,
                             Some(Support::Mesh(j)),
-                            mesh.motion
+                            if let Some(spec) = mesh
+                                .motion
                                 .as_ref()
-                                .and_then(|m| m.ttc.as_ref())
-                                .filter(|s| s.actor == "treadmill")
-                                .map_or(mesh.surface_velocity, |s| {
-                                    mesh.motion.as_ref().unwrap().axis
-                                        * self.mesh_dyn[j].ttc.velocity
-                                        * s.scale
-                                        * 30.0
-                                }),
+                                .and_then(|m| m.ds_clock.as_ref())
+                                .filter(|s| s.actor == "belt")
+                            {
+                                mesh.motion.as_ref().unwrap().axis
+                                    * self.mesh_dyn[j].ds_clock.belt_velocity(spec)
+                            } else {
+                                mesh.motion
+                                    .as_ref()
+                                    .and_then(|m| m.ttc.as_ref())
+                                    .filter(|s| s.actor == "treadmill")
+                                    .map_or(mesh.surface_velocity, |s| {
+                                        mesh.motion.as_ref().unwrap().axis
+                                            * self.mesh_dyn[j].ttc.velocity
+                                            * s.scale
+                                            * 30.0
+                                    })
+                            },
                             props,
                         );
                     }
@@ -5187,6 +5219,9 @@ impl State {
                         if let Some(rail) = m.sunshine_rail() {
                             return self.mesh_dyn[j].normal_lift.observation_rate(rail);
                         }
+                        if let Some(spec) = &m.ds_clock {
+                            return self.mesh_dyn[j].ds_clock.observation_rate(spec);
+                        }
                         m.ttc
                             .as_ref()
                             .map_or(m.speed, |spec| self.mesh_dyn[j].ttc.observation_rate(spec))
@@ -5309,6 +5344,16 @@ impl State {
                         * base,
                 );
             }
+            if motion.ds_clock.is_some() {
+                let (base, axis) = c.ttc_frames[j];
+                return (
+                    self.mesh_position(c, j),
+                    Quat::from_axis_angle(
+                        axis,
+                        d.ds_clock.angle as f32 * std::f32::consts::TAU / 65536.0,
+                    ) * base,
+                );
+            }
             if let Some(pose) = c.sand_block_poses[j] {
                 return pose;
             }
@@ -5366,6 +5411,15 @@ impl State {
             }
             if motion.rail_block.is_some() || motion.normal_lift.is_some() {
                 return d.normal_lift.collision_position;
+            }
+            if let Some(spec) = &motion.ds_clock {
+                let shift = d.ds_clock.displacement(spec);
+                return mesh.position
+                    + match spec.actor.as_str() {
+                        "cube" | "elevator" => Vec3::Y * shift,
+                        "plunger" => motion.axis.normalize() * shift,
+                        _ => Vec3::ZERO,
+                    };
             }
             if let Some(spec) = &motion.ttc {
                 return mesh.position
@@ -5518,6 +5572,15 @@ impl State {
                 while d.acc >= CONTROL_DT - 1e-6 {
                     d.acc -= CONTROL_DT;
                     d.ds_thwomp.tick(spec, &mut self.ds_rng);
+                }
+                continue;
+            }
+            if let Some(spec) = &motion.ds_clock {
+                let d = &mut self.mesh_dyn[j];
+                d.acc += DT * c.time_scale;
+                while d.acc >= CONTROL_DT - 1e-6 {
+                    d.acc -= CONTROL_DT;
+                    d.ds_clock.tick(spec, &mut self.ds_rng);
                 }
                 continue;
             }
@@ -6050,6 +6113,27 @@ impl State {
             .collect();
         if !thwomps.is_empty() {
             json["ds_thwomps"] = serde_json::json!(thwomps);
+            json["ds_rng_state"] = serde_json::json!(self.ds_rng.0);
+        }
+        let clocks: std::collections::BTreeMap<_, _> = c
+            .moving_meshes
+            .iter()
+            .enumerate()
+            .filter_map(|(j, moving)| {
+                c.level.meshes[moving.mesh]
+                    .motion
+                    .as_ref()?
+                    .ds_clock
+                    .as_ref()?;
+                let d = &self.mesh_dyn[j].ds_clock;
+                Some((
+                    c.level.meshes[moving.mesh].id.clone(),
+                    serde_json::json!({"angle": d.angle, "offset_fixed": d.offset, "rate": d.rate}),
+                ))
+            })
+            .collect();
+        if !clocks.is_empty() {
+            json["ds_clocks"] = serde_json::json!(clocks);
             json["ds_rng_state"] = serde_json::json!(self.ds_rng.0);
         }
         let silver_stars: std::collections::BTreeMap<_, _> = self

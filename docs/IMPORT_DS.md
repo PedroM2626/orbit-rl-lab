@@ -175,13 +175,43 @@ and values read are in `metadata.original_level_data.mechanism_tables`; all 13
 CLPS blocks of overlay 35 (the level's and the mechanisms') are in
 `clps_blocks_in_overlay`.
 
-The DS **random** clock setting still needs runtime support. The fixed motion
-importer rejects setting 2 before it can use entries from the speed tables.
-The DS source uses one shared level RNG in all eight mechanism families in
-the table. Calls occur at different points in the behaviors. Gears roll after
-their speed reaches a target, belts on a direction timer and blocks after a
-rotation. The version tested here still needs per-actor state and update order
-for a random clock. The N64 clock has a separate implementation.
+#### Random clock (2 December 2026)
+
+The DS **random** clock setting (2) is in the level. The variants `star_N_random` and
+`hundred_coins_star_N_random` (14 more, 56 in all) select it, and 50 more mechanism meshes
+(one per mechanism, `…_random`) carry a `ds_clock` motion: the actor's own `Behavior` method
+run once per 30 Hz control, in integer fixed point, in
+[`src/sim/ds_clock.rs`](../src/sim/ds_clock.rs). The ROM tables give each setting's values;
+the importer passes them in the motion record (`tools/sm64ds_mechanisms.py`, option
+`--random-clock` of `tools/import_sm64ds.py`). The slow, fast and stopped variants are unchanged.
+
+| Actor | What the random setting does (pinned source) |
+| --- | --- |
+| Gear `CT_MECHA06` | The speed approaches a target by 50 a control; each arrival rolls a new target, a multiple of 200 up to 1200 and either sign. |
+| Platform `CT_MECHA11` | Bursts of 30 to 120 controls in a random direction, the first five of each burst still. |
+| Hand `CT_MECHA10` | The dwell is rerolled (10, 30 or 50 controls) and the step direction reverses at random: forward two times in three. |
+| Cube `CT_MECHA01` | The wait before each hop is 5 to 125 controls, in steps of 20. |
+| Pendulum `CT_MECHA03` | At each stop it rolls a push of 13 or 42 and, half the time, a pause of 3 to 34 controls. |
+| Plunger `CT_MECHA05` | A random delay before the strike, and a chance on each swing through the start to reset early. |
+| Elevator `CT_MECHA09` | Legs of 30 to 180 controls in a random direction, the first five of each leg still. |
+| Belt `CT_MECHA04` | The belt speed approaches ±0x1000 by 0xCC a control and reverses after a timer of 10 to 130 controls. |
+
+All eight draw from `RandomIntInternal`, the 32-bit LCG `seed * 0x19660D + 0x3C6EF35F`.
+The simulator seeds one stream per episode from the environment seed and shares it with the
+DS Thwomps. The original draws in actor update order and does not update a belt that is off
+screen; neither is reproduced, so a random clock here is a draw from the game's distribution
+and not a replay of one play session. `tools/ds_clock_oracle.py` is an independent integer port
+of the pinned sources; `tests/test_ds_clock.py` runs all eight mechanisms in all four settings
+for 2,400 controls from three seeds and requires the native state, and the RNG state, to equal
+the oracle's at every control (230,400 comparisons, no difference). Snapshots restore the state
+and the stream. [Evidence and behaviour statistics](../benchmarks/ds_random_clock_20261202.json);
+the level before and after are archived with it, and the older DS proofs, which saw the level
+without these variants, are checked against that archive.
+
+One reading is derived and not stated in the sources: the plunger's position is its travel plus
+the speed of the same control, because `Behavior` adds the speed to the travel first and
+`UpdatePos` moves the actor by it afterwards. Nothing here has been compared with the game;
+the DS emulator could be asked for an actor's position.
 [Pinned DS actor sources](https://github.com/tangosdev/sm64ds-decomp/tree/f7995e8211742ddb706266241a373e661ad4ada5/src/game/actors).
 
 #### Sampled hand on fixed clocks

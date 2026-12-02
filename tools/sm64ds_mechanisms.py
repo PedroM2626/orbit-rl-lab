@@ -28,7 +28,9 @@ FRAME_RATE_EVIDENCE = ("objectdb.xml (Blue Coin Switch): parameter bits 8..15 ar
                        "per tick (CT_MECHA10 step -1092).")
 TAU = math.tau
 CLOCKS = ("slow", "fast", "stopped")
-CLOCK_SETTING = {"slow": 0, "fast": 1, "stopped": 3}  # setting 2 needs game RNG/state integration, not implemented here
+RANDOM_CLOCKS = CLOCKS + ("random",)
+# Setting 2 is the random clock: it draws from the level RNG and is only available as a source state machine.
+CLOCK_SETTING = {"slow": 0, "fast": 1, "random": 2, "stopped": 3}
 
 # (overlay anchor strings -> decompilation address of the string). Both must give the same base.
 OVERLAY_ANCHORS = {
@@ -278,14 +280,78 @@ def world_to_meters(value, scale):
     return value / 4096 / 1000 * scale
 
 
-def motion_for(name, setting, record, tables, scale, *, sampled_hand=False):
+SOURCE_ACTORS = {"CT_MECHA06": "gear", "CT_MECHA11": "platform", "CT_MECHA10": "hand", "CT_MECHA01": "cube",
+                 "CT_MECHA03": "pendulum", "CT_MECHA05": "plunger", "CT_MECHA09": "elevator",
+                 "CT_MECHA04L": "belt", "CT_MECHA04S": "belt"}
+SOURCE_FILES = {
+    "gear": "d_a_obj_ct_kaitendai.cpp", "platform": "d_a_obj_ct_mecha11.cpp", "hand": "d_a_obj_ct_mecha10.cpp",
+    "cube": "d_a_obj_ct_rotate_block.cpp", "pendulum": "d_a_obj_ct_mecha03.cpp", "plunger": "d_a_obj_ct_mecha05.cpp",
+    "elevator": "d_a_obj_ct_mecha09.cpp", "belt": "d_a_obj_ct_mecha04.cpp"}
+
+
+def source_motion(name, setting, record, tables, scale):
+    """The mechanism as its source state machine at 30 Hz (``ds_clock`` in the level).
+
+    The table values of the clock setting are the ROM's; the random setting (2) reads the entries the source
+    uses to start its random behaviors. Returns the same tuple as ``motion_for``.
+    """
+    clock = {value: key for key, value in CLOCK_SETTING.items()}[setting]
+    yaw = angle_radians(record["rotation_raw"][1])
+    actor = SOURCE_ACTORS[name]
+    heading = [math.sin(yaw), 0.0, math.cos(yaw)]
+    spec = {"actor": actor, "clock": clock, "unit_scale": scale / 1000}
+    axis = [0, 1, 0]
+    values = {}
+    if actor == "gear":
+        spec["speed"] = tables["gear_speed"][setting] if setting < 2 else 0
+        values = {"yaw_units_per_frame": spec["speed"]}
+    elif actor == "platform":
+        spec["speed"] = tables["platform_spin_step"][setting]
+        axis = yaw_axis_x(yaw)
+        values = {"x_units_per_frame": spec["speed"]}
+    elif actor == "hand":
+        spec["step"], spec["wait"] = tables["cog_step"][0], tables["cog_dwell"][setting]
+        values = {"step_units": spec["step"], "dwell_frames": spec["wait"]}
+    elif actor == "cube":
+        spec["step"], spec["wait"] = tables["block_step"][0], tables["block_wait"][setting]
+        axis = yaw_axis_z(yaw)
+        values = {"step_units": spec["step"], "wait_frames": spec["wait"]}
+    elif actor == "pendulum":
+        spec["speed"] = tables["pendulum_accel"][setting]
+        axis = yaw_axis_z(yaw)
+        values = {"accel_units": spec["speed"], "start_angle_units": 0x1964}
+    elif actor == "plunger":
+        spec["wait"], spec["travel"] = tables["bar_wait"][setting], 0xFA000
+        axis = heading
+        values = {"wait_frames": spec["wait"], "travel_fixed": 0xFA000}
+    elif actor == "elevator":
+        distance = record["param"] & 0xFF
+        spec["speed"] = tables["elevator_speed"][setting]
+        spec["travel"] = 0x1F4000 if distance in (0, 0xFF) else distance * 0xA000
+        values = {"vertical_speed": spec["speed"], "travel_fixed": spec["travel"], "param_low_byte": distance}
+    else:
+        spec["speed"] = tables["belt_speed"][setting]
+        axis = heading
+        values = {"belt_speed": spec["speed"]}
+    info = {"clock_setting": setting, "fidelity": "source_state_machine", "frames_per_second": FPS,
+            "rom_values": values, "source": SOURCE_FILES[actor]}
+    motion = {"kind": "rotate", "axis": axis, "speed": 0.0, "phase": 0.0, "ds_clock": spec}
+    return [0.0, yaw, 0.0], motion, [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], info
+
+
+def motion_for(name, setting, record, tables, scale, *, sampled_hand=False, source_actors=False):
     """Return (rotation euler, motion dict or None, surface velocity, position offset, info) for a mechanism record.
 
     ``record`` has position (s16), rotation_raw and param. ``info`` carries ROM-exact parameters and the
-    fidelity class ('exact' or 'reference_approximation').
+    fidelity class ('exact' or 'reference_approximation'). The random setting, and every setting when
+    ``source_actors`` is set, uses the source state machine of the actor instead.
     """
     if setting not in CLOCK_SETTING.values():
         raise FormatError(f"DS clock setting {setting} has no motion adapter")
+    if (source_actors or setting == 2) and name in SOURCE_ACTORS:
+        return source_motion(name, setting, record, tables, scale)
+    if setting == 2:
+        raise FormatError(f"No random clock model for {name}")
     yaw = angle_radians(record["rotation_raw"][1])
     rotation = [0.0, yaw, 0.0]
     offset = [0.0, 0.0, 0.0]

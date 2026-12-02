@@ -1,0 +1,189 @@
+{
+ "kind": "ds_random_clock_added_to_the_level",
+ "created_utc": "2026-12-02T14:20:33.508203+00:00",
+ "scope": "levels/ttc_ds_original.json gains the random clock setting: the variants star_N_random and hundred_coins_star_N_random and one mechanism mesh per source actor for them, each driven by its source state machine (ds_clock). The slow, fast and stopped variants are unchanged.",
+ "original_game_equivalence": false,
+ "training_data": false,
+ "source": {
+  "repository": "tangosdev/sm64ds-decomp",
+  "commit": "f7995e8211742ddb706266241a373e661ad4ada5",
+  "files": {
+   "src/game/actors/d_a_obj_ct_kaitendai.cpp": "b2caa7e7328291eae7e8104cadef88440f03584c",
+   "src/game/actors/d_a_obj_ct_mecha03.cpp": "ac6f0d1848bd15f1776461f5a6340c30d9569a6e",
+   "src/game/actors/d_a_obj_ct_mecha04.cpp": "de46cc69cd22af6a557c02038a298c3a951bc453",
+   "src/game/actors/d_a_obj_ct_mecha05.cpp": "24a33ea1fdfbd5091800d79fe850c5f004f92390",
+   "src/game/actors/d_a_obj_ct_mecha09.cpp": "ee8b2413261832df5527ce65dbcde3fff4e74bfd",
+   "src/game/actors/d_a_obj_ct_mecha10.cpp": "1b340147895a6c277b3ddc4b78dc58452555e756",
+   "src/game/actors/d_a_obj_ct_mecha11.cpp": "942190966220d2980cc872a6e85b7de5cc73a189",
+   "src/game/actors/d_a_obj_ct_rotate_block.cpp": "ecddcb13dbd7a9905e8bf3bd2cfa445e25b5d8cd",
+   "src/RandomIntInternal.c": "5b3792e0904311a63e1cedec6986ccf32b08cb0a",
+   "src/ApproachAngle.cpp": "0b5ddae48cfe27f9c2c4a713e72f806fd9954292",
+   "src/DecIfAbove0_Short.c": "12996caf7a0efacfd02b73c0794ed2b2f446659b"
+  }
+ },
+ "notice": "Each mechanism runs its source Behavior method at 30 Hz with the ROM's table values. The random clock draws from one RNG stream per episode, seeded from the environment seed and shared with the DS Thwomps. The original draws in actor update order and skips belts that are off screen; neither is reproduced. CT_MECHA08 does not occur in this level.",
+ "oracle": "tools/ds_clock_oracle.py, an independent integer port; tests/test_ds_clock.py compares it with the native state",
+ "native_sha256": "c2e8fc2536176f523af035845376fbb0d6f4b63b956293d7f4bc37b4144a26a3",
+ "oracle_check": {
+  "controls": 2400,
+  "seeds": [
+   0,
+   1,
+   5
+  ],
+  "mechanisms_per_run": 32,
+  "state_comparisons": 230400,
+  "mismatches": 0
+ },
+ "random_clock_behaviour": {
+  "gear": {
+   "fraction_of_controls_moving": {
+    "mean": 0.969,
+    "min": 0.964,
+    "max": 0.973
+   },
+   "rng_draws_per_3600_controls": {
+    "mean": 216.8,
+    "min": 190,
+    "max": 243
+   },
+   "offset_range_fixed": [
+    0,
+    0
+   ]
+  },
+  "platform": {
+   "fraction_of_controls_moving": {
+    "mean": 0.933,
+    "min": 0.915,
+    "max": 0.943
+   },
+   "rng_draws_per_3600_controls": {
+    "mean": 48.4,
+    "min": 41,
+    "max": 61
+   },
+   "offset_range_fixed": [
+    0,
+    0
+   ]
+  },
+  "hand": {
+   "fraction_of_controls_moving": {
+    "mean": 0.172,
+    "min": 0.152,
+    "max": 0.195
+   },
+   "rng_draws_per_3600_controls": {
+    "mean": 103.6,
+    "min": 91,
+    "max": 118
+   },
+   "offset_range_fixed": [
+    0,
+    0
+   ]
+  },
+  "cube": {
+   "fraction_of_controls_moving": {
+    "mean": 0.137,
+    "min": 0.115,
+    "max": 0.167
+   },
+   "rng_draws_per_3600_controls": {
+    "mean": 35.1,
+    "min": 29,
+    "max": 43
+   },
+   "offset_range_fixed": [
+    -92160,
+    0
+   ]
+  },
+  "pendulum": {
+   "fraction_of_controls_moving": {
+    "mean": 0.851,
+    "min": 0.82,
+    "max": 0.887
+   },
+   "rng_draws_per_3600_controls": {
+    "mean": 56.4,
+    "min": 52,
+    "max": 61
+   },
+   "offset_range_fixed": [
+    0,
+    0
+   ]
+  },
+  "plunger": {
+   "fraction_of_controls_moving": {
+    "mean": 0.437,
+    "min": 0.369,
+    "max": 0.547
+   },
+   "rng_draws_per_3600_controls": {
+    "mean": 56.2,
+    "min": 46,
+    "max": 70
+   },
+   "offset_range_fixed": [
+    -195998,
+    1674256
+   ]
+  },
+  "elevator": {
+   "fraction_of_controls_moving": {
+    "mean": 0.952,
+    "min": 0.943,
+    "max": 0.96
+   },
+   "rng_draws_per_3600_controls": {
+    "mean": 34.8,
+    "min": 29,
+    "max": 41
+   },
+   "offset_range_fixed": [
+    0,
+    2048000
+   ]
+  },
+  "belt": {
+   "fraction_of_controls_moving": {
+    "mean": 1.0,
+    "min": 1.0,
+    "max": 1.0
+   },
+   "rng_draws_per_3600_controls": {
+    "mean": 40.7,
+    "min": 31,
+    "max": 49
+   },
+   "offset_range_fixed": [
+    0,
+    0
+   ]
+  }
+ },
+ "added": {
+  "variants": 14,
+  "mechanism_meshes": 50,
+  "mechanism_meshes_by_actor": {
+   "CT_MECHA01": 8,
+   "CT_MECHA03": 4,
+   "CT_MECHA04L": 3,
+   "CT_MECHA04S": 1,
+   "CT_MECHA05": 11,
+   "CT_MECHA09": 3,
+   "CT_MECHA06": 5,
+   "CT_MECHA10": 2,
+   "CT_MECHA11": 13
+  }
+ },
+ "source_archive": "benchmarks/sources/ds_random_clock_20261202.zip",
+ "source_archive_sha256": "263a039f712bba2b6d2f8cc6dcf2bc33a2fdfcc81e55039c6dc458c4a2283c6a",
+ "archive_sha256": {
+  "inputs/level-before.json": "527fd38b1d0c7bc40888180bdfac79f305da07d33bc632abcf3e323f77a6fc22",
+  "inputs/level-after.json": "19a7a3ded3423cbef3b1c436a74c3694a2e3f4cab9dda7f7ad7575be80512c13"
+ }
+}

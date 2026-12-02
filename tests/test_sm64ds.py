@@ -549,14 +549,37 @@ class MechanismTests(unittest.TestCase):
         with self.assertRaises(FormatError):
             mechanisms.motion_for("CT_MECHA99", 0, record, tables, 10)
 
-    def test_random_clock_cannot_use_a_fixed_motion_adapter(self):
+    def test_random_clock_uses_the_source_state_machine_of_every_actor(self):
         tables = mechanisms.read_tables(self.overlays())[0]
         record = {"rotation_raw": [0, 0, 0], "param": 0}
+        seen = set()
         for name in mechanisms.ASSET_FOLDERS:
-            with self.subTest(name=name), self.assertRaisesRegex(
-                FormatError, "DS clock setting 2 has no motion adapter"
-            ):
-                mechanisms.motion_for(name, 2, record, tables, 10)
+            with self.subTest(name=name):
+                rotation, motion, surface, offset, info = mechanisms.motion_for(name, 2, record, tables, 10)
+                spec = motion["ds_clock"]
+                self.assertEqual((spec["clock"], info["fidelity"]), ("random", "source_state_machine"))
+                self.assertAlmostEqual(spec["unit_scale"], 0.01)
+                self.assertEqual(motion["speed"], 0.0)
+                self.assertEqual(surface, [0.0, 0.0, 0.0])
+                seen.add(spec["actor"])
+        self.assertEqual(seen, set(mechanisms.SOURCE_ACTORS.values()))
+        with self.assertRaises(FormatError):
+            mechanisms.motion_for("CT_MECHA99", 2, record, tables, 10)
+
+    def test_source_state_machines_take_the_rom_table_values_of_each_setting(self):
+        tables = mechanisms.read_tables(self.overlays())[0]
+        record = {"rotation_raw": [0, 0, 0], "param": 0}
+        for setting, speed in ((0, 200), (1, 400)):
+            spec = mechanisms.motion_for("CT_MECHA06", setting, record, tables, 10, source_actors=True)[1]["ds_clock"]
+            self.assertEqual(spec["speed"], speed)
+        hand = mechanisms.motion_for("CT_MECHA10", 0, record, tables, 10, source_actors=True)[1]["ds_clock"]
+        self.assertEqual((hand["step"], hand["wait"]), (-1092, 20))
+        plunger = mechanisms.motion_for("CT_MECHA05", 1, record, tables, 10, source_actors=True)[1]["ds_clock"]
+        self.assertEqual((plunger["wait"], plunger["travel"]), (30, 0xFA000))
+        belt = mechanisms.motion_for("CT_MECHA04L", 2, record, tables, 10)[1]["ds_clock"]
+        self.assertEqual(belt["speed"], 0)
+        # The fixed clocks keep their adapters unless the source actors are asked for.
+        self.assertNotIn("ds_clock", mechanisms.motion_for("CT_MECHA06", 0, record, tables, 10)[1])
 
     def test_sampled_hand_preserves_initial_dwell_and_step(self):
         tables = mechanisms.read_tables(self.overlays())[0]
@@ -587,6 +610,27 @@ class OriginalImportTests(unittest.TestCase):
             level, _, _ = import_original_rom(path, scale=10)
             self.assertEqual(path.read_bytes(), raw)
         return level, raw, overlay
+
+    def test_random_clock_adds_variants_and_source_mechanisms_without_changing_the_others(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "ttc.nds"
+            path.write_bytes(ttc_synthetic_rom()[0])
+            plain, _, _ = import_original_rom(path, scale=10)
+            random, _, _ = import_original_rom(path, scale=10, random_clock=True)
+        plain_ids = {v["id"] for v in plain["variants"]}
+        random_ids = {v["id"] for v in random["variants"]}
+        stars = {f"star_{n}_random" for n in range(1, 8)}
+        stars |= {"hundred_coins_" + name for name in stars}
+        self.assertEqual(random_ids - plain_ids, stars)
+        self.assertFalse(any(v.endswith("_random") for v in plain_ids))
+        fixed = lambda level: [m for m in level["meshes"] if not m["id"].endswith("_random")]
+        self.assertEqual(len(fixed(random)), len(plain["meshes"]))
+        for mesh in random["meshes"]:
+            if mesh["id"].endswith("_random"):
+                self.assertEqual(mesh["motion"]["ds_clock"]["clock"], "random")
+                self.assertEqual(set(mesh["variants"]), stars)
+            else:
+                self.assertNotIn("ds_clock", mesh.get("motion", {}))
 
     def test_star_switch_high_byte_and_defaults_reach_the_imported_star(self):
         for raw, frames in ((0, 400), (255, 400), (30, 300), (254, 2540)):
@@ -858,7 +902,8 @@ class OptionalLocalOriginalDataIntegration(unittest.TestCase):
             self.skipTest("levels/ttc_ds_original.json has not been generated")
         stored = json.loads(committed.read_text(encoding="utf8"))
         stored["provenance"]["source_rom"].pop("path")
-        fresh = json.loads(json.dumps(self.level))
+        # The committed level carries the random clock; the class fixture does not.
+        fresh = json.loads(json.dumps(import_original_rom(LOCAL_ROM, random_clock=True)[0]))
         fresh["provenance"]["source_rom"].pop("path")
         # The retained import snapshot predates the nominal Silver Star
         # runtime. Permit only the five identified notice migrations; every

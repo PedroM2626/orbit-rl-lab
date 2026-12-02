@@ -591,6 +591,9 @@ pub struct Motion {
     /// DS Thwomp's untriggered 30 Hz rise/hover/slam/rest/recover cycle.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ds_thwomp: Option<DsThwompMotion>,
+    /// A DS Tick Tock Clock mechanism driven by its source state machine at 30 Hz.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ds_clock: Option<DsClockMotion>,
     /// A free-running triangle mesh with angles sampled once per 30 Hz motion tick.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sampled_rotation: Option<SampledRotation>,
@@ -818,6 +821,20 @@ impl Motion {
                     && self.ride_cloud.is_none()
                     && self.sand_block.is_none()
                     && self.ds_thwomp.is_none()
+                    && self.ds_clock.is_none()
+            })
+            && self.ds_clock.as_ref().is_none_or(|clock| {
+                clock.validate()
+                    && self.kind == "rotate"
+                    && self.speed == 0.0
+                    && self.path.is_empty()
+                    && self.trigger_delay.is_none()
+                    && self.ttc.is_none()
+                    && self.normal_lift.is_none()
+                    && self.rail_block.is_none()
+                    && self.ride_cloud.is_none()
+                    && self.sand_block.is_none()
+                    && self.ds_thwomp.is_none()
             })
             && self.ds_thwomp.as_ref().is_none_or(|s| {
                 s.unit_scale.is_finite()
@@ -916,6 +933,45 @@ impl SandBlockMotion {
         .iter()
         .all(|v| v.is_finite() && *v > 0.0)
             && self.minimum_scale < self.initial_scale
+    }
+}
+/// One DS Tick Tock Clock mechanism and the table values it takes in a clock setting.
+/// The rotation axis is the motion's `axis`; rotations are about it, in 16-bit angle units.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct DsClockMotion {
+    /// `gear`, `platform`, `hand`, `cube`, `pendulum`, `plunger`, `elevator` or `belt`.
+    pub actor: String,
+    /// `slow`, `fast`, `random` or `stopped`.
+    pub clock: String,
+    /// Metres per original world unit (4096 fixed-point units).
+    pub unit_scale: f32,
+    /// The table's speed or acceleration for this setting: gear yaw, platform step, pendulum push,
+    /// belt speed or elevator speed, per frame.
+    #[serde(default)]
+    pub speed: i32,
+    /// The hand's or cube's turn step, in angle units.
+    #[serde(default)]
+    pub step: i32,
+    /// The table's wait in frames: hand dwell, cube wait, plunger wait.
+    #[serde(default)]
+    pub wait: i32,
+    /// Plunger strike or elevator range, in 20.12 units.
+    #[serde(default)]
+    pub travel: i64,
+}
+impl DsClockMotion {
+    fn validate(&self) -> bool {
+        matches!(
+            self.actor.as_str(),
+            "gear" | "platform" | "hand" | "cube" | "pendulum" | "plunger" | "elevator" | "belt"
+        ) && matches!(self.clock.as_str(), "slow" | "fast" | "random" | "stopped")
+            && self.unit_scale.is_finite()
+            && self.unit_scale > 0.0
+            && self.travel >= 0
+            && self.travel <= 0x7fff_ffff
+            && (-0x10000..=0x10000).contains(&self.speed)
+            && (-0x10000..=0x10000).contains(&self.step)
+            && (0..=0x7fff).contains(&self.wait)
     }
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -2622,6 +2678,7 @@ impl Level {
                         && m.ride_cloud.is_none()
                         && m.sand_block.is_none()
                         && m.ds_thwomp.is_none()
+                        && m.ds_clock.is_none()
                         && m.sampled_rotation.is_none(),
                     "Source actor motion and sampled rotation require a triangle mesh",
                 )?;

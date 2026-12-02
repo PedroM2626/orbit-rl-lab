@@ -7,7 +7,7 @@ use crate::level::DsThwompMotion;
 #[derive(Clone, Copy, Default)]
 pub(super) struct Random(pub u32);
 impl Random {
-    fn next(&mut self) -> u32 {
+    pub(super) fn next(&mut self) -> u32 {
         self.0 = self.0.wrapping_mul(0x19660d).wrapping_add(0x3c6ef35f);
         self.0
     }

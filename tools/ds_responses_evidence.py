@@ -9,6 +9,8 @@ import json
 from pathlib import Path
 import zipfile
 
+from ds_random_clock_evidence import level_before_random_clock
+
 REPORT = "benchmarks/ds_measured_responses_20261201.json"
 ADDED = ("ground_response", "discrete_gravity", "air_jump_response", "side_flip_response",
          "backflip_response", "long_jump_response")
@@ -32,7 +34,11 @@ def archived_levels(root, report=None):
 
 
 def level_before_responses(root, current):
-    """The level an older piece of evidence saw, when `current` is the level with responses."""
+    """The level an older piece of evidence saw, when `current` is the level with responses.
+
+    A later step, the random clock, is undone first when `current` is the level that has it.
+    """
+    current = level_before_random_clock(root, current)
     path = Path(root) / REPORT
     if not path.is_file():
         return current
@@ -47,7 +53,8 @@ def evidence_errors(root, report):
             or report["original_game_equivalence"] is not False or report["training_data"] is not False):
         errors.append("DS measured-responses scope changed")
     before, after = archived_levels(root, report)
-    if after != json.loads((root / "levels/ttc_ds_original.json").read_text(encoding="utf-8")):
+    current = json.loads((root / "levels/ttc_ds_original.json").read_text(encoding="utf-8"))
+    if after != level_before_random_clock(root, current):
         errors.append("DS measured-responses current level differs from the archived one")
     plain = dict(after["player_physics"])
     for key in ADDED:
