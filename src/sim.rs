@@ -4472,7 +4472,20 @@ impl State {
                 self.velocity = Vec3::ZERO;
                 flight_gravity = Vec3::ZERO;
             }
-            let gravity_step = gravity * gravity_dt * gscale;
+            let mut gravity_step = gravity * gravity_dt * gscale;
+            // `TMario::waitProcess` keeps a standing Mario's place and takes only the floor's
+            // height: gravity presses him into a slope that holds him, not down it.
+            if sunshine_ground
+                && self.grounded
+                && desired.length_squared() < 1e-6
+                && planar.length_squared() < 1e-8
+                // Not leaving the floor; resolving a contact leaves rounding either way.
+                && vertical.dot(self.up) <= 1e-4
+                && self.sunshine_stands(c, body_radius)
+            {
+                self.velocity = Vec3::ZERO;
+                gravity_step = -self.floor_normal * gravity_step.length();
+            }
             if deferred_flight {
                 // Move at the previous control's vertical velocity, with normal collision substeps.
                 flight_gravity += gravity_step;

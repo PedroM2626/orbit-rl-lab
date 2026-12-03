@@ -59,6 +59,9 @@ pub struct SurfaceProps {
     pub slow: f32,
     /// Constant push in m/s^2 while standing on it (horizontal wind).
     pub wind: Vec3,
+    /// Sunshine: the least upward part of the floor normal on which a standing Mario stays
+    /// put (`TMario::isSlipStart`); above one for floors that are always slippery.
+    pub stand_normal: f32,
 }
 impl Default for SurfaceProps {
     fn default() -> Self {
@@ -68,6 +71,8 @@ impl Default for SurfaceProps {
             grip: 1.0,
             slow: 1.0,
             wind: Vec3::ZERO,
+            // mario.prm mSlipStart and mForceSlipAngle.
+            stand_normal: 0.4,
         }
     }
 }
@@ -85,13 +90,21 @@ impl SurfaceProps {
         let has = |t: &str| tokens.contains(&t);
         // TBGCheckData::isNoWallJump tests these two full types explicitly.
         // Other high-bit combinations are not inferred from their low bits.
+        let kind = name
+            .strip_prefix("SMS_BG_0x")
+            .and_then(|value| u16::from_str_radix(value, 16).ok());
         let mut props = Self {
-            no_wall_jump: name
-                .strip_prefix("SMS_BG_0x")
-                .and_then(|value| u16::from_str_radix(value, 16).ok())
-                .is_some_and(|kind| matches!(kind, 0x0005 | 0x8005)),
+            no_wall_jump: kind.is_some_and(|kind| matches!(kind, 0x0005 | 0x8005)),
             ..Self::default()
         };
+        // The slippery types of `TBGCheckData::isUnk1`, `isSlider` and `isUnk2`.
+        match kind {
+            Some(0x0001 | 0x4001 | 0x8001 | 0xC001 | 0x000C | 0x800C | 0xA00C) => {
+                props.stand_normal = 2.0;
+            }
+            Some(0x0002 | 0x8002) => props.stand_normal = 0.866_025_4,
+            _ => {}
+        }
         if has("VANISH") || has("PHASE") {
             props.ability_mask |= 1;
         }

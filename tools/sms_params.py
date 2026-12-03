@@ -21,6 +21,8 @@ from galaxy_formats import decompress, rarc_files  # noqa: E402
 # The simulator's `sunshine` profile hard-codes these values (src/sim.rs, SUN_* constants), each with the
 # file and parameter it comes from. The importer checks them against the disc being imported.
 CALIBRATION = [
+    ("mario/mario.prm", "mSlipStart", 0.4),
+    ("mario/mario.prm", "mForceSlipAngle", 0.4),
     ("mario/run.prm", "mMaxSpeed", 32.0),
     ("mario/run.prm", "mAddBase", 1.1),
     ("mario/run.prm", "mAddVelDiv", 0.023256),

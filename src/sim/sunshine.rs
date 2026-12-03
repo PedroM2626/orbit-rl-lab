@@ -1,6 +1,6 @@
 //! Sunshine controls and water interactions. Player physics remains a reference
 //! adapter; emission rates and trigger times can be supplied from disc parameters.
-use super::{CompiledLevel, State, BODY_RADIUS, CONTROL_DT};
+use super::{CompiledLevel, State, BODY_RADIUS, COLLISION_SKIN, CONTROL_DT};
 use crate::collision::{Aabb, Shape};
 use glam::Vec3;
 
@@ -152,6 +152,24 @@ impl State {
                 self.break_object(c, i);
             }
         }
+    }
+    /// Whether the floor holds a standing Mario on a slope: not slippery at that slope, and
+    /// the plane he touches is the floor under his centre, so a ledge's edge still lets go.
+    /// Level floors need nothing.
+    pub(super) fn sunshine_stands(&self, c: &CompiledLevel, radius: f32) -> bool {
+        let rise = self.floor_normal.dot(self.up);
+        if rise > 0.999_99 || rise < self.ground_props.stand_normal {
+            return false;
+        }
+        // A sphere resting on a plane has it this far below its centre, and a little higher
+        // a little way up the slope.
+        let rest = (radius + COLLISION_SKIN) / rise;
+        let uphill = -(self.floor_normal - self.up * rise).normalize_or_zero() * 0.02;
+        let climb = 0.02 * (1.0 - rise * rise).max(0.0).sqrt() / rise;
+        let below = |from: Vec3| self.ray_distance(c, from, -self.up, rest + 0.1);
+        let centre = below(self.position);
+        (centre - rest).abs() < 0.005
+            && (below(self.position + uphill) - (centre - climb)).abs() < 1e-3
     }
     /// Leaving a hover in the air spends it until the next landing.
     pub(super) fn end_hover(&mut self) {

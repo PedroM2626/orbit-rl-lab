@@ -48,6 +48,61 @@ fn equipment_is_scoped_to_the_visit_and_restored_on_reset() {
         .is_err());
 }
 
+/// A 15 degree slope of one surface type, rising along X, with the character just above it.
+fn slope(profile: &str, surface: &str) -> CompiledLevel {
+    let rise = 20.0 * 15f32.to_radians().tan();
+    let mut v = document();
+    v["physics_profile"] = json!(profile);
+    v.as_object_mut().unwrap().remove("fludd");
+    v["platforms"] = json!([]);
+    v["spawn"] = json!({"position":[0,0.65,0]});
+    v["meshes"] = json!([{"id":"slope",
+        "vertices":[[-20,-rise,-20],[20,rise,-20],[20,rise,20],[-20,-rise,20]],
+        "triangles":[[0,2,1],[0,3,2]],"surfaces":[surface,surface]}]);
+    compile(v)
+}
+
+/// Metres moved in ten idle seconds after landing.
+fn idle_drift(c: &CompiledLevel) -> f32 {
+    let mut s = State::new(c, 0);
+    for _ in 0..60 {
+        s.step(c, &[0.; 5]);
+    }
+    let start = s.position;
+    for _ in 0..300 {
+        s.step(c, &[0.; 5]);
+    }
+    assert!(s.grounded);
+    s.position.distance(start)
+}
+
+#[test]
+fn a_standing_sunshine_mario_keeps_his_place_on_a_slope_that_is_not_slippery() {
+    assert!(idle_drift(&slope("sunshine", "SMS_BG_0x0000")) < 1e-3);
+    assert!(idle_drift(&slope("sunshine", "SMS_BG_0x0003")) < 1e-3);
+    // Slider and always-slippery types still let him down the slope.
+    for surface in ["SMS_BG_0x0001", "SMS_BG_0xA00C"] {
+        assert!(idle_drift(&slope("sunshine", surface)) > 0.5, "{surface}");
+    }
+    // The other profiles are unchanged.
+    assert!(idle_drift(&slope("mario64", "SURFACE_DEFAULT")) > 1.0);
+}
+
+#[test]
+fn a_standing_sunshine_mario_still_slides_off_a_ledge_under_a_sloped_contact() {
+    let mut v = document();
+    v.as_object_mut().unwrap().remove("fludd");
+    v["platforms"] = json!([{"id":"top","position":[-5,-0.5,0],"size":[10,1,10]}]);
+    // The centre is past the edge: only the corner holds the sphere.
+    v["spawn"] = json!({"position":[0.2,0.6,0]});
+    let c = compile(v);
+    let mut s = State::new(&c, 0);
+    for _ in 0..300 {
+        s.step(&c, &[0.; 5]);
+    }
+    assert!(s.position.y < -1.0, "{}", s.position);
+}
+
 #[test]
 fn five_controls_and_zero_extended_controls_replay_identically() {
     for profile in ["mario64", "galaxy", "sunshine"] {

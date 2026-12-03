@@ -96,7 +96,13 @@ impl State {
         floor
     }
     /// Geometric distance, ignoring player-specific pass-through material rules.
-    fn ray_distance(&self, c: &CompiledLevel, origin: Vec3, direction: Vec3, range: f32) -> f32 {
+    pub(super) fn ray_distance(
+        &self,
+        c: &CompiledLevel,
+        origin: Vec3,
+        direction: Vec3,
+        range: f32,
+    ) -> f32 {
         self.cast(c, origin, direction, range, 0.0).0
     }
     /// The geometric distance, and whether any shape was tested within `margin` of

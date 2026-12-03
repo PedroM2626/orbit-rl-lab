@@ -554,8 +554,13 @@ jogo, o que o Dolphin do projeto só faz para o Galaxy.
 Os três barcos de fruta de Dolpic Ex0 foram portados em 3 de dezembro de 2026: ficam ancorados (o grafo é
 `(null)`), seguem a inclinação do mar e balançam quando o Mario sobe ([regras](IMPORT_SUNSHINE.md#fruit-boats)).
 Falta medir no jogo, sortear a fase das ondas (hoje começa em zero), o movimento de barcos em trilho real e as
-boias. Observado nos testes do casco, e anterior a eles: parado numa rampa de uns 15 graus, o Mario do perfil
-`sunshine` escorrega cerca de 0,08 m/s; no teto inclinado dos barcos isso acaba derrubando-o no convés.
+boias.
+
+O escorregão do Mario `sunshine` parado em rampas (0,08 m/s a 15 graus) foi corrigido em 3 de dezembro de
+2026 pela regra `waitProcess` do código original. Continuam diferentes do original em rampas: a corrida
+(o jogo soma `slopeProcess` e encurta o passo pela inclinação; o simulador deixa a gravidade agir) e o
+deslizamento dos pisos escorregadios (`doSliding`). Os perfis `mario64`, `mario64_ds` e `galaxy` sem as
+respostas medidas também escorregam parados em rampas (0,8 m/s a 15 graus).
 
 Dolpic Ex4 coleta a oitava moeda vermelha no controle 1.620 e o Shine no
 1.658. Em Dolpic Ex0, a centésima moeda chega no controle 5.881 e o Shine
