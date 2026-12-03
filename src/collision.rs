@@ -59,9 +59,23 @@ pub struct SurfaceProps {
     pub slow: f32,
     /// Constant push in m/s^2 while standing on it (horizontal wind).
     pub wind: Vec3,
-    /// Sunshine: the least upward part of the floor normal on which a standing Mario stays
-    /// put (`TMario::isSlipStart`); above one for floors that are always slippery.
-    pub stand_normal: f32,
+    /// Sunshine: how the floor lets Mario slip.
+    pub slip: Slip,
+}
+/// The floor classes of `TBGCheckData` that decide slipping in Sunshine.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Slip {
+    /// Slips only where steeper than `mSlipStart`.
+    #[default]
+    Ordinary,
+    /// Wet ground: ordinary to slip on, with its own sliding figures.
+    Wet,
+    /// Type 2: slips beyond thirty degrees.
+    Steep,
+    /// The sliders: always slipping, jumps allowed.
+    Slider,
+    /// Type 1: always slipping, no jump.
+    Forced,
 }
 impl Default for SurfaceProps {
     fn default() -> Self {
@@ -71,8 +85,7 @@ impl Default for SurfaceProps {
             grip: 1.0,
             slow: 1.0,
             wind: Vec3::ZERO,
-            // mario.prm mSlipStart and mForceSlipAngle.
-            stand_normal: 0.4,
+            slip: Slip::Ordinary,
         }
     }
 }
@@ -97,14 +110,14 @@ impl SurfaceProps {
             no_wall_jump: kind.is_some_and(|kind| matches!(kind, 0x0005 | 0x8005)),
             ..Self::default()
         };
-        // The slippery types of `TBGCheckData::isUnk1`, `isSlider` and `isUnk2`.
-        match kind {
-            Some(0x0001 | 0x4001 | 0x8001 | 0xC001 | 0x000C | 0x800C | 0xA00C) => {
-                props.stand_normal = 2.0;
-            }
-            Some(0x0002 | 0x8002) => props.stand_normal = 0.866_025_4,
-            _ => {}
-        }
+        // `TBGCheckData::isUnk1`, `isSlider`, `isUnk2` and `isWetGround`.
+        props.slip = match kind {
+            Some(0x0001 | 0x4001 | 0x8001 | 0xC001) => Slip::Forced,
+            Some(0x000C | 0x800C | 0xA00C) => Slip::Slider,
+            Some(0x0002 | 0x8002) => Slip::Steep,
+            Some(0x0004 | 0x4004 | 0x8004 | 0xC004) => Slip::Wet,
+            _ => Slip::Ordinary,
+        };
         if has("VANISH") || has("PHASE") {
             props.ability_mask |= 1;
         }

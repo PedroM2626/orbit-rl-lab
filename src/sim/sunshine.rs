@@ -10,6 +10,11 @@ use glam::Vec3;
 /// The source keeps him on floors up to a metre below; ledges are left as they were.
 const CREASE_DROP: f32 = 0.15;
 
+/// How far up the slope the second plane ray looks.
+const PLANE_STEP: f32 = 0.1;
+/// The cosine of the most a seam's edge may tilt a contact: five degrees.
+const SEAM_TILT_COS: f32 = 0.996_194_7;
+
 fn cylinder_hit(origin: Vec3, delta: Vec3, base: Vec3, radius: f32, height: f32) -> Option<f32> {
     let offset = origin - base;
     let a = delta.x * delta.x + delta.z * delta.z;
@@ -159,24 +164,37 @@ impl State {
             }
         }
     }
-    /// Whether the floor holds a standing Mario on a slope: not slippery at that slope, and
-    /// the plane he touches is the floor under his centre, so a ledge's edge still lets go.
-    /// Level floors need nothing.
-    pub(super) fn sunshine_stands(&self, c: &CompiledLevel, radius: f32) -> bool {
+    /// The plane of the floor under a Mario on a slope, if that is what he stands on, so a
+    /// ledge's edge still lets go. Level floors need nothing.
+    pub(super) fn sunshine_plane(&self, c: &CompiledLevel, radius: f32) -> Option<Vec3> {
         let rise = self.floor_normal.dot(self.up);
-        if rise > 0.999_99 || rise < self.ground_props.stand_normal {
-            return false;
+        // Where the level keeps Mario from sliding, slip floors move him as they did before.
+        if rise > 0.999_99 || !c.sunshine_slip && self.floor_slips() {
+            return None;
         }
         // A sphere resting on a plane has it this far below its centre, and a little higher
         // a little way up the slope.
         let rest = (radius + COLLISION_SKIN) / rise;
-        let uphill = -(self.floor_normal - self.up * rise).normalize_or_zero() * 0.02;
-        let climb = 0.02 * (1.0 - rise * rise).max(0.0).sqrt() / rise;
+        let uphill = -(self.floor_normal - self.up * rise).normalize_or_zero() * PLANE_STEP;
+        let climb = PLANE_STEP * (1.0 - rise * rise).max(0.0).sqrt() / rise;
         let below = |from: Vec3| self.ray_distance(c, from, -self.up, rest + 0.1);
         let centre = below(self.position);
         // The second ray rejects the slight tilt of a contact on the edge between two triangles.
-        (centre - rest).abs() < 0.005
-            && (below(self.position + uphill) - (centre - climb)).abs() < 5e-5
+        // Rays onto triangles hundreds of metres wide are good to about a tenth of a millimetre.
+        if (centre - rest).abs() < 0.005
+            && (below(self.position + uphill) - (centre - climb)).abs() < 5e-4
+        {
+            return Some(self.floor_normal);
+        }
+        // On a seam the contact comes tilted by the neighbouring triangle's edge: take the
+        // floor under the centre when it all but agrees.
+        self.floor_under(c, radius)
+            .filter(|&(normal, gap)| {
+                gap.abs() < 0.01
+                    && normal.dot(self.floor_normal) > SEAM_TILT_COS
+                    && normal.dot(self.up) <= 0.999_99
+            })
+            .map(|(normal, _)| normal)
     }
     /// After a substep's contacts: puts the velocity of a Mario who is on a sloped floor
     /// along it, at the level speed `speed` shortened by the slope, as `walkProcess` moves
@@ -199,12 +217,17 @@ impl State {
             let Some((normal, gap)) = self.floor_under(c, radius) else {
                 return;
             };
-            self.position -= self.up * gap;
+            // Just past a crease the sphere is already below its rest on the new floor.
+            self.position -= self.up * gap.max(0.0);
             self.floor_normal = normal;
             self.grounded = true;
             self.coyote = 0.10;
         }
+        let mut bounced = false;
         if self.wall_timer == WALL_CONTACT_GRACE {
+            if self.sun_slide.is_some() {
+                (speed, bounced) = self.sunshine_slide_wall(c, speed);
+            }
             let into = speed.dot(self.wall_normal).min(0.0);
             speed -= self.wall_normal * into;
         }
@@ -212,11 +235,12 @@ impl State {
         let rise = floor.dot(self.up);
         if rise > 0.999_99 {
             // Back on the level: the speed is whole again.
-            if along_slope {
+            if along_slope || bounced {
                 self.velocity = speed - self.up * speed.dot(self.up);
             }
-        } else if self.sunshine_stands(c, radius) {
-            self.velocity = speed * rise - self.up * speed.dot(floor);
+        } else if let Some(floor) = self.sunshine_plane(c, radius) {
+            self.floor_normal = floor;
+            self.velocity = speed * floor.dot(self.up) - self.up * speed.dot(floor);
             self.slope_walk = Some(floor);
         }
     }
@@ -230,18 +254,17 @@ impl State {
             (distance < reach).then_some(distance)
         };
         let centre = below(Vec3::ZERO)?;
-        let slope_x = (centre - below(x * 0.02)?) / 0.02;
-        let slope_z = (centre - below(z * 0.02)?) / 0.02;
+        let slope_x = (centre - below(x * PLANE_STEP)?) / PLANE_STEP;
+        let slope_z = (centre - below(z * PLANE_STEP)?) / PLANE_STEP;
         let normal = (self.up - x * slope_x - z * slope_z).normalize();
         let rise = normal.dot(self.up);
         if rise <= 0.55 {
             return None;
         }
-        // Just past the crease the sphere is already below its rest on the new floor.
         let gap = centre - (radius + COLLISION_SKIN) / rise;
         (-CREASE_DROP..=CREASE_DROP)
             .contains(&gap)
-            .then_some((normal, gap.max(0.0)))
+            .then_some((normal, gap))
     }
     /// Leaving a hover in the air spends it until the next landing.
     pub(super) fn end_hover(&mut self) {

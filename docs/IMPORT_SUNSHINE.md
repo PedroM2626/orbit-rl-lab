@@ -197,8 +197,7 @@ Uniform navigation defaults to a 60 m maximum fall proposal for Sunshine
 (10 m for other profiles), configurable with `--max-drop`. This is a search
 limit; gravity, fall-speed limits and collision remain native. Synthetic tests
 cover a 16 m gap with nozzle switching/water use and a 20 m downward route,
-including independent replay. Dolpic ex1 main completes in 9,350 controls and
-passes 8/8 raw full-start replays with the current library.
+including independent replay. Dolpic ex1 main, down its sliders, completes in 6,349 controls and passes 8/8 raw full-start replays.
 
 The secret courses are the 20 `*_ex*.szs` scenes (Yaz0 + RARC): `bia_ex1`,
 `coro_ex0/1/2/4/5/6`, `dolpic_ex0…4`, `mam_ex0/1`, `mare_ex0`, `monte_ex0`,
@@ -255,7 +254,7 @@ not a learned policy or proof of original-game behavior.
 
 ## Movement and FLUDD
 
-The courses use the `sunshine` physics profile, with constants checked against the game's own parameter tables. `data/params.szs` on the disc holds them as `.prm` files with the parameter names stored inline; `tools/sms_params.py` reads them (`python tools/sms_params.py IMAGE mario/run.prm`), and the importer copies the main tables into each level's `provenance.movement_parameters` and checks that the constants the simulator uses match the disc (`mismatches`, empty on the tested European disc: 31 of 31, including the three air constants, the two slip angles and the three slope values). Matching parameter values does not establish matching player trajectories.
+The courses use the `sunshine` physics profile, with constants checked against the game's own parameter tables. `data/params.szs` on the disc holds them as `.prm` files with the parameter names stored inline; `tools/sms_params.py` reads them (`python tools/sms_params.py IMAGE mario/run.prm`), and the importer copies the main tables into each level's `provenance.movement_parameters` and checks that the constants the simulator uses match the disc (`mismatches`, empty on the tested European disc: 66 of 66, including the three air constants, the slip angles, the slope values and the slide tables). Matching parameter values does not establish matching player trajectories.
 
 **What is taken from the game** (parameter and formula from the decompilation, [doldecomp/sms](https://github.com/doldecomp/sms): `MarioRun.cpp`, `MarioPhysics.cpp`, `MarioMove.cpp`, `MarioSwim.cpp`, `MarioJump.cpp`):
 
@@ -264,6 +263,7 @@ The courses use the `sunshine` physics profile, with constants checked against t
 | Running | target speed `32 · stick²`; below it `v += 1.1 − 0.023256·v`, above it `v −= 5` (then held at the target instead of oscillating); cap 80 | `run.prm` `mMaxSpeed`, `mAddBase`, `mAddVelDiv`, `mDecBrake`; `newmario.prm` `mRunningMax`; `doRunning()` |
 | Standing on slopes | with a neutral stick and no speed, the position is kept and only the floor height followed, so nothing drifts downhill; not on floors that start a slip (normal Y below 0.4, the slider and always-slippery types, type 2 beyond 30°) | `mario.prm` `mSlipStart`, `mForceSlipAngle`; `waitProcess()`, `walkProcess()`, `isSlipStart()`; [replays](../benchmarks/sunshine_standing_slopes_20261203.json) |
 | Running on slopes | the speed the stick builds is kept; Mario moves it times the upward part of the floor normal and takes the height from the floor, uphill and down alike; ordinary floors add no speed; speed above the stick's is braked only where the normal Y is 0.95 or more; a walker stays on a floor that turns downwards (up to 15 cm below the sphere; the source reaches 1 m, which is not applied to ledges) | `walkProcess()`, `checkGroundAtWalking()`, `doRunning()`, `slopeProcess()`; `run.prm` `mDecStartNrmY`, `slipparamnormal.prm`; [replays](../benchmarks/sunshine_slope_running_20261203.json) |
+| Slipping | floors of type 1 and the sliders (and any floor with normal Y below 0.4) start a slip: the speed accelerates down the slope by the facing, keeps a friction, steers a little with the stick and swings the facing; no jump off type 1, jumps allowed off sliders; on ordinary ground the slip ends below 1.5 m/s; a wall on a slip floor throws it back at 90%. Held off (`sunshine_slip: false`) in `dolpic_ex2` and `rico_ex1`, whose verified recordings stand on slip floors and have no sliding route yet | `isSlipStart()`, `doSliding()`, `slideProcess()`, `slippingBasic()`; `slipparam*.prm`; [replays](../benchmarks/sunshine_slipping_20261203.json) |
 | Gravity and falling | 1.0 unit per update², terminal speed 75 | `jump.prm` `mGravity`; `fallProcess()` |
 | Jumps | first `0.25·v + 42`, second `0.25·v + 52`, triple `0.15·v + 75` (needs run speed 25); horizontal speed ×0.8, ×0.8, ×1 | `setStatusToJumping()`; `jump.prm` `mSecJumpForce`, `mUltraJumpForce`, `mTriJumpEnableSp` and the multipliers |
 | Swimming | forward `v = (v + 0.3·32·stick²/32)·0.97`; vertical: gravity 0.05, buoyancy `clamp(depth/80)·2.0` (still) or `·1.8` (moving), brake 0.6, then the jump gravity; the feet stay at least 0.8 m below the surface; holding jump adds 8 per update, crouching subtracts 8 | `swim.prm`; `doSwimming()`, `swimMain()` |

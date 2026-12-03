@@ -24,6 +24,21 @@ CALIBRATION = [
     ("mario/mario.prm", "mSlipStart", 0.4),
     ("mario/mario.prm", "mForceSlipAngle", 0.4),
     ("mario/run.prm", "mDecStartNrmY", 0.95),
+    *(
+        (f"mario/slipparam{kind}.prm", name, value)
+        for kind, values in (
+            ("all", (0.95, 4.0, 5.0, 1.0, 0, 0, 0.0)),
+            ("all_slider", (0.975, 4.5, 2.0, 3.0, 1, 512, 0.025)),
+            ("normal", (0.97, 0.0, 1.5, 1.0, 1, 100, 0.005)),
+            ("waterground", (0.985, 5.0, 2.0, 5.0, 1, 512, 0.0)),
+            ("waterslope", (0.98, 5.0, 2.0, 5.0, 1, 512, 0.1)),
+        )
+        for name, value in zip(
+            ("mSlipFriction", "mSlideAcceleUp", "mSlideAcceleDown", "mSlideStopNormal", "mJumpEnable",
+             "mSlideAngleYSp", "mStickSlideMult"),
+            values,
+        )
+    ),
     # Ordinary floors add no speed up or down a slope.
     ("mario/slipparamnormal.prm", "mSlopeAcceleUp", 0.0),
     ("mario/slipparamnormal.prm", "mSlopeAcceleDown", 0.0),

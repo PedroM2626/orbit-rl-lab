@@ -80,16 +80,92 @@ fn idle_drift(c: &CompiledLevel) -> f32 {
 fn a_standing_sunshine_mario_keeps_his_place_on_a_slope_that_is_not_slippery() {
     assert!(idle_drift(&slope("sunshine", "SMS_BG_0x0000")) < 1e-3);
     assert!(idle_drift(&slope("sunshine", "SMS_BG_0x0003")) < 1e-3);
-    // Slider and always-slippery types still let him down the slope.
-    for surface in ["SMS_BG_0x0001", "SMS_BG_0xA00C"] {
-        assert!(idle_drift(&slope("sunshine", surface)) > 0.5, "{surface}");
-    }
     // The other profiles are unchanged.
     assert!(idle_drift(&slope("mario64", "SURFACE_DEFAULT")) > 1.0);
 }
 
+#[test]
+fn slip_floors_carry_a_sunshine_mario_down_and_only_the_slider_lets_him_jump() {
+    let tilt = 15f32.to_radians().tan();
+    let points = [[-200., -200. * tilt], [200., 200. * tilt]];
+    for (surface, jumps) in [("SMS_BG_0x0001", false), ("SMS_BG_0xA00C", true)] {
+        let c = strip(&points, [0., 0.], surface);
+        let mut s = State::new(&c, 0);
+        for _ in 0..45 {
+            s.step(&c, &[0.; 5]);
+        }
+        let start = s.position.x;
+        for _ in 0..30 {
+            s.step(&c, &[0.; 5]);
+        }
+        assert!(
+            s.grounded && start - s.position.x > 4.,
+            "{surface} {}",
+            s.position
+        );
+        s.step(&c, &[0., 0., 1., 0., 0.]);
+        s.step(&c, &[0., 0., 1., 0., 0.]);
+        assert_eq!(!s.grounded, jumps, "{surface}");
+    }
+}
+
+#[test]
+fn a_course_that_holds_sliding_back_lets_him_jump_off_a_slip_floor() {
+    let tilt = 15f32.to_radians().tan();
+    let mut v = strip_document(
+        &[[-200., -200. * tilt], [200., 200. * tilt]],
+        [0., 0.],
+        "SMS_BG_0x0001",
+    );
+    v["sunshine_slip"] = json!(false);
+    let c = compile(v);
+    let mut s = State::new(&c, 0);
+    for _ in 0..45 {
+        s.step(&c, &[0.; 5]);
+    }
+    let start = s.position.x;
+    for _ in 0..30 {
+        s.step(&c, &[0.; 5]);
+    }
+    assert!((start - s.position.x).abs() < 1., "{}", s.position);
+    s.step(&c, &[0., 0., 1., 0., 0.]);
+    s.step(&c, &[0., 0., 1., 0., 0.]);
+    assert!(!s.grounded);
+}
+
+#[test]
+fn a_sunshine_slide_ends_on_ordinary_ground() {
+    let tilt = 30f32.to_radians().tan();
+    let mut v: Value = strip_document(
+        &[[-200., 0.], [0., 0.], [20., 20. * tilt]],
+        [18., 18. * tilt],
+        "SMS_BG_0xA00C",
+    );
+    v["meshes"][0]["surfaces"] = json!([
+        "SMS_BG_0x0000",
+        "SMS_BG_0x0000",
+        "SMS_BG_0xA00C",
+        "SMS_BG_0xA00C"
+    ]);
+    let c = compile(v);
+    let mut s = State::new(&c, 0);
+    for _ in 0..150 {
+        s.step(&c, &[0.; 5]);
+    }
+    let resting = s.position;
+    for _ in 0..60 {
+        s.step(&c, &[0.; 5]);
+    }
+    assert!(resting.x < -2. && resting.x > -30., "{resting}");
+    assert!(s.grounded && s.position.distance(resting) < 1e-3);
+}
+
 /// A strip along X through the given (x, y) points, with the character above `start`.
-fn strip(points: &[[f32; 2]], start: [f32; 2]) -> CompiledLevel {
+fn strip(points: &[[f32; 2]], start: [f32; 2], surface: &str) -> CompiledLevel {
+    compile(strip_document(points, start, surface))
+}
+
+fn strip_document(points: &[[f32; 2]], start: [f32; 2], surface: &str) -> Value {
     let mut vertices = Vec::new();
     let mut triangles = Vec::new();
     for &[x, y] in points {
@@ -100,14 +176,14 @@ fn strip(points: &[[f32; 2]], start: [f32; 2]) -> CompiledLevel {
         triangles.push([a, a + 1, a + 3]);
         triangles.push([a, a + 3, a + 2]);
     }
-    let surfaces = vec!["SMS_BG_0x0000"; triangles.len()];
+    let surfaces = vec![surface; triangles.len()];
     let mut v = document();
     v.as_object_mut().unwrap().remove("fludd");
     v["platforms"] = json!([]);
     v["spawn"] = json!({"position":[start[0],start[1] + 0.75,3.]});
     v["meshes"] =
         json!([{"id":"strip","vertices":vertices,"triangles":triangles,"surfaces":surfaces}]);
-    compile(v)
+    v
 }
 
 /// Runs along X after settling and returns the metres per second along X over each of the
@@ -130,11 +206,16 @@ fn run_along(c: &CompiledLevel, stick: f32, controls: usize) -> (Vec<f32>, bool)
 
 #[test]
 fn a_running_sunshine_mario_keeps_the_speed_shortened_by_the_slope_both_ways() {
-    let (flat, _) = run_along(&strip(&[[-80., 0.], [80., 0.]], [0., 0.]), 1., 60);
+    let (flat, _) = run_along(
+        &strip(&[[-80., 0.], [80., 0.]], [0., 0.], "SMS_BG_0x0000"),
+        1.,
+        60,
+    );
     let flat: f32 = flat.iter().sum::<f32>() / 30.;
-    for degrees in [15f32, 30.] {
+    // Rays onto these wide triangles are less exact the steeper they are.
+    for degrees in [15f32, 30., 45., 50.] {
         let rise = 80. * degrees.to_radians().tan();
-        let c = strip(&[[-80., -rise], [80., rise]], [0., 0.]);
+        let c = strip(&[[-80., -rise], [80., rise]], [0., 0.], "SMS_BG_0x0000");
         for stick in [1., -1.] {
             let (speeds, grounded) = run_along(&c, stick, 60);
             let speed = speeds.iter().sum::<f32>().abs() / 30.;
@@ -159,7 +240,7 @@ fn a_running_sunshine_mario_stays_on_the_floor_across_creases() {
         } else {
             [-8., 0.]
         };
-        let (speeds, grounded) = run_along(&strip(&points, start), 1., 75);
+        let (speeds, grounded) = run_along(&strip(&points, start, "SMS_BG_0x0000"), 1., 75);
         assert!(grounded, "{points:?}");
         assert!(speeds.iter().all(|&v| v > 8.5), "{points:?} {speeds:?}");
     }

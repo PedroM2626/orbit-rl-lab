@@ -2529,6 +2529,10 @@ pub struct Level {
     /// slide courses: no ground friction, only gentle steering, gravity accelerates along slopes).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub terrain: String,
+    /// Sunshine: slip floors make Mario slide (the default). A course whose verified
+    /// recordings still depend on standing on them turns this off until a route is found.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sunshine_slip: Option<bool>,
     #[serde(flatten)]
     pub metadata: serde_json::Map<String, serde_json::Value>,
 }

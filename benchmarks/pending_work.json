@@ -3,7 +3,7 @@
   "scope": "Current course ledger: Twisty, TTC N64/DS, Center before Bowser, Sunshine secrets",
   "limits": "Coverage means existence of replay evidence for the recorded character/build, not every character, a learned policy, original-game equivalence or impossibility of missing routes. Raw importer diagnostics can overlap later adapters and include visuals/metadata; they are not automatically unimplemented gameplay requirements.",
   "report_semantic_sha256": {
-    "benchmarks/course_sequences.json": "a4a86ee54fe1474b5e619ab7b495b17cf44c9b1858af379229bab4c900f9b58e",
+    "benchmarks/course_sequences.json": "d9924f03e6213c95b91d56d9b558932899828d030d3f85b15c85d4426277d754",
     "benchmarks/ttc_n64_random_cage_seed_plans_20261201.json": "3ef8d7926ef2b871d9201ed30e17b2d307c27a0577f6b542f6fe8c282ab81e2d",
     "benchmarks/ttc_n64_random_hand_seed_plans_20261201.json": "cb93f854f50a8796dc5b28aafd5119d7a5fb1467ffe3d8365f38f5cc12379c28",
     "benchmarks/ttc_n64_random_red_seed_plans_20261201.json": "b0afd24060a8bb974bb5fa94ed8cead0834b23509c71b0a0a02a8c286ef837f1",
@@ -87,7 +87,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+          "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
         }
       ]
     },
@@ -114,7 +114,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+          "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
         }
       ]
     },
@@ -303,7 +303,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+          "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
         }
       ]
     },
@@ -411,7 +411,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+          "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
         }
       ]
     },
@@ -438,7 +438,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+          "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
         }
       ]
     },
@@ -465,7 +465,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+          "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
         }
       ]
     },
@@ -546,7 +546,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+          "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
         }
       ]
     },
@@ -573,7 +573,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+          "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
         }
       ]
     },
@@ -600,7 +600,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+          "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
         }
       ]
     },
@@ -654,7 +654,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+          "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
         }
       ]
     },
@@ -708,7 +708,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+          "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
         }
       ]
     },
@@ -897,7 +897,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "f4d9ab086112368481d67de11913b5b1dcc00bfaeb8b7f7cfe7a2f658bec4d46"
+          "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
         }
       ]
     },
@@ -924,7 +924,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "f4d9ab086112368481d67de11913b5b1dcc00bfaeb8b7f7cfe7a2f658bec4d46"
+          "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
         }
       ]
     },
@@ -951,7 +951,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "f4d9ab086112368481d67de11913b5b1dcc00bfaeb8b7f7cfe7a2f658bec4d46"
+          "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
         }
       ]
     },
@@ -1005,7 +1005,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+          "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
         }
       ]
     },
@@ -1032,7 +1032,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+          "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
         }
       ]
     },
@@ -8786,7 +8786,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+              "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
             }
           ]
         }
@@ -8830,7 +8830,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+              "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
             }
           ]
         },
@@ -9062,7 +9062,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+              "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
             }
           ]
         },
@@ -9189,7 +9189,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+              "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
             }
           ]
         }
@@ -9237,7 +9237,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+              "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
             }
           ]
         },
@@ -9264,7 +9264,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+              "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
             }
           ]
         },
@@ -9422,7 +9422,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+              "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
             }
           ]
         }
@@ -9494,7 +9494,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "ff050192dcfce980c038e9baaf765ea0a41c01ac05bca45063f0ca34e2766b21"
+              "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
             }
           ]
         }
@@ -9510,7 +9510,7 @@
     },
     {
       "level": "levels/sms_dolpic_ex2_original.json",
-      "level_semantic_sha256": "86831569f0f9be398963e72176c20e9451340e02fb0a0eefb5e8b276640d0ae2",
+      "level_semantic_sha256": "8939816a675ca9bc1023bd77a6d4f8de4ee94e4d28b9a7d31200abdc73b7952b",
       "variants": [
         {
           "level": "levels/sms_dolpic_ex2_original.json",
@@ -9535,7 +9535,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+              "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
             }
           ]
         }
@@ -9546,7 +9546,10 @@
           "MirrorCamera": 1,
           "Pollution": 1,
           "Sky": 1
-        }
+        },
+        "warnings": [
+          "slip floors do not make Mario slide in this course yet: its verified recordings stand on them, and no sliding route has been found"
+        ]
       }
     },
     {
@@ -9682,7 +9685,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+              "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
             }
           ]
         },
@@ -9736,7 +9739,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+              "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
             }
           ]
         }
@@ -10045,7 +10048,7 @@
     },
     {
       "level": "levels/sms_rico_ex1_original.json",
-      "level_semantic_sha256": "49b006105b95a66a7bd9ca8e6a9ccbe3e303b58ac97ecb2df7e3dedad0dfe615",
+      "level_semantic_sha256": "80e9cd6d7193aa4e745ba32b99eeada004870051c76ea682128d22a9bb665d4b",
       "variants": [
         {
           "level": "levels/sms_rico_ex1_original.json",
@@ -10070,7 +10073,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "f4d9ab086112368481d67de11913b5b1dcc00bfaeb8b7f7cfe7a2f658bec4d46"
+              "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
             }
           ]
         },
@@ -10097,7 +10100,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "f4d9ab086112368481d67de11913b5b1dcc00bfaeb8b7f7cfe7a2f658bec4d46"
+              "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
             }
           ]
         },
@@ -10124,7 +10127,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "f4d9ab086112368481d67de11913b5b1dcc00bfaeb8b7f7cfe7a2f658bec4d46"
+              "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
             }
           ]
         }
@@ -10143,7 +10146,8 @@
         },
         "warnings": [
           "shine_9919: 100-coin Shine omitted; this scene offers only 16 coins",
-          "PoleNormal: source position, hit height and radius; climbing, sliding and the jump off reuse the simulator's reference pole controller, not TMario's pole states"
+          "PoleNormal: source position, hit height and radius; climbing, sliding and the jump off reuse the simulator's reference pole controller, not TMario's pole states",
+          "slip floors do not make Mario slide in this course yet: its verified recordings stand on them, and no sliding route has been found"
         ]
       }
     },
@@ -10201,7 +10205,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+              "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
             }
           ]
         },
@@ -10228,7 +10232,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+              "native_sha256": "612f67fc1e4bded28ad9f1f0a0edf6ad4541805224453af4723afc5be0279951"
             }
           ]
         }

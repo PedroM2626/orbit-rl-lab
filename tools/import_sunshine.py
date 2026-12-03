@@ -121,6 +121,9 @@ FRUIT_BOAT_MANAGERS = {"FruitsBoatManager", "FruitsBoatManagerB"}
 # TMapObjWave::load (src/MoveBG/MapObjWave.cpp): X and Z wave amplitudes by stage number; other stages use the default.
 WAVE_AMPLITUDES = {3: (25.0, 20.0), 30: (25.0, 20.0), 4: (40.0, 30.0), 9: (10.0, 15.0), 52: (10.0, 15.0)}
 WAVE_AMPLITUDE_DEFAULT = (30.0, 25.0)
+# Courses whose verified recordings still depend on standing on slip floors. Sliding stays off there until a route
+# that slides is found; elsewhere TMario::isSlipStart and doSliding apply.
+SLIDING_HELD_SCENES = {"dolpic_ex2", "rico_ex1"}
 ENEMY_TYPES = {"HamuKuri", "HaneHamuKuri", "HaneHamuKuri2"}  # Strollin' Stu and its winged variants
 ONE_UP_TYPES = {"Mushroom1upX", "Mushroom1up"}
 
@@ -838,6 +841,10 @@ def build_level(scene_name, szs_bytes, source_info):
     document["provenance"]["equipment"] = {"mario": equipment, "stage_contexts": contexts,
         "rules": [sms_equipment.SOURCE + "System/MarDirectorDirect.cpp", sms_equipment.SOURCE + "MoveBG/MapObjTown.cpp"],
         "notice": "Explicit first/return-visit mission states, not an emulation of the complete save manager."}
+    if scene_name in SLIDING_HELD_SCENES:
+        document["sunshine_slip"] = False
+        report["warnings"].append("slip floors do not make Mario slide in this course yet: its verified recordings "
+                                  "stand on them, and no sliding route has been found")
     sms_equipment.apply_visits(document, equipment, contexts)
     if poles:
         document["poles"] = poles

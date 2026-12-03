@@ -25,6 +25,7 @@ mod sand_block;
 mod sensors;
 mod sunshine;
 mod sunshine_air;
+mod sunshine_slide;
 mod ttc;
 mod walls;
 pub use render::{Camera, RenderScene};
@@ -134,6 +135,7 @@ const SUN_RUN_ADD: f32 = 1.1 * SUN_UNIT; // run.prm mAddBase
 const SUN_RUN_DIV: f32 = 0.023256; // run.prm mAddVelDiv
 const SUN_RUN_BRAKE: f32 = 5.0 * SUN_UNIT; // run.prm mDecBrake
 const SUN_BRAKE_FLOOR: f32 = 0.95; // run.prm mDecStartNrmY
+const SUN_SLIP_COS: f32 = 0.4; // mario.prm mSlipStart and mForceSlipAngle
 const SUN_RUN_CAP: f32 = 80.0 * SUN_UNIT; // newmario.prm mRunningMax
 const SUN_TURBO: f32 = 80.0 * SUN_UNIT; // mario.prm mDashMax: forward speed is pinned while the turbo sprays
 const SUN_FALL_MAX: f32 = 75.0 * SUN_UNIT; // fallProcess: -75
@@ -458,6 +460,8 @@ pub struct CompiledLevel {
     pub slide: bool,
     /// The level uses the `sunshine` physics profile (FLUDD works when `level.fludd` is set).
     sunshine: bool,
+    /// Sunshine slip floors make Mario slide (`level.sunshine_slip`).
+    sunshine_slip: bool,
     /// Indices of the active FLUDD refills in `level.refills`.
     refills: Vec<usize>,
     water: Vec<WaterTriangle>,
@@ -1088,6 +1092,7 @@ impl CompiledLevel {
         let field_offset0 = vec![Vec3::ZERO; field_gates.len()];
         let slide = level.terrain == "slide";
         let level_sunshine = level.physics_profile == "sunshine";
+        let sunshine_slip = level.sunshine_slip.unwrap_or(true);
         let level_refills: Vec<usize> = level
             .refills
             .iter()
@@ -1131,6 +1136,7 @@ impl CompiledLevel {
             reward,
             slide,
             sunshine: level_sunshine,
+            sunshine_slip,
             refills: level_refills,
             water,
             variant,
@@ -1509,6 +1515,8 @@ pub struct State {
     /// Sunshine: the sloped floor the last substep walked or stood on; its velocity runs
     /// along that floor while Mario's own speed stays level.
     slope_walk: Option<Vec3>,
+    /// Sunshine: Mario's level velocity while slipping (`mSlideVelX`, `mSlideVelZ`).
+    sun_slide: Option<Vec3>,
     /// Per collapsible mesh: seconds left once triggered (negative: not stood on yet) and whether it is gone.
     #[serde(skip)]
     collapse_timer: Vec<f32>,
@@ -1836,6 +1844,7 @@ impl State {
             hover_target: f32::NAN,
             hover_spent: false,
             slope_walk: None,
+            sun_slide: None,
             collapse_timer: vec![-1.0; c.collapse_meshes.len()],
             collapsed: vec![false; c.collapse_meshes.len()],
             mesh_dyn: c
@@ -2143,6 +2152,7 @@ impl State {
         self.hover_target = f32::NAN;
         self.hover_spent = false;
         self.slope_walk = None;
+        self.sun_slide = None;
         if self.nozzle == "hover" {
             self.fludd_active_time = 0.0;
         }
@@ -3522,6 +3532,9 @@ impl State {
                 vertical = Vec3::ZERO;
             }
             let mut speed = planar.length();
+            if !self.grounded || in_water || self.diving {
+                self.sun_slide = None;
+            }
             if self.grounded {
                 self.position += self.ground_velocity * DT;
             }
@@ -3568,6 +3581,11 @@ impl State {
             let (pole_velocity, pole_blocks_jump) =
                 self.update_pole(c, &action, jump && sub == 0, crouch);
             let mut jump = jump && !pole_blocks_jump;
+            // `canSlipJump`: no jump off a floor that always slips.
+            if c.sunshine && self.grounded && self.sunshine_forced_slip(c) {
+                jump = false;
+                self.coyote = 0.0;
+            }
             let mut jump_crouch = crouch;
             let mut launched_running = false;
             // A jump or kick leaves the floor on this substep.
@@ -4078,7 +4096,12 @@ impl State {
                 self.ground_brake = None;
                 self.ground_drive = None;
             }
-            if sunshine_ground || sunshine_swim {
+            if sunshine_ground
+                && !self.diving
+                && (self.sun_slide.is_some() || self.sunshine_slips(c))
+            {
+                planar = self.sunshine_slide(planar, desired);
+            } else if sunshine_ground || sunshine_swim {
                 let mag = desired.length();
                 if mag > 0.001 {
                     let turning = self.facing.lerp(desired.normalize(), (DT * 14.0).min(1.0));
@@ -5010,7 +5033,11 @@ impl State {
                 self.backflip_hold = false;
                 self.galaxy_pound_index = None;
                 self.air_reaction = None;
-                self.coyote = 0.10;
+                self.coyote = if c.sunshine && self.sunshine_forced_slip(c) {
+                    0.0
+                } else {
+                    0.10
+                };
                 self.ground_pound = false;
             } else {
                 self.coyote = (self.coyote - DT).max(0.0);

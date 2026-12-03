@@ -558,11 +558,16 @@ boias.
 
 O escorregão do Mario `sunshine` parado em rampas (0,08 m/s a 15 graus) e a corrida em rampas foram portados
 em 3 de dezembro de 2026 pelas regras `waitProcess`, `walkProcess` e `doRunning` do código original: antes, a
-gravidade segurava o Mario na subida (1,9 m/s a 30 graus, quase parado a 40). Continuam diferentes do original:
-o deslizamento dos pisos escorregadios (`doSliding`) e a aceleração própria do tipo de piso 2, que nenhuma fase
-importada usa; a descida de até 1 m para o chão que o jogo faz em desníveis (aqui só até 15 cm, nas quinas); e
-nada disso foi medido no jogo. Os perfis `mario64`, `mario64_ds` e `galaxy` sem as respostas medidas também
-escorregam parados em rampas (0,8 m/s a 15 graus).
+gravidade segurava o Mario na subida (1,9 m/s a 30 graus, quase parado a 40). O deslizamento nos pisos do tipo 1 e nos escorregadores foi portado em seguida ([regras](IMPORT_SUNSHINE.md)),
+junto com uma correção da leitura do chão nas emendas entre triângulos, que freava a subida em rampas
+íngremes. Continuam diferentes do original: o escorregão agachado (`squatSlipping`), o mergulho deslizando, o
+tombo ao bater numa parede em piso comum a mais de 4,8 m/s (aqui o deslizamento só para), a aceleração do tipo
+de piso 2, que nenhuma fase importada usa; a descida de até 1 m para o chão que o jogo faz em desníveis (aqui só
+até 15 cm, nas quinas); e nada disso foi medido no jogo.
+Em Dolpic Ex2 e Rico Ex1 o deslizamento está desligado (`sunshine_slip: false`): as rotas gravadas ficam paradas em
+pisos escorregadios. Em Dolpic Ex2 uma busca com deslizamento pegou as oito moedas vermelhas, mas não chegou ao
+Shine; Rico Ex1 quebra num escorregador de 55 graus. Os perfis `mario64`, `mario64_ds` e `galaxy` sem as
+respostas medidas também escorregam parados em rampas (0,8 m/s a 15 graus).
 
 Dolpic Ex4 coleta a oitava moeda vermelha no controle 1.620 e o Shine no
 1.658. Em Dolpic Ex0, a centésima moeda chega no controle 5.881 e o Shine
