@@ -133,6 +133,7 @@ const SUN_RUN_MAX: f32 = 32.0 * SUN_UNIT; // run.prm mMaxSpeed
 const SUN_RUN_ADD: f32 = 1.1 * SUN_UNIT; // run.prm mAddBase
 const SUN_RUN_DIV: f32 = 0.023256; // run.prm mAddVelDiv
 const SUN_RUN_BRAKE: f32 = 5.0 * SUN_UNIT; // run.prm mDecBrake
+const SUN_BRAKE_FLOOR: f32 = 0.95; // run.prm mDecStartNrmY
 const SUN_RUN_CAP: f32 = 80.0 * SUN_UNIT; // newmario.prm mRunningMax
 const SUN_TURBO: f32 = 80.0 * SUN_UNIT; // mario.prm mDashMax: forward speed is pinned while the turbo sprays
 const SUN_FALL_MAX: f32 = 75.0 * SUN_UNIT; // fallProcess: -75
@@ -1505,6 +1506,9 @@ pub struct State {
     /// A hover ended in the air: the game's ROCKET_LANDING status refuses another
     /// one, and the wall slide, until Mario lands.
     hover_spent: bool,
+    /// Sunshine: the sloped floor the last substep walked or stood on; its velocity runs
+    /// along that floor while Mario's own speed stays level.
+    slope_walk: Option<Vec3>,
     /// Per collapsible mesh: seconds left once triggered (negative: not stood on yet) and whether it is gone.
     #[serde(skip)]
     collapse_timer: Vec<f32>,
@@ -1831,6 +1835,7 @@ impl State {
             rocket_charge: 0.0,
             hover_target: f32::NAN,
             hover_spent: false,
+            slope_walk: None,
             collapse_timer: vec![-1.0; c.collapse_meshes.len()],
             collapsed: vec![false; c.collapse_meshes.len()],
             mesh_dyn: c
@@ -2137,6 +2142,7 @@ impl State {
         self.npc_throw = Default::default();
         self.hover_target = f32::NAN;
         self.hover_spent = false;
+        self.slope_walk = None;
         if self.nozzle == "hover" {
             self.fludd_active_time = 0.0;
         }
@@ -3505,6 +3511,16 @@ impl State {
             }
             let mut vertical = self.up * self.velocity.dot(self.up);
             let mut planar = self.velocity - vertical;
+            // Unless something else has taken the velocity over since, a walk along a slope
+            // hands back the level speed it came from.
+            let walking_floor = self
+                .slope_walk
+                .take()
+                .filter(|&floor| self.velocity.dot(floor).abs() < 1e-3);
+            if let Some(floor) = walking_floor {
+                planar /= floor.dot(self.up);
+                vertical = Vec3::ZERO;
+            }
             let mut speed = planar.length();
             if self.grounded {
                 self.position += self.ground_velocity * DT;
@@ -4084,8 +4100,11 @@ impl State {
                     let target = SUN_RUN_MAX * mag * mag;
                     if forward < target {
                         forward += SUN_RUN_ADD - SUN_RUN_DIV * forward;
-                    } else if forward > target {
-                        // The game subtracts mDecBrake above the target and so oscillates around it; settling at the
+                    } else if forward > target
+                        && (mag <= 0.001 || self.floor_normal.dot(self.up) >= SUN_BRAKE_FLOOR)
+                    {
+                        // doRunning brakes speed above the stick's only on floors this level. The game
+                        // subtracts mDecBrake above the target and so oscillates around it; settling at the
                         // target instead keeps the cruising speed steady.
                         forward = (forward - SUN_RUN_BRAKE).max(target);
                     }
@@ -4473,18 +4492,16 @@ impl State {
                 flight_gravity = Vec3::ZERO;
             }
             let mut gravity_step = gravity * gravity_dt * gscale;
-            // `TMario::waitProcess` keeps a standing Mario's place and takes only the floor's
-            // height: gravity presses him into a slope that holds him, not down it.
-            if sunshine_ground
-                && self.grounded
-                && desired.length_squared() < 1e-6
-                && planar.length_squared() < 1e-8
-                // Not leaving the floor; resolving a contact leaves rounding either way.
-                && vertical.dot(self.up) <= 1e-4
-                && self.sunshine_stands(c, body_radius)
+            // Not leaving the floor; resolving a contact leaves rounding either way.
+            let stays_down = vertical.dot(self.up) <= 1e-4;
+            // `TMario::walkProcess` moves a Mario on the ground by the level speed times the
+            // upward part of the floor normal and takes the height from the floor; gravity
+            // only presses him into it, whether he runs or stands.
+            if let Some(floor) =
+                walking_floor.filter(|_| sunshine_ground && self.grounded && stays_down)
             {
-                self.velocity = Vec3::ZERO;
-                gravity_step = -self.floor_normal * gravity_step.length();
+                self.velocity = planar * floor.dot(self.up) - self.up * planar.dot(floor);
+                gravity_step = -floor * gravity_step.length();
             }
             if deferred_flight {
                 // Move at the previous control's vertical velocity, with normal collision substeps.
@@ -4882,6 +4899,18 @@ impl State {
             }
             if !launched {
                 self.land_thrown(incoming);
+            }
+            if c.sunshine && !in_water {
+                // A jump, a dive or a launch has already left the floor before the contacts.
+                let walked = sunshine_ground && supported_before_collision;
+                // Off the floor with nothing but a wall met: anything else met is being climbed.
+                let clear =
+                    self.velocity == approach_velocity || self.wall_timer == WALL_CONTACT_GRACE;
+                if (walked && (self.grounded || clear))
+                    || approach_velocity.dot(self.floor_normal) <= 1e-3 && self.grounded
+                {
+                    self.sunshine_walk(c, body_radius, planar, walked, walking_floor.is_some());
+                }
             }
             if physics.n64_touchdown_stop
                 && deferred_flight

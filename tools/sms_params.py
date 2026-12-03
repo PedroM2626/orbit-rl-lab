@@ -23,6 +23,10 @@ from galaxy_formats import decompress, rarc_files  # noqa: E402
 CALIBRATION = [
     ("mario/mario.prm", "mSlipStart", 0.4),
     ("mario/mario.prm", "mForceSlipAngle", 0.4),
+    ("mario/run.prm", "mDecStartNrmY", 0.95),
+    # Ordinary floors add no speed up or down a slope.
+    ("mario/slipparamnormal.prm", "mSlopeAcceleUp", 0.0),
+    ("mario/slipparamnormal.prm", "mSlopeAcceleDown", 0.0),
     ("mario/run.prm", "mMaxSpeed", 32.0),
     ("mario/run.prm", "mAddBase", 1.1),
     ("mario/run.prm", "mAddVelDiv", 0.023256),

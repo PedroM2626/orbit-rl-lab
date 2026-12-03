@@ -556,11 +556,13 @@ Os três barcos de fruta de Dolpic Ex0 foram portados em 3 de dezembro de 2026: 
 Falta medir no jogo, sortear a fase das ondas (hoje começa em zero), o movimento de barcos em trilho real e as
 boias.
 
-O escorregão do Mario `sunshine` parado em rampas (0,08 m/s a 15 graus) foi corrigido em 3 de dezembro de
-2026 pela regra `waitProcess` do código original. Continuam diferentes do original em rampas: a corrida
-(o jogo soma `slopeProcess` e encurta o passo pela inclinação; o simulador deixa a gravidade agir) e o
-deslizamento dos pisos escorregadios (`doSliding`). Os perfis `mario64`, `mario64_ds` e `galaxy` sem as
-respostas medidas também escorregam parados em rampas (0,8 m/s a 15 graus).
+O escorregão do Mario `sunshine` parado em rampas (0,08 m/s a 15 graus) e a corrida em rampas foram portados
+em 3 de dezembro de 2026 pelas regras `waitProcess`, `walkProcess` e `doRunning` do código original: antes, a
+gravidade segurava o Mario na subida (1,9 m/s a 30 graus, quase parado a 40). Continuam diferentes do original:
+o deslizamento dos pisos escorregadios (`doSliding`) e a aceleração própria do tipo de piso 2, que nenhuma fase
+importada usa; a descida de até 1 m para o chão que o jogo faz em desníveis (aqui só até 15 cm, nas quinas); e
+nada disso foi medido no jogo. Os perfis `mario64`, `mario64_ds` e `galaxy` sem as respostas medidas também
+escorregam parados em rampas (0,8 m/s a 15 graus).
 
 Dolpic Ex4 coleta a oitava moeda vermelha no controle 1.620 e o Shine no
 1.658. Em Dolpic Ex0, a centésima moeda chega no controle 5.881 e o Shine

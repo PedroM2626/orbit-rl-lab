@@ -1,8 +1,14 @@
 //! Sunshine controls and water interactions. Player physics remains a reference
 //! adapter; emission rates and trigger times can be supplied from disc parameters.
-use super::{CompiledLevel, State, BODY_RADIUS, COLLISION_SKIN, CONTROL_DT};
+use super::{
+    tangent, CompiledLevel, State, BODY_RADIUS, COLLISION_SKIN, CONTROL_DT, WALL_CONTACT_GRACE,
+};
 use crate::collision::{Aabb, Shape};
 use glam::Vec3;
+
+/// How far a walking Mario's sphere is brought down onto a floor that drops away at a crease.
+/// The source keeps him on floors up to a metre below; ledges are left as they were.
+const CREASE_DROP: f32 = 0.15;
 
 fn cylinder_hit(origin: Vec3, delta: Vec3, base: Vec3, radius: f32, height: f32) -> Option<f32> {
     let offset = origin - base;
@@ -168,8 +174,74 @@ impl State {
         let climb = 0.02 * (1.0 - rise * rise).max(0.0).sqrt() / rise;
         let below = |from: Vec3| self.ray_distance(c, from, -self.up, rest + 0.1);
         let centre = below(self.position);
+        // The second ray rejects the slight tilt of a contact on the edge between two triangles.
         (centre - rest).abs() < 0.005
-            && (below(self.position + uphill) - (centre - climb)).abs() < 1e-3
+            && (below(self.position + uphill) - (centre - climb)).abs() < 5e-5
+    }
+    /// After a substep's contacts: puts the velocity of a Mario who is on a sloped floor
+    /// along it, at the level speed `speed` shortened by the slope, as `walkProcess` moves
+    /// him, and keeps a walker on a floor that has just turned downwards.
+    pub(super) fn sunshine_walk(
+        &mut self,
+        c: &CompiledLevel,
+        radius: f32,
+        mut speed: Vec3,
+        walked: bool,
+        along_slope: bool,
+    ) {
+        if self.diving || self.ground_pound || self.pole.is_some() {
+            return;
+        }
+        if !self.grounded {
+            if !walked {
+                return;
+            }
+            let Some((normal, gap)) = self.floor_under(c, radius) else {
+                return;
+            };
+            self.position -= self.up * gap;
+            self.floor_normal = normal;
+            self.grounded = true;
+            self.coyote = 0.10;
+        }
+        if self.wall_timer == WALL_CONTACT_GRACE {
+            let into = speed.dot(self.wall_normal).min(0.0);
+            speed -= self.wall_normal * into;
+        }
+        let floor = self.floor_normal;
+        let rise = floor.dot(self.up);
+        if rise > 0.999_99 {
+            // Back on the level: the speed is whole again.
+            if along_slope {
+                self.velocity = speed - self.up * speed.dot(self.up);
+            }
+        } else if self.sunshine_stands(c, radius) {
+            self.velocity = speed * rise - self.up * speed.dot(floor);
+            self.slope_walk = Some(floor);
+        }
+    }
+    /// A floor a short way below a sphere that has just lost contact: its normal, and how far
+    /// down the sphere comes to rest on it.
+    fn floor_under(&self, c: &CompiledLevel, radius: f32) -> Option<(Vec3, f32)> {
+        let reach = radius * 2.0 + CREASE_DROP;
+        let (x, z) = tangent(self.up);
+        let below = |offset: Vec3| {
+            let distance = self.ray_distance(c, self.position + offset, -self.up, reach);
+            (distance < reach).then_some(distance)
+        };
+        let centre = below(Vec3::ZERO)?;
+        let slope_x = (centre - below(x * 0.02)?) / 0.02;
+        let slope_z = (centre - below(z * 0.02)?) / 0.02;
+        let normal = (self.up - x * slope_x - z * slope_z).normalize();
+        let rise = normal.dot(self.up);
+        if rise <= 0.55 {
+            return None;
+        }
+        // Just past the crease the sphere is already below its rest on the new floor.
+        let gap = centre - (radius + COLLISION_SKIN) / rise;
+        (-CREASE_DROP..=CREASE_DROP)
+            .contains(&gap)
+            .then_some((normal, gap.max(0.0)))
     }
     /// Leaving a hover in the air spends it until the next landing.
     pub(super) fn end_hover(&mut self) {

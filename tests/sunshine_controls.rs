@@ -88,6 +88,83 @@ fn a_standing_sunshine_mario_keeps_his_place_on_a_slope_that_is_not_slippery() {
     assert!(idle_drift(&slope("mario64", "SURFACE_DEFAULT")) > 1.0);
 }
 
+/// A strip along X through the given (x, y) points, with the character above `start`.
+fn strip(points: &[[f32; 2]], start: [f32; 2]) -> CompiledLevel {
+    let mut vertices = Vec::new();
+    let mut triangles = Vec::new();
+    for &[x, y] in points {
+        vertices.push([x, y, -20.]);
+        vertices.push([x, y, 20.]);
+    }
+    for a in (0..vertices.len() - 2).step_by(2) {
+        triangles.push([a, a + 1, a + 3]);
+        triangles.push([a, a + 3, a + 2]);
+    }
+    let surfaces = vec!["SMS_BG_0x0000"; triangles.len()];
+    let mut v = document();
+    v.as_object_mut().unwrap().remove("fludd");
+    v["platforms"] = json!([]);
+    v["spawn"] = json!({"position":[start[0],start[1] + 0.75,3.]});
+    v["meshes"] =
+        json!([{"id":"strip","vertices":vertices,"triangles":triangles,"surfaces":surfaces}]);
+    compile(v)
+}
+
+/// Runs along X after settling and returns the metres per second along X over each of the
+/// last thirty controls, and whether the character stayed on the floor throughout.
+fn run_along(c: &CompiledLevel, stick: f32, controls: usize) -> (Vec<f32>, bool) {
+    let mut s = State::new(c, 0);
+    for _ in 0..30 {
+        s.step(c, &[0.; 5]);
+    }
+    let mut speeds = Vec::new();
+    let mut grounded = true;
+    for _ in 0..controls {
+        let before = s.position.x;
+        s.step(c, &[stick, 0., 0., 0., 0.]);
+        speeds.push((s.position.x - before) * 30.);
+        grounded &= s.grounded;
+    }
+    (speeds.split_off(controls - 30), grounded)
+}
+
+#[test]
+fn a_running_sunshine_mario_keeps_the_speed_shortened_by_the_slope_both_ways() {
+    let (flat, _) = run_along(&strip(&[[-80., 0.], [80., 0.]], [0., 0.]), 1., 60);
+    let flat: f32 = flat.iter().sum::<f32>() / 30.;
+    for degrees in [15f32, 30.] {
+        let rise = 80. * degrees.to_radians().tan();
+        let c = strip(&[[-80., -rise], [80., rise]], [0., 0.]);
+        for stick in [1., -1.] {
+            let (speeds, grounded) = run_along(&c, stick, 60);
+            let speed = speeds.iter().sum::<f32>().abs() / 30.;
+            // walkProcess: the level speed times the upward part of the normal, uphill or down.
+            let expected = flat * degrees.to_radians().cos();
+            assert!((speed - expected).abs() < 0.1, "{degrees} {stick} {speed}");
+            assert!(grounded, "{degrees} {stick}");
+        }
+    }
+}
+
+#[test]
+fn a_running_sunshine_mario_stays_on_the_floor_across_creases() {
+    let drop = 60. * 20f32.to_radians().tan();
+    for points in [
+        [[-60., 0.], [0., 0.], [60., -drop]],
+        [[-60., 0.], [0., 0.], [60., drop]],
+        [[-60., drop], [0., 0.], [60., 0.]],
+    ] {
+        let start = if points[0][1] > 0. {
+            [-8., drop * 8. / 60.]
+        } else {
+            [-8., 0.]
+        };
+        let (speeds, grounded) = run_along(&strip(&points, start), 1., 75);
+        assert!(grounded, "{points:?}");
+        assert!(speeds.iter().all(|&v| v > 8.5), "{points:?} {speeds:?}");
+    }
+}
+
 #[test]
 fn a_standing_sunshine_mario_still_slides_off_a_ledge_under_a_sloped_contact() {
     let mut v = document();
