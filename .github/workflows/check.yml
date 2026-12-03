@@ -22,6 +22,9 @@ jobs:
     timeout-minutes: 35
     env:
       MARIO_RL_REQUIRE_REPLAYS: ${{ matrix.replays }}
+      # The recordings were made with Rust's bundled linker and C runtime (tools/build.ps1).
+      # The rolling MSYS2 linker brings another maths library, on which Sunshine Coro ex2 diverged.
+      CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER: rust-lld
     steps:
       - uses: actions/checkout@v4
       - if: matrix.replays == '1'

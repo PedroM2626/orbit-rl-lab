@@ -4,7 +4,10 @@ The workflow is configured to run Rust formatting, Clippy, physics tests, Python
 contracts, editor checks, and closed-loop tutorial controllers on each push and
 pull request, on Linux and Windows MSVC. A third job uses Rust 1.100.0 / Windows GNU and executes the saved
 full-course open-loop recordings, including Center and Sunshine Coro ex1. `MARIO_RL_REQUIRE_REPLAYS=1` makes a wrong
-native build fail that job rather than silently skipping its recordings.
+native build fail that job rather than silently skipping its recordings. Since
+3 December 2026 that job links with Rust's bundled `rust-lld`, as `tools/build.ps1`
+does locally (MSYS2 only supplies `dlltool`): built with the MSYS2 linker, the
+Sunshine Coro ex2 red-coin recording diverged there while it replayed locally.
 
 The Linux job also installs CPU PyTorch 2.5.1, so the learner, recurrent-memory
 and visual-randomization tests run there. CUDA parity is conditional on an actual
