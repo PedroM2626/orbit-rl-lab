@@ -267,8 +267,7 @@ digital inputs, one sample per native control (two Wii frames), from the Sweet S
 states. [`tools/dolphin_scenario_compare.py`](../tools/dolphin_scenario_compare.py) replays the same inputs in the
 simulator, and `dolphin_dy.py` and `dolphin_planar.py` print the vertical and horizontal steps side by side.
 The 49 captures are in [`benchmarks/galaxy_moves_dolphin_20261202.json`](../benchmarks/galaxy_moves_dolphin_20261202.json);
-the figures are in [`tools/galaxy_responses.py`](../tools/galaxy_responses.py) and every Galaxy course except
-the Center course (see below) ships with them.
+the figures are in [`tools/galaxy_responses.py`](../tools/galaxy_responses.py) and every Galaxy course ships with them.
 
 | Move | What the captures show | In the simulator |
 | --- | --- | --- |
@@ -280,16 +279,25 @@ the Center course (see below) ships with them.
 | Landing | A landing turns the speed v into 1.24 v - 2.16 (m/s), holds it for a control and the walk goes on at full drive. | `ground_response.landing_map` |
 | Backflip, long jump | Gravity 32.4 m/s^2 for the backflip, 17.1 for the long jump; the backflip leaves at 19.5 m/s and is not cut by letting go; the long jump leaves at 10 m/s however fast the run. | `air_gravity_scale`, `backflip_*`, `long_jump_*` |
 
-What the captures also showed and the simulator does not follow yet: the backflip waits a control before it
-leaves; a long jump gains 0.13 m/s a control while rising, 0.9 m/s more at the apex and then loses 1.8% a
-control; the ground pound hangs for 7 controls and then falls at 12, 59, 101 and 136 cm a control; a
-turn at speed swings the heading in 8 controls with growing steps (6 to 17 degrees) and keeps the speed. A stick
-pushed part of the way could not be captured, as the harness presses keys.
+Five more moves are in the simulator now (`galaxy_moves` and `ground_response.turn` in `tools/galaxy_responses.py`;
+`GalaxyMoves` and `GroundTurn` in `src/level.rs`), all fitted to the same 49 captures:
+
+| Move | What the captures show | In the simulator |
+| --- | --- | --- |
+| Backflip | The press control does nothing, the jump leaves one control later with the same 63 cm first rise; the 3 m/s back is kept for 8 controls and then falls by 3.9% a control. Height error 75 cm -> 16 cm. | `backflip_delay` 1, `backflip_hold` 8, `backflip_decay` 0.961 |
+| Long jump | The launch control rises 11 cm instead of 30.5 and runs 25.1 cm instead of 33.3, as if it began part-way into the control; the rest of the rise is the table's own. With the stick held the run gains 0.126 m/s a control going up and loses 0.108 going down. Holding crouch at a run (18.5 cm a control) does not slow it. | `long_jump_lag` 0.195 m, `long_jump_lag_forward` 0.082 m, `long_jump_rise_gain`, `long_jump_fall_loss`, `crouch_keeps_run_above` 4 m/s, `long_jump_preserve_speed` |
+| Ground pound | The press control falls 18.4 cm (not a whole step), seven controls hang, then the fall is 12, 59.3, 100.9 and 136.1 cm a control, each gain 85% of the one before. A pound from the apex of a spin hangs one control longer and starts at 36 cm, which a control-by-control model cannot hold with the other. | `pound_press_speed`, `pound_hang_controls` 7, `pound_fall` (twelve entries, the last for good) |
+| Turn at speed | Reversing the stick at a run swings the heading in growing steps and does not slow the run: 90 degrees take 9 controls, 180 degrees 13, in both courses. The jump during the swing is the ordinary running jump, with the run's heading (what the "side flip" capture really shows). | `ground_response.turn`: steps of 6, 10, 10, 11, 12, 14, 15, 16, 17, 17, 18, 18 degrees; a side flip needs the facing within 0.9 of opposite |
+| Side flip | The capture named `side_flip` (a jump three controls after the stick is reversed) is the ordinary jump: the same 22, 41.3, 35 cm rise as `jump` and `rj12`. It was only the old braking that made it a side flip. | no separate figures |
+
+Not followed: crouch walking (5.2 cm a control after a four-control start, in `crouch_walk`) and a stick pushed part of
+the way, which the harness cannot press (it presses keys).
 
 Re-recorded routes: both Twisty Trials routes and the Sweet Sweet route replay from the spawn on the new
-figures (Spinning and Spinning 1,812 controls, Double Time 2,612, Sweet Sweet 1,770). The Center course route
-did not survive the new walk (it falls at control 878), so it was searched again on the new responses: the new
-route takes 8,373 controls instead of 10,662 and finishes at full health, 8/8 seeds. The search crosses all five
+figures (Spinning and Spinning 1,814 controls, Double Time 2,626, Sweet Sweet 1,789) after the moves above; the
+feedback controller followed the old traces. The Center course route did not survive the new walk (it falls at
+control 878) nor the moves (it ends at 3,054), so it was searched again on the new responses: the route takes
+7,231 controls instead of 10,662 and finishes at full health, 8/8 seeds. The search crosses all five
 gravity-light beams and the final launcher. Two things stood in its way. The archive search credited at most
 22 m of reference path at a time, so a beam or launcher ride (50 to 110 m) never counted; `explore_route`
 now has `--forward-window`. And the launcher released Mario with his body centre exactly on the floor's plane

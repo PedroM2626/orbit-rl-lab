@@ -328,8 +328,15 @@ dividiam assim:
   10.662, oito sementes, todos os cinco feixes de luz e o lançador final). Dois
   obstáculos: a busca só creditava 22 m de percurso por vez, então feixes e
   lançador não contavam, e o lançador soltava o Mario com o centro do corpo no
-  plano do chão, deixando-o preso sob a plataforma (agora um raio acima). Faltam a partida da cambalhota, o horizontal do salto longo,
-  salto lateral, pisão, curvas e o analógico parcial (o harness só tem teclas).
+  plano do chão, deixando-o preso sob a plataforma (agora um raio acima).
+  Depois, com as mesmas capturas, entraram a partida atrasada da cambalhota e a
+  queda da velocidade para trás, o controle de partida e o horizontal do salto
+  longo, o pisão (queda de 18,4 cm no aperto, sete controles parado e a tabela de
+  queda) e a curva em corrida, que gira o rumo sem perder velocidade; o que se
+  chamava salto lateral é um pulo comum. As quatro rotas foram refeitas de novo
+  (Center: 7.231 controles). As rotas Galaxy novas repetem no Linux GNU. Faltam
+  o andar agachado, o analógico parcial (o harness só tem teclas) e a segunda
+  variante do pisão (do ápice de um giro).
   [Dolphin](IMPORT_GALAXY.md#moves-measured-in-dolphin-2-december-2026).
   Galaxy: em 1º de dezembro as cinco fases importadas e a fase de busca da Sweet
   Sweet passaram a vir com os três ajustes medidos no Dolphin (andar e frear,
@@ -343,12 +350,17 @@ dividiam assim:
   próprio jogo, no emulador, quadro a quadro. Uma regra curta prevê 22 pulos com
   erro de até 0,034 unidade. Essas regras já estão no simulador como opções
   opções (`tools/ds_responses.py`): andar, correr, pulos, saltos e salto longo
-  batem com o jogo (alturas exatas). A Tick Tock Clock DS importada as liga e as 20
-  rotas do Mario foram buscadas de novo; as 43 do Luigi não mudam. O pisão do DS
-  foi medido e portado (erro de altura de 118 para 1,9 unidades), mas não está
-  ligado nas fases: todas as 20 rotas do Mario o usam e teriam de ser buscadas de
-  novo. Falta a bundada,
-  o pouso do salto longo, curvas, paredes, rampas, água e os outros personagens.
+  batem com o jogo (alturas exatas). A Tick Tock Clock DS importada as liga. Em 2
+  de dezembro a fase passou a vir também com o pisão medido (erro de altura de 118
+  unidades para menos de 0,1) e com o ponteiro, os cubos, os pêndulos e os
+  êmbolos dos relógios lento e rápido rodando as máquinas de estado do código
+  original, no lugar de médias e senoides. As rotas do Mario e as do Luigi nos
+  relógios lento e rápido foram buscadas de novo. No Linux GNU, as rotas dos
+  relógios fixos repetem com correção de controles; nove gravações do relógio
+  aleatório divergem lá (nenhuma foi declarada no Linux). Faltam o pouso do salto longo,
+  curvas, paredes, rampas, água e os outros personagens.
+  [Pisão](IMPORT_DS.md#ground-pound-2-december-2026),
+  [rotas](IMPORT_DS.md#routes-after-the-pound-and-the-source-clocks).
   [Medidas](IMPORT_DS.md#movement-measured-in-the-game-1-december-2026) e
   [opções](IMPORT_DS.md#ported-as-optional-responses-1-december-2026).
   Velocidade: a meta é fidelidade máxima sem perder passos por segundo. Depois
@@ -521,6 +533,25 @@ ator. As duas gravações também passaram no build MSVC atual.
   [duração nominal](../benchmarks/sunshine_red_coin_timing_20261123.json) já está
   confirmada por fonte primária, incluindo o padrão de 10 s para valor zero.
 
+Auditoria dos atores sem porte nas 20 cenas importadas (2 de dezembro de 2026, a partir de
+`import_report.unmapped_actor_counts`). São só aparência, sem efeito no jogo: grama, câmera de espelho,
+poluição, céu, passarinhos, efeitos de água e fogo, vapor, placas de NPC e modelos de sol e pôr do sol.
+`WaterRecoverObj` consta da contagem, mas já é importado como ponto de recarga. Os que mexem na jogabilidade
+e continuam fora, com a cena e a fonte (`doldecomp/sms`):
+
+| Ator | Cenas | O que falta |
+| --- | --- | --- |
+| `HamukuriLauncher` | Coro Ex4 (2), Monte Ex0 (4) | gerador periódico de Strollin' Stu (`src/Enemy/hamukuri.cpp`, `Launcher.hpp`); o simulador não cria inimigos durante o episódio |
+| `TobiPukuLaunchPad`, `MoePukuLaunchPad`, `TabePuku` e seus gerenciadores | Dolpic Ex0, Coro Ex6, Mare Ex0 | plataformas de lançamento dos peixes |
+| `FruitsBoat`, `FruitsBoatB` | Dolpic Ex0 (3) | barcos que andam em trilho e carregam o Mario |
+| `SamboHead`, `SamboFlowerManager`, `HanaSamboManager` | Dolpic Ex3, Coro Ex0 | cabeças e flores de Pokey |
+| `Yumbo` | Dolpic Ex3 (2) | inimigo |
+| `FishoidA` a `D`, `SurfGeso*` | Dolpic Ex0, Mare Ex0, Rico Ex0 | peixes e lulas de surfe |
+| `MapObjFloatOnSea` | uma cena | movimento sobre o mar |
+
+Nenhum desses está nas rotas gravadas de hoje; cada um exige portar o comportamento da fonte e medir contra o
+jogo, o que o Dolphin do projeto só faz para o Galaxy.
+
 Dolpic Ex4 coleta a oitava moeda vermelha no controle 1.620 e o Shine no
 1.658. Em Dolpic Ex0, a centésima moeda chega no controle 5.881 e o Shine
 no 6.472. Coro Ex6 e Mam Ex1 completaram a coleta de moedas desde a entrada
@@ -555,17 +586,18 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   atualização dos atores no gerador global, o corte dos tapetes fora da tela,
   uma comparação com o jogo no emulador e as rotas das estrelas 1, 2, 4, 5 e 7
   nessas variantes (as de Get a Hand, moedas vermelhas e 100 moedas, 72 rotas por
-  semente, estão gravadas e verificadas). [Relógio aleatório do DS](IMPORT_DS.md#random-clock-2-december-2026).
+  semente, estão gravadas e verificadas no Windows). No Linux GNU, nove delas
+  ainda divergem (100 moedas da semente 3, estrela 6 das sementes 0 e 6 e
+  moedas vermelhas da semente 3). [Relógio aleatório do DS](IMPORT_DS.md#random-clock-2-december-2026).
 - Completar IA dos inimigos e a máquina de movimentação original dos personagens.
 - Completar estados de bonés, blocos e Power Flower, sensores e temporizadores;
   as interações disponíveis são de referência.
 - Implementar parada de mãos nos postes e demais estados/animações originais.
 - Completar CLPS: atrito, som, água, câmera e reações precisas a morte/queimadura.
-- Substituir aproximações da mão, cubos, pêndulos e plungers por comportamento
-  equivalente e verificado. Os ponteiros já têm uma opção de movimento
-  amostrado em lento e rápido. As duas rotas de `Get a Hand` passaram com
-  feedback nos três builds. A comparação direta no DS ainda falta, assim
-  como os demais mecanismos. [Ponteiros amostrados](IMPORT_DS.md#sampled-hand-on-fixed-clocks).
+- Comparar no DS a mão, os cubos, os pêndulos e os êmbolos: desde 2 de dezembro
+  os relógios lento e rápido rodam as máquinas de estado do código original
+  (antes, médias e senoides), mas nada foi alinhado com trajetórias do jogo,
+  incluindo ativação e contato. [Mecanismos](IMPORT_DS.md#routes-after-the-pound-and-the-source-clocks).
 - Validar o lançamento, o pouso, a coleta da estrela de 100 moedas e os estados
   de câmera e save no jogo original. As 21 variantes do simulador passam
   em oito sementes por runtime testado. No Linux GNU, as rotas lentas e

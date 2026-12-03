@@ -35,6 +35,8 @@ class DSRedCoinEvidence(unittest.TestCase):
             fixture = Path(folder)
             for name in ("levels/ttc_ds_original.json", "examples/sequences/ttc_ds_red_coins_fast.json",
                          "examples/sequences/ttc_ds_red_coins_fast.npz", "benchmarks/course_sequences.json", "benchmarks/ds_measured_responses_20261201.json", "benchmarks/sources/ds_measured_responses_20261201.zip", "benchmarks/ds_random_clock_20261202.json", "benchmarks/sources/ds_random_clock_20261202.zip",
+                         "benchmarks/ds_fixed_clocks_20261202.json", "benchmarks/sources/ds_fixed_clocks_20261202.zip",
+                         "benchmarks/ds_ground_pound_20261202.json", "benchmarks/sources/ds_ground_pound_20261202.zip",
                          report["source_archive"]):
                 destination = fixture / name
                 destination.parent.mkdir(parents=True, exist_ok=True)
@@ -62,6 +64,8 @@ class DSRedCoinEvidence(unittest.TestCase):
             fixture = Path(folder)
             for name in ("levels/ttc_ds_original.json", "examples/sequences/ttc_ds_red_coins_slow.json",
                          "examples/sequences/ttc_ds_red_coins_slow.npz", "benchmarks/course_sequences.json", "benchmarks/ds_measured_responses_20261201.json", "benchmarks/sources/ds_measured_responses_20261201.zip", "benchmarks/ds_random_clock_20261202.json", "benchmarks/sources/ds_random_clock_20261202.zip",
+                         "benchmarks/ds_fixed_clocks_20261202.json", "benchmarks/sources/ds_fixed_clocks_20261202.zip",
+                         "benchmarks/ds_ground_pound_20261202.json", "benchmarks/sources/ds_ground_pound_20261202.zip",
                          report["source_archive"]):
                 destination = fixture / name
                 destination.parent.mkdir(parents=True, exist_ok=True)

@@ -1676,6 +1676,18 @@ pub struct State {
     backflip_hold: bool,
     /// Controls since a DS ground pound began.
     pound_index: Option<u32>,
+    /// Controls left before a delayed Galaxy backflip launches.
+    backflip_wait: u32,
+    /// Controls since a Galaxy backflip launched.
+    backflip_air: u32,
+    /// Metres of the launch control's rise a long jump has not made yet.
+    launch_lag: f32,
+    /// Metres of the launch control's run it has not made yet.
+    launch_lag_forward: f32,
+    /// Controls since a Galaxy ground pound began.
+    galaxy_pound_index: Option<u32>,
+    /// Controls a Galaxy turn has swung the heading.
+    turn_index: u32,
     #[serde(skip)]
     crouch_held: bool,
     #[serde(skip)]
@@ -2023,6 +2035,12 @@ impl State {
             landing_hold: false,
             backflip_hold: false,
             pound_index: None,
+            backflip_wait: 0,
+            backflip_air: 0,
+            launch_lag: 0.0,
+            launch_lag_forward: 0.0,
+            galaxy_pound_index: None,
+            turn_index: 0,
             crouch_held: false,
             ground_pound: false,
             jump_combo: 0,
@@ -2103,6 +2121,12 @@ impl State {
         self.landing_hold = false;
         self.backflip_hold = false;
         self.pound_index = None;
+        self.backflip_wait = 0;
+        self.backflip_air = 0;
+        self.launch_lag = 0.0;
+        self.launch_lag_forward = 0.0;
+        self.galaxy_pound_index = None;
+        self.turn_index = 0;
         self.npc_throw = Default::default();
         self.hover_target = f32::NAN;
         self.hover_spent = false;
@@ -2770,6 +2794,7 @@ impl State {
         }
         let intensity = desired.length_squared();
         if intensity <= 0.001 {
+            self.turn_index = 0;
             let first = self.ground_brake.is_none();
             let deceleration =
                 *self
@@ -2798,6 +2823,36 @@ impl State {
         }
         let heading = planar / speed;
         let alignment = heading.dot(direction);
+        if let Some(turn) = response.turn.filter(|turn| speed >= turn.min_speed) {
+            if alignment < 0.9995 {
+                // Galaxy swings the heading in growing steps and does not slow down for it.
+                let step = turn.steps[(self.turn_index as usize).min(turn.steps.len() - 1)];
+                self.turn_index += 1;
+                let angle = alignment.clamp(-1.0, 1.0).acos();
+                let swung = if step >= angle {
+                    direction
+                } else {
+                    let side = (direction - heading * alignment).normalize_or_zero();
+                    // Straight behind: turn towards the side the facing is not taking.
+                    let side = if side == Vec3::ZERO {
+                        self.up.cross(heading)
+                    } else {
+                        side
+                    };
+                    heading * step.cos() + side * step.sin()
+                };
+                let target_speed = max_speed * intensity;
+                let kept = if speed > target_speed {
+                    (speed - response.coast_deceleration * dt).max(target_speed)
+                } else {
+                    let drive = (response.drive - response.drag * speed).max(0.0);
+                    (speed + drive * dt * gain).min(target_speed)
+                };
+                self.facing = swung;
+                return swung * kept;
+            }
+        }
+        self.turn_index = 0;
         if alignment < -0.75 {
             let deceleration = response
                 .reverse_deceleration
@@ -3168,7 +3223,14 @@ impl State {
         }
         self.advance_ds_silver_stars(c);
         let ability_reward = self.ability_begin(c, action);
-        let physics = self.current_player_physics(c);
+        // The table is large: borrow it, and build a changed copy only for the form that needs one.
+        let mega;
+        let physics = if self.avatar.power == crate::avatar::PowerUp::Mega {
+            mega = self.current_player_physics(c);
+            &mega
+        } else {
+            &c.character_physics[self.avatar.character as usize]
+        };
         let body_radius = self.body_radius();
         self.sunshine_controls(c, action);
         self.update_sunshine_submersion(c);
@@ -3191,6 +3253,27 @@ impl State {
         let mut action = action;
         if self.npc_throw.busy() {
             action[2..].fill(0.0);
+        }
+        if let Some(moves) = physics.galaxy_moves.filter(|m| m.backflip_delay > 0) {
+            // The backflip's launch comes some controls after its press.
+            let flat = self.velocity - self.up * self.velocity.dot(self.up);
+            if self.backflip_wait > 0 {
+                self.backflip_wait -= 1;
+                if self.backflip_wait == 0 {
+                    action[2] = 1.0;
+                    action[3] = 1.0;
+                } else {
+                    action[2] = 0.0;
+                }
+            } else if action[2] > 0.5
+                && action[3] > 0.5
+                && !self.jump_held
+                && self.grounded
+                && flat.length() <= 3.0
+            {
+                self.backflip_wait = moves.backflip_delay;
+                action[2] = 0.0;
+            }
         }
         let previous_jump_held = self.jump_held;
         let jump = action[2] > 0.5 && !previous_jump_held;
@@ -3254,7 +3337,7 @@ impl State {
                 self.grounded = true;
                 self.support = None;
                 self.coyote = 0.1;
-            } else if !self.grounded && !self.air_spin_measured(c, &physics) {
+            } else if !self.grounded && !self.air_spin_measured(c, physics) {
                 self.velocity += self.up * 2.0;
             }
         }
@@ -3270,7 +3353,7 @@ impl State {
             && !self.grounded
             && !jump
             && self.pole.is_none()
-            && !self.source_flight(&physics)
+            && !self.source_flight(physics)
         {
             self.ground_pound = true;
             self.long_jump = false;
@@ -3295,7 +3378,7 @@ impl State {
             && !self.in_water
             && !self.diving
             && self.pole.is_none()
-            && self.jump_scale(&physics) == 1.0
+            && self.jump_scale(physics) == 1.0
             && self.avatar.character == crate::avatar::Character::Mario
             && self.avatar.power == crate::avatar::PowerUp::None
             && !self.riding_yoshi
@@ -3327,11 +3410,19 @@ impl State {
                 }
             } else if (ordinary || double) && speed > 0.1 && strength >= 0.9 {
                 let (right, forward) = tangent(self.up);
-                let heading = (right * action[0] + forward * action[1]).normalize_or_zero();
+                let stick = (right * action[0] + forward * action[1]).normalize_or_zero();
+                // A run that is still swinging round to the stick jumps along the run (Galaxy).
+                let swinging = physics
+                    .ground_response
+                    .and_then(|ground| ground.turn)
+                    .is_some_and(|turn| speed >= turn.min_speed);
+                let heading = if swinging { planar / speed } else { stick };
                 physics
                     .running_jump_response
                     .filter(|_| {
-                        planar.dot(heading) >= 0.98 * speed && self.facing.dot(heading) >= 0.0
+                        swinging
+                            || (planar.dot(heading) >= 0.98 * speed
+                                && self.facing.dot(heading) >= 0.0)
                     })
                     .map(|response| {
                         let vertical = if double {
@@ -3463,8 +3554,8 @@ impl State {
                 planar = self.velocity - vertical;
             }
             let mut side_flip_heading = None;
-            if sub == 0 && self.source_flight(&physics) {
-                self.bounce_off_wall(&physics, &mut jump, &mut planar, &mut vertical);
+            if sub == 0 && self.source_flight(physics) {
+                self.bounce_off_wall(physics, &mut jump, &mut planar, &mut vertical);
             }
             if sub == 0 && physics.jump_response.is_some() {
                 // Walking gives way to a turnaround, after the controls a landing keeps.
@@ -3588,6 +3679,10 @@ impl State {
                         if physics.long_jump_response.is_some() && ds_measured {
                             self.facing = planar.normalize_or_zero();
                         }
+                        if let Some(moves) = physics.galaxy_moves {
+                            self.launch_lag = moves.long_jump_lag;
+                            self.launch_lag_forward = moves.long_jump_lag_forward;
+                        }
                         self.long_jump = true;
                         if physics.combo_from_landing {
                             self.jump_combo = 0;
@@ -3597,6 +3692,7 @@ impl State {
                         planar = -self.facing * physics.backflip_horizontal;
                         self.backflip_hold =
                             c.level.physics_profile == "galaxy" && physics.air_gravity_scale != 1.0;
+                        self.backflip_air = 0;
                         if physics.backflip_response.is_some() && ds_measured {
                             self.air_reaction = Some(AirReaction::Backflip);
                         }
@@ -3605,7 +3701,13 @@ impl State {
                         }
                     } else if physics.jump_response.is_none()
                         && desired.length_squared() > 0.5
-                        && self.facing.dot(desired.normalize()) < -0.6
+                        && self.facing.dot(desired.normalize())
+                            < if physics.ground_response.is_some_and(|g| g.turn.is_some()) {
+                                // A swinging run only flips in the first controls of the reversal.
+                                -0.9
+                            } else {
+                                -0.6
+                            }
                         && speed > 5.0
                     {
                         jump_speed = physics.sideflip_speed;
@@ -3698,7 +3800,7 @@ impl State {
                                 && self.jump_combo <= 2;
                         }
                     }
-                    vertical = self.up * jump_speed * self.jump_scale(&physics);
+                    vertical = self.up * jump_speed * self.jump_scale(physics);
                     self.last_jump = self.time;
                     self.grounded = false;
                     self.coyote = 0.0;
@@ -3706,7 +3808,7 @@ impl State {
                 } else if self.wall_timer > 0.0
                     && !self.hover_spent
                     && self.hover_target.is_nan()
-                    && !self.source_flight(&physics)
+                    && !self.source_flight(physics)
                 {
                     self.long_jump = false;
                     self.air_reaction = None;
@@ -3728,7 +3830,7 @@ impl State {
             }
             if sub == 0 {
                 if crouch_pressed {
-                    self.start_source_pound(&physics);
+                    self.start_source_pound(physics);
                 }
                 if let Some(AirReaction::Pound { hung }) = self.air_reaction {
                     planar = Vec3::ZERO;
@@ -4014,7 +4116,11 @@ impl State {
                     let scale = response
                         .top_speed
                         .map_or(1.0, |top| top / physics.run_speed);
-                    let ground_max = if response.crouch_keeps_speed && crouch {
+                    let keeps = response.crouch_keeps_speed
+                        || response
+                            .crouch_keeps_run_above
+                            .is_some_and(|run| planar.length() >= run);
+                    let ground_max = if keeps && crouch {
                         physics.run_speed * self.ground_props.slow * scale
                     } else {
                         max_speed * scale
@@ -4114,11 +4220,30 @@ impl State {
                     } else if index == pound.hop_controls + 2 && sub == 0 {
                         vertical = -self.up * pound.fall_speed;
                     }
+                } else if let Some(moves) = physics.galaxy_moves {
+                    // The Galaxy pound: the press control falls a little, the character hangs, then the
+                    // fall speeds up control by control (measured in Dolphin).
+                    if sub == 0 {
+                        self.galaxy_pound_index =
+                            Some(self.galaxy_pound_index.map_or(0, |index| index + 1));
+                    }
+                    let index = self.galaxy_pound_index.unwrap_or(0);
+                    planar = Vec3::ZERO;
+                    pound_holds = true;
+                    vertical = if index == 0 {
+                        -self.up * moves.pound_press_speed
+                    } else if index <= moves.pound_hang_controls {
+                        Vec3::ZERO
+                    } else {
+                        let step = (index - moves.pound_hang_controls - 1) as usize;
+                        -self.up * moves.pound_fall[step.min(moves.pound_fall.len() - 1)]
+                    };
                 } else {
                     vertical = -self.up * 24.0;
                 }
             } else if !self.ground_pound {
                 self.pound_index = None;
+                self.galaxy_pound_index = None;
             }
             let rising_speed = vertical.dot(self.up);
             if self.ground_pound || rising_speed <= 0.0 {
@@ -4288,7 +4413,7 @@ impl State {
                     }
                     if spin_edge
                         && !self.air_spin_done
-                        && self.air_spin_measured(c, &physics)
+                        && self.air_spin_measured(c, physics)
                         && !in_water
                         && self.pole.is_none()
                         && !self.ground_pound
@@ -4300,6 +4425,31 @@ impl State {
                 if let Some(speed) = self.air_spin_index.and_then(|index| response.speed(index)) {
                     vertical = self.up * speed;
                     gscale = 0.0;
+                }
+            }
+            if let Some(moves) = physics.galaxy_moves {
+                if self.backflip_hold && !self.grounded && sub == 0 {
+                    // The backflip keeps its backward speed, then loses a share of it every control.
+                    self.backflip_air += 1;
+                    if self.backflip_air > moves.backflip_hold {
+                        planar *= moves.backflip_decay;
+                    }
+                }
+            }
+            if let Some(moves) = physics.galaxy_moves {
+                if self.long_jump
+                    && !self.grounded
+                    && sub == 0
+                    && self.launch_lag == 0.0
+                    && desired.length_squared() > 0.25
+                {
+                    // With the stick held a long jump speeds up on the way up and slows on the way down.
+                    let gain = if vertical.dot(self.up) > 0.0 {
+                        moves.long_jump_rise_gain
+                    } else {
+                        -moves.long_jump_fall_loss
+                    };
+                    planar += planar.normalize_or_zero() * gain;
                 }
             }
             self.ability_motion(&action, desired, &mut planar, &mut vertical, &mut gscale);
@@ -4369,7 +4519,7 @@ impl State {
                 && !self.n64_turnaround.on_ledge()
                 && self.grounded
                 && !in_water;
-            let source_air = !walked_off && !pound_hangs && self.source_flight(&physics);
+            let source_air = !walked_off && !pound_hangs && self.source_flight(physics);
             if source_walk || source_air {
                 let tests = if source_walk {
                     GROUND_WALL_TESTS
@@ -4527,7 +4677,7 @@ impl State {
             // point, even where the sphere would slide off an edge. With no floor there,
             // the sphere passes whatever is beside it, which the wall tests keep it
             // clear of: the source only ever collides with floors under that point.
-            let source_air_step = self.source_flight(&physics);
+            let source_air_step = self.source_flight(physics);
             let mut fall_lands = false;
             if source_air_step && !walked_off && !pound_hangs && incoming < 0.0 {
                 let above = self.position + self.up * (FLOOR_REACH_UP - body_radius);
@@ -4809,6 +4959,7 @@ impl State {
                 }
                 self.long_jump = false;
                 self.backflip_hold = false;
+                self.galaxy_pound_index = None;
                 self.air_reaction = None;
                 self.coyote = 0.10;
                 self.ground_pound = false;
@@ -4972,6 +5123,16 @@ impl State {
         {
             self.apply_flight_gravity(flight_gravity, physics.terminal_speed);
         }
+        if self.launch_lag != 0.0 || self.launch_lag_forward != 0.0 {
+            // The launch began part-way into its control: that control rose and ran less than a whole one.
+            if !self.grounded && !self.terminated {
+                let planar = self.velocity - self.up * self.velocity.dot(self.up);
+                self.position -= self.up * self.launch_lag
+                    + planar.normalize_or_zero() * self.launch_lag_forward;
+            }
+            self.launch_lag = 0.0;
+            self.launch_lag_forward = 0.0;
+        }
         if let Some((push, _)) = wind_push.filter(|_| self.grounded) {
             // The push moved Mario but is no speed he carries on.
             self.velocity -= push;
@@ -4989,7 +5150,7 @@ impl State {
         if physics.n64_walking && self.grounded && !self.terminated && !self.in_water {
             self.start_climb_down(c, self.time * c.time_scale);
         }
-        if let Some(normal) = flight_wall.filter(|_| self.source_flight(&physics)) {
+        if let Some(normal) = flight_wall.filter(|_| self.source_flight(physics)) {
             self.stop_at_wall(normal);
         }
         if let Some(normal) = walk_wall.filter(|_| self.grounded) {

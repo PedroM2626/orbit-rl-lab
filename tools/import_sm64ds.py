@@ -1145,8 +1145,9 @@ def main(argv=None):
                         help="Use 30 Hz angle samples for the fixed-clock hand in original mode")
     parser.add_argument("--random-clock", action="store_true",
                         help="Add the random clock setting (variants star_N_random) driven by the source state machines")
-    parser.add_argument("--source-actors", action="store_true",
-                        help="Drive every clock's mechanisms by their source state machines (original mode)")
+    parser.add_argument("--source-actors", nargs="?", const="all", choices=("all", "approximated"),
+                        help="Drive the fixed clocks' mechanisms by their source state machines (original mode): "
+                             "all of them, or only the ones a mean rate or a sine stood in for")
     parser.add_argument("--spawn", type=float, nargs=3, metavar=("X", "Y", "Z"))
     parser.add_argument("--extract-dir", type=Path, help="Optional local NitroFS extraction directory; compressed bytes preserved")
     parser.add_argument("--extract-all", action="store_true", help="Extract all named NitroFS files, otherwise only the TTC folder")

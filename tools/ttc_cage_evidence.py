@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 import zipfile
 
+from ds_fixed_clock_evidence import replaced_route
+
 
 def semantic(document):
     return hashlib.sha256(json.dumps(document, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
@@ -27,7 +29,10 @@ def evidence_errors(root, report):
         for row in report["accepted"]:
             clock = row["clock"]
             record = json.loads(archive.read(row["sequence"]))
-            if semantic(record) != row["sequence_semantic_sha256"] or semantic(json.loads((root / row["sequence"]).read_text(encoding="utf-8-sig"))) != row["sequence_semantic_sha256"]:
+            current_record = json.loads((root / row["sequence"]).read_text(encoding="utf-8-sig"))
+            if semantic(record) != row["sequence_semantic_sha256"] or (
+                    semantic(current_record) != row["sequence_semantic_sha256"]
+                    and not replaced_route(root, clock, record, current_record)):
                 errors.append("DS Cage canonical controls changed")
             proof = json.loads(archive.read(f"search/ttc-ds-cage-{clock}-independent-20261124.json"))["results"][0]
             if (row["independent_replay"] != proof or proof["successes"] != 8 or proof["episodes"] != 8
@@ -69,7 +74,9 @@ def _fixed_star_errors(root, report, star_id, *, current=True):
             group = "stopped" if row["clock"] == "stopped" else "moving"
             native_rows = json.loads(archive.read(f"search/ttc-ds-star{star_id}-{group}-independent-20261124.json"))["results"]
             native = next(r for r in native_rows if r["variant"] == record["variant"])
-            if (semantic(record) != row["sequence_semantic_sha256"] or semantic(current_record) != row["sequence_semantic_sha256"]
+            if (semantic(record) != row["sequence_semantic_sha256"]
+                or (semantic(current_record) != row["sequence_semantic_sha256"]
+                    and not replaced_route(root, row["clock"], record, current_record))
                 or proof["sequence_semantic_sha256"] != row["sequence_semantic_sha256"]
                 or proof["successes"] != proof["episodes"] or proof["episodes"] != 8
                 or proof["native_sha256"] != report["native_sha256"] or not proof["expected_steps_match"]

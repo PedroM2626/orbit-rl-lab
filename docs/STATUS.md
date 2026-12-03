@@ -20,6 +20,13 @@ On 2 December 2026 the ported N64 walk gained the source's floor classes: flat i
 slippery floors now match libsm64 exactly on pads. The Thwomp random-seed-2 route of
 Tick Tock Clock N64 was searched again because of it.
 
+On 2 December 2026 the DS Tick Tock Clock level also gained Mario's measured ground
+pound, and its slow and fast hand, cubes, pendulums and plungers now run the
+source state machines instead of mean rates and sinusoids. The Mario routes and the
+Luigi routes of the slow and fast clocks were searched again.
+[Pound](IMPORT_DS.md#ground-pound-2-december-2026),
+[routes](IMPORT_DS.md#routes-after-the-pound-and-the-source-clocks).
+
 Also on 1 December 2026, Mario's walk, run and jumps were recorded from Super
 Mario 64 DS in an emulator, and the simulator can now reproduce them as optional
 responses (heights exact, speeds within 0.13 units for running jumps). The imported
@@ -30,10 +37,12 @@ Clock got the same DS player physics.
 [the options](IMPORT_DS.md#ported-as-optional-responses-1-december-2026).
 
 Since 1 December 2026 the imported Galaxy courses ship with the measured walk,
-standing jump and running jump. Their four routes were recorded again. The Center
-route was searched anew on the 2 December responses (8,373 controls). The Center
-and Sweet Sweet training results used the earlier controller and were not
-repeated. [Scope](IMPORT_GALAXY.md#measured-responses-in-the-imported-courses-1-december-2026).
+standing jump and running jump. On 2 December they gained, from Dolphin captures,
+the walk's real top speed, the air and ground spins, the double jump, the running
+jump's apex and landing, the backflip, long jump, ground pound and the turn at a
+run. The two Twisty Trials routes, Sweet Sweet and the Center course route (7,231
+controls) were recorded again. The Center and Sweet Sweet training results used
+the earlier controller and were not repeated. [Scope](IMPORT_GALAXY.md#measured-responses-in-the-imported-courses-1-december-2026).
 
 DS Silver Stars now have a nominal dry bounce and pickup delay, with a bounded
 [source-method/native comparison](../benchmarks/ds_silver_star_20261125.json).

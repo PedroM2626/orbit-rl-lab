@@ -99,14 +99,15 @@ COURSE_RESPONSES = {
     "long_jump_response": LONG_JUMP_RESPONSE,
 }
 
-# Not yet in the courses: turning it on changes every recorded Mario route (they all pound), so the routes
-# have to be searched again first. `without_responses` removes it from a course's physics all the same.
+# A later step than the others (`tools/ds_pound_evidence.py`): the Mario routes were searched again with it on.
 OPTIONAL_RESPONSES = {"ground_pound_response": GROUND_POUND_RESPONSE}
 
 
-def add_measured_responses(document):
-    """Give a Super Mario 64 DS course the measured responses."""
+def add_measured_responses(document, *, ground_pound=True):
+    """Give a Super Mario 64 DS course the measured responses, and by default the ground pound."""
     physics = {**(document.get("player_physics") or {}), **copy.deepcopy(COURSE_RESPONSES)}
+    if ground_pound:
+        physics.update(copy.deepcopy(OPTIONAL_RESPONSES))
     document["player_physics"] = physics
     return document
 

@@ -283,6 +283,9 @@ def world_to_meters(value, scale):
 SOURCE_ACTORS = {"CT_MECHA06": "gear", "CT_MECHA11": "platform", "CT_MECHA10": "hand", "CT_MECHA01": "cube",
                  "CT_MECHA03": "pendulum", "CT_MECHA05": "plunger", "CT_MECHA09": "elevator",
                  "CT_MECHA04L": "belt", "CT_MECHA04S": "belt"}
+# The actors whose fixed-clock model was a reference approximation (a mean rate, a sine): the others, and the
+# stopped clock, were exact already.
+APPROXIMATED_ACTORS = {"CT_MECHA10", "CT_MECHA01", "CT_MECHA03", "CT_MECHA05"}
 SOURCE_FILES = {
     "gear": "d_a_obj_ct_kaitendai.cpp", "platform": "d_a_obj_ct_mecha11.cpp", "hand": "d_a_obj_ct_mecha10.cpp",
     "cube": "d_a_obj_ct_rotate_block.cpp", "pendulum": "d_a_obj_ct_mecha03.cpp", "plunger": "d_a_obj_ct_mecha05.cpp",
@@ -344,11 +347,13 @@ def motion_for(name, setting, record, tables, scale, *, sampled_hand=False, sour
 
     ``record`` has position (s16), rotation_raw and param. ``info`` carries ROM-exact parameters and the
     fidelity class ('exact' or 'reference_approximation'). The random setting, and every setting when
-    ``source_actors`` is set, uses the source state machine of the actor instead.
+    ``source_actors`` is set (``all``, or ``approximated`` for the actors a mean rate stood in for), uses the source state machine of the actor instead.
     """
     if setting not in CLOCK_SETTING.values():
         raise FormatError(f"DS clock setting {setting} has no motion adapter")
-    if (source_actors or setting == 2) and name in SOURCE_ACTORS:
+    exact_fixed = source_actors is True or source_actors == "all" or (
+        source_actors == "approximated" and setting != 3 and name in APPROXIMATED_ACTORS)
+    if (exact_fixed or setting == 2) and name in SOURCE_ACTORS:
         return source_motion(name, setting, record, tables, scale)
     if setting == 2:
         raise FormatError(f"No random clock model for {name}")

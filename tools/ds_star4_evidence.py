@@ -10,6 +10,13 @@ DS_THWOMP_REPORTS = (
     "benchmarks/ttc_ds_thwomp_slow_seed_plans_20261125.json",
     "benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json",
 )
+# The recordings in `examples/` today: the slow and fast ones were searched again when those clocks' mechanisms
+# began to follow the source (2 December), so the earlier reports above stand for their archived routes.
+DS_STAR4_CURRENT_REPORTS = (
+    "benchmarks/ttc_ds_star4_fast_seed_plans_20261202.json",
+    "benchmarks/ttc_ds_star4_slow_seed_plans_20261202.json",
+    "benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json",
+)
 
 
 def semantic(value):
@@ -118,7 +125,9 @@ def evidence_errors(root, report):
             current = json.loads((root / row["sequence"]).read_text(encoding="utf-8"))
             terminal = terminals[seed]
             state = terminal["state"]
-            if (semantic(record) != row["sequence_semantic_sha256"] or semantic(current) != row["sequence_semantic_sha256"]
+            from ds_fixed_clock_evidence import replaced_route
+            if (semantic(record) != row["sequence_semantic_sha256"]
+                    or (semantic(current) != row["sequence_semantic_sha256"] and not replaced_route(root, clock, record, current))
                     or record["simulation_seed"] != seed or record["seed_specific"] is not True
                     or record["variant"] != f"star_4_{clock}" or record["character"] != "luigi"
                     or record["required_collected"] != ["ds_ttc_star_4_a0_t1_002"]

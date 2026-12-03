@@ -1,0 +1,286 @@
+{
+  "kind": "per_seed_native_planner_reachability_not_one_fixed_policy",
+  "created_utc": "2026-12-03T07:50:26.524937+00:00",
+  "full_start": true,
+  "required_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "variant": "star_4_fast",
+  "results": [
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_star_4_fast_seed0.json",
+      "sequence_sha256": "85e0e9f66f3f00b3b2d5779f2f40f1247b49a8f770dc50c13eba9cb9a2e513f1",
+      "sequence_semantic_sha256": "cc05241598b570210454f371e0ec5eca1b6325fa130c618e02d14a73fe71ba02",
+      "level": "levels/ttc_ds_original.json",
+      "level_sha256": "7ffd8534ab5c79fd65ea8072c89ca076c05c2cda425c13121861d0ba7f3fdd58",
+      "level_semantic_sha256": "4de37bdb4f11317f8c1cff08422a3653f00f9f1c31af92473bd153e7b3c952d6",
+      "variant": "star_4_fast",
+      "character": "luigi",
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "final.dll",
+      "native_sha256": "39d801b81055ccc312c578b89aab2059433a592d421e043e75d08e2025c8551c",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 2788,
+          "stars": 1,
+          "position": [
+            23.388750076293945,
+            70.78724670410156,
+            24.77965545654297
+          ],
+          "return": 31.570875080069527
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_star_4_fast_seed1.json",
+      "sequence_sha256": "ffc6b9ba9be888ea5bea9d281e307118ddb2c94d7f04bc83d250e3adc55c93ec",
+      "sequence_semantic_sha256": "9749a6fb07a867bc50db091abd595c6b5d05eeeb4f3476d166010637573531f3",
+      "level": "levels/ttc_ds_original.json",
+      "level_sha256": "7ffd8534ab5c79fd65ea8072c89ca076c05c2cda425c13121861d0ba7f3fdd58",
+      "level_semantic_sha256": "4de37bdb4f11317f8c1cff08422a3653f00f9f1c31af92473bd153e7b3c952d6",
+      "variant": "star_4_fast",
+      "character": "luigi",
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "final.dll",
+      "native_sha256": "39d801b81055ccc312c578b89aab2059433a592d421e043e75d08e2025c8551c",
+      "results": [
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 2847,
+          "stars": 1,
+          "position": [
+            22.400436401367188,
+            70.74654388427734,
+            23.994094848632812
+          ],
+          "return": 31.353866610559635
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_star_4_fast_seed2.json",
+      "sequence_sha256": "447594422e492922c076fac8c4a72e4206be7e9906e50b43910065e4c67ba97d",
+      "sequence_semantic_sha256": "452a893f19878c148d6a8c33f55e5181a2a15da6b345834a1e89efc85083e6d4",
+      "level": "levels/ttc_ds_original.json",
+      "level_sha256": "7ffd8534ab5c79fd65ea8072c89ca076c05c2cda425c13121861d0ba7f3fdd58",
+      "level_semantic_sha256": "4de37bdb4f11317f8c1cff08422a3653f00f9f1c31af92473bd153e7b3c952d6",
+      "variant": "star_4_fast",
+      "character": "luigi",
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "final.dll",
+      "native_sha256": "39d801b81055ccc312c578b89aab2059433a592d421e043e75d08e2025c8551c",
+      "results": [
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 2972,
+          "stars": 1,
+          "position": [
+            22.362653732299805,
+            71.22616577148438,
+            22.73421287536621
+          ],
+          "return": 31.103995483368635
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_star_4_fast_seed3.json",
+      "sequence_sha256": "0f663557561492861745adafa3b866d193b1d081d11ac794f08c8ec9f162aea6",
+      "sequence_semantic_sha256": "23735cd2d43addfd5d500472f5b121517a23de5efb445bf677da72f77c955fa2",
+      "level": "levels/ttc_ds_original.json",
+      "level_sha256": "7ffd8534ab5c79fd65ea8072c89ca076c05c2cda425c13121861d0ba7f3fdd58",
+      "level_semantic_sha256": "4de37bdb4f11317f8c1cff08422a3653f00f9f1c31af92473bd153e7b3c952d6",
+      "variant": "star_4_fast",
+      "character": "luigi",
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "final.dll",
+      "native_sha256": "39d801b81055ccc312c578b89aab2059433a592d421e043e75d08e2025c8551c",
+      "results": [
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 2214,
+          "stars": 1,
+          "position": [
+            22.974151611328125,
+            71.18975067138672,
+            22.176408767700195
+          ],
+          "return": 33.0188244341407
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_star_4_fast_seed4.json",
+      "sequence_sha256": "6a3dfe54668bb8f2430c08739b1915b39e71ec0b60c8500bf49734ff51220c6b",
+      "sequence_semantic_sha256": "a9e63c4539fc371a2a67615f83713590d31ae31f77a34b3855d3b53b08a51d12",
+      "level": "levels/ttc_ds_original.json",
+      "level_sha256": "7ffd8534ab5c79fd65ea8072c89ca076c05c2cda425c13121861d0ba7f3fdd58",
+      "level_semantic_sha256": "4de37bdb4f11317f8c1cff08422a3653f00f9f1c31af92473bd153e7b3c952d6",
+      "variant": "star_4_fast",
+      "character": "luigi",
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "final.dll",
+      "native_sha256": "39d801b81055ccc312c578b89aab2059433a592d421e043e75d08e2025c8551c",
+      "results": [
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 2907,
+          "stars": 1,
+          "position": [
+            22.9085636138916,
+            70.58528137207031,
+            22.523630142211914
+          ],
+          "return": 31.433139275643043
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_star_4_fast_seed5.json",
+      "sequence_sha256": "4f4ceb14e2cea7ada24c8d379cc3a77c10269ee140c935c4b4b56073e786a967",
+      "sequence_semantic_sha256": "9ca9f899edf2ffe4cedf61c7a2b37ae29518a50518c1366e593507e679db73c3",
+      "level": "levels/ttc_ds_original.json",
+      "level_sha256": "7ffd8534ab5c79fd65ea8072c89ca076c05c2cda425c13121861d0ba7f3fdd58",
+      "level_semantic_sha256": "4de37bdb4f11317f8c1cff08422a3653f00f9f1c31af92473bd153e7b3c952d6",
+      "variant": "star_4_fast",
+      "character": "luigi",
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "final.dll",
+      "native_sha256": "39d801b81055ccc312c578b89aab2059433a592d421e043e75d08e2025c8551c",
+      "results": [
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 2466,
+          "stars": 1,
+          "position": [
+            22.355995178222656,
+            70.89390563964844,
+            22.921335220336914
+          ],
+          "return": 32.11583294335287
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_star_4_fast_seed6.json",
+      "sequence_sha256": "2932cbcec42a4f208a246e6959e129a13f00e493e3b2e8c94bd782b258550f9d",
+      "sequence_semantic_sha256": "886f748a99b2179883a7f4fbff3dd591fca54cf0bf13847379e57d88f48976a6",
+      "level": "levels/ttc_ds_original.json",
+      "level_sha256": "7ffd8534ab5c79fd65ea8072c89ca076c05c2cda425c13121861d0ba7f3fdd58",
+      "level_semantic_sha256": "4de37bdb4f11317f8c1cff08422a3653f00f9f1c31af92473bd153e7b3c952d6",
+      "variant": "star_4_fast",
+      "character": "luigi",
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "final.dll",
+      "native_sha256": "39d801b81055ccc312c578b89aab2059433a592d421e043e75d08e2025c8551c",
+      "results": [
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 2836,
+          "stars": 1,
+          "position": [
+            22.965559005737305,
+            71.11323547363281,
+            22.24989128112793
+          ],
+          "return": 31.375769792008214
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_star_4_fast_seed7.json",
+      "sequence_sha256": "b4e836fcab3aafc5b84e5b788a948a574dbef0312c63acde5861fb9da8fcd226",
+      "sequence_semantic_sha256": "5df4f62954cbd25d8dc1d3643f6af3993ef4a7e522bcd47d60f9e8d696529426",
+      "level": "levels/ttc_ds_original.json",
+      "level_sha256": "7ffd8534ab5c79fd65ea8072c89ca076c05c2cda425c13121861d0ba7f3fdd58",
+      "level_semantic_sha256": "4de37bdb4f11317f8c1cff08422a3653f00f9f1c31af92473bd153e7b3c952d6",
+      "variant": "star_4_fast",
+      "character": "luigi",
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "final.dll",
+      "native_sha256": "39d801b81055ccc312c578b89aab2059433a592d421e043e75d08e2025c8551c",
+      "results": [
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 2797,
+          "stars": 1,
+          "position": [
+            23.500795364379883,
+            70.04948425292969,
+            23.6461181640625
+          ],
+          "return": 31.453620954882354
+        }
+      ]
+    }
+  ],
+  "replaces": "benchmarks/ttc_ds_thwomp_seed_plans_20261125.json",
+  "method_limits": "Routes come from privileged snapshot search, one per environment seed (the Thwomp's RNG).",
+  "source_archive": "benchmarks/sources/ds_routes_pound_clocks_20261202.zip",
+  "source_archive_sha256": "4607e6c1f3e889dd852f92fecd513f49ec93f0e8ed6b86f004d0f18316f91fc6"
+}

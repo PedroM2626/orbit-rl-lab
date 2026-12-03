@@ -16,8 +16,9 @@ replaced with `--force`; the ROM is never accepted as an output.
 ```powershell
 # static collision (as before)
 python tools/import_sm64ds.py --rom "roms/Super Mario 64 DS (USA) (Rev 1).nds" --output levels/ttc_ds_static.json --extract-dir local_assets/sm64ds --extract-all
-# collision + original overlay data (new output)
-python tools/import_sm64ds.py --rom "roms/Super Mario 64 DS (USA) (Rev 1).nds" --output levels/ttc_ds_original.json --mode original
+# collision + original overlay data, as the repository's level has it: with the random clock and with the
+# slow and fast hand, cubes, pendulums and plungers run from their source state machines
+python tools/import_sm64ds.py --rom "roms/Super Mario 64 DS (USA) (Rev 1).nds" --output levels/ttc_ds_original.json --mode original --random-clock --source-actors approximated
 ```
 
 `--extract-dir` is optional. With `--extract-all`, it extracts the 1,833 named
@@ -156,11 +157,20 @@ checked in overlay 35's constant pool.
 | `CT_MECHA11` (13 platforms) | `ct_mecha_obj11` | X spin 200 / 600 per frame, local X axis | exact |
 | `CT_MECHA04L/S` (conveyors) | `ct_mecha_obj04l/s` | speed 4096 / 8192; advance of 4·v per frame along the yaw | exact (`surface_velocity`) |
 | `CT_MECHA09` (elevators) | `ct_mecha_obj09` | 24576 / 40960 per frame; travel 0xA000 × low byte of the parameter | exact (back-and-forth path, constant speed) |
-| `CT_MECHA10` (hand) | `ct_mecha_obj10` | step −1092, pause 20 / 5 frames | approximate: stepwise → average rate (error ≤ 6°) |
-| `CT_MECHA01` (cubes) | `ct_mecha_obj01` | step 16384, wait 120 / 40, jump | approximate: 158 / 78-frame cycle → average rate; the jump is not modeled |
-| `CT_MECHA03` (pendulums) | `ct_mecha_obj03` | acceleration 13 / 22, initial angle 0x1964 | approximate: constant-acceleration oscillator → sinusoid with the same amplitude and period (128 / 96 frames) |
-| `CT_MECHA05` (plungers) | `ct_mecha_obj05` | wait 55 / 30, travel 0xFA000 | approximate: cycle simulated frame by frame (184 / 159) → fitted sinusoid; stopped = extended |
+| `CT_MECHA10` (hand) | `ct_mecha_obj10` | step −1092, pause 20 / 5 frames | source state machine on slow and fast; the importer's default is the average rate (error ≤ 6°) |
+| `CT_MECHA01` (cubes) | `ct_mecha_obj01` | step 16384, wait 120 / 40, jump | source state machine on slow and fast; the default is the average of the 158 / 78-frame cycle, without the jump |
+| `CT_MECHA03` (pendulums) | `ct_mecha_obj03` | acceleration 13 / 22, initial angle 0x1964 | source state machine on slow and fast; the default is a sinusoid with the same amplitude and period (128 / 96 frames) |
+| `CT_MECHA05` (plungers) | `ct_mecha_obj05` | wait 55 / 30, travel 0xFA000 | source state machine on slow and fast; the default is a sinusoid fitted to the 184 / 159-frame cycle; stopped = extended |
 | `CT_MECHA12L/S` | model only | — | no collision in the ROM |
+
+"Source state machine" is the repository's level (2 December 2026): the importer option
+`--source-actors approximated` drives the slow and fast meshes of those four actors with the same
+`ds_clock` motion as the random clock, in the clock's own setting, so they step, wait and jump as the
+pinned sources do; `tests/test_ds_clock.py` already compares that code with the independent oracle in
+every setting. 40 meshes changed and nothing else did
+([evidence](../benchmarks/ds_fixed_clocks_20261202.json), with the level before and after).
+`--source-actors` without a value also replaces the gears, platforms, belts and elevators, whose
+adapters were exact already; the repository's level leaves those as they were.
 
 In the table, “exact” describes the parameters and the motion rule used by
 the adapter. The comparison still lacks aligned trajectories from a DS
@@ -213,9 +223,9 @@ Routes on the random clock (2 December 2026): Get a Hand (`star_3_random`), the 
 from the spawn with its seed on the GNU build (the reports are `benchmarks/ttc_ds_random_*_seed_plans_20261202.json`,
 each with its archive). The routes are seed-specific: a random clock changes with the seed, and one recording of the
 fixed clocks does not follow it. The 100-coin routes of the filters 2, 3, 4, 5 and 7 are the star 1 routes (the
-filters leave the coins the route needs in place), as on the fixed clocks. On the MSVC build 68 of the 72 recordings replay as recorded; four (Get a Hand seeds 0 and 5, the star 6 100 coins
-seed 5, the red coins seed 7) diverge in the floating point and finish with the feedback controller (25 to 374
-corrections). Five random-clock objectives still have no
+filters leave the coins the route needs in place), as on the fixed clocks. On the MSVC build 65 of the 72 recordings
+replay as recorded; seven (the 100 coins of seed 2, one route shared by the stars 1 to 5 and 7, and the star 6 100 coins
+of seed 7) diverge in the floating point and finish with the feedback controller. Five random-clock objectives still have no
 route: the stars 1, 2, 4, 5 and 7 (Luigi's cage, silver stars and Thwomp missions), which took hours of search on
 each fixed clock.
 
@@ -234,21 +244,24 @@ are 5 and 10. The stopped hands remain static. Windows GNU, Windows
 MSVC and Ubuntu GNU each reproduced the model over 181 pose samples per
 moving hand and repeated the exact pose sequence after snapshot restore.
 
-The existing slow and fast `Get a Hand` recordings gave 0/8 each with
+The `Get a Hand` recordings of that date gave 0/8 each with
 the sampled hand and fixed controls. With the same trace and feedback,
-both clocks passed 8/8 per build. The importer defaults to the averaged
-hand already used by the shipped levels. Live DS timing and collisions
-still need comparison. [Pose and replay results](../benchmarks/ttc_ds_sampled_hand_20261128.json).
+both clocks passed 8/8 per build. The importer still defaults to the averaged
+hand; the repository's level now takes both hands from the source state machine
+(`--source-actors approximated`, above), which replaces this option there. Live DS
+timing and collisions still need comparison. [Pose and replay results](../benchmarks/ttc_ds_sampled_hand_20261128.json).
 
-#### Ground pound (option, 2 December 2026)
+#### Ground pound (2 December 2026)
 
 The recorded pound (`ground_pound` of `benchmarks/ds_player_moves_20261201.json`) is a rule too: gravity acts on a
 standstill on the control of the press (-4 units), twelve controls rise 6 units without gravity, one more control
 is gravity on a standstill, then the fall leaves at 50 and gains 4 a control (54, 58, 62, 66), and the horizontal
 speed is lost. `ground_pound_response` in `player_physics` runs it (`tools/ds_responses.py`,
-`OPTIONAL_RESPONSES`); on the recorded pound the height error falls from 118 to 1.9 units. It is not in the imported
-courses: the 20 recorded Mario routes all press crouch in the air, and none replays with it on. Turning it on means
-searching them again, and `tools/ds_pound_evidence.py` is ready to chain the older proofs to the level before it.
+`OPTIONAL_RESPONSES`); on the recorded pound the height error falls from 118 units to less than 0.1. The imported
+Tick Tock Clock DS level now has it (Mario only), added after the other responses:
+[`benchmarks/ds_ground_pound_20261202.json`](../benchmarks/ds_ground_pound_20261202.json) archives the level before
+and after, which differ in that key alone, and the older DS proofs are checked through that chain. The
+[routes were searched again](#routes-after-the-pound-and-the-source-clocks) with it.
 
 ### Thwomp collision and nominal cycle
 
@@ -476,7 +489,7 @@ every recorded move):
 | Backflip: high, along | 546.8, 264 | 472.5, 532 | 546.7, 264 |
 | Side flip | 546.8 | 256.7 | 546.7 |
 | Long jump, top horizontal speed | 54 | 32 | 54 |
-| Ground pound | 282.8 | 209.9 | 220.3 (not ported) |
+| Ground pound | 282.8 | 209.9 | 282.8 |
 
 A running jump's speed matches within 0.13 units rms across the take-off, flight
 and landing. The four triple-jump chains match to 0.03 units in height and 0.2 in
@@ -500,7 +513,7 @@ speed until control 87, where the game's floor ends. What the options are:
 - Only Mario gets them, as the Galaxy walk does. Luigi, Wario and Yoshi keep
   their figures, and a power-up keeps its own motion.
 
-What the options leave unported or unmeasured: the ground pound, the long
+What the options leave unported or unmeasured: the long
 jump's landing (the game drops to 10 where the simulator keeps its speed), the
 sideways speed in the air and the walk's turning speed (both taken from the
 Mario 64 responses), a backflip's drive (the jump's), and the pad's all-or-
@@ -534,13 +547,50 @@ responses; [`benchmarks/ds_measured_responses_20261201.json`](../benchmarks/ds_m
 keeps that level and this one, and shows they differ in `player_physics` only. The red-coin
 proofs stand for the routes they were made for, which these replace.
 
+### Routes after the pound and the source clocks
+
+The ground pound and the source state machines broke most routes again. On 2 December 2026
+every Mario recording (92, from 42 distinct searches) and Luigi's 24 recordings of the slow and
+fast clocks were searched again on the new level and replayed from the spawn; the 19 Luigi
+recordings of the stopped clock did not change. The searches are
+`explore_route_20261127.py` over native snapshots, guided by an older route or by a finished
+route of another clock or seed. Two missions needed the search to know more than position: Luigi's
+silver stars (it now counts stars) and the switch star 2 on the slow clock (it only credits progress
+past the switch once Mario has stood on it, within the star's 300 controls).
+
+| Route | Fast | Slow | Stopped |
+| --- | --- | --- | --- |
+| Get a Hand | 2,154 | 1,884 | 1,931 |
+| Red coins | 1,826 | 2,437 | 2,010 |
+| 100 coins, every star filter but 6 | 6,711 | 4,967 | |
+| 100 coins, star filter 6 | 4,282 | 5,256 | |
+| Luigi: cage | 1,776 | 1,888 | unchanged |
+| Luigi: star 2 | 1,773 | 1,751 | unchanged |
+| Luigi: star 5 | 1,856 | 2,009 | unchanged |
+| Luigi: star 7 | 2,638 | 3,259 | unchanged |
+| Luigi: star 4, one per seed 0 to 7 | 2,214 to 2,972 | 2,233 to 3,753 | unchanged |
+
+On the random clock, per seed: Get a Hand 1,177 to 1,826 controls, the red coins 2,156 to 3,190,
+the 100 coins 4,959 to 6,516 (star filter 6: 4,615 to 6,135). The 116 recordings that changed total
+498,102 controls instead of 523,843. The fixed-clock routes replay with eight seeds and the
+seed-specific ones with their own seed; the [report](../benchmarks/ds_routes_pound_clocks_20261202.json)
+lists them and its archive keeps the accepted searches and job scripts. On the MSVC build 106 of the 116
+replay as recorded and the other 10 (the seven random-clock ones above and three of Luigi's star 4 seeds)
+finish with the feedback controller. On Linux GNU the fixed-clock routes, Luigi's recordings
+(star 7 on the fast clock has its own, `ttc_ds_luigi_star_7_fast_linux`) and the star 6 100-coin routes
+(searched three more times per clock until one replayed there too) finish with the feedback controller.
+Nine random-clock recordings still diverge there: the 100 coins of seed 3 (one route shared by the stars
+1 to 5 and 7), the star 6 100 coins of the seeds 0 and 6, and the red coins of seed 3; no random-clock
+route is claimed on Linux. The star 4 seed plans of the slow and fast clocks have new reports
+([fast](../benchmarks/ttc_ds_star4_fast_seed_plans_20261202.json),
+[slow](../benchmarks/ttc_ds_star4_slow_seed_plans_20261202.json)).
+
 ### Limits
 
 One character (Mario), one flat floor and the digital pad, in an emulator rather
 than on a console. Turning, camera-relative control, walls and wall kicks,
 slopes and slides, water, poles, ledges, punches and dives and the other
-characters were not measured. The ground pound was recorded but its rule was not
-worked out.
+characters were not measured.
 
 ## Unsupported records and behavior limits
 
@@ -556,7 +606,7 @@ worked out.
 | DS player controller | Source character ratios and selected powers exist; the complete movement state machine is not ported. Walk, run, jumps, flips and the long jump are [measured and available as options](#ported-as-optional-responses-1-december-2026), on in the imported Tick Tock Clock DS level. |
 
 Limits that still hold for what was imported: the mechanism adapters marked as
-approximate; the random setting; coins with the framework's simplified collection
+approximate; the actor update order of the random clock; coins with the framework's simplified collection
 (healing and reward, not the DS actor); and a spawn whose original support, if
 any, was not identified.
 

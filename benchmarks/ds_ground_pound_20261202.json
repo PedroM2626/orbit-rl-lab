@@ -1,0 +1,20 @@
+{
+ "kind": "ds_ground_pound_added_to_the_level",
+ "created_utc": "2026-12-03T05:42:28.194201+00:00",
+ "scope": "levels/ttc_ds_original.json gains `ground_pound_response` of tools/ds_responses.py (the recorded pound of benchmarks/ds_player_moves_20261201.json: a hop of twelve controls, a pause, then a fall that gains four units a control). Only Mario uses it. The Mario routes were searched again with it on.",
+ "original_game_equivalence": false,
+ "training_data": false,
+ "figures": {
+  "hop_controls": 12,
+  "rise_speed": 1.7999999999999998,
+  "fall_speed": 15.0
+ },
+ "measurements": "benchmarks/ds_player_moves_20261201.json",
+ "native_sha256": "39d801b81055ccc312c578b89aab2059433a592d421e043e75d08e2025c8551c",
+ "source_archive": "benchmarks/sources/ds_ground_pound_20261202.zip",
+ "source_archive_sha256": "2660f7e57d47380c1aa11224f618758abb1d8687b74ebf52233ccd78dbc2dcf6",
+ "archive_sha256": {
+  "inputs/level-before.json": "23c8a738a99a3650604b7faf0ad4febd154c19706a79ac01e7444bbb38faddf9",
+  "inputs/level-after.json": "4de37bdb4f11317f8c1cff08422a3653f00f9f1c31af92473bd153e7b3c952d6"
+ }
+}

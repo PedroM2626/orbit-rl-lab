@@ -566,6 +566,24 @@ class MechanismTests(unittest.TestCase):
         with self.assertRaises(FormatError):
             mechanisms.motion_for("CT_MECHA99", 2, record, tables, 10)
 
+    def test_approximated_actors_follow_the_source_on_the_fixed_clocks_and_the_exact_ones_stay(self):
+        tables = mechanisms.read_tables(self.overlays())[0]
+        record = {"rotation_raw": [0, 0, 0], "param": 0}
+        for setting in (0, 1):
+            for name in ("CT_MECHA10", "CT_MECHA01", "CT_MECHA03", "CT_MECHA05"):
+                with self.subTest(name=name, setting=setting):
+                    motion = mechanisms.motion_for(name, setting, record, tables, 10, source_actors="approximated")[1]
+                    self.assertIn("ds_clock", motion)
+            for name in ("CT_MECHA06", "CT_MECHA11", "CT_MECHA09", "CT_MECHA04L"):
+                with self.subTest(name=name, setting=setting):
+                    plain = mechanisms.motion_for(name, setting, record, tables, 10)
+                    chosen = mechanisms.motion_for(name, setting, record, tables, 10, source_actors="approximated")
+                    self.assertEqual(plain, chosen)
+        # The stopped clock was exact already and the random one always follows the source.
+        for name in ("CT_MECHA10", "CT_MECHA01"):
+            self.assertEqual(mechanisms.motion_for(name, 3, record, tables, 10),
+                             mechanisms.motion_for(name, 3, record, tables, 10, source_actors="approximated"))
+
     def test_source_state_machines_take_the_rom_table_values_of_each_setting(self):
         tables = mechanisms.read_tables(self.overlays())[0]
         record = {"rotation_raw": [0, 0, 0], "param": 0}
@@ -903,7 +921,8 @@ class OptionalLocalOriginalDataIntegration(unittest.TestCase):
         stored = json.loads(committed.read_text(encoding="utf8"))
         stored["provenance"]["source_rom"].pop("path")
         # The committed level carries the random clock; the class fixture does not.
-        fresh = json.loads(json.dumps(import_original_rom(LOCAL_ROM, random_clock=True)[0]))
+        fresh = json.loads(json.dumps(import_original_rom(
+            LOCAL_ROM, random_clock=True, source_actors="approximated")[0]))
         fresh["provenance"]["source_rom"].pop("path")
         # The retained import snapshot predates the nominal Silver Star
         # runtime. Permit only the five identified notice migrations; every

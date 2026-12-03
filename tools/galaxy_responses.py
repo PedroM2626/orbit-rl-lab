@@ -7,6 +7,7 @@ physics without them, so that each comparison states which responses it turns on
 """
 
 import copy
+import math
 
 GROUND_RESPONSE = {
     "start_speed": 0.0,
@@ -18,6 +19,10 @@ GROUND_RESPONSE = {
     # A spin on the ground holds a standing Mario for 18 controls after the press and slows a moving one to 3.93 m/s,
     # keeping 0.86 of the excess a control (Twisty Trials, Dolphin).
     "spin": {"controls": 18, "speed": 3.93, "relax": 0.86},
+    # A stick turned against a run swings the heading in these steps (degrees a control, from the first control
+    # of the turn) and does not slow the run down: 90 degrees takes 8 to 9 controls, 180 degrees 13 (Dolphin).
+    "crouch_keeps_run_above": 4.0,
+    "turn": {"min_speed": 3.0, "steps": [math.radians(d) for d in (6, 10, 10, 11, 12, 14, 15, 16, 17, 17, 18, 18)]},
     "coast_deceleration": 9.0,
     "brake_deceleration": 36.0,
     "brake_threshold": 4.8,
@@ -64,8 +69,29 @@ AIR_SPIN_RESPONSE = {
 }
 
 # What an imported Galaxy course turns on.
+# Moves measured in Dolphin (2 December 2026). The backflip leaves one control after its press, keeps its 3 m/s back
+# for 8 controls and then loses 3.9% a control. The long jump's launch control rises 19.5 cm and runs 8.2 cm less than
+# a whole control, and with the stick held it gains 0.126 m/s a control going up and loses 0.108 going down. The ground pound's press control falls 18.4 cm, it hangs for 7 controls and then falls at 12, 59.3,
+# 100.9, 136.1 cm a control, each step 85% of the one before the gain of the last, (the table goes on that way).
+POUND_FALL_CM = [12.0, 59.3, 100.9, 136.1]
+for _ in range(8):
+    POUND_FALL_CM.append(POUND_FALL_CM[-1] + (POUND_FALL_CM[-1] - POUND_FALL_CM[-2]) * 0.85)
+GALAXY_MOVES = {
+    "backflip_delay": 1,
+    "backflip_hold": 8,
+    "backflip_decay": 0.961,
+    "long_jump_lag": 0.195,
+    "long_jump_lag_forward": 0.082,
+    "long_jump_rise_gain": 0.126,
+    "long_jump_fall_loss": 0.108,
+    "pound_press_speed": 18.4 * 0.3,
+    "pound_hang_controls": 7,
+    "pound_fall": [round(cm * 0.3, 4) for cm in POUND_FALL_CM],
+}
+
 COURSE_RESPONSES = {
     "ground_response": GROUND_RESPONSE,
+    "galaxy_moves": GALAXY_MOVES,
     "stationary_jump_response": STATIONARY_JUMP_RESPONSE,
     "running_jump_response": RUNNING_JUMP_RESPONSE,
     "air_spin_response": AIR_SPIN_RESPONSE,
@@ -76,6 +102,7 @@ COURSE_RESPONSES = {
     "long_jump_speed": 9.5,
     "long_jump_forward": 10.0,
     "long_jump_multiplier": 0.0,
+    "long_jump_preserve_speed": True,
     "long_jump_gravity_scale": 17.1 / 28.0,
     "backflip_speed": 19.47,
     "backflip_horizontal": 3.0,

@@ -1,0 +1,27 @@
+{
+ "kind": "ds_fixed_clocks_follow_the_source_state_machines",
+ "created_utc": "2026-12-03T05:42:28.194201+00:00",
+ "scope": "levels/ttc_ds_original.json: the slow and fast clocks' cog (hand), rotate-block, pendulum and plunger meshes follow the source state machines (ds_clock) instead of a mean rate, a sine or a mean rotation. The stopped clock, the gears, platforms, belts and elevators are unchanged.",
+ "original_game_equivalence": false,
+ "training_data": false,
+ "importer": "tools/import_sm64ds.py --random-clock --source-actors approximated",
+ "oracle": "tools/ds_clock_oracle.py; tests/test_ds_clock.py compares the native state with it in every clock setting",
+ "native_sha256": "39d801b81055ccc312c578b89aab2059433a592d421e043e75d08e2025c8551c",
+ "changed_meshes": 50,
+ "changed_meshes_by_actor_and_setting": {
+  "cube_0": 8,
+  "cube_1": 8,
+  "pendulum_0": 4,
+  "pendulum_1": 4,
+  "plunger_0": 11,
+  "plunger_1": 11,
+  "hand_0": 2,
+  "hand_1": 2
+ },
+ "source_archive": "benchmarks/sources/ds_fixed_clocks_20261202.zip",
+ "source_archive_sha256": "b7032116c08d9221d651fc557104d24c13fde9909fdcf09a9fbed611b1ed2d15",
+ "archive_sha256": {
+  "inputs/level-before.json": "19a7a3ded3423cbef3b1c436a74c3694a2e3f4cab9dda7f7ad7575be80512c13",
+  "inputs/level-after.json": "23c8a738a99a3650604b7faf0ad4febd154c19706a79ac01e7444bbb38faddf9"
+ }
+}

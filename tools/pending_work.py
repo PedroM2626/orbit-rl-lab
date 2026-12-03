@@ -12,7 +12,7 @@ from pathlib import Path
 import re
 
 from audit_docs import DS_RANDOM_REPORTS, N64_RANDOM_REPORTS, replay_errors, semantic_hash
-from ds_star4_evidence import DS_THWOMP_REPORTS
+from ds_star4_evidence import DS_STAR4_CURRENT_REPORTS
 from verify_collections import evidence_errors as collection_errors
 from verify_inspections import evidence_errors as inspection_errors
 
@@ -133,7 +133,7 @@ def inventory(root):
         (
             ("benchmarks/course_sequences.json", "fixed_recording"),
             *((path, "separate_seed_plan") for path in N64_RANDOM_REPORTS),
-            *((path, "separate_seed_plan") for path in DS_THWOMP_REPORTS),
+            *((path, "separate_seed_plan") for path in DS_STAR4_CURRENT_REPORTS),
             *((path, "separate_seed_plan") for path in DS_RANDOM_REPORTS),
         ),
     )

@@ -34,10 +34,12 @@ class DSMeasuredResponsesEvidence(unittest.TestCase):
         self.assertTrue(evidence_errors(ROOT, bad))
         with tempfile.TemporaryDirectory() as folder:
             fixture = Path(folder)
-            from ds_random_clock_evidence import REPORT as RANDOM_REPORT
-            random_report = json.loads((ROOT / RANDOM_REPORT).read_text(encoding="utf8"))
-            for name in ("levels/ttc_ds_original.json", REPORT, self.report["source_archive"],
-                         RANDOM_REPORT, random_report["source_archive"]):
+            import ds_fixed_clock_evidence, ds_pound_evidence, ds_random_clock_evidence
+            later = []
+            for step in (ds_random_clock_evidence, ds_fixed_clock_evidence, ds_pound_evidence):
+                report = json.loads((ROOT / step.REPORT).read_text(encoding="utf8"))
+                later += [step.REPORT, report["source_archive"]]
+            for name in ("levels/ttc_ds_original.json", REPORT, self.report["source_archive"], *later):
                 destination = fixture / name
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 data = (ROOT / name).read_bytes()

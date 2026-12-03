@@ -1,6 +1,6 @@
 {
   "kind": "per_seed_native_planner_reachability_not_one_fixed_policy",
-  "created_utc": "2026-12-02T23:22:36.082213+00:00",
+  "created_utc": "2026-12-03T05:42:37.763755+00:00",
   "full_start": true,
   "required_seeds": [
     0,
@@ -16,11 +16,11 @@
   "results": [
     {
       "sequence": "examples/sequences/ttc_ds_red_coins_random_seed0.json",
-      "sequence_sha256": "addaf6ccd39c6c9a8c5e66d64aac99e8cc46b824241f972139092333f3efc2ec",
-      "sequence_semantic_sha256": "ddec22be9f1d605cb9cc90ac28173685ce31ceac8a1de8f5c1370efac198751d",
+      "sequence_sha256": "1033ced9d0ff2af0ed37a5e4ad41bfb75281fed0203b2a351163fde2e7d74404",
+      "sequence_semantic_sha256": "8837894a3bbdfd65e0820e2ee3cbb4099effac3ce173b0a952de60e2b17f764c",
       "level": "levels/ttc_ds_original.json",
-      "level_sha256": "df424856866a981f0c87ef7b29e0b6e11197ba8dfd1f93609b16124c4eb6868a",
-      "level_semantic_sha256": "19a7a3ded3423cbef3b1c436a74c3694a2e3f4cab9dda7f7ad7575be80512c13",
+      "level_sha256": "7ffd8534ab5c79fd65ea8072c89ca076c05c2cda425c13121861d0ba7f3fdd58",
+      "level_semantic_sha256": "4de37bdb4f11317f8c1cff08422a3653f00f9f1c31af92473bd153e7b3c952d6",
       "variant": "star_6_random",
       "character": null,
       "secondary_nozzle": null,
@@ -30,30 +30,30 @@
       "episodes": 1,
       "successes": 1,
       "expected_steps_match": true,
-      "native_library": "mario_rl.dll",
-      "native_sha256": "bb448b249e068b517300e7c340cc10180c1a25b266287e5478a54f4ac5d03de4",
+      "native_library": "final.dll",
+      "native_sha256": "39d801b81055ccc312c578b89aab2059433a592d421e043e75d08e2025c8551c",
       "results": [
         {
           "seed": 0,
           "success": true,
-          "steps": 2695,
+          "steps": 2703,
           "stars": 1,
           "position": [
-            18.357851028442383,
-            -46.10990524291992,
-            6.896873950958252
+            18.09082794189453,
+            -46.0639762878418,
+            7.695511341094971
           ],
-          "return": 31.42906942346599
+          "return": 31.409926535910927
         }
       ]
     },
     {
       "sequence": "examples/sequences/ttc_ds_red_coins_random_seed1.json",
-      "sequence_sha256": "623bd5f662b1d79245408cda3c0e8e3b3776879a734dd8ac91167f718850aecd",
-      "sequence_semantic_sha256": "5835fff085b56fe1d8099613dd7d1b1c5119965bdca1c05d0273e92fd372db2c",
+      "sequence_sha256": "5aff014d6906bdf1c3c25559a0e2aba29a396b0aca6b62c9f83d1ec0bdc8cd5b",
+      "sequence_semantic_sha256": "ebba15070085d9bbf4ec5d4b875409061d96354ca5e54cae07865c6c8aeefa99",
       "level": "levels/ttc_ds_original.json",
-      "level_sha256": "df424856866a981f0c87ef7b29e0b6e11197ba8dfd1f93609b16124c4eb6868a",
-      "level_semantic_sha256": "19a7a3ded3423cbef3b1c436a74c3694a2e3f4cab9dda7f7ad7575be80512c13",
+      "level_sha256": "7ffd8534ab5c79fd65ea8072c89ca076c05c2cda425c13121861d0ba7f3fdd58",
+      "level_semantic_sha256": "4de37bdb4f11317f8c1cff08422a3653f00f9f1c31af92473bd153e7b3c952d6",
       "variant": "star_6_random",
       "character": null,
       "secondary_nozzle": null,
@@ -63,30 +63,30 @@
       "episodes": 1,
       "successes": 1,
       "expected_steps_match": true,
-      "native_library": "mario_rl.dll",
-      "native_sha256": "bb448b249e068b517300e7c340cc10180c1a25b266287e5478a54f4ac5d03de4",
+      "native_library": "final.dll",
+      "native_sha256": "39d801b81055ccc312c578b89aab2059433a592d421e043e75d08e2025c8551c",
       "results": [
         {
           "seed": 1,
           "success": true,
-          "steps": 2358,
+          "steps": 2887,
           "stars": 1,
           "position": [
-            16.060842514038086,
-            -45.52353286743164,
-            7.104508876800537
+            16.187313079833984,
+            -46.304901123046875,
+            8.09079647064209
           ],
-          "return": 32.09341478114948
+          "return": 31.20349770342
         }
       ]
     },
     {
       "sequence": "examples/sequences/ttc_ds_red_coins_random_seed2.json",
-      "sequence_sha256": "61f90971ae2dfd8c31df3fc621f8062143045e9c70be88e7d532e87ac93c1c89",
-      "sequence_semantic_sha256": "fdd6e23ed23f304e0a8ecaf89950c29e096838857d50504272cdc1dfd261df57",
+      "sequence_sha256": "f32d3b920a1620655029e73b085483ae33e85e741dec1160fea93a66b8fc4d60",
+      "sequence_semantic_sha256": "1097c42abeded77005deca3b54d7e2147f2f37891758c2098ec0ce4d719f4c1b",
       "level": "levels/ttc_ds_original.json",
-      "level_sha256": "df424856866a981f0c87ef7b29e0b6e11197ba8dfd1f93609b16124c4eb6868a",
-      "level_semantic_sha256": "19a7a3ded3423cbef3b1c436a74c3694a2e3f4cab9dda7f7ad7575be80512c13",
+      "level_sha256": "7ffd8534ab5c79fd65ea8072c89ca076c05c2cda425c13121861d0ba7f3fdd58",
+      "level_semantic_sha256": "4de37bdb4f11317f8c1cff08422a3653f00f9f1c31af92473bd153e7b3c952d6",
       "variant": "star_6_random",
       "character": null,
       "secondary_nozzle": null,
@@ -96,30 +96,30 @@
       "episodes": 1,
       "successes": 1,
       "expected_steps_match": true,
-      "native_library": "mario_rl.dll",
-      "native_sha256": "bb448b249e068b517300e7c340cc10180c1a25b266287e5478a54f4ac5d03de4",
+      "native_library": "final.dll",
+      "native_sha256": "39d801b81055ccc312c578b89aab2059433a592d421e043e75d08e2025c8551c",
       "results": [
         {
           "seed": 2,
           "success": true,
-          "steps": 2640,
+          "steps": 2301,
           "stars": 1,
           "position": [
-            15.603474617004395,
+            15.887505531311035,
             -46.649898529052734,
-            7.199337005615234
+            6.072388172149658
           ],
-          "return": 31.775601987959817
+          "return": 32.23071599693503
         }
       ]
     },
     {
       "sequence": "examples/sequences/ttc_ds_red_coins_random_seed3.json",
-      "sequence_sha256": "42b4a54b37ef5e3754ef4f78fc9a7cf035bc31f534067799eb09c6cb62159771",
-      "sequence_semantic_sha256": "99529922a3abf54c0741e48e58df18a11f983dc531353919b6a39ec5db1e74c1",
+      "sequence_sha256": "58567032bcf2e508e22582dba537266e2e881afe381c4e6dfcefc605c5b05bc0",
+      "sequence_semantic_sha256": "eddb365574501c5c319a8211850f208b602a065d9ad56fe23239bf1abd3cdb5c",
       "level": "levels/ttc_ds_original.json",
-      "level_sha256": "df424856866a981f0c87ef7b29e0b6e11197ba8dfd1f93609b16124c4eb6868a",
-      "level_semantic_sha256": "19a7a3ded3423cbef3b1c436a74c3694a2e3f4cab9dda7f7ad7575be80512c13",
+      "level_sha256": "7ffd8534ab5c79fd65ea8072c89ca076c05c2cda425c13121861d0ba7f3fdd58",
+      "level_semantic_sha256": "4de37bdb4f11317f8c1cff08422a3653f00f9f1c31af92473bd153e7b3c952d6",
       "variant": "star_6_random",
       "character": null,
       "secondary_nozzle": null,
@@ -129,30 +129,30 @@
       "episodes": 1,
       "successes": 1,
       "expected_steps_match": true,
-      "native_library": "mario_rl.dll",
-      "native_sha256": "bb448b249e068b517300e7c340cc10180c1a25b266287e5478a54f4ac5d03de4",
+      "native_library": "final.dll",
+      "native_sha256": "39d801b81055ccc312c578b89aab2059433a592d421e043e75d08e2025c8551c",
       "results": [
         {
           "seed": 3,
           "success": true,
-          "steps": 2598,
+          "steps": 2388,
           "stars": 1,
           "position": [
-            16.228506088256836,
+            15.558923721313477,
             -46.649898529052734,
-            8.192818641662598
+            6.9927568435668945
           ],
-          "return": 31.845223835553043
+          "return": 32.26723866921384
         }
       ]
     },
     {
       "sequence": "examples/sequences/ttc_ds_red_coins_random_seed4.json",
-      "sequence_sha256": "ed4d07d292fde2a68d7ed2ff9e9db2ccdff04d455807b4c22b004e4b05d59fe5",
-      "sequence_semantic_sha256": "eff45be3404bf459c08738502d42abe2b61be5a0b51ad44422c1a795760f9332",
+      "sequence_sha256": "775632a07c984b3bc82c659f4c5a88fa98d1b634b403592e02abcd84576206fe",
+      "sequence_semantic_sha256": "323c2f25459fa32fadf11475be48d41165860b432c143941b729872caf614840",
       "level": "levels/ttc_ds_original.json",
-      "level_sha256": "df424856866a981f0c87ef7b29e0b6e11197ba8dfd1f93609b16124c4eb6868a",
-      "level_semantic_sha256": "19a7a3ded3423cbef3b1c436a74c3694a2e3f4cab9dda7f7ad7575be80512c13",
+      "level_sha256": "7ffd8534ab5c79fd65ea8072c89ca076c05c2cda425c13121861d0ba7f3fdd58",
+      "level_semantic_sha256": "4de37bdb4f11317f8c1cff08422a3653f00f9f1c31af92473bd153e7b3c952d6",
       "variant": "star_6_random",
       "character": null,
       "secondary_nozzle": null,
@@ -162,30 +162,30 @@
       "episodes": 1,
       "successes": 1,
       "expected_steps_match": true,
-      "native_library": "mario_rl.dll",
-      "native_sha256": "bb448b249e068b517300e7c340cc10180c1a25b266287e5478a54f4ac5d03de4",
+      "native_library": "final.dll",
+      "native_sha256": "39d801b81055ccc312c578b89aab2059433a592d421e043e75d08e2025c8551c",
       "results": [
         {
           "seed": 4,
           "success": true,
-          "steps": 2835,
+          "steps": 2291,
           "stars": 1,
           "position": [
-            16.294540405273438,
-            -45.64272689819336,
-            7.752361297607422
+            15.59002685546875,
+            -46.649898529052734,
+            7.008049964904785
           ],
-          "return": 31.37912478565704
+          "return": 32.28222913586069
         }
       ]
     },
     {
       "sequence": "examples/sequences/ttc_ds_red_coins_random_seed5.json",
-      "sequence_sha256": "29a2672f32e45e7750a539832ebc107172c2e3bfd19e462d64240318e3a43e79",
-      "sequence_semantic_sha256": "acbf5f388996c0b880918ea4d0f0b4c8952e16300034b40ef9a12c616ecf372f",
+      "sequence_sha256": "7d32f42c8310480c7cae345769e27461b4ec7855847e9615c47ecb8558cb4935",
+      "sequence_semantic_sha256": "5872ed0d667a5ff7ab5beea94714b819e448b4806747da509a1e0df87722296e",
       "level": "levels/ttc_ds_original.json",
-      "level_sha256": "df424856866a981f0c87ef7b29e0b6e11197ba8dfd1f93609b16124c4eb6868a",
-      "level_semantic_sha256": "19a7a3ded3423cbef3b1c436a74c3694a2e3f4cab9dda7f7ad7575be80512c13",
+      "level_sha256": "7ffd8534ab5c79fd65ea8072c89ca076c05c2cda425c13121861d0ba7f3fdd58",
+      "level_semantic_sha256": "4de37bdb4f11317f8c1cff08422a3653f00f9f1c31af92473bd153e7b3c952d6",
       "variant": "star_6_random",
       "character": null,
       "secondary_nozzle": null,
@@ -195,30 +195,30 @@
       "episodes": 1,
       "successes": 1,
       "expected_steps_match": true,
-      "native_library": "mario_rl.dll",
-      "native_sha256": "bb448b249e068b517300e7c340cc10180c1a25b266287e5478a54f4ac5d03de4",
+      "native_library": "final.dll",
+      "native_sha256": "39d801b81055ccc312c578b89aab2059433a592d421e043e75d08e2025c8551c",
       "results": [
         {
           "seed": 5,
           "success": true,
-          "steps": 2766,
+          "steps": 2156,
           "stars": 1,
           "position": [
-            16.86225128173828,
+            18.03432273864746,
             -46.649898529052734,
-            8.438343048095703
+            7.937156677246094
           ],
-          "return": 31.516186575754546
+          "return": 32.50661245081574
         }
       ]
     },
     {
       "sequence": "examples/sequences/ttc_ds_red_coins_random_seed6.json",
-      "sequence_sha256": "c6f9d80eca5754d926805b491dc3e6b21a908859ed49340ffb18c645d44a352b",
-      "sequence_semantic_sha256": "e39fa0c452b5f3aaeb2b22af4eb40495f00c8915557e902bedb874e875b298e5",
+      "sequence_sha256": "837bb547382d41a3c9d41ea0742d7300ce59ae35ec6fb4aa5da666b470c0521e",
+      "sequence_semantic_sha256": "7a7d35d934d1edd6206e33ffd30434a28ff3d0d73d96ff453b108a5cee0c8246",
       "level": "levels/ttc_ds_original.json",
-      "level_sha256": "df424856866a981f0c87ef7b29e0b6e11197ba8dfd1f93609b16124c4eb6868a",
-      "level_semantic_sha256": "19a7a3ded3423cbef3b1c436a74c3694a2e3f4cab9dda7f7ad7575be80512c13",
+      "level_sha256": "7ffd8534ab5c79fd65ea8072c89ca076c05c2cda425c13121861d0ba7f3fdd58",
+      "level_semantic_sha256": "4de37bdb4f11317f8c1cff08422a3653f00f9f1c31af92473bd153e7b3c952d6",
       "variant": "star_6_random",
       "character": null,
       "secondary_nozzle": null,
@@ -228,30 +228,30 @@
       "episodes": 1,
       "successes": 1,
       "expected_steps_match": true,
-      "native_library": "mario_rl.dll",
-      "native_sha256": "bb448b249e068b517300e7c340cc10180c1a25b266287e5478a54f4ac5d03de4",
+      "native_library": "final.dll",
+      "native_sha256": "39d801b81055ccc312c578b89aab2059433a592d421e043e75d08e2025c8551c",
       "results": [
         {
           "seed": 6,
           "success": true,
-          "steps": 3206,
+          "steps": 3190,
           "stars": 1,
           "position": [
-            17.87079429626465,
-            -46.174903869628906,
-            8.053166389465332
+            17.535240173339844,
+            -46.64990997314453,
+            8.346406936645508
           ],
-          "return": 30.6495612928411
+          "return": 30.672954188659787
         }
       ]
     },
     {
       "sequence": "examples/sequences/ttc_ds_red_coins_random_seed7.json",
-      "sequence_sha256": "430a68d05a94513fe3857658b01d242d5cfdffcef2a26bda5d5693d4701b8423",
-      "sequence_semantic_sha256": "f4ae73d070ef8f7ef03931917d9712d42403d03476fadc3ab7a2cfd5f3964971",
+      "sequence_sha256": "4c003c06ad767ab0160512b9eb0e75599a5b6a88bee8af67ea81bf0e0d316638",
+      "sequence_semantic_sha256": "9c02bdc6a64ec259242e3a32da0582d0f998b0911fa5093ad4e40fbfc151d74e",
       "level": "levels/ttc_ds_original.json",
-      "level_sha256": "df424856866a981f0c87ef7b29e0b6e11197ba8dfd1f93609b16124c4eb6868a",
-      "level_semantic_sha256": "19a7a3ded3423cbef3b1c436a74c3694a2e3f4cab9dda7f7ad7575be80512c13",
+      "level_sha256": "7ffd8534ab5c79fd65ea8072c89ca076c05c2cda425c13121861d0ba7f3fdd58",
+      "level_semantic_sha256": "4de37bdb4f11317f8c1cff08422a3653f00f9f1c31af92473bd153e7b3c952d6",
       "variant": "star_6_random",
       "character": null,
       "secondary_nozzle": null,
@@ -261,20 +261,20 @@
       "episodes": 1,
       "successes": 1,
       "expected_steps_match": true,
-      "native_library": "mario_rl.dll",
-      "native_sha256": "bb448b249e068b517300e7c340cc10180c1a25b266287e5478a54f4ac5d03de4",
+      "native_library": "final.dll",
+      "native_sha256": "39d801b81055ccc312c578b89aab2059433a592d421e043e75d08e2025c8551c",
       "results": [
         {
           "seed": 7,
           "success": true,
-          "steps": 3189,
+          "steps": 2840,
           "stars": 1,
           "position": [
-            15.779643058776855,
+            15.647512435913086,
             -46.649898529052734,
-            7.718658447265625
+            7.352141380310059
           ],
-          "return": 30.659941449877806
+          "return": 31.364202841417864
         }
       ]
     }
@@ -283,32 +283,32 @@
   "random_clock": "benchmarks/ds_random_clock_20261202.json",
   "method_limits": "Routes come from privileged snapshot search, one per seed of the random clock, guided by the slow-clock route of the same mission.",
   "source_archive": "benchmarks/sources/ttc_ds_random_red_seed_plans_20261202.zip",
-  "source_archive_sha256": "676ec550548b0fffc7ab589ece6e01d3abb3678e66f49c65757a720f7e8cdb40",
+  "source_archive_sha256": "43b8c0e7db55e089660b2698f8f03bf2246e5473f0702a678a21c43c1f5e2f39",
   "archive_sha256": {
-    "examples/sequences/ttc_ds_red_coins_random_seed0.json": "addaf6ccd39c6c9a8c5e66d64aac99e8cc46b824241f972139092333f3efc2ec",
-    "examples/sequences/ttc_ds_red_coins_random_seed0.npz": "d626633e4c9519044d28696e1886e226406193b9e6cc60881dd1fc1ce1a2b32d",
-    "examples/sequences/ttc_ds_red_coins_random_seed1.json": "623bd5f662b1d79245408cda3c0e8e3b3776879a734dd8ac91167f718850aecd",
-    "examples/sequences/ttc_ds_red_coins_random_seed1.npz": "246a2fbdeb53116e9b91b54392350565b3d6482d6d743e9cd69c2030a01733fe",
-    "examples/sequences/ttc_ds_red_coins_random_seed2.json": "61f90971ae2dfd8c31df3fc621f8062143045e9c70be88e7d532e87ac93c1c89",
-    "examples/sequences/ttc_ds_red_coins_random_seed2.npz": "b6ce45a11eae44dda3149dd0d3de25e77cb7d8933baad346ced1ad2444914462",
-    "examples/sequences/ttc_ds_red_coins_random_seed3.json": "42b4a54b37ef5e3754ef4f78fc9a7cf035bc31f534067799eb09c6cb62159771",
-    "examples/sequences/ttc_ds_red_coins_random_seed3.npz": "5bc2089312de55cf87f24762ba965579dbeea25e013020d1bed2637f8b72e92b",
-    "examples/sequences/ttc_ds_red_coins_random_seed4.json": "ed4d07d292fde2a68d7ed2ff9e9db2ccdff04d455807b4c22b004e4b05d59fe5",
-    "examples/sequences/ttc_ds_red_coins_random_seed4.npz": "d6ebf32ff527bb6d81270d118278567e297a1d77ac6756ca384af8eb11d44859",
-    "examples/sequences/ttc_ds_red_coins_random_seed5.json": "29a2672f32e45e7750a539832ebc107172c2e3bfd19e462d64240318e3a43e79",
-    "examples/sequences/ttc_ds_red_coins_random_seed5.npz": "e74cceb7ebfcffc30755601f6018b18fb9b64b93ca3f83cd6f25c43dbf0487ab",
-    "examples/sequences/ttc_ds_red_coins_random_seed6.json": "c6f9d80eca5754d926805b491dc3e6b21a908859ed49340ffb18c645d44a352b",
-    "examples/sequences/ttc_ds_red_coins_random_seed6.npz": "dcd05dd48c5de35908f08753001258f03a1150db1983dec58954baf1127542a0",
-    "examples/sequences/ttc_ds_red_coins_random_seed7.json": "430a68d05a94513fe3857658b01d242d5cfdffcef2a26bda5d5693d4701b8423",
-    "examples/sequences/ttc_ds_red_coins_random_seed7.npz": "55ba1a5254c2f3bbf989f93618bd9bdc562449c2b0fb32b8e318b3210d357a3b",
-    "search/ttc_ds_red_coins_random_seed0.json": "49af31d18a497d125bc9e4ff5da28cf630f91e1e412252850f5f0784e68de325",
-    "search/ttc_ds_red_coins_random_seed1.json": "b1bdba5f1a3743d5b84e7f899df7b07d27814a0f4c0ece6aa44c76d43911729d",
-    "search/ttc_ds_red_coins_random_seed2.json": "184a93bcef2774509440027a1d073c8178e360beacc4f876cae97598a0742560",
-    "search/ttc_ds_red_coins_random_seed3.json": "84a2b2756b1458e727ad50d54b1cce2be390ee5195e2c5f286db9d7a72d6b907",
-    "search/ttc_ds_red_coins_random_seed4.json": "fec342ef3e3898ae26b90c4c1ef6fd5bff6e1f82d0ed87d0ad3491c081fc898a",
-    "search/ttc_ds_red_coins_random_seed5.json": "984e826e94a4fb858c5ddf03b84709a90a7d26ca9d99eee7ce00552081f59dea",
-    "search/ttc_ds_red_coins_random_seed6.json": "17b2742217cc51d2978943f53d4b8d56ffbfbab19e4c534e03cd61067ac0f195",
-    "search/ttc_ds_red_coins_random_seed7.json": "307ef028bf7f1cb936489ee5327077231abb4d5a6d76e3c3df17355b9db4bbc0",
-    "verification/explore_route_20261127.py": "2500da35ad45c3c439383dbc46cc22940e213cfbf2bf2c5ce570432d3e0fdce0"
+    "examples/sequences/ttc_ds_red_coins_random_seed0.json": "1033ced9d0ff2af0ed37a5e4ad41bfb75281fed0203b2a351163fde2e7d74404",
+    "examples/sequences/ttc_ds_red_coins_random_seed0.npz": "374b7e8765e7a556c77f618f1ecec35b0fc48e16e7b4bb05cf4a37e1fce6b6fb",
+    "examples/sequences/ttc_ds_red_coins_random_seed1.json": "5aff014d6906bdf1c3c25559a0e2aba29a396b0aca6b62c9f83d1ec0bdc8cd5b",
+    "examples/sequences/ttc_ds_red_coins_random_seed1.npz": "8a46036150cacc517fde5e6027085a3a8cbed3785cf63678d1cd23bb58b23e85",
+    "examples/sequences/ttc_ds_red_coins_random_seed2.json": "f32d3b920a1620655029e73b085483ae33e85e741dec1160fea93a66b8fc4d60",
+    "examples/sequences/ttc_ds_red_coins_random_seed2.npz": "dd83c77efd325dbe29d33d8676c9627f63188ce9b08bd0ddfc356158b3dfbfe2",
+    "examples/sequences/ttc_ds_red_coins_random_seed3.json": "58567032bcf2e508e22582dba537266e2e881afe381c4e6dfcefc605c5b05bc0",
+    "examples/sequences/ttc_ds_red_coins_random_seed3.npz": "ef9ec226533a6eade499d37f6e591263aff486af3f18a180c9bf56d50a55b271",
+    "examples/sequences/ttc_ds_red_coins_random_seed4.json": "775632a07c984b3bc82c659f4c5a88fa98d1b634b403592e02abcd84576206fe",
+    "examples/sequences/ttc_ds_red_coins_random_seed4.npz": "2e1936b780d59d0c1320af46389049c7d16b8ea6a17217e520940d3bd3c29d85",
+    "examples/sequences/ttc_ds_red_coins_random_seed5.json": "7d32f42c8310480c7cae345769e27461b4ec7855847e9615c47ecb8558cb4935",
+    "examples/sequences/ttc_ds_red_coins_random_seed5.npz": "8aaf07788ab54f6a505d0e227c11e63b14eec123a6f7688e4abdee68c3835c23",
+    "examples/sequences/ttc_ds_red_coins_random_seed6.json": "837bb547382d41a3c9d41ea0742d7300ce59ae35ec6fb4aa5da666b470c0521e",
+    "examples/sequences/ttc_ds_red_coins_random_seed6.npz": "ff9639650cd7153d424812a9c25aa41646bf01835b820a934d44dea93fe2d2d7",
+    "examples/sequences/ttc_ds_red_coins_random_seed7.json": "4c003c06ad767ab0160512b9eb0e75599a5b6a88bee8af67ea81bf0e0d316638",
+    "examples/sequences/ttc_ds_red_coins_random_seed7.npz": "c09a48e24394a3319e9e71167db79bdaf5c53f02396b932d6e027bcc62e6a8b3",
+    "search/ttc_ds_red_coins_random_seed0.json": "d563f943405dab52d9faa31704424468d983d54e11c63a1597d5edf85331ac5c",
+    "search/ttc_ds_red_coins_random_seed1.json": "c142f3b1e028dc79a29bfc52daa6f485d646d469f460371e420c416f397b6e25",
+    "search/ttc_ds_red_coins_random_seed2.json": "1db1cf1b8fa8d47200ad283f23755770852fc7b210039a0658859ed6cf611f10",
+    "search/ttc_ds_red_coins_random_seed3.json": "811c8bb7a8f10c7b41dd855855869f3c33f42913cc3b79ae19957ac2e6f25d80",
+    "search/ttc_ds_red_coins_random_seed4.json": "2c79e74418ad19572650055409579a05799e78d0908c39c532ef281c90e5daea",
+    "search/ttc_ds_red_coins_random_seed5.json": "d17efe7fcc2a9aca9ae739faa5a87920463ea5f6b4a97504f8bf7f8f035c2fc3",
+    "search/ttc_ds_red_coins_random_seed6.json": "b13e8a46230ea9457c9d28fdd0b84782d62d32e26a4c681368d9ca8ddaf879ef",
+    "search/ttc_ds_red_coins_random_seed7.json": "645f8df15f188dbcee33c75262d328366e6dc5e2e1b3c770017ceafbc67c143a",
+    "verification/explore_route_20261127.py": "acfcc2d685266c4cbc5f44eead2db0f9a0c9138caa3fae3c3197c68dab63e26e"
   }
 }

@@ -1714,6 +1714,9 @@ pub struct PlayerPhysics {
     /// The vertical response of the jump that follows a landing at once (Galaxy has no triple jump).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub double_jump_response: Option<StationaryJumpResponse>,
+    /// Backflip, long jump, side flip, ground pound and turn of Super Mario Galaxy.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub galaxy_moves: Option<GalaxyMoves>,
     /// The ground pound of Super Mario 64 DS: a hop, a pause, then a fall that speeds up.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ground_pound_response: Option<GroundPoundResponse>,
@@ -1783,6 +1786,7 @@ impl Default for PlayerPhysics {
             running_jump_response: None,
             air_spin_response: None,
             double_jump_response: None,
+            galaxy_moves: None,
             ground_pound_response: None,
             air_gravity_scale: 1.0,
             triple_min_speed: 0.0,
@@ -1854,6 +1858,7 @@ impl PlayerPhysics {
                 .running_jump_response
                 .is_none_or(|jump| jump.validate())
             && self.air_spin_response.is_none_or(|spin| spin.validate())
+            && self.galaxy_moves.is_none_or(|moves| moves.validate())
             && self.double_jump_response.is_none_or(|jump| jump.validate())
             && self
                 .ground_pound_response
@@ -1932,6 +1937,48 @@ impl GroundPoundResponse {
             && self.rise_speed >= 0.0
             && self.fall_speed.is_finite()
             && self.fall_speed >= 0.0
+    }
+}
+/// Moves of Super Mario Galaxy measured in Dolphin that the other responses do not cover.
+///
+/// A backflip starts `backflip_delay` controls after its press, keeps its horizontal speed for
+/// `backflip_hold` controls and then multiplies it by `backflip_decay` every control. A long jump
+/// starts part-way into its launch control, which loses `long_jump_lag` metres of the first
+/// control's rise and `long_jump_lag_forward` metres of its run. With the stick held, a long jump gains
+/// `long_jump_rise_gain` metres per second a control while it rises and loses `long_jump_fall_loss`
+/// a control while it falls. A ground pound hangs for `pound_hang_controls` controls after
+/// the press (which falls at `pound_press_speed`), then falls at `pound_fall` metres per second per
+/// control, the last one for good.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct GalaxyMoves {
+    pub backflip_delay: u32,
+    pub backflip_hold: u32,
+    pub backflip_decay: f32,
+    pub long_jump_lag: f32,
+    pub long_jump_lag_forward: f32,
+    pub long_jump_rise_gain: f32,
+    pub long_jump_fall_loss: f32,
+    pub pound_press_speed: f32,
+    pub pound_hang_controls: u32,
+    pub pound_fall: [f32; 12],
+}
+impl GalaxyMoves {
+    fn validate(&self) -> bool {
+        self.backflip_delay <= 8
+            && self.backflip_hold <= 120
+            && self.pound_hang_controls <= 60
+            && [
+                self.backflip_decay,
+                self.long_jump_lag,
+                self.long_jump_lag_forward,
+                self.long_jump_rise_gain,
+                self.long_jump_fall_loss,
+                self.pound_press_speed,
+            ]
+            .into_iter()
+            .chain(self.pound_fall)
+            .all(|x| x.is_finite() && x >= 0.0)
+            && self.backflip_decay <= 1.0
     }
 }
 /// Optional lift of the first spin in a flight, as measured in Super Mario Galaxy.
@@ -2054,9 +2101,15 @@ pub struct GroundResponse {
     /// What a spin on the ground does to the walk (Super Mario Galaxy).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spin: Option<GroundSpin>,
+    /// A stick turned against a run swings the heading in measured steps instead of braking.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn: Option<GroundTurn>,
     /// Holding crouch does not cut the running speed (the jump that follows needs it).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub crouch_keeps_speed: bool,
+    /// A run at this speed or more is not slowed by holding crouch (the long jump that follows needs it).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub crouch_keeps_run_above: Option<f32>,
 }
 fn is_zero(value: &u32) -> bool {
     *value == 0
@@ -2099,15 +2152,31 @@ impl GroundResponse {
                 .into_iter()
                 .chain(self.reverse_deceleration)
                 .chain(self.top_speed)
+                .chain(self.crouch_keeps_run_above)
                 .all(|v| v.is_finite() && v > 0.0)
             && self.landing.is_none_or(|landing| landing.validate())
             && self.spin.is_none_or(|spin| spin.validate())
+            && self.turn.is_none_or(|turn| turn.validate())
             && self
                 .landing_map
                 .is_none_or(|[scale, offset]| scale.is_finite() && offset.is_finite() && scale >= 0.0)
             && self
                 .activation
                 .is_none_or(|activation| activation.validate())
+    }
+}
+/// A stick turned away from the heading of a run at `min_speed` or more swings the heading by
+/// `steps` radians a control (the last one for good), keeping the speed (Super Mario Galaxy).
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct GroundTurn {
+    pub min_speed: f32,
+    pub steps: [f32; 12],
+}
+impl GroundTurn {
+    fn validate(&self) -> bool {
+        self.min_speed.is_finite()
+            && self.min_speed >= 0.0
+            && self.steps.iter().all(|s| s.is_finite() && *s > 0.0)
     }
 }
 /// A spin on the ground holds a standing Mario still and slows a moving one to `speed`, for `controls`.
@@ -2573,9 +2642,11 @@ impl Level {
         check(
             self.physics_profile == "galaxy"
                 || self.player_physics.is_none_or(|p| {
-                    p.air_spin_response.is_none() && p.double_jump_response.is_none()
+                    p.air_spin_response.is_none()
+                        && p.double_jump_response.is_none()
+                        && p.galaxy_moves.is_none()
                 }),
-            "air_spin_response and double_jump_response require the galaxy physics profile",
+            "air_spin_response, double_jump_response and galaxy_moves require the galaxy physics profile",
         )?;
         check(
             self.player_physics

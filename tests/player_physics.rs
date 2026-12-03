@@ -2446,3 +2446,154 @@ fn ds_ground_pound_hops_for_twelve_controls_stands_one_and_falls_faster_each_con
     assert!((steps[14] + 54.0).abs() < 0.05, "{steps:?}");
     assert!((steps[15] + 58.0).abs() < 0.05, "{steps:?}");
 }
+
+fn galaxy_moves() -> Value {
+    json!({"backflip_delay": 1, "backflip_hold": 8, "backflip_decay": 0.961, "long_jump_lag": 0.195,
+        "long_jump_lag_forward": 0.082, "long_jump_rise_gain": 0.126, "long_jump_fall_loss": 0.108,
+        "pound_press_speed": 5.52, "pound_hang_controls": 7,
+        "pound_fall": [3.6, 17.79, 30.27, 40.83, 49.806, 57.4356, 63.9208, 69.4331, 74.1187, 78.1014,
+            81.4867, 84.3642]})
+}
+
+#[test]
+fn the_galaxy_backflip_leaves_a_control_late_keeps_its_speed_and_then_loses_a_share_each_control() {
+    let c = galaxy_fixture(
+        json!({"galaxy_moves": galaxy_moves(), "backflip_speed": 19.47,
+        "backflip_horizontal": 3.0, "air_gravity_scale": 32.4 / 28.0}),
+    );
+    let mut state = State::new(&c, 0);
+    for _ in 0..8 {
+        state.step(&c, &[0.; 5]);
+    }
+    let floor = state.position.y;
+    state.step(&c, &[0., 0., 1., 1., 0.]);
+    assert!(state.grounded && (state.position.y - floor).abs() < 1e-4);
+    state.step(&c, &[0., 0., 0., 0., 0.]);
+    assert!(
+        !state.grounded && state.position.y - floor > 0.5,
+        "{}",
+        state.position.y - floor
+    );
+    let mut speeds = vec![];
+    for _ in 0..18 {
+        let flat = state.velocity - Vec3::Y * state.velocity.y;
+        speeds.push(flat.length());
+        state.step(&c, &[0.; 5]);
+    }
+    for speed in &speeds[..8] {
+        assert!((speed - 3.0).abs() < 1e-3, "{speeds:?}");
+    }
+    assert!((speeds[9] / speeds[8] - 0.961).abs() < 2e-3, "{speeds:?}");
+    assert!((speeds[14] / speeds[13] - 0.961).abs() < 2e-3, "{speeds:?}");
+}
+
+#[test]
+fn the_galaxy_pound_falls_a_little_hangs_and_then_falls_faster_each_control() {
+    let c =
+        galaxy_fixture(json!({"galaxy_moves": galaxy_moves(), "air_gravity_scale": 32.4 / 28.0}));
+    let mut state = State::new(&c, 0);
+    for _ in 0..8 {
+        state.step(&c, &[0.; 5]);
+    }
+    state.step(&c, &[0., 0., 1., 0., 0.]);
+    for _ in 0..4 {
+        state.step(&c, &[0.; 5]);
+    }
+    assert!(!state.grounded);
+    let mut drops = vec![];
+    let mut before = state.position.y;
+    state.step(&c, &[0., 0., 0., 1., 0.]);
+    for control in 0..14 {
+        drops.push(before - state.position.y);
+        before = state.position.y;
+        state.step(&c, &[0., 0., 0., if control < 2 { 1. } else { 0. }, 0.]);
+        if state.grounded {
+            break;
+        }
+    }
+    // Centimetres a control: the press falls 18.4, seven controls hang, then 12, 59.3, 100.9, 136.1.
+    assert!((drops[0] - 0.184).abs() < 2e-3, "{drops:?}");
+    for hang in &drops[1..8] {
+        assert!(hang.abs() < 1e-4, "{drops:?}");
+    }
+    for (index, expected) in [0.12f32, 0.593].iter().enumerate() {
+        assert!((drops[8 + index] - expected).abs() < 2e-3, "{drops:?}");
+    }
+}
+
+fn galaxy_turning_ground() -> Value {
+    json!({"ground_response": {"start_speed": 0.0, "drive": 22.0, "drag": 2.6, "top_speed": 7.8,
+        "coast_deceleration": 9.0, "brake_deceleration": 36.0, "brake_threshold": 4.8, "turn_speed": 6.0,
+        "turn": {"min_speed": 3.0, "steps": [0.1047, 0.1745, 0.1745, 0.192, 0.2094, 0.2443, 0.2618,
+            0.2793, 0.2967, 0.2967, 0.3142, 0.3142]}}})
+}
+
+#[test]
+fn a_galaxy_run_swings_to_a_turned_stick_in_measured_steps_and_keeps_its_speed() {
+    let c = galaxy_fixture(galaxy_turning_ground());
+    let mut state = State::new(&c, 0);
+    for _ in 0..8 {
+        state.step(&c, &[0.; 5]);
+    }
+    for _ in 0..24 {
+        state.step(&c, &[1., 0., 0., 0., 0.]);
+    }
+    let start = state.velocity.length();
+    assert!(start > 6.0, "{start}");
+    let mut angles = vec![];
+    for _ in 0..12 {
+        state.step(&c, &[0., 1., 0., 0., 0.]);
+        angles.push(state.velocity.z.atan2(state.velocity.x).to_degrees());
+        assert!(
+            state.velocity.length() >= start - 0.02,
+            "{}",
+            state.velocity.length()
+        );
+    }
+    // 6, 16, 26, 37 degrees... the heading swings round, and 90 degrees takes nine controls or fewer.
+    assert!((angles[2] - 26.0).abs() < 1.5, "{angles:?}");
+    assert!((angles[8] - 90.0).abs() < 0.5, "{angles:?}");
+}
+
+#[test]
+fn the_galaxy_long_jump_launches_part_way_into_its_control() {
+    let run = |lag: f32, forward: f32| {
+        let mut moves = galaxy_moves();
+        moves["long_jump_lag"] = json!(lag);
+        moves["long_jump_lag_forward"] = json!(forward);
+        let mut level = json!({"galaxy_moves": moves, "long_jump_speed": 9.5, "long_jump_forward": 10.0,
+            "long_jump_gravity_scale": 17.1 / 28.0, "air_gravity_scale": 32.4 / 28.0});
+        for (key, value) in galaxy_turning_ground().as_object().unwrap() {
+            level[key] = value.clone();
+        }
+        let c = galaxy_fixture(level);
+        let mut state = State::new(&c, 0);
+        for _ in 0..8 {
+            state.step(&c, &[0.; 5]);
+        }
+        for _ in 0..20 {
+            state.step(&c, &[1., 0., 0., 0., 0.]);
+        }
+        state.step(&c, &[1., 0., 0., 1., 0.]);
+        state.step(&c, &[1., 0., 1., 1., 0.]);
+        assert!(!state.grounded);
+        state.position
+    };
+    let whole = run(0.0, 0.0);
+    let lagging = run(0.195, 0.082);
+    assert!(
+        (whole.y - lagging.y - 0.195).abs() < 1e-3,
+        "{whole} {lagging}"
+    );
+    assert!(
+        (whole.x - lagging.x - 0.082).abs() < 2e-3,
+        "{whole} {lagging}"
+    );
+}
+
+#[test]
+fn galaxy_moves_need_the_galaxy_profile() {
+    let mut level = fixture();
+    level["player_physics"]["galaxy_moves"] = galaxy_moves();
+    assert!(CompiledLevel::new(serde_json::from_value::<Level>(level).unwrap(), "").is_err());
+}

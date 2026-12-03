@@ -24,7 +24,7 @@ from action_noise_evidence import evidence_errors as action_noise_errors
 from ds_star_switch_evidence import evidence_errors as ds_switch_deadline_errors
 from ds_thwomp_evidence import evidence_errors as ds_thwomp_errors
 from native_ds_evidence import evidence_errors as native_ds_errors
-from ds_star4_evidence import DS_THWOMP_REPORTS, evidence_errors as ds_star4_errors
+from ds_star4_evidence import DS_STAR4_CURRENT_REPORTS, DS_THWOMP_REPORTS, evidence_errors as ds_star4_errors
 from sunshine_rico_evidence import evidence_errors as rico_policy_errors, noisy_evaluation_errors as rico_noisy_errors
 from action_history_evidence import evidence_errors as action_history_errors
 from ds_redcoin_evidence import evidence_errors as ds_redcoin_errors, fast_evidence_errors as ds_redcoin_fast_errors
@@ -194,8 +194,13 @@ def evidence_facts(root):
     ds_seed_count = 0
     for filename in DS_THWOMP_REPORTS:
         ds_seed_report = json.loads((root / filename).read_text(encoding="utf8"))
-        errors.extend(replay_errors(root, ds_seed_report["results"]))
         errors.extend(ds_star4_errors(root, ds_seed_report))
+    for filename in DS_STAR4_CURRENT_REPORTS:
+        ds_seed_report = json.loads((root / filename).read_text(encoding="utf8"))
+        errors.extend(replay_errors(root, ds_seed_report["results"]))
+        if (ds_seed_report.get("full_start") is not True or ds_seed_report.get("required_seeds") != list(range(8))
+                or [r["seed"] for row in ds_seed_report["results"] for r in row["results"]] != list(range(8))):
+            errors.append(f"Incomplete DS star-4 seed cohort: {filename}")
         ds_seed_count += len(ds_seed_report["results"])
     collection_report = json.loads((root / "benchmarks/nonterminal_collections.json").read_text(encoding="utf8"))
     if collection_report.get("full_start") is not True:

@@ -47,7 +47,9 @@ def evidence_errors(root, report):
             record = json.loads(archive.read(row["sequence"]))
             current = json.loads((root / row["sequence"]).read_text(encoding="utf8"))
             proof, state = row["replay"], row["searched_terminal"]
-            if (semantic(current) != row["sequence_semantic_sha256"] or semantic(record) != row["sequence_semantic_sha256"]
+            from ds_fixed_clock_evidence import replaced_route
+            if ((semantic(current) != row["sequence_semantic_sha256"] and not replaced_route(root, row["clock"], record, current))
+                or semantic(record) != row["sequence_semantic_sha256"]
                 or record["variant"] != f"star_2_{row['clock']}" or record["provenance"]["star_lifetime_steps"] != 300
                 or record["required_activated_switches"] != ["ds_ttc_star_switch_a0_t0_083"]
                 or record["steps"] != row["steps"] or len(record["controls"]) != row["steps"]
