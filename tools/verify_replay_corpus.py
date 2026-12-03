@@ -24,9 +24,8 @@ FAST_SILVER = "ttc_ds_luigi_star_7_fast"
 FAST_SILVER_LINUX = FAST_SILVER + "_linux"
 CORO_EX2_RED = "sunshine_coro_ex2_red_coins"
 CORO_EX2_RED_MSVC = CORO_EX2_RED + "_msvc"
-LINUX_EXPECTED_STEPS = {
-    "sunshine_coro_ex0_main": 6810,
-}
+# Recordings whose feedback replay on Linux ends at another control than on Windows.
+LINUX_EXPECTED_STEPS = {}
 
 
 def recording(path):
