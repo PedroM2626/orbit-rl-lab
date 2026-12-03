@@ -543,7 +543,6 @@ e continuam fora, com a cena e a fonte (`doldecomp/sms`):
 | --- | --- | --- |
 | `HamukuriLauncher` | Coro Ex4 (2), Monte Ex0 (4) | gerador periódico de Strollin' Stu (`src/Enemy/hamukuri.cpp`, `Launcher.hpp`); o simulador não cria inimigos durante o episódio |
 | `TobiPukuLaunchPad`, `MoePukuLaunchPad`, `TabePuku` e seus gerenciadores | Dolpic Ex0, Coro Ex6, Mare Ex0 | plataformas de lançamento dos peixes |
-| `FruitsBoat`, `FruitsBoatB` | Dolpic Ex0 (3) | barcos que andam em trilho e carregam o Mario |
 | `SamboHead`, `SamboFlowerManager`, `HanaSamboManager` | Dolpic Ex3, Coro Ex0 | cabeças e flores de Pokey |
 | `Yumbo` | Dolpic Ex3 (2) | inimigo |
 | `FishoidA` a `D`, `SurfGeso*` | Dolpic Ex0, Mare Ex0, Rico Ex0 | peixes e lulas de surfe |
@@ -551,6 +550,12 @@ e continuam fora, com a cena e a fonte (`doldecomp/sms`):
 
 Nenhum desses está nas rotas gravadas de hoje; cada um exige portar o comportamento da fonte e medir contra o
 jogo, o que o Dolphin do projeto só faz para o Galaxy.
+
+Os três barcos de fruta de Dolpic Ex0 foram portados em 3 de dezembro de 2026: ficam ancorados (o grafo é
+`(null)`), seguem a inclinação do mar e balançam quando o Mario sobe ([regras](IMPORT_SUNSHINE.md#fruit-boats)).
+Falta medir no jogo, sortear a fase das ondas (hoje começa em zero), o movimento de barcos em trilho real e as
+boias. Observado nos testes do casco, e anterior a eles: parado numa rampa de uns 15 graus, o Mario do perfil
+`sunshine` escorrega cerca de 0,08 m/s; no teto inclinado dos barcos isso acaba derrubando-o no convés.
 
 Dolpic Ex4 coleta a oitava moeda vermelha no controle 1.620 e o Shine no
 1.658. Em Dolpic Ex0, a centésima moeda chega no controle 5.881 e o Shine

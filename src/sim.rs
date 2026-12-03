@@ -12,6 +12,7 @@ mod abilities;
 mod ds_clock;
 mod ds_silver_star;
 mod ds_thwomp;
+mod fruit_boat;
 mod gravity_road;
 mod launch;
 mod lava_prominence;
@@ -188,6 +189,7 @@ struct MeshDyn {
     normal_lift: normal_lift::Lift,
     ride_cloud: ride_cloud::Cloud,
     sand: sand_block::Sand,
+    fruit_boat: fruit_boat::Boat,
     /// Seconds of motion played (the level clock for free-running meshes).
     clock: f32,
     sample_frame: u64,
@@ -1873,6 +1875,11 @@ impl State {
                         .and_then(|m| m.sand_block.as_ref())
                     {
                         d.sand.init(spec);
+                    }
+                    let original = &c.level.meshes[mesh.mesh];
+                    if let Some(spec) = original.motion.as_ref().and_then(|m| m.fruit_boat.as_ref())
+                    {
+                        d.fruit_boat.init(spec, original.rotation.y);
                     }
                     if c.level.meshes[mesh.mesh].assembly.is_some() {
                         d.vel = if (seed ^ mesh.mesh as u64) & 1 == 0 {
@@ -5734,6 +5741,9 @@ impl State {
                     d.ride_cloud.rotation,
                 );
             }
+            if motion.fruit_boat.is_some() {
+                return (mesh.position, d.fruit_boat.rotation);
+            }
             if motion.rail_block.is_some() {
                 return (
                     d.normal_lift.collision_position,
@@ -5815,7 +5825,7 @@ impl State {
         let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
         let d = &self.mesh_dyn[j];
         if let Some(motion) = &mesh.motion {
-            if motion.sampled_rotation.is_some() {
+            if motion.sampled_rotation.is_some() || motion.fruit_boat.is_some() {
                 return mesh.position;
             }
             if let Some(spec) = &motion.ds_thwomp {
@@ -6007,6 +6017,19 @@ impl State {
                 while d.acc >= CONTROL_DT - 1e-6 {
                     d.acc -= CONTROL_DT;
                     d.ride_cloud.tick(spec, mesh.position, standing);
+                }
+                continue;
+            }
+            if let Some(spec) = &motion.fruit_boat {
+                let standing =
+                    self.grounded && matches!(self.support, Some(Support::Mesh(k)) if k == j);
+                let feet = self.position - self.up * self.body_radius();
+                let d = &mut self.mesh_dyn[j];
+                d.acc += DT * c.time_scale;
+                while d.acc >= CONTROL_DT - 1e-6 {
+                    d.acc -= CONTROL_DT;
+                    d.fruit_boat
+                        .tick(spec, mesh.position, mesh.rotation.y, feet, standing);
                 }
                 continue;
             }
@@ -6504,6 +6527,22 @@ impl State {
         }).collect();
         if !clouds.is_empty() {
             json["ride_clouds"] = serde_json::json!(clouds);
+        }
+        let boats: std::collections::BTreeMap<_, _> = c
+            .moving_meshes
+            .iter()
+            .enumerate()
+            .filter_map(|(j, moving)| {
+                c.level.meshes[moving.mesh].motion.as_ref()?.fruit_boat.as_ref()?;
+                let boat = &self.mesh_dyn[j].fruit_boat;
+                Some((
+                    c.level.meshes[moving.mesh].id.clone(),
+                    serde_json::json!({"pitch_degrees": boat.pitch, "tilt_degrees": boat.tilt, "boarded": boat.boarded}),
+                ))
+            })
+            .collect();
+        if !boats.is_empty() {
+            json["fruit_boats"] = serde_json::json!(boats);
         }
         let thwomps: std::collections::BTreeMap<_, _> = c
             .moving_meshes

@@ -114,6 +114,13 @@ MONTE_ACTION_FLAGS = (0, 1, 2, 16, 32, 33, 0x80, 0x88, 0x40, 0, 0, 4, 0x1080,
                       0, 2, 16, 32, 8, 10, 0x18, 0x28, 0x80, 0, 0x400, 0x4088)
 CONTAINER_TYPES = {"IdxGroup", "GroupObj"}
 LIFT_SPEED_UNITS = 1.0  # TNormalLift starts at 1 unit/frame; the next node's mYaw replaces it.
+# TFruitsBoat (src/Enemy/fruitsboat.cpp): factory name -> collision, hit radius and hit height in scene units.
+FRUIT_BOATS = {"FruitsBoat": ("fruitsboat/shipdolpic.col", 850.0, 600.0),
+               "FruitsBoatB": ("fruitsboatb/shipdolpic2.col", 750.0, 480.0)}
+FRUIT_BOAT_MANAGERS = {"FruitsBoatManager", "FruitsBoatManagerB"}
+# TMapObjWave::load (src/MoveBG/MapObjWave.cpp): X and Z wave amplitudes by stage number; other stages use the default.
+WAVE_AMPLITUDES = {3: (25.0, 20.0), 30: (25.0, 20.0), 4: (40.0, 30.0), 9: (10.0, 15.0), 52: (10.0, 15.0)}
+WAVE_AMPLITUDE_DEFAULT = (30.0, 25.0)
 ENEMY_TYPES = {"HamuKuri", "HaneHamuKuri", "HaneHamuKuri2"}  # Strollin' Stu and its winged variants
 ONE_UP_TYPES = {"Mushroom1upX", "Mushroom1up"}
 
@@ -221,6 +228,31 @@ def sand_block_motion(initial_scale):
     return {"kind": "ping_pong", "axis": [0, 1, 0], "speed": 0.0,
             "sand_block": {"initial_scale": initial_scale, "wait_frames": 40, "shrink_per_frame": 0.0075,
                            "minimum_scale": 0.05, "gone_frames": 400, "restore_per_frame": 0.075}}
+
+
+def fruit_boat(obj, files, stage):
+    """An anchored TFruitsBoat as a mesh, or None when its graph or collision is not covered.
+
+    TFruitsBoat::load reads the manager and the graph name. With the "(null)" graph the wander nerve returns at
+    once, so the hull stays at its placement; moveObject still pitches it with the sea and rocks it under Mario.
+    """
+    path, radius, height = FRUIT_BOATS[obj["type"]]
+    if not obj["rest"].endswith(b"\x00\x06(null)") or path not in files:
+        return None
+    vertices, triangles, surfaces, _ = parse_col(files[path])
+    sx, sy, sz = obj["scale"]
+    if (sx, sy, sz) != (1.0, 1.0, 1.0) or obj["rotation"][0] or obj["rotation"][2]:
+        return None
+    amplitude = WAVE_AMPLITUDES.get(stage, WAVE_AMPLITUDE_DEFAULT) if "map/map/wave.bti" in files else (0.0, 0.0)
+    return {"id": f"{obj['id']}_collision", "vertices": vertices, "triangles": triangles, "surfaces": surfaces,
+            "position": scaled(obj["position"]), "rotation": native_rotation(obj["rotation"]),
+            "source": {"class": obj["type"], "name": obj["name"], "collision_file": path, "offset": obj["offset"],
+                       "fruit_boat": {"reference": "doldecomp/sms src/Enemy/fruitsboat.cpp and src/MoveBG/MapObjWave.cpp",
+                                      "stage": stage,
+                                      "notice": "Anchored hull (null graph): 30 Hz sea pitch, landing push, rocking limit and the one-frame collision delay while Mario is near. The game draws the wave phase at random; this level starts it at zero. Sound, shadow, water currents and the other floating objects are not ported."}},
+            "motion": {"kind": "ping_pong", "axis": [0, 1, 0], "speed": 0.0,
+                       "fruit_boat": {"unit_scale": SCALE, "wave_amplitude": list(amplitude), "wave_phase": [0.0, 0.0],
+                                      "attack_radius": radius, "attack_height": height}}}
 
 
 def roll_motion(obj):
@@ -613,6 +645,16 @@ def build_level(scene_name, szs_bytes, source_info):
     for obj in objects:
         if obj["type"] in handled or obj["id"] in handled_ids or not (obj["key"] or obj["type"]):
             continue
+        if obj["type"] in FRUIT_BOAT_MANAGERS:
+            continue
+        if obj["type"] in FRUIT_BOATS:
+            stage = next((c["stage"] for c in source_info.get("stage_contexts", [])), None)
+            boat = fruit_boat(obj, files, stage)
+            if boat:
+                meshes.append(boat)
+                placed += 1
+                report["fruit_boat_actors"] = report.get("fruit_boat_actors", 0) + 1
+                continue
         pole = pole_actor(obj)
         if pole:
             poles.append(pole)

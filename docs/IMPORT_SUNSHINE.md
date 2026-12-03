@@ -135,6 +135,31 @@ Factory mappings are checked against
 
 `HamuKuri`, `HaneHamuKuri` and `HaneHamuKuri2` (Strollin' Stu) become stationary stompable markers and `Mushroom1up` objects become `one_up` collectibles. Other enemies (fish, the Piantas' pets, Pokeys...), lamp traps and other unsupported moving actors remain in `import_report.unmapped_actor_counts`. The 32-actor TRollBlock family has the separate rotation adapter described above.
 
+## Fruit boats
+
+The three `FruitsBoat`/`FruitsBoatB` actors of `dolpic_ex0` name the `(null)`
+graph, so the source's wander nerve returns at once: **they stay anchored** at
+their placement. The importer now instantiates their hull collision
+(`fruitsboat/shipdolpic.col` and `fruitsboatb/shipdolpic2.col`) with a 30 Hz
+adapter of `TFruitsBoat::moveObject`:
+
+- the hull pitches towards half the slope of the sea 3 m ahead and behind, at
+  most one degree per frame, using the stage's `TMapObjWave` amplitudes;
+- landing pushes the side Mario lands on down (0.0003 degrees per frame for each
+  game unit from the centre); the rocking axis then follows Mario, a weak spring
+  and 0.99 damping settle it, and the European disc bounces it at eight degrees;
+- the collision copies the model one frame later and only while Mario is within
+  10 m or inside the actor's hit cylinder.
+
+The game draws the two wave phases at random; the level stores them and starts
+them at zero, so routes are seed-independent. The bounce animation (neither
+imported hull has a bouncing surface), moving boats on a real graph, shadow,
+sound and the buoys (`MapObjFloatOnSea`) are not ported. Both `dolpic_ex0`
+recordings replay with their controls unchanged. Sources:
+[boat](https://github.com/doldecomp/sms/blob/main/src/Enemy/fruitsboat.cpp) and
+[sea](https://github.com/doldecomp/sms/blob/main/src/MoveBG/MapObjWave.cpp).
+Nothing here is measured in the original game.
+
 ## Scenes
 
 `IdxGroup` and `GroupObj` are JDrama child containers, not actors with position,

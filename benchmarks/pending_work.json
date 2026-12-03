@@ -3,7 +3,7 @@
   "scope": "Current course ledger: Twisty, TTC N64/DS, Center before Bowser, Sunshine secrets",
   "limits": "Coverage means existence of replay evidence for the recorded character/build, not every character, a learned policy, original-game equivalence or impossibility of missing routes. Raw importer diagnostics can overlap later adapters and include visuals/metadata; they are not automatically unimplemented gameplay requirements.",
   "report_semantic_sha256": {
-    "benchmarks/course_sequences.json": "2fb7806289f7fd848e5ebf51ab5d036650b9508659ec8846d885d822126c7458",
+    "benchmarks/course_sequences.json": "d88993671b96f60cf0514faff42f98f4d18500557155927e4da5c8cbcb4dfcc5",
     "benchmarks/ttc_n64_random_cage_seed_plans_20261201.json": "3ef8d7926ef2b871d9201ed30e17b2d307c27a0577f6b542f6fe8c282ab81e2d",
     "benchmarks/ttc_n64_random_hand_seed_plans_20261201.json": "cb93f854f50a8796dc5b28aafd5119d7a5fb1467ffe3d8365f38f5cc12379c28",
     "benchmarks/ttc_n64_random_red_seed_plans_20261201.json": "b0afd24060a8bb974bb5fa94ed8cead0834b23509c71b0a0a02a8c286ef837f1",
@@ -519,7 +519,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+          "native_sha256": "86590136d65fea833ce41dce96b6f558c7bb71fcbac99dc64a6ccdefe5f41c84"
         }
       ]
     },
@@ -546,7 +546,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+          "native_sha256": "86590136d65fea833ce41dce96b6f558c7bb71fcbac99dc64a6ccdefe5f41c84"
         }
       ]
     },
@@ -9370,7 +9370,7 @@
     },
     {
       "level": "levels/sms_dolpic_ex0_original.json",
-      "level_semantic_sha256": "cf983691de225aa7f4883ce80b043245f103c7399dada368f599af8b292f275a",
+      "level_semantic_sha256": "3a890ebc332e67b51ab3ce674e520440ba4057f39358a7b7f7e70dbdb7f964af",
       "variants": [
         {
           "level": "levels/sms_dolpic_ex0_original.json",
@@ -9395,7 +9395,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+              "native_sha256": "86590136d65fea833ce41dce96b6f558c7bb71fcbac99dc64a6ccdefe5f41c84"
             }
           ]
         },
@@ -9422,7 +9422,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "b09cc6cc60894e4b706c508133ce1826243f88cf5e6ac8b9f5f12d83a19c8687"
+              "native_sha256": "86590136d65fea833ce41dce96b6f558c7bb71fcbac99dc64a6ccdefe5f41c84"
             }
           ]
         }
@@ -9436,9 +9436,6 @@
           "FishoidB": 1,
           "FishoidC": 1,
           "FishoidD": 1,
-          "FruitsBoat": 2,
-          "FruitsBoatB": 1,
-          "FruitsBoatManager": 1,
           "Map": 1,
           "MapObjBase": 1,
           "MapObjFlag": 1,

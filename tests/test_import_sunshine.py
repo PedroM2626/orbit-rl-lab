@@ -188,6 +188,29 @@ class SceneTests(unittest.TestCase):
                 self.assertNotIn(family,level["import_report"]["unmapped_actor_counts"])
                 self.assertLess(max(abs(x) for side in level["bounds"].values() for x in side),100)
 
+    def test_anchored_fruit_boats_keep_their_hull_and_wave_settings(self):
+        from unittest.mock import patch
+        def boat(kind, graph, x):
+            manager = b"manager"
+            tail = struct.pack(">H", len(manager)) + manager + struct.pack(">H", len(graph)) + graph
+            return node(kind, kind + " " + str(x), obj_payload((x, 0, 0), tail=tail))
+        hull = build_col([(0, [(0, 1, 2)])], [(-100, 100, 0), (100, 100, 0), (0, 100, 100)])
+        files = {"map/scene.bin": node("Mario", "Mario", obj_payload((0, 200, 0), tail=struct.pack(">2I", 100, 0)))
+                 + node("FruitsBoatManager", "manager", obj_payload((0, 0, 0)))
+                 + boat("FruitsBoat", b"(null)", 500) + boat("FruitsBoatB", b"(null)", 900) + boat("FruitsBoat", b"route", 1300),
+                 "map/map.col": build_col([(0, [(0, 1, 2)])], [(-1000, 0, -1000), (1000, 0, -1000), (0, 0, 1000)]),
+                 "map/map/wave.bti": b"", "fruitsboat/shipdolpic.col": hull, "fruitsboatb/shipdolpic2.col": hull}
+        with patch.object(sms, "rarc_files", return_value=files), patch.object(sms, "decompress", side_effect=lambda x: x):
+            level = sms.build_level("test_ex0", b"x", {"stage_contexts": [{"stage": 20, "scenario": 0, "theft_shine_id": 255}]})
+        boats = [m for m in level["meshes"] if "fruit_boat" in m.get("motion", {})]
+        self.assertEqual([m["position"] for m in boats], [[5, 0, 0], [9, 0, 0]])
+        self.assertEqual(boats[0]["motion"]["fruit_boat"], {"unit_scale": .01, "wave_amplitude": [30, 25], "wave_phase": [0, 0],
+                                                           "attack_radius": 850, "attack_height": 600})
+        self.assertEqual(boats[1]["motion"]["fruit_boat"]["attack_radius"], 750)
+        self.assertEqual(level["import_report"]["fruit_boat_actors"], 2)
+        # A boat on a real graph would travel, which is not ported.
+        self.assertEqual(level["import_report"]["unmapped_actor_counts"], {"FruitsBoat": 1})
+
     def test_wood_and_yoshi_blocks_follow_named_rails_and_stay_static_without_one(self):
         from unittest.mock import patch
         raw = bytearray(RailTests.ral({"lift": [((0, 0, 0), 0, 0xFFFF), ((0, 1000, 0), 0, 0xFFFF)]}))
@@ -498,6 +521,7 @@ class LocalDiscTests(unittest.TestCase):
                         self.assertNotIn(family, level["import_report"]["movement_not_ported"])
                 self.assertTrue(level["meshes"][0]["triangles"], name)
                 self.assertFalse(any(m.get("source",{}).get("class") in sms.CONTAINER_TYPES for m in level["meshes"]),name)
+                self.assertEqual(level["import_report"].get("fruit_boat_actors", 0), 3 if name == "dolpic_ex0" else 0, name)
                 if name == "mam_ex0":
                     self.assertEqual(len(level["meshes"]),219)
                     self.assertLess(max(abs(value) for side in level["bounds"].values() for value in side),1000)

@@ -588,6 +588,9 @@ pub struct Motion {
     /// Sunshine sand block that crumbles once stood on, at the actor's 30 Hz.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sand_block: Option<SandBlockMotion>,
+    /// Sunshine TFruitsBoat anchored on a dummy graph: sea pitch and rocking under Mario.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fruit_boat: Option<FruitBoatMotion>,
     /// DS Thwomp's untriggered 30 Hz rise/hover/slam/rest/recover cycle.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ds_thwomp: Option<DsThwompMotion>,
@@ -900,6 +903,20 @@ impl Motion {
                     && self.kind == "ping_pong"
                     && self.speed == 0.0
             })
+            && self.fruit_boat.as_ref().is_none_or(|boat| {
+                boat.validate()
+                    && self.kind == "ping_pong"
+                    && self.speed == 0.0
+                    && self.path.is_empty()
+                    && self.trigger_delay.is_none()
+                    && self.ttc.is_none()
+                    && self.sunshine_rail().is_none()
+                    && self.ride_cloud.is_none()
+                    && self.sand_block.is_none()
+                    && self.sampled_rotation.is_none()
+                    && self.ds_thwomp.is_none()
+                    && self.ds_clock.is_none()
+            })
             && (self.kind != "seesaw" || (self.path.is_empty() && self.trigger_delay.is_none()))
     }
     fn angle(&self, time: f32) -> f32 {
@@ -908,6 +925,35 @@ impl Motion {
         } else {
             self.speed * time + self.phase
         }
+    }
+}
+/// TFruitsBoat on a "(null)" graph. Wave and sensor lengths are in the source's units.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct FruitBoatMotion {
+    /// Meters per source unit.
+    pub unit_scale: f32,
+    /// TMapObjWave amplitudes of the sine waves along X and Z.
+    pub wave_amplitude: [f32; 2],
+    /// Wave phases (radians) at the start; the game draws them at random.
+    #[serde(default)]
+    pub wave_phase: [f32; 2],
+    /// Hit sensor that keeps the collision following the model.
+    pub attack_radius: f32,
+    pub attack_height: f32,
+}
+impl FruitBoatMotion {
+    fn validate(&self) -> bool {
+        self.unit_scale.is_finite()
+            && self.unit_scale > 0.0
+            && self
+                .wave_amplitude
+                .iter()
+                .chain(&self.wave_phase)
+                .all(|v| v.is_finite())
+            && self.attack_radius.is_finite()
+            && self.attack_radius >= 0.0
+            && self.attack_height.is_finite()
+            && self.attack_height >= 0.0
     }
 }
 /// TSandBlock parameters; scales are the actor's absolute Y scale.
@@ -2887,6 +2933,7 @@ impl Level {
                     m.sunshine_rail().is_none()
                         && m.ride_cloud.is_none()
                         && m.sand_block.is_none()
+                        && m.fruit_boat.is_none()
                         && m.ds_thwomp.is_none()
                         && m.ds_clock.is_none()
                         && m.sampled_rotation.is_none(),
