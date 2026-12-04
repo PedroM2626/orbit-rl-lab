@@ -1,4 +1,4 @@
-"""Record Super Mario 64 DS walking, turning, jumping and landing in DeSmuME, with the motion state of every control.
+"""Record Super Mario 64 DS walking, turning, jumping, landing and walls in DeSmuME, with the motion state of every control.
 
 Needs py-desmume, your own USA Rev 1 ROM and two savestates: Mario idle on the flat floor at the end of The
 Princess's Secret Slide (open towards the upper left) and idle at the entrance of Tick Tock Clock. The files are
@@ -35,7 +35,7 @@ FIELDS = {"x": (0x5C, 4, True), "y": (0x60, 4, True), "z": (0x64, 4, True), "fac
 STATES = {0x21071B4: "Hurt", 0x210725C: "Walk", 0x2107274: "Wait", 0x21072A4: "TurnAround", 0x21072BC: "Jump",
           0x21072D4: "Fall", 0x2107304: "SideFlip", 0x21074CC: "WallSlide", 0x2107544: "Land",
           0x2107604: "Crouch", 0x2107634: "Crawl", 0x210764C: "BackFlip",
-          0x210767C: "LongJump"}
+          0x210767C: "LongJump", 0x210755C: "OnWall", 0x21074FC: "WallJump"}
 
 
 def script(*parts):
@@ -97,6 +97,21 @@ AIR = {
     "crawl_jump": script((3, ""), (12, "c"), (30, "ULc"), (3, "ULcB"), (40, "UL"), (20, "")),
     "crawl_at_once": script((3, ""), (2, "c"), (36, "ULc"), (6, "c"), (20, "ULc"), (30, "")),
 }
+# Into the wall past the end of the flat floor, which faces -z at 6323 units.
+WALLS = {
+    "wall_slide": script((66, "ULY"), (40, "ULYB"), (20, "ULY")),
+    "wall_slide_low": script((52, "ULY"), (40, "ULYB"), (20, "ULY")),
+    "wall_jump": script((52, "ULY"), (27, "ULYB"), (1, "ULY"), (40, "ULYB"), (30, "ULY")),
+    "wall_jump_high": script((66, "ULY"), (19, "ULYB"), (1, "ULY"), (40, "ULYB"), (30, "ULY")),
+    "wall_jump_late": script((66, "ULY"), (23, "ULYB"), (1, "ULY"), (40, "ULYB"), (30, "ULY")),
+    "wall_jump_steer": script((52, "ULY"), (27, "ULYB"), (1, "ULY"), (16, "DRYB"), (14, "URY"), (30, "")),
+    "wall_rising": script((73, "ULY"), (30, "ULYB"), (30, "")),
+    "wall_bonk": script((56, "ULY"), (1, "ULYc"), (1, "ULYcB"), (20, "ULYB"), (110, ""), (20, "ULY")),
+    "wall_push": script((48, "ULY"), (30, "ULY"), (10, "URY"), (10, "UY"), (30, "")),
+    "wall_push_back": script((48, "ULY"), (30, "ULY"), (20, "DRY"), (20, "")),
+    "wall_walk": script((105, "UL"), (30, "UL"), (20, "")),
+    "wall_jump_from_push": script((44, "ULY"), (26, "ULYB"), (16, "ULY"), (1, "ULYB"), (30, "URYB"), (30, "")),
+}
 # Mario is lifted this many units on the control given, which makes him fall.
 DROPS = {
     "stand_drop": (script((60, "")), 3, 200),
@@ -117,7 +132,7 @@ CLOCK = {
     "fall_off": script((14, "ULY"), (20, "URY"), (12, "")),
 }
 # set: (savestate, scripts, controls the pad takes to reach the player)
-SETS = {"ground": ("flat", GROUND, 0), "air": ("flat", AIR, 0), "clock": ("clock", CLOCK, 1)}
+SETS = {"ground": ("flat", GROUND, 0), "air": ("flat", AIR, 0), "walls": ("flat", WALLS, 0), "clock": ("clock", CLOCK, 1)}
 
 
 class Game:

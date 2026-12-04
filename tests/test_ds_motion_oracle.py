@@ -1,4 +1,4 @@
-"""The Super Mario 64 DS ground and air rules against controls recorded from the game."""
+"""The Super Mario 64 DS ground, air and wall rules against controls recorded from the game."""
 import json
 from pathlib import Path
 import sys
@@ -8,41 +8,85 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from ds_motion_oracle import AIR, FALL_HEIGHT, STANDING, Mario
+from ds_motion_oracle import AIR, FALL_HEIGHT, STANDING, Mario, atan2, cosine, s16
 from measure_sm64ds_motion import DROPS, SETS
 
-FOLLOWED = {"Wait", "Walk", "TurnAround", "Crouch", "Crawl", "Jump", "LongJump", "SideFlip", "BackFlip", "Fall", "Land"}
+FOLLOWED = {"Wait", "Walk", "TurnAround", "Crouch", "Crawl", "Jump", "LongJump", "SideFlip", "BackFlip", "Fall", "Land",
+            "OnWall", "WallSlide", "WallJump", "Hurt"}
+# Grabbing a ledge is not ported: a move is followed up to the control before it.
+LEDGE = "0x210710c"
+# The walking animation: an `OnWall` sample still showing it was taken before the new state's init ran.
+WALKING = 63
+# The walls of the flat floor, by the heading of their normals: where Mario's centre stops against each.
+FACING_SOUTH, FACING_EAST = -32768, 16384
+SOUTH_STOP, EAST_STOP, RADIUS = 6323 * 4096, -7362 * 4096, 50 * 4096
 # The bits of the collision flags that say a floor or a wall holds Mario.
 FLOOR, WALL = 1, 2
 
 
-def compare(part, move):
-    """(controls compared, first difference or None); a move is followed up to a wall or a state not ported."""
+def gaps(name, row):
+    """How far Mario's centre is from each wall of the flat floor along its normal; the clock's are not charted."""
+    if name == "clock":
+        return {}
+    return {FACING_SOUTH: SOUTH_STOP + RADIUS - row["z"], FACING_EAST: row["x"] - EAST_STOP + RADIUS}
+
+
+def ahead(name, row, face):
+    """How far along `face` a wall stands, or None."""
+    found = [(gap << 12) // along for angle, gap in gaps(name, row).items()
+             if (along := cosine(s16(face - angle - 0x8000))) > 0]
+    return min(found) if found else None
+
+
+def wall_met(name, row):
+    """The wall the collision of a sample met, as (heading of its normal, gap), or None."""
+    if not row["collision"] & WALL:
+        return None
+    angle = atan2(row["wall_x"], row["wall_z"])
+    return angle, gaps(name, row).get(angle, RADIUS)
+
+
+def compare(name, part, move):
+    """(controls compared, first difference or None); a move is followed up to a ledge or a state not ported."""
     start, samples = move["start"], move["samples"]
     mario = Mario(heading=start["heading"], face=start["face"])
     compared = 0
     for k in range(part["lag"], len(samples)):
         row, before = samples[k], samples[k - 1] if k else start
-        if row["state"] not in FOLLOWED or row["collision"] & WALL:
+        if row["state"] not in FOLLOWED or k + 1 < len(samples) and samples[k + 1]["state"] == LEDGE:
             break
         # Floors, ledges and where exactly they hold him, within 0.01, are the collision's: between jumps the
         # port takes from the game whether Mario is on one, and how far above.
         if mario.state not in AIR:
-            mario.airborne, mario.rise = not before["collision"] & FLOOR, before["rise"]
+            mario.airborne = not before["collision"] & FLOOR
+            # A knockdown in the air keeps the speed its bounce gave it.
+            if mario.state != "Hurt" or not mario.airborne:
+                mario.rise = before["rise"]
         height = before["y"] - before["ground"] if mario.airborne else STANDING
         if mario.state not in AIR or not mario.airborne:
             mario.height = height
         if "drop" in move and k == move["drop"][0]:
             mario.height += move["drop"][1] * 4096
         was = mario.height
+        reach = ahead(name, before, mario.face)
+        mario.ahead = 1 << 30 if reach is None else reach
         # A control brakes on the floor class the one before left.
         mario.control(move["buttons"][k - part["lag"]], row["stick"], before["floor_class"])
+        risen = mario.height - was
+        wall = wall_met(name, row)
+        if wall:
+            mario.airborne = not row["collision"] & FLOOR
+            mario.collide(True, *wall)
+        else:
+            mario.collide(False)
         port = (mario.state, mario.speed, mario.heading, mario.face,
-                *((mario.rise, mario.height - was) if mario.airborne else ()))
+                *((mario.rise, risen) if mario.airborne else ()))
         game = (row["state"], row["speed"], row["heading"], row["face"],
                 *((row["rise"], row["y"] - before["y"] - ("drop" in move and k == move["drop"][0]) *
                    move.get("drop", (0, 0))[1] * 4096) if mario.airborne else ()))
         compared += 1
+        if row["state"] == "OnWall" and row["animation"] == WALKING:
+            port, game = port[:1], game[:1]
         if port != game:
             return compared, (k, move["buttons"][k], port, game)
     return compared, None
@@ -57,7 +101,7 @@ def controls(record):
     for name, part in record["sets"].items():
         for move_name, move in part["moves"].items():
             start, samples = move["start"], move["samples"]
-            count, _ = compare(part, move)
+            count, _ = compare(name, part, move)
             rows = []
             for k in range(part["lag"], part["lag"] + count):
                 row, before = samples[k], samples[k - 1] if k else start
@@ -66,9 +110,13 @@ def controls(record):
                 # Off the floor for a single control after standing up, the game keeps a vertical speed of zero:
                 # that is the collision's, as `compare` takes it.
                 flies = not row["collision"] & FLOOR and (row["state"] in AIR or not grounded)
+                reach = ahead(name, before, before["face"])
+                wall = wall_met(name, row)
                 rows.append([move["buttons"][k - part["lag"]], row["stick"], before["floor_class"], grounded, high,
                              row["state"], row["speed"], row["heading"], row["face"],
-                             row["rise"] if flies else None])
+                             row["rise"] if flies else None, reach, wall and list(wall),
+                             not row["collision"] & FLOOR,
+                             row["state"] == "OnWall" and row["animation"] == WALKING])
             moves[f"{name} {move_name}"] = {"heading": start["heading"], "face": start["face"], "controls": rows}
     return json.dumps(moves, separators=(",", ":")) + chr(10)
 
@@ -96,10 +144,10 @@ class DsMotionOracleTests(unittest.TestCase):
         for name, part in self.record["sets"].items():
             for move_name, move in part["moves"].items():
                 with self.subTest(set=name, move=move_name):
-                    compared, difference = compare(part, move)
+                    compared, difference = compare(name, part, move)
                     self.assertIsNone(difference)
                     total += compared
-        self.assertGreaterEqual(total, 4400)
+        self.assertGreaterEqual(total, 6200)
 
 
 if __name__ == "__main__":

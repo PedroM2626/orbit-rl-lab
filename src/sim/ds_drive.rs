@@ -1,5 +1,5 @@
 //! Runs `ds_motion` in a `ds_motion` level: it takes Mario over while he walks, jumps and lands on dry
-//! ground, and hands him back for water, poles, the ground pound, knockbacks and wall jumps.
+//! ground or against a wall, and hands him back for water, poles, the ground pound and knockbacks.
 use super::{ds_motion, CompiledLevel, State, CONTROL_DT};
 use crate::level::PlayerPhysics;
 use glam::Vec3;
@@ -13,6 +13,12 @@ const NUDGE: f32 = 0.3;
 const NUDGE_SHARE: f32 = 0.25;
 /// The share of a velocity that must lie along the heading for the heading to survive an outside change.
 const KEEPS_HEADING: f32 = 0.5;
+/// Mario's collision radius in the game, and the heights its wall probes look from, in metres.
+const RADIUS: f32 = 0.5;
+const LOW: f32 = 0.5;
+const HIGH: f32 = 1.2;
+/// How much farther than the body a probe may find the wall Mario leans on, in metres.
+const LEAN: f32 = 0.05;
 
 /// The machine and the velocity it last handed out.
 #[derive(Clone, Copy)]
@@ -20,6 +26,8 @@ pub(super) struct Driven {
     mario: ds_motion::Mario,
     planar: Vec3,
     vertical: Option<f32>,
+    /// The wall the last control met.
+    wall: Option<Vec3>,
 }
 
 /// What one control moves with.
@@ -47,11 +55,30 @@ fn direction(angle: i32) -> Vec3 {
     Vec3::new(radians.sin(), 0.0, radians.cos())
 }
 
+/// A length in metres as the game's fx32.
+fn fx(metres: f32) -> i32 {
+    (metres / UNIT * 4096.0).round() as i32
+}
+
 fn speed(metres: f32) -> i32 {
     (metres / SPEED).round() as i32
 }
 
 impl State {
+    /// How far along the level `direction` a wall stands, `height` above Mario's feet and within `reach`.
+    fn ds_wall_within(
+        &self,
+        c: &CompiledLevel,
+        direction: Vec3,
+        height: f32,
+        reach: f32,
+    ) -> Option<f32> {
+        let along = Vec3::new(direction.x, 0.0, direction.z).normalize_or_zero();
+        let origin = self.position + Vec3::Y * height;
+        let distance = self.ray_distance(c, origin, along, reach);
+        (distance < reach).then_some(distance)
+    }
+
     /// One control of the ported movement, or `None` where the level's own rules move Mario.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn ds_drive(
@@ -67,6 +94,7 @@ impl State {
     ) -> Option<Drive> {
         let jump = action[2] > 0.5;
         let crouch = action[3] > 0.5;
+        let touched = self.ds_touch.take();
         let eligible = physics.ds_motion
             && self.avatar.character == crate::avatar::Character::Mario
             && self.avatar.power == crate::avatar::PowerUp::None
@@ -79,9 +107,8 @@ impl State {
             && self.pole.is_none()
             && self.up.y > 0.999
             && !self.npc_throw.busy()
-            // A reaction someone else started, and the kick off a wall, move him their own way.
-            && self.air_reaction.is_none()
-            && !(jump && !jumped_before && !self.grounded && self.wall_timer > 0.0);
+            // A reaction someone else started moves him its own way.
+            && self.air_reaction.is_none();
         if !eligible {
             self.ds_driven = None;
             return None;
@@ -109,11 +136,44 @@ impl State {
                     mario,
                     planar: along,
                     vertical: None,
+                    wall: None,
                 }
             }
         };
-        // Walls, ceilings and bumps change the velocity under the machine's feet.
-        if (along - driven.planar).length() > NUDGE + NUDGE_SHARE * driven.planar.length() {
+        // A wall he leans on or slides down need not push back on every control.
+        let leaning = matches!(
+            driven.mario.action,
+            ds_motion::Action::OnWall | ds_motion::Action::WallSlide
+        );
+        let met = touched.or_else(|| {
+            driven.wall.filter(|&normal| {
+                leaning
+                    && self
+                        .ds_wall_within(c, -normal, LOW, self.body_radius() + LEAN)
+                        .is_some()
+            })
+        });
+        driven.wall = met;
+        let wall = met.map(|normal| {
+            // The distance the game's probes would see, with his own radius in place of the body's.
+            let gap = |height: f32| {
+                let reach = self.body_radius() + 2.0 * LEAN;
+                match self.ds_wall_within(c, -normal, height, reach) {
+                    Some(_) => fx(RADIUS),
+                    None => i32::MAX,
+                }
+            };
+            ds_motion::Wall {
+                angle: angle(normal),
+                slide_gap: gap(HIGH),
+                push_gap: gap(LOW),
+            }
+        });
+        driven.mario.collide(wall, !self.grounded);
+        // The machine answers walls itself; ceilings and bumps change the velocity under its feet.
+        if wall.is_none()
+            && (along - driven.planar).length() > NUDGE + NUDGE_SHARE * driven.planar.length()
+        {
             let forward = direction(driven.mario.heading);
             let projected = along.dot(forward);
             if projected.abs() >= KEEPS_HEADING * along.length() {
@@ -134,6 +194,15 @@ impl State {
             self.source_floor_distance(c, self.position, reach) >= reach
         };
         let grounded = self.grounded;
+        // Only a jump looks ahead for a wall.
+        let ahead = if jump || driven.mario.action == ds_motion::Action::Land {
+            let radius = self.body_radius();
+            let reach = radius + ds_motion::JUMP_REACH as f32 / 4096.0 * UNIT - RADIUS;
+            self.ds_wall_within(c, direction(driven.mario.face), LOW, reach.max(0.0))
+                .map_or(i32::MAX, |distance| fx(distance - radius + RADIUS))
+        } else {
+            i32::MAX
+        };
         driven.mario.control(ds_motion::Input {
             magnitude,
             run: true,
@@ -147,9 +216,12 @@ impl State {
             floor_class: 2,
             grounded,
             high,
+            ahead,
         });
         let mario = &driven.mario;
-        let takes_off = grounded && mario.action.flies();
+        // A knockdown that lands bounces off the floor again.
+        let bounces = mario.action == ds_motion::Action::Hurt && mario.rise > 0;
+        let takes_off = grounded && (mario.action.flies() || bounces);
         let airborne = !grounded || takes_off;
         // On a slope the game moves him by the level speed times the floor normal's upward part.
         let level = if airborne {

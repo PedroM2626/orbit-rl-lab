@@ -98,6 +98,100 @@ fn ported_ds_movement_walks_jumps_and_stays_on_the_floor_between() {
     }
 }
 
+/// The DS movement on the flat floor with a tall wall across it at x = 15.5.
+fn ds_wall() -> CompiledLevel {
+    let mut level = fixture();
+    level["player_physics"]["ds_motion"] = json!(true);
+    level["platforms"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"id":"wall","position":[16,6,0],"size":[1,12,40]}));
+    compile(level)
+}
+
+/// Runs at the wall and presses A (and crouch before it for a long jump) from `from` on.
+fn run_at_wall(c: &CompiledLevel, from: f32, crouch: bool) -> State {
+    let mut s = State::new(c, 0);
+    for _ in 0..30 {
+        s.step(c, &[0.; 5]);
+    }
+    while s.position.x < from {
+        s.step(c, &[1., 0., 0., 0., 0.]);
+    }
+    if crouch {
+        s.step(c, &[1., 0., 0., 1., 0.]);
+        s.step(c, &[1., 0., 1., 1., 0.]);
+    } else {
+        s.step(c, &[1., 0., 1., 0., 0.]);
+    }
+    assert!(!s.grounded);
+    s
+}
+
+#[test]
+fn ported_ds_movement_slides_down_a_wall_and_jumps_back_off_it() {
+    let c = ds_wall();
+    let mut s = run_at_wall(&c, 9.0, false);
+    // Falling against the wall, he stops dead and slides straight down it.
+    let mut sliding = 0;
+    while sliding < 3 {
+        s.step(&c, &[1., 0., 1., 0., 0.]);
+        assert!(!s.grounded, "landed without sliding: {:?}", s.position);
+        if s.velocity.y < 0.0 && s.velocity.x.abs() < 0.01 {
+            sliding += 1;
+        }
+    }
+    s.step(&c, &[1., 0., 0., 0., 0.]);
+    s.step(&c, &[1., 0., 1., 0., 0.]);
+    // 24 units a control away from the wall and 58 upward on the first one.
+    assert!((s.velocity.x + 7.2).abs() < 0.05, "{:?}", s.velocity);
+    assert!((s.velocity.y - 17.4).abs() < 0.05, "{:?}", s.velocity);
+}
+
+#[test]
+fn ported_ds_movement_leans_on_a_wall_it_walks_into() {
+    let c = ds_wall();
+    let mut s = State::new(&c, 0);
+    for _ in 0..30 {
+        s.step(&c, &[0.; 5]);
+    }
+    for _ in 0..90 {
+        s.step(&c, &[1., 0., 0., 0., 0.]);
+    }
+    let held = s.position;
+    for _ in 0..30 {
+        s.step(&c, &[1., 0., 0., 0., 0.]);
+        assert!(
+            s.grounded && s.position.distance(held) < 0.05,
+            "{held} {}",
+            s.position
+        );
+    }
+    // Pushed at a slant he edges along it at six units a control.
+    for _ in 0..20 {
+        s.step(&c, &[0.7, 0.7, 0., 0., 0.]);
+    }
+    assert!((s.velocity.z.abs() - 1.8).abs() < 0.05, "{:?}", s.velocity);
+}
+
+#[test]
+fn ported_ds_movement_is_knocked_back_by_a_wall_in_a_long_jump() {
+    let c = ds_wall();
+    let mut s = run_at_wall(&c, 11.0, true);
+    let mut knocked = false;
+    for _ in 0..30 {
+        s.step(&c, &[1., 0., 0., 0., 0.]);
+        knocked |= s.velocity.x < -2.5;
+    }
+    assert!(knocked, "{:?} {:?}", s.position, s.velocity);
+    assert_eq!(s.health, 8);
+    // He slides to a stop, gets up and walks again.
+    for _ in 0..90 {
+        s.step(&c, &[0.; 5]);
+    }
+    assert!(s.grounded && s.velocity.length() < 0.01, "{:?}", s.velocity);
+}
+
 #[test]
 fn long_jump_preserves_forward_momentum_and_uses_its_lower_gravity() {
     let c = compile(fixture());

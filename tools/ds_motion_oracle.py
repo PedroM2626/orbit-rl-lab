@@ -15,7 +15,12 @@ from dataclasses import dataclass
 WAIT, WALK, TURN_AROUND, CROUCH, FALL = "Wait", "Walk", "TurnAround", "Crouch", "Fall"
 JUMP, LONG_JUMP, SIDE_FLIP, BACK_FLIP, LAND = "Jump", "LongJump", "SideFlip", "BackFlip", "Land"
 CRAWL = "Crawl"
-AIR = {JUMP, LONG_JUMP, SIDE_FLIP, BACK_FLIP, FALL}
+WALL_SLIDE, WALL_JUMP, ON_WALL, HURT = "WallSlide", "WallJump", "OnWall", "Hurt"
+AIR = {JUMP, LONG_JUMP, SIDE_FLIP, BACK_FLIP, FALL, WALL_JUMP, WALL_SLIDE}
+# How far ahead `func_ov002_020c19d0` looks for a wall before a jump, a slide and a push.
+JUMP_REACH, SLIDE_REACH, PUSH_REACH = 0x64000, 0x3C000, 0x50000
+# The getting up from a knockdown, in controls.
+GET_UP = 22
 # `data_ov002_020ff170[0]`, Mario's speed factor.
 MARIO = 0xE66
 ONE = 0x1000
@@ -37,7 +42,7 @@ FALL_HEIGHT = 0x28000
 LAUNCH = (0x2A000, 0x34000, 0x45000)
 # Landing animations: the one each stage of the combo and each flip lands with, and its length in controls.
 STAGE_LANDING = (0x52, 0x51, 0x4C)
-LANDING_ANIMATION = {LONG_JUMP: 0x1B, SIDE_FLIP: 0x4E, BACK_FLIP: 0x2B, FALL: 0x55}
+LANDING_ANIMATION = {LONG_JUMP: 0x1B, SIDE_FLIP: 0x4E, BACK_FLIP: 0x2B, FALL: 0x55, "WallJump": 0x52}
 # 0x4c, the landing of a third jump, was not recorded: it takes the others' length.
 ANIMATION_LENGTH = {0x52: 17, 0x51: 17, 0x4C: 17, 0x1B: 10, 0x2E: STAND_UP, 0x4E: 10, 0x2B: 28, 0x55: 16}
 GRAVITY = -0x4000
@@ -145,12 +150,23 @@ class Mario:
     held: str = ""
     step: int = 0
     crouch_timer: int = 0
+    # What the last collision said about walls, and the distance ahead to one along the facing.
+    wall: bool = False
+    wall_angle: int = 0
+    ahead: int = 1 << 30
+    no_slide: bool = False
+    reflected: int = 0
+    phase: int = 0
+    prev_rise: int = 0
+    wanted: int = 0
+    pushing: bool = False
 
     def control(self, buttons, wanted, floor_class=0):
         """One 30 Hz control: the buttons held (UDLR the pad, Y run, B jump, c crouch) and the wanted heading."""
         pressed = set(buttons) - set(self.held)
         self.held = buttons
         pad = any(c in buttons for c in "UDLR")
+        self.wanted, self.pushing = wanted, pad
         self.timer = max(0, self.timer - 1)
         self.grace = max(0, self.grace - 1)
         self.combo = max(0, self.combo - 1)
@@ -169,6 +185,12 @@ class Mario:
             self.crawling(pad, pressed, wanted)
         elif self.state == LAND:
             self.land(pad, pressed, wanted)
+        elif self.state == ON_WALL:
+            self.on_wall(pad, pressed, wanted)
+        elif self.state == WALL_SLIDE:
+            self.wall_slide(pressed)
+        elif self.state == HURT:
+            self.hurt(pad, wanted)
         else:
             self.fly(pad, pressed, wanted)
         self.move()
@@ -184,6 +206,7 @@ class Mario:
 
     def change(self, state, timer=0):
         self.state, self.timer, self.gravity = state, timer, GRAVITY
+        self.no_slide = False
 
     def leaves_ground(self, pressed, may_crouch=True, standing=False):
         """`CheckGroundCancels`: crouching, jumping and falling come before the walk."""
@@ -295,6 +318,8 @@ class Mario:
         self.speed = fx_mul(min(self.speed, scaled(0x64000)), 0xCCC)
         if angle_difference(self.heading, self.face) >= 0x4000:
             self.speed >>= 2
+        if self.ahead <= JUMP_REACH:
+            self.speed, self.no_slide = 0, True
 
     def long_jump(self):
         self.take_off(LONG_JUMP, 0x1E000)
@@ -310,8 +335,10 @@ class Mario:
         self.stage, self.speed, self.heading, self.face = 0, 0x8000, wanted, s16(wanted + 0x8000)
 
     def steer(self, pad, wanted, acceleration, deceleration):
-        """`UpdateAirMovement` away from walls."""
+        """`UpdateAirMovement`."""
         if pad:
+            if self.wall and angle_difference(s16(self.wall_angle + 0x8000), self.heading) < 0x2000:
+                self.speed = min(self.speed, 0x3000)
             if self.state == LONG_JUMP:
                 turn = s16(angle_difference(wanted, self.face) + 0x4000)
                 target = max(abs(fx_mul(scaled(0x3C000), sine(turn))), 0xA000)
@@ -338,8 +365,8 @@ class Mario:
             self.buffered = self.state == JUMP and self.timer != 0
             self.start_landing()
             return
-        if self.state == JUMP:
-            if "B" in pressed:
+        if self.state in (JUMP, WALL_JUMP):
+            if "B" in pressed and self.state == JUMP:
                 self.timer = 5
             self.gravity = GRAVITY
             if self.rise >= 0:
@@ -468,3 +495,141 @@ class Mario:
                 self.speed, self.face = -self.speed, s16(self.face + 0x8000)
                 self.heading = self.face
                 self.start_walk(False, pad, wanted)
+
+    def collide(self, wall, angle=0, gap=0):
+        """The wall half of the collision at the end of a control (`func_ov002_020c2138`): `angle` is the wall
+        normal's heading and `gap` how far Mario's centre is from the wall along it."""
+        self.wall, self.wall_angle = wall, angle
+        if not wall or angle_difference(angle, self.heading) < 0x6000:
+            return
+        if self.state == LONG_JUMP and self.speed > 0x10000:
+            self.knock_down(angle)
+        elif not self.slide_down(angle, gap):
+            self.push(angle, gap)
+
+    @staticmethod
+    def reaches(face, angle, gap, reach):
+        along = cosine(s16(face - angle - 0x8000))
+        return along > 0 and fx_mul(reach, along) >= gap
+
+    def knock_down(self, angle):
+        """`func_ov002_020c1eb4` and `St_Hurt_Init` for a long jump into a wall."""
+        face = s16(angle * 2 - self.heading)
+        self.change(HURT)
+        self.face, self.heading, self.speed = face, s16(face + 0x8000), 0xA000
+        self.step, self.phase, self.age, self.prev_rise = 2 if self.airborne else 0, 0, 0, self.rise
+
+    def slide_down(self, angle, gap):
+        """`func_ov002_020c1c84` for Mario."""
+        if self.no_slide or not self.airborne or self.state == HURT or self.speed < 0x3000 or self.rise > 0:
+            return False
+        into = s16(angle + 0x8000)
+        self.reflected = s16(self.heading - s16(self.heading - into) * 2)
+        self.face = self.heading = into
+        if self.reaches(into, angle, gap, SLIDE_REACH):
+            self.change(WALL_SLIDE, 7)
+            self.speed, self.rise = 0, min(self.rise, 0)
+        return True
+
+    def push(self, angle, gap):
+        """`func_ov002_020c1ad8`: a walk straight enough into a wall leans on it."""
+        if self.airborne or self.state not in (WALK, ON_WALL) or not self.reaches(self.face, angle, gap, PUSH_REACH):
+            return
+        into = s16(angle + 0x8000)
+        off = angle_difference(self.wanted, into)
+        if off >= 0x4000:
+            return
+        if off < 0x1555:
+            if self.state == ON_WALL and self.step == 2 or not self.pushing:
+                return
+            step = 2
+        else:
+            if self.state == ON_WALL and self.step != 2:
+                return
+            step = 1 if into == s16(self.face + off) else 0
+        self.face = into
+        self.change(ON_WALL)
+        self.step, self.speed = step, 0
+
+    def on_wall(self, pad, pressed, wanted):
+        """`St_OnWall_Main`."""
+        if self.leaves_ground(pressed):
+            self.heading = self.face
+            return
+        if not self.wall:
+            self.start_walk(False, pad, wanted)
+            return
+        into = s16(self.wall_angle + 0x8000)
+        off = angle_difference(into, wanted)
+        if self.step == 2:
+            if not pad or off >= 0x4000:
+                self.start_walk(False, pad, wanted)
+                return
+            if off >= 0x1555:
+                self.step = 1 if into == s16(wanted + off) else 0
+                self.speed = 0
+                return
+            self.face = approach_s16(self.face, into, 0x800)
+            self.heading = into
+            self.speed = 0xA000
+        elif pad:
+            if off >= 0x4000:
+                self.start_walk(False, pad, wanted)
+                return
+            if off < 0x1555:
+                self.step, self.speed = 2, 0
+                return
+            self.face = approach_s16(self.face, into, 0x800)
+            self.heading = s16(self.wall_angle + (0x4000 if into == s16(wanted + off) else -0x4000))
+            self.speed = approach(self.speed, 0x6000, 0x1000)
+        else:
+            self.speed = 0
+
+    def wall_slide(self, pressed):
+        """`St_WallSlide_Main`."""
+        if not self.airborne:
+            self.start_walk(False, False, 0)
+        elif "B" in pressed:
+            if self.timer:
+                self.face = self.reflected
+            self.wall_jump()
+        elif not self.wall:
+            self.change(FALL)
+
+    def wall_jump(self):
+        """`St_WallJump_Init`."""
+        self.change(WALL_JUMP)
+        self.combo, self.stage = 0, 0
+        self.rise, self.airborne, self.speed = 0x3E000, True, 0x18000
+        self.face = self.heading = s16(self.face + 0x8000)
+
+    def hurt(self, pad, wanted):
+        """`St_Hurt_Main` after a wall: bounce, slide to a stop, get up and turn round."""
+        if self.phase < 2:
+            if not self.airborne:
+                if self.step >= 2:
+                    if self.prev_rise < 0:
+                        up = -(self.prev_rise >> 2)
+                        self.rise = 0 if up <= 0x1000 else min(up, 0xA000)
+                        self.speed = min(self.speed, 0xA000)
+                else:
+                    self.speed = min(self.speed, 0x12000)
+                self.speed = approach(self.speed, 0, 0x1800 if self.step >= 2 else 0x800)
+                if self.phase == 0:
+                    self.phase = 1
+                elif self.speed == 0:
+                    self.phase, self.age = 2, 0
+        else:
+            self.age += 1
+            if self.age >= GET_UP:
+                if not self.step & 1:
+                    self.face = self.heading = s16(self.heading + 0x8000)
+                self.start_walk(False, pad, wanted)
+                return
+        self.prev_rise = self.rise
+
+
+def approach_s16(value, target, step):
+    """`ApproachLinear` on a 16-bit angle."""
+    difference = s16(target - value)
+    return target if abs(difference) <= step else s16(value + (step if difference > 0 else -step))

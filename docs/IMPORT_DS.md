@@ -589,44 +589,56 @@ route is claimed on Linux. The star 4 seed plans of the slow and fast clocks hav
 
 `player_physics.ds_motion` replaces the fitted responses with the game's own
 rules for Mario's standing, walking, turning around, crouching (with its slide),
-crawling, jumps, long jump, side flip, back flip, falls and landings, in the game's
+crawling, jumps, long jump, side flip, back flip, falls, landings and walls, in the game's
 integers: speeds in 4096ths of a unit per control and angles in 65536ths of a
 turn. They are read from the pinned decompilation (`daPly_c`, commit
 `f7995e8211742ddb706266241a373e661ad4ada5`).
 [`tools/measure_sm64ds_motion.py`](../tools/measure_sm64ds_motion.py) records the
-game's state, speed, angles and vertical speed on 4,572 controls, on the flat
-floor of the Princess's Secret Slide and at the entrance of Tick Tock Clock; a
-second run was identical
+game's state, speed, angles and vertical speed on 6,305 controls, on the flat
+floor of the Princess's Secret Slide, against the walls beside it and at the
+entrance of Tick Tock Clock; a second run was identical
 ([recording](../benchmarks/sources/ds_motion_20261204.zip)).
 [`tools/ds_motion_oracle.py`](../tools/ds_motion_oracle.py) and the simulator
 (`src/sim/ds_motion.rs`) are two separate ports. Both match the game to the bit on
-the 4,466 controls up to the first wall or unported state of each move.
+the 6,259 controls up to the first ledge grab of each move (only one wall jump
+reaches one). One sample, a walk that has just turned into a push, was taken
+before the new state's init ran and is checked for its state alone.
+
+On walls the port follows the contact handler (`func_ov002_020c2138`) and the
+states it enters. A flight falling nearly head on into a wall slides down it
+(`St_WallSlide_Main`), and A there jumps back off at 24 units a control; within
+seven controls of meeting the wall the jump leaves along the mirrored approach. A
+jump that starts facing a wall closer than 100 units stops dead and does not
+slide. A walk into a wall leans on it, or edges along it at six units a control.
+A long jump above 16 units a control into a wall knocks Mario back, without
+damage: he bounces once, slides to a stop and gets up after 22 controls.
 
 ```powershell
 python tools/measure_sm64ds_motion.py --rom ROM --state FLAT --clock-state CLOCK --output ds_motion.zip
 python -m unittest discover -s tests -p test_ds_motion_oracle.py -v
 ```
 
-The option is **off in every level**. It takes Mario over on dry ground and in
-the air of an ordinary course and hands him back to the level's rules in water,
-on poles, in the ground pound, in knockbacks, in wall jumps, with a power-up, on
-slide courses and for every other character. Where something else changes his
-velocity, such as a wall, the machine takes the new speed from the simulator.
+The option is **off in every level**. It takes Mario over on dry ground, in the
+air and against the walls of an ordinary course and hands him back to the level's
+rules in water, on poles, in the ground pound, in knockbacks, with a power-up, on
+slide courses and for every other character. The simulator's collision says which
+wall he met, and the probes the game casts ahead are cast into its geometry; a
+ceiling or a bump that changes his velocity still reaches the machine.
 
 Not ported or not verified: acceleration and sliding on slopes (in Tick Tock
 Clock they reach only some of its mechanisms: its sloped static floors are of a
-class the game neither pulls nor slides on while walking); a low ceiling; the
-speed cap against a wall (the simulator's collision is left to do it); floors
-other than class 2 (Tick Tock Clock has classes 0 and 2); the length of the third
-jump's landing, which was not recorded and takes the other jumps'; and the speed
-of a half-pushed analog stick, which is read from the decompilation only.
+class the game neither pulls nor slides on while walking); a low ceiling; ledge
+grabs by the game's rules (the simulator's own remain); floors other than class 2
+(Tick Tock Clock has classes 0 and 2); the length of the third jump's landing,
+which was not recorded and takes the other jumps'; and the speed of a half-pushed
+analog stick, which is read from the decompilation only.
 
 ### Limits
 
-One character (Mario), one flat floor and the digital pad, in an emulator rather
-than on a console. Turning, camera-relative control, walls and wall kicks,
-slopes and slides, water, poles, ledges, punches and dives and the other
-characters were not measured.
+One character (Mario), one flat floor, two of its walls and the digital pad, in
+an emulator rather than on a console. Camera-relative control, slopes and
+slides, water, poles, ledges, punches and dives and the other characters were not
+measured.
 
 ## Unsupported records and behavior limits
 

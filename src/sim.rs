@@ -1690,6 +1690,9 @@ pub struct State {
     /// The ported Super Mario 64 DS movement, while it has Mario (`player_physics.ds_motion`).
     #[serde(skip)]
     ds_driven: Option<ds_drive::Driven>,
+    /// The wall the contacts of this control met, for the ported movement's next one.
+    #[serde(skip)]
+    ds_touch: Option<Vec3>,
     /// Set only during the contacts of a fall that has no floor under it.
     #[serde(skip)]
     passing_ledge: bool,
@@ -2079,6 +2082,7 @@ impl State {
             ds_triple: false,
             ds_side_flip: false,
             ds_driven: None,
+            ds_touch: None,
             passing_ledge: false,
             walk_floor: None,
             resolved: false,
@@ -2208,6 +2212,7 @@ impl State {
         self.lava_landing = None;
         self.n64_turnaround = Default::default();
         self.ds_driven = None;
+        self.ds_touch = None;
         self.invulnerable = 1.0;
         self.spin_cooldown = 0.0;
         true
@@ -4779,6 +4784,9 @@ impl State {
                 if let Some(contact) = wall {
                     self.wall_normal = contact.normal;
                     self.wall_timer = WALL_CONTACT_GRACE;
+                    if physics.ds_motion {
+                        self.ds_touch = Some(contact.normal);
+                    }
                     let into = self.facing.dot(contact.normal);
                     if source_walk && into.abs() > GROUND_HEAD_ON {
                         walk_wall = Some(contact.normal);
@@ -5732,6 +5740,9 @@ impl State {
             } else {
                 WALL_CONTACT_GRACE
             };
+            if self.ds_driven.is_some() {
+                self.ds_touch = Some(normal);
+            }
         }
     }
     pub fn observe(&self, c: &CompiledLevel, out: &mut [f32]) {
