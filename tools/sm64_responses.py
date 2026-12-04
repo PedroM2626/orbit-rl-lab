@@ -63,7 +63,7 @@ COURSE_RESPONSES = {
     "n64_landing_recovery": True,
     "n64_walking": True,
 }
-OPTIONAL_KEYS = (*COURSE_RESPONSES, "air_wall_rebound")
+OPTIONAL_KEYS = (*COURSE_RESPONSES, "air_wall_rebound", "n64_lava_boost")
 
 
 def add_source_player(document, source, scale=0.01):

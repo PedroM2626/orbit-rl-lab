@@ -61,6 +61,8 @@ def with_responses(document, enabled):
         course = json.loads((ROOT / "levels/tick_tock_clock_original.json").read_bytes())
         physics, changed["gravity"] = course["player_physics"], course["gravity"]
     changed["player_physics"] = {**without_responses(physics), **COURSE_RESPONSES}
+    if physics.get("n64_lava_boost"):
+        changed["player_physics"]["n64_lava_boost"] = True
     return changed
 
 

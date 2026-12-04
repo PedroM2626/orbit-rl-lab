@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 import import_sm64_lll as lll  # noqa: E402
+from benchmark_libraries import with_responses  # noqa: E402
 
 SOURCE = ROOT / "local_assets" / "sm64_source"
 LEVEL = ROOT / "levels" / "sm64_lll_volcano_original.json"
@@ -31,6 +32,14 @@ class CommittedLevelTests(unittest.TestCase):
         kinds = sorted(h["kind"] for h in self.level["hazards"])
         self.assertEqual(kinds, ["fire_bar", "flame_jet", "flame_jet", "flame_jet"])
         self.assertEqual(len(self.level["poles"]), 6)
+
+    def test_benchmark_response_modes_keep_lava_boost_and_walking_compatible(self):
+        plain = with_responses(self.level, False)["player_physics"]
+        self.assertFalse(plain.get("n64_lava_boost"))
+        self.assertFalse(plain.get("n64_walking"))
+        enabled = with_responses(self.level, True)["player_physics"]
+        self.assertTrue(enabled["n64_lava_boost"])
+        self.assertTrue(enabled["n64_walking"])
 
 
 class FreshImportTests(unittest.TestCase):
