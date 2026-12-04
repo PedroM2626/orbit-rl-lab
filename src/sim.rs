@@ -9,6 +9,7 @@ use glam::{EulerRot, Quat, Vec3};
 use rayon::prelude::*;
 
 mod abilities;
+mod ds_amp;
 mod ds_clock;
 mod ds_drive;
 mod ds_motion;
@@ -1633,6 +1634,11 @@ pub struct State {
     pub collectible_positions: Vec<Vec3>,
     #[serde(skip)]
     ds_silver_stars: Vec<Option<ds_silver_star::SilverStar>>,
+    /// The Super Mario 64 DS Amps of the variant, and the controls Mario stays shocked.
+    #[serde(skip)]
+    ds_amps: Vec<ds_amp::Amp>,
+    #[serde(skip)]
+    ds_shock: u8,
     #[serde(skip)]
     pub collectible_ttl: Vec<u32>,
     #[serde(skip)]
@@ -2049,6 +2055,8 @@ impl State {
                 .map(|item| item.position)
                 .collect(),
             collectible_ttl: vec![0; c.level.collectibles.len()],
+            ds_amps: ds_amp::all(&c.level, &c.variant),
+            ds_shock: 0,
             ds_silver_stars: c
                 .level
                 .collectibles
@@ -2231,9 +2239,18 @@ impl State {
         self.n64_turnaround = Default::default();
         self.ds_driven = None;
         self.ds_touch = None;
+        self.ds_shock = 0;
         self.invulnerable = 1.0;
         self.spin_cooldown = 0.0;
         true
+    }
+    /// Where an enemy is: an Amp keeps its own state, the others follow the clock.
+    #[inline(always)]
+    pub(super) fn enemy_position(&self, c: &CompiledLevel, i: usize, phase: f32) -> Vec3 {
+        match self.ds_amps.iter().find(|amp| amp.enemy == i) {
+            Some(amp) => amp.position(),
+            None => c.level.enemies[i].at(phase),
+        }
     }
     /// The goal point: the reward's explicit `target`, else the goal star once it has appeared.
     fn goal_point(&self, c: &CompiledLevel) -> Option<Vec3> {
@@ -3346,6 +3363,9 @@ impl State {
             return 0.0;
         }
         self.advance_ds_silver_stars(c);
+        if !self.ds_amps.is_empty() {
+            self.ds_amp_contacts();
+        }
         let ability_reward = self.ability_begin(c, action);
         // The table is large: borrow it, and build a changed copy only for the form that needs one.
         let mega;
@@ -3377,6 +3397,10 @@ impl State {
         let mut action = action;
         if self.npc_throw.busy() {
             action[2..].fill(0.0);
+        }
+        // A shocked Mario takes nothing but the button he may still be holding.
+        if self.ds_shock > 0 {
+            action = [0.0, 0.0, action[2], 0.0, 0.0];
         }
         if let Some(moves) = physics.galaxy_moves.filter(|m| m.backflip_delay > 0) {
             // The backflip's launch comes some controls after its press.
@@ -5283,6 +5307,9 @@ impl State {
                     continue;
                 }
                 let enemy = &c.level.enemies[i];
+                if enemy.ds_amp.is_some() {
+                    continue;
+                }
                 let position = enemy.at(self.time * c.time_scale);
                 let offset = self.position - position;
                 let d = offset.length();
@@ -5532,6 +5559,9 @@ impl State {
                     self.truncated = true;
                 }
             }
+        }
+        if !self.ds_amps.is_empty() {
+            self.advance_ds_amps();
         }
         if self.terminated && !self.success {
             reward -= 5.0;
@@ -5848,7 +5878,8 @@ impl State {
                 insert_near(
                     &mut near,
                     (
-                        self.position.distance_squared(c.level.enemies[i].at(phase)),
+                        self.position
+                            .distance_squared(self.enemy_position(c, i, phase)),
                         i,
                     ),
                 );
@@ -5859,7 +5890,11 @@ impl State {
                 continue;
             }
             let e = &c.level.enemies[i];
-            put3(out, 44 + j * 5, local(e.at(phase) - self.position) / 50.0);
+            put3(
+                out,
+                44 + j * 5,
+                local(self.enemy_position(c, i, phase) - self.position) / 50.0,
+            );
             out[47 + j * 5] = match e.kind.as_str() {
                 "goomba" => 0.25,
                 "bobomb" => 0.5,
@@ -6917,6 +6952,23 @@ impl State {
         if !clocks.is_empty() {
             json["ds_clocks"] = serde_json::json!(clocks);
             json["ds_rng_state"] = serde_json::json!(self.ds_rng.0);
+        }
+        if !self.ds_amps.is_empty() {
+            let amps: std::collections::BTreeMap<_, _> = self
+                .ds_amps
+                .iter()
+                .map(|amp| {
+                    (
+                        c.level.enemies[amp.enemy].id.clone(),
+                        serde_json::json!({
+                            "turn": amp.turn, "yaw": amp.yaw, "orbit": amp.orbit,
+                            "timer": amp.timer, "active": amp.active, "offset_fixed": amp.offset,
+                        }),
+                    )
+                })
+                .collect();
+            json["ds_amps"] = serde_json::json!(amps);
+            json["ds_shock"] = serde_json::json!(self.ds_shock);
         }
         let silver_stars: std::collections::BTreeMap<_, _> = self
             .ds_silver_stars

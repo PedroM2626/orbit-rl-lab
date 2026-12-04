@@ -174,9 +174,8 @@ políticas de RL robustas.
 
 ## O que o restante precisa
 
-Todos os objetivos com término definido têm evidência no simulador. Os itens das
-seções seguintes não se encerram com mais gravações. Em 28 de novembro eles se
-dividiam assim:
+O inventário acima registra as provas de conclusão e as rotas ainda em aberto.
+As seções seguintes também incluem tarefas de implementação, medição e pesquisa.
 
 - **CI hospedado:** a falha de pagamento ou limite de gastos de 28 de novembro
   acabou. Em 3 de dezembro a validação do commit `fbcd869` passou no Linux, no
@@ -597,7 +596,10 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   estão implementados, com apoio pela física de referência. A estrela 4
   tem oito provas condicionadas à semente em cada um dos três relógios.
   [Percursos com o relógio parado](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
-- Portar Amps, Flame Chomp, Heave-Ho, placas e Enemy Switch/Spawner.
+- Portar Flame Chomp, Heave-Ho, placas e Enemy Switch/Spawner. Os dois
+  [Amps](IMPORT_DS.md#amps-4-december-2026) foram portados em 4 de dezembro
+  (órbita, contato e choque, iguais ao jogo nas gravações) como opção
+  `--amps` do importador, desligada na fase até as rotas serem refeitas.
 - Relógio aleatório do DS: em 2 de dezembro o nível ganhou as variantes
   `star_N_random` e `hundred_coins_star_N_random`, com os oito mecanismos
   executando o método `Behavior` de cada ator a 30 Hz, conferidos contra um

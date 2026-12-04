@@ -1459,6 +1459,19 @@ pub struct Enemy {
     pub speed: f32,
     #[serde(default)]
     pub variants: Vec<String>,
+    /// What a `ds_amp` circles by; its `position` is the centre of the orbit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ds_amp: Option<DsAmp>,
+}
+
+/// A Super Mario 64 DS Amp's record.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct DsAmp {
+    /// The record's parameter: bit 0 turns the orbit one way or the other, bit 1 makes it small.
+    pub param: u8,
+    /// Metres per game unit.
+    pub unit_scale: f32,
 }
 impl Enemy {
     pub fn at(&self, t: f32) -> Vec3 {
@@ -3255,9 +3268,24 @@ impl Level {
         for e in &self.enemies {
             entity(&e.id, e.position, &e.variants)?;
             check(
-                matches!(e.kind.as_str(), "goomba" | "thwomp" | "bobomb" | "boss"),
+                matches!(
+                    e.kind.as_str(),
+                    "goomba" | "thwomp" | "bobomb" | "boss" | "ds_amp"
+                ),
                 "unknown enemy kind",
             )?;
+            check(
+                (e.kind == "ds_amp") == e.ds_amp.is_some(),
+                "a ds_amp enemy, and no other, needs its ds_amp record",
+            )?;
+            if let Some(amp) = &e.ds_amp {
+                check(
+                    self.physics_profile == "mario64_ds"
+                        && self.player_physics.is_some_and(|p| p.ds_motion)
+                        && (1e-6..=1.0).contains(&amp.unit_scale),
+                    "ds_amp requires the mario64_ds profile, ds_motion and a sensible unit_scale",
+                )?;
+            }
             check(
                 e.radius > 0.0
                     && e.radius.is_finite()

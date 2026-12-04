@@ -839,6 +839,22 @@ class OptionalLocalOriginalDataIntegration(unittest.TestCase):
         data = self.level["metadata"]["original_level_data"]
         return data, {(t["area"], s["index"]): s for t in data["object_tables"] for s in t["sub_tables"]}
 
+    def test_optional_amps_are_mapped_in_the_import_report_and_enable_ds_motion(self):
+        level, _, _ = import_original_rom(LOCAL_ROM, amps=True, random_clock=True)
+        amps = [enemy for enemy in level["enemies"] if enemy["kind"] == "ds_amp"]
+        self.assertEqual(len(amps), 2)
+        self.assertTrue(level["player_physics"]["ds_motion"])
+        self.assertIn("star_1_random", [variant["id"] for variant in level["variants"]])
+        for amp in amps:
+            self.assertEqual(amp["variants"], [])  # Both records apply to every clock and star.
+            self.assertEqual(amp["ds_amp"]["unit_scale"], 0.01)
+        metadata = level["metadata"]
+        report = metadata["import_report"]
+        mapped = [record for record in report["mapped_records"] if record.get("internal_name") == "BIRIKYU"]
+        self.assertEqual(len(mapped), 2)
+        self.assertFalse(any(record.get("internal_name") == "BIRIKYU" for record in report["unsupported_records"]))
+        self.assertFalse(any("Amp, Flame Chomp" in note for note in metadata["limitations"]))
+
     def test_descriptor_and_internal_ids_come_from_the_rom(self):
         data, _ = self.tables()
         descriptor = data["descriptor"]

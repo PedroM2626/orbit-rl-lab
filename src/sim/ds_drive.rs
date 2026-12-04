@@ -70,6 +70,33 @@ fn speed(metres: f32) -> i32 {
 }
 
 impl State {
+    /// Whether the ported movement holds Mario low: crouched, crawling or sliding.
+    pub(super) fn ds_crouched(&self) -> bool {
+        use ds_motion::Action;
+        self.ds_driven.is_some_and(|driven| {
+            matches!(
+                driven.mario.action,
+                Action::Crouch | Action::Crawl | Action::ButtSlide | Action::StomachSlide
+            )
+        })
+    }
+
+    /// Electrocuted, Mario neither moves nor falls; the machine starts again afterwards.
+    #[cold]
+    #[inline(never)]
+    fn ds_shocked_drive(&mut self) -> Drive {
+        self.ds_driven = None;
+        Drive {
+            planar: Vec3::ZERO,
+            vertical: (!self.grounded).then_some(0.0),
+            facing: self.facing,
+            long_jump: false,
+            stage: None,
+            takes_off: false,
+            slides: false,
+        }
+    }
+
     /// How far along the level `direction` a wall stands, `height` above Mario's feet and within `reach`.
     fn ds_wall_within(
         &self,
@@ -189,6 +216,9 @@ impl State {
         if !eligible {
             self.ds_driven = None;
             return None;
+        }
+        if self.ds_shock > 0 {
+            return Some(self.ds_shocked_drive());
         }
         let along = Vec3::new(planar.x, 0.0, planar.z);
         let rising = vertical.y;

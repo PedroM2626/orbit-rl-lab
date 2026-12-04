@@ -356,6 +356,8 @@ REASON_BY_NAME = {"STAR_CAMERA": "star_logic", "KERONPA": "enemy", "BIRIKYU": "e
                   "ENEMY_SWITCH": "enemy", "ENEMY_CREATE": "enemy", "HATENA_BLOCK": "block", "ITEM_BLOCK": "block",
                   "BLOCK_LL": "block", "PLAYER": "player", "CT_MECHA12L": "mechanism_visual", "CT_MECHA12S": "mechanism_visual"}
 ENEMY_KINDS = {"KURIBO": "goomba", "BOMBHEI": "bobomb", "DOSUN": "thwomp"}
+AMP_NOTE = ("daBrq_c's orbit, contact cylinder and shock (src/sim/ds_amp.rs). The game updates an Amp only while its "
+            "camera sees it; here it always moves.")
 ENEMY_NOTE = ("Position and kind only: the framework enemy is stationary, so the original AI is not reproduced "
               "(same convention as the N64 importer).")
 
@@ -570,7 +572,7 @@ def _allowed(sub, extra=None):
     return stars
 
 
-def build_playable_entities(parsed, scale):
+def build_playable_entities(parsed, scale, *, amps=False):
     """Framework entities for the original records, each tagged exact/approximate in the import report."""
     out = {"collectibles": [], "switches": [], "breakables": [], "enemies": [], "poles": [], "hearts": [], "spawn": None, "goals": {},
            "mapped": [], "unsupported": []}
@@ -739,6 +741,16 @@ def build_playable_entities(parsed, scale):
         elif name == "DOSUN":
             mapped(base, _entity_id("thwomp", record, table, sub), thwomp.NOTICE,
                    "source_nominal_cycle_reference_contact")
+        elif amps and name == "BIRIKYU":
+            enemy_id = _entity_id("amp", record, table, sub)
+            unit_scale = scale / 1000
+            out["enemies"].append({"id": enemy_id, "kind": "ds_amp", "position": pos(record),
+                                   "radius": 45 * unit_scale, "health": 1,
+                                   "variants": _variants_for(_allowed(sub)),
+                                   "ds_amp": {"param": record["param"] & 0xFF, "unit_scale": unit_scale},
+                                   "source": {**_source(record, sub), "fidelity": "source_actor_compared_with_the_game",
+                                              "notice": AMP_NOTE}})
+            mapped(base, enemy_id, AMP_NOTE, "source_actor_compared_with_the_game")
         elif name in ENEMY_KINDS:
             enemy_id = _entity_id(ENEMY_KINDS[name], record, table, sub)
             out["enemies"].append({"id": enemy_id, "kind": ENEMY_KINDS[name], "position": pos(record), "radius": .5, "health": 1,
@@ -913,23 +925,25 @@ def apply_clps_runtime(mesh, clps, prefix="SM64DS", indices=None):
         for i in sorted(set(indices))]
 
 
-def import_original_rom(rom_path, *, scale=10.0, sampled_hand=False, random_clock=False, source_actors=False):
+def import_original_rom(rom_path, *, scale=10.0, sampled_hand=False, random_clock=False, source_actors=False,
+                        amps=False):
     """Static KCL + original entrances/objects/CLPS/mechanisms from the user's local SM64DS ROM.
 
     ``random_clock`` adds the random clock setting (variants ``star_N_random``) and ``source_actors`` drives
-    every mechanism of every clock by its source state machine instead of the mean-rate adapters.
+    every mechanism of every clock by its source state machine instead of the mean-rate adapters. ``amps`` adds the
+    Amps, which need the ported movement and turn ``player_physics.ds_motion`` on.
     """
     global CLOCKS
     previous = CLOCKS
     CLOCKS = mechanisms.RANDOM_CLOCKS if random_clock else mechanisms.CLOCKS
     try:
         return _import_original_rom(rom_path, scale=scale, sampled_hand=sampled_hand,
-                                    source_actors=source_actors)
+                                    source_actors=source_actors, amps=amps)
     finally:
         CLOCKS = previous
 
 
-def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors):
+def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors, amps):
     rom_path = Path(rom_path)
     rom = rom_path.read_bytes()
     if rom[:12] != b"S.MARIO64DS\0":
@@ -969,7 +983,7 @@ def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors):
         if actor in actor_clps:
             apply_clps_runtime(part,actor_clps[actor],"SM64DS_"+actor,
                                [int(s.rsplit("_",1)[1]) for s in part["surfaces"]])
-    built = build_playable_entities(parsed, scale)
+    built = build_playable_entities(parsed, scale, amps=amps)
     thwomp_meshes, thwomp_assets = build_thwomp_meshes(parsed, files, rom, ttc, scale, mesh)
     spawn = built["spawn"]
     if spawn is None:
@@ -1071,7 +1085,11 @@ def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors):
                    "neither is reproduced, so a random clock here is a distribution over the game's, not a replay of one session."]
                   if "random" in CLOCKS else
                   ["The random clock setting (2) is not reproduced; there are no variants for it."]),
-                "Goombas/Bob-omb remain stationary. Thwomp uses original KCL and its nominal untriggered cycle; egg/mega/clipping/crush and full RNG order remain unported. Amp, Flame Chomp, Heave-Ho and signs remain unported. Caps, power-up blocks and Wario bricks use reference interactions.",
+                "Goombas/Bob-omb remain stationary. Thwomp uses original KCL and its nominal untriggered cycle; "
+                "egg/mega/clipping/crush and full RNG order remain unported. "
+                f"{'Flame Chomp' if amps else 'Amp, Flame Chomp'}, Heave-Ho and signs remain unported. "
+                "Caps, power-up blocks and Wario bricks use reference interactions.",
+                *([AMP_NOTE] if amps else []),
                 "Switches accept standing or ground pound using reference contact sensors; original solid collision/animation is not ported.",
                 "CLPS death types 4/5, burning type 1 and vanish-wall type 17 use reference native contact effects. Other friction/sound/camera/water effects are not applied.",
                 "Poles use source cylinder dimensions with reference climbing; headstands are not ported. The heart uses source healing cadence/amount with reference sphere contact.",
@@ -1085,6 +1103,8 @@ def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors):
     }
     add_hundred_coin_objectives(level, scale)
     if player_physics is not None:level["player_physics"]=player_physics
+    if amps:
+        level.setdefault("player_physics", {})["ds_motion"] = True
     # Mario's walk, run and jumps as measured in the game (docs/IMPORT_DS.md).
     add_measured_responses(level)
     return level, rom, files
@@ -1145,6 +1165,8 @@ def main(argv=None):
                         help="Use 30 Hz angle samples for the fixed-clock hand in original mode")
     parser.add_argument("--random-clock", action="store_true",
                         help="Add the random clock setting (variants star_N_random) driven by the source state machines")
+    parser.add_argument("--amps", action="store_true",
+                        help="Add the Amps (original mode); they need the ported movement, which this turns on")
     parser.add_argument("--source-actors", nargs="?", const="all", choices=("all", "approximated"),
                         help="Drive the fixed clocks' mechanisms by their source state machines (original mode): "
                              "all of them, or only the ones a mean rate or a sine stood in for")
@@ -1163,11 +1185,11 @@ def main(argv=None):
                 raise FormatError("--spawn is not accepted in original mode: the spawn is the original entrance")
             level, rom, files = import_original_rom(
                 args.rom, scale=args.scale, sampled_hand=args.sampled_hand,
-                random_clock=args.random_clock, source_actors=args.source_actors
+                random_clock=args.random_clock, source_actors=args.source_actors, amps=args.amps
             )
         else:
-            if args.sampled_hand or args.random_clock or args.source_actors:
-                raise FormatError("--sampled-hand, --random-clock and --source-actors require original mode")
+            if args.sampled_hand or args.random_clock or args.source_actors or args.amps:
+                raise FormatError("--sampled-hand, --random-clock, --source-actors and --amps require original mode")
             level, rom, files = import_rom(args.rom, scale=args.scale, spawn=args.spawn)
         if args.extract_dir:
             extracted = extract_nitrofs(rom, files, args.extract_dir, all_files=args.extract_all, force=args.force)

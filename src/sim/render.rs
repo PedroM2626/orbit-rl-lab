@@ -477,7 +477,7 @@ fn dynamic(c: &CompiledLevel, scene: &RenderScene, s: &State, view: &mut View) {
             continue;
         }
         let enemy = &c.level.enemies[i];
-        let centre = enemy.at(s.time * c.time_scale);
+        let centre = s.enemy_position(c, i, s.time * c.time_scale);
         if view.sees(centre, enemy.radius) {
             for t in octahedron(centre, enemy.radius) {
                 view.push_shaded(&t, ENEMY);

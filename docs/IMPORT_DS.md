@@ -334,6 +334,30 @@ The [stopped-clock proof](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_2026112
 uses a shared north-catwalk approach and eight seed-timed finishes. All eight
 pass on each tested runtime within the existing 7,200-control limit.
 
+### Amps (4 December 2026)
+
+`--amps` adds the level's two Amps as `ds_amp` enemies, driven by
+[`src/sim/ds_amp.rs`](../src/sim/ds_amp.rs), a port of `daBrq_c`: each circles its record's
+position (180 or 360 units, one way or the other, by the record's parameter), turning faster by 20
+a control up to 1000 and bobbing 20 units, and after 15 controls shocks Mario when its cylinder
+(radius 45, height 80, 40 below its centre) overlaps his (radius 40, height 150, or 90 crouched).
+A shocked Mario neither moves nor falls for 30 controls, loses one of his eight health units and
+cannot be hurt again for 36 more; the Amp recharges for 60. A cap's wearer is not shocked.
+The option turns `player_physics.ds_motion` on, which the shock needs.
+
+[`tools/measure_sm64ds_amp.py`](../tools/measure_sm64ds_amp.py) records an Amp in the emulator
+with Mario held in its way, level with it and where only the top or the bottom of its bob reaches
+him ([recording](../benchmarks/sources/ds_amp_20261204.zip), two identical runs). A separate port,
+`tools/ds_amp_oracle.py`, gives all 445 updates and all five shocks, and `tests/test_ds_amp.py`
+requires the native actor and shock to equal it. The game places Mario's cylinder after it moves
+him and before the floor puts him back, 4 units lower when he stands; the port does the same.
+
+Not as in the game: it updates an Amp only while its camera sees it, so where one is in its orbit
+depends on where the player has looked, while here it always moves; a mega character does not knock
+one away; and under water the shock only takes health. The 90-unit cylinder was measured crouched
+and is assumed for crawling and sliding. The option is off in the repository's level until its
+routes are searched again.
+
 ## Generated playable level (`levels/ttc_ds_original.json`)
 
 ### Objectives and mission filters
@@ -708,7 +732,7 @@ punches and dives were not measured.
 
 | Records or subsystem | Current limit |
 | --- | --- |
-| Amps (2), Flame Chomp, Heave-Ho, Enemy Switch/Spawner | Actors remain unsupported; mapped Goombas and Bob-omb are stationary reference enemies. Thwomp limits are listed above. |
+| Flame Chomp, Heave-Ho, Enemy Switch/Spawner | Actors remain unsupported; the two [Amps](#amps-4-december-2026) are an option, off in the repository's level. Mapped Goombas and Bob-omb are stationary reference enemies. Thwomp limits are listed above. |
 | Bob-omb Buddy, sign, two invalid cap records | Unsupported. Two valid Wario-cap records are mapped; invalid character indices follow actor initialization failure. |
 | Four decorative `CT_MECHA12L/S` records | No source collision; retained as records. |
 | Entries 1–3, six view records, fog, minimap tile/scale, two star-camera records | Other players/camera metadata; no runtime actor. |
