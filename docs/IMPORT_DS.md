@@ -392,8 +392,24 @@ the throw, with a floor 14 m below the launch. The game also brushes a side wall
 and lateral contact is outside that comparison. Commands during the throw are
 blocked until recovery. [Measurement tool](../tools/measure_sm64ds_throw.py).
 
-Wandering, chasing, the grab animation, cooldown and the actor's collision
-remain open. The option is off in the committed level.
+`--heave-ho-motion` enables the moving actor and the throw. It wanders at eight
+game units per control, chases at six when the player comes within 1000 units
+of home, and pauses when its timer expires or it strays more than 1500 units
+from home. The grab lasts 20 controls, followed by a 70-control pause. The
+moving actor shares the simulator's DS random number stream.
+
+The [movement recording](../benchmarks/ds_heave_ho_motion_20261204.json) repeats
+in DeSmuME. The simulator test matches the recorded patrol and chase positions
+within 0.1 mm per axis, and the pursuit, grab and pause timings at the same controls.
+The two comparisons align the first visible movement and pick seeds that match
+the actor's initial target and relevant state timer. The short yaw differences
+are within one entry of the angle lookup table. Enable `--actor-motion` in the
+measurement tool to repeat these captures.
+
+Movement on rough terrain uses simulator probes for walls, grades and edges.
+The original camera clipping, global RNG update order, contact with the actor's
+body, animation, and special-case turn-away behavior in other rooms remain open.
+Both options are off in the committed level until their routes are checked.
 
 ## Generated playable level (`levels/ttc_ds_original.json`)
 

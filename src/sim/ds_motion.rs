@@ -328,7 +328,7 @@ pub(super) fn cosine(angle: i32) -> i32 {
 }
 
 /// `cstd::atan2`: the octant looked up in Mario 64's `gArctanTable` at the rounded fx32 ratio.
-fn atan2(y: i32, x: i32) -> i32 {
+pub(super) fn atan2(y: i32, x: i32) -> i32 {
     let (a, b) = (i64::from(y).abs(), i64::from(x).abs());
     let (small, large) = (a.min(b), a.max(b));
     if large == 0 {
@@ -394,7 +394,7 @@ fn approach(value: i32, target: i32, step: i32) -> i32 {
 }
 
 /// `ApproachLinear` on a 16-bit angle.
-fn approach_turn(value: i32, target: i32, step: i32) -> i32 {
+pub(super) fn approach_turn(value: i32, target: i32, step: i32) -> i32 {
     let difference = s16(target - value);
     if difference.abs() <= step {
         target

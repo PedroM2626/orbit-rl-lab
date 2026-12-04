@@ -600,9 +600,11 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   [Amps](IMPORT_DS.md#amps-4-december-2026) foram portados em 4 de dezembro
   (órbita, contato e choque, iguais ao jogo nas gravações) como opção
   `--amps` do importador, desligada na fase até as rotas serem refeitas.
-- O [arremesso do Heave-Ho](IMPORT_DS.md#heave-ho-throw-4-december-2026) está
-  disponível com o ator parado na opção `--heave-ho-throw`. Faltam patrulha,
-  perseguição, animação de agarrar, recarga e colisão do ator em movimento.
+- A [patrulha, perseguição, o arremesso e a pausa do Heave-Ho](IMPORT_DS.md#heave-ho-throw-4-december-2026)
+  estão disponíveis com `--heave-ho-motion`. Faltam calibrar o contato com o
+  corpo do ator e com terreno irregular, o recorte feito pela câmera, a ordem
+  global do RNG e as animações. A opção segue desligada na fase até as rotas
+  serem verificadas.
 - A [colisão da placa em repouso](IMPORT_DS.md#sign-post-collision-4-december-2026)
   foi comparada com o jogo e está disponível na opção `--signs`. Ainda faltam
   diálogo, pisão, transporte, quebra e reaparecimento, além da validação das

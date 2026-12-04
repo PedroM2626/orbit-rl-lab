@@ -30,6 +30,17 @@ def level():
     }
 
 
+def mobile_level(scene):
+    document = level()
+    document["platforms"] = [{"id": "arena", "shape": "box", "position": [0, -0.7, 0], "size": [100, 1, 100]}]
+    document["enemies"][0]["position"] = [part / 409_600 for part in scene["home_fixed"]]
+    document["enemies"][0]["ds_throw"]["mobile"] = True
+    position = [part / 409_600 for part in scene["player_start_fixed"]]
+    position[1] += 0.45
+    document["spawn"]["position"] = position
+    return document
+
+
 @unittest.skipUnless(_find_library(None).is_file(), "needs a built native library")
 class DsThrowTest(unittest.TestCase):
     def test_flight_landing_and_recovery_follow_the_recording(self):
@@ -67,3 +78,76 @@ class DsThrowTest(unittest.TestCase):
             path.write_text(json.dumps(document), encoding="utf-8")
             with self.assertRaisesRegex(NativeError, "ds_thrower requires"):
                 BatchEnv(path, num_envs=1)
+
+    def test_mobile_thrower_matches_the_recorded_walk_chase_grab_and_pause(self):
+        report = json.loads((ROOT / "benchmarks/ds_heave_ho_motion_20261204.json").read_text(encoding="utf-8"))
+        self.assertTrue(report["second_run_identical"])
+        idle = np.zeros((1, 5), np.float32)
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "mobile.json"
+            # Match the recorded heading and the state timer at entry. Other game actors
+            # consume RNG too, so the whole episode's seed is not transferable.
+            for name, seed, stop in (("pursuit", 3242, 140), ("outside_range", 2983, 25)):
+                scene = report["scenes"][name]
+                path.write_text(json.dumps(mobile_level(scene)), encoding="utf-8")
+                with BatchEnv(path, num_envs=1, seed=seed) as env:
+                    launch = None
+                    # The first two game samples precede the actor's first visible update.
+                    for control, expected in enumerate(scene["samples"][2:stop], 1):
+                        env.step(idle)
+                        state = env.state()
+                        actor = state["ds_throwers"]["thrower"]
+                        with self.subTest(scene=name, control=control):
+                            for field in ("phase", "turn_rate", "timer"):
+                                self.assertEqual(actor[field], expected[field], field)
+                            for field in ("yaw", "target"):
+                                delta = (actor[field] - expected[field] + 32768) % 65536 - 32768
+                                # Floating positions can cross one octant lookup entry a control early.
+                                self.assertLessEqual(abs(delta), 10, field)
+                            position = np.asarray(expected["position_fixed"]) / 409_600
+                            np.testing.assert_allclose(actor["position"], position, atol=0.0001, rtol=0)
+                        if launch is None and state["velocity"][1] > 25:
+                            launch = control
+                    if name == "pursuit":
+                        self.assertEqual(launch, 50)
+                        env.step(idle)
+                        self.assertEqual(env.state()["ds_throwers"]["thrower"]["phase"], "wander")
+                    else:
+                        self.assertIsNone(launch)
+
+    def test_mobile_thrower_stays_on_the_deck_and_restores_its_rng(self):
+        report = json.loads((ROOT / "benchmarks/ds_heave_ho_motion_20261204.json").read_text(encoding="utf-8"))
+        document = mobile_level(report["scenes"]["outside_range"])
+        document["platforms"][0].update(position=[6, -0.7, 10], size=[5, 1, 0.8])
+        document["platforms"].append({"id": "player_deck", "shape": "box",
+                                      "position": [6, -0.7, 20.5], "size": [5, 1, 5]})
+        idle = np.zeros((1, 5), np.float32)
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "edge.json"
+            path.write_text(json.dumps(document), encoding="utf-8")
+            with BatchEnv(path, num_envs=1, seed=2983) as env:
+                initial_rng = env.state()["ds_rng_state"]
+                with env.snapshot(0) as saved:
+                    for _ in range(300):
+                        env.step(idle)
+                    state = env.state()
+                    x, y, z = state["ds_throwers"]["thrower"]["position"]
+                    self.assertTrue(3.5 <= x <= 8.5 and 9.6 <= z <= 10.4)
+                    self.assertAlmostEqual(y, -0.2, places=5)
+                    self.assertNotEqual(state["ds_rng_state"], initial_rng)
+                    env.restore(saved)
+                    for _ in range(300):
+                        env.step(idle)
+                    self.assertEqual(env.state(), state)
+
+    def test_mobile_thrower_stops_at_a_wall_in_front(self):
+        report = json.loads((ROOT / "benchmarks/ds_heave_ho_motion_20261204.json").read_text(encoding="utf-8"))
+        document = mobile_level(report["scenes"]["outside_range"])
+        document["platforms"].append({"id": "wall", "shape": "box", "position": [6, 0.8, 10.7], "size": [6, 2, 0.1]})
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "wall.json"
+            path.write_text(json.dumps(document), encoding="utf-8")
+            with BatchEnv(path, num_envs=1, seed=2983) as env:
+                for _ in range(8):
+                    env.step(np.zeros((1, 5), np.float32))
+                self.assertAlmostEqual(env.state()["ds_throwers"]["thrower"]["position"][2], 10.0)

@@ -884,6 +884,14 @@ class OptionalLocalOriginalDataIntegration(unittest.TestCase):
         self.assertTrue(level["player_physics"]["ds_motion"])
         self.assertFalse(any(enemy["kind"] == "ds_thrower" for enemy in self.level["enemies"]))
 
+    def test_optional_heave_ho_motion_uses_the_same_placement(self):
+        level, _, _ = import_original_rom(LOCAL_ROM, heave_ho_motion=True)
+        throws = [enemy for enemy in level["enemies"] if enemy["kind"] == "ds_thrower"]
+        self.assertEqual(len(throws), 1)
+        self.assertEqual(throws[0]["position"], [6.0, -0.2, 10.0])
+        self.assertEqual(throws[0]["ds_throw"], {"yaw": 0, "unit_scale": 0.01, "mobile": True})
+        self.assertTrue(level["player_physics"]["ds_motion"])
+
     def test_descriptor_and_internal_ids_come_from_the_rom(self):
         data, _ = self.tables()
         descriptor = data["descriptor"]

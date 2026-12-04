@@ -14,6 +14,7 @@ mod ds_clock;
 mod ds_drive;
 mod ds_motion;
 mod ds_silver_star;
+mod ds_thrower;
 mod ds_thwomp;
 mod fruit_boat;
 mod gravity_road;
@@ -1638,6 +1639,8 @@ pub struct State {
     #[serde(skip)]
     ds_amps: Vec<ds_amp::Amp>,
     #[serde(skip)]
+    ds_throwers: Vec<ds_thrower::Thrower>,
+    #[serde(skip)]
     ds_shock: u8,
     #[serde(skip)]
     pub collectible_ttl: Vec<u32>,
@@ -1858,6 +1861,8 @@ impl State {
             .route
             .as_ref()
             .map_or(0.0, |r| route_best / r.total);
+        let mut ds_rng = ds_thwomp::Random(seed as u32);
+        let ds_throwers = ds_thrower::all(c, &mut ds_rng);
         Self {
             cloud_form: false,
             gravity_road: None,
@@ -2056,6 +2061,7 @@ impl State {
                 .collect(),
             collectible_ttl: vec![0; c.level.collectibles.len()],
             ds_amps: ds_amp::all(&c.level, &c.variant),
+            ds_throwers,
             ds_shock: 0,
             ds_silver_stars: c
                 .level
@@ -2141,7 +2147,7 @@ impl State {
             spin_cooldown: 0.0,
             seed,
             ttc_rng: ttc::Random(seed as u16),
-            ds_rng: ds_thwomp::Random(seed as u32),
+            ds_rng,
         }
     }
     /// Gravity at `p` under this episode's gated and moving fields.
@@ -2247,9 +2253,12 @@ impl State {
     /// Where an enemy is: an Amp keeps its own state, the others follow the clock.
     #[inline(always)]
     pub(super) fn enemy_position(&self, c: &CompiledLevel, i: usize, phase: f32) -> Vec3 {
-        match self.ds_amps.iter().find(|amp| amp.enemy == i) {
-            Some(amp) => amp.position(),
-            None => c.level.enemies[i].at(phase),
+        if let Some(amp) = self.ds_amps.iter().find(|amp| amp.enemy == i) {
+            amp.position()
+        } else if let Some(thrower) = self.ds_throwers.iter().find(|thrower| thrower.enemy == i) {
+            thrower.position
+        } else {
+            c.level.enemies[i].at(phase)
         }
     }
     /// The goal point: the reward's explicit `target`, else the goal star once it has appeared.
@@ -5316,7 +5325,7 @@ impl State {
                     continue;
                 }
                 if let Some(spec) = &enemy.ds_throw {
-                    if sub + 1 == SUBSTEPS {
+                    if !spec.mobile && sub + 1 == SUBSTEPS {
                         self.touch_ds_thrower(enemy.position, spec);
                     }
                     continue;
@@ -5573,6 +5582,9 @@ impl State {
         }
         if !self.ds_amps.is_empty() {
             self.advance_ds_amps();
+        }
+        if !self.ds_throwers.is_empty() && !self.terminated {
+            self.advance_ds_throwers(c);
         }
         if self.terminated && !self.success {
             reward -= 5.0;
@@ -6980,6 +6992,15 @@ impl State {
                 .collect();
             json["ds_amps"] = serde_json::json!(amps);
             json["ds_shock"] = serde_json::json!(self.ds_shock);
+        }
+        if !self.ds_throwers.is_empty() {
+            let actors: std::collections::BTreeMap<_, _> = self
+                .ds_throwers
+                .iter()
+                .map(|actor| (&c.level.enemies[actor.enemy].id, actor.json()))
+                .collect();
+            json["ds_throwers"] = serde_json::json!(actors);
+            json["ds_rng_state"] = serde_json::json!(self.ds_rng.0);
         }
         let silver_stars: std::collections::BTreeMap<_, _> = self
             .ds_silver_stars

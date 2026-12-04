@@ -79,29 +79,33 @@ impl State {
     #[cold]
     #[inline(never)]
     pub(super) fn touch_ds_thrower(&mut self, home: Vec3, spec: &DsThrow) {
-        if self.ds_shock > 0
-            || self.invulnerable > 0.0
-            || self.avatar.power != crate::avatar::PowerUp::None
-            || self.in_water
-            || self.pole.is_some()
-            || self.riding_yoshi
-            || self.air_reaction.is_some()
-            || self
-                .ds_driven
-                .is_some_and(|drive| drive.mario.action == ds_motion::Action::Hurt)
-        {
-            return;
+        if self.ds_throw_target() && self.ds_throw_contact(home, spec.yaw, spec.unit_scale) {
+            self.start_ds_throw(spec.yaw);
         }
-        let facing = i32::from(spec.yaw);
-        let unit = spec.unit_scale;
-        let foot = self.position - self.up * self.body_radius();
-        let relative = (foot - home) / unit - direction(facing) * 44.0;
-        let height = if self.ds_crouched() { 90.0 } else { 150.0 };
-        if relative.y >= 50.0 || relative.y + height <= 0.0 || relative.x.hypot(relative.z) >= 124.0
-        {
-            return;
-        }
+    }
 
+    pub(super) fn ds_throw_target(&self) -> bool {
+        self.ds_shock == 0
+            && self.invulnerable <= 0.0
+            && self.avatar.power == crate::avatar::PowerUp::None
+            && !self.in_water
+            && self.pole.is_none()
+            && !self.riding_yoshi
+            && self.air_reaction.is_none()
+            && self
+                .ds_driven
+                .is_none_or(|drive| drive.mario.action != ds_motion::Action::Hurt)
+    }
+
+    pub(super) fn ds_throw_contact(&self, home: Vec3, yaw: i16, unit: f32) -> bool {
+        let foot = self.position - self.up * self.body_radius();
+        let relative = (foot - home) / unit - direction(i32::from(yaw)) * 44.0;
+        let height = if self.ds_crouched() { 90.0 } else { 150.0 };
+        relative.y < 50.0 && relative.y + height > 0.0 && relative.x.hypot(relative.z) < 124.0
+    }
+
+    pub(super) fn start_ds_throw(&mut self, yaw: i16) {
+        let facing = i32::from(yaw);
         let mario = ds_motion::Mario::thrown(self.avatar.character, facing);
         let planar = direction(mario.heading) * (mario.speed as f32 * SPEED);
         let rise = mario.rise as f32 * SPEED;

@@ -1474,6 +1474,9 @@ pub struct DsThrow {
     pub yaw: i16,
     /// Metres per game unit.
     pub unit_scale: f32,
+    /// Enable a wandering and chasing actor around the throw sensor.
+    #[serde(default)]
+    pub mobile: bool,
 }
 
 /// A Super Mario 64 DS Amp's record.
