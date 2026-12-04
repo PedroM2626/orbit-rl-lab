@@ -50,6 +50,55 @@ fn running_triple_jump_uses_rom_forces_run_bonus_and_a_landing_based_combo_windo
 }
 
 #[test]
+fn ported_ds_movement_walks_jumps_and_stays_on_the_floor_between() {
+    let mut level = fixture();
+    level["player_physics"]["ds_motion"] = json!(true);
+    let c = compile(level);
+    let mut s = State::new(&c, 0);
+    // A game unit per 30 Hz control, in metres per second.
+    let unit = 0.3;
+    for _ in 0..30 {
+        s.step(&c, &[0., 0., 0., 0., 0.]);
+    }
+    for _ in 0..30 {
+        s.step(&c, &[0., 0., 0., 0., 0.]);
+        assert!(s.grounded, "standing: {:?}", s.position);
+    }
+    // The first control starts the walk; each later one gains a unit up to 40 times Mario's factor.
+    for k in 1..=60 {
+        s.step(&c, &[1., 0., 0., 0., 0.]);
+        assert!(s.grounded, "running: {:?}", s.position);
+        let expected = ((k - 1) as f32).min(36.0) * unit;
+        assert!(
+            (s.velocity.x - expected).abs() < 0.05,
+            "{k}: {:?}",
+            s.velocity
+        );
+    }
+    for _ in 0..60 {
+        s.step(&c, &[0., 0., 0., 0., 0.]);
+        assert!(s.grounded, "stopping: {:?}", s.position);
+    }
+    assert!(s.velocity.length() < 0.01, "{:?}", s.velocity);
+    // A held standing jump: 2.415 m, then the floor holds him again.
+    let floor = s.position.y;
+    let mut peak = floor;
+    s.step(&c, &[0., 0., 1., 0., 0.]);
+    assert!(!s.grounded);
+    while !s.grounded {
+        peak = peak.max(s.position.y);
+        s.step(&c, &[0., 0., 1., 0., 0.]);
+        assert!(s.position.y > floor - 0.05, "{:?}", s.position);
+    }
+    assert!((peak - floor - 2.415).abs() < 0.02, "{}", peak - floor);
+    for _ in 0..30 {
+        s.step(&c, &[0., 0., 0., 0., 0.]);
+        assert!(s.grounded, "landed: {:?}", s.position);
+        assert!((s.position.y - floor).abs() < 0.02, "{:?}", s.position);
+    }
+}
+
+#[test]
 fn long_jump_preserves_forward_momentum_and_uses_its_lower_gravity() {
     let c = compile(fixture());
     let mut s = State::new(&c, 0);

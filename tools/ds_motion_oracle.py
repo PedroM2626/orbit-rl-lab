@@ -1,0 +1,440 @@
+"""Mario's walk, turns, stops, jumps, air steering and landings of Super Mario 64 DS, in the game's own integers.
+
+An independent port of the states of `daPly_c` in the pinned decompilation (`St_Wait_Main`, `St_Walk_Main` with
+`UpdateWalkingSpeed`, `St_TurnAround_Main`, `St_Jump_Main`, `St_LongJump_Main`, `St_SideFlip_Main`, `St_Land_Main`,
+their inits and `UpdateAirMovement`) for Mario with the directional pad on a flat floor. Speeds are fx32 (4096 is
+one game unit per 30 Hz control) and angles are 16-bit turns. `tests/test_ds_motion_oracle.py` checks it against
+controls recorded from the game (`measure_sm64ds_motion.py`).
+
+Animation lengths are read from the game, not ported. Crouching is only followed as far as the jumps out of it;
+walls, ledges, slopes, attacks and the ground pound are not here.
+"""
+import math
+from dataclasses import dataclass
+
+WAIT, WALK, TURN_AROUND, CROUCH, FALL = "Wait", "Walk", "TurnAround", "Crouch", "Fall"
+JUMP, LONG_JUMP, SIDE_FLIP, BACK_FLIP, LAND = "Jump", "LongJump", "SideFlip", "BackFlip", "Land"
+AIR = {JUMP, LONG_JUMP, SIDE_FLIP, BACK_FLIP, FALL}
+# `data_ov002_020ff170[0]`, Mario's speed factor.
+MARIO = 0xE66
+ONE = 0x1000
+# The turning-around animation ends this many controls after the speed falls to 18 units.
+AROUND_ANIMATION = 9
+# A stopped brake becomes standing this many controls later.
+BRAKE_ANIMATION = 19
+# `GetSlopeDecel`: what each floor class leaves of a deceleration.
+TRACTION = {0: 0x1000, 1: 0x1000, 2: 0x1000, 3: 0x599, 4: 0x199, 5: 0x199}
+# What a crouching slide keeps of the speed on each floor class (`func_ov002_020f030c`, read from the ROM).
+SLIDE_KEEPS = {0: 0xEB8, 1: 0xEB8, 2: 0xEB8, 3: 0xF5C, 4: 0xFAE, 5: 0xFAE}
+# The crouching down and standing up animations, in controls.
+CROUCH_DOWN, STAND_UP = 7, 10
+# How far above the floor a walking Mario starts to fall.
+FALL_HEIGHT = 0x28000
+# `data_ov002_0210a59c`: the launch speed of each stage of the jump combo.
+LAUNCH = (0x2A000, 0x34000, 0x45000)
+# Landing animations: the one each stage of the combo and each flip lands with, and its length in controls.
+STAGE_LANDING = (0x52, 0x51, 0x4C)
+LANDING_ANIMATION = {LONG_JUMP: 0x1B, SIDE_FLIP: 0x4E, BACK_FLIP: 0x2B, FALL: 0x55}
+# 0x4c, the landing of a third jump, was not recorded: it takes the others' length.
+ANIMATION_LENGTH = {0x52: 17, 0x51: 17, 0x4C: 17, 0x1B: 10, 0x2E: STAND_UP, 0x4E: 10, 0x2B: 28, 0x55: 16}
+GRAVITY = -0x4000
+TERMINAL = -0x4B000
+GROUND_FALL = -0x8000
+# How far above a flat floor Mario stands, within the 0.01 the collision leaves: a fall that ends there lands.
+STANDING = 42
+
+
+def s16(value):
+    return (value + 0x8000 & 0xFFFF) - 0x8000
+
+
+def angle_difference(a, b):
+    return abs(s16(a - b))
+
+
+def fx_mul(a, b):
+    return (a * b + 0x800) >> 12
+
+
+def scaled(speed):
+    return fx_mul(speed, MARIO)
+
+
+def sine(angle):
+    """`FX_SinCosTable_`: 4096 entries a turn, in fx16."""
+    return round(math.sin(2 * math.pi * ((angle & 0xFFFF) >> 4) / 4096) * 4096)
+
+
+def cosine(angle):
+    return round(math.cos(2 * math.pi * ((angle & 0xFFFF) >> 4) / 4096) * 4096)
+
+
+# `gArctanTable`, Mario 64's: the 16-bit angle whose tangent is i/1024.
+ARCTANGENT = tuple(round(math.atan(i / 1024) * 32768 / math.pi) for i in range(1025))
+
+
+def atan2(y, x):
+    """`cstd::atan2`: the octant looked up at the rounded fx32 ratio."""
+    small, large = sorted((abs(y), abs(x)))
+    if not large:
+        return 0
+    angle = ARCTANGENT[(((small << 32) // large + (1 << 19)) >> 20) >> 2]
+    if abs(y) > abs(x):
+        angle = 0x4000 - angle
+    if x < 0:
+        angle = 0x8000 - angle
+    return s16(angle if y >= 0 else -angle)
+
+
+def truncated(a, b):
+    """Integer division rounding towards zero, as the ARM runtime's."""
+    q = abs(a) // abs(b)
+    return q if (a < 0) == (b < 0) else -q
+
+
+def approach_angle(current, target, divisor, largest, smallest):
+    """`ApproachAngle`: a fraction of the way, at least `smallest` and at most `largest`."""
+    if current == target:
+        return current
+    difference = s16(target - current)
+    step = s16(truncated(difference, divisor))
+    if step > smallest or step < -smallest:
+        return s16(current + max(-largest, min(largest, step)))
+    if difference >= 0:
+        current = s16(current + smallest)
+        return target if s16(target - current) <= 0 else current
+    current = s16(current - smallest)
+    return target if s16(target - current) >= 0 else current
+
+
+def approach(value, target, step):
+    """`ApproachLinear` on an int."""
+    if step == 0:
+        return value
+    if value > target:
+        step = -step
+    value += step
+    return target if step * (value - target) >= 0 else value
+
+
+@dataclass
+class Mario:
+    heading: int = 0
+    face: int = 0
+    speed: int = 0
+    state: str = WAIT
+    timer: int = 900
+    grace: int = 0
+    ramp: int = 0
+    braking: bool = False
+    stopped: int = 0
+    around: int = -1
+    rise: int = GROUND_FALL
+    height: int = STANDING
+    gravity: int = GRAVITY
+    airborne: bool = False
+    stage: int = 0
+    combo: int = 0
+    buffered: bool = False
+    landed_from: str = ""
+    animation: int = 0
+    age: int = 0
+    held: str = ""
+    step: int = 0
+    crouch_timer: int = 0
+
+    def control(self, buttons, wanted, floor_class=0):
+        """One 30 Hz control: the buttons held (UDLR the pad, Y run, B jump, c crouch) and the wanted heading."""
+        pressed = set(buttons) - set(self.held)
+        self.held = buttons
+        pad = any(c in buttons for c in "UDLR")
+        self.timer = max(0, self.timer - 1)
+        self.grace = max(0, self.grace - 1)
+        self.combo = max(0, self.combo - 1)
+        self.crouch_timer = max(0, self.crouch_timer - 1)
+        if self.state == WAIT:
+            if not self.leaves_ground(pressed) and pad:
+                self.start_walk(True, pad, wanted)
+        elif self.state == WALK:
+            if not self.leaves_ground(pressed):
+                self.walk(pad, "Y" in buttons, wanted, floor_class)
+        elif self.state == TURN_AROUND:
+            self.turn_around(pad, "B" in pressed, wanted, floor_class)
+        elif self.state == CROUCH:
+            self.crouching(pad, pressed, wanted, floor_class)
+        elif self.state == LAND:
+            self.land(pad, pressed, wanted)
+        else:
+            self.fly(pad, pressed, wanted)
+        self.move()
+
+    def move(self):
+        """The vertical part of the position update, over a flat floor."""
+        self.rise = max(self.rise + self.gravity, TERMINAL)
+        self.height += self.rise
+        if self.height <= STANDING:
+            self.airborne, self.rise, self.height = False, GROUND_FALL, STANDING
+        else:
+            self.airborne = True
+
+    def change(self, state, timer=0):
+        self.state, self.timer, self.gravity = state, timer, GRAVITY
+
+    def leaves_ground(self, pressed):
+        """`CheckGroundCancels`: crouching, jumping and falling come before the walk."""
+        if "c" in self.held:
+            self.crouch(pressed)
+        elif "B" in pressed:
+            if self.crouch_timer:
+                self.crouch_jump(pressed)
+            else:
+                self.jump()
+        elif self.airborne and self.height >= FALL_HEIGHT:
+            self.change(FALL)
+            self.stage = 0
+        else:
+            return False
+        return True
+
+    def crouch(self, pressed):
+        self.change(CROUCH, 30)
+        self.step, self.age = 0, 0
+        if not self.crouch_jump(pressed):
+            self.heading = self.face
+
+    def crouch_jump(self, pressed):
+        """`CheckCrouchJump`."""
+        if "B" not in pressed:
+            return False
+        if self.speed == 0:
+            self.back_flip()
+        elif self.timer != 0 and self.speed > 0xA000:
+            self.long_jump()
+        else:
+            self.jump()
+        return True
+
+    def crouching(self, pad, pressed, wanted, floor_class):
+        """`St_Crouch_Main` on a flat floor. The crawl it starts from a standstill is not here."""
+        self.age += 1
+        if self.step == 0:
+            if self.age >= CROUCH_DOWN:
+                self.step = 1
+            self.crouch_jump(pressed)
+        elif self.step == 1:
+            if "c" in self.held or self.speed:
+                if self.speed:
+                    self.slide(pad, wanted, floor_class)
+            else:
+                self.step, self.age = 2, 0
+            self.crouch_jump(pressed)
+        elif self.age >= STAND_UP:
+            self.start_walk(False, pad, wanted)
+            self.crouch_timer = 10
+        else:
+            self.crouch_jump(pressed)
+
+    def slide(self, pad, wanted, floor_class):
+        """`func_ov002_020c06fc` on a flat floor, turned a little towards the pad."""
+        along = side = 0
+        if pad:
+            along, side = cosine(s16(wanted - self.heading)), sine(s16(wanted - self.heading))
+        keeps = SLIDE_KEEPS[floor_class] + (fx_mul(along, 0x52) if pad else 0)
+        x = fx_mul(fx_mul(self.speed, sine(self.heading)), keeps)
+        z = fx_mul(fx_mul(self.speed, cosine(self.heading)), keeps)
+        # `Vec3_HorzLen`: the root rounded to nearest.
+        self.speed = min((math.isqrt((x * x + z * z) << 2) + 1) >> 1, 0x64000)
+        self.heading = s16(atan2(x, z) + ((side << 8) + 0x800 >> 12))
+        target = self.heading
+        if angle_difference(target, self.face) >= 0x4000:
+            target = s16(target + 0x8000)
+        self.face = approach_angle(self.face, target, 8, 0x4000, 0x10)
+        if abs(self.speed) < 0x4000:
+            self.speed = 0
+
+    def take_off(self, state, rise):
+        self.change(state)
+        self.rise, self.airborne, self.buffered = rise, True, False
+
+    def jump(self):
+        stage = (self.stage + 1) % 3 if self.combo else 0
+        if stage == 2 and self.speed <= scaled(0x14000):
+            stage = 0
+        self.take_off(JUMP, LAUNCH[stage] + (self.speed >> 2))
+        self.stage = stage
+        self.speed = fx_mul(min(self.speed, scaled(0x64000)), 0xCCC)
+        if angle_difference(self.heading, self.face) >= 0x4000:
+            self.speed >>= 2
+
+    def long_jump(self):
+        self.take_off(LONG_JUMP, 0x1E000)
+        self.stage, self.gravity = 0, -0x2000
+        self.speed = min(fx_mul(self.speed, 0x1800), 0x3C000)
+
+    def back_flip(self):
+        self.take_off(BACK_FLIP, 0x3E000)
+        self.stage, self.speed, self.heading = 0, 0x10000, s16(self.face + 0x8000)
+
+    def side_flip(self, wanted):
+        self.take_off(SIDE_FLIP, 0x3E000)
+        self.stage, self.speed, self.heading, self.face = 0, 0x8000, wanted, s16(wanted + 0x8000)
+
+    def steer(self, pad, wanted, acceleration, deceleration):
+        """`UpdateAirMovement` away from walls."""
+        if pad:
+            if self.state == LONG_JUMP:
+                turn = s16(angle_difference(wanted, self.face) + 0x4000)
+                target = max(abs(fx_mul(scaled(0x3C000), sine(turn))), 0xA000)
+            else:
+                target = max(scaled(0x21000), scaled(0xA000))
+            yaw = wanted
+            if self.speed == 0:
+                self.heading = yaw
+            else:
+                if angle_difference(self.heading, yaw) > 0x6000:
+                    yaw, target = s16(yaw + 0x8000), -target
+                self.heading = approach_angle(self.heading, yaw, 0x10, 0x100, 0)
+        else:
+            target, acceleration = 0, deceleration
+        self.speed = approach(self.speed, target, acceleration)
+        if angle_difference(self.heading, self.face) >= 0x4000 and self.speed >= 0x10000:
+            self.speed -= 0x2000
+
+    def fly(self, pad, pressed, wanted):
+        self.steer(pad, wanted, 0xD00 if self.state == JUMP else 0x1800, 0x800)
+        if self.state == FALL and self.airborne:
+            self.speed = min(self.speed, scaled(0x28000))
+        if not self.airborne:
+            self.buffered = self.state == JUMP and self.timer != 0
+            self.start_landing()
+            return
+        if self.state == JUMP:
+            if "B" in pressed:
+                self.timer = 5
+            self.gravity = GRAVITY
+            if self.rise >= 0:
+                self.gravity = -0x3400 if self.stage == 2 or "B" in self.held else -0x8000
+        elif self.state in (SIDE_FLIP, BACK_FLIP):
+            self.gravity = -0x3400 if self.rise >= 0 else GRAVITY
+
+    def start_landing(self):
+        origin = self.state
+        self.change(LAND, 2)
+        self.landed_from, self.age = origin, 0
+        if origin == JUMP:
+            self.combo, self.animation = 8, STAGE_LANDING[self.stage]
+        else:
+            self.animation = LANDING_ANIMATION[origin]
+        if origin == BACK_FLIP:
+            self.heading, self.speed = self.face, 0
+
+    def land(self, pad, pressed, wanted):
+        if "B" in pressed or self.buffered:
+            self.buffered = False
+            if self.landed_from == LONG_JUMP and "c" in self.held and self.speed >= 0:
+                self.long_jump()
+                return
+            if self.animation == 0x4E:
+                self.face = self.heading
+            self.jump()
+            return
+        self.speed = approach(self.speed, scaled(0x20000) if pad else 0, 0x4000)
+        if self.landed_from == BACK_FLIP:
+            self.speed = 0
+        self.age += 1
+        if self.timer:
+            return
+        if not pad and self.age < ANIMATION_LENGTH[self.animation]:
+            if self.landed_from != JUMP:
+                self.speed = 0
+            return
+        if self.animation == 0x1B:
+            self.animation, self.age = 0x2E, 0
+            return
+        if self.animation == 0x4E:
+            self.face = s16(self.face + 0x8000)
+        if pad and angle_difference(self.face, self.heading) >= 0x4000:
+            if angle_difference(wanted, self.face) >= 0x4000:
+                self.face = self.heading
+            else:
+                self.speed = -self.speed
+        self.heading = self.face
+        self.start_walk(False, pad, wanted)
+
+    def start_walk(self, from_wait, pad, wanted):
+        self.speed = max(-0xE000, min(scaled(0x28000), self.speed))
+        self.change(WALK, 60 if self.speed == 0 else 0)
+        self.braking, self.stopped = False, 0
+        if from_wait and pad:
+            self.heading = self.face = wanted
+
+    def walk(self, pad, run, wanted, floor_class):
+        target, rate = 0, 0
+        if pad:
+            self.grace = 4
+            target = scaled(0x28000) if run else scaled(0xA000) if self.timer else scaled(0x14000)
+            rate = ONE
+            difference = angle_difference(self.heading, wanted)
+            if difference > 0x6000:
+                if self.speed >= scaled(0x1C000):
+                    self.change(TURN_AROUND)
+                    self.around = -1
+                    return
+                self.heading = wanted if self.speed == 0 else approach_angle(self.heading, wanted, 4, 0x2000, 0x800)
+            else:
+                divisor = 4
+                if difference >= 0x1000:
+                    if self.ramp < 24:
+                        self.ramp += 1
+                        divisor = 0x10 - (self.ramp >> 1)
+                else:
+                    divisor = 0x10
+                    if self.ramp >= 2:
+                        self.ramp -= 2
+                self.heading = approach_angle(self.heading, wanted, divisor, 0x2000, (0x10 - (divisor - 4)) << 3)
+            self.braking = False
+        else:
+            if self.braking:
+                rate = fx_mul(0x2000, TRACTION[floor_class])
+            elif self.grace == 0:
+                rate = ONE
+                self.speed = max(self.speed, -0xA000)
+                if self.speed > scaled(0x10000):
+                    self.speed, self.braking = scaled(0x10000), True
+            if self.speed < scaled(0xA000):
+                self.timer = 60
+        self.speed = approach(self.speed, target, rate)
+        self.face = self.heading if self.speed == 0 else approach_angle(self.face, self.heading, 4, 0x2000, 0x800)
+        if self.braking:
+            if self.speed == 0:
+                self.stopped += 1
+                if self.stopped >= BRAKE_ANIMATION:
+                    self.braking = False
+        elif self.speed == 0 and not pad:
+            if self.stopped >= BRAKE_ANIMATION:
+                self.stopped += 1
+            if self.stopped == 0 or self.stopped > BRAKE_ANIMATION:
+                self.change(WAIT, 900)
+                self.stopped = 0
+        else:
+            self.stopped = 0
+
+    def turn_around(self, pad, jump, wanted, floor_class):
+        if not pad:
+            self.start_walk(False, pad, wanted)
+            return
+        rate = fx_mul(0x1800 if self.speed < 0 else 0x8000, TRACTION[floor_class])
+        self.heading = approach_angle(self.heading, s16(wanted + 0x8000), 0x10, 0x1000, 0x200)
+        self.speed = approach(self.speed, -scaled(0x28000), rate)
+        self.face = approach_angle(self.face, self.heading, 8, 0x2000, 0x800)
+        if jump:
+            self.side_flip(wanted)
+        elif self.speed <= 0x12000:
+            if self.around < 0:
+                self.around = AROUND_ANIMATION
+            else:
+                self.around -= 1
+            if self.around == 0:
+                self.speed, self.face = -self.speed, s16(self.face + 0x8000)
+                self.heading = self.face
+                self.start_walk(False, pad, wanted)

@@ -1817,6 +1817,9 @@ pub struct PlayerPhysics {
     /// Walk, brake and stop on flat ground as the source does.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub n64_walking: bool,
+    /// Walk, turn, crouch, jump, fall and land with the integer states of Super Mario 64 DS.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub ds_motion: bool,
     pub terminal_speed: f32,
 }
 impl Default for PlayerPhysics {
@@ -1862,6 +1865,7 @@ impl Default for PlayerPhysics {
             n64_touchdown_stop: false,
             n64_landing_recovery: false,
             n64_walking: false,
+            ds_motion: false,
             terminal_speed: 65.0,
         }
     }
@@ -2636,6 +2640,11 @@ impl Level {
             self.player_physics
                 .is_none_or(|p| !p.n64_walking || p.n64_landing_recovery),
             "n64_walking requires n64_landing_recovery",
+        )?;
+        check(
+            self.physics_profile == "mario64_ds"
+                || self.player_physics.is_none_or(|p| !p.ds_motion),
+            "ds_motion requires the mario64_ds physics profile",
         )?;
         check(
             matches!(

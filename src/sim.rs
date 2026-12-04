@@ -10,6 +10,8 @@ use rayon::prelude::*;
 
 mod abilities;
 mod ds_clock;
+mod ds_drive;
+mod ds_motion;
 mod ds_silver_star;
 mod ds_thwomp;
 mod fruit_boat;
@@ -1666,6 +1668,9 @@ pub struct State {
     /// The flight in progress began as a side flip (Super Mario 64 DS).
     #[serde(skip)]
     ds_side_flip: bool,
+    /// The ported Super Mario 64 DS movement, while it has Mario (`player_physics.ds_motion`).
+    #[serde(skip)]
+    ds_driven: Option<ds_drive::Driven>,
     /// Set only during the contacts of a fall that has no floor under it.
     #[serde(skip)]
     passing_ledge: bool,
@@ -2051,6 +2056,7 @@ impl State {
             n64_jump_ascent: false,
             ds_triple: false,
             ds_side_flip: false,
+            ds_driven: None,
             passing_ledge: false,
             walk_floor: None,
             resolved: false,
@@ -2177,6 +2183,7 @@ impl State {
         self.long_jump = false;
         self.air_reaction = None;
         self.n64_turnaround = Default::default();
+        self.ds_driven = None;
         self.invulnerable = 1.0;
         self.spin_cooldown = 0.0;
         true
@@ -3398,7 +3405,9 @@ impl State {
             self.long_jump = false;
             self.air_reaction = None;
         }
+        let previous_crouch_held = self.crouch_held;
         self.crouch_held = crouch_down;
+        let mut ds_drive = None;
         let half_control = SUBSTEPS / 2;
         // The ported walk walked off a ledge on an earlier substep of this control.
         let mut walked_off = false;
@@ -3710,6 +3719,26 @@ impl State {
                 }
                 turnaround_motion = turnaround.motion.filter(|_| physics.n64_turnaround_motion);
             }
+            if sub == 0 {
+                ds_drive = self.ds_drive(
+                    c,
+                    physics,
+                    &action,
+                    previous_jump_held,
+                    previous_crouch_held,
+                    desired,
+                    planar,
+                    vertical,
+                );
+                if ds_drive.is_some_and(|drive| drive.takes_off) {
+                    self.grounded = false;
+                    self.support = None;
+                    self.coyote = 0.0;
+                    self.last_jump = self.time;
+                }
+            }
+            // The ported movement makes its own jumps.
+            jump &= ds_drive.is_none();
             if jump && sub == jump_substep {
                 if in_water && !self.grounded && !c.sunshine {
                     // A swim stroke.
@@ -4107,6 +4136,7 @@ impl State {
             // With one gravity step per control the flight moves after its step, not before.
             let discrete_gravity = physics.discrete_gravity.filter(|_| {
                 ds_measured
+                    && ds_drive.is_none()
                     && self.avatar.power == crate::avatar::PowerUp::None
                     && !self.riding_yoshi
                     && !self.cloud_form
@@ -4262,6 +4292,19 @@ impl State {
                     } else if sub == 0 {
                         planar += push;
                     }
+                }
+            }
+            if let Some(drive) = ds_drive {
+                planar = drive.planar;
+                self.facing = drive.facing;
+                self.long_jump = drive.long_jump;
+                self.air_reaction = None;
+                if let Some(stage) = drive.stage {
+                    self.jump_combo = stage;
+                    self.ds_triple = stage == 3;
+                }
+                if let Some(rise) = drive.vertical.filter(|_| sub == 0) {
+                    vertical = self.up * rise;
                 }
             }
             if in_water && !c.sunshine {
@@ -4542,6 +4585,11 @@ impl State {
             if ledge_grabbed {
                 self.velocity = Vec3::ZERO;
                 flight_gravity = Vec3::ZERO;
+            }
+            // In the air the ported movement brings its own gravity. Once he lands partway through a
+            // control, the level's gravity holds him on the floor for the rest of it.
+            if !self.grounded && ds_drive.is_some_and(|drive| drive.vertical.is_some()) {
+                gscale = 0.0;
             }
             let mut gravity_step = gravity * gravity_dt * gscale;
             // Not leaving the floor; resolving a contact leaves rounding either way.
