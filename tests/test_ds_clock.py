@@ -4,12 +4,14 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from zipfile import ZipFile
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "python")]
 import ds_clock_oracle as oracle
+from measure_sm64ds_clock import compare, poses
 from mario_rl import BatchEnv
 from mario_rl.env import _find_library
 
@@ -29,6 +31,14 @@ PARAMETERS = {
 AXES = {"gear": [0, 1, 0], "platform": [1, 0, 0], "hand": [0, 1, 0], "cube": [0, 0, 1],
         "pendulum": [0, 0, 1], "plunger": [0, 0, 1], "elevator": [0, 1, 0], "belt": [0, 0, 1]}
 SCALE = 0.01
+# The order in which the game updates the mechanisms that draw random numbers; the Thwomps follow.
+GAME_ORDER = ("cube", "pendulum", "belt", "plunger", "gear", "elevator", "hand", "platform")
+# Updates the recording holds by setting. Belts off the screen do not update, and none of these did.
+FIXED = {"cube": 4800, "pendulum": 2400, "plunger": 6600, "gear": 3000, "elevator": 1800, "hand": 1200,
+         "platform": 7800, "thwomp": 600}
+UPDATES = {"slow": FIXED, "fast": FIXED, "stopped": {"thwomp": 150},
+           "random": {"cube": 14400, "pendulum": 7200, "plunger": 19800, "gear": 8990, "elevator": 5400, "hand": 3600,
+                      "platform": 23400, "thwomp": 1800}}
 
 
 def box():
@@ -59,7 +69,7 @@ def fixture():
     return level, order
 
 
-def make(actor, clock, parameters):
+def make(actor, clock, parameters, rounds=False):
     if actor == "gear":
         return oracle.Gear(clock, parameters["speed"])
     if actor == "platform":
@@ -71,7 +81,7 @@ def make(actor, clock, parameters):
     if actor == "pendulum":
         return oracle.Pendulum(clock, parameters["speed"])
     if actor == "plunger":
-        return oracle.Plunger(clock, parameters["wait"], parameters["travel"])
+        return oracle.Plunger(clock, parameters["wait"], parameters["travel"], rounds)
     if actor == "elevator":
         return oracle.Elevator(clock, parameters["speed"], parameters["travel"])
     return oracle.Belt(clock, parameters["speed"])
@@ -114,6 +124,59 @@ class NativeClock(unittest.TestCase):
                             self.assertGreater(len(values), 3, (actor, clock))
                     stopped = {row[1:] for row in rows if row[0] == "stopped"}
                     self.assertLessEqual(len(stopped), 1, actor)
+
+    def test_the_measured_clock_draws_in_the_game_order_and_rounds_as_it_does(self):
+        level, order = fixture()
+        level["ds_measured_clock"] = True
+        vertices, triangles = box()
+        # Listed first, although the game updates a Thwomp after every mechanism.
+        level["meshes"].insert(0, {"id": "thwomp", "position": [20, 0, 0], "vertices": vertices, "triangles": triangles,
+                                   "motion": {"kind": "ping_pong", "axis": [0, 1, 0], "speed": 0,
+                                              "ds_thwomp": {"unit_scale": SCALE, "ground_y": 0, "rise_y": 4,
+                                                            "texture_frames": 5}}})
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "level.json"
+            path.write_text(json.dumps(level), encoding="utf-8")
+            with BatchEnv(path, num_envs=3, seed=0) as env:
+                machines = [{name: make(actor, clock, parameters, rounds=True)
+                             for name, actor, clock, parameters in order} for _ in range(3)]
+                thwomps = [oracle.Thwomp(400 * 4096) for _ in range(3)]
+                cut = [[make(actor, clock, parameters) for _, actor, clock, parameters in order if actor == "plunger"]
+                       for _ in range(3)]
+                rngs, rounding = [[seed] for seed in range(3)], 0
+                actions = np.zeros((3, 5), np.float32)
+                for frame in range(2400):
+                    env.step(actions)
+                    for i in range(3):
+                        for kind in GAME_ORDER:
+                            for name, actor, _, _ in order:
+                                if actor == kind:
+                                    machines[i][name].step(rngs[i])
+                        thwomps[i].step(rngs[i])
+                        state = env.state(i)
+                        self.assertEqual(state["ds_rng_state"], rngs[i][0], (frame, i))
+                        self.assertEqual(state["ds_clocks"],
+                                         {name: machine.state() for name, machine in machines[i].items()}, (frame, i))
+                        thwomp = state["ds_thwomps"]["thwomp"]
+                        self.assertEqual((thwomp["state"], thwomp["height_fixed"], thwomp["speed_fixed"]),
+                                         (thwomps[i].state_, thwomps[i].height, thwomps[i].speed), (frame, i))
+                        # The same plungers cutting their products short, with a generator of their own.
+                        for plunger, name in zip(cut[i], (n for n, actor, _, _ in order if actor == "plunger")):
+                            if "random" not in name:
+                                plunger.step([0])
+                                rounding += plunger.state() != machines[i][name].state()
+                self.assertGreater(rounding, 0)
+
+    def test_the_measured_clock_is_for_super_mario_64_ds_alone(self):
+        from mario_rl.env import NativeError
+        level, _ = fixture()
+        level.update(physics_profile="platformer", ds_measured_clock=True, meshes=[])
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "bad.json"
+            path.write_text(json.dumps(level), encoding="utf-8")
+            with self.assertRaisesRegex(NativeError, "ds_measured_clock"):
+                with BatchEnv(path, num_envs=1):
+                    pass
 
     def test_poses_follow_the_state(self):
         level, order = fixture()
@@ -171,6 +234,30 @@ class NativeClock(unittest.TestCase):
                 with self.assertRaises(NativeError):
                     with BatchEnv(path, num_envs=1):
                         pass
+
+
+class Recorded(unittest.TestCase):
+    def test_every_update_of_every_mechanism_and_the_thwomp_matches_the_game(self):
+        with ZipFile(ROOT / "benchmarks/sources/ds_clock_20261204.zip") as archive:
+            record = json.loads(archive.read("recordings.json"))
+        self.assertTrue(record["second_run_identical"])
+        for clock, least in UPDATES.items():
+            with self.subTest(clock=clock):
+                compared, unexplained, (ordered, shared) = compare(record["settings"][clock], clock)
+                self.assertEqual(unexplained, [])
+                self.assertEqual(set(compared), set(least))
+                for kind, count in least.items():
+                    self.assertGreaterEqual(compared[kind], count, kind)
+                # Where two or more drew in one frame, they drew in the order of the game's list.
+                self.assertEqual(ordered, shared)
+                if clock == "random":
+                    self.assertGreater(shared, 250)
+                # A pendulum's roll and a gear's yaw are the angles kept; a plunger stands at its travel plus the speed
+                # of the same update, but for the few samples read while it moved.
+                shown = poses(record["settings"][clock])
+                for kind in ("pendulum", "gear"):
+                    self.assertEqual(shown[kind][0], shown[kind][1], kind)
+                self.assertGreater(shown["plunger"][0], 0.998 * shown["plunger"][1])
 
 
 class Oracle(unittest.TestCase):

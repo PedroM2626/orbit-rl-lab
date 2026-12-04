@@ -36,9 +36,26 @@ fn approach(value: &mut i32, target: i32, step: i32) -> bool {
     false
 }
 
-/// `FX_MUL`: the 20.12 product.
-fn fx_mul(a: i64, b: i64) -> i64 {
-    (a * b) >> 12
+/// `FX_MUL`: the 20.12 product, rounded as the game rounds it with the measured clock and cut
+/// short without it.
+fn fx_mul(a: i64, b: i64, rounds: bool) -> i64 {
+    (a * b + if rounds { 0x800 } else { 0 }) >> 12
+}
+
+/// Where the game updates the actor of a motion among those that draw random numbers: its list is
+/// ordered by actor number (cubes 108, pendulums 110, belts 111 and 112, plungers 113, gears 114,
+/// elevators 118, hands 119, platforms 120, then the Thwomps).
+pub(super) fn actor_order(motion: &crate::level::Motion) -> Option<u8> {
+    if motion.ds_thwomp.is_some() {
+        return Some(8);
+    }
+    let actor = motion.ds_clock.as_ref()?.actor.as_str();
+    [
+        "cube", "pendulum", "belt", "plunger", "gear", "elevator", "hand", "platform",
+    ]
+    .iter()
+    .position(|&name| name == actor)
+    .map(|at| at as u8)
 }
 
 fn roll16(rng: &mut Random) -> i32 {
@@ -67,11 +84,16 @@ pub(super) struct Mechanism {
     previous_travel: i64,
     step: i32,
     accel: i32,
+    /// The level's `ds_measured_clock`.
+    rounds: bool,
 }
 
 impl Mechanism {
-    pub fn init(&mut self, spec: &DsClockMotion) {
-        *self = Self::default();
+    pub fn init(&mut self, spec: &DsClockMotion, measured: bool) {
+        *self = Self {
+            rounds: measured,
+            ..Self::default()
+        };
         match spec.actor.as_str() {
             "pendulum" => {
                 self.angle = 0x1964;
@@ -263,8 +285,9 @@ impl Mechanism {
             }
             2 => {
                 let end = spec.travel;
-                let arrived =
-                    self.travel == end || fx_mul(end - self.travel, end - self.previous_travel) < 0;
+                let rounds = self.rounds;
+                let arrived = self.travel == end
+                    || fx_mul(end - self.travel, end - self.previous_travel, rounds) < 0;
                 if arrived && self.hop_speed > -0x8000 && self.hop_speed < 0x8000 {
                     self.state = 3;
                     self.hop_speed = 0;
@@ -273,13 +296,16 @@ impl Mechanism {
                     return;
                 }
                 let m = if self.travel < end { 0x6666 } else { -0x6666 };
-                let delta = if fx_mul(self.hop_speed, m) >= 0 {
+                let delta = if fx_mul(self.hop_speed, m, rounds) >= 0 {
                     m
                 } else {
-                    fx_mul(m, 0x2599)
+                    fx_mul(m, 0x2599, rounds)
                 };
                 self.hop_speed += delta;
-                if random && fx_mul(self.travel, self.previous_travel) < 0 && rng.next() & 3 == 0 {
+                if random
+                    && fx_mul(self.travel, self.previous_travel, rounds) < 0
+                    && rng.next() & 3 == 0
+                {
                     self.reset(spec, rng);
                 }
             }
@@ -405,7 +431,7 @@ mod tests {
         let mut gear = Mechanism::default();
         let mut rng = Random(1);
         let spec = spec("gear", "random");
-        gear.init(&spec);
+        gear.init(&spec, false);
         gear.tick(&spec, &mut rng);
         let target = gear.target;
         for _ in 0..40 {
@@ -419,7 +445,7 @@ mod tests {
         let mut spec = spec("pendulum", "slow");
         spec.speed = 13;
         let mut pendulum = Mechanism::default();
-        pendulum.init(&spec);
+        pendulum.init(&spec, false);
         let mut rng = Random(0);
         let mut highest = 0;
         for _ in 0..200 {

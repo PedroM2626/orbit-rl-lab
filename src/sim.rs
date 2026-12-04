@@ -517,6 +517,9 @@ pub struct CompiledLevel {
     hearts: Vec<usize>,
     pub moving_bounds: Vec<Aabb>,
     pub moving_meshes: Vec<MovingMesh>,
+    /// With `ds_measured_clock`, the moving meshes that draw from the level's random stream, in
+    /// the order the game updates their actors; otherwise empty.
+    ds_random_order: Vec<usize>,
     /// Sand blocks change collision scale and solidity while their poses stay fixed.
     sand_block_poses: Vec<Option<(Vec3, Quat)>>,
     /// Per moving mesh of the TTC: its authored rotation and unit axis, which never change.
@@ -1042,6 +1045,17 @@ impl CompiledLevel {
             .iter()
             .map(|m| m.sleep_name.as_deref().map(&mut intern))
             .collect();
+        let mut ds_random_order: Vec<usize> = (0..moving_meshes.len())
+            .filter(|&j| {
+                let motion = level.meshes[moving_meshes[j].mesh].motion.as_ref();
+                level.ds_measured_clock && motion.and_then(ds_clock::actor_order).is_some()
+            })
+            .collect();
+        // A stable sort: within one actor the level already lists them as the game does.
+        ds_random_order.sort_by_key(|&j| {
+            let motion = level.meshes[moving_meshes[j].mesh].motion.as_ref();
+            motion.and_then(ds_clock::actor_order)
+        });
         let sand_block_poses = moving_meshes
             .iter()
             .map(|moving| {
@@ -1167,6 +1181,7 @@ impl CompiledLevel {
             moving,
             moving_bounds,
             moving_meshes,
+            ds_random_order,
             sand_block_poses,
             ttc_frames,
             moving_sleep,
@@ -1924,7 +1939,7 @@ impl State {
                         .as_ref()
                         .and_then(|m| m.ds_clock.as_ref())
                     {
-                        d.ds_clock.init(spec);
+                        d.ds_clock.init(spec, c.level.ds_measured_clock);
                     }
                     if let Some(spec) = c.level.meshes[mesh.mesh]
                         .motion
@@ -6177,6 +6192,22 @@ impl State {
         }
         mesh.assembly.is_none() || (self.mesh_dyn[j].phase != 4 && self.mesh_awake(c, j))
     }
+    /// One substep of a Super Mario 64 DS mechanism or Thwomp, which run their actors' methods
+    /// at 30 Hz.
+    #[inline(always)]
+    fn tick_ds_actor(&mut self, j: usize, motion: &crate::level::Motion, time_scale: f32) {
+        let d = &mut self.mesh_dyn[j];
+        d.acc += DT * time_scale;
+        while d.acc >= CONTROL_DT - 1e-6 {
+            d.acc -= CONTROL_DT;
+            if let Some(spec) = &motion.ds_thwomp {
+                d.ds_thwomp.tick(spec, &mut self.ds_rng);
+            } else if let Some(spec) = &motion.ds_clock {
+                d.ds_clock.tick(spec, &mut self.ds_rng);
+            }
+        }
+    }
+
     /// Advances the dynamic state of every moving mesh by one substep.
     ///
     /// * Free-running meshes just advance their clock.
@@ -6187,6 +6218,11 @@ impl State {
     ///   standing on it and otherwise oscillates back to level.
     /// * Assembly parts (Galaxy's `AssemblyBlock`) run their wait/assemble/vanish or return cycle.
     fn update_mesh_dynamics(&mut self, c: &CompiledLevel) {
+        for &j in &c.ds_random_order {
+            if let Some(motion) = &c.level.meshes[c.moving_meshes[j].mesh].motion {
+                self.tick_ds_actor(j, motion, c.time_scale);
+            }
+        }
         let mut master_treadmill = None;
         for j in 0..c.moving_meshes.len() {
             let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
@@ -6260,21 +6296,10 @@ impl State {
                 }
                 continue;
             }
-            if let Some(spec) = &motion.ds_thwomp {
-                let d = &mut self.mesh_dyn[j];
-                d.acc += DT * c.time_scale;
-                while d.acc >= CONTROL_DT - 1e-6 {
-                    d.acc -= CONTROL_DT;
-                    d.ds_thwomp.tick(spec, &mut self.ds_rng);
-                }
-                continue;
-            }
-            if let Some(spec) = &motion.ds_clock {
-                let d = &mut self.mesh_dyn[j];
-                d.acc += DT * c.time_scale;
-                while d.acc >= CONTROL_DT - 1e-6 {
-                    d.acc -= CONTROL_DT;
-                    d.ds_clock.tick(spec, &mut self.ds_rng);
+            if motion.ds_thwomp.is_some() || motion.ds_clock.is_some() {
+                // With the measured clock they have already moved, in the game's order.
+                if c.ds_random_order.is_empty() {
+                    self.tick_ds_actor(j, motion, c.time_scale);
                 }
                 continue;
             }

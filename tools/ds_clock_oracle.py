@@ -57,8 +57,10 @@ def approach_int(value, target, step):
     return False
 
 
-def fx_mul(a, b):
-    return (a * b) >> 12
+def fx_mul(a, b, rounds=True):
+    """`FX_MUL`, rounded as the game rounds it; `rounds=False` cuts it short, as the simulator does
+    without `ds_measured_clock`."""
+    return (a * b + (0x800 if rounds else 0)) >> 12
 
 
 class Gear:
@@ -207,8 +209,8 @@ class Plunger:
 
     DELAYS = (1, 12, 55, 100)
 
-    def __init__(self, clock, wait=0, travel=0xFA000):
-        self.clock, self.wait, self.end = clock, wait, travel
+    def __init__(self, clock, wait=0, travel=0xFA000, rounds=True):
+        self.clock, self.wait, self.end, self.rounds = clock, wait, travel, rounds
         self.state_, self.timer, self.speed, self.travel, self.previous = 0, [wait], 0, 0, 0
         self.stopped_at = travel if clock == "stopped" else None
 
@@ -238,13 +240,14 @@ class Plunger:
                 else:
                     self.state_, self.speed = 2, 0x1D000
         elif self.state_ == 2:
-            arrived = self.travel == self.end or fx_mul(self.end - self.travel, self.end - self.previous) < 0
+            arrived = (self.travel == self.end
+                       or fx_mul(self.end - self.travel, self.end - self.previous, self.rounds) < 0)
             if arrived and -0x8000 < self.speed < 0x8000:
                 self.state_, self.speed, self.timer[0] = 3, 0, 30
             else:
                 m = 0x6666 if self.travel < self.end else -0x6666
-                self.speed += m if fx_mul(self.speed, m) >= 0 else fx_mul(m, 0x2599)
-                if self.clock == "random" and fx_mul(self.travel, self.previous) < 0:
+                self.speed += m if fx_mul(self.speed, m, self.rounds) >= 0 else fx_mul(m, 0x2599, self.rounds)
+                if self.clock == "random" and fx_mul(self.travel, self.previous, self.rounds) < 0:
                     if next_random(rng) & 3 == 0:
                         self.reset(rng)
         elif dec(self.timer) == 0:
@@ -306,6 +309,47 @@ class Belt:
     def state(self):
         rate = 0 if self.clock == "stopped" else self.speed[0]
         return {"angle": 0, "offset_fixed": 0, "rate": rate}
+
+
+class Thwomp:
+    """d_a_dsn.cpp and d_a_dsn_base.cpp (DOSUN), untriggered: it draws in the same stream as the mechanisms and
+    updates after them. Heights are above its floor, and its clock setting changes nothing."""
+
+    def __init__(self, rise=0x190000, texture_frames=5):
+        self.rise, self.end = rise, (texture_frames << 12) - 1
+        self.height, self.speed, self.state_, self.timer, self.hold, self.texture = 0, 0, 0, [40], 0, 0
+
+    def step(self, rng):
+        if self.state_ == 0:
+            if self.texture >> 12:
+                self.texture = ((self.texture >> 12) - 1) << 12
+                if not self.texture:
+                    self.hold = 10
+            elif self.hold:
+                self.hold -= 1
+            else:
+                self.height += 0xA000
+                if self.height >= self.rise:
+                    self.height, self.state_, self.timer[0] = self.rise, 1, upper16(rng) % 30 + 10
+        elif self.state_ == 1:
+            if dec(self.timer) == 0:
+                self.state_ = 2
+        elif self.state_ == 2:
+            self.texture = min(self.end, self.texture + 0x1000)
+            if self.texture < self.end:
+                self.hold = 5
+            elif self.hold:
+                self.hold -= 1
+            else:
+                self.speed -= 0x4000
+                self.height += self.speed
+                if self.height <= 0:
+                    self.height, self.speed, self.state_, self.timer[0] = 0, 0, 3, 10
+        elif dec(self.timer) == 0:
+            if self.state_ == 3:
+                self.state_, self.timer[0] = 4, upper16(rng) % 10 + 20
+            else:
+                self.state_, self.timer[0] = 0, 40
 
 
 ACTORS = {"gear": Gear, "platform": Platform, "hand": Hand, "cube": Cube, "pendulum": Pendulum,

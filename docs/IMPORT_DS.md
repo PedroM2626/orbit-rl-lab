@@ -173,8 +173,9 @@ every setting. 40 meshes changed and nothing else did
 adapters were exact already; the repository's level leaves those as they were.
 
 In the table, “exact” describes the parameters and the motion rule used by
-the adapter. The comparison still lacks aligned trajectories from a DS
-run, including activation timing and contact response.
+the adapter. The source state machines were
+[compared with the game](#compared-with-the-game-4-december-2026) update by update on 4 December
+2026; the adapters, activation timing and contact response were not.
 
 Each mechanism generates one mesh per clock setting (`…_slow`, `…_fast`,
 `…_stopped`), at the original position and yaw, restricted to that clock's
@@ -208,9 +209,10 @@ the importer passes them in the motion record (`tools/sm64ds_mechanisms.py`, opt
 
 All eight draw from `RandomIntInternal`, the 32-bit LCG `seed * 0x19660D + 0x3C6EF35F`.
 The simulator seeds one stream per episode from the environment seed and shares it with the
-DS Thwomps. The original draws in actor update order and does not update a belt that is off
-screen; neither is reproduced, so a random clock here is a draw from the game's distribution
-and not a replay of one play session. `tools/ds_clock_oracle.py` is an independent integer port
+DS Thwomps. The original draws in actor update order, which the
+[`ds_measured_clock` option](#compared-with-the-game-4-december-2026) reproduces, and does not
+update a belt that is off screen, which nothing here does; so a random clock is a draw from the
+game's distribution and not a replay of one play session. `tools/ds_clock_oracle.py` is an independent integer port
 of the pinned sources; `tests/test_ds_clock.py` runs all eight mechanisms in all four settings
 for 2,400 controls from three seeds and requires the native state, and the RNG state, to equal
 the oracle's at every control (230,400 comparisons, no difference). Snapshots restore the state
@@ -231,9 +233,34 @@ each fixed clock.
 
 One reading is derived and not stated in the sources: the plunger's position is its travel plus
 the speed of the same control, because `Behavior` adds the speed to the travel first and
-`UpdatePos` moves the actor by it afterwards. Nothing here has been compared with the game;
-the DS emulator could be asked for an actor's position.
+`UpdatePos` moves the actor by it afterwards. The recording below shows it in the game.
 [Pinned DS actor sources](https://github.com/tangosdev/sm64ds-decomp/tree/f7995e8211742ddb706266241a373e661ad4ada5/src/game/actors).
+
+#### Compared with the game (4 December 2026)
+
+[`tools/measure_sm64ds_clock.py`](../tools/measure_sm64ds_clock.py) records, in the emulator and
+from a savestate at the entrance of the level, what each mechanism and the Thwomp keep of their
+movement, together with the level's random generator, every frame under each clock setting (set in
+the game's memory): 20 s on slow and fast, 60 s on random and 5 s stopped, twice, with identical
+runs ([recording](../benchmarks/sources/ds_clock_20261204.zip)). `tests/test_ds_clock.py` starts
+the oracle from each sample and requires one update of it to give the next one, draws included.
+Every update recorded is explained (141,148 of them), and where two or more actors drew in one
+frame (287 frames) they drew in the order of the game's actor list: cubes, pendulums, belts,
+plungers, gears, elevators, hands, platforms and then the Thwomp, actor 161. A pendulum's roll and
+a gear's yaw are the angles kept, and a plunger stands at its travel plus the speed of the same
+update (the two that face a diagonal within 0.6 mm). The belts were all off the screen and did not
+update once, so their rule is still only the source's.
+
+Two things differed from the simulator, and `ds_measured_clock` (a level field of the
+`mario64_ds` profile) corrects both:
+
+- The mechanisms and the Thwomps drew in the level's mesh order. With the option they update in
+  the game's actor order; within one actor the level already lists them as the game does.
+- The plunger's three fixed-point products were cut short. The game rounds them, and without that
+  876 plunger updates of the random recording come out differently.
+
+The option is off in every level, so the recorded routes did not change; turning it on in Tick
+Tock Clock asks for the plunger and random-clock routes to be searched again.
 
 #### Sampled hand on fixed clocks
 
@@ -691,7 +718,8 @@ punches and dives were not measured.
 | DS player controller | Source character ratios and selected powers exist; the complete movement state machine is not ported (the [ported states](#the-movement-states-ported-4-december-2026) are an option, off in every level). Walk, run, jumps, flips and the long jump are [measured and available as options](#ported-as-optional-responses-1-december-2026), on in the imported Tick Tock Clock DS level. |
 
 Limits that still hold for what was imported: the mechanism adapters marked as
-approximate; the actor update order of the random clock; coins with the framework's simplified collection
+approximate; the random clock's offscreen belts, and its actor update order while `ds_measured_clock`
+is off; coins with the framework's simplified collection
 (healing and reward, not the DS actor); and a spawn whose original support, if
 any, was not identified.
 

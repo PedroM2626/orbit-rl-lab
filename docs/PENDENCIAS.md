@@ -591,7 +591,8 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   [lento](../benchmarks/ttc_ds_luigi_star_7_slow_20261126.json) e
   [rápido](../benchmarks/ttc_ds_luigi_star_7_fast_20261126.json).
 - Completar as interações do Thwomp: ovos de Yoshi, Mega, clipping/wake,
-  esmagamento/dano e contato originais, efeitos e consumo global do RNG. A
+  esmagamento/dano e contato originais e efeitos (o ciclo e a ordem dele no RNG
+  [batem com o jogo](IMPORT_DS.md#compared-with-the-game-4-december-2026)). A
   [malha própria e o ciclo nominal sem gatilho](../benchmarks/ds_thwomp_20261124.json)
   estão implementados, com apoio pela física de referência. A estrela 4
   tem oito provas condicionadas à semente em cada um dos três relógios.
@@ -600,10 +601,13 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
 - Relógio aleatório do DS: em 2 de dezembro o nível ganhou as variantes
   `star_N_random` e `hundred_coins_star_N_random`, com os oito mecanismos
   executando o método `Behavior` de cada ator a 30 Hz, conferidos contra um
-  oráculo independente (230.400 comparações sem diferença). Falta a ordem de
-  atualização dos atores no gerador global, o corte dos tapetes fora da tela,
-  uma comparação com o jogo no emulador e as rotas das estrelas 1, 2, 4, 5 e 7
-  nessas variantes (as de Get a Hand, moedas vermelhas e 100 moedas, 72 rotas por
+  oráculo independente (230.400 comparações sem diferença). Em 4 de dezembro os
+  mecanismos e o Thwomp foram [comparados com o jogo no emulador](IMPORT_DS.md#compared-with-the-game-4-december-2026)
+  nas quatro configurações, atualização por atualização, e a opção
+  `ds_measured_clock` passou a reproduzir a ordem dos atores no gerador e o
+  arredondamento do êmbolo; ela está desligada em todas as fases até as rotas
+  serem refeitas. Faltam o corte dos tapetes fora da tela (nenhum foi visto
+  atualizando) e as rotas das estrelas 1, 2, 4, 5 e 7 nessas variantes (as de Get a Hand, moedas vermelhas e 100 moedas, 72 rotas por
   semente, estão gravadas e verificadas no Windows). No Linux GNU, nove delas
   ainda divergem (100 moedas da semente 3, estrela 6 das sementes 0 e 6 e
   moedas vermelhas da semente 3). [Relógio aleatório do DS](IMPORT_DS.md#random-clock-2-december-2026).
@@ -624,10 +628,11 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   as interações disponíveis são de referência.
 - Implementar parada de mãos nos postes e demais estados/animações originais.
 - Completar CLPS: atrito, som, água, câmera e reações precisas a morte/queimadura.
-- Comparar no DS a mão, os cubos, os pêndulos e os êmbolos: desde 2 de dezembro
-  os relógios lento e rápido rodam as máquinas de estado do código original
-  (antes, médias e senoides), mas nada foi alinhado com trajetórias do jogo,
-  incluindo ativação e contato. [Mecanismos](IMPORT_DS.md#routes-after-the-pound-and-the-source-clocks).
+- Comparar no DS a ativação e o contato dos mecanismos e as engrenagens,
+  plataformas, tapetes e elevadores que os relógios fixos ainda movem por
+  adaptadores. As máquinas de estado da mão, dos cubos, dos pêndulos e dos
+  êmbolos já [batem com o jogo](IMPORT_DS.md#compared-with-the-game-4-december-2026)
+  atualização por atualização. [Mecanismos](IMPORT_DS.md#routes-after-the-pound-and-the-source-clocks).
 - Validar o lançamento, o pouso, a coleta da estrela de 100 moedas e os estados
   de câmera e save no jogo original. As 21 variantes do simulador passam
   em oito sementes por runtime testado. No Linux GNU, as rotas lentas e

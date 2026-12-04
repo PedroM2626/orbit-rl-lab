@@ -2613,6 +2613,11 @@ pub struct Level {
     /// which the ported movement slides and slows by. A label left out is class 2.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub ds_floor_classes: std::collections::BTreeMap<String, u8>,
+    /// Super Mario 64 DS: the mechanisms of Tick Tock Clock as compared with the game. They and
+    /// the Thwomps draw random numbers in the game's actor order, not the level's, and the
+    /// plunger rounds its fixed-point products.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ds_measured_clock: bool,
     #[serde(flatten)]
     pub metadata: serde_json::Map<String, serde_json::Value>,
 }
@@ -2718,6 +2723,10 @@ impl Level {
             self.ds_floor_classes.values().all(|&class| class <= 5)
                 && (self.physics_profile == "mario64_ds" || self.ds_floor_classes.is_empty()),
             "ds_floor_classes requires the mario64_ds physics profile and classes 0 to 5",
+        )?;
+        check(
+            !self.ds_measured_clock || self.physics_profile == "mario64_ds",
+            "ds_measured_clock requires the mario64_ds physics profile",
         )?;
         check(
             self.player_physics
