@@ -1,6 +1,7 @@
 //! Runs `ds_motion` in a `ds_motion` level: it takes Mario over while he walks, jumps and lands on dry
 //! ground or against a wall, and hands him back for water, poles, the ground pound and knockbacks.
-use super::{ds_motion, CompiledLevel, State, CONTROL_DT};
+use super::{ds_motion, CompiledLevel, State, COLLISION_SKIN, CONTROL_DT, WALL_CONTACT_GRACE};
+use crate::collision::SurfaceProps;
 use crate::level::PlayerPhysics;
 use glam::Vec3;
 
@@ -19,6 +20,8 @@ const LOW: f32 = 0.5;
 const HIGH: f32 = 1.2;
 /// How much farther than the body a probe may find the wall Mario leans on, in metres.
 const LEAN: f32 = 0.05;
+/// A walker stays on a slope that has dropped no more than this below him, in metres.
+const STEP_DOWN: f32 = 0.4;
 
 /// The machine and the velocity it last handed out.
 #[derive(Clone, Copy)]
@@ -42,6 +45,8 @@ pub(super) struct Drive {
     pub stage: Option<u32>,
     /// A jump leaves the floor on this control.
     pub takes_off: bool,
+    /// He is sliding, on the seat or on the belly.
+    pub slides: bool,
 }
 
 /// The 16-bit heading of a level direction, and back.
@@ -77,6 +82,79 @@ impl State {
         let origin = self.position + Vec3::Y * height;
         let distance = self.ray_distance(c, origin, along, reach);
         (distance < reach).then_some(distance)
+    }
+
+    /// The floor under Mario as the game's collision would leave it.
+    fn ds_floor(&self, c: &CompiledLevel, action: ds_motion::Action) -> ds_motion::Floor {
+        let radius = self.body_radius();
+        if self.grounded {
+            // On a seam the contact comes tilted; the game takes the triangle under its centre.
+            let normal = self.slope_plane(c, radius).unwrap_or(self.floor_normal);
+            let part = |value: f32| (value * 4096.0).round() as i32;
+            return ds_motion::Floor {
+                normal: [part(normal.x), part(normal.y), part(normal.z)],
+                class: self.ground_props.ds_class,
+                contact: true,
+                drop: 0,
+                follow: 0,
+            };
+        }
+        // Only a slide and a crouch ask how far below the floor is.
+        let drop = if action.slides() || action == ds_motion::Action::Crouch {
+            let reach = radius + ds_motion::SLIDE_FALL as f32 / 4096.0 * UNIT + STEP_DOWN;
+            let distance = self.source_floor_distance(c, self.position, reach);
+            fx((distance - radius).max(0.0))
+        } else {
+            i32::MAX
+        };
+        ds_motion::Floor {
+            contact: false,
+            drop,
+            ..ds_motion::Floor::default()
+        }
+    }
+
+    /// After a substep's contacts: puts a walker's velocity along the floor under him, at the level speed
+    /// `speed` shortened by the slope, and keeps him on a floor that has just turned downwards.
+    pub(super) fn ds_walk(
+        &mut self,
+        c: &CompiledLevel,
+        radius: f32,
+        mut speed: Vec3,
+        walked: bool,
+        along_slope: bool,
+        props: SurfaceProps,
+    ) {
+        if !self.grounded {
+            if !walked {
+                return;
+            }
+            let Some((normal, gap)) = self.floor_under(c, radius, STEP_DOWN) else {
+                return;
+            };
+            // A step down off level ground is a fall, as in the game.
+            if !along_slope && normal.dot(self.up) > 0.999 {
+                return;
+            }
+            self.position -= self.up * gap.max(0.0);
+            self.floor_normal = normal;
+            self.ground_props = props;
+            self.grounded = true;
+            self.coyote = 0.10;
+        }
+        if self.wall_timer == WALL_CONTACT_GRACE {
+            speed -= self.wall_normal * speed.dot(self.wall_normal).min(0.0);
+        }
+        if self.floor_normal.dot(self.up) > 0.999_99 {
+            // Back on the level: the speed is whole again.
+            if along_slope {
+                self.velocity = speed - self.up * speed.dot(self.up);
+            }
+        } else if let Some(floor) = self.slope_plane(c, radius) {
+            self.floor_normal = floor;
+            self.velocity = speed * floor.dot(self.up) - self.up * speed.dot(floor);
+            self.slope_walk = Some(floor);
+        }
     }
 
     /// One control of the ported movement, or `None` where the level's own rules move Mario.
@@ -169,7 +247,13 @@ impl State {
                 push_gap: gap(LOW),
             }
         });
-        driven.mario.collide(wall, !self.grounded);
+        let mut floor = self.ds_floor(c, driven.mario.action);
+        if floor.contact && driven.vertical.is_none() {
+            // How fast the floor led him down over the last control, whose velocity this was.
+            let [x, _, z] = floor.normal.map(|part| part as f32 / 4096.0);
+            floor.follow = speed(-(driven.planar.x * x + driven.planar.z * z));
+        }
+        driven.mario.collide(wall, !self.grounded, floor);
         // The machine answers walls itself; ceilings and bumps change the velocity under its feet.
         if wall.is_none()
             && (along - driven.planar).length() > NUDGE + NUDGE_SHARE * driven.planar.length()
@@ -203,6 +287,14 @@ impl State {
         } else {
             i32::MAX
         };
+        let low_ceiling = matches!(
+            driven.mario.action,
+            ds_motion::Action::Crouch | ds_motion::Action::Crawl
+        ) && {
+            let reach = ds_motion::CEILING as f32 / 4096.0 * UNIT;
+            let feet = self.position - self.up * (self.body_radius() - COLLISION_SKIN);
+            self.ray_distance(c, feet, self.up, reach) < reach
+        };
         driven.mario.control(ds_motion::Input {
             magnitude,
             run: true,
@@ -213,29 +305,32 @@ impl State {
             } else {
                 driven.mario.heading
             },
-            floor_class: 2,
+            floor,
+            low_ceiling,
             grounded,
             high,
             ahead,
         });
         let mario = &driven.mario;
-        // A knockdown that lands bounces off the floor again.
-        let bounces = mario.action == ds_motion::Action::Hurt && mario.rise > 0;
+        // A knockdown that lands bounces off the floor again, and so does a slide on the seat.
+        let bounces = matches!(
+            mario.action,
+            ds_motion::Action::Hurt | ds_motion::Action::ButtSlide
+        ) && mario.rise > 0;
         let takes_off = grounded && (mario.action.flies() || bounces);
         let airborne = !grounded || takes_off;
-        // On a slope the game moves him by the level speed times the floor normal's upward part.
-        let level = if airborne {
-            1.0
-        } else {
-            self.floor_normal.y.clamp(0.0, 1.0)
-        };
         let drive = Drive {
-            planar: direction(mario.heading) * (mario.speed as f32 * SPEED * level),
-            vertical: airborne.then_some(mario.rise as f32 * SPEED),
+            // On a slope `ds_walk` shortens this by the floor normal's upward part.
+            planar: direction(mario.heading) * (mario.speed as f32 * SPEED),
+            // A slide put back on the floor moves from there.
+            vertical: airborne.then_some(
+                mario.rise as f32 * SPEED - mario.snap as f32 / 4096.0 * UNIT / CONTROL_DT,
+            ),
             facing: direction(mario.face),
             long_jump: mario.action == ds_motion::Action::LongJump,
             stage: mario.jump_stage(),
             takes_off,
+            slides: mario.action.slides(),
         };
         driven.planar = drive.planar;
         driven.vertical = drive.vertical;

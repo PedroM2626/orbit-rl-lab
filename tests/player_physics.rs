@@ -98,6 +98,106 @@ fn ported_ds_movement_walks_jumps_and_stays_on_the_floor_between() {
     }
 }
 
+/// The DS movement on a long ramp of 19.4 degrees falling towards +x, given a floor class.
+fn ds_ramp(class: Option<u8>) -> CompiledLevel {
+    let mut level = fixture();
+    level["player_physics"]["ds_motion"] = json!(true);
+    level["spawn"]["position"] = json!([-60, 21.7, 0]);
+    level["platforms"][0]["position"] = json!([0, -60, 0]);
+    level["meshes"] = json!([{"id":"ramp",
+        "vertices":[[-100,35.26,-20],[100,-35.26,-20],[100,-35.26,20],[-100,35.26,20]],
+        "triangles":[[0,2,1],[0,3,2]],"surfaces":["RAMP","RAMP"]}]);
+    if let Some(class) = class {
+        level["ds_floor_classes"] = json!({"RAMP": class});
+    }
+    compile(level)
+}
+
+/// How high Mario's centre is above the plane of `ds_ramp`.
+fn above_ramp(s: &State) -> f32 {
+    s.position.y + 0.3526 * s.position.x
+}
+
+#[test]
+fn ported_ds_movement_runs_faster_down_a_slope_of_a_class_that_pulls_and_stays_on_it() {
+    let mut speeds = vec![];
+    for class in [None, Some(3)] {
+        let c = ds_ramp(class);
+        let mut s = State::new(&c, 0);
+        for _ in 0..30 {
+            s.step(&c, &[0.; 5]);
+        }
+        assert!(s.grounded, "{:?}", s.position);
+        let rest = above_ramp(&s);
+        for _ in 0..60 {
+            s.step(&c, &[1., 0., 0., 0., 0.]);
+            assert!(s.grounded, "running down: {:?}", s.position);
+            assert!((above_ramp(&s) - rest).abs() < 0.03, "{:?}", s.position);
+        }
+        // The velocity lies along the ramp.
+        assert!(
+            (s.velocity.y + 0.3526 * s.velocity.x).abs() < 0.05,
+            "{:?}",
+            s.velocity
+        );
+        speeds.push(s.velocity.x);
+    }
+    // 36 units a control, shortened by the upward part of the normal.
+    assert!((speeds[0] - 10.8 * 0.9433).abs() < 0.05, "{speeds:?}");
+    assert!(speeds[1] > speeds[0] + 0.5, "{speeds:?}");
+}
+
+#[test]
+fn ported_ds_movement_slides_from_standing_down_a_slippery_slope() {
+    let c = ds_ramp(Some(4));
+    let mut s = State::new(&c, 0);
+    for _ in 0..30 {
+        s.step(&c, &[0.; 5]);
+    }
+    let start = s.position.x;
+    let earlier = s.velocity.x;
+    for _ in 0..30 {
+        s.step(&c, &[0.; 5]);
+        assert!(s.grounded, "sliding: {:?}", s.position);
+    }
+    assert!(
+        s.position.x > start + 1.0 && s.velocity.x > earlier + 1.0,
+        "{:?} {:?}",
+        s.position,
+        s.velocity
+    );
+    assert!(
+        (s.velocity.y + 0.3526 * s.velocity.x).abs() < 0.05,
+        "{:?}",
+        s.velocity
+    );
+}
+
+#[test]
+fn ported_ds_movement_stands_still_on_a_slope_without_a_class() {
+    let c = ds_ramp(None);
+    let mut s = State::new(&c, 0);
+    for _ in 0..30 {
+        s.step(&c, &[0.; 5]);
+    }
+    let start = s.position;
+    for _ in 0..60 {
+        s.step(&c, &[0.; 5]);
+    }
+    assert!(
+        s.grounded && s.position.distance(start) < 0.01,
+        "{:?} {start:?}",
+        s.position
+    );
+}
+
+#[test]
+fn ds_floor_classes_need_the_ds_profile() {
+    let mut level = fixture();
+    level["ds_floor_classes"] = json!({"RAMP": 6});
+    assert!(CompiledLevel::new(serde_json::from_value::<Level>(level).unwrap(), "").is_err());
+}
+
 /// The DS movement on the flat floor with a tall wall across it at x = 15.5.
 fn ds_wall() -> CompiledLevel {
     let mut level = fixture();

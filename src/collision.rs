@@ -63,7 +63,11 @@ pub struct SurfaceProps {
     pub slip: Slip,
     /// `SURFACE_BURNING`: lava, and frostbite water.
     pub burning: bool,
+    /// Super Mario 64 DS: `CLPS::GetFloorClass`, from the level's `ds_floor_classes`.
+    pub ds_class: u8,
 }
+/// The DS floor class of a surface no level gives one: nothing slides below 90 degrees.
+pub const DS_FLOOR: u8 = 2;
 /// The floor classes of `TBGCheckData` that decide slipping in Sunshine.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Slip {
@@ -89,6 +93,7 @@ impl Default for SurfaceProps {
             wind: Vec3::ZERO,
             slip: Slip::Ordinary,
             burning: false,
+            ds_class: DS_FLOOR,
         }
     }
 }

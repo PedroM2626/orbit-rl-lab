@@ -1,5 +1,5 @@
-//! Mario's walk, turns, stops, crouch, crawl, jumps, air steering, falls, landings and walls of Super Mario 64 DS, in the
-//! game's own integers: speeds are fx32 (4096 is one game unit per 30 Hz control) and angles 16-bit turns.
+//! Mario's walk, turns, stops, crouch, crawl, jumps, air steering, falls, landings, walls and slopes of Super Mario
+//! 64 DS, in the game's own integers: speeds are fx32 (4096 is one game unit per 30 Hz control) and angles 16-bit turns.
 //! The states are `daPly_c`'s of the pinned decompilation; `tools/ds_motion_oracle.py` is an independent port
 //! of the same ones, and both are checked against controls recorded from the game.
 
@@ -24,13 +24,27 @@ pub(super) const FALL_HEIGHT: i32 = 0x28000;
 const LAUNCH: [i32; 3] = [0x2A000, 0x34000, 0x45000];
 const GRAVITY: i32 = -0x4000;
 const TERMINAL: i32 = -0x4B000;
-const GROUND_FALL: i32 = -0x8000;
+pub(super) const GROUND_FALL: i32 = -0x8000;
 /// How far ahead `func_ov002_020c19d0` looks for a wall before a jump, a slide and a push, in fx32.
 pub(super) const JUMP_REACH: i32 = 0x64000;
 pub(super) const SLIDE_REACH: i32 = 0x3C000;
 pub(super) const PUSH_REACH: i32 = 0x50000;
 /// Getting up from a knockdown, in controls.
 const GET_UP: i32 = 22;
+/// Getting up after a slide has stopped, on the seat and on the belly, in controls.
+const BUTT_UP: i32 = 20;
+const STOMACH_UP: i32 = 18;
+/// A slide that has been on the floor is put back on one less than this far below, in fx32.
+pub(super) const SLIDE_HOLD: i32 = 0x28000;
+/// A crouch this high above the floor becomes a fall.
+const CROUCH_FALL: i32 = 0x32000;
+/// `HasLowCeiling`: the height above Mario's feet a ceiling keeps him down within.
+pub(super) const CEILING: i32 = 0x96000;
+/// A slide this high above any floor, this long after leaving it, becomes a fall.
+pub(super) const SLIDE_FALL: i32 = 0x1F4000;
+const SLIDE_FALL_AFTER: u8 = 30;
+/// A resting wall this close along the slope's pull stops the pull, in fx32.
+const PULL_REACH: i32 = 0x46000;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) enum Action {
@@ -50,6 +64,10 @@ pub(super) enum Action {
     WallSlide,
     WallJump,
     Hurt,
+    ButtSlide,
+    StomachSlide,
+    SlideKickRecover,
+    SlopeJump,
 }
 
 impl Action {
@@ -63,7 +81,13 @@ impl Action {
                 | Action::Fall
                 | Action::WallSlide
                 | Action::WallJump
+                | Action::SlideKickRecover
+                | Action::SlopeJump
         )
+    }
+
+    pub(super) fn slides(self) -> bool {
+        matches!(self, Action::ButtSlide | Action::StomachSlide)
     }
 }
 
@@ -105,12 +129,41 @@ pub(super) struct Input {
     pub crouch: bool,
     /// The wanted heading.
     pub wanted: i32,
-    pub floor_class: u8,
+    pub floor: Floor,
+    /// A ceiling within `CEILING` above him.
+    pub low_ceiling: bool,
     pub grounded: bool,
     /// Off the floor and at least `FALL_HEIGHT` above whatever is under him.
     pub high: bool,
     /// How far ahead along the facing a wall stands, in fx32; `i32::MAX` where none does.
     pub ahead: i32,
+}
+
+/// The floor a collision found under Mario.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Floor {
+    /// Its normal, in fx32.
+    pub normal: [i32; 3],
+    /// `CLPS::GetFloorClass`, 0 to 5.
+    pub class: u8,
+    /// Whether it holds him, and how far below him it is, in fx32.
+    pub contact: bool,
+    pub drop: i32,
+    /// What following it added to the fall it leaves him with, in fx32.
+    pub follow: i32,
+}
+
+impl Default for Floor {
+    /// Level ground on which nothing slides.
+    fn default() -> Self {
+        Self {
+            normal: [0, ONE, 0],
+            class: 2,
+            contact: true,
+            drop: 0,
+            follow: 0,
+        }
+    }
 }
 
 /// What the collision at the end of a control met of a wall.
@@ -162,6 +215,18 @@ pub(super) struct Mario {
     /// How far a knockdown has got, and the vertical speed its last control saw.
     phase: u8,
     prev_rise: i32,
+    /// How far the wall is, where a push and a slope's pull look at it.
+    wall_gap: i32,
+    floor: Floor,
+    /// The controls a walk started from standing leaves a class 0 slope without pull.
+    walk_timer: i32,
+    /// A slide's bounce in the air, or its getting up once stopped.
+    work: bool,
+    /// A slide has been on the floor.
+    on_floor: bool,
+    /// How far this control puts Mario down onto the floor before he moves, in fx32.
+    pub snap: i32,
+    low_ceiling: bool,
 }
 
 impl Default for Mario {
@@ -198,6 +263,13 @@ impl Default for Mario {
             reflected: 0,
             phase: 0,
             prev_rise: GROUND_FALL,
+            wall_gap: i32::MAX,
+            floor: Floor::default(),
+            walk_timer: 0,
+            work: false,
+            on_floor: false,
+            snap: 0,
+            low_ceiling: false,
         }
     }
 }
@@ -322,12 +394,63 @@ fn traction(floor_class: u8) -> i32 {
     }
 }
 
-/// `func_ov002_020f030c`: what a crouching slide keeps of the speed.
+/// `func_ov002_020f030c`: what a slide keeps of the speed.
 fn slide_keeps(floor_class: u8) -> i32 {
     match floor_class {
         3 => 0xF5C,
         4 | 5 => 0xFAE,
         _ => 0xEB8,
+    }
+}
+
+/// `func_ov002_020f02c8`: what the slope adds to a slide.
+fn slide_pull(floor_class: u8) -> i32 {
+    match floor_class {
+        0 => 0x7000,
+        3 => 0x8000,
+        4 | 5 => 0xA000,
+        _ => 0x5000,
+    }
+}
+
+/// `func_ov002_020f035c`: the flattest floor normal that still counts as a slope.
+fn slope_limit(floor_class: u8) -> i32 {
+    match floor_class {
+        0 => 0xF74,
+        3 => 0xFC1,
+        4 => 0xFF0,
+        5 => 0xFFF,
+        _ => 0xF08,
+    }
+}
+
+/// `FloorIsSlippery`: the flattest floor normal that slides Mario.
+fn slippery_limit(floor_class: u8) -> i32 {
+    match floor_class {
+        0 => 0xC9B,
+        3 => 0xF04,
+        4 => 0xFC1,
+        5 => 0xFFF,
+        _ => 0,
+    }
+}
+
+/// `ApplySlopeAccel`: what a walk gains or loses on a slope.
+fn slope_accel(floor_class: u8) -> i32 {
+    match floor_class {
+        0 => 0x1B33,
+        3 => 0x2B33,
+        4 | 5 => 0x54CC,
+        _ => 0,
+    }
+}
+
+/// `TrySteepJump`: the flattest floor normal that cuts a jump facing up it short.
+fn steep_limit(floor_class: u8) -> i32 {
+    match floor_class {
+        3 => 0xF04,
+        4 | 5 => 0xF74,
+        _ => 0xDDB,
     }
 }
 
@@ -396,17 +519,24 @@ impl Mario {
         self.wanted = input.wanted;
         self.pushing = input.pad();
         self.ahead = input.ahead;
+        self.floor = input.floor;
+        self.low_ceiling = input.low_ceiling;
+        self.snap = 0;
         self.airborne = !input.grounded;
         if input.grounded {
-            self.rise = GROUND_FALL;
+            // The game's collision leaves him falling as fast again as the floor led him down.
+            self.rise = GROUND_FALL + input.floor.follow;
         }
         self.timer = (self.timer - 1).max(0);
         self.grace = (self.grace - 1).max(0);
         self.combo = (self.combo - 1).max(0);
         self.crouch_timer = (self.crouch_timer - 1).max(0);
+        self.walk_timer = (self.walk_timer - 1).max(0);
         match self.action {
             Action::Wait => {
-                if !self.leaves_ground(jumped, input.high, true) && input.pad() {
+                if self.slippery() {
+                    self.begin_sliding(3);
+                } else if !self.leaves_ground(jumped, input.high, true) && input.pad() {
                     if input.magnitude < STICK_LOW {
                         self.heading = input.wanted;
                         self.face = input.wanted;
@@ -427,6 +557,9 @@ impl Mario {
             Action::OnWall => self.on_wall(jumped, input),
             Action::WallSlide => self.wall_slide(jumped, input),
             Action::Hurt => self.hurt(input),
+            Action::ButtSlide => self.butt_slide(jumped, input),
+            Action::StomachSlide => self.stomach_slide(jumped, input),
+            Action::SlopeJump => self.slope_jump(input),
             _ => self.fly(jumped, input),
         }
         self.rise = (self.rise + self.gravity).max(TERMINAL);
@@ -439,9 +572,90 @@ impl Mario {
         self.no_slide = false;
     }
 
-    /// `CheckGroundCancels`: crouching, jumping and falling come before the walk.
+    /// `func_ov002_020c031c`: a crawl takes a class 0 floor for a class 2 one.
+    fn slope_class(&self) -> u8 {
+        if self.action == Action::Crawl && self.floor.normal[1] > 0x800 && self.floor.class == 0 {
+            2
+        } else {
+            self.floor.class
+        }
+    }
+
+    /// The heading down the floor.
+    fn downhill(&self) -> i32 {
+        atan2(self.floor.normal[0], self.floor.normal[2])
+    }
+
+    fn faces_downhill(&self) -> bool {
+        angle_difference(self.downhill(), self.face) <= 0x4000
+    }
+
+    /// `FloorIsSlippery`, the state flag the collision leaves.
+    fn slippery(&self) -> bool {
+        self.floor.contact
+            && self.floor.drop.abs() < 0x50000
+            && self.floor.normal[1] <= slippery_limit(self.slope_class())
+    }
+
+    fn should_slide(&self) -> bool {
+        self.slippery() && (self.slope_class() == 5 || self.speed < 0 || self.faces_downhill())
+    }
+
+    /// `BeginSliding`: on the seat going down it, else on the belly.
+    fn begin_sliding(&mut self, how: u8) {
+        if self.action.slides() {
+            return;
+        }
+        let seat = if how == 3 {
+            angle_difference(self.downhill(), self.face) < 0x4000
+        } else {
+            how & 1 != 0
+        };
+        if seat {
+            self.change(Action::ButtSlide, 6);
+        } else {
+            self.change(Action::StomachSlide, 0);
+        }
+        self.step = 0;
+        self.phase = 0;
+        self.age = 0;
+        self.work = false;
+        self.on_floor = false;
+        self.prev_rise = self.rise;
+    }
+
+    /// `UpdateGroundSpeed`: towards the target, and then the slope's pull.
+    fn ground_speed(&mut self, target: i32, rate: i32) {
+        self.speed = approach(self.speed, target, rate);
+        if target != 0 || self.slippery() {
+            self.slope_pulls();
+        }
+    }
+
+    /// `ApplySlopeAccel`.
+    fn slope_pulls(&mut self) {
+        if self.walk_timer > 0 && self.floor.class == 0 {
+            return;
+        }
+        let class = self.slope_class();
+        if self.floor.normal[1] > slope_limit(class) {
+            return;
+        }
+        let factor = (self.speed - 0x13000).clamp(ONE, 0x1800);
+        let level = length(self.floor.normal[0], self.floor.normal[2]);
+        let gain = fx_mul(fx_mul(slope_accel(class), factor), level);
+        if angle_difference(self.downhill(), self.heading) < 0x4000 {
+            self.speed += gain;
+        } else {
+            self.speed -= gain;
+        }
+    }
+
+    /// `CheckGroundCancels`: sliding, crouching, jumping and falling come before the walk.
     fn leaves_ground(&mut self, jumped: bool, high: bool, standing: bool) -> bool {
-        if self.crouch_held && self.action != Action::Crawl {
+        if self.should_slide() {
+            self.begin_sliding(3);
+        } else if self.crouch_held && self.action != Action::Crawl {
             self.crouch(jumped);
             // `St_Wait_Main` goes on to advance the new animation on this control; `St_Walk_Main` returns.
             self.age += i32::from(standing);
@@ -484,8 +698,13 @@ impl Mario {
         true
     }
 
-    /// `St_Crouch_Main` on a flat floor.
+    /// `St_Crouch_Main`, with nothing low overhead.
     fn crouching(&mut self, jumped: bool, input: Input) {
+        if self.airborne && self.floor.drop >= CROUCH_FALL {
+            self.change(Action::Fall, 0);
+            self.stage = 0;
+            return;
+        }
         self.age += 1;
         match self.step {
             0 => {
@@ -495,13 +714,20 @@ impl Mario {
                 self.crouch_jump(jumped);
             }
             1 => {
-                if self.crouch_held || self.speed != 0 {
+                if self.crouch_held || self.speed != 0 || self.low_ceiling {
                     if self.speed != 0 {
-                        self.slide(input);
+                        if !self.airborne {
+                            self.slide(input, 0x4000);
+                        }
+                        self.deflect();
                     } else if input.magnitude >= CRAWL_PUSH {
                         self.change(Action::Crawl, 0);
                         self.step = 3;
                         self.age = 0;
+                        return;
+                    }
+                    if self.slippery() {
+                        self.begin_sliding(1);
                         return;
                     }
                 } else {
@@ -520,21 +746,24 @@ impl Mario {
         }
     }
 
-    /// `St_Crawl_Main` on a flat floor: down on all fours (step 3), along (4) and up into the crouch again (5).
+    /// `St_Crawl_Main`: down on all fours (step 3), along (4) and up into the crouch again (5).
     fn crawling(&mut self, jumped: bool, input: Input) {
         self.age += 1;
+        let (mut target, mut rate) = (0, 0);
         match self.step {
             3 => {
                 if self.age >= CRAWL_DOWN {
                     self.step = 4;
                 }
             }
-            4 if self.crouch_held && input.magnitude >= CRAWL_PUSH => {
+            4 if (self.crouch_held || self.low_ceiling) && input.magnitude >= CRAWL_PUSH => {
                 if !self.leaves_ground(jumped, input.high, false) {
                     self.heading = approach_angle(self.heading, input.wanted, 0x10, 0x2000, 0x100);
                     self.face = self.heading;
-                    let target = fx_mul(scaled(0x8000), input.magnitude).max(scaled(0x1000));
-                    self.speed = approach(self.speed, target, 0x1000);
+                    target = fx_mul(scaled(0x8000), input.magnitude).max(scaled(0x1000));
+                    rate = 0x1000;
+                } else {
+                    return;
                 }
             }
             4 => {
@@ -550,28 +779,224 @@ impl Mario {
             }
             _ => {}
         }
+        self.ground_speed(target, rate);
     }
 
-    /// `func_ov002_020c06fc` on a flat floor, turned a little towards the pad.
-    fn slide(&mut self, input: Input) {
+    /// `func_ov002_020c06fc`: the speed and the slope's pull together, turned a little towards the pad. A slide
+    /// slower than `least` on a floor that is no slope stops.
+    fn slide(&mut self, input: Input, least: i32) {
+        if self.floor.normal[1] == 0 && self.speed == 0 {
+            return;
+        }
         let (along, side) = if input.magnitude >= 0x200 {
             let turn = s16(input.wanted - self.heading);
             (cosine(turn), sine(turn))
         } else {
             (0, 0)
         };
-        let keeps = slide_keeps(input.floor_class) + fx_mul(input.magnitude, fx_mul(along, 0x52));
-        let x = fx_mul(fx_mul(self.speed, sine(self.heading)), keeps);
-        let z = fx_mul(fx_mul(self.speed, cosine(self.heading)), keeps);
+        let class = self.slope_class();
+        let keeps = slide_keeps(class) + fx_mul(input.magnitude, fx_mul(along, 0x52));
+        let (down, level) = (
+            self.downhill(),
+            length(self.floor.normal[0], self.floor.normal[2]),
+        );
+        let mut pull_x = fx_mul(fx_mul(slide_pull(class), sine(down)), level);
+        let mut pull_z = fx_mul(fx_mul(slide_pull(class), cosine(down)), level);
+        if let Some(wall) = self.wall {
+            if !self.slippery()
+                && self.speed <= 0x10000
+                && reaches(atan2(pull_x, pull_z), wall, self.wall_gap, PULL_REACH)
+            {
+                pull_x = 0;
+                pull_z = 0;
+            }
+        }
+        let x = fx_mul(fx_mul(self.speed, sine(self.heading)) + pull_x, keeps);
+        let z = fx_mul(fx_mul(self.speed, cosine(self.heading)) + pull_z, keeps);
         self.speed = length(x, z).min(0x64000);
         self.heading = s16(atan2(x, z) + (((side << 8) + 0x800) >> 12));
+        self.lean();
+        if self.speed.abs() < least && self.floor.normal[1] > slope_limit(self.slope_class()) {
+            self.speed = 0;
+        }
+    }
+
+    /// A sliding Mario faces along his slide, or back along it.
+    fn lean(&mut self) {
         let mut target = self.heading;
         if angle_difference(target, self.face) >= 0x4000 {
             target = s16(target + 0x8000);
         }
         self.face = approach_angle(self.face, target, 8, 0x4000, 0x10);
-        if self.speed.abs() < 0x4000 {
-            self.speed = 0;
+    }
+
+    /// `DeflectSlideOffWall`: on a slippery floor a slide bounces off the wall it runs into.
+    fn deflect(&mut self) {
+        let Some(wall) = self.wall else {
+            return;
+        };
+        if angle_difference(wall, self.heading) >= 0x6000 && self.slippery() {
+            self.speed = fx_mul(self.speed, 0xE66).max(0x4000);
+            self.heading = s16(wall - s16(self.heading - wall) + 0x8000);
+        }
+    }
+
+    /// `func_ov002_020dc560`: steering a slide that has left the floor.
+    fn air_slide(&mut self, input: Input) {
+        self.speed = approach(self.speed, 0, 0x599);
+        if input.pad() {
+            let off = s16(input.wanted - self.heading);
+            let step = fx_mul(fx_mul(cosine(off), 0x1800), input.magnitude);
+            self.speed = approach(self.speed, 0x30000, step);
+            self.heading = s16(self.heading + fx_mul(fx_mul(sine(off), 0x200), input.magnitude));
+        }
+        self.lean();
+        if self.speed > 0x30000 {
+            self.speed -= 0x1000;
+        }
+        if self.speed < -16 {
+            self.speed += 0x2000;
+        }
+    }
+
+    /// `func_ov002_020c0688`.
+    fn close_to_floor(&mut self) -> bool {
+        if !self.airborne {
+            return true;
+        }
+        if self.on_floor && self.floor.drop < SLIDE_HOLD {
+            self.snap = self.floor.drop;
+            self.floor.drop = 0;
+            return true;
+        }
+        false
+    }
+
+    /// `St_ButtSlide_Main`: sliding (phase 0), off the floor (1) and getting up (2).
+    fn butt_slide(&mut self, jumped: bool, input: Input) {
+        match self.phase {
+            0 => {
+                if !self.airborne {
+                    self.on_floor = true;
+                    self.slide(input, 0x4000);
+                    self.deflect();
+                }
+                if self.speed == 0 {
+                    self.phase = 2;
+                    self.work = false;
+                } else if !self.close_to_floor() {
+                    self.step = 0;
+                    self.phase = 1;
+                    self.work = false;
+                    self.airborne = true;
+                } else if jumped && self.timer == 0 {
+                    self.stage = 0;
+                    self.jump();
+                    return;
+                }
+            }
+            1 => {
+                let landed = !self.airborne;
+                if landed && !self.work && self.floor.normal[1] >= 0xFC1 {
+                    // It bounces once off level ground.
+                    self.rise = -self.prev_rise / 2;
+                    self.work = true;
+                } else if landed {
+                    self.phase = 0;
+                    self.rise = 0;
+                } else {
+                    self.air_slide(input);
+                }
+                if !landed || self.phase == 1 {
+                    self.step = self.step.saturating_add(1);
+                    if self.step > SLIDE_FALL_AFTER && self.floor.drop > SLIDE_FALL {
+                        self.change(Action::Fall, 0);
+                        return;
+                    }
+                }
+            }
+            _ if !self.work => {
+                self.work = true;
+                self.heading = self.face;
+                self.age = 0;
+            }
+            _ => {
+                self.age += 1;
+                if self.age >= BUTT_UP {
+                    self.start_walk(false, input);
+                    return;
+                }
+            }
+        }
+        self.prev_rise = self.rise;
+    }
+
+    /// `St_StomachSlide_Main`, in the same phases.
+    fn stomach_slide(&mut self, jumped: bool, input: Input) {
+        match self.phase {
+            0 => {
+                if !self.airborne {
+                    self.on_floor = true;
+                    self.slide(input, 0x8000);
+                    self.deflect();
+                }
+                if self.speed == 0 {
+                    self.step = 0;
+                    self.phase = 2;
+                } else if !self.close_to_floor() {
+                    self.phase = 1;
+                    self.step = 0;
+                    self.airborne = true;
+                } else if jumped && !self.slippery() {
+                    self.take_off(Action::SlideKickRecover, 0x20000);
+                    self.stage = 0;
+                }
+            }
+            1 => {
+                if !self.airborne {
+                    self.phase = 0;
+                    self.rise = 0;
+                    self.step = 0;
+                    return;
+                }
+                self.air_slide(input);
+                self.step = self.step.saturating_add(1);
+                if self.step > SLIDE_FALL_AFTER && self.floor.drop > SLIDE_FALL {
+                    self.change(Action::Fall, 0);
+                }
+            }
+            _ if self.step == 0 => {
+                self.step = 1;
+                self.heading = self.face;
+                self.age = 0;
+            }
+            _ => {
+                self.age += 1;
+                if self.age >= STOMACH_UP {
+                    self.start_walk(false, input);
+                }
+            }
+        }
+    }
+
+    /// `TrySteepJump`: facing up a steep enough floor, a jump becomes `St_SlopeJump_Init`'s short one.
+    fn try_steep_jump(&mut self) -> bool {
+        if self.faces_downhill() || self.floor.normal[1] > steep_limit(self.slope_class()) {
+            return false;
+        }
+        self.take_off(Action::SlopeJump, 0x2A000);
+        self.stage = 0;
+        if self.speed > 0 {
+            self.speed = fx_mul(self.speed, 0xC00);
+        }
+        true
+    }
+
+    /// `St_SlopeJump_Main`, which lands straight into the walk.
+    fn slope_jump(&mut self, input: Input) {
+        self.speed = approach(self.speed, 0, 0x800);
+        if !self.airborne {
+            self.start_walk(false, input);
         }
     }
 
@@ -583,6 +1008,9 @@ impl Mario {
     }
 
     fn jump(&mut self) {
+        if self.try_steep_jump() {
+            return;
+        }
         let mut stage = if self.combo > 0 {
             (self.stage + 1) % 3
         } else {
@@ -604,6 +1032,9 @@ impl Mario {
     }
 
     fn long_jump(&mut self) {
+        if self.try_steep_jump() {
+            return;
+        }
         self.take_off(Action::LongJump, 0x1E000);
         self.stage = 0;
         self.gravity = -0x2000;
@@ -611,6 +1042,9 @@ impl Mario {
     }
 
     fn back_flip(&mut self) {
+        if self.try_steep_jump() {
+            return;
+        }
         self.take_off(Action::BackFlip, 0x3E000);
         self.stage = 0;
         self.speed = 0x10000;
@@ -618,6 +1052,9 @@ impl Mario {
     }
 
     fn side_flip(&mut self, wanted: i32) {
+        if self.try_steep_jump() {
+            return;
+        }
         self.take_off(Action::SideFlip, 0x3E000);
         self.stage = 0;
         self.speed = 0x8000;
@@ -690,7 +1127,7 @@ impl Mario {
                     };
                 }
             }
-            Action::SideFlip | Action::BackFlip => {
+            Action::SideFlip | Action::BackFlip | Action::SlideKickRecover => {
                 self.gravity = if self.rise >= 0 { -0x3400 } else { GRAVITY };
             }
             _ => {}
@@ -710,7 +1147,7 @@ impl Mario {
             Action::LongJump => Landing::Long,
             Action::SideFlip => Landing::Side,
             Action::BackFlip => Landing::Back,
-            Action::WallJump => Landing::Jump,
+            Action::WallJump | Action::SlideKickRecover => Landing::Jump,
             _ => Landing::Fall,
         };
         if origin == Action::BackFlip {
@@ -720,6 +1157,11 @@ impl Mario {
     }
 
     fn land(&mut self, jumped: bool, input: Input) {
+        if self.should_slide() {
+            self.begin_sliding(3);
+            self.slide(input, 0x4000);
+            return;
+        }
         if jumped || self.buffered {
             self.buffered = false;
             if self.landed_from == Action::LongJump && self.crouch_held && self.speed >= 0 {
@@ -772,6 +1214,9 @@ impl Mario {
         self.change(Action::Walk, timer);
         self.braking = false;
         self.stopped = 0;
+        if from_wait {
+            self.walk_timer = 16;
+        }
         if from_wait && input.pad() {
             self.heading = input.wanted;
             self.face = input.wanted;
@@ -830,7 +1275,7 @@ impl Mario {
             self.braking = false;
         } else {
             if self.braking {
-                rate = fx_mul(0x2000, traction(input.floor_class));
+                rate = fx_mul(0x2000, traction(self.slope_class()));
             } else if self.grace == 0 {
                 rate = ONE;
                 self.speed = self.speed.max(-0xA000);
@@ -843,7 +1288,7 @@ impl Mario {
                 self.timer = 60;
             }
         }
-        self.speed = approach(self.speed, target, rate);
+        self.ground_speed(target, rate);
         self.face = if self.speed == 0 {
             self.heading
         } else {
@@ -876,7 +1321,7 @@ impl Mario {
         }
         let rate = fx_mul(
             if self.speed < 0 { 0x1800 } else { 0x8000 },
-            traction(input.floor_class),
+            traction(self.slope_class()),
         );
         self.heading = approach_angle(
             self.heading,
@@ -907,16 +1352,18 @@ impl Mario {
 
 impl Mario {
     /// The wall half of the collision at the end of a control (`func_ov002_020c2138`).
-    pub(super) fn collide(&mut self, wall: Option<Wall>, airborne: bool) {
+    pub(super) fn collide(&mut self, wall: Option<Wall>, airborne: bool, floor: Floor) {
         self.wall = wall.map(|wall| wall.angle);
         self.airborne = airborne;
+        self.floor = floor;
         let Some(wall) = wall else {
             return;
         };
+        self.wall_gap = wall.push_gap;
         if angle_difference(wall.angle, self.heading) < 0x6000 {
             return;
         }
-        if self.action == Action::LongJump && self.speed > 0x10000 {
+        if (self.action == Action::LongJump || self.action.slides()) && self.speed > 0x10000 {
             self.knock_down(wall.angle);
         } else if !self.slide_down(wall) {
             self.push(wall);
@@ -960,8 +1407,14 @@ impl Mario {
 
     /// `func_ov002_020c1ad8`: a walk straight enough into a wall leans on it.
     fn push(&mut self, wall: Wall) {
-        if self.airborne
-            || !matches!(self.action, Action::Walk | Action::OnWall)
+        if self.airborne {
+            return;
+        }
+        if self.should_slide() {
+            self.begin_sliding(3);
+            return;
+        }
+        if !matches!(self.action, Action::Walk | Action::OnWall)
             || !reaches(self.face, wall.angle, wall.push_gap, PUSH_REACH)
         {
             return;
@@ -990,6 +1443,10 @@ impl Mario {
 
     /// `St_OnWall_Main`: head on he stands pushing (step 2), else he edges along it.
     fn on_wall(&mut self, jumped: bool, input: Input) {
+        if self.slippery() {
+            self.begin_sliding(3);
+            return;
+        }
         if self.leaves_ground(jumped, input.high, false) {
             self.heading = self.face;
             return;
@@ -1031,7 +1488,7 @@ impl Mario {
             };
             self.heading = s16(wall + side);
             let target = fx_mul(0x6000, input.magnitude).max(0x1000);
-            self.speed = approach(self.speed, target, 0x1000);
+            self.ground_speed(target, 0x1000);
         } else {
             self.speed = 0;
         }
@@ -1109,6 +1566,17 @@ mod tests {
             serde_json::from_str(include_str!("../../tests/fixtures/ds_motion_controls.json"))
                 .unwrap();
         let mut compared = 0;
+        // [class, normal x, y, z, drop]
+        let floor = |value: &serde_json::Value, contact: bool| {
+            let part = |i: usize| value[i].as_i64().unwrap() as i32;
+            Floor {
+                class: part(0) as u8,
+                normal: [part(1), part(2), part(3)],
+                contact,
+                drop: part(4),
+                follow: 0,
+            }
+        };
         for (name, entry) in moves.as_object().unwrap() {
             let number = |value: &serde_json::Value| value.as_i64().unwrap() as i32;
             let mut mario = Mario {
@@ -1118,6 +1586,11 @@ mod tests {
             };
             for (k, row) in entry["controls"].as_array().unwrap().iter().enumerate() {
                 let buttons = row[0].as_str().unwrap();
+                let mut underfoot = floor(&row[2], row[3].as_bool().unwrap());
+                // On a ramp the collision leaves the vertical speed, following the floor.
+                if !row[15].is_null() {
+                    underfoot.follow = number(&row[15]) - GROUND_FALL;
+                }
                 mario.control(Input {
                     magnitude: if buttons.contains(['U', 'D', 'L', 'R']) {
                         ONE
@@ -1128,7 +1601,8 @@ mod tests {
                     jump: buttons.contains('B'),
                     crouch: buttons.contains('c'),
                     wanted: number(&row[1]),
-                    floor_class: number(&row[2]) as u8,
+                    floor: underfoot,
+                    low_ceiling: false,
                     grounded: row[3].as_bool().unwrap(),
                     high: row[4].as_bool().unwrap(),
                     ahead: row[10].as_i64().map_or(i32::MAX, |v| v as i32),
@@ -1139,7 +1613,8 @@ mod tests {
                     slide_gap: number(&wall[1]),
                     push_gap: number(&wall[1]),
                 });
-                mario.collide(wall, row[12].as_bool().unwrap());
+                let airborne = row[12].as_bool().unwrap();
+                mario.collide(wall, airborne, floor(&row[14], !airborne));
                 let got = (
                     format!("{:?}", mario.action),
                     mario.speed,
@@ -1164,6 +1639,6 @@ mod tests {
                 compared += 1;
             }
         }
-        assert!(compared > 6000, "{compared}");
+        assert!(compared > 7600, "{compared}");
     }
 }

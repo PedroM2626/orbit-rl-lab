@@ -179,9 +179,16 @@ impl State {
     /// The plane of the floor under a Mario on a slope, if that is what he stands on, so a
     /// ledge's edge still lets go. Level floors need nothing.
     pub(super) fn sunshine_plane(&self, c: &CompiledLevel, radius: f32) -> Option<Vec3> {
-        let rise = self.floor_normal.dot(self.up);
         // Where the level keeps Mario from sliding, slip floors move him as they did before.
-        if rise > 0.999_99 || !c.sunshine_slip && self.floor_slips() {
+        if !c.sunshine_slip && self.floor_slips() {
+            return None;
+        }
+        self.slope_plane(c, radius)
+    }
+    /// The plane of a sloped floor Mario's sphere rests on.
+    pub(super) fn slope_plane(&self, c: &CompiledLevel, radius: f32) -> Option<Vec3> {
+        let rise = self.floor_normal.dot(self.up);
+        if rise > 0.999_99 {
             return None;
         }
         // A sphere resting on a plane has it this far below its centre, and a little higher
@@ -301,7 +308,12 @@ impl State {
     }
     /// A floor a short way below a sphere that has just lost contact: its normal, and how far
     /// down the sphere comes to rest on it.
-    fn floor_under(&self, c: &CompiledLevel, radius: f32, drop: f32) -> Option<(Vec3, f32)> {
+    pub(super) fn floor_under(
+        &self,
+        c: &CompiledLevel,
+        radius: f32,
+        drop: f32,
+    ) -> Option<(Vec3, f32)> {
         let reach = radius * 2.0 + drop;
         let (x, z) = tangent(self.up);
         let below = |offset: Vec3| {

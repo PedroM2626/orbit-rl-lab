@@ -632,8 +632,11 @@ impl CompiledLevel {
             let mut local_shapes = Vec::new();
             for (i, t) in m.triangles.iter().enumerate() {
                 let surface = m.surfaces.get(i).map_or("", |s| s.as_str());
-                let (surface_props, surface_flow, surface_lethal) =
+                let (mut surface_props, surface_flow, surface_lethal) =
                     SurfaceProps::from_label(surface);
+                if let Some(&class) = level.ds_floor_classes.get(surface) {
+                    surface_props.ds_class = class;
+                }
                 let local_vertices = [
                     m.vertices[t[0] as usize],
                     m.vertices[t[1] as usize],
@@ -4679,9 +4682,10 @@ impl State {
             let stays_down = vertical.dot(self.up) <= 1e-4;
             // `TMario::walkProcess` moves a Mario on the ground by the level speed times the
             // upward part of the floor normal and takes the height from the floor; gravity
-            // only presses him into it, whether he runs or stands.
-            if let Some(floor) =
-                walking_floor.filter(|_| sunshine_ground && self.grounded && stays_down)
+            // only presses him into it, whether he runs or stands. So does the DS game.
+            let ds_ground = ds_drive.filter(|drive| drive.vertical.is_none() && !in_water);
+            if let Some(floor) = walking_floor
+                .filter(|_| (sunshine_ground || ds_ground.is_some()) && self.grounded && stays_down)
             {
                 self.velocity = planar * floor.dot(self.up) - self.up * planar.dot(floor);
                 gravity_step = -floor * gravity_step.length();
@@ -4864,6 +4868,7 @@ impl State {
                 }
             }
             let supported_before_collision = self.grounded;
+            let floor_props = self.ground_props;
             self.grounded = false;
             self.support = None;
             self.ground_velocity = Vec3::ZERO;
@@ -5102,6 +5107,18 @@ impl State {
                 {
                     self.sunshine_walk(c, body_radius, planar, walked, walking_floor.is_some());
                 }
+            }
+            if let Some(drive) = ds_ground {
+                // A slide that leaves the floor is the machine's to put back.
+                let walked = supported_before_collision && !drive.slides;
+                self.ds_walk(
+                    c,
+                    body_radius,
+                    planar,
+                    walked,
+                    walking_floor.is_some(),
+                    floor_props,
+                );
             }
             if physics.n64_touchdown_stop
                 && deferred_flight

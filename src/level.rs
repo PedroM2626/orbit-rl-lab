@@ -2609,6 +2609,10 @@ pub struct Level {
     /// a level can turn this off.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sunshine_step_down: Option<bool>,
+    /// Super Mario 64 DS: the floor class (0 to 5) of the triangles with each surface label,
+    /// which the ported movement slides and slows by. A label left out is class 2.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub ds_floor_classes: std::collections::BTreeMap<String, u8>,
     #[serde(flatten)]
     pub metadata: serde_json::Map<String, serde_json::Value>,
 }
@@ -2709,6 +2713,11 @@ impl Level {
             self.physics_profile == "mario64_ds"
                 || self.player_physics.is_none_or(|p| !p.ds_motion),
             "ds_motion requires the mario64_ds physics profile",
+        )?;
+        check(
+            self.ds_floor_classes.values().all(|&class| class <= 5)
+                && (self.physics_profile == "mario64_ds" || self.ds_floor_classes.is_empty()),
+            "ds_floor_classes requires the mario64_ds physics profile and classes 0 to 5",
         )?;
         check(
             self.player_physics

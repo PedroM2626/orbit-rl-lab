@@ -1,4 +1,4 @@
-"""Record Super Mario 64 DS walking, turning, jumping, landing and walls in DeSmuME, with the motion state of every control.
+"""Record Super Mario 64 DS walking, turning, jumping, landing, walls and slopes in DeSmuME, with every control's state.
 
 Needs py-desmume, your own USA Rev 1 ROM and two savestates: Mario idle on the flat floor at the end of The
 Princess's Secret Slide (open towards the upper left) and idle at the entrance of Tick Tock Clock. The files are
@@ -11,6 +11,9 @@ and R the directional pad, Y run, B jump, c crouch (the R shoulder button). The 
 integers: positions and speeds in fx32 (4096 is a game unit), angles in 16-bit turns. `stick` is the wanted
 heading (mDesiredAngleY, the pad turned by the camera). At the clock entrance the pad reaches the player one
 control later than at the slide.
+
+The slopes are two static ramps of the clock, of 19.4 and 28 degrees: Mario is put above them, and the floor class of
+their collision surface (CLPS entry 9, bits 12 to 14) is written in RAM to try every class on them.
 """
 import argparse
 from hashlib import sha256
@@ -30,12 +33,16 @@ FIELDS = {"x": (0x5C, 4, True), "y": (0x60, 4, True), "z": (0x64, 4, True), "fac
           "ground": (0x644, 4, True), "floor_class": (0x658, 4, False), "peak": (0x684, 4, True),
           "timer": (0x6A4, 2, False), "combo": (0x6A8, 2, False), "crouch_timer": (0x6B0, 2, False),
           "flags": (0x6CE, 2, False), "stick": (0x6D2, 2, True), "stage": (0x6E1, 1, False),
-          "collision": (0x6E9, 1, False)}
+          "collision": (0x6E9, 1, False), "normal_x": (0x554, 4, True), "normal_y": (0x558, 4, True),
+          "normal_z": (0x55C, 4, True), "floor_angle": (0x69A, 2, True), "walk_timer": (0x6B8, 2, False)}
 # The state records of this ROM's overlay 2, named after the St_*_Main of the decompilation they run.
 STATES = {0x21071B4: "Hurt", 0x210725C: "Walk", 0x2107274: "Wait", 0x21072A4: "TurnAround", 0x21072BC: "Jump",
           0x21072D4: "Fall", 0x2107304: "SideFlip", 0x21074CC: "WallSlide", 0x2107544: "Land",
           0x2107604: "Crouch", 0x2107634: "Crawl", 0x210764C: "BackFlip",
-          0x210767C: "LongJump", 0x210755C: "OnWall", 0x21074FC: "WallJump"}
+          0x210767C: "LongJump", 0x210755C: "OnWall", 0x21074FC: "WallJump", 0x2107454: "ButtSlide",
+          0x210743C: "StomachSlide", 0x210731C: "SlideKickRecover", 0x2107514: "SlopeJump"}
+# Where the clock's collision classes are in RAM, eight bytes an entry.
+CLASSES = 0x02109494
 
 
 def script(*parts):
@@ -131,8 +138,47 @@ CLOCK = {
     "crouch_steer": script((12, "ULY"), (14, "ULc"), (14, "URc"), (14, "DRc"), (10, "")),
     "fall_off": script((14, "ULY"), (20, "URY"), (12, "")),
 }
+# Above the 19.4 degree ramp (it rises towards -z), the 28 degree one and the flat floor before the first.
+TOP, MIDDLE, SIDE, BOTTOM = (-1833, -1040, -400), (-1833, -1200, 0), (-1899, -1090, -214), (-1833, -1420, 750)
+STEEP_TOP, STEEP_FOOT, STEEP_MIDDLE = (1250, 5420, -380), (1250, 5000, 380), (1250, 5300, -200)
+DOWN, UP = 0, -32768
+
+
+def slope(at, facing, floor_class, *keys, then=None, lift=None):
+    """A move on a ramp: where Mario is put, how he faces (None leaves him), the ramps' class and when it changes
+    (`then`: control and class), and a lift in the air (`lift`: control and units)."""
+    return {"at": at, "facing": facing, "class": floor_class, "then": then, "lift": lift, "keys": script(*keys)}
+
+
+SLOPES = {
+    "walk_class0": slope(SIDE, None, 0, (6, ""), (40, "U"), (20, "")),
+    "walk_class3": slope(SIDE, None, 3, (6, ""), (30, "U"), (12, "")),
+    "run_up": slope(STEEP_FOOT, UP, 0, (4, ""), (40, "URY"), (10, "")),
+    "run_down": slope(STEEP_TOP, DOWN, 0, (4, ""), (40, "DLY"), (10, "")),
+    "turnaround": slope(TOP, DOWN, 0, (4, ""), (20, "DLY"), (20, "URY"), (20, "")),
+    "jump": slope(MIDDLE, UP, 0, (4, ""), (12, "URY"), (20, "URYB"), (20, "URY")),
+    "walk_up_slide": slope(BOTTOM, UP, 4, (8, ""), (40, "URY"), (20, "")),
+    "walk_down_slide": slope((-1833, -950, -760), DOWN, 4, (8, ""), (24, "DLY"), (20, "")),
+    "steep_jump": slope(BOTTOM, UP, 4, (8, ""), (18, "URY"), (3, "URYB"), (30, "URY")),
+    "stomach_from_wait": slope(SIDE, None, 4, (30, "")),
+    "stomach_after_landing": slope((-1833, -1260, 400), UP, 4, (50, ""), (1, "B"), (30, "")),
+    "stomach_stand": slope(TOP, UP, 4, (110, ""), then=(8, 0)),
+    "stomach_recover": slope(TOP, UP, 4, (20, ""), (4, "B"), (40, ""), then=(8, 0)),
+    "stomach_press": slope(TOP, UP, 4, (5, ""), (2, "B"), (5, ""), (2, "B"), (16, "")),
+    "butt_jump": slope(TOP, DOWN, 4, (7, ""), (31, "B"), (20, "")),
+    "butt_early_jump": slope(TOP, DOWN, 4, (2, ""), (1, "B"), (2, ""), (1, "B"), (2, ""), (1, "B"), (30, "")),
+    "butt_steer": slope(TOP, DOWN, 4, (4, ""), (10, "R"), (10, "UR"), (20, "")),
+    "butt_airborne": slope(TOP, DOWN, 4, (10, ""), (6, "U"), (6, "D"), (6, "L"), (20, ""), lift=(8, 250)),
+    "butt_stand": slope(TOP, DOWN, 4, (110, ""), then=(8, 0)),
+    "butt_steep": slope(STEEP_MIDDLE, DOWN, 3, (30, ""), (20, "ULY"), (60, ""), then=(24, 0)),
+    "crouch_slide": slope(TOP, DOWN, 0, (4, ""), (12, "DLY"), (30, "c"), (10, "")),
+    "crouch_butt": slope(STEEP_FOOT, UP, 0, (4, ""), (36, "c"), then=(14, 3)),
+    "crawl_class0": slope(MIDDLE, UP, 0, (3, ""), (12, "c"), (30, "URc"), (10, "")),
+    "crawl_class3": slope(MIDDLE, UP, 3, (3, ""), (12, "c"), (30, "URc"), (10, "")),
+}
 # set: (savestate, scripts, controls the pad takes to reach the player)
-SETS = {"ground": ("flat", GROUND, 0), "air": ("flat", AIR, 0), "walls": ("flat", WALLS, 0), "clock": ("clock", CLOCK, 1)}
+SETS = {"ground": ("flat", GROUND, 0), "air": ("flat", AIR, 0), "walls": ("flat", WALLS, 0), "clock": ("clock", CLOCK, 1),
+        "slopes": ("clock", {name: move["keys"] for name, move in SLOPES.items()}, 1)}
 
 
 class Game:
@@ -169,18 +215,41 @@ class Game:
             else:
                 self.emulator.input.keypad_rm_key(self.keymask(key))
 
-    def lift(self, units):
-        value = self.read(*FIELDS["y"]) + units * 4096
-        for i, byte in enumerate((value & 0xFFFFFFFF).to_bytes(4, "little")):
-            self.emulator.memory.write(PLAYER + 0x60 + i, PLAYER + 0x60 + i, 1, [byte])
+    def poke(self, address, value, size):
+        for i, byte in enumerate((value & (1 << size * 8) - 1).to_bytes(size, "little")):
+            self.emulator.memory.write(address + i, address + i, 1, [byte])
 
-    def record(self, state, entries, drop=None):
+    def reclass(self, floor_class):
+        """Give the ramps' collision entry another floor class."""
+        address = CLASSES + 9 * 8
+        word = self.emulator.memory.read(address, address, 4, False)
+        if isinstance(word, (bytes, bytearray, list)):
+            word = int.from_bytes(bytes(word), "little")
+        self.poke(address, word & ~0x7000 | floor_class << 12, 4)
+
+    def place(self, move):
+        self.reclass(move["class"])
+        for name, units in zip("xyz", move["at"]):
+            self.poke(PLAYER + FIELDS[name][0], units * 4096, 4)
+        if move["facing"] is not None:
+            for name in ("face", "heading"):
+                self.poke(PLAYER + FIELDS[name][0], move["facing"], 2)
+
+    def lift(self, units):
+        self.poke(PLAYER + FIELDS["y"][0], self.read(*FIELDS["y"]) + units * 4096, 4)
+
+    def record(self, state, entries, drop=None, ramp=None):
         self.emulator.savestate.load_file(self.states[state])
         self.hold("")
         for _ in range(30):
             self.emulator.cycle()
+        if ramp:
+            self.place(ramp)
+            drop = ramp["lift"]
         start, samples = self.player(), []
         for control, buttons in enumerate(entries):
+            if ramp and ramp["then"] and control == ramp["then"][0]:
+                self.reclass(ramp["then"][1])
             if drop and control == drop[0]:
                 self.lift(drop[1])
             self.hold(buttons)
@@ -191,7 +260,9 @@ class Game:
 
 
 def measure(game):
-    sets = {name: {"lag": lag, "moves": {move: game.record(state, entries) for move, entries in scripts.items()}}
+    sets = {name: {"lag": lag, "moves": {move: game.record(state, entries,
+                                                         ramp=SLOPES[move] if name == "slopes" else None)
+                                       for move, entries in scripts.items()}}
             for name, (state, scripts, lag) in SETS.items()}
     sets["drops"] = {"lag": 0, "moves": {move: game.record("flat", entries, (at, units))
                                          for move, (entries, at, units) in DROPS.items()}}

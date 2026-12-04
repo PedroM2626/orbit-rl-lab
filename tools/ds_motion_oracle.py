@@ -1,13 +1,13 @@
-"""Mario's walk, turns, stops, jumps, air steering and landings of Super Mario 64 DS, in the game's own integers.
+"""Mario's walk, turns, stops, jumps, air steering, landings, walls and slopes of Super Mario 64 DS, in its integers.
 
 An independent port of the states of `daPly_c` in the pinned decompilation (`St_Wait_Main`, `St_Walk_Main` with
 `UpdateWalkingSpeed`, `St_TurnAround_Main`, `St_Jump_Main`, `St_LongJump_Main`, `St_SideFlip_Main`, `St_Land_Main`,
-their inits and `UpdateAirMovement`) for Mario with the directional pad on a flat floor. Speeds are fx32 (4096 is
-one game unit per 30 Hz control) and angles are 16-bit turns. `tests/test_ds_motion_oracle.py` checks it against
-controls recorded from the game (`measure_sm64ds_motion.py`).
+their inits, `UpdateAirMovement`, the slope pull and the butt and stomach slides) for Mario with the directional pad.
+Speeds are fx32 (4096 is one game unit per 30 Hz control) and angles are 16-bit turns.
+`tests/test_ds_motion_oracle.py` checks it against controls recorded from the game (`measure_sm64ds_motion.py`).
 
-Animation lengths are read from the game, not ported. Walls, ledges, slopes, attacks and the ground pound are not
-here.
+The floor under Mario and the walls he meets are the collision's and are given to the port. Animation lengths are
+read from the game, not ported. Ledges, attacks and the ground pound are not here.
 """
 import math
 from dataclasses import dataclass
@@ -16,7 +16,8 @@ WAIT, WALK, TURN_AROUND, CROUCH, FALL = "Wait", "Walk", "TurnAround", "Crouch", 
 JUMP, LONG_JUMP, SIDE_FLIP, BACK_FLIP, LAND = "Jump", "LongJump", "SideFlip", "BackFlip", "Land"
 CRAWL = "Crawl"
 WALL_SLIDE, WALL_JUMP, ON_WALL, HURT = "WallSlide", "WallJump", "OnWall", "Hurt"
-AIR = {JUMP, LONG_JUMP, SIDE_FLIP, BACK_FLIP, FALL, WALL_JUMP, WALL_SLIDE}
+BUTT_SLIDE, STOMACH_SLIDE, SLIDE_RECOVER, SLOPE_JUMP = "ButtSlide", "StomachSlide", "SlideKickRecover", "SlopeJump"
+AIR = {JUMP, LONG_JUMP, SIDE_FLIP, BACK_FLIP, FALL, WALL_JUMP, WALL_SLIDE, SLIDE_RECOVER, SLOPE_JUMP}
 # How far ahead `func_ov002_020c19d0` looks for a wall before a jump, a slide and a push.
 JUMP_REACH, SLIDE_REACH, PUSH_REACH = 0x64000, 0x3C000, 0x50000
 # The getting up from a knockdown, in controls.
@@ -30,19 +31,32 @@ AROUND_ANIMATION = 9
 BRAKE_ANIMATION = 19
 # `GetSlopeDecel`: what each floor class leaves of a deceleration.
 TRACTION = {0: 0x1000, 1: 0x1000, 2: 0x1000, 3: 0x599, 4: 0x199, 5: 0x199}
-# What a crouching slide keeps of the speed on each floor class (`func_ov002_020f030c`, read from the ROM).
+# What a slide keeps of the speed on each floor class (`func_ov002_020f030c`) and what the slope adds to it
+# (`func_ov002_020f02c8`), read from the ROM.
 SLIDE_KEEPS = {0: 0xEB8, 1: 0xEB8, 2: 0xEB8, 3: 0xF5C, 4: 0xFAE, 5: 0xFAE}
+SLIDE_PULL = {0: 0x7000, 1: 0x5000, 2: 0x5000, 3: 0x8000, 4: 0xA000, 5: 0xA000}
+# The flattest floor normal that still counts as a slope (`func_ov002_020f035c`), the flattest that slides Mario
+# (`FloorIsSlippery`), what a walk gains or loses on it (`ApplySlopeAccel`) and the flattest that turns a jump
+# uphill into the short one (`TrySteepJump`), by floor class.
+SLOPE = {0: 0xF74, 1: 0xF08, 2: 0xF08, 3: 0xFC1, 4: 0xFF0, 5: 0xFFF}
+SLIPPERY = {0: 0xC9B, 1: 0, 2: 0, 3: 0xF04, 4: 0xFC1, 5: 0xFFF}
+SLOPE_ACCEL = {0: 0x1B33, 1: 0, 2: 0, 3: 0x2B33, 4: 0x54CC, 5: 0x54CC}
+STEEP = {0: 0xDDB, 1: 0xDDB, 2: 0xDDB, 3: 0xF04, 4: 0xF74, 5: 0xF74}
+# Getting up after a slide has stopped, on the seat and on the belly, in controls.
+BUTT_UP, STOMACH_UP = 20, 18
 # The crouching down and standing up animations, in controls.
 CROUCH_DOWN, STAND_UP = 7, 10
 # Getting down on all fours and back up from it.
 CRAWL_DOWN, CRAWL_UP = 9, 6
 # How far above the floor a walking Mario starts to fall.
 FALL_HEIGHT = 0x28000
+CROUCH_FALL = 0x32000
 # `data_ov002_0210a59c`: the launch speed of each stage of the jump combo.
 LAUNCH = (0x2A000, 0x34000, 0x45000)
 # Landing animations: the one each stage of the combo and each flip lands with, and its length in controls.
 STAGE_LANDING = (0x52, 0x51, 0x4C)
-LANDING_ANIMATION = {LONG_JUMP: 0x1B, SIDE_FLIP: 0x4E, BACK_FLIP: 0x2B, FALL: 0x55, "WallJump": 0x52}
+LANDING_ANIMATION = {LONG_JUMP: 0x1B, SIDE_FLIP: 0x4E, BACK_FLIP: 0x2B, FALL: 0x55, "WallJump": 0x52,
+                     SLIDE_RECOVER: 0x52}
 # 0x4c, the landing of a third jump, was not recorded: it takes the others' length.
 ANIMATION_LENGTH = {0x52: 17, 0x51: 17, 0x4C: 17, 0x1B: 10, 0x2E: STAND_UP, 0x4E: 10, 0x2B: 28, 0x55: 16}
 GRAVITY = -0x4000
@@ -98,6 +112,11 @@ def truncated(a, b):
     """Integer division rounding towards zero, as the ARM runtime's."""
     q = abs(a) // abs(b)
     return q if (a < 0) == (b < 0) else -q
+
+
+def length(x, z):
+    """`Vec3_HorzLen`: the root rounded to nearest."""
+    return (math.isqrt((x * x + z * z) << 2) + 1) >> 1
 
 
 def approach_angle(current, target, divisor, largest, smallest):
@@ -156,10 +175,67 @@ class Mario:
     ahead: int = 1 << 30
     no_slide: bool = False
     reflected: int = 0
+    gap: int = 0
     phase: int = 0
     prev_rise: int = 0
     wanted: int = 0
     pushing: bool = False
+    # The floor the last collision found: its normal, class, whether it holds Mario and how far below it is.
+    normal: tuple = (0, ONE, 0)
+    floor_class: int = 0
+    contact: bool = True
+    drop: int = 0
+    walk_timer: int = 0
+    on_ground: bool = False
+    work: int = 0
+    # Whether the collision of this control lands him; None leaves it to the flat floor.
+    lands: object = None
+
+    def ground(self, normal, floor_class, contact, drop):
+        self.normal, self.floor_class, self.contact, self.drop = normal, floor_class, contact, drop
+
+    def slope_class(self):
+        """`func_ov002_020c031c`: a crawl takes a class 0 floor for a class 2 one."""
+        return 2 if self.state == CRAWL and self.normal[1] > 0x800 and self.floor_class == 0 else self.floor_class
+
+    def downhill(self):
+        return angle_difference(atan2(self.normal[0], self.normal[2]), self.face) <= 0x4000
+
+    def slippery(self):
+        """`FloorIsSlippery`, the state flag the collision leaves."""
+        return self.contact and abs(self.drop) < 0x50000 and self.normal[1] <= SLIPPERY[self.slope_class()]
+
+    def should_slide(self):
+        return self.slippery() and (self.slope_class() == 5 or self.speed < 0 or self.downhill())
+
+    def begin_sliding(self, how):
+        if self.state in (BUTT_SLIDE, STOMACH_SLIDE):
+            return
+        if how == 3:
+            butt = angle_difference(atan2(self.normal[0], self.normal[2]), self.face) < 0x4000
+        else:
+            butt = bool(how & 1)
+        self.change(BUTT_SLIDE if butt else STOMACH_SLIDE, 6 if butt else 0)
+        self.step, self.phase, self.age, self.work, self.prev_rise = 0, 0, 0, 0, self.rise
+        self.on_ground = False
+
+    def ground_speed(self, target, rate):
+        """`UpdateGroundSpeed`: towards the target, and then the slope's pull."""
+        self.speed = approach(self.speed, target, rate)
+        if target or self.slippery():
+            self.pull()
+
+    def pull(self):
+        """`ApplySlopeAccel`."""
+        if self.walk_timer and self.floor_class == 0:
+            return
+        kind = self.slope_class()
+        if self.normal[1] > SLOPE[kind]:
+            return
+        factor = max(ONE, min(0x1800, self.speed - 0x13000))
+        gain = fx_mul(fx_mul(SLOPE_ACCEL[kind], factor), length(self.normal[0], self.normal[2]))
+        down = angle_difference(atan2(self.normal[0], self.normal[2]), self.heading) < 0x4000
+        self.speed += gain if down else -gain
 
     def control(self, buttons, wanted, floor_class=0):
         """One 30 Hz control: the buttons held (UDLR the pad, Y run, B jump, c crouch) and the wanted heading."""
@@ -171,8 +247,11 @@ class Mario:
         self.grace = max(0, self.grace - 1)
         self.combo = max(0, self.combo - 1)
         self.crouch_timer = max(0, self.crouch_timer - 1)
+        self.walk_timer = max(0, self.walk_timer - 1)
         if self.state == WAIT:
-            if not self.leaves_ground(pressed, standing=True) and pad:
+            if self.slippery():
+                self.begin_sliding(3)
+            elif not self.leaves_ground(pressed, standing=True) and pad:
                 self.start_walk(True, pad, wanted)
         elif self.state == WALK:
             if not self.leaves_ground(pressed):
@@ -180,7 +259,7 @@ class Mario:
         elif self.state == TURN_AROUND:
             self.turn_around(pad, "B" in pressed, wanted, floor_class)
         elif self.state == CROUCH:
-            self.crouching(pad, pressed, wanted, floor_class)
+            self.crouching(pad, pressed, wanted)
         elif self.state == CRAWL:
             self.crawling(pad, pressed, wanted)
         elif self.state == LAND:
@@ -191,15 +270,21 @@ class Mario:
             self.wall_slide(pressed)
         elif self.state == HURT:
             self.hurt(pad, wanted)
+        elif self.state == BUTT_SLIDE:
+            self.butt_slide(pad, pressed, wanted)
+        elif self.state == STOMACH_SLIDE:
+            self.stomach_slide(pad, pressed, wanted)
+        elif self.state == SLOPE_JUMP:
+            self.slope_jump()
         else:
             self.fly(pad, pressed, wanted)
         self.move()
 
     def move(self):
-        """The vertical part of the position update, over a flat floor."""
+        """The vertical part of the position update, over a flat floor unless the collision says where he lands."""
         self.rise = max(self.rise + self.gravity, TERMINAL)
         self.height += self.rise
-        if self.height <= STANDING:
+        if self.height <= STANDING if self.lands is None else self.lands:
             self.airborne, self.rise, self.height = False, GROUND_FALL, STANDING
         else:
             self.airborne = True
@@ -209,8 +294,10 @@ class Mario:
         self.no_slide = False
 
     def leaves_ground(self, pressed, may_crouch=True, standing=False):
-        """`CheckGroundCancels`: crouching, jumping and falling come before the walk."""
-        if "c" in self.held and may_crouch:
+        """`CheckGroundCancels`: sliding, crouching, jumping and falling come before the walk."""
+        if self.should_slide():
+            self.begin_sliding(3)
+        elif "c" in self.held and may_crouch:
             self.crouch(pressed)
             # `St_Wait_Main` goes on to advance the new animation on this control; `St_Walk_Main` returns.
             self.age += standing
@@ -244,8 +331,12 @@ class Mario:
             self.jump()
         return True
 
-    def crouching(self, pad, pressed, wanted, floor_class):
-        """`St_Crouch_Main` on a flat floor."""
+    def crouching(self, pad, pressed, wanted):
+        """`St_Crouch_Main`, with nothing low overhead."""
+        if self.airborne and self.height >= CROUCH_FALL:
+            self.change(FALL)
+            self.stage = 0
+            return
         self.age += 1
         if self.step == 0:
             if self.age >= CROUCH_DOWN:
@@ -254,10 +345,15 @@ class Mario:
         elif self.step == 1:
             if "c" in self.held or self.speed:
                 if self.speed:
-                    self.slide(pad, wanted, floor_class)
+                    if not self.airborne:
+                        self.slide(pad, wanted, 0x4000)
+                    self.deflect()
                 elif pad:
                     self.change(CRAWL)
                     self.step, self.age = 3, 0
+                    return
+                if self.slippery():
+                    self.begin_sliding(1)
                     return
             else:
                 self.step, self.age = 2, 0
@@ -269,8 +365,9 @@ class Mario:
             self.crouch_jump(pressed)
 
     def crawling(self, pad, pressed, wanted):
-        """`St_Crawl_Main` on a flat floor: down on all fours, along, and up into the crouch again."""
+        """`St_Crawl_Main`: down on all fours, along, and up into the crouch again."""
         self.age += 1
+        target = rate = 0
         if self.step == 3:
             if self.age >= CRAWL_DOWN:
                 self.step = 4
@@ -279,37 +376,162 @@ class Mario:
                 if self.leaves_ground(pressed, may_crouch=False):
                     return
                 self.heading = self.face = approach_angle(self.heading, wanted, 0x10, 0x2000, 0x100)
-                self.speed = approach(self.speed, scaled(0x8000), 0x1000)
+                target, rate = scaled(0x8000), 0x1000
             else:
                 self.speed, self.step, self.age = 0, 5, 0
         elif self.age >= CRAWL_UP:
             self.change(CROUCH, 30)
             self.step, self.age = 1, 0
             self.crouch_jump(pressed)
+        self.ground_speed(target, rate)
 
-    def slide(self, pad, wanted, floor_class):
-        """`func_ov002_020c06fc` on a flat floor, turned a little towards the pad."""
+    def slide(self, pad, wanted, least):
+        """`func_ov002_020c06fc`: the speed and the slope's pull together, turned a little towards the pad; a slide
+        slower than `least` on a floor that is no slope stops."""
+        if not self.normal[1] | self.speed:
+            return
         along = side = 0
         if pad:
             along, side = cosine(s16(wanted - self.heading)), sine(s16(wanted - self.heading))
-        keeps = SLIDE_KEEPS[floor_class] + (fx_mul(along, 0x52) if pad else 0)
-        x = fx_mul(fx_mul(self.speed, sine(self.heading)), keeps)
-        z = fx_mul(fx_mul(self.speed, cosine(self.heading)), keeps)
-        # `Vec3_HorzLen`: the root rounded to nearest.
-        self.speed = min((math.isqrt((x * x + z * z) << 2) + 1) >> 1, 0x64000)
+        keeps = SLIDE_KEEPS[self.slope_class()] + (fx_mul(along, 0x52) if pad else 0)
+        downhill, steepness = atan2(self.normal[0], self.normal[2]), length(self.normal[0], self.normal[2])
+        pull = SLIDE_PULL[self.slope_class()]
+        px, pz = fx_mul(fx_mul(pull, sine(downhill)), steepness), fx_mul(fx_mul(pull, cosine(downhill)), steepness)
+        if self.wall and not self.slippery() and self.speed <= 0x10000 \
+                and self.reaches(atan2(px, pz), self.wall_angle, self.gap, 0x46000):
+            px = pz = 0
+        x = fx_mul(fx_mul(self.speed, sine(self.heading)) + px, keeps)
+        z = fx_mul(fx_mul(self.speed, cosine(self.heading)) + pz, keeps)
+        self.speed = min(length(x, z), 0x64000)
         self.heading = s16(atan2(x, z) + ((side << 8) + 0x800 >> 12))
+        self.lean()
+        if abs(self.speed) < least and self.normal[1] > SLOPE[self.slope_class()]:
+            self.speed = 0
+
+    def lean(self):
+        """A sliding Mario faces along his slide, or back along it."""
         target = self.heading
         if angle_difference(target, self.face) >= 0x4000:
             target = s16(target + 0x8000)
         self.face = approach_angle(self.face, target, 8, 0x4000, 0x10)
-        if abs(self.speed) < 0x4000:
-            self.speed = 0
+
+    def deflect(self):
+        """`DeflectSlideOffWall`: on a slippery floor a slide bounces off the wall it runs into."""
+        if self.wall and angle_difference(self.wall_angle, self.heading) >= 0x6000 and self.slippery():
+            self.speed = max(fx_mul(self.speed, 0xE66), 0x4000)
+            self.heading = s16(self.wall_angle - s16(self.heading - self.wall_angle) + 0x8000)
+
+    def air_slide(self, pad, wanted):
+        """`func_ov002_020dc560`: steering a slide that has left the floor."""
+        self.speed = approach(self.speed, 0, 0x599)
+        if pad:
+            off = s16(wanted - self.heading)
+            self.speed = approach(self.speed, 0x30000, fx_mul(cosine(off), 0x1800))
+            self.heading = s16(self.heading + fx_mul(sine(off), 0x200))
+        self.lean()
+        if self.speed > 0x30000:
+            self.speed -= 0x1000
+        if self.speed < -16:
+            self.speed += 0x2000
+
+    def close_to_floor(self):
+        """`func_ov002_020c0688`: a slide that has been on the floor is put back on one less than 40 units below."""
+        if not self.airborne:
+            return True
+        if self.on_ground and self.height < 0x28000:
+            self.height = 0
+            return True
+        return False
+
+    def butt_slide(self, pad, pressed, wanted):
+        """`St_ButtSlide_Main`."""
+        if self.phase == 0:
+            if not self.airborne:
+                self.on_ground = True
+                self.slide(pad, wanted, 0x4000)
+                self.deflect()
+            if self.speed == 0:
+                self.phase, self.work = 2, 0
+            elif not self.close_to_floor():
+                self.step, self.phase, self.work, self.airborne = 0, 1, 0, True
+            elif "B" in pressed and not self.timer:
+                self.stage = 0
+                self.jump()
+                return
+        elif self.phase == 1:
+            landed = not self.airborne
+            if landed and self.work == 0 and self.normal[1] >= 0xFC1:
+                self.rise, self.work = truncated(-self.prev_rise, 2), 1
+            elif landed:
+                self.phase, self.rise = 0, 0
+            else:
+                self.air_slide(pad, wanted)
+            if not landed or self.phase == 1:
+                self.step += 1
+                if self.step > 30 and self.height > 0x1F4000:
+                    self.change(FALL)
+                    return
+        elif not self.work:
+            self.work, self.heading, self.age = 1, self.face, 0
+        else:
+            self.age += 1
+            if self.age >= BUTT_UP:
+                self.start_walk(False, pad, wanted)
+                return
+        self.prev_rise = self.rise
+
+    def stomach_slide(self, pad, pressed, wanted):
+        """`St_StomachSlide_Main`."""
+        if self.phase == 0:
+            if not self.airborne:
+                self.on_ground = True
+                self.slide(pad, wanted, 0x8000)
+                self.deflect()
+            if self.speed == 0:
+                self.step, self.phase = 0, 2
+            elif not self.close_to_floor():
+                self.phase, self.step, self.airborne = 1, 0, True
+            elif "B" in pressed and not self.slippery():
+                self.take_off(SLIDE_RECOVER, 0x20000)
+                self.stage = 0
+        elif self.phase == 1:
+            if not self.airborne:
+                self.phase, self.rise, self.step = 0, 0, 0
+                return
+            self.air_slide(pad, wanted)
+            self.step += 1
+            if self.step > 30 and self.height > 0x1F4000:
+                self.change(FALL)
+        elif not self.step:
+            self.step, self.heading, self.age = 1, self.face, 0
+        else:
+            self.age += 1
+            if self.age >= STOMACH_UP:
+                self.start_walk(False, pad, wanted)
+
+    def try_steep_jump(self):
+        """`TrySteepJump`: facing up a steep enough floor, a jump becomes `St_SlopeJump_Init`'s short one."""
+        if self.downhill() or self.normal[1] > STEEP[self.slope_class()]:
+            return False
+        self.take_off(SLOPE_JUMP, 0x2A000)
+        self.stage = 0
+        if self.speed > 0:
+            self.speed = fx_mul(self.speed, 0xC00)
+        return True
+
+    def slope_jump(self):
+        """`St_SlopeJump_Main`, which lands straight into the walk."""
+        self.speed = approach(self.speed, 0, 0x800)
+        if not self.airborne:
+            self.start_walk(False, False, 0)
 
     def take_off(self, state, rise):
         self.change(state)
         self.rise, self.airborne, self.buffered = rise, True, False
 
     def jump(self):
+        if self.try_steep_jump():
+            return
         stage = (self.stage + 1) % 3 if self.combo else 0
         if stage == 2 and self.speed <= scaled(0x14000):
             stage = 0
@@ -322,15 +544,21 @@ class Mario:
             self.speed, self.no_slide = 0, True
 
     def long_jump(self):
+        if self.try_steep_jump():
+            return
         self.take_off(LONG_JUMP, 0x1E000)
         self.stage, self.gravity = 0, -0x2000
         self.speed = min(fx_mul(self.speed, 0x1800), 0x3C000)
 
     def back_flip(self):
+        if self.try_steep_jump():
+            return
         self.take_off(BACK_FLIP, 0x3E000)
         self.stage, self.speed, self.heading = 0, 0x10000, s16(self.face + 0x8000)
 
     def side_flip(self, wanted):
+        if self.try_steep_jump():
+            return
         self.take_off(SIDE_FLIP, 0x3E000)
         self.stage, self.speed, self.heading, self.face = 0, 0x8000, wanted, s16(wanted + 0x8000)
 
@@ -371,7 +599,7 @@ class Mario:
             self.gravity = GRAVITY
             if self.rise >= 0:
                 self.gravity = -0x3400 if self.stage == 2 or "B" in self.held else -0x8000
-        elif self.state in (SIDE_FLIP, BACK_FLIP):
+        elif self.state in (SIDE_FLIP, BACK_FLIP, SLIDE_RECOVER):
             self.gravity = -0x3400 if self.rise >= 0 else GRAVITY
 
     def start_landing(self):
@@ -386,6 +614,10 @@ class Mario:
             self.heading, self.speed = self.face, 0
 
     def land(self, pad, pressed, wanted):
+        if self.should_slide():
+            self.begin_sliding(3)
+            self.slide(pad, wanted, 0x4000)
+            return
         if "B" in pressed or self.buffered:
             self.buffered = False
             if self.landed_from == LONG_JUMP and "c" in self.held and self.speed >= 0:
@@ -422,6 +654,8 @@ class Mario:
         self.speed = max(-0xE000, min(scaled(0x28000), self.speed))
         self.change(WALK, 60 if self.speed == 0 else 0)
         self.braking, self.stopped = False, 0
+        if from_wait:
+            self.walk_timer = 16
         if from_wait and pad:
             self.heading = self.face = wanted
 
@@ -460,7 +694,7 @@ class Mario:
                     self.speed, self.braking = scaled(0x10000), True
             if self.speed < scaled(0xA000):
                 self.timer = 60
-        self.speed = approach(self.speed, target, rate)
+        self.ground_speed(target, rate)
         self.face = self.heading if self.speed == 0 else approach_angle(self.face, self.heading, 4, 0x2000, 0x800)
         if self.braking:
             if self.speed == 0:
@@ -499,10 +733,10 @@ class Mario:
     def collide(self, wall, angle=0, gap=0):
         """The wall half of the collision at the end of a control (`func_ov002_020c2138`): `angle` is the wall
         normal's heading and `gap` how far Mario's centre is from the wall along it."""
-        self.wall, self.wall_angle = wall, angle
+        self.wall, self.wall_angle, self.gap = wall, angle, gap
         if not wall or angle_difference(angle, self.heading) < 0x6000:
             return
-        if self.state == LONG_JUMP and self.speed > 0x10000:
+        if self.state in (LONG_JUMP, BUTT_SLIDE, STOMACH_SLIDE) and self.speed > 0x10000:
             self.knock_down(angle)
         elif not self.slide_down(angle, gap):
             self.push(angle, gap)
@@ -533,7 +767,12 @@ class Mario:
 
     def push(self, angle, gap):
         """`func_ov002_020c1ad8`: a walk straight enough into a wall leans on it."""
-        if self.airborne or self.state not in (WALK, ON_WALL) or not self.reaches(self.face, angle, gap, PUSH_REACH):
+        if self.airborne:
+            return
+        if self.should_slide():
+            self.begin_sliding(3)
+            return
+        if self.state not in (WALK, ON_WALL) or not self.reaches(self.face, angle, gap, PUSH_REACH):
             return
         into = s16(angle + 0x8000)
         off = angle_difference(self.wanted, into)
@@ -553,6 +792,9 @@ class Mario:
 
     def on_wall(self, pad, pressed, wanted):
         """`St_OnWall_Main`."""
+        if self.slippery():
+            self.begin_sliding(3)
+            return
         if self.leaves_ground(pressed):
             self.heading = self.face
             return
@@ -581,7 +823,7 @@ class Mario:
                 return
             self.face = approach_s16(self.face, into, 0x800)
             self.heading = s16(self.wall_angle + (0x4000 if into == s16(wanted + off) else -0x4000))
-            self.speed = approach(self.speed, 0x6000, 0x1000)
+            self.ground_speed(0x6000, 0x1000)
         else:
             self.speed = 0
 
