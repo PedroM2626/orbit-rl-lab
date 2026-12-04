@@ -262,8 +262,12 @@ The courses use the `sunshine` physics profile, with constants checked against t
 | --- | --- | --- |
 | Running | target speed `32 · stick²`; below it `v += 1.1 − 0.023256·v`, above it `v −= 5` (then held at the target instead of oscillating); cap 80 | `run.prm` `mMaxSpeed`, `mAddBase`, `mAddVelDiv`, `mDecBrake`; `newmario.prm` `mRunningMax`; `doRunning()` |
 | Standing on slopes | with a neutral stick and no speed, the position is kept and only the floor height followed, so nothing drifts downhill; not on floors that start a slip (normal Y below 0.4, the slider and always-slippery types, type 2 beyond 30°) | `mario.prm` `mSlipStart`, `mForceSlipAngle`; `waitProcess()`, `walkProcess()`, `isSlipStart()`; [replays](../benchmarks/sunshine_standing_slopes_20261203.json) |
-| Running on slopes | the speed the stick builds is kept; Mario moves it times the upward part of the floor normal and takes the height from the floor, uphill and down alike; ordinary floors add no speed; speed above the stick's is braked only where the normal Y is 0.95 or more; a walker stays on a floor that turns downwards (up to 15 cm below the sphere; the source reaches 1 m, which is not applied to ledges) | `walkProcess()`, `checkGroundAtWalking()`, `doRunning()`, `slopeProcess()`; `run.prm` `mDecStartNrmY`, `slipparamnormal.prm`; [replays](../benchmarks/sunshine_slope_running_20261203.json) |
-| Slipping | floors of type 1 and the sliders (and any floor with normal Y below 0.4) start a slip: the speed accelerates down the slope by the facing, keeps a friction, steers a little with the stick and swings the facing; no jump off type 1, jumps allowed off sliders; on ordinary ground the slip ends below 1.5 m/s; a wall on a slip floor throws it back at 90%. Held off (`sunshine_slip: false`) in `dolpic_ex2` and `rico_ex1`, whose verified recordings stand on slip floors and have no sliding route yet | `isSlipStart()`, `doSliding()`, `slideProcess()`, `slippingBasic()`; `slipparam*.prm`; [replays](../benchmarks/sunshine_slipping_20261203.json) |
+| Running on slopes | the speed the stick builds is kept; Mario moves it times the upward part of the floor normal and takes the height from the floor, uphill and down alike; ordinary floors add no speed; speed above the stick's is braked only where the normal Y is 0.95 or more; a walker stays on a floor that turns downwards (up to 15 cm below the sphere, or 1 m with the step down below) | `walkProcess()`, `checkGroundAtWalking()`, `doRunning()`, `slopeProcess()`; `run.prm` `mDecStartNrmY`, `slipparamnormal.prm`; [replays](../benchmarks/sunshine_slope_running_20261203.json) |
+| Slipping | floors of type 1 and the sliders (and any floor with normal Y below 0.4) start a slip: the speed accelerates down the slope by the facing, keeps a friction, steers a little with the stick and swings the facing; no jump off type 1, jumps allowed off sliders; on ordinary ground the slip ends below 1.5 m/s; a wall on a slip floor throws it back at 90%. On in every imported course (`sunshine_slip: false` turns it off for a level) | `isSlipStart()`, `doSliding()`, `slideProcess()`, `slippingBasic()`; `slipparam*.prm`; [replays](../benchmarks/sunshine_slipping_20261203.json) |
+| Stepping down | a walker, runner or slider stays on a floor up to 1 m below, off a ledge or an edge, instead of falling | `checkGroundAtWalking()`; [replays](../benchmarks/sunshine_moves_20261203.json) |
+| Diving | off a run faster than 15 units the dive adds 15 to the speed (48 at most) and 20 upwards; from the air it flies at 48 and keeps the vertical speed; `doJumping()` steers it; a wall faced within 66° throws Mario back and down; a hover that goes on cannot be left for a dive | `changePlayerStatus()`, `checkBackTrig()`, `jumpCatch()`, `checkGroundAtJumping()`, `rocketing()`; `run.prm` `mDoJumpCatchSp`, `jump.prm` |
+| Belly slide | the landing slides with the slip figures and the lower stopping speed of `getSlideStopCatch()`; the jump leaves it with a somersault above 15 units (55 forward, 38 up) or a hop (30 up), the dive button dives again; getting up takes 109 updates, which only a jump cuts short | `catching()`, `catchStop()`, `catchLost()`; `jump.prm` `mRotBroad*`; `ma_lost.bck` |
+| Knockdowns | a slide that meets a wall ahead on ordinary ground above 16 units throws Mario back and down for 157 updates, a flight thrown off a wall for 117; neither reads the controls; a wall met sideways no longer stops a slide | `slippingBasic()`, `downingCommon()`; `ma_sldwn.bck`, `ma_sdown.bck`; [replays](../benchmarks/sunshine_moves_20261203.json) |
 | Gravity and falling | 1.0 unit per update², terminal speed 75 | `jump.prm` `mGravity`; `fallProcess()` |
 | Jumps | first `0.25·v + 42`, second `0.25·v + 52`, triple `0.15·v + 75` (needs run speed 25); horizontal speed ×0.8, ×0.8, ×1 | `setStatusToJumping()`; `jump.prm` `mSecJumpForce`, `mUltraJumpForce`, `mTriJumpEnableSp` and the multipliers |
 | Swimming | forward `v = (v + 0.3·32·stick²/32)·0.97`; vertical: gravity 0.05, buoyancy `clamp(depth/80)·2.0` (still) or `·1.8` (moving), brake 0.6, then the jump gravity; the feet stay at least 0.8 m below the surface; holding jump adds 8 per update, crouching subtracts 8 | `swim.prm`; `doSwimming()`, `swimMain()` |
@@ -281,9 +285,9 @@ burst limits, charge time and nominal rocket cost. The tested disc yields a
 cost under the inferred 120 Hz conversion. Original tables are preserved in
 provenance. These are parameter-derived reference settings: successful particle
 emission, emitter count/clipping and the full water manager are not simulated.
-Rocket launch speed (22 m/s), refill rate, dive impulse and steering, wall-slide
-timing, water-entry depth and jump-chain window remain unvalidated assumptions.
-`mario/diving.prm` describes underwater diving, not the reference belly dive.
+Rocket launch speed (22 m/s), refill rate, wall-slide timing, water-entry depth
+and jump-chain window remain unvalidated assumptions. `mario/diving.prm`
+describes underwater diving; the belly dive follows the rules in the table above.
 
 Eight-control actions add dive, nozzle switch and normalized spray pitch to the
 legacy five controls. X toggles spray/secondary on a press edge, preserving the
@@ -345,11 +349,10 @@ original collision. Those checks do not prove full-course Shine reachability.
 Three scenes have only an explicit collection variant because no Shine is placed
 in their scene data; no completion target is fabricated for them.
 
-In Coro Ex2, the current red-coin variant leaves `coinred_5915` at least 2.88 m
-inside the rotating `umaibou_5138_collision` core, beyond the 0.95 m native
-pickup distance from the exterior. The archived partial replay reaches six
-coins. The discrepancy is measured in the simulator and its original-game
-cause remains unverified. [Geometry and replay report](../benchmarks/sunshine_coro_ex2_visits_20261126.json).
+In Coro Ex2, `coinred_5915` used to sit inside the rotating
+`umaibou_5138_collision` core ([earlier report](../benchmarks/sunshine_coro_ex2_visits_20261126.json));
+the importer's actor rotation order was the cause, and with the game's order the
+red-coin mission is completed from spawn.
 
 The collection acceptance criterion is every active coin from spawn, with
 positive health, no death/respawn, and no terminal success or truncation. It

@@ -178,9 +178,9 @@ Todos os objetivos com término definido têm evidência no simulador. Os itens 
 seções seguintes não se encerram com mais gravações. Em 28 de novembro eles se
 dividiam assim:
 
-- **Dependem do dono do repositório:** o CI hospedado não inicia por pagamento ou
-  limite de gastos no GitHub. A compilação, os testes e a embalagem do SDK MSVC
-  já passaram localmente. [Registro do build MSVC](CI.md#local-windows-msvc-build-on-28-november-2026).
+- **CI hospedado:** a falha de pagamento ou limite de gastos de 28 de novembro
+  acabou. Em 3 de dezembro a validação do commit `fbcd869` passou no Linux, no
+  Windows MSVC, no Windows GNU e no empacotamento do SDK.
 - **Dependem de medições nos jogos originais:** calibração de física, câmeras,
   sensores e transferência. Discos e um Dolphin existem nesta máquina, mas a
   comparação precisa de uma campanha de medição própria.
@@ -558,16 +558,17 @@ boias.
 
 O escorregão do Mario `sunshine` parado em rampas (0,08 m/s a 15 graus) e a corrida em rampas foram portados
 em 3 de dezembro de 2026 pelas regras `waitProcess`, `walkProcess` e `doRunning` do código original: antes, a
-gravidade segurava o Mario na subida (1,9 m/s a 30 graus, quase parado a 40). O deslizamento nos pisos do tipo 1 e nos escorregadores foi portado em seguida ([regras](IMPORT_SUNSHINE.md)),
-junto com uma correção da leitura do chão nas emendas entre triângulos, que freava a subida em rampas
-íngremes. Continuam diferentes do original: o escorregão agachado (`squatSlipping`), o mergulho deslizando, o
-tombo ao bater numa parede em piso comum a mais de 4,8 m/s (aqui o deslizamento só para), a aceleração do tipo
-de piso 2, que nenhuma fase importada usa; a descida de até 1 m para o chão que o jogo faz em desníveis (aqui só
-até 15 cm, nas quinas); e nada disso foi medido no jogo.
-Em Dolpic Ex2 e Rico Ex1 o deslizamento está desligado (`sunshine_slip: false`): as rotas gravadas ficam paradas em
-pisos escorregadios. Em Dolpic Ex2 uma busca com deslizamento pegou as oito moedas vermelhas, mas não chegou ao
-Shine; Rico Ex1 quebra num escorregador de 55 graus. Os perfis `mario64`, `mario64_ds` e `galaxy` sem as
-respostas medidas também escorregam parados em rampas (0,8 m/s a 15 graus).
+gravidade segurava o Mario na subida (1,9 m/s a 30 graus, quase parado a 40). Depois vieram o deslizamento nos
+pisos do tipo 1 e nos escorregadores, o mergulho e o deslize de barriga, o tombo na parede e a descida de até 1 m
+em desníveis ([regras](IMPORT_SUNSHINE.md)), ligados em todas as fases do Sunshine, com as rotas que mudaram
+refeitas ([relatório](../benchmarks/sunshine_moves_20261203.json)). O `squatSlipping` do código original não é
+alcançável (nenhum caminho define o estado). A mudança custa velocidade no Sunshine: com controles
+aleatórios, seis fases medidas dão de 1% a 10% menos passos por segundo, e as medidas de outros perfis não
+mudaram além do ruído. Continuam diferentes do original: o choque com a parede correndo a
+mais de 12 m/s (`running()`, condição não esclarecida), agarrar objetos com o mergulho, a beirada pendurada na
+descida (`checkDescent`), a aceleração do tipo de piso 2, que nenhuma fase importada usa; e nada disso foi medido
+no jogo. Os perfis `mario64`, `mario64_ds` e `galaxy` sem as respostas medidas também escorregam parados em rampas
+(0,8 m/s a 15 graus).
 
 Dolpic Ex4 coleta a oitava moeda vermelha no controle 1.620 e o Shine no
 1.658. Em Dolpic Ex0, a centésima moeda chega no controle 5.881 e o Shine
@@ -788,10 +789,6 @@ esses tempos não isolam ganho do hardware nem medem treinamento de pixels.
   precisam de ROMs locais continuam condicionais quando elas estão ausentes.
 - Revisar manualmente afirmações narrativas e referências externas. O CI verifica
   estrutura e evidências selecionadas; não prova toda frase nem cada site.
-- Restabelecer a disponibilidade dos runners do GitHub após resolver o problema
-  de cobrança/limite de gastos indicado em 25 de novembro e executar novamente
-  a validação da versão atual. O [registro de CI](CI.md) distingue a execução
-  bloqueada dos testes locais aprovados e da última versão validada nos três alvos.
 - Atualizar este inventário, o roadmap e os fingerprints a cada nova conclusão.
   Não retirar pendências apenas porque uma tentativa foi executada.
 

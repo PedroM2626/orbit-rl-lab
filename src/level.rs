@@ -2529,10 +2529,18 @@ pub struct Level {
     /// slide courses: no ground friction, only gentle steering, gravity accelerates along slopes).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub terrain: String,
-    /// Sunshine: slip floors make Mario slide (the default). A course whose verified
-    /// recordings still depend on standing on them turns this off until a route is found.
+    /// Sunshine: slip floors make Mario slide (the default); a level can turn this off
+    /// and keep him standing on them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sunshine_slip: Option<bool>,
+    /// Sunshine: the source's dive, belly slide, ways out of it and wall knockdowns (the
+    /// default); a level can turn this off for the simulator's earlier dive.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sunshine_dive: Option<bool>,
+    /// Sunshine: a walking Mario stays on floors up to a metre below him (the default);
+    /// a level can turn this off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sunshine_step_down: Option<bool>,
     #[serde(flatten)]
     pub metadata: serde_json::Map<String, serde_json::Value>,
 }

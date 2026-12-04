@@ -771,3 +771,277 @@ fn configured_rocket_charge_and_turbo_break_signal_are_applied() {
     );
     assert!(s.position.z > 4., "{:?}", s.position);
 }
+
+/// The name of the source dive state, empty when there is none.
+fn dive_state(s: &State, c: &CompiledLevel) -> String {
+    match &s.json(c)["sun_dive"] {
+        Value::String(name) => name.clone(),
+        Value::Object(map) => map.keys().next().cloned().unwrap_or_default(),
+        _ => String::new(),
+    }
+}
+
+/// A long flat floor with the source's dive, and a wall at `wall` along X if one is given.
+fn dive_course(wall: Option<f32>) -> CompiledLevel {
+    let mut v = strip_document(&[[-80., 0.], [80., 0.]], [0., 0.], "SMS_BG_0x0000");
+    v["sunshine_dive"] = json!(true);
+    v["gravity"] = json!({"mode":"uniform","vector":[0,-36,0]});
+    if let Some(x) = wall {
+        v["platforms"] = json!([{"id":"wall","position":[x + 1.,3,0],"size":[2,6,40]}]);
+    }
+    compile(v)
+}
+
+fn settled(c: &CompiledLevel) -> State {
+    let mut s = State::new(c, 0);
+    for _ in 0..30 {
+        s.step(c, &[0.; 8]);
+    }
+    s
+}
+
+fn running(c: &CompiledLevel, controls: usize) -> State {
+    let mut s = settled(c);
+    for _ in 0..controls {
+        s.step(c, &[1., 0., 0., 0., 0., 0., 0., 0.]);
+    }
+    s
+}
+
+const DIVE: [f32; 8] = [1., 0., 0., 0., 0., 1., 0., 0.];
+const JUMP: [f32; 8] = [0., 0., 1., 0., 0., 0., 0., 0.];
+const AHEAD: [f32; 8] = [1., 0., 0., 0., 0., 0., 0., 0.];
+
+#[test]
+fn a_sunshine_dive_slides_on_the_belly_and_gets_up_before_walking_again() {
+    let c = dive_course(None);
+    // Standing still, the button does nothing.
+    let mut s = settled(&c);
+    s.step(&c, &DIVE);
+    assert!(s.grounded && !s.diving && dive_state(&s, &c).is_empty());
+
+    let mut s = running(&c, 30);
+    let run = s.velocity.x;
+    s.step(&c, &DIVE);
+    assert_eq!(dive_state(&s, &c), "flight");
+    // The run's speed plus 15 units, and 20 units upwards less four updates of gravity.
+    assert!(
+        (s.velocity.x - (run + 4.5)).abs() < 0.2,
+        "{run} {}",
+        s.velocity
+    );
+    assert!((s.velocity.y - (6. - 1.2)).abs() < 0.05, "{}", s.velocity);
+
+    let mut states = Vec::new();
+    let mut resting = Vec::new();
+    for _ in 0..120 {
+        // Held forward only once the slide has stopped: it must not move him yet.
+        let action = if dive_state(&s, &c) == "getting_up" {
+            AHEAD
+        } else {
+            [0.; 8]
+        };
+        s.step(&c, &action);
+        let state = dive_state(&s, &c);
+        if state == "getting_up" {
+            resting.push(s.position.x);
+        }
+        if states.last() != Some(&state) {
+            states.push(state);
+        }
+        if states.last().is_some_and(String::is_empty) {
+            break;
+        }
+    }
+    assert_eq!(states, ["flight", "slide", "getting_up", ""], "{states:?}");
+    // 109 updates.
+    assert!((26..=28).contains(&resting.len()), "{}", resting.len());
+    assert!((resting[resting.len() - 1] - resting[0]).abs() < 1e-3);
+    for _ in 0..30 {
+        s.step(&c, &AHEAD);
+    }
+    assert!(s.velocity.x > 8.5, "{}", s.velocity);
+}
+
+#[test]
+fn a_sunshine_air_dive_flies_at_forty_eight_units() {
+    let c = dive_course(None);
+    let mut s = settled(&c);
+    s.step(&c, &JUMP);
+    s.step(&c, &JUMP);
+    s.step(&c, &[0., 0., 1., 0., 0., 1., 0., 0.]);
+    assert_eq!(dive_state(&s, &c), "flight");
+    // 48 units, less what `doJumping` takes from a flight faster than 32 over four updates.
+    let speed = s.velocity.x.hypot(s.velocity.z);
+    assert!((speed - 14.1).abs() < 0.05, "{}", s.velocity);
+}
+
+#[test]
+fn a_hovering_sunshine_mario_cannot_dive_until_the_spray_stops() {
+    let c = compile(document());
+    let mut s = State::new(&c, 0);
+    s.nozzle = "hover".into();
+    s.position.y = 6.;
+    s.grounded = false;
+    let hover = [0., 0., 0., 0., 1., 0., 0., 0.];
+    for _ in 0..3 {
+        s.step(&c, &hover);
+    }
+    s.step(&c, &[0., 0., 0., 0., 1., 1., 0., 0.]);
+    assert!(!s.diving && dive_state(&s, &c).is_empty());
+    s.step(&c, &hover);
+    s.step(&c, &[0., 0., 0., 0., 0., 1., 0., 0.]);
+    assert_eq!(dive_state(&s, &c), "flight");
+}
+
+#[test]
+fn the_jump_leaves_a_sunshine_dive_slide_with_a_somersault_or_a_hop() {
+    let c = dive_course(None);
+    for (wait, lift, forward) in [(1, 11.4, 16.5), (12, 9.0, 0.0)] {
+        let mut s = running(&c, 30);
+        s.step(&c, &DIVE);
+        while dive_state(&s, &c) != "slide" {
+            s.step(&c, &[0.; 8]);
+        }
+        for _ in 0..wait {
+            s.step(&c, &[0.; 8]);
+        }
+        assert_eq!(dive_state(&s, &c), "slide");
+        let before = s.velocity.x;
+        s.step(&c, &JUMP);
+        assert_eq!(dive_state(&s, &c), "hop");
+        assert!(
+            (s.velocity.y - (lift - 1.2)).abs() < 0.05,
+            "{wait} {}",
+            s.velocity
+        );
+        if forward > 0. {
+            assert!(
+                before > 4.5 && (s.velocity.x - forward).abs() < 0.3,
+                "{before} {}",
+                s.velocity
+            );
+        } else {
+            assert!(before < 4.5 && s.velocity.x <= before, "{before}");
+        }
+        for _ in 0..60 {
+            s.step(&c, &[0.; 8]);
+        }
+        assert!(s.grounded && dive_state(&s, &c).is_empty());
+    }
+}
+
+#[test]
+fn a_wall_throws_a_diving_sunshine_mario_back_and_knocks_a_sliding_one_down() {
+    // The first wall is met in the air, the second after about two metres of the slide.
+    let start = running(&dive_course(None), 30).position.x;
+    for (gap, first, down) in [(2.5, "knocked", 117u32), (5.8, "down", 157)] {
+        let c = dive_course(Some(start + gap));
+        let mut s = running(&c, 30);
+        s.step(&c, &DIVE);
+        let mut states: Vec<String> = Vec::new();
+        let mut controls = 0_u32;
+        let mut back = 0.0_f32;
+        for _ in 0..120 {
+            // Nothing the player does shortens a knockdown.
+            s.step(
+                &c,
+                &if controls.is_multiple_of(2) {
+                    JUMP
+                } else {
+                    AHEAD
+                },
+            );
+            let state = dive_state(&s, &c);
+            if state == "down" {
+                controls += 1;
+                back = back.min(s.velocity.x);
+                assert!(s.grounded);
+            }
+            if states.last() != Some(&state) {
+                states.push(state.clone());
+            }
+            if state.is_empty() {
+                break;
+            }
+        }
+        assert!(states.iter().any(|x| x == first), "{gap} {states:?}");
+        assert_eq!(states[states.len() - 2], "down", "{gap} {states:?}");
+        assert!(controls.abs_diff(down / 4) <= 1, "{gap} {controls}");
+        assert!(back < -1.0 && s.position.x < start + gap, "{gap} {back}");
+    }
+}
+
+#[test]
+fn a_fast_sunshine_slide_is_knocked_down_by_a_wall_on_ordinary_ground() {
+    let tilt = 30f32.to_radians().tan();
+    for (knockdown, expected) in [(true, "down"), (false, "")] {
+        let mut v = strip_document(
+            &[[-40., 0.], [0., 0.], [20., 20. * tilt]],
+            [18., 18. * tilt],
+            "SMS_BG_0xA00C",
+        );
+        v["meshes"][0]["surfaces"] = json!([
+            "SMS_BG_0x0000",
+            "SMS_BG_0x0000",
+            "SMS_BG_0xA00C",
+            "SMS_BG_0xA00C"
+        ]);
+        v["platforms"] = json!([{"id":"wall","position":[-4,3,0],"size":[2,6,40]}]);
+        v["sunshine_dive"] = json!(knockdown);
+        let c = compile(v);
+        let mut s = State::new(&c, 0);
+        let mut seen = String::new();
+        for _ in 0..150 {
+            s.step(&c, &[0.; 8]);
+            let state = dive_state(&s, &c);
+            if !state.is_empty() {
+                seen = state;
+            }
+        }
+        assert_eq!(seen, expected);
+    }
+}
+
+#[test]
+fn a_walking_sunshine_mario_steps_down_up_to_a_metre() {
+    for (height, down, stays) in [
+        (0.8, true, true),
+        (0.3, true, true),
+        (0.8, false, false),
+        (1.6, true, false),
+    ] {
+        let mut v = strip_document(
+            &[[-40., height], [0., height], [0., 0.], [40., 0.]],
+            [-6., height],
+            "SMS_BG_0x0000",
+        );
+        v["sunshine_step_down"] = json!(down);
+        let c = compile(v);
+        let (speeds, grounded) = run_along(&c, 1., 45);
+        assert_eq!(grounded, stays, "{height} {down}");
+        if stays {
+            assert!(speeds.iter().all(|&x| x > 8.5), "{height} {speeds:?}");
+        }
+    }
+}
+
+#[test]
+fn a_sunshine_mario_still_climbs_a_low_step_with_the_step_down_on() {
+    let mut v = strip_document(
+        &[[-40., 0.], [0., 0.], [0., 0.2], [40., 0.2]],
+        [-6., 0.],
+        "SMS_BG_0x0000",
+    );
+    v["sunshine_step_down"] = json!(true);
+    let c = compile(v);
+    let mut s = running(&c, 45);
+    for _ in 0..10 {
+        s.step(&c, &[0.; 8]);
+    }
+    assert!(
+        s.position.x > 3. && (s.position.y - 0.65).abs() < 0.02,
+        "{}",
+        s.position
+    );
+}

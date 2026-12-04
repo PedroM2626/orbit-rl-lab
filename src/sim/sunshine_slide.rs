@@ -11,8 +11,10 @@ struct Figures {
     /// Acceleration down the slope per unit of its steepness, facing down it and up it.
     facing_down: f32,
     facing_up: f32,
-    /// Speed below which the slip ends; sliders and type 1 floors never end it.
+    /// Speed below which the slip ends, and below which a dive's slide ends; sliders and type 1
+    /// floors never end either.
     stop: Option<f32>,
+    catch_stop: Option<f32>,
     /// How fast the facing swings to the slide, in 65536ths of a turn per 32 units of speed.
     turn: f32,
     stick: f32,
@@ -22,15 +24,20 @@ const fn figures(
     friction: f32,
     down: f32,
     up: f32,
-    stop: Option<f32>,
+    stops: Option<(f32, f32)>,
     turn: f32,
     stick: f32,
 ) -> Figures {
+    let (stop, catch_stop) = match stops {
+        Some((slip, catch)) => (Some(slip), Some(catch)),
+        None => (None, None),
+    };
     Figures {
         friction,
         facing_down: down,
         facing_up: up,
         stop,
+        catch_stop,
         turn,
         stick,
     }
@@ -38,10 +45,12 @@ const fn figures(
 
 const FORCED: Figures = figures(0.95, 4.0, 5.0, None, 0.0, 0.0);
 const SLIDER: Figures = figures(0.975, 4.5, 2.0, None, 512.0, 0.025);
-/// `getSlideStopNormal` gives ordinary floors the water slope's stopping speed.
-const ORDINARY: Figures = figures(0.97, 0.0, 1.5, Some(5.0), 100.0, 0.005);
-const WET_GROUND: Figures = figures(0.985, 5.0, 2.0, Some(5.0), 512.0, 0.0);
-const WET_SLOPE: Figures = figures(0.98, 5.0, 2.0, Some(5.0), 512.0, 0.1);
+/// `getSlideStopNormal` gives ordinary floors the water slope's stopping speed;
+/// `getSlideStopCatch` gives them their own.
+const ORDINARY: Figures = figures(0.97, 0.0, 1.5, Some((5.0, 1.0)), 100.0, 0.005);
+/// `getSlideStickMult` does not look at water: wet floors steer like ordinary ones.
+const WET_GROUND: Figures = figures(0.985, 5.0, 2.0, Some((5.0, 5.0)), 512.0, 0.005);
+const WET_SLOPE: Figures = figures(0.98, 5.0, 2.0, Some((5.0, 5.0)), 512.0, 0.005);
 
 /// The fastest slide, in units per update.
 const FASTEST: f32 = 100.0;
@@ -77,9 +86,21 @@ impl State {
             _ => ORDINARY,
         }
     }
-    /// One update of a slipping Mario: returns the level velocity, zero when the slip ends.
-    pub(super) fn sunshine_slide(&mut self, planar: Vec3, stick: Vec3) -> Vec3 {
-        let figures = self.slide_figures();
+    /// One update of a slipping Mario, or of one sliding on his belly after a dive (`catching`):
+    /// returns the level velocity, zero when the slide ends.
+    pub(super) fn sunshine_slide(
+        &mut self,
+        c: &CompiledLevel,
+        planar: Vec3,
+        stick: Vec3,
+        catching: bool,
+    ) -> Vec3 {
+        // Where the level keeps Mario from slipping, a dive slides on a slip floor as on any.
+        let figures = if !c.sunshine_slip && self.floor_slips() {
+            ORDINARY
+        } else {
+            self.slide_figures()
+        };
         let up = self.up;
         let yaw = |v: Vec3| v.x.atan2(v.z);
         let mut slide = self.sun_slide.unwrap_or(planar);
@@ -138,10 +159,12 @@ impl State {
         slide = slide.clamp_length_max(FASTEST * SUN_UNIT);
         let backward = turn.abs() > FRAC_PI_2;
         let new_speed = slide.length() / SUN_UNIT * if backward { -1.0 } else { 1.0 };
-        if figures
-            .stop
-            .is_some_and(|stop| new_speed * new_speed < stop * stop)
-        {
+        let stop = if catching {
+            figures.catch_stop
+        } else {
+            figures.stop
+        };
+        if stop.is_some_and(|stop| new_speed * new_speed < stop * stop) {
             self.sun_slide = None;
             return Vec3::ZERO;
         }
@@ -158,7 +181,15 @@ impl State {
         if into >= 0.0 {
             return (speed, false);
         }
+        // With the knockdowns on, a wall Mario faces along does not stop the slide.
+        let ahead = self.sunshine_wall_ahead(speed);
+        if c.sunshine_dive && ahead.is_none() {
+            return (speed, false);
+        }
         if !self.sunshine_slips(c) {
+            if let Some(ahead) = ahead.filter(|_| c.sunshine_dive) {
+                return (self.sunshine_knockdown(ahead, speed), true);
+            }
             self.sun_slide = None;
             return (Vec3::ZERO, true);
         }
@@ -175,7 +206,7 @@ mod tests {
 
     #[test]
     fn the_figures_follow_the_floor_class() {
-        assert_eq!(ORDINARY.stop, Some(5.0));
+        assert_eq!((ORDINARY.stop, ORDINARY.catch_stop), (Some(5.0), Some(1.0)));
         assert!(SLIDER.stop.is_none() && FORCED.stop.is_none());
     }
 }

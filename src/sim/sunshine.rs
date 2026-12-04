@@ -1,14 +1,18 @@
 //! Sunshine controls and water interactions. Player physics remains a reference
 //! adapter; emission rates and trigger times can be supplied from disc parameters.
 use super::{
-    tangent, CompiledLevel, State, BODY_RADIUS, COLLISION_SKIN, CONTROL_DT, WALL_CONTACT_GRACE,
+    sunshine_dive::SunDive, tangent, CompiledLevel, State, BODY_RADIUS, COLLISION_SKIN, CONTROL_DT,
+    WALL_CONTACT_GRACE,
 };
 use crate::collision::{Aabb, Shape};
 use glam::Vec3;
 
 /// How far a walking Mario's sphere is brought down onto a floor that drops away at a crease.
-/// The source keeps him on floors up to a metre below; ledges are left as they were.
 const CREASE_DROP: f32 = 0.15;
+/// `checkGroundAtWalking` keeps him on a floor up to a hundred units below (`step_down` levels).
+const STEP_DOWN: f32 = 1.0;
+/// A walker at an edge is put down only on a floor lower than this under its sphere's rest.
+const EDGE_GAP: f32 = 0.01;
 
 /// How far up the slope the second plane ray looks.
 const PLANE_STEP: f32 = 0.1;
@@ -131,7 +135,15 @@ impl State {
         self.aim_pitch =
             a.get(7).copied().unwrap_or(0.0).clamp(-1.0, 1.0) * std::f32::consts::FRAC_PI_2;
         let dive = a.get(5).is_some_and(|x| *x > 0.5);
-        if dive && !self.dive_held && !self.in_water {
+        if c.sunshine_dive {
+            // `rocketing` does not read the button: a hover that goes on cannot be left for a dive.
+            let hovering = !self.grounded && !self.hover_target.is_nan() && a[4] > 0.5;
+            if self.in_water {
+                self.set_sun_dive(SunDive::None);
+            } else if dive && !self.dive_held && !hovering {
+                self.sunshine_dive_press(a[0] != 0.0 || a[1] != 0.0);
+            }
+        } else if dive && !self.dive_held && !self.in_water {
             let planar = self.velocity - self.up * self.velocity.dot(self.up);
             self.velocity = self.facing * planar.length().max(15.0)
                 + self.up
@@ -148,7 +160,7 @@ impl State {
             self.diving = false;
         }
         self.dive_held = dive;
-        if self.diving {
+        if self.diving && !c.sunshine_dive {
             self.velocity *= 0.99;
         }
     }
@@ -188,7 +200,7 @@ impl State {
         }
         // On a seam the contact comes tilted by the neighbouring triangle's edge: take the
         // floor under the centre when it all but agrees.
-        self.floor_under(c, radius)
+        self.floor_under(c, radius, CREASE_DROP)
             .filter(|&(normal, gap)| {
                 gap.abs() < 0.01
                     && normal.dot(self.floor_normal) > SEAM_TILT_COS
@@ -207,14 +219,28 @@ impl State {
         walked: bool,
         along_slope: bool,
     ) {
-        if self.diving || self.ground_pound || self.pole.is_some() {
+        if self.diving && self.sun_dive != SunDive::Slide
+            || self.ground_pound
+            || self.pole.is_some()
+        {
             return;
         }
+        // A sphere rising off a step it is climbing is left alone.
+        let reach = if c.sunshine_step_down && (along_slope || self.velocity.dot(self.up) <= 1e-3) {
+            STEP_DOWN
+        } else {
+            CREASE_DROP
+        };
+        let known = if walked && self.grounded && reach > CREASE_DROP {
+            self.sunshine_leave_edge(c, radius, speed)
+        } else {
+            None
+        };
         if !self.grounded {
             if !walked {
                 return;
             }
-            let Some((normal, gap)) = self.floor_under(c, radius) else {
+            let Some((normal, gap)) = self.floor_under(c, radius, reach) else {
                 return;
             };
             // Just past a crease the sphere is already below its rest on the new floor.
@@ -238,16 +264,45 @@ impl State {
             if along_slope || bounced {
                 self.velocity = speed - self.up * speed.dot(self.up);
             }
-        } else if let Some(floor) = self.sunshine_plane(c, radius) {
+        } else if let Some(floor) = known.unwrap_or_else(|| self.sunshine_plane(c, radius)) {
             self.floor_normal = floor;
             self.velocity = speed * floor.dot(self.up) - self.up * speed.dot(floor);
             self.slope_walk = Some(floor);
         }
     }
+    /// A walker whose sphere still rests on the edge it is walking off, with the floor already
+    /// lower under its centre, is put down on that floor as the source puts its feet. Gives
+    /// back `sunshine_plane` where it was read and still holds, so it is not read twice.
+    fn sunshine_leave_edge(
+        &mut self,
+        c: &CompiledLevel,
+        radius: f32,
+        speed: Vec3,
+    ) -> Option<Option<Vec3>> {
+        let tilt = self.floor_normal - self.up * self.floor_normal.dot(self.up);
+        // An edge behind leans the contact the way he goes; a step ahead leans it back.
+        if tilt.dot(speed) <= 0.0 {
+            return None;
+        }
+        let plane = self.sunshine_plane(c, radius);
+        // A floor within a centimetre of the sphere's rest under its centre cannot lie lower, as
+        // a slope only raises the rest: one ray settles most contacts on all but level ground.
+        let near = radius + COLLISION_SKIN + EDGE_GAP;
+        if plane.is_none() && self.ray_distance(c, self.position, -self.up, near) >= near {
+            if let Some((normal, gap)) = self.floor_under(c, radius, STEP_DOWN) {
+                if gap > EDGE_GAP {
+                    self.position -= self.up * gap;
+                    self.floor_normal = normal;
+                    return None;
+                }
+            }
+        }
+        Some(plane)
+    }
     /// A floor a short way below a sphere that has just lost contact: its normal, and how far
     /// down the sphere comes to rest on it.
-    fn floor_under(&self, c: &CompiledLevel, radius: f32) -> Option<(Vec3, f32)> {
-        let reach = radius * 2.0 + CREASE_DROP;
+    fn floor_under(&self, c: &CompiledLevel, radius: f32, drop: f32) -> Option<(Vec3, f32)> {
+        let reach = radius * 2.0 + drop;
         let (x, z) = tangent(self.up);
         let below = |offset: Vec3| {
             let distance = self.ray_distance(c, self.position + offset, -self.up, reach);
@@ -262,7 +317,7 @@ impl State {
             return None;
         }
         let gap = centre - (radius + COLLISION_SKIN) / rise;
-        (-CREASE_DROP..=CREASE_DROP)
+        (-CREASE_DROP..=drop)
             .contains(&gap)
             .then_some((normal, gap))
     }

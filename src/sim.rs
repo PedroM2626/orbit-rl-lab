@@ -25,6 +25,7 @@ mod sand_block;
 mod sensors;
 mod sunshine;
 mod sunshine_air;
+mod sunshine_dive;
 mod sunshine_slide;
 mod ttc;
 mod walls;
@@ -462,6 +463,10 @@ pub struct CompiledLevel {
     sunshine: bool,
     /// Sunshine slip floors make Mario slide (`level.sunshine_slip`).
     sunshine_slip: bool,
+    /// The source's dive, belly slide and knockdowns (`level.sunshine_dive`).
+    sunshine_dive: bool,
+    /// A walking Sunshine Mario stays on floors up to a metre below (`level.sunshine_step_down`).
+    sunshine_step_down: bool,
     /// Indices of the active FLUDD refills in `level.refills`.
     refills: Vec<usize>,
     water: Vec<WaterTriangle>,
@@ -1093,6 +1098,8 @@ impl CompiledLevel {
         let slide = level.terrain == "slide";
         let level_sunshine = level.physics_profile == "sunshine";
         let sunshine_slip = level.sunshine_slip.unwrap_or(true);
+        let sunshine_dive = level_sunshine && level.sunshine_dive.unwrap_or(true);
+        let sunshine_step_down = level.sunshine_step_down.unwrap_or(true);
         let level_refills: Vec<usize> = level
             .refills
             .iter()
@@ -1137,6 +1144,8 @@ impl CompiledLevel {
             slide,
             sunshine: level_sunshine,
             sunshine_slip,
+            sunshine_dive,
+            sunshine_step_down,
             refills: level_refills,
             water,
             variant,
@@ -1453,6 +1462,9 @@ pub struct State {
     pub secondary_nozzle: String,
     pub fludd_active_time: f32,
     pub diving: bool,
+    /// The state of the source's dive, in levels that use it.
+    #[serde(skip_serializing_if = "sunshine_dive::SunDive::is_none")]
+    pub sun_dive: sunshine_dive::SunDive,
     pub wall_sliding: bool,
     pub spraying: bool,
     pub spray_origin: Vec3,
@@ -1822,6 +1834,7 @@ impl State {
                 .map_or_else(String::new, |f| f.nozzle.clone()),
             fludd_active_time: 0.0,
             diving: false,
+            sun_dive: Default::default(),
             wall_sliding: false,
             spraying: false,
             spray_origin: Vec3::ZERO,
@@ -2153,6 +2166,9 @@ impl State {
         self.hover_spent = false;
         self.slope_walk = None;
         self.sun_slide = None;
+        if !self.sun_dive.is_none() {
+            self.set_sun_dive(Default::default());
+        }
         if self.nozzle == "hover" {
             self.fludd_active_time = 0.0;
         }
@@ -3532,7 +3548,7 @@ impl State {
                 vertical = Vec3::ZERO;
             }
             let mut speed = planar.length();
-            if !self.grounded || in_water || self.diving {
+            if !self.grounded || in_water || self.diving && self.sun_dive.is_none() {
                 self.sun_slide = None;
             }
             if self.grounded {
@@ -3586,6 +3602,12 @@ impl State {
                 jump = false;
                 self.coyote = 0.0;
             }
+            let dive_moves = c.sunshine_dive && {
+                let right_forward = tangent(self.up);
+                let stick = (right_forward.0 * action[0] + right_forward.1 * action[1])
+                    .clamp_length_max(1.0);
+                self.sunshine_dive_update(c, stick, &mut jump, &mut planar, &mut vertical)
+            };
             let mut jump_crouch = crouch;
             let mut launched_running = false;
             // A jump or kick leaves the floor on this substep.
@@ -3917,7 +3939,8 @@ impl State {
             let mut hovering = false;
             let mut dashing = false;
             if let Some(fludd) = c.level.fludd.as_ref().filter(|_| c.sunshine) {
-                let pressing = action[4] > 0.5 && self.water > 0.0 && !self.diving;
+                let pressing =
+                    action[4] > 0.5 && self.water > 0.0 && !self.diving && !self.sun_dive.locks();
                 let settings = fludd.nozzles.get(self.nozzle.as_str());
                 if in_water {
                     self.water = (self.water + WATER_REFILL_PER_SECOND * DT).min(fludd.water_max);
@@ -4096,11 +4119,13 @@ impl State {
                 self.ground_brake = None;
                 self.ground_drive = None;
             }
-            if sunshine_ground
+            if dive_moves {
+                // The dive's own states have settled the level velocity.
+            } else if sunshine_ground
                 && !self.diving
                 && (self.sun_slide.is_some() || self.sunshine_slips(c))
             {
-                planar = self.sunshine_slide(planar, desired);
+                planar = self.sunshine_slide(c, planar, desired, false);
             } else if sunshine_ground || sunshine_swim {
                 let mag = desired.length();
                 if mag > 0.001 {
@@ -4336,6 +4361,9 @@ impl State {
                         1.0
                     };
             }
+            if let Some(scale) = self.sunshine_dive_gravity() {
+                gscale = scale;
+            }
             if let Some(scale) = fludd_gravity {
                 gscale = scale;
             }
@@ -4379,6 +4407,7 @@ impl State {
                 && !in_water
                 && !hovering
                 && !self.diving
+                && !self.sun_dive.locks()
             {
                 self.wall_sliding = true;
                 self.wall_slide_time += DT;
@@ -4922,6 +4951,9 @@ impl State {
             }
             if !launched {
                 self.land_thrown(incoming);
+            }
+            if c.sunshine_dive && !in_water {
+                self.sunshine_dive_contacts(planar);
             }
             if c.sunshine && !in_water {
                 // A jump, a dive or a launch has already left the floor before the contacts.
