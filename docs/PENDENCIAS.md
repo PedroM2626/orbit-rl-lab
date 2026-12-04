@@ -611,12 +611,14 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   agachar e deslizar, rastejar, pulos, salto longo, cambalhotas, quedas, pousos,
   paredes (deslizar, pulo na parede, encostar e empurrar, e a trombada do salto
   longo com a queda e o levantar) e rampas (ganho e perda ao andar, escorregões
-  sentado e de barriga, pulo cortado morro acima) do Mario foram portados e batem
-  com o jogo em 7.686 controles gravados. A opção `ds_motion` está desligada em todas as fases,
+  sentado e de barriga, pulo cortado morro acima) foram portados para Mario, Luigi,
+  Wario e Yoshi, com os fatores, o giro de Luigi, o pulo na parede de Wario e a
+  agitação de pernas de Yoshi, e batem com o jogo em 32.480 controles gravados. A opção `ds_motion` está desligada em todas as fases,
   então as rotas não mudaram. Com ela ligada na Tick Tock Clock, as rotas do
   Mario deixam de terminar e precisam ser buscadas de novo. Faltam as classes de piso
   dos mecanismos na fase, conferir o teto baixo no emulador (portado só da
-  decompilação), agarrar a borda pelas regras do jogo, Luigi, Wario e Yoshi. [O que foi portado](IMPORT_DS.md#the-movement-states-ported-4-december-2026).
+  decompilação), agarrar a borda pelas regras do jogo e o piso das pistas de
+  escorregar. [O que foi portado](IMPORT_DS.md#the-movement-states-ported-4-december-2026).
 - Completar IA dos inimigos e os demais estados do jogador do DS.
 - Completar estados de bonés, blocos e Power Flower, sensores e temporizadores;
   as interações disponíveis são de referência.

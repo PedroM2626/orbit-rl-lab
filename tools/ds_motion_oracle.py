@@ -17,13 +17,20 @@ JUMP, LONG_JUMP, SIDE_FLIP, BACK_FLIP, LAND = "Jump", "LongJump", "SideFlip", "B
 CRAWL = "Crawl"
 WALL_SLIDE, WALL_JUMP, ON_WALL, HURT = "WallSlide", "WallJump", "OnWall", "Hurt"
 BUTT_SLIDE, STOMACH_SLIDE, SLIDE_RECOVER, SLOPE_JUMP = "ButtSlide", "StomachSlide", "SlideKickRecover", "SlopeJump"
-AIR = {JUMP, LONG_JUMP, SIDE_FLIP, BACK_FLIP, FALL, WALL_JUMP, WALL_SLIDE, SLIDE_RECOVER, SLOPE_JUMP}
+# Luigi's slow spinning fall after a back flip.
+SPIN = "Spin"
+AIR = {JUMP, LONG_JUMP, SIDE_FLIP, BACK_FLIP, FALL, WALL_JUMP, WALL_SLIDE, SLIDE_RECOVER, SLOPE_JUMP, SPIN}
 # How far ahead `func_ov002_020c19d0` looks for a wall before a jump, a slide and a push.
 JUMP_REACH, SLIDE_REACH, PUSH_REACH = 0x64000, 0x3C000, 0x50000
+# The same look of a character who does not slide down walls.
+OTHERS_REACH = 0x64000
 # The getting up from a knockdown, in controls.
 GET_UP = 22
-# `data_ov002_020ff170[0]`, Mario's speed factor.
-MARIO = 0xE66
+# The characters, as `param1` numbers them; `data_ov002_020ff170`, their speed factor, and `data_ov002_020ff140`,
+# their jump factor.
+MARIO, LUIGI, WARIO, YOSHI = 0, 1, 2, 3
+SPEED_FACTOR = (0xE66, 0xCCC, 0xC00, 0xCCC)
+JUMP_FACTOR = (0x1000, 0x1000, 0xD1E, 0xE66)
 ONE = 0x1000
 # The turning-around animation ends this many controls after the speed falls to 18 units.
 AROUND_ANIMATION = 9
@@ -56,9 +63,9 @@ LAUNCH = (0x2A000, 0x34000, 0x45000)
 # Landing animations: the one each stage of the combo and each flip lands with, and its length in controls.
 STAGE_LANDING = (0x52, 0x51, 0x4C)
 LANDING_ANIMATION = {LONG_JUMP: 0x1B, SIDE_FLIP: 0x4E, BACK_FLIP: 0x2B, FALL: 0x55, "WallJump": 0x52,
-                     SLIDE_RECOVER: 0x52}
+                     SLIDE_RECOVER: 0x52, SPIN: 0x60}
 # 0x4c, the landing of a third jump, was not recorded: it takes the others' length.
-ANIMATION_LENGTH = {0x52: 17, 0x51: 17, 0x4C: 17, 0x1B: 10, 0x2E: STAND_UP, 0x4E: 10, 0x2B: 28, 0x55: 16}
+ANIMATION_LENGTH = {0x52: 17, 0x51: 17, 0x4C: 17, 0x1B: 10, 0x2E: STAND_UP, 0x4E: 10, 0x2B: 28, 0x55: 16, 0x60: 12}
 GRAVITY = -0x4000
 TERMINAL = -0x4B000
 GROUND_FALL = -0x8000
@@ -76,10 +83,6 @@ def angle_difference(a, b):
 
 def fx_mul(a, b):
     return (a * b + 0x800) >> 12
-
-
-def scaled(speed):
-    return fx_mul(speed, MARIO)
 
 
 def sine(angle):
@@ -190,6 +193,24 @@ class Mario:
     work: int = 0
     # Whether the collision of this control lands him; None leaves it to the flat floor.
     lands: object = None
+    character: int = MARIO
+    terminal: int = TERMINAL
+    # Whether the collision of the last control met a ceiling.
+    ceiling: bool = False
+
+    def scaled(self, speed):
+        """`ScaleByCharFactor`."""
+        return fx_mul(speed, SPEED_FACTOR[self.character])
+
+    def launch(self, speed):
+        """`SetVertSpeedByCharFactor`."""
+        return fx_mul(speed, JUMP_FACTOR[self.character])
+
+    def character_gravity(self, gravity):
+        """`func_ov002_020bf27c`: what Yoshi and Luigi make of a gravity."""
+        if self.character == YOSHI:
+            return truncated(gravity * 90, 100)
+        return gravity >> 2 if self.character == LUIGI else gravity
 
     def ground(self, normal, floor_class, contact, drop):
         self.normal, self.floor_class, self.contact, self.drop = normal, floor_class, contact, drop
@@ -276,13 +297,15 @@ class Mario:
             self.stomach_slide(pad, pressed, wanted)
         elif self.state == SLOPE_JUMP:
             self.slope_jump()
+        elif self.state == SPIN:
+            self.spin(pad, wanted)
         else:
             self.fly(pad, pressed, wanted)
         self.move()
 
     def move(self):
         """The vertical part of the position update, over a flat floor unless the collision says where he lands."""
-        self.rise = max(self.rise + self.gravity, TERMINAL)
+        self.rise = max(self.rise + self.gravity, self.terminal)
         self.height += self.rise
         if self.height <= STANDING if self.lands is None else self.lands:
             self.airborne, self.rise, self.height = False, GROUND_FALL, STANDING
@@ -290,7 +313,7 @@ class Mario:
             self.airborne = True
 
     def change(self, state, timer=0):
-        self.state, self.timer, self.gravity = state, timer, GRAVITY
+        self.state, self.timer, self.gravity, self.terminal = state, timer, GRAVITY, TERMINAL
         self.no_slide = False
 
     def leaves_ground(self, pressed, may_crouch=True, standing=False):
@@ -376,7 +399,7 @@ class Mario:
                 if self.leaves_ground(pressed, may_crouch=False):
                     return
                 self.heading = self.face = approach_angle(self.heading, wanted, 0x10, 0x2000, 0x100)
-                target, rate = scaled(0x8000), 0x1000
+                target, rate = self.scaled(0x8000), 0x1000
             else:
                 self.speed, self.step, self.age = 0, 5, 0
         elif self.age >= CRAWL_UP:
@@ -533,11 +556,13 @@ class Mario:
         if self.try_steep_jump():
             return
         stage = (self.stage + 1) % 3 if self.combo else 0
-        if stage == 2 and self.speed <= scaled(0x14000):
+        if stage == 2 and self.speed <= self.scaled(0x14000):
             stage = 0
-        self.take_off(JUMP, LAUNCH[stage] + (self.speed >> 2))
+        self.take_off(JUMP, self.launch(LAUNCH[stage] + (self.speed >> 2)))
         self.stage = stage
-        self.speed = fx_mul(min(self.speed, scaled(0x64000)), 0xCCC)
+        # Yoshi may flutter once a jump but the third of the combo.
+        self.work, self.step = int(self.character == YOSHI and stage != 2), 0
+        self.speed = fx_mul(min(self.speed, self.scaled(0x64000)), 0xCCC)
         if angle_difference(self.heading, self.face) >= 0x4000:
             self.speed >>= 2
         if self.ahead <= JUMP_REACH:
@@ -553,7 +578,7 @@ class Mario:
     def back_flip(self):
         if self.try_steep_jump():
             return
-        self.take_off(BACK_FLIP, 0x3E000)
+        self.take_off(BACK_FLIP, 0x4C000 if self.character == LUIGI else 0x3E000)
         self.stage, self.speed, self.heading = 0, 0x10000, s16(self.face + 0x8000)
 
     def side_flip(self, wanted):
@@ -564,14 +589,16 @@ class Mario:
 
     def steer(self, pad, wanted, acceleration, deceleration):
         """`UpdateAirMovement`."""
+        if self.character == LUIGI:
+            acceleration <<= 1
         if pad:
             if self.wall and angle_difference(s16(self.wall_angle + 0x8000), self.heading) < 0x2000:
                 self.speed = min(self.speed, 0x3000)
             if self.state == LONG_JUMP:
                 turn = s16(angle_difference(wanted, self.face) + 0x4000)
-                target = max(abs(fx_mul(scaled(0x3C000), sine(turn))), 0xA000)
+                target = max(abs(fx_mul(self.scaled(0x3C000), sine(turn))), 0xA000)
             else:
-                target = max(scaled(0x21000), scaled(0xA000))
+                target = max(self.scaled(0x21000), self.scaled(0xA000))
             yaw = wanted
             if self.speed == 0:
                 self.heading = yaw
@@ -588,7 +615,7 @@ class Mario:
     def fly(self, pad, pressed, wanted):
         self.steer(pad, wanted, 0xD00 if self.state == JUMP else 0x1800, 0x800)
         if self.state == FALL and self.airborne:
-            self.speed = min(self.speed, scaled(0x28000))
+            self.speed = min(self.speed, self.scaled(0x28000))
         if not self.airborne:
             self.buffered = self.state == JUMP and self.timer != 0
             self.start_landing()
@@ -596,11 +623,50 @@ class Mario:
         if self.state in (JUMP, WALL_JUMP):
             if "B" in pressed and self.state == JUMP:
                 self.timer = 5
-            self.gravity = GRAVITY
-            if self.rise >= 0:
-                self.gravity = -0x3400 if self.stage == 2 or "B" in self.held else -0x8000
+            if self.state == JUMP and self.stage == 2:
+                self.gravity = -0x3400 if self.rise >= 0 else GRAVITY
+            elif self.character == YOSHI:
+                self.flutter()
+            else:
+                self.gravity = GRAVITY
+                if self.rise >= 0:
+                    self.gravity = -0x3400 if "B" in self.held else -0x8000
+                elif self.character == LUIGI and "B" in self.held:
+                    # Luigi's scuttle.
+                    self.gravity = self.character_gravity(GRAVITY)
         elif self.state in (SIDE_FLIP, BACK_FLIP, SLIDE_RECOVER):
             self.gravity = -0x3400 if self.rise >= 0 else GRAVITY
+            if self.character == LUIGI and self.state == BACK_FLIP and self.rise < 0:
+                self.change(SPIN)
+                self.terminal = -0x10000
+
+    def flutter(self):
+        """Yoshi's part of a jump (`func_ov002_020e1c20`)."""
+        if self.ceiling:
+            self.change(FALL)
+            return
+        if self.step:
+            if "B" in self.held:
+                self.speed = fx_mul(self.speed, 0xF00)
+                self.rise += 0xC00 if self.rise < 0 else 0x1000
+                if self.rise < 0x11000:
+                    return
+            self.step = self.work = 0
+            return
+        self.gravity = self.character_gravity(GRAVITY)
+        if self.rise >= 0:
+            self.gravity = self.character_gravity(-0x3000) if "B" in self.held else -0x8000
+        elif self.rise < -0x8000 and "B" in self.held and self.work == 1:
+            self.step, self.gravity = 1, 0
+
+    def spin(self, pad, wanted):
+        """`St_Spin_Main`: the landing control still turns him once more."""
+        self.steer(pad, wanted, 0x1000, 0x1000)
+        if not self.airborne:
+            self.face = self.heading
+            self.start_landing()
+        self.terminal = -0x9000 if "B" in self.held else -0xC000
+        self.face = s16(self.face + (0x2000 if "B" in self.held else 0x1800))
 
     def start_landing(self):
         origin = self.state
@@ -627,7 +693,7 @@ class Mario:
                 self.face = self.heading
             self.jump()
             return
-        self.speed = approach(self.speed, scaled(0x20000) if pad else 0, 0x4000)
+        self.speed = approach(self.speed, self.scaled(0x20000) if pad else 0, 0x4000)
         if self.landed_from == BACK_FLIP:
             self.speed = 0
         self.age += 1
@@ -651,7 +717,7 @@ class Mario:
         self.start_walk(False, pad, wanted)
 
     def start_walk(self, from_wait, pad, wanted):
-        self.speed = max(-0xE000, min(scaled(0x28000), self.speed))
+        self.speed = max(-0xE000, min(self.scaled(0x28000), self.speed))
         self.change(WALK, 60 if self.speed == 0 else 0)
         self.braking, self.stopped = False, 0
         if from_wait:
@@ -663,11 +729,11 @@ class Mario:
         target, rate = 0, 0
         if pad:
             self.grace = 4
-            target = scaled(0x28000) if run else scaled(0xA000) if self.timer else scaled(0x14000)
+            target = self.scaled(0x28000) if run else self.scaled(0xA000) if self.timer else self.scaled(0x14000)
             rate = ONE
             difference = angle_difference(self.heading, wanted)
             if difference > 0x6000:
-                if self.speed >= scaled(0x1C000):
+                if self.speed >= self.scaled(0x1C000):
                     self.change(TURN_AROUND)
                     self.around = -1
                     return
@@ -690,9 +756,9 @@ class Mario:
             elif self.grace == 0:
                 rate = ONE
                 self.speed = max(self.speed, -0xA000)
-                if self.speed > scaled(0x10000):
-                    self.speed, self.braking = scaled(0x10000), True
-            if self.speed < scaled(0xA000):
+                if self.speed > self.scaled(0x10000):
+                    self.speed, self.braking = self.scaled(0x10000), True
+            if self.speed < self.scaled(0xA000):
                 self.timer = 60
         self.ground_speed(target, rate)
         self.face = self.heading if self.speed == 0 else approach_angle(self.face, self.heading, 4, 0x2000, 0x800)
@@ -716,7 +782,7 @@ class Mario:
             return
         rate = fx_mul(0x1800 if self.speed < 0 else 0x8000, TRACTION[floor_class])
         self.heading = approach_angle(self.heading, s16(wanted + 0x8000), 0x10, 0x1000, 0x200)
-        self.speed = approach(self.speed, -scaled(0x28000), rate)
+        self.speed = approach(self.speed, -self.scaled(0x28000), rate)
         self.face = approach_angle(self.face, self.heading, 8, 0x2000, 0x800)
         if jump:
             self.side_flip(wanted)
@@ -754,13 +820,19 @@ class Mario:
         self.step, self.phase, self.age, self.prev_rise = 2 if self.airborne else 0, 0, 0, self.rise
 
     def slide_down(self, angle, gap):
-        """`func_ov002_020c1c84` for Mario."""
+        """`func_ov002_020c1c84`: Mario slides down the wall; the others fall back off it."""
         if self.no_slide or not self.airborne or self.state == HURT or self.speed < 0x3000 or self.rise > 0:
             return False
         into = s16(angle + 0x8000)
         self.reflected = s16(self.heading - s16(self.heading - into) * 2)
         self.face = self.heading = into
-        if self.reaches(into, angle, gap, SLIDE_REACH):
+        if self.character != MARIO:
+            if self.reaches(into, angle, gap, OTHERS_REACH):
+                self.change(FALL)
+                self.stage, self.speed = 0, -0x12000
+            else:
+                self.speed = 0
+        elif self.reaches(into, angle, gap, SLIDE_REACH):
             self.change(WALL_SLIDE, 7)
             self.speed, self.rise = 0, min(self.rise, 0)
         return True
@@ -842,7 +914,9 @@ class Mario:
         """`St_WallJump_Init`."""
         self.change(WALL_JUMP)
         self.combo, self.stage = 0, 0
-        self.rise, self.airborne, self.speed = 0x3E000, True, 0x18000
+        self.work, self.step = 1, 0
+        self.rise = 0x2AA00 if self.character == WARIO else self.launch(0x3E000)
+        self.airborne, self.speed = True, 0x18000
         self.face = self.heading = s16(self.face + 0x8000)
 
     def hurt(self, pad, wanted):

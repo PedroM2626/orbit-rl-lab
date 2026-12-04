@@ -9,10 +9,15 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 from ds_motion_oracle import AIR, FALL_HEIGHT, STANDING, Mario, atan2, cosine, s16
-from measure_sm64ds_motion import DROPS, SETS
+from measure_sm64ds_motion import CHARACTERS, DROPS, SETS
 
 FOLLOWED = {"Wait", "Walk", "TurnAround", "Crouch", "Crawl", "Jump", "LongJump", "SideFlip", "BackFlip", "Fall", "Land",
-            "OnWall", "WallSlide", "WallJump", "Hurt", "ButtSlide", "StomachSlide", "SlideKickRecover", "SlopeJump"}
+            "OnWall", "WallSlide", "WallJump", "Hurt", "ButtSlide", "StomachSlide", "SlideKickRecover", "SlopeJump", "Spin"}
+# Moves of each character the simulator's own test repeats: those the characters do their own way.
+REPEATED = {"ground": ("run",), "air": ("stand_jump_hold", "run_jump_hold", "run_jump_tap", "double_jump", "triple_jump",
+                                      "long_jump", "backflip", "backflip_pad", "side_flip", "crawl_jump"),
+            "walls": ("wall_slide", "wall_jump", "wall_jump_high", "wall_rising", "wall_push"),
+            "slopes": ("jump", "steep_jump", "butt_jump"), "drops": ("drop_jump",)}
 # Grabbing a ledge is not ported: a move is followed up to the control before it.
 LEDGE = "0x210710c"
 # The walking animation: an `OnWall` sample still showing it was taken before the new state's init ran.
@@ -22,6 +27,8 @@ FACING_SOUTH, FACING_EAST = -32768, 16384
 SOUTH_STOP, EAST_STOP, RADIUS = 6323 * 4096, -7362 * 4096, 50 * 4096
 # The bits of the collision flags that say a floor or a wall holds Mario.
 FLOOR, WALL = 1, 2
+# The collision flags of a ceiling.
+CEILING = 0xC
 
 
 def gaps(name, row):
@@ -52,19 +59,32 @@ def floor(row):
             row["y"] - row["ground"])
 
 
-def compare(name, part, move):
+def settled(samples):
+    """The samples, with the ones read while the game was still at work given the contact of the one before: below the
+    floor with nothing holding him (a character loading an animation takes the game longer)."""
+    out = []
+    for row in samples:
+        if out and not row["collision"] and row["y"] < row["ground"]:
+            row = {**row, **{key: out[-1][key] for key in ("collision", "y", "rise")}}
+        out.append(row)
+    return out
+
+
+def compare(name, part, move, character=0):
     """(controls compared, first difference or None); a move is followed up to a ledge or a state not ported."""
-    start, samples = move["start"], move["samples"]
-    mario = Mario(heading=start["heading"], face=start["face"])
+    start, samples = move["start"], settled(move["samples"])
+    mario = Mario(heading=start["heading"], face=start["face"], character=character)
     compared = 0
     for k in range(part["lag"], len(samples)):
         row, before = samples[k], samples[k - 1] if k else start
-        if row["state"] not in FOLLOWED or k + 1 < len(samples) and samples[k + 1]["state"] == LEDGE:
+        # A slide course's floor is not ported.
+        if row.get("slide_type") or row["state"] not in FOLLOWED or k + 1 < len(samples) and samples[k + 1]["state"] == LEDGE:
             break
         # Floors, ledges and where exactly they hold him, within 0.01, are the collision's: between jumps the
         # port takes from the game whether Mario is on one, and how far above. On the ramps it takes it always.
         ramps = name == "slopes"
         mario.ground(*floor(before))
+        mario.ceiling = bool(before["collision"] & CEILING)
         mario.lands = bool(row["collision"] & FLOOR) if ramps else None
         if mario.state not in AIR or ramps and before["collision"] & FLOOR:
             mario.airborne = not before["collision"] & FLOOR
@@ -111,39 +131,49 @@ def underfoot(row):
     return [floor_class, *normal, drop]
 
 
-def controls(record):
-    """The followed controls with what the game's collision left before each, for the simulator's own test."""
+def controls(record, characters):
+    """The followed controls with what the game's collision left before each, for the simulator's own test: all of
+    Mario's and each other character's `REPEATED`."""
     moves = {}
-    for name, part in record["sets"].items():
-        for move_name, move in part["moves"].items():
-            start, samples = move["start"], move["samples"]
-            count, _ = compare(name, part, move)
-            rows = []
-            for k in range(part["lag"], part["lag"] + count):
-                row, before = samples[k], samples[k - 1] if k else start
-                grounded = bool(before["collision"] & FLOOR)
-                high = not grounded and before["y"] - before["ground"] >= FALL_HEIGHT
-                # Off the floor for a single control after standing up, the game keeps a vertical speed of zero:
-                # that is the collision's, as `compare` takes it.
-                flies = not row["collision"] & FLOOR and (row["state"] in AIR or not grounded)
-                reach = ahead(name, before, before["face"])
-                wall = wall_met(name, row)
-                rows.append([move["buttons"][k - part["lag"]], row["stick"], underfoot(before), grounded, high,
-                             row["state"], row["speed"], row["heading"], row["face"],
-                             row["rise"] if flies else None, reach, wall and list(wall),
-                             not row["collision"] & FLOOR,
-                             row["state"] == "OnWall" and row["animation"] == WALKING, underfoot(row),
-                             # On a ramp the collision leaves the vertical speed, as `compare` takes it.
-                             before["rise"] if name == "slopes" and grounded else None])
-            moves[f"{name} {move_name}"] = {"heading": start["heading"], "face": start["face"], "controls": rows}
+    followed = [("", 0, name, move_name, part, move) for name, part in record["sets"].items()
+                for move_name, move in part["moves"].items()]
+    followed += [(f"{who} ", number, name, move_name, characters["characters"][who][name],
+                  characters["characters"][who][name]["moves"][move_name])
+                 for who, number in CHARACTERS.items() for name, names in REPEATED.items() for move_name in names]
+    for who, character, name, move_name, part, move in followed:
+        start, samples = move["start"], settled(move["samples"])
+        count, _ = compare(name, part, move, character)
+        rows = []
+        for k in range(part["lag"], part["lag"] + count):
+            row, before = samples[k], samples[k - 1] if k else start
+            grounded = bool(before["collision"] & FLOOR)
+            high = not grounded and before["y"] - before["ground"] >= FALL_HEIGHT
+            # Off the floor for a single control after standing up, the game keeps a vertical speed of zero:
+            # that is the collision's, as `compare` takes it.
+            flies = not row["collision"] & FLOOR and (row["state"] in AIR or not grounded)
+            reach = ahead(name, before, before["face"])
+            wall = wall_met(name, row)
+            rows.append([move["buttons"][k - part["lag"]], row["stick"], underfoot(before), grounded, high,
+                         row["state"], row["speed"], row["heading"], row["face"],
+                         row["rise"] if flies else None, reach, wall and list(wall),
+                         not row["collision"] & FLOOR,
+                         row["state"] == "OnWall" and row["animation"] == WALKING, underfoot(row),
+                         # On a ramp the collision leaves the vertical speed, as `compare` takes it.
+                         before["rise"] if name == "slopes" and grounded else None])
+        moves[f"{who}{name} {move_name}"] = {"heading": start["heading"], "face": start["face"],
+                                            "character": character, "controls": rows}
     return json.dumps(moves, separators=(",", ":")) + chr(10)
 
 
 class DsMotionOracleTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        with ZipFile(ROOT / "benchmarks/sources/ds_motion_20261204.zip") as archive:
-            cls.record = json.loads(archive.read("recordings.json"))
+        def read(name):
+            with ZipFile(ROOT / "benchmarks/sources" / name) as archive:
+                return json.loads(archive.read("recordings.json"))
+
+        cls.record = read("ds_motion_20261204.zip")
+        cls.characters = read("ds_motion_characters_20261204.zip")
 
     def test_the_record_has_every_script_and_repeats_exactly(self):
         self.assertTrue(self.record["second_run_identical"])
@@ -155,7 +185,7 @@ class DsMotionOracleTests(unittest.TestCase):
             self.assertEqual({move: row["buttons"] for move, row in part["moves"].items()}, scripts)
 
     def test_the_simulator_fixture_is_the_record(self):
-        self.assertEqual(FIXTURE.read_text(encoding="utf-8"), controls(self.record))
+        self.assertEqual(FIXTURE.read_text(encoding="utf-8"), controls(self.record, self.characters))
 
     def test_every_followed_control_matches_the_game_to_the_bit(self):
         total = 0
@@ -165,7 +195,21 @@ class DsMotionOracleTests(unittest.TestCase):
                     compared, difference = compare(name, part, move)
                     self.assertIsNone(difference)
                     total += compared
-        self.assertGreaterEqual(total, 7600)
+        self.assertGreaterEqual(total, 8180)
+
+    def test_every_followed_control_of_the_other_characters_matches_the_game_to_the_bit(self):
+        self.assertTrue(self.characters["second_run_identical"])
+        for who, number in CHARACTERS.items():
+            total = 0
+            for name, part in self.characters["characters"][who].items():
+                if name in SETS:
+                    self.assertEqual({move: row["buttons"] for move, row in part["moves"].items()}, SETS[name][1])
+                for move_name, move in part["moves"].items():
+                    with self.subTest(character=who, set=name, move=move_name):
+                        compared, difference = compare(name, part, move, number)
+                        self.assertIsNone(difference)
+                        total += compared
+            self.assertGreaterEqual(total, 7970)
 
 
 if __name__ == "__main__":

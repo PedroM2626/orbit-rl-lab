@@ -588,21 +588,21 @@ route is claimed on Linux. The star 4 seed plans of the slow and fast clocks hav
 ### The movement states ported (4 December 2026)
 
 `player_physics.ds_motion` replaces the fitted responses with the game's own
-rules for Mario's standing, walking, turning around, crouching (with its slide),
+rules for Mario's, Luigi's, Wario's and Yoshi's standing, walking, turning around, crouching (with its slide),
 crawling, jumps, long jump, side flip, back flip, falls, landings, walls and slopes, in the
 game's integers: speeds in 4096ths of a unit per control and angles in 65536ths of a
 turn. They are read from the pinned decompilation (`daPly_c`, commit
 `f7995e8211742ddb706266241a373e661ad4ada5`).
 [`tools/measure_sm64ds_motion.py`](../tools/measure_sm64ds_motion.py) records the
-game's state, speed, angles, vertical speed and floor on 7,756 controls, on the
+game's state, speed, angles, vertical speed and floor on 8,257 controls, on the
 flat floor of the Princess's Secret Slide, against the walls beside it, at the
 entrance of Tick Tock Clock and on its ramps of 19 and 28 degrees; a second run
 was identical
 ([recording](../benchmarks/sources/ds_motion_20261204.zip)).
 [`tools/ds_motion_oracle.py`](../tools/ds_motion_oracle.py) and the simulator
 (`src/sim/ds_motion.rs`) are two separate ports. Both match the game to the bit on
-the 7,686 controls up to the first ledge grab of each move (only one wall jump
-reaches one). One sample, a walk that has just turned into a push, was taken
+the 8,181 of Mario's controls that come before a ledge grab (one wall jump
+reaches one) or a slide course's floor (one walk). One sample, a walk that has just turned into a push, was taken
 before the new state's init ran and is checked for its state alone.
 
 On walls the port follows the contact handler (`func_ov002_020c2138`) and the
@@ -626,18 +626,38 @@ floor. Static ramps of Tick Tock Clock are all class 2, which none of this pulls
 for the recording the class of one collision attribute entry was rewritten in
 the emulator's memory to 0, 3 and 4.
 
+Luigi, Wario and Yoshi scale speeds and jump launches by their own factors
+(`data_ov002_020ff170` and `020ff140`) and differ in these ways:
+
+- Luigi doubles the air acceleration, falls slowly while A is held in a jump,
+  back flips higher and ends the flip in a slow spinning fall;
+- Wario's wall jump rises at a fixed 42.7 units a control;
+- Yoshi, holding A on the way down of any jump but a triple, flutters back up
+  once; a ceiling ends it;
+- none of the three slides down a wall: one that would is pushed back into a
+  fall when it is closer than 100 units ahead, at 150 units of height.
+
+The game changed Mario into each of them (`--characters`) and recorded the same
+scripts from the same places, 24,771 controls
+([recording](../benchmarks/sources/ds_motion_characters_20261204.zip)). Both
+ports match Luigi on 7,973 of them, Wario on 8,165 and Yoshi on 8,161; the rest
+come after a move reaches a slide course's floor (class 5), which is not ported.
+A sample read before the game's collision had run (Wario and Yoshi loading an
+animation) takes the contact of the one before.
+
 A level gives its floor classes by surface label in `ds_floor_classes`; a label
 left out is class 2.
 
 ```powershell
 python tools/measure_sm64ds_motion.py --rom ROM --state FLAT --clock-state CLOCK --output ds_motion.zip
+python tools/measure_sm64ds_motion.py --rom ROM --state FLAT --clock-state CLOCK --characters --output characters.zip
 python -m unittest discover -s tests -p test_ds_motion_oracle.py -v
 ```
 
-The option is **off in every level**. It takes Mario over on dry ground, in the
+The option is **off in every level**. It takes the character over on dry ground, in the
 air and against the walls of an ordinary course and hands him back to the level's
-rules in water, on poles, in the ground pound, in knockbacks, with a power-up, on
-slide courses and for every other character. The simulator's collision says which
+rules in water, on poles, in the ground pound, in knockbacks, with a power-up and
+on slide courses. The simulator's collision says which
 wall he met, and the probes the game casts ahead are cast into its geometry; a
 ceiling or a bump that changes his velocity still reaches the machine.
 
@@ -652,10 +672,10 @@ analog stick, which is read from the decompilation only.
 
 ### Limits
 
-One character (Mario), a flat floor, two of its walls, two ramps and the digital
-pad, in an emulator rather than on a console. Camera-relative control, slide
-courses, water, poles, ledges, punches and dives and the other characters were not
-measured.
+A flat floor, two of its walls, two ramps and the digital pad, in an emulator
+rather than on a console; the other characters were changed into by writing the
+game's memory. Camera-relative control, slide courses, water, poles, ledges,
+punches and dives were not measured.
 
 ## Unsupported records and behavior limits
 
@@ -668,7 +688,7 @@ measured.
 | Power Flower blocks (2), 1-up block, Wario-only brick, heart and poles (2) | **Mapped** reference interactions. Original cap/block states, exact contact volumes and pole headstands remain incomplete; see [AVATARS](AVATARS.md). |
 | CLPS effects | Death/burning and type 17 Vanish walls are mapped; other friction, sound, water and camera behavior remains unported. Full `clps_semantics_resolved` stays false. |
 | Path/node tables, doors, exits, teleports | TTC does not use these categories. Synthetic reader tests do not validate all original layouts. |
-| DS player controller | Source character ratios and selected powers exist; the complete movement state machine is not ported. Walk, run, jumps, flips and the long jump are [measured and available as options](#ported-as-optional-responses-1-december-2026), on in the imported Tick Tock Clock DS level. |
+| DS player controller | Source character ratios and selected powers exist; the complete movement state machine is not ported (the [ported states](#the-movement-states-ported-4-december-2026) are an option, off in every level). Walk, run, jumps, flips and the long jump are [measured and available as options](#ported-as-optional-responses-1-december-2026), on in the imported Tick Tock Clock DS level. |
 
 Limits that still hold for what was imported: the mechanism adapters marked as
 approximate; the actor update order of the random clock; coins with the framework's simplified collection

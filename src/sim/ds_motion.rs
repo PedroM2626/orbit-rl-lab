@@ -1,10 +1,14 @@
-//! Mario's walk, turns, stops, crouch, crawl, jumps, air steering, falls, landings, walls and slopes of Super Mario
-//! 64 DS, in the game's own integers: speeds are fx32 (4096 is one game unit per 30 Hz control) and angles 16-bit turns.
+//! The walk, turns, stops, crouch, crawl, jumps, air steering, falls, landings, walls and slopes of Super Mario 64 DS's
+//! Mario, Luigi, Wario and Yoshi, in the game's own integers: speeds are fx32 (4096 is one game unit per 30 Hz control)
+//! and angles 16-bit turns.
 //! The states are `daPly_c`'s of the pinned decompilation; `tools/ds_motion_oracle.py` is an independent port
 //! of the same ones, and both are checked against controls recorded from the game.
 
-/// `data_ov002_020ff170[0]`, Mario's speed factor.
-const MARIO: i32 = 0xE66;
+use crate::avatar::Character;
+
+/// `data_ov002_020ff170`, each character's speed factor, and `data_ov002_020ff140`, its jump factor.
+const SPEED_FACTOR: [i32; 4] = [0xE66, 0xCCC, 0xC00, 0xCCC];
+const JUMP_FACTOR: [i32; 4] = [0x1000, 0x1000, 0xD1E, 0xE66];
 const ONE: i32 = 0x1000;
 /// The turning-around animation ends this many controls after the speed falls to 18 units.
 const AROUND_ANIMATION: i32 = 9;
@@ -28,9 +32,14 @@ pub(super) const GROUND_FALL: i32 = -0x8000;
 /// How far ahead `func_ov002_020c19d0` looks for a wall before a jump, a slide and a push, in fx32.
 pub(super) const JUMP_REACH: i32 = 0x64000;
 pub(super) const SLIDE_REACH: i32 = 0x3C000;
+/// The same look of a character who does not slide down walls, and the height it looks from.
+pub(super) const OTHERS_REACH: i32 = 0x64000;
+pub(super) const OTHERS_HEIGHT: i32 = 0x96000;
 pub(super) const PUSH_REACH: i32 = 0x50000;
 /// Getting up from a knockdown, in controls.
 const GET_UP: i32 = 22;
+/// The landing from Luigi's spin, in controls.
+const SPIN_LANDING: i32 = 12;
 /// Getting up after a slide has stopped, on the seat and on the belly, in controls.
 const BUTT_UP: i32 = 20;
 const STOMACH_UP: i32 = 18;
@@ -68,6 +77,8 @@ pub(super) enum Action {
     StomachSlide,
     SlideKickRecover,
     SlopeJump,
+    /// Luigi's slow spinning fall after a back flip.
+    Spin,
 }
 
 impl Action {
@@ -83,6 +94,7 @@ impl Action {
                 | Action::WallJump
                 | Action::SlideKickRecover
                 | Action::SlopeJump
+                | Action::Spin
         )
     }
 
@@ -104,6 +116,7 @@ enum Landing {
     Side,
     Back,
     Fall,
+    Spin,
 }
 
 impl Landing {
@@ -114,6 +127,7 @@ impl Landing {
             Landing::Long | Landing::GetUp | Landing::Side => 10,
             Landing::Back => 28,
             Landing::Fall => 16,
+            Landing::Spin => SPIN_LANDING,
         }
     }
 }
@@ -132,6 +146,8 @@ pub(super) struct Input {
     pub floor: Floor,
     /// A ceiling within `CEILING` above him.
     pub low_ceiling: bool,
+    /// The last collision met a ceiling.
+    pub ceiling: bool,
     pub grounded: bool,
     /// Off the floor and at least `FALL_HEIGHT` above whatever is under him.
     pub high: bool,
@@ -178,6 +194,8 @@ pub(super) struct Wall {
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Mario {
+    /// Whose factors and rules the movement takes; the name is the state machine's.
+    pub character: Character,
     pub action: Action,
     /// The direction of movement and the facing.
     pub heading: i32,
@@ -186,6 +204,10 @@ pub(super) struct Mario {
     pub speed: i32,
     pub rise: i32,
     gravity: i32,
+    /// The fastest this fall may get.
+    terminal: i32,
+    /// The last collision met a ceiling.
+    ceiling: bool,
     airborne: bool,
     timer: i32,
     grace: i32,
@@ -220,7 +242,7 @@ pub(super) struct Mario {
     floor: Floor,
     /// The controls a walk started from standing leaves a class 0 slope without pull.
     walk_timer: i32,
-    /// A slide's bounce in the air, or its getting up once stopped.
+    /// A slide's bounce in the air, its getting up once stopped, or the flutter Yoshi has left in a jump.
     work: bool,
     /// A slide has been on the floor.
     on_floor: bool,
@@ -232,12 +254,15 @@ pub(super) struct Mario {
 impl Default for Mario {
     fn default() -> Self {
         Self {
+            character: Character::Mario,
             action: Action::Wait,
             heading: 0,
             face: 0,
             speed: 0,
             rise: GROUND_FALL,
             gravity: GRAVITY,
+            terminal: TERMINAL,
+            ceiling: false,
             airborne: false,
             timer: 900,
             grace: 0,
@@ -284,10 +309,6 @@ fn angle_difference(a: i32, b: i32) -> i32 {
 
 fn fx_mul(a: i32, b: i32) -> i32 {
     ((i64::from(a) * i64::from(b) + 0x800) >> 12) as i32
-}
-
-fn scaled(speed: i32) -> i32 {
-    fx_mul(speed, MARIO)
 }
 
 /// `FX_SinCosTable_`: 4096 entries a turn, in fx16.
@@ -464,20 +485,22 @@ impl Input {
 const STICK_LOW: i32 = 0x471;
 const STICK_MIDDLE: i32 = 0x955;
 
-/// `UpdateWalkingSpeed` for a stick short of its end.
-fn stick_speed(magnitude: i32) -> i32 {
-    if magnitude <= STICK_LOW {
-        0
-    } else if magnitude <= STICK_MIDDLE {
-        ((((magnitude * 0x24) >> 12) - 0xA) << 15) / (0x15 - 0xA)
-    } else {
-        fx_mul(scaled(0x28000), magnitude).max(scaled(0xA000))
-    }
-}
-
 impl Mario {
+    /// `UpdateWalkingSpeed` for a stick short of its end.
+    fn stick_speed(&self, magnitude: i32) -> i32 {
+        if magnitude <= STICK_LOW {
+            0
+        } else if magnitude <= STICK_MIDDLE {
+            ((((magnitude * 0x24) >> 12) - 0xA) << 15) / (0x15 - 0xA)
+        } else {
+            fx_mul(self.scaled(0x28000), magnitude).max(self.scaled(0xA000))
+        }
+    }
+
     /// Takes Mario over in the middle of whatever he was doing.
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn resume(
+        character: Character,
         heading: i32,
         face: i32,
         speed: i32,
@@ -493,6 +516,7 @@ impl Mario {
             (false, _) => Action::Fall,
         };
         Self {
+            character,
             action,
             heading,
             face,
@@ -521,6 +545,7 @@ impl Mario {
         self.ahead = input.ahead;
         self.floor = input.floor;
         self.low_ceiling = input.low_ceiling;
+        self.ceiling = input.ceiling;
         self.snap = 0;
         self.airborne = !input.grounded;
         if input.grounded {
@@ -560,16 +585,37 @@ impl Mario {
             Action::ButtSlide => self.butt_slide(jumped, input),
             Action::StomachSlide => self.stomach_slide(jumped, input),
             Action::SlopeJump => self.slope_jump(input),
+            Action::Spin => self.spin(input),
             _ => self.fly(jumped, input),
         }
-        self.rise = (self.rise + self.gravity).max(TERMINAL);
+        self.rise = (self.rise + self.gravity).max(self.terminal);
     }
 
     fn change(&mut self, action: Action, timer: i32) {
         self.action = action;
         self.timer = timer;
         self.gravity = GRAVITY;
+        self.terminal = TERMINAL;
         self.no_slide = false;
+    }
+
+    /// `ScaleByCharFactor`.
+    fn scaled(&self, speed: i32) -> i32 {
+        fx_mul(speed, SPEED_FACTOR[self.character as usize])
+    }
+
+    /// `SetVertSpeedByCharFactor`.
+    fn launch(&self, speed: i32) -> i32 {
+        fx_mul(speed, JUMP_FACTOR[self.character as usize])
+    }
+
+    /// `func_ov002_020bf27c`: what Yoshi and Luigi make of a gravity.
+    fn character_gravity(&self, gravity: i32) -> i32 {
+        match self.character {
+            Character::Yoshi => gravity * 90 / 100,
+            Character::Luigi => gravity >> 2,
+            _ => gravity,
+        }
     }
 
     /// `func_ov002_020c031c`: a crawl takes a class 0 floor for a class 2 one.
@@ -760,7 +806,7 @@ impl Mario {
                 if !self.leaves_ground(jumped, input.high, false) {
                     self.heading = approach_angle(self.heading, input.wanted, 0x10, 0x2000, 0x100);
                     self.face = self.heading;
-                    target = fx_mul(scaled(0x8000), input.magnitude).max(scaled(0x1000));
+                    target = fx_mul(self.scaled(0x8000), input.magnitude).max(self.scaled(0x1000));
                     rate = 0x1000;
                 } else {
                     return;
@@ -1016,12 +1062,15 @@ impl Mario {
         } else {
             0
         };
-        if stage == 2 && self.speed <= scaled(0x14000) {
+        if stage == 2 && self.speed <= self.scaled(0x14000) {
             stage = 0;
         }
-        self.take_off(Action::Jump, LAUNCH[stage] + (self.speed >> 2));
+        self.take_off(Action::Jump, self.launch(LAUNCH[stage] + (self.speed >> 2)));
         self.stage = stage;
-        self.speed = fx_mul(self.speed.min(scaled(0x64000)), 0xCCC);
+        // Yoshi may flutter once in any jump but the third of the combo.
+        self.work = self.character == Character::Yoshi && stage != 2;
+        self.step = 0;
+        self.speed = fx_mul(self.speed.min(self.scaled(0x64000)), 0xCCC);
         if angle_difference(self.heading, self.face) >= 0x4000 {
             self.speed >>= 2;
         }
@@ -1045,7 +1094,12 @@ impl Mario {
         if self.try_steep_jump() {
             return;
         }
-        self.take_off(Action::BackFlip, 0x3E000);
+        let rise = if self.character == Character::Luigi {
+            0x4C000
+        } else {
+            0x3E000
+        };
+        self.take_off(Action::BackFlip, rise);
         self.stage = 0;
         self.speed = 0x10000;
         self.heading = s16(self.face + 0x8000);
@@ -1064,6 +1118,9 @@ impl Mario {
 
     /// `UpdateAirMovement`.
     fn steer(&mut self, input: Input, mut acceleration: i32, deceleration: i32) {
+        if self.character == Character::Luigi {
+            acceleration <<= 1;
+        }
         let target = if input.pad() {
             // Steering into the wall he is against takes the speed down to three units.
             if let Some(wall) = self.wall {
@@ -1073,9 +1130,9 @@ impl Mario {
             }
             let mut target = if self.action == Action::LongJump {
                 let turn = s16(angle_difference(input.wanted, self.face) + 0x4000);
-                fx_mul(scaled(0x3C000), sine(turn)).abs().max(0xA000)
+                fx_mul(self.scaled(0x3C000), sine(turn)).abs().max(0xA000)
             } else {
-                fx_mul(scaled(0x21000), input.magnitude).max(scaled(0xA000))
+                fx_mul(self.scaled(0x21000), input.magnitude).max(self.scaled(0xA000))
             };
             let mut yaw = input.wanted;
             if self.speed == 0 {
@@ -1106,7 +1163,7 @@ impl Mario {
         };
         self.steer(input, acceleration, 0x800);
         if self.action == Action::Fall && self.airborne {
-            self.speed = self.speed.min(scaled(0x28000));
+            self.speed = self.speed.min(self.scaled(0x28000));
         }
         if !self.airborne {
             self.buffered = self.action == Action::Jump && self.timer != 0;
@@ -1118,20 +1175,74 @@ impl Mario {
                 if jumped && self.action == Action::Jump {
                     self.timer = 5;
                 }
-                self.gravity = GRAVITY;
-                if self.rise >= 0 {
-                    self.gravity = if self.stage == 2 || self.jump_held {
-                        -0x3400
-                    } else {
-                        -0x8000
-                    };
+                if self.action == Action::Jump && self.stage == 2 {
+                    self.gravity = if self.rise >= 0 { -0x3400 } else { GRAVITY };
+                } else if self.character == Character::Yoshi {
+                    self.flutter();
+                } else {
+                    self.gravity = GRAVITY;
+                    if self.rise >= 0 {
+                        self.gravity = if self.jump_held { -0x3400 } else { -0x8000 };
+                    } else if self.character == Character::Luigi && self.jump_held {
+                        // Luigi's scuttle.
+                        self.gravity = self.character_gravity(GRAVITY);
+                    }
                 }
             }
             Action::SideFlip | Action::BackFlip | Action::SlideKickRecover => {
                 self.gravity = if self.rise >= 0 { -0x3400 } else { GRAVITY };
+                if self.character == Character::Luigi
+                    && self.action == Action::BackFlip
+                    && self.rise < 0
+                {
+                    self.change(Action::Spin, 0);
+                    self.terminal = -0x10000;
+                }
             }
             _ => {}
         }
+    }
+
+    /// Yoshi's part of a jump (`func_ov002_020e1c20`): holding jump as he comes down, he flutters up once.
+    fn flutter(&mut self) {
+        if self.ceiling {
+            self.change(Action::Fall, 0);
+            return;
+        }
+        if self.step != 0 {
+            if self.jump_held {
+                self.speed = fx_mul(self.speed, 0xF00);
+                self.rise += if self.rise < 0 { 0xC00 } else { 0x1000 };
+                if self.rise < 0x11000 {
+                    return;
+                }
+            }
+            self.step = 0;
+            self.work = false;
+            return;
+        }
+        self.gravity = self.character_gravity(GRAVITY);
+        if self.rise >= 0 {
+            self.gravity = if self.jump_held {
+                self.character_gravity(-0x3000)
+            } else {
+                -0x8000
+            };
+        } else if self.rise < -0x8000 && self.jump_held && self.work {
+            self.step = 1;
+            self.gravity = 0;
+        }
+    }
+
+    /// `St_Spin_Main`: holding jump he falls slower and turns faster. The landing control still turns him once more.
+    fn spin(&mut self, input: Input) {
+        self.steer(input, 0x1000, 0x1000);
+        if !self.airborne {
+            self.face = self.heading;
+            self.start_landing();
+        }
+        self.terminal = if self.jump_held { -0x9000 } else { -0xC000 };
+        self.face = s16(self.face + if self.jump_held { 0x2000 } else { 0x1800 });
     }
 
     fn start_landing(&mut self) {
@@ -1148,6 +1259,7 @@ impl Mario {
             Action::SideFlip => Landing::Side,
             Action::BackFlip => Landing::Back,
             Action::WallJump | Action::SlideKickRecover => Landing::Jump,
+            Action::Spin => Landing::Spin,
             _ => Landing::Fall,
         };
         if origin == Action::BackFlip {
@@ -1174,7 +1286,7 @@ impl Mario {
             self.jump();
             return;
         }
-        let target = fx_mul(scaled(0x20000), input.magnitude);
+        let target = fx_mul(self.scaled(0x20000), input.magnitude);
         self.speed = approach(self.speed, target, 0x4000);
         if self.landed_from == Action::BackFlip {
             self.speed = 0;
@@ -1209,7 +1321,7 @@ impl Mario {
     }
 
     fn start_walk(&mut self, from_wait: bool, input: Input) {
-        self.speed = self.speed.clamp(-0xE000, scaled(0x28000));
+        self.speed = self.speed.clamp(-0xE000, self.scaled(0x28000));
         let timer = if self.speed == 0 { 60 } else { 0 };
         self.change(Action::Walk, timer);
         self.braking = false;
@@ -1228,9 +1340,9 @@ impl Mario {
         if input.pad() {
             self.grace = 4;
             target = if input.magnitude < ONE {
-                stick_speed(input.magnitude)
+                self.stick_speed(input.magnitude)
             } else {
-                scaled(if input.run {
+                self.scaled(if input.run {
                     0x28000
                 } else if self.timer > 0 {
                     0xA000
@@ -1241,7 +1353,7 @@ impl Mario {
             rate = ONE;
             let difference = angle_difference(self.heading, input.wanted);
             if difference > 0x6000 {
-                if self.speed >= scaled(0x1C000) {
+                if self.speed >= self.scaled(0x1C000) {
                     self.change(Action::TurnAround, 0);
                     self.around = -1;
                     return;
@@ -1279,12 +1391,12 @@ impl Mario {
             } else if self.grace == 0 {
                 rate = ONE;
                 self.speed = self.speed.max(-0xA000);
-                if self.speed > scaled(0x10000) {
-                    self.speed = scaled(0x10000);
+                if self.speed > self.scaled(0x10000) {
+                    self.speed = self.scaled(0x10000);
                     self.braking = true;
                 }
             }
-            if self.speed < scaled(0xA000) {
+            if self.speed < self.scaled(0xA000) {
                 self.timer = 60;
             }
         }
@@ -1330,7 +1442,7 @@ impl Mario {
             0x1000,
             0x200,
         );
-        self.speed = approach(self.speed, -scaled(0x28000), rate);
+        self.speed = approach(self.speed, -self.scaled(0x28000), rate);
         self.face = approach_angle(self.face, self.heading, 8, 0x2000, 0x800);
         if jumped {
             self.side_flip(input.wanted);
@@ -1383,7 +1495,7 @@ impl Mario {
         self.prev_rise = self.rise;
     }
 
-    /// `func_ov002_020c1c84` for Mario.
+    /// `func_ov002_020c1c84`: Mario slides down the wall; the others fall back off it.
     fn slide_down(&mut self, wall: Wall) -> bool {
         if self.no_slide
             || !self.airborne
@@ -1397,7 +1509,15 @@ impl Mario {
         self.reflected = s16(self.heading - s16(self.heading - into) * 2);
         self.face = into;
         self.heading = into;
-        if reaches(into, wall.angle, wall.slide_gap, SLIDE_REACH) {
+        if self.character != Character::Mario {
+            if reaches(into, wall.angle, wall.slide_gap, OTHERS_REACH) {
+                self.change(Action::Fall, 0);
+                self.stage = 0;
+                self.speed = -0x12000;
+            } else {
+                self.speed = 0;
+            }
+        } else if reaches(into, wall.angle, wall.slide_gap, SLIDE_REACH) {
             self.change(Action::WallSlide, 7);
             self.speed = 0;
             self.rise = self.rise.min(0);
@@ -1510,7 +1630,14 @@ impl Mario {
 
     /// `St_WallJump_Init`.
     fn wall_jump(&mut self) {
-        self.take_off(Action::WallJump, 0x3E000);
+        let rise = if self.character == Character::Wario {
+            0x2AA00
+        } else {
+            self.launch(0x3E000)
+        };
+        self.take_off(Action::WallJump, rise);
+        self.work = true;
+        self.step = 0;
         self.combo = 0;
         self.stage = 0;
         self.speed = 0x18000;
@@ -1580,6 +1707,12 @@ mod tests {
         for (name, entry) in moves.as_object().unwrap() {
             let number = |value: &serde_json::Value| value.as_i64().unwrap() as i32;
             let mut mario = Mario {
+                character: [
+                    Character::Mario,
+                    Character::Luigi,
+                    Character::Wario,
+                    Character::Yoshi,
+                ][number(&entry["character"]) as usize],
                 heading: number(&entry["heading"]),
                 face: number(&entry["face"]),
                 ..Mario::default()
@@ -1603,6 +1736,7 @@ mod tests {
                     wanted: number(&row[1]),
                     floor: underfoot,
                     low_ceiling: false,
+                    ceiling: false,
                     grounded: row[3].as_bool().unwrap(),
                     high: row[4].as_bool().unwrap(),
                     ahead: row[10].as_i64().map_or(i32::MAX, |v| v as i32),
@@ -1639,6 +1773,6 @@ mod tests {
                 compared += 1;
             }
         }
-        assert!(compared > 7600, "{compared}");
+        assert!(compared > 10500, "{compared}");
     }
 }

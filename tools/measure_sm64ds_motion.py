@@ -4,7 +4,7 @@ Needs py-desmume, your own USA Rev 1 ROM and two savestates: Mario idle on the f
 Princess's Secret Slide (open towards the upper left) and idle at the entrance of Tick Tock Clock. The files are
 copied to a temporary folder; nothing else is written beside the output.
 
-  python tools/measure_sm64ds_motion.py --rom ROM --state STATE --clock-state STATE --output FILE.zip
+  python tools/measure_sm64ds_motion.py --rom ROM --state STATE --clock-state STATE --output FILE.zip [--characters]
 
 A control is 1/30 s, two emulated frames, and the sample is the player after the first of them. Buttons: U, D, L
 and R the directional pad, Y run, B jump, c crouch (the R shoulder button). The fields are daPly_c's, as raw
@@ -14,6 +14,9 @@ control later than at the slide.
 
 The slopes are two static ramps of the clock, of 19.4 and 28 degrees: Mario is put above them, and the floor class of
 their collision surface (CLPS entry 9, bits 12 to 14) is written in RAM to try every class on them.
+
+With --characters the same scripts are recorded as Luigi, Wario and Yoshi instead: the player's character is written
+in RAM and the game's own change of character loads the new one, after which the state is saved for the moves.
 """
 import argparse
 from hashlib import sha256
@@ -34,13 +37,19 @@ FIELDS = {"x": (0x5C, 4, True), "y": (0x60, 4, True), "z": (0x64, 4, True), "fac
           "timer": (0x6A4, 2, False), "combo": (0x6A8, 2, False), "crouch_timer": (0x6B0, 2, False),
           "flags": (0x6CE, 2, False), "stick": (0x6D2, 2, True), "stage": (0x6E1, 1, False),
           "collision": (0x6E9, 1, False), "normal_x": (0x554, 4, True), "normal_y": (0x558, 4, True),
-          "normal_z": (0x55C, 4, True), "floor_angle": (0x69A, 2, True), "walk_timer": (0x6B8, 2, False)}
+          "normal_z": (0x55C, 4, True), "floor_angle": (0x69A, 2, True), "walk_timer": (0x6B8, 2, False),
+          # Set while the collision holds a slide course's floor, which turns and walls treat their own way.
+          "slide_type": (0x70E, 1, False)}
 # The state records of this ROM's overlay 2, named after the St_*_Main of the decompilation they run.
 STATES = {0x21071B4: "Hurt", 0x210725C: "Walk", 0x2107274: "Wait", 0x21072A4: "TurnAround", 0x21072BC: "Jump",
           0x21072D4: "Fall", 0x2107304: "SideFlip", 0x21074CC: "WallSlide", 0x2107544: "Land",
           0x2107604: "Crouch", 0x2107634: "Crawl", 0x210764C: "BackFlip",
           0x210767C: "LongJump", 0x210755C: "OnWall", 0x21074FC: "WallJump", 0x2107454: "ButtSlide",
-          0x210743C: "StomachSlide", 0x210731C: "SlideKickRecover", 0x2107514: "SlopeJump"}
+          0x210743C: "StomachSlide", 0x210731C: "SlideKickRecover", 0x2107514: "SlopeJump",
+          0x2107574: "Spin"}
+CHARACTERS = {"luigi": 1, "wario": 2, "yoshi": 3}
+# daPly_c: the character, the one it was and the one it becomes, and the phase of a change.
+CHARACTER, PREVIOUS, NEXT, CHANGE = 0x6D9, 0x6DC, 0x6DD, 0x73C
 # Where the clock's collision classes are in RAM, eight bytes an entry.
 CLASSES = 0x02109494
 
@@ -93,6 +102,10 @@ AIR = {
     "side_flip_release": script((32, "ULY"), (3, "DRY"), (3, "DRYB"), (45, "")),
     "long_jump_at_once": script((22, "ULY"), (4, "ULYcB"), (40, "ULY")),
     "backflip_at_once": script((3, ""), (4, "cB"), (50, "")),
+    # Long enough for Luigi's spinning fall to land.
+    "backflip_fall": script((3, ""), (4, "c"), (2, "cB"), (140, "")),
+    "backflip_fall_held": script((3, ""), (4, "c"), (2, "cB"), (150, "B"), (30, "")),
+    "backflip_fall_pad": script((3, ""), (4, "c"), (2, "cB"), (34, ""), (90, "U"), (30, "")),
     "crouch_run": script((22, "ULY"), (60, "c"), (30, "")),
     "crouch_walk": script((10, "UL"), (60, "c"), (30, "")),
     "crouch_steer": script((22, "ULY"), (14, "ULc"), (14, "URc"), (12, "DRc"), (30, "")),
@@ -189,8 +202,9 @@ class Game:
         self.keymask = keymask
         self.keys = {"U": Keys.KEY_UP, "D": Keys.KEY_DOWN, "L": Keys.KEY_LEFT, "R": Keys.KEY_RIGHT,
                      "B": Keys.KEY_B, "Y": Keys.KEY_Y, "c": Keys.KEY_R}
-        self.states = {name: str(Path(shutil.copy(source, folder / f"state-{name}.dst")))
-                       for name, source in states.items()}
+        self.base = {name: str(Path(shutil.copy(source, folder / f"state-{name}.dst")))
+                     for name, source in states.items()}
+        self.states = dict(self.base)
         self.emulator = DeSmuME()
         self.emulator.open(str(shutil.copy(rom, folder / "game.nds")))
         self.emulator.volume_set(0)
@@ -238,6 +252,30 @@ class Game:
     def lift(self, units):
         self.poke(PLAYER + FIELDS["y"][0], self.read(*FIELDS["y"]) + units * 4096, 4)
 
+    def become(self, character, folder):
+        """Saves every state again with the player changed into `character` by the game itself."""
+        for name, source in self.base.items():
+            self.emulator.savestate.load_file(source)
+            self.hold("")
+            for _ in range(10):
+                self.emulator.cycle()
+            for offset, value, size in ((PREVIOUS, self.read(CHARACTER, 1, False), 1), (NEXT, character, 1),
+                                        (CHARACTER, character, 1), (CHANGE, 1, 2)):
+                self.poke(PLAYER + offset, value, size)
+            frames = 0
+            while self.read(CHANGE, 2, False) and frames < 600:
+                self.emulator.cycle()
+                frames += 1
+            # An even number of frames, so that a control still starts on the frame it did.
+            for _ in range(30 + frames % 2):
+                self.emulator.cycle()
+            # `param1`, which the movement reads, is the new character's once the change is over.
+            if self.read(CHANGE, 2, False) or self.read(0x008, 4, False) != character:
+                raise RuntimeError(f"the player did not change into character {character}")
+            target = str(folder / f"state-{name}-{character}.dst")
+            self.emulator.savestate.save_file(target)
+            self.states[name] = target
+
     def record(self, state, entries, drop=None, ramp=None):
         self.emulator.savestate.load_file(self.states[state])
         self.hold("")
@@ -282,18 +320,29 @@ def main():
     parser.add_argument("--state", type=Path, required=True, help="Idle on the flat floor after the secret slide")
     parser.add_argument("--clock-state", type=Path, required=True, help="Idle at the entrance of Tick Tock Clock")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--characters", action="store_true", help="Record Luigi, Wario and Yoshi instead of Mario")
     args = parser.parse_args()
     states = {"flat": args.state, "clock": args.clock_state}
     digest = lambda path: sha256(path.read_bytes()).hexdigest()
     with TemporaryDirectory(prefix="mario-rl-sm64ds-", ignore_cleanup_errors=True) as folder:
         game = Game(args.rom, states, Path(folder))
-        sets = measure(game)
-        again = measure(game)
-    report = {"kind": "sm64ds_player_motion_from_the_game", "emulator": "py-desmume", "rom_sha256": digest(args.rom),
+        if args.characters:
+            runs = [{}, {}]
+            for name, character in CHARACTERS.items():
+                game.become(character, Path(folder))
+                for run in runs:
+                    run[name] = measure(game)
+                    print(f"{name} recorded", flush=True)
+            first, again = runs
+        else:
+            first, again = measure(game), measure(game)
+    report = {"kind": f"sm64ds_{'character' if args.characters else 'player'}_motion_from_the_game",
+              "emulator": "py-desmume", "rom_sha256": digest(args.rom),
               "state_sha256": {name: digest(path) for name, path in states.items()},
-              "second_run_identical": sets == again, "sets": sets}
+              "second_run_identical": first == again, "characters" if args.characters else "sets": first}
     write(args.output, report)
-    count = sum(len(move["samples"]) for part in sets.values() for move in part["moves"].values())
+    parts = [part for one in first.values() for part in one.values()] if args.characters else first.values()
+    count = sum(len(move["samples"]) for part in parts for move in part["moves"].values())
     print(f"{count} controls; second run identical: {report['second_run_identical']}", flush=True)
 
 

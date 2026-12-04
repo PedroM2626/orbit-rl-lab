@@ -98,6 +98,68 @@ fn ported_ds_movement_walks_jumps_and_stays_on_the_floor_between() {
     }
 }
 
+/// The flat floor with the DS movement, played by `character`.
+fn ds_character(character: &str) -> (CompiledLevel, State) {
+    let mut level = fixture();
+    level["player_physics"]["ds_motion"] = json!(true);
+    level["physics_profile"] = json!("mario64_ds");
+    level["character"] = json!(character);
+    let c = compile(level);
+    let mut s = State::new(&c, 0);
+    for _ in 0..30 {
+        s.step(&c, &[0.; 5]);
+    }
+    (c, s)
+}
+
+#[test]
+fn ported_ds_movement_gives_each_character_its_own_run_back_flip_and_flutter() {
+    // The top run is 40 game units a control by each speed factor.
+    for (character, speed) in [
+        ("mario", 10.8),
+        ("luigi", 9.6),
+        ("wario", 9.0),
+        ("yoshi", 9.6),
+    ] {
+        let (c, mut s) = ds_character(character);
+        for _ in 0..70 {
+            s.step(&c, &[1., 0., 0., 0., 0.]);
+        }
+        assert!(
+            (s.velocity.x - speed).abs() < 0.05,
+            "{character}: {:?}",
+            s.velocity
+        );
+    }
+    // Only Luigi's back flip ends in a spin, which falls no faster than twelve units a control.
+    for (character, spins) in [("mario", false), ("luigi", true)] {
+        let (c, mut s) = ds_character(character);
+        for _ in 0..4 {
+            s.step(&c, &[0., 0., 0., 1., 0.]);
+        }
+        s.step(&c, &[0., 0., 1., 1., 0.]);
+        assert!(!s.grounded);
+        let mut slowest: f32 = 0.0;
+        while !s.grounded {
+            s.step(&c, &[0.; 5]);
+            slowest = slowest.min(s.velocity.y);
+        }
+        assert_eq!(slowest > -3.7, spins, "{character}: {slowest}");
+    }
+    // Holding jump on the way down, Yoshi alone flutters back up.
+    for (character, flutters) in [("mario", false), ("yoshi", true)] {
+        let (c, mut s) = ds_character(character);
+        s.step(&c, &[0., 0., 1., 0., 0.]);
+        let (mut fell, mut climbed) = (false, false);
+        while !s.grounded {
+            s.step(&c, &[0., 0., 1., 0., 0.]);
+            fell |= s.velocity.y < -2.0;
+            climbed |= fell && s.velocity.y > 0.5;
+        }
+        assert_eq!(climbed, flutters, "{character}");
+    }
+}
+
 /// The DS movement on a long ramp of 19.4 degrees falling towards +x, given a floor class.
 fn ds_ramp(class: Option<u8>) -> CompiledLevel {
     let mut level = fixture();

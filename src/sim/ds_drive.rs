@@ -1,4 +1,4 @@
-//! Runs `ds_motion` in a `ds_motion` level: it takes Mario over while he walks, jumps and lands on dry
+//! Runs `ds_motion` in a `ds_motion` level: it takes the character over while he walks, jumps and lands on dry
 //! ground or against a wall, and hands him back for water, poles, the ground pound and knockbacks.
 use super::{ds_motion, CompiledLevel, State, COLLISION_SKIN, CONTROL_DT, WALL_CONTACT_GRACE};
 use crate::collision::SurfaceProps;
@@ -174,7 +174,6 @@ impl State {
         let crouch = action[3] > 0.5;
         let touched = self.ds_touch.take();
         let eligible = physics.ds_motion
-            && self.avatar.character == crate::avatar::Character::Mario
             && self.avatar.power == crate::avatar::PowerUp::None
             && !self.riding_yoshi
             && !self.cloud_form
@@ -202,6 +201,7 @@ impl State {
                     angle(self.facing)
                 };
                 let mario = ds_motion::Mario::resume(
+                    self.avatar.character,
                     heading,
                     angle(self.facing),
                     speed(along.length()),
@@ -218,6 +218,8 @@ impl State {
                 }
             }
         };
+        // A cap can change who he is in the middle of anything.
+        driven.mario.character = self.avatar.character;
         // A wall he leans on or slides down need not push back on every control.
         let leaning = matches!(
             driven.mario.action,
@@ -243,7 +245,13 @@ impl State {
             };
             ds_motion::Wall {
                 angle: angle(normal),
-                slide_gap: gap(HIGH),
+                slide_gap: gap(
+                    if driven.mario.character == crate::avatar::Character::Mario {
+                        HIGH
+                    } else {
+                        ds_motion::OTHERS_HEIGHT as f32 / 4096.0 * UNIT
+                    },
+                ),
                 push_gap: gap(LOW),
             }
         });
@@ -267,6 +275,11 @@ impl State {
                 driven.mario.speed = speed(along.length());
             }
         }
+        // A climb cut short is a ceiling, which ends Yoshi's flutter.
+        let ceiling = driven
+            .vertical
+            .is_some_and(|expected| expected > NUDGE && rising <= 0.0)
+            && !self.grounded;
         if let Some(expected) = driven.vertical.filter(|_| !self.grounded) {
             if (rising - expected).abs() > NUDGE + NUDGE_SHARE * expected.abs() {
                 driven.mario.rise = speed(rising);
@@ -307,6 +320,7 @@ impl State {
             },
             floor,
             low_ceiling,
+            ceiling,
             grounded,
             high,
             ahead,

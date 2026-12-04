@@ -210,7 +210,8 @@ impl State {
             self.avatar.flutter_left = 0.0;
             self.avatar.energy = 1.0;
         }
-        if self.avatar.character == Character::Yoshi && !self.grounded {
+        // The ported movement flutters by its own rules.
+        if self.avatar.character == Character::Yoshi && !self.grounded && self.ds_driven.is_none() {
             if held && vertical.dot(self.up) <= 0.0 && !self.avatar.flutter_used {
                 self.avatar.flutter_used = true;
                 self.avatar.flutter_left = 0.8;
