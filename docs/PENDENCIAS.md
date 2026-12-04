@@ -607,7 +607,15 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   semente, estão gravadas e verificadas no Windows). No Linux GNU, nove delas
   ainda divergem (100 moedas da semente 3, estrela 6 das sementes 0 e 6 e
   moedas vermelhas da semente 3). [Relógio aleatório do DS](IMPORT_DS.md#random-clock-2-december-2026).
-- Completar IA dos inimigos e a máquina de movimentação original dos personagens.
+- Máquina de movimentação do DS: em 4 de dezembro o parado, andar, meia-volta,
+  agachar e deslizar, rastejar, pulos, salto longo, cambalhotas, quedas e pousos
+  do Mario foram portados e batem com o jogo em 4.466 controles gravados. A
+  opção `ds_motion` está desligada em todas as fases, então as rotas não mudaram.
+  Com ela ligada na Tick Tock Clock, as rotas do Mario deixam de terminar e
+  precisam ser buscadas de novo. Faltam paredes (deslizar na parede, pulo na
+  parede, trombada e empurrão), escorregar nos mecanismos inclinados, teto baixo,
+  Luigi, Wario e Yoshi. [O que foi portado](IMPORT_DS.md#the-movement-states-ported-4-december-2026).
+- Completar IA dos inimigos e os demais estados do jogador do DS.
 - Completar estados de bonés, blocos e Power Flower, sensores e temporizadores;
   as interações disponíveis são de referência.
 - Implementar parada de mãos nos postes e demais estados/animações originais.
