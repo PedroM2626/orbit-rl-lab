@@ -596,10 +596,14 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   estão implementados, com apoio pela física de referência. A estrela 4
   tem oito provas condicionadas à semente em cada um dos três relógios.
   [Percursos com o relógio parado](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
-- Portar Flame Chomp, Heave-Ho, placas e Enemy Switch/Spawner. Os dois
+- Portar Flame Chomp, Heave-Ho e Enemy Switch/Spawner. Os dois
   [Amps](IMPORT_DS.md#amps-4-december-2026) foram portados em 4 de dezembro
   (órbita, contato e choque, iguais ao jogo nas gravações) como opção
   `--amps` do importador, desligada na fase até as rotas serem refeitas.
+- A [colisão da placa em repouso](IMPORT_DS.md#sign-post-collision-4-december-2026)
+  foi comparada com o jogo e está disponível na opção `--signs`. Ainda faltam
+  diálogo, pisão, transporte, quebra e reaparecimento, além da validação das
+  rotas com o colisor ativo.
 - Relógio aleatório do DS: em 2 de dezembro o nível ganhou as variantes
   `star_N_random` e `hundred_coins_star_N_random`, com os oito mecanismos
   executando o método `Behavior` de cada ator a 30 Hz, conferidos contra um
@@ -636,8 +640,8 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   êmbolos já [batem com o jogo](IMPORT_DS.md#compared-with-the-game-4-december-2026)
   atualização por atualização. [Mecanismos](IMPORT_DS.md#routes-after-the-pound-and-the-source-clocks).
 - Validar o lançamento, o pouso, a coleta da estrela de 100 moedas e os estados
-  de câmera e save no jogo original. As 21 variantes do simulador passam
-  em oito sementes por runtime testado. No Linux GNU, as rotas lentas e
+  de câmera e save no jogo original. As 21 variantes de 100 moedas com
+  relógio fixo passam em oito sementes por runtime testado. No Linux GNU, as rotas lentas e
   rápidas usam correção de controles.
   [Evidências de coleta](IMPORT_DS.md#objectives-and-mission-filters).
 - Resolver o descritor e a entrada inferida da Princess's Secret Slide do DS;

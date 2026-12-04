@@ -51,15 +51,17 @@ full-start replays for all five Silver Stars and the final star at all three
 clock settings. Fast-clock Windows GNU and Linux GNU use separate recordings.
 [Runtime scope](IMPORT_DS.md#silver-star-runtime-adapter) and
 [fast-clock replay evidence](../benchmarks/ttc_ds_luigi_star_7_fast_20261126.json).
-All 21 100-coin variants pass from spawn on Windows GNU, archived Windows
+All 21 fixed-clock 100-coin variants pass from spawn on Windows GNU, archived Windows
 MSVC and Linux GNU. The slow and fast routes use bounded feedback on Linux.
 The stopped Thwomp uses separate inputs per seed on all three tested builds.
-All 42 TTC DS objectives have simulator replay evidence.
+All 42 fixed-clock objectives have simulator replay evidence. The five
+random-clock missions awaiting canonical replays are tracked in the
+[current inventory](PENDENCIAS.md#1-objetivos-e-evidências-que-ainda-faltam).
 [100-coin replays](IMPORT_DS.md#objectives-and-mission-filters) and
 [stopped Thwomp seed plans](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
 The Windows GNU adapter build passed 400 Python tests without skips and 229
 Rust tests. The matching current Linux source also passed 229 local Rust tests.
-Hosted verification remains blocked. [CI status](CI.md).
+Hosted verification resumed in December. [CI status](CI.md).
 All four nonterminal TTC N64 inspection variants pass native spawn, support-ray
 and clock-pose checks in eight seeds on each tested runtime. [Inspection evidence](../benchmarks/nonterminal_inspections.json).
 Recurrent PPO (GRU), seeded frozen-policy perturbation evaluation and per-episode

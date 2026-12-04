@@ -855,6 +855,26 @@ class OptionalLocalOriginalDataIntegration(unittest.TestCase):
         self.assertFalse(any(record.get("internal_name") == "BIRIKYU" for record in report["unsupported_records"]))
         self.assertFalse(any("Amp, Flame Chomp" in note for note in metadata["limitations"]))
 
+    def test_optional_sign_import_matches_the_recorded_idle_pose(self):
+        level, _, _ = import_original_rom(LOCAL_ROM, signs=True)
+        measurement = json.loads((ROOT / "benchmarks/ds_ttc_sign_20261204.json").read_text(encoding="utf-8"))
+        source = measurement["game"]["sign"]
+        signs = [mesh for mesh in level["meshes"] if mesh.get("source", {}).get("internal_name") == "TATEFUDA"]
+        self.assertEqual(len(signs), 1)
+        sign = signs[0]
+        self.assertEqual(sign["position"], [value / 4096 / 100 for value in source["position_fixed"]])
+        self.assertAlmostEqual(sign["rotation"][1], source["yaw"] * math.tau / 65536)
+        self.assertEqual(sign["source"]["param"], source["parameter"])
+        self.assertEqual(sign["source"]["collision_load_scale"], 0x199 / 0x1000)
+        self.assertEqual(len(sign["triangles"]), 10)
+        self.assertEqual(sign["variants"], [])
+        self.assertEqual(level["player_physics"], self.level["player_physics"])
+
+        report = level["metadata"]["import_report"]
+        self.assertTrue(any(record.get("entity") == sign["id"] for record in report["mapped_records"]))
+        self.assertFalse(any(record.get("internal_name") == "TATEFUDA" for record in report["unsupported_records"]))
+        self.assertFalse(any(mesh.get("id") == sign["id"] for mesh in self.level["meshes"]))
+
     def test_descriptor_and_internal_ids_come_from_the_rom(self):
         data, _ = self.tables()
         descriptor = data["descriptor"]

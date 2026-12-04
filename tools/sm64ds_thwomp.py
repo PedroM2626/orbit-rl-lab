@@ -34,6 +34,13 @@ def static_floor(mesh, position, unit_scale):
     """
     x, y, z = position
     ceiling = y + 50 * unit_scale
+    found = static_floor_below(mesh, (x, ceiling, z))
+    return ceiling if found is None else found
+
+
+def static_floor_below(mesh, probe):
+    """Highest upward triangle at or below the supplied probe, if present."""
+    x, ceiling, z = probe
     found = None
     for ia, ib, ic in mesh["triangles"]:
         a, b, c = (mesh["vertices"][i] for i in (ia, ib, ic))
@@ -48,4 +55,4 @@ def static_floor(mesh, position, unit_scale):
         height = a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1])
         if height <= ceiling + 1e-7 and (found is None or height > found):
             found = height
-    return ceiling if found is None else found
+    return found

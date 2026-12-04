@@ -358,16 +358,37 @@ one away; and under water the shock only takes health. The 90-unit cylinder was 
 and is assumed for crawling and sliding. The option is off in the repository's level until its
 routes are searched again.
 
+### Sign post collision (4 December 2026)
+
+`--signs` imports the idle sign post's collision from the local ROM as a static
+mesh. The importer reads its own KCL, applies the `0x199 / 0x1000` load scale
+and uses the record's yaw. The initial floor probe starts 100 game units above
+the placement. In Tick Tock Clock the resulting position is the same as the
+idle actor's position in DeSmuME.
+[Source initialization](https://github.com/tangosdev/sm64ds-decomp/blob/f7995e8211742ddb706266241a373e661ad4ada5/src/game/actors/d_a_obj_tatefuda.cpp#L179).
+
+In the [head-on approach](../benchmarks/ds_ttc_sign_20261204.json), the game
+reaches `OnWall` within 22 controls and the simulator stops on the same side of
+the sign. Their final horizontal positions differ by 6.8 cm. The control
+trial with `--signs` omitted passes through the sign's position. The two game
+recordings are identical. The [measurement tool](../tools/measure_sm64ds_sign.py)
+uses a local ROM, an idle Tick Tock Clock savestate and a native simulator build.
+
+Dialogue, pounding, carrying, breaking and respawning remain open. The option
+is off in the repository's level until routes using the collider are checked.
+
 ## Generated playable level (`levels/ttc_ds_original.json`)
 
 ### Objectives and mission filters
 
-Variants: `star_N_<clock>` with N from 1 to 7 (`gCurrentStarId == N`) and clock
-`slow`, `fast` or `stopped`, 21 in total. The default is `star_1_slow`. Each
-variant has the star of its ID as `goal_star`.
+The committed level has 28 `star_N_<clock>` variants, covering seven star
+filters (`gCurrentStarId == N`) and four settings (`slow`, `fast`, `stopped`,
+and `random`). The default is `star_1_slow`. Each variant has the star of its
+ID as `goal_star`.
 
-There are also 21 `hundred_coins_star_N_<clock>` objectives, for 42 variants
-overall. Each retains exactly the entity/clock filters of `star_N_<clock>` and
+There are also 28 `hundred_coins_star_N_<clock>` objectives, for 56 variants
+overall. Omitting `--random-clock` generates the 42 fixed-clock variants.
+Each coin objective retains the entity and clock filters of `star_N_<clock>` and
 selects the runtime-created 100-coin star instead. They are simulator objective
 selections, not additional original-game star filters. The source
 [`func_ov002_020b18f0`](https://github.com/tangosdev/sm64ds-decomp/blob/e29f4f2b4dcee20c50d8515196a2bba345ca965e/src/game/actors/d_a_coin.cpp)
@@ -733,7 +754,7 @@ punches and dives were not measured.
 | Records or subsystem | Current limit |
 | --- | --- |
 | Flame Chomp, Heave-Ho, Enemy Switch/Spawner | Actors remain unsupported; the two [Amps](#amps-4-december-2026) are an option, off in the repository's level. Mapped Goombas and Bob-omb are stationary reference enemies. Thwomp limits are listed above. |
-| Bob-omb Buddy, sign, two invalid cap records | Unsupported. Two valid Wario-cap records are mapped; invalid character indices follow actor initialization failure. |
+| Bob-omb Buddy, sign, two invalid cap records | The [idle sign collider](#sign-post-collision-4-december-2026) is optional. Bob-omb Buddy and sign interactions remain unsupported. Two valid Wario-cap records are mapped. Invalid character indices follow actor initialization failure. |
 | Four decorative `CT_MECHA12L/S` records | No source collision; retained as records. |
 | Entries 1–3, six view records, fog, minimap tile/scale, two star-camera records | Other players/camera metadata; no runtime actor. |
 | Power Flower blocks (2), 1-up block, Wario-only brick, heart and poles (2) | **Mapped** reference interactions. Original cap/block states, exact contact volumes and pole headstands remain incomplete; see [AVATARS](AVATARS.md). |
@@ -781,9 +802,10 @@ duplicate anchor, nonzero "stopped" entry). They cover the frame-by-frame
 simulations of the mechanisms, the exact values and the declared adapters, stars,
 switches, blue coins, blocks and enemies. The optional tests on the local ROM
 confirm overlay 35, offset 0xF1C, IDs 1574/1572/1575/1576, the counts above, the
-actor ids against the reference, the mechanism tables, the 150 meshes, all 42 objective/clock
-variants and their goals, that the written file matches a fresh import and that
-the ROM keeps its hash. No test requires redistributing the ROM.
+actor IDs, the mechanism tables, the 150 fixed-clock mechanism meshes and 42
+fixed-clock variants, and the sign's recorded idle pose. They compare the
+committed 56-variant file with a fresh import and verify that the ROM keeps its
+hash. The tests use the locally supplied ROM.
 
 ## Player parameters and native traversal (18 November 2026)
 
@@ -806,8 +828,8 @@ CLPS types 4/5 no longer turn the bottom death plane into walkable terrain.
 Native lethal contact is implemented; the source proximity death rule and exact
 burn reactions are not. Original CLPS indices and raw blocks remain available.
 
-The [current completion ledger](LEVEL_COMPLETION_PROGRESS.md) records all 42
-DS objective/clock combinations. Thirty-nine have fixed inputs passing eight
+The [completion ledger](LEVEL_COMPLETION_PROGRESS.md) records all 42
+fixed-clock DS objectives. Thirty-nine have fixed inputs passing eight
 full-start native replays each. These cover Star-IDs 1, 2, 3, 5, 6 and 7 with
 all three clocks and all 21 100-coin variants.
 Luigi collects all five moving Silver Stars and the final star in 2,779
