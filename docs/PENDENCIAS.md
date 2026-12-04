@@ -647,6 +647,13 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
 - Completar ordem de consumo do RNG, culling, inimigos e estados originais do
   jogador. O RNG atual cobre os mecanismos portados, não o jogo inteiro.
 - Completar interações, loot, caixas, postes e atores ainda parciais.
+- Lethal Lava Land: o interior do vulcão (estrelas 5 e 6) foi importado em 4 de
+  dezembro com o salto de lava, os elevadores, a parede que cai, o bloco com
+  barras de fogo e os lança-chamas. Faltam os dois bullies pequenos, as bolas de
+  fogo saltitantes, o Mario pegando fogo, o escorregar nos pisos muito
+  escorregadios, a comparação com o libsm64 e as rotas das duas estrelas. O salto
+  de lava está ligado só nessa fase; nos outros cursos do N64 a lava ainda causa
+  o dano genérico. [Importação](IMPORT_COURSES.md#inside-the-volcano-of-lethal-lava-land-4-december-2026).
 - Rainbow Ride: atores ausentes, incluindo Chuckya, Lakitus, Fly Guy, fire
   spitters, Amps, 1-ups e caixas; comprovar rotas completas das estrelas.
 - Demais cursos N64: maquinaria específica, portas, warps, canhões, caixas de

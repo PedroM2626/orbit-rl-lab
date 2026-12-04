@@ -15,6 +15,7 @@ pub(super) struct WallContact {
     pub normal: Vec3,
     pub lethal: bool,
     pub damage: bool,
+    pub burning: bool,
 }
 
 /// The push out of one wall triangle for a point within `radius` of it, on either side.
@@ -97,13 +98,14 @@ impl State {
         let bounds = Aabb::sphere(point, radius + HEIGHT_MARGIN);
         let mut total = Vec3::ZERO;
         let mut last = None;
-        let mut hit = |normal: Vec3, amount: f32, lethal: bool, damage: bool| {
+        let mut hit = |normal: Vec3, amount: f32, lethal: bool, damage: bool, burning: bool| {
             let flat = Vec3::new(normal.x, 0.0, normal.z);
             total += flat * amount;
             last = Some(WallContact {
                 normal: flat.normalize_or_zero(),
                 lethal,
                 damage,
+                burning,
             });
         };
         let this = &*self;
@@ -122,7 +124,7 @@ impl State {
                     vertices.map(|v| p + q * (v * scale))
                 });
                 if let Some((normal, amount)) = triangle_push(vertices, point, radius) {
-                    hit(normal, amount, *lethal, *damage);
+                    hit(normal, amount, *lethal, *damage, props.burning);
                 }
             }
             Shape::Box {
@@ -135,7 +137,7 @@ impl State {
                 *rotation,
                 point,
                 radius,
-                |normal, amount| hit(normal, amount, false, false),
+                |normal, amount| hit(normal, amount, false, false, false),
             ),
             Shape::Sphere { .. } => {}
         };

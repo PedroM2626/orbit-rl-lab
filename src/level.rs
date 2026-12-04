@@ -597,6 +597,9 @@ pub struct Motion {
     /// A DS Tick Tock Clock mechanism driven by its source state machine at 30 Hz.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ds_clock: Option<DsClockMotion>,
+    /// A Super Mario 64 actor with its own state, advanced at the source's 30 Hz.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sm64: Option<Sm64Motion>,
     /// A free-running triangle mesh with angles sampled once per 30 Hz motion tick.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sampled_rotation: Option<SampledRotation>,
@@ -607,6 +610,41 @@ pub struct Motion {
     prefix: Vec<Leg>,
     #[serde(skip)]
     cycle: Vec<Leg>,
+}
+/// Super Mario 64 actors that `kind: "rotate"` with speed 0 hosts.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(tag = "actor", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Sm64Motion {
+    /// The facing of a triggered `bhvPlatformOnTrack`: from `yaw` it turns across its
+    /// path (`turn`) and rolls with its slope (`tilt`).
+    Track {
+        yaw: f32,
+        #[serde(default)]
+        turn: bool,
+        #[serde(default)]
+        tilt: bool,
+    },
+    /// `bhvLLLVolcanoFallingTrap`: a wall that falls about its X axis onto a bridge once
+    /// Mario comes within `radius`.
+    FallingWall { radius: f32 },
+    /// A block that turns by `rate` radians a frame, from zero, once Mario comes within
+    /// `start` meters, until he is `stop` meters away.
+    NearSpin { rate: f32, start: f32, stop: f32 },
+}
+impl Sm64Motion {
+    fn validate(&self) -> bool {
+        match *self {
+            Self::Track { yaw, .. } => yaw.is_finite(),
+            Self::FallingWall { radius } => radius.is_finite() && radius > 0.0,
+            Self::NearSpin { rate, start, stop } => {
+                rate.is_finite()
+                    && start.is_finite()
+                    && start > 0.0
+                    && stop >= start
+                    && stop.is_finite()
+            }
+        }
+    }
 }
 impl Motion {
     pub(crate) fn sunshine_rail(&self) -> Option<&NormalLiftRail> {
@@ -916,6 +954,24 @@ impl Motion {
                     && self.sampled_rotation.is_none()
                     && self.ds_thwomp.is_none()
                     && self.ds_clock.is_none()
+            })
+            && self.sm64.is_none_or(|spec| {
+                spec.validate()
+                    && self.kind == "rotate"
+                    && self.speed == 0.0
+                    && self.phase == 0.0
+                    && self.ttc.is_none()
+                    && self.sunshine_rail().is_none()
+                    && self.ride_cloud.is_none()
+                    && self.sand_block.is_none()
+                    && self.sampled_rotation.is_none()
+                    && self.ds_thwomp.is_none()
+                    && self.ds_clock.is_none()
+                    && self.fruit_boat.is_none()
+                    && match spec {
+                        Sm64Motion::Track { .. } => self.path_once && self.trigger_delay.is_some(),
+                        _ => self.path.is_empty() && self.trigger_delay.is_none(),
+                    }
             })
             && (self.kind != "seesaw" || (self.path.is_empty() && self.trigger_delay.is_none()))
     }
@@ -1365,6 +1421,10 @@ pub struct FireBar {
     pub sensor_radius: f32,
     #[serde(default)]
     pub phase: f32,
+    /// The balls appear only while Mario is near: within `[0]` meters they start over from
+    /// angle zero, and past `[1]` they are gone (`bhvLLLRotatingBlockWithFireBars`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub near: Option<[f32; 2]>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Breakable {
@@ -1820,6 +1880,9 @@ pub struct PlayerPhysics {
     /// Walk, turn, crouch, jump, fall and land with the integer states of Super Mario 64 DS.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub ds_motion: bool,
+    /// Lava throws Mario up and burns him, as `ACT_LAVA_BOOST` of Super Mario 64 does.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub n64_lava_boost: bool,
     pub terminal_speed: f32,
 }
 impl Default for PlayerPhysics {
@@ -1866,6 +1929,7 @@ impl Default for PlayerPhysics {
             n64_landing_recovery: false,
             n64_walking: false,
             ds_motion: false,
+            n64_lava_boost: false,
             terminal_speed: 65.0,
         }
     }
@@ -2647,6 +2711,11 @@ impl Level {
             "ds_motion requires the mario64_ds physics profile",
         )?;
         check(
+            self.player_physics
+                .is_none_or(|p| !p.n64_lava_boost || p.n64_walking),
+            "n64_lava_boost requires n64_walking",
+        )?;
+        check(
             matches!(
                 self.physics_profile.as_str(),
                 "mario64" | "galaxy" | "mario64_ds"
@@ -2957,6 +3026,7 @@ impl Level {
                         && m.fruit_boat.is_none()
                         && m.ds_thwomp.is_none()
                         && m.ds_clock.is_none()
+                        && m.sm64.is_none()
                         && m.sampled_rotation.is_none(),
                     "Source actor motion and sampled rotation require a triangle mesh",
                 )?;

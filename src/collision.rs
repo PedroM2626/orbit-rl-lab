@@ -61,6 +61,8 @@ pub struct SurfaceProps {
     pub wind: Vec3,
     /// Sunshine: how the floor lets Mario slip.
     pub slip: Slip,
+    /// `SURFACE_BURNING`: lava, and frostbite water.
+    pub burning: bool,
 }
 /// The floor classes of `TBGCheckData` that decide slipping in Sunshine.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -86,6 +88,7 @@ impl Default for SurfaceProps {
             slow: 1.0,
             wind: Vec3::ZERO,
             slip: Slip::Ordinary,
+            burning: false,
         }
     }
 }
@@ -118,6 +121,7 @@ impl SurfaceProps {
             Some(0x0004 | 0x4004 | 0x8004 | 0xC004) => Slip::Wet,
             _ => Slip::Ordinary,
         };
+        props.burning = has("BURNING");
         if has("VANISH") || has("PHASE") {
             props.ability_mask |= 1;
         }

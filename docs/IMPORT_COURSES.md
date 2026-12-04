@@ -21,6 +21,27 @@ The output of `import_sm64.py` ([IMPORT](IMPORT.md)) plus the generic object lay
 
 Each star is one variant (`star_01`, ...) whose goal it is. Only the stars the course script places as `bhvStar` or red-coin stars are imported; stars that come from bosses, boxes, cannons or other objects are in the report as unsupported, which is why some courses show fewer than six (the Bowser courses, Dire, Dire Docks and Tiny-Huge Island show none). `metadata.import_report.generic_objects` counts what was added.
 
+## Inside the volcano of Lethal Lava Land (4 December 2026)
+
+`tools/import_sm64_lll.py` writes `levels/sm64_lll_volcano_original.json`, area 2
+of Lethal Lava Land, with the acts 5 and 6 as the variants `star_05`
+("Hot-Foot-It into the Volcano") and `star_06` ("Elevator Tour in the Volcano").
+Mario starts in the air where the warp into the volcano drops him.
+
+    python tools/import_sm64_lll.py --source local_assets/sm64_source --force
+
+On top of the course importers' collision, stars, coins, six poles and heart it
+reads from the decompiled behaviors the two checkerboard platforms (drawn twice
+as tall; they turn and roll along their tracks, fall at the end and start over),
+the falling wall, the rotating block with its two rows of fire, the three
+flamethrowers with their slower flames, and the lava
+([rules](LEVELS.md#super-mario-64-lava-and-actors)).
+
+Not simulated: the two small bullies, the two bouncing fireballs, Mario catching
+fire (flames take health and push him), the warp from outside, and the sliding
+states on the very slippery floors, which only have less grip. Nothing here was
+compared with the game, and no route to either star is recorded yet.
+
 ## Source player physics (1 December 2026)
 
 The 20 courses here, the three N64 slides and both Rainbow Ride files now ship

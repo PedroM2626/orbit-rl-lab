@@ -670,6 +670,35 @@ ordinary gravity. Provenance records source files/hashes and the DS table offset
 
 A triangle whose surface label contains `DEATH` ends the episode on contact; labels containing `BURNING`, `DAMAGE` or `NEEDLE` deal the generic damage. The Galaxy importer produces `SURFACE_DEATH_PLANE` (floor code Death), `SURFACE_SINK_DEATH` (SinkDeath), `SURFACE_SINK_DEATH_MUD` (SinkDeathMud) and `SURFACE_SINK_DEATH_POISON` (SinkPoison) for the lethal ones, following the description of Galaxy 2's poison floor that kills on touch; Galaxy 1's poison swamp may behave differently. Other imported labels are metadata.
 
+## Super Mario 64 lava and actors
+
+`player_physics.n64_lava_boost: true` (requires `n64_walking`) makes `BURNING`
+triangles act as the source's lava on Mario instead of dealing the generic
+damage. Standing less than 0.1 m above a burning floor throws him up at
+25.2 m/s, takes three health wedges and drops his speed; the flight loses
+0.96 m/s each control down to 19.5 m/s, can be steered with the stick and reads
+no button. Landing on lava again burns him again; landing elsewhere bounces him
+twice, and a burning wall met in a flight throws him off it at 7.2 m/s or more.
+The third burn ends the episode (`ACT_LAVA_BOOST`, `lava_boost_on_wall`).
+
+`motion.sm64` hosts actors with their own state at 30 Hz, on a triangle mesh with
+`kind: "rotate"` and `speed: 0`:
+
+- `{"actor": "track", "yaw": 3.14, "turn": true, "tilt": true}` — the facing of a
+  triggered `path_once` platform (`bhvPlatformOnTrack`): it turns toward a
+  quarter turn past the path's heading and rolls with its slope, a twentieth of
+  the way each frame (100 to 500 angle units). With `reset_seconds` it also
+  starts over when left alone while still travelling.
+- `{"actor": "falling_wall", "radius": 10}` — `bhvLLLVolcanoFallingTrap`: it
+  falls a quarter turn about its X axis once Mario comes within `radius`, lies
+  50 frames, rises at 144 angle units a frame and is ready after 200.
+- `{"actor": "near_spin", "rate": -0.0245, "start": 30, "stop": 32}` — turns by
+  `rate` radians a frame about Y, from zero, once Mario comes within `start`,
+  until he is past `stop`.
+
+A `fire_bar` hazard takes the same two distances as `fire_bar.near`: its balls
+exist, and start over from angle zero, only while Mario is that near.
+
 ## Collapsing meshes
 
 ```json

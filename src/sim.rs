@@ -17,6 +17,7 @@ mod ds_thwomp;
 mod fruit_boat;
 mod gravity_road;
 mod launch;
+mod lava_boost;
 mod lava_prominence;
 mod n64_turnaround;
 mod normal_lift;
@@ -25,6 +26,7 @@ mod render;
 mod ride_cloud;
 mod sand_block;
 mod sensors;
+mod sm64_actors;
 mod sunshine;
 mod sunshine_air;
 mod sunshine_dive;
@@ -191,6 +193,7 @@ pub struct MovingMesh {
 struct MeshDyn {
     ds_thwomp: ds_thwomp::Thwomp,
     ds_clock: ds_clock::Mechanism,
+    sm64: sm64_actors::Actor,
     ttc: ttc::Mechanism,
     normal_lift: normal_lift::Lift,
     ride_cloud: ride_cloud::Cloud,
@@ -1414,6 +1417,13 @@ enum AirReaction {
         knocked: bool,
     },
     Jump,
+    /// `ACT_LAVA_BOOST`: thrown up by lava, with the flight's own speeds in m/s.
+    LavaBoost {
+        heading: Vec3,
+        forward: f32,
+        rise: f32,
+        bounces: u8,
+    },
     Rebound(Vec3),
     SampledJump {
         vertical: StationaryJumpResponse,
@@ -1558,6 +1568,12 @@ pub struct State {
     long_jump: bool,
     #[serde(skip)]
     air_reaction: Option<AirReaction>,
+    /// The burning wall a flight met on the last control.
+    #[serde(skip)]
+    lava_wall: Option<Vec3>,
+    /// A lava flight that came down on the last control.
+    #[serde(skip)]
+    lava_landing: Option<AirReaction>,
     #[serde(skip)]
     n64_turnaround: n64_turnaround::Turnaround,
     /// The normal of the latest floor contact.
@@ -1631,6 +1647,9 @@ pub struct State {
     /// Per compiled fire bar: accumulated rotation, advanced only while awake.
     #[serde(skip)]
     fire_angle: Vec<f32>,
+    /// Fire bars with `near` that Mario has woken.
+    #[serde(skip)]
+    fire_awake: Vec<bool>,
     #[serde(skip)]
     pub enemy_health: Vec<u32>,
     #[serde(skip)]
@@ -1948,6 +1967,8 @@ impl State {
             heal_acc: 0.0,
             long_jump: false,
             air_reaction: None,
+            lava_wall: None,
+            lava_landing: None,
             last_landing: -10.0,
             heart_cooldown: vec![0.0; c.level.hearts.len()],
             heart_touched: vec![false; c.level.hearts.len()],
@@ -2029,6 +2050,7 @@ impl State {
             follow_on: vec![false; c.field_active0.len()],
             logic_on: vec![false; c.logic.len()],
             timer_left: vec![-1.0; c.logic.len()],
+            fire_awake: vec![false; c.fire_bars.len()],
             fire_angle: c
                 .fire_bars
                 .iter()
@@ -2182,6 +2204,8 @@ impl State {
         self.ground_pound = false;
         self.long_jump = false;
         self.air_reaction = None;
+        self.lava_wall = None;
+        self.lava_landing = None;
         self.n64_turnaround = Default::default();
         self.ds_driven = None;
         self.invulnerable = 1.0;
@@ -2683,6 +2707,21 @@ impl State {
             let Some(spec) = &hazard.fire_bar else {
                 continue;
             };
+            if let Some([start, stop]) = spec.near {
+                let feet = self.position - self.up * self.body_radius();
+                let distance = feet.distance(hazard.position);
+                if !self.fire_awake[k] && distance < start {
+                    self.fire_awake[k] = true;
+                    // As its block, it takes two frames to come round to angle zero.
+                    self.fire_angle[k] =
+                        -spec.angular_speed * (sm64_actors::WAKE_FRAMES as f32 * CONTROL_DT);
+                } else if self.fire_awake[k] && distance > stop {
+                    self.fire_awake[k] = false;
+                }
+                if !self.fire_awake[k] {
+                    continue;
+                }
+            }
             self.fire_angle[k] = (self.fire_angle[k] + spec.angular_speed * DT * c.time_scale)
                 .rem_euclid(std::f32::consts::TAU);
             let reach = bar.reach + BODY_RADIUS;
@@ -2952,7 +2991,7 @@ impl State {
             && !self.riding_yoshi
             && self.pole.is_none()
             && match self.air_reaction {
-                Some(AirReaction::Pound { .. }) => true,
+                Some(AirReaction::Pound { .. } | AirReaction::LavaBoost { .. }) => true,
                 Some(
                     AirReaction::Jump
                     | AirReaction::Backflip
@@ -3152,6 +3191,22 @@ impl State {
         let planar = self.velocity - self.up * rising;
         match self.air_reaction {
             Some(AirReaction::HitWall { .. }) => {}
+            Some(AirReaction::LavaBoost {
+                forward,
+                rise,
+                bounces,
+                ..
+            }) => {
+                // `mario_bonk_reflection` turns him off the wall at the same speed.
+                self.facing = -reflected;
+                self.air_reaction = Some(AirReaction::LavaBoost {
+                    heading: self.facing,
+                    forward,
+                    rise,
+                    bounces,
+                });
+                self.velocity = self.facing * forward + self.up * rising;
+            }
             Some(AirReaction::Pound { .. }) => {
                 self.air_reaction = Some(AirReaction::Bonk {
                     speed: -KNOCKBACK_BACK,
@@ -3415,6 +3470,8 @@ impl State {
         let mut pound_hangs = false;
         // A flight caught a ledge on an earlier substep of this control.
         let mut ledge_grabbed = false;
+        // The lava flies Mario on this control.
+        let mut lava_flies = false;
         // Walls the ported walk and its flights met on this control.
         let mut walk_wall = None;
         let mut flight_wall = None;
@@ -3605,7 +3662,15 @@ impl State {
             }
             let (pole_velocity, pole_blocks_jump) =
                 self.update_pole(c, &action, jump && sub == 0, crouch);
-            let mut jump = jump && !pole_blocks_jump;
+            if sub == 0 {
+                lava_flies = self.lava_boost_control(c, desired, planar);
+                if lava_flies {
+                    vertical = self.up * self.velocity.dot(self.up);
+                    planar = self.velocity - vertical;
+                }
+            }
+            // `act_lava_boost` reads no button.
+            let mut jump = jump && !pole_blocks_jump && !lava_flies;
             // `canSlipJump`: no jump off a floor that always slips.
             if c.sunshine && self.grounded && self.sunshine_forced_slip(c) {
                 jump = false;
@@ -4099,9 +4164,11 @@ impl State {
                         )
                     }
                     Some(AirReaction::Rebound(velocity)) => (None, Some(velocity)),
-                    Some(AirReaction::SampledJump { .. } | AirReaction::HitWall { .. }) => {
-                        (None, None)
-                    }
+                    Some(
+                        AirReaction::SampledJump { .. }
+                        | AirReaction::HitWall { .. }
+                        | AirReaction::LavaBoost { .. },
+                    ) => (None, None),
                     Some(AirReaction::Bonk { speed, .. }) => (None, Some(self.facing * speed)),
                     Some(AirReaction::Pound { .. }) => (None, Some(Vec3::ZERO)),
                     None if self.long_jump => (physics.long_jump_response, None),
@@ -4142,8 +4209,8 @@ impl State {
                     && !self.cloud_form
                     && !c.sunshine
             });
-            let deferred_flight =
-                (measured_flight.is_some() || rebound.is_some() || sampled_flight.is_some())
+            let deferred_flight = (lava_flies && !self.grounded)
+                || (measured_flight.is_some() || rebound.is_some() || sampled_flight.is_some())
                     && discrete_gravity.is_none();
             if measured_ground.is_none() {
                 self.ground_brake = None;
@@ -4309,6 +4376,13 @@ impl State {
             }
             if in_water && !c.sunshine {
                 planar *= (1.0 - 1.5 * DT).max(0.0);
+            }
+            if let (true, Some((heading, forward, rise))) = (lava_flies, self.lava_flight()) {
+                planar = heading * forward;
+                self.facing = heading;
+                if sub == 0 {
+                    vertical = self.up * rise;
+                }
             }
             let mut pound_holds = false;
             let mut pound_measured = false;
@@ -4591,6 +4665,10 @@ impl State {
             if !self.grounded && ds_drive.is_some_and(|drive| drive.vertical.is_some()) {
                 gscale = 0.0;
             }
+            // So does the lava's flight.
+            if !self.grounded && lava_flies {
+                gscale = 0.0;
+            }
             let mut gravity_step = gravity * gravity_dt * gscale;
             // Not leaving the floor; resolving a contact leaves rounding either way.
             let stays_down = vertical.dot(self.up) <= 1e-4;
@@ -4686,7 +4764,11 @@ impl State {
                     if contact.lethal {
                         self.terminated = true;
                     }
-                    if contact.damage {
+                    if contact.burning && self.lava_boosts(c) {
+                        if source_air {
+                            self.lava_wall = Some(contact.normal);
+                        }
+                    } else if contact.damage {
                         self.damage(contact.normal);
                     }
                 }
@@ -4882,9 +4964,7 @@ impl State {
                         if matches!(shape, Shape::Triangle { lethal: true, .. }) {
                             self.terminated = true;
                         }
-                        if matches!(shape, Shape::Triangle { damage: true, .. }) {
-                            self.damage(normal);
-                        }
+                        self.touch_damage(c, shape, normal);
                         let velocity = if let Shape::Triangle {
                             surface_velocity, ..
                         } = shape
@@ -5112,6 +5192,10 @@ impl State {
                 self.long_jump = false;
                 self.backflip_hold = false;
                 self.galaxy_pound_index = None;
+                // The lava decides on the next control what its landing does.
+                if matches!(self.air_reaction, Some(AirReaction::LavaBoost { .. })) {
+                    self.lava_landing = self.air_reaction;
+                }
                 self.air_reaction = None;
                 self.coyote = if c.sunshine && self.sunshine_forced_slip(c) {
                     0.0
@@ -5278,6 +5362,9 @@ impl State {
             && self.pole.is_none()
         {
             self.apply_flight_gravity(flight_gravity, physics.terminal_speed);
+        }
+        if lava_flies {
+            self.lava_boost_fall();
         }
         if self.launch_lag != 0.0 || self.launch_lag_forward != 0.0 {
             // The launch began part-way into its control: that control rose and ran less than a whole one.
@@ -5465,9 +5552,7 @@ impl State {
                         if matches!(shape, Shape::Triangle { lethal: true, .. }) {
                             self.terminated = true;
                         }
-                        if matches!(shape, Shape::Triangle { damage: true, .. }) {
-                            self.damage(normal);
-                        }
+                        self.touch_damage(c, shape, normal);
                         let props = if let Shape::Triangle { props, .. } = shape {
                             *props
                         } else {
@@ -5530,9 +5615,7 @@ impl State {
                         if matches!(shape, Shape::Triangle { lethal: true, .. }) {
                             self.terminated = true;
                         }
-                        if matches!(shape, Shape::Triangle { damage: true, .. }) {
-                            self.damage(world);
-                        }
+                        self.touch_damage(c, shape, world);
                         let props = if let Shape::Triangle { props, .. } = shape {
                             *props
                         } else {
@@ -5962,6 +6045,9 @@ impl State {
             return (position, rotation);
         }
         let (mut position, mut rotation) = mesh.pose(d.clock * c.time_scale);
+        if let Some(motion) = mesh.motion.as_ref().filter(|m| m.sm64.is_some()) {
+            (position, rotation) = d.sm64.pose(motion, position, rotation);
+        }
         if mesh.motion.as_ref().is_some_and(|m| m.kind == "seesaw") {
             rotation *= Quat::from_rotation_x(d.ticks * std::f32::consts::TAU / 65536.0);
         }
@@ -5985,6 +6071,12 @@ impl State {
             }
             if motion.rail_block.is_some() || motion.normal_lift.is_some() {
                 return d.normal_lift.collision_position;
+            }
+            if matches!(
+                motion.sm64,
+                Some(crate::level::Sm64Motion::FallingWall { .. })
+            ) {
+                return mesh.position + Vec3::Y * d.sm64.shake();
             }
             if let Some(spec) = &motion.ds_clock {
                 let shift = d.ds_clock.displacement(spec);
@@ -6158,6 +6250,20 @@ impl State {
                 }
                 continue;
             }
+            if let Some(spec) = &motion.sm64 {
+                if !matches!(spec, crate::level::Sm64Motion::Track { .. }) {
+                    // Mario's distance is from his feet.
+                    let feet = self.position - self.up * self.body_radius();
+                    let distance = feet.distance(mesh.position);
+                    let d = &mut self.mesh_dyn[j];
+                    d.acc += DT * c.time_scale;
+                    while d.acc >= CONTROL_DT - 1e-6 {
+                        d.acc -= CONTROL_DT;
+                        d.sm64.tick(spec, distance);
+                    }
+                    continue;
+                }
+            }
             if let Some(spec) = &motion.ride_cloud {
                 let standing =
                     self.grounded && matches!(self.support,Some(Support::Mesh(k)) if k==j);
@@ -6256,7 +6362,24 @@ impl State {
                     }
                 }
                 1 => {
+                    let before = d.clock;
                     d.clock += DT;
+                    if let Some(spec) = &motion.sm64 {
+                        d.acc += DT;
+                        while d.acc >= CONTROL_DT - 1e-6 {
+                            d.acc -= CONTROL_DT;
+                            let (from, to) = (before.min(duration), d.clock.min(duration));
+                            let step = motion.path_position(mesh.position, to)
+                                - motion.path_position(mesh.position, from);
+                            d.sm64.steer(spec, step);
+                        }
+                        // An abandoned platform starts over wherever it has got to.
+                        d.idle = if standing { 0.0 } else { d.idle + DT };
+                        if motion.reset_seconds.is_some_and(|s| d.idle >= s) {
+                            reset(d);
+                            continue;
+                        }
+                    }
                     if d.clock >= duration {
                         d.clock = duration;
                         d.idle = 0.0;
@@ -6553,6 +6676,9 @@ impl State {
             }
             let hazard = &c.level.hazards[bar.hazard];
             let spec = hazard.fire_bar.as_ref().unwrap();
+            if spec.near.is_some() && !self.fire_awake[k] {
+                continue;
+            }
             let front = Quat::from_axis_angle(bar.up, self.fire_angle[k]) * bar.front;
             let tip = spec.stick_distance + spec.ball_spacing * (spec.balls - 1) as f32;
             let lift = bar.up * spec.lift;

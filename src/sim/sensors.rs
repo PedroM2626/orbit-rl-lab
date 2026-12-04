@@ -79,7 +79,7 @@ impl State {
             point.x = (point.x * 100.0).trunc() / 100.0;
             point.z = (point.z * 100.0).trunc() / 100.0;
         }
-        let (mut floor, near) = self.cast(c, point, -self.up, reach, NEAR);
+        let (mut floor, near, _) = self.cast(c, point, -self.up, reach, NEAR);
         if !near {
             // Nothing lies close enough for a nudged ray to meet either.
             return floor;
@@ -95,6 +95,27 @@ impl State {
         }
         floor
     }
+    /// Whether the floor under `point`, within `reach`, burns.
+    pub(super) fn floor_burns(&self, c: &CompiledLevel, mut point: Vec3, reach: f32) -> bool {
+        if self.up.y > 0.99 {
+            point.x = (point.x * 100.0).trunc() / 100.0;
+            point.z = (point.z * 100.0).trunc() / 100.0;
+        }
+        for (x, z) in [
+            (0.0, 0.0),
+            (1.0, 0.7),
+            (-0.7, 1.0),
+            (-1.0, -0.7),
+            (0.7, -1.0),
+        ] {
+            let nudged = point + Vec3::new(x, 0.0, z) * NUDGE;
+            let (floor, _, burns) = self.cast(c, nudged, -self.up, reach, 0.0);
+            if floor < reach {
+                return burns;
+            }
+        }
+        false
+    }
     /// Geometric distance, ignoring player-specific pass-through material rules.
     pub(super) fn ray_distance(
         &self,
@@ -105,8 +126,8 @@ impl State {
     ) -> f32 {
         self.cast(c, origin, direction, range, 0.0).0
     }
-    /// The geometric distance, and whether any shape was tested within `margin` of
-    /// the ray's bounds.
+    /// The geometric distance, whether any shape was tested within `margin` of the
+    /// ray's bounds, and whether the nearest one burns.
     fn cast(
         &self,
         c: &CompiledLevel,
@@ -114,7 +135,7 @@ impl State {
         direction: Vec3,
         range: f32,
         margin: f32,
-    ) -> (f32, bool) {
+    ) -> (f32, bool, bool) {
         let delta = direction.normalize_or_zero() * range;
         let around = |from: Vec3, ray: Vec3, margin: f32| Aabb {
             min: from.min(from + ray) - Vec3::splat(margin),
@@ -123,10 +144,14 @@ impl State {
         let bounds = around(origin, delta, margin);
         let mut nearest = 1.0_f32;
         let mut near = false;
+        let mut burns = false;
         let mut test = |shape: &Shape, o: Vec3, d: Vec3| {
             near = true;
             if let Some(t) = hit(shape, o, d) {
-                nearest = nearest.min(t);
+                if t <= nearest {
+                    nearest = t;
+                    burns = matches!(shape, Shape::Triangle { props, .. } if props.burning);
+                }
             }
         };
         c.bvh.query_near(self.near.as_deref(), bounds, |shape| {
@@ -185,7 +210,7 @@ impl State {
                 );
             }
         }
-        (nearest * range, near)
+        (nearest * range, near, burns)
     }
 }
 impl Batch {

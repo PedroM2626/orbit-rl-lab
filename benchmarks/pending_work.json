@@ -27,7 +27,7 @@
     "benchmarks/nonterminal_inspections.json": "5ddfbcab44ac4ea61f355ff5e7ad1a9f67ecf7d2268eb3f2bb3f6f681f0daefb"
   },
   "summary": {
-    "level_files_inventoried": 68,
+    "level_files_inventoried": 69,
     "requested_terminal_objectives": 126,
     "fixed_recording_verified_objectives": 102,
     "objectives_with_separate_seed_plans_only": 19,
@@ -6853,6 +6853,88 @@
             "label": "macro_wooden_signpost",
             "reason": "Unsupported behavior/preset; dynamic object not imported",
             "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "level": "levels/sm64_lll_volcano_original.json",
+      "level_semantic_sha256": "67358f43778ce0bb311cec37487cb0e7840daa90934f21e0d88a78ccf81e6b29",
+      "variants": [
+        {
+          "level": "levels/sm64_lll_volcano_original.json",
+          "variant": "static",
+          "name": "Static collision inspection",
+          "scope": "additional_import_or_authored_level",
+          "goal": null,
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/sm64_lll_volcano_original.json",
+          "variant": "star_05",
+          "name": "Hot-Foot-It into the Volcano",
+          "scope": "additional_import_or_authored_level",
+          "goal": "script_collectible_000",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/sm64_lll_volcano_original.json",
+          "variant": "star_06",
+          "name": "Elevator Tour in the Volcano",
+          "scope": "additional_import_or_authored_level",
+          "goal": "script_collectible_001",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "raw_unsupported_record_groups": [
+          {
+            "label": "COL_SPECIAL_INIT",
+            "reason": "Collision command is not implemented; no behavior inferred",
+            "count": 1
+          },
+          {
+            "label": "COL_WATER_BOX",
+            "reason": "Collision command is not implemented; no behavior inferred",
+            "count": 1
+          },
+          {
+            "label": "COL_WATER_BOX",
+            "reason": "Not a water box (toxic haze or mist); not simulated",
+            "count": 1
+          },
+          {
+            "label": "COL_WATER_BOX_INIT",
+            "reason": "Collision command is not implemented; no behavior inferred",
+            "count": 1
+          },
+          {
+            "label": "SPECIAL_OBJECT_WITH_YAW",
+            "reason": "Collision command is not implemented; no behavior inferred",
+            "count": 1
+          },
+          {
+            "label": "bhvAirborneWarp",
+            "reason": "Unsupported behavior/preset; dynamic object not imported",
+            "count": 1
+          },
+          {
+            "label": "bhvVolcanoSoundLoop",
+            "reason": "Unsupported behavior/preset; dynamic object not imported",
+            "count": 1
+          },
+          {
+            "label": "macro_bouncing_fireball_2",
+            "reason": "Unsupported behavior/preset; dynamic object not imported",
+            "count": 2
+          },
+          {
+            "label": "macro_small_bully",
+            "reason": "Unsupported behavior/preset; dynamic object not imported",
+            "count": 2
           }
         ]
       }
