@@ -1462,6 +1462,18 @@ pub struct Enemy {
     /// What a `ds_amp` circles by; its `position` is the centre of the orbit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ds_amp: Option<DsAmp>,
+    /// An optional throw sensor, oriented by its DS record's yaw.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ds_throw: Option<DsThrow>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct DsThrow {
+    /// Signed 16-bit game angle. The player is thrown opposite this direction.
+    pub yaw: i16,
+    /// Metres per game unit.
+    pub unit_scale: f32,
 }
 
 /// A Super Mario 64 DS Amp's record.
@@ -3270,7 +3282,7 @@ impl Level {
             check(
                 matches!(
                     e.kind.as_str(),
-                    "goomba" | "thwomp" | "bobomb" | "boss" | "ds_amp"
+                    "goomba" | "thwomp" | "bobomb" | "boss" | "ds_amp" | "ds_thrower"
                 ),
                 "unknown enemy kind",
             )?;
@@ -3284,6 +3296,18 @@ impl Level {
                         && self.player_physics.is_some_and(|p| p.ds_motion)
                         && (1e-6..=1.0).contains(&amp.unit_scale),
                     "ds_amp requires the mario64_ds profile, ds_motion and a sensible unit_scale",
+                )?;
+            }
+            check(
+                (e.kind == "ds_thrower") == e.ds_throw.is_some(),
+                "a ds_thrower enemy, and no other, needs its ds_throw record",
+            )?;
+            if let Some(throw) = &e.ds_throw {
+                check(
+                    self.physics_profile == "mario64_ds"
+                        && self.player_physics.is_some_and(|p| p.ds_motion)
+                        && (1e-6..=1.0).contains(&throw.unit_scale),
+                    "ds_thrower requires the mario64_ds profile, ds_motion and a sensible unit_scale",
                 )?;
             }
             check(

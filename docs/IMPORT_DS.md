@@ -377,6 +377,24 @@ uses a local ROM, an idle Tick Tock Clock savestate and a native simulator build
 Dialogue, pounding, carrying, breaking and respawning remain open. The option
 is off in the repository's level until routes using the collider are checked.
 
+### Heave-Ho throw (4 December 2026)
+
+`--heave-ho-throw` imports a fixed Heave-Ho at its original placement. Contact
+with its front cylinder starts the DS hurt state. The player faces the actor's
+heading, travels backward at 40 game units per control and launches upward at
+112. The first airborne control applies gravity before moving. The player
+slides to a stop at landing and recovers after 35 controls at rest. The adapter
+leaves health unchanged and enables `ds_motion`.
+
+Two DeSmuME runs give the same [119-frame recording](../benchmarks/ds_heave_ho_throw_20261204.json)
+from launch to recovery. The simulator test compares height and movement along
+the throw, with a floor 14 m below the launch. The game also brushes a side wall,
+and lateral contact is outside that comparison. Commands during the throw are
+blocked until recovery. [Measurement tool](../tools/measure_sm64ds_throw.py).
+
+Wandering, chasing, the grab animation, cooldown and the actor's collision
+remain open. The option is off in the committed level.
+
 ## Generated playable level (`levels/ttc_ds_original.json`)
 
 ### Objectives and mission filters
@@ -753,7 +771,7 @@ punches and dives were not measured.
 
 | Records or subsystem | Current limit |
 | --- | --- |
-| Flame Chomp, Heave-Ho, Enemy Switch/Spawner | Actors remain unsupported; the two [Amps](#amps-4-december-2026) are an option, off in the repository's level. Mapped Goombas and Bob-omb are stationary reference enemies. Thwomp limits are listed above. |
+| Flame Chomp, Heave-Ho, Enemy Switch/Spawner | Flame Chomp and Enemy Switch/Spawner remain unsupported. The [Heave-Ho throw](#heave-ho-throw-4-december-2026) and the two [Amps](#amps-4-december-2026) are optional. Mapped Goombas and Bob-omb are stationary reference enemies. Thwomp limits are listed above. |
 | Bob-omb Buddy, sign, two invalid cap records | The [idle sign collider](#sign-post-collision-4-december-2026) is optional. Bob-omb Buddy and sign interactions remain unsupported. Two valid Wario-cap records are mapped. Invalid character indices follow actor initialization failure. |
 | Four decorative `CT_MECHA12L/S` records | No source collision; retained as records. |
 | Entries 1–3, six view records, fog, minimap tile/scale, two star-camera records | Other players/camera metadata; no runtime actor. |

@@ -2,7 +2,7 @@
 //! ground or against a wall, and hands him back for water, poles, the ground pound and knockbacks.
 use super::{ds_motion, CompiledLevel, State, COLLISION_SKIN, CONTROL_DT, WALL_CONTACT_GRACE};
 use crate::collision::SurfaceProps;
-use crate::level::PlayerPhysics;
+use crate::level::{DsThrow, PlayerPhysics};
 use glam::Vec3;
 
 /// A game unit in metres.
@@ -70,6 +70,58 @@ fn speed(metres: f32) -> i32 {
 }
 
 impl State {
+    pub(super) fn ds_thrown(&self) -> bool {
+        self.ds_driven.is_some_and(|drive| drive.mario.is_thrown())
+    }
+
+    /// The idle throw sensor sits 44 game units ahead and uses a cylinder of radius 84
+    /// and height 50. It installs the hurt motion for the next control.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn touch_ds_thrower(&mut self, home: Vec3, spec: &DsThrow) {
+        if self.ds_shock > 0
+            || self.invulnerable > 0.0
+            || self.avatar.power != crate::avatar::PowerUp::None
+            || self.in_water
+            || self.pole.is_some()
+            || self.riding_yoshi
+            || self.air_reaction.is_some()
+            || self
+                .ds_driven
+                .is_some_and(|drive| drive.mario.action == ds_motion::Action::Hurt)
+        {
+            return;
+        }
+        let facing = i32::from(spec.yaw);
+        let unit = spec.unit_scale;
+        let foot = self.position - self.up * self.body_radius();
+        let relative = (foot - home) / unit - direction(facing) * 44.0;
+        let height = if self.ds_crouched() { 90.0 } else { 150.0 };
+        if relative.y >= 50.0 || relative.y + height <= 0.0 || relative.x.hypot(relative.z) >= 124.0
+        {
+            return;
+        }
+
+        let mario = ds_motion::Mario::thrown(self.avatar.character, facing);
+        let planar = direction(mario.heading) * (mario.speed as f32 * SPEED);
+        let rise = mario.rise as f32 * SPEED;
+        self.velocity = planar + self.up * rise;
+        self.facing = direction(facing);
+        self.grounded = false;
+        self.support = None;
+        self.ground_velocity = Vec3::ZERO;
+        self.coyote = 0.0;
+        self.long_jump = false;
+        self.ground_pound = false;
+        self.ds_touch = None;
+        self.ds_driven = Some(Driven {
+            mario,
+            planar,
+            vertical: Some(rise),
+            wall: None,
+        });
+    }
+
     /// Whether the ported movement holds Mario low: crouched, crawling or sliding.
     pub(super) fn ds_crouched(&self) -> bool {
         use ds_motion::Action;

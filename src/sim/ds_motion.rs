@@ -38,6 +38,9 @@ pub(super) const OTHERS_HEIGHT: i32 = 0x96000;
 pub(super) const PUSH_REACH: i32 = 0x50000;
 /// Getting up from a knockdown, in controls.
 const GET_UP: i32 = 22;
+/// The get-up interval after sliding to a stop from a throw.
+const THROW_GET_UP: i32 = 35;
+const THROW_STEP: u8 = 4;
 /// The landing from Luigi's spin, in controls.
 const SPIN_LANDING: i32 = 12;
 /// Getting up after a slide has stopped, on the seat and on the belly, in controls.
@@ -533,6 +536,25 @@ impl Mario {
     /// The stage of the jump combo, from 1, while a jump is in the air.
     pub(super) fn jump_stage(&self) -> Option<u32> {
         (self.action == Action::Jump).then_some(self.stage as u32 + 1)
+    }
+
+    /// The launch installed by `func_ov002_020db674` before the next movement update.
+    pub(super) fn thrown(character: Character, facing: i32) -> Self {
+        Self {
+            character,
+            action: Action::Hurt,
+            heading: s16(facing + 0x8000),
+            face: facing,
+            speed: 0x28000,
+            rise: 0x70000,
+            airborne: true,
+            step: THROW_STEP,
+            ..Self::default()
+        }
+    }
+
+    pub(super) fn is_thrown(&self) -> bool {
+        self.action == Action::Hurt && self.step == THROW_STEP
     }
 
     /// One 30 Hz control. `rise` is left at the vertical speed this control moves with.
@@ -1651,8 +1673,10 @@ impl Mario {
             if !self.airborne {
                 if self.step >= 2 {
                     if self.prev_rise < 0 {
-                        let up = -(self.prev_rise >> 2);
-                        self.rise = if up <= 0x1000 { 0 } else { up.min(0xA000) };
+                        if self.step != THROW_STEP {
+                            let up = -(self.prev_rise >> 2);
+                            self.rise = if up <= 0x1000 { 0 } else { up.min(0xA000) };
+                        }
                         self.speed = self.speed.min(0xA000);
                     }
                 } else {
@@ -1669,7 +1693,12 @@ impl Mario {
             }
         } else {
             self.age += 1;
-            if self.age >= GET_UP {
+            let get_up = if self.step == THROW_STEP {
+                THROW_GET_UP
+            } else {
+                GET_UP
+            };
+            if self.age >= get_up {
                 if self.step & 1 == 0 {
                     self.heading = s16(self.heading + 0x8000);
                     self.face = self.heading;

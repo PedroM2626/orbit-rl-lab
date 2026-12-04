@@ -3366,6 +3366,11 @@ impl State {
         if !self.ds_amps.is_empty() {
             self.ds_amp_contacts();
         }
+        let action = if self.ds_thrown() {
+            &[0.0; ACTION_DIM]
+        } else {
+            action
+        };
         let ability_reward = self.ability_begin(c, action);
         // The table is large: borrow it, and build a changed copy only for the form that needs one.
         let mega;
@@ -5308,6 +5313,12 @@ impl State {
                 }
                 let enemy = &c.level.enemies[i];
                 if enemy.ds_amp.is_some() {
+                    continue;
+                }
+                if let Some(spec) = &enemy.ds_throw {
+                    if sub + 1 == SUBSTEPS {
+                        self.touch_ds_thrower(enemy.position, spec);
+                    }
                     continue;
                 }
                 let position = enemy.at(self.time * c.time_scale);
