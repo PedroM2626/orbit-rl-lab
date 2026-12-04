@@ -37,10 +37,26 @@ the falling wall, the rotating block with its two rows of fire, the three
 flamethrowers with their slower flames, and the lava
 ([rules](LEVELS.md#super-mario-64-lava-and-actors)).
 
-Not simulated: the two small bullies, the two bouncing fireballs, Mario catching
-fire (flames take health and push him), the warp from outside, and the sliding
-states on the very slippery floors, which only have less grip. Nothing here was
-compared with the game, and no route to either star is recorded yet.
+The [static lava comparison](../benchmarks/n64_volcano_lava_20261204.json)
+uses neutral controls over the lava and aligns each of the first two flights
+at lift-off. Both backends rise 11.448 m and return to the floor 54 controls
+after lift-off. The largest airborne height difference is 0.014 mm.
+Four 24-control steering trials after lift-off cover full and half forward
+stick, sideways and diagonal. Their largest horizontal difference is 4.3 mm.
+The libsm64 spawn animation delays the first launch by 16 controls. At contact
+libsm64 already reports the next launch velocity. It drains health across
+multiple controls, while the simulator applies three wedges at launch.
+
+    python tools/compare_sm64_lava.py --output runs/volcano_lava_local.json
+
+The comparison uses a local N64 ROM, a libsm64 build and the native simulator
+library. Use `--rom`, `--reference-library` and `--native-library` to select
+specific files.
+
+The two small bullies, the two bouncing fireballs, Mario catching fire, the warp
+from outside, and the very slippery floor states remain unported. Full-course
+comparison, lava wall and damage calibration, and verified routes from the
+entrance to both stars remain open.
 
 ## Source player physics (1 December 2026)
 

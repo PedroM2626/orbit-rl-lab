@@ -662,9 +662,12 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   dezembro com o salto de lava, os elevadores, a parede que cai, o bloco com
   barras de fogo e os lança-chamas. Faltam os dois bullies pequenos, as bolas de
   fogo saltitantes, o Mario pegando fogo, o escorregar nos pisos muito
-  escorregadios, a comparação com o libsm64 e as rotas das duas estrelas. O salto
-  de lava está ligado só nessa fase; nos outros cursos do N64 a lava ainda causa
-  o dano genérico. [Importação](IMPORT_COURSES.md#inside-the-volcano-of-lethal-lava-land-4-december-2026).
+  escorregadios e as rotas das duas estrelas. Os dois primeiros saltos verticais
+  da lava e quatro ensaios de direção foram comparados com o libsm64 a partir
+  da decolagem. Faltam validar contato com paredes, dano e o curso com seus
+  atores móveis. O salto de lava está ligado só nessa fase. Nos outros cursos
+  do N64 a lava ainda causa o dano genérico.
+  [Importação](IMPORT_COURSES.md#inside-the-volcano-of-lethal-lava-land-4-december-2026).
 - Rainbow Ride: atores ausentes, incluindo Chuckya, Lakitus, Fly Guy, fire
   spitters, Amps, 1-ups e caixas; comprovar rotas completas das estrelas.
 - Demais cursos N64: maquinaria específica, portas, warps, canhões, caixas de

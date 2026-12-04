@@ -1,0 +1,342 @@
+{
+  "kind": "n64_volcano_static_lava_comparison",
+  "level": "levels/sm64_lll_volcano_original.json",
+  "level_sha256": "72bf2bb613148e8cf81723abd385fda87060b4180e8fc9b2d9f415e79b7f4756",
+  "rom_sha1": "9bef1128717f958171a4afac3ed78ee2bb4e86ce",
+  "native_target": "x86_64-pc-windows-msvc",
+  "native_library_sha256": "e98d38fd99e5ba67bf3fee9fd28f4390f74482c1a8265174c46a6a03031985be",
+  "reference_library_sha256": "fac6b5bfbf495acd2fe4f477188c40337568f0755e5bfaf8fb8e9f9d40183b09",
+  "control_rate_hz": 30,
+  "spawn": {
+    "position": [
+      0.0,
+      5.45,
+      0.0
+    ],
+    "yaw": 0.0
+  },
+  "scenario": "Static lava floor with neutral and held-stick trials, aligned at lift-off.",
+  "flights": [
+    {
+      "launch_control": {
+        "simulator": 17,
+        "libsm64": 33
+      },
+      "floor_contact_control": {
+        "simulator": 71,
+        "libsm64": 87
+      },
+      "peak_rise_m": {
+        "simulator": 11.448005646467209,
+        "libsm64": 11.44800048828125
+      },
+      "paired_airborne_controls": 54,
+      "max_aligned_height_error_m": 1.3264417648262139e-05,
+      "max_aligned_vertical_speed_error_m_s": 1.2588500975851957e-05,
+      "contact_vertical_speed_m_s": {
+        "simulator": 0.0,
+        "libsm64": 25.2
+      }
+    },
+    {
+      "launch_control": {
+        "simulator": 72,
+        "libsm64": 88
+      },
+      "floor_contact_control": {
+        "simulator": 126,
+        "libsm64": 142
+      },
+      "peak_rise_m": {
+        "simulator": 11.448005646467209,
+        "libsm64": 11.44800048828125
+      },
+      "paired_airborne_controls": 54,
+      "max_aligned_height_error_m": 1.3264417648262139e-05,
+      "max_aligned_vertical_speed_error_m_s": 1.2588500975851957e-05,
+      "contact_vertical_speed_m_s": {
+        "simulator": 0.0,
+        "libsm64": 25.2
+      }
+    }
+  ],
+  "steering": {
+    "forward": {
+      "simulator_stick": [
+        0,
+        1
+      ],
+      "controls_after_lift_off": 24,
+      "max_horizontal_error_m": 4.77953532751485e-07,
+      "final_offset_m": {
+        "simulator": [
+          0.0,
+          10.560005187988281,
+          3.0000002490716966
+        ],
+        "libsm64": [
+          0.0,
+          10.560002441406251,
+          3.0
+        ]
+      }
+    },
+    "half_forward": {
+      "simulator_stick": [
+        0,
+        0.5
+      ],
+      "controls_after_lift_off": 24,
+      "max_horizontal_error_m": 1.274782210902714e-07,
+      "final_offset_m": {
+        "simulator": [
+          0.0,
+          10.560005187988281,
+          0.7500000702577623
+        ],
+        "libsm64": [
+          0.0,
+          10.560002441406251,
+          0.75
+        ]
+      }
+    },
+    "side": {
+      "simulator_stick": [
+        1,
+        0
+      ],
+      "controls_after_lift_off": 24,
+      "max_horizontal_error_m": 0.0024098336984509686,
+      "final_offset_m": {
+        "simulator": [
+          1.4837872935471808,
+          10.560005187988281,
+          0.5606798040109666
+        ],
+        "libsm64": [
+          1.4833401489257814,
+          10.560002441406251,
+          0.5630477905273437
+        ]
+      }
+    },
+    "diagonal": {
+      "simulator_stick": [
+        0.7071067811865476,
+        0.7071067811865476
+      ],
+      "controls_after_lift_off": 24,
+      "max_horizontal_error_m": 0.004257508948587336,
+      "final_offset_m": {
+        "simulator": [
+          1.5108342124161993,
+          10.560005187988281,
+          2.177991400881389
+        ],
+        "libsm64": [
+          1.507647705078125,
+          10.560002441406251,
+          2.180814971923828
+        ]
+      }
+    }
+  },
+  "simulator_health_changes": [
+    [
+      17,
+      5
+    ],
+    [
+      72,
+      2
+    ],
+    [
+      127,
+      0
+    ]
+  ],
+  "libsm64_health_raw": [
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2176,
+    2112,
+    2048,
+    1984,
+    1920,
+    1856,
+    1792,
+    1728,
+    1664,
+    1600,
+    1536,
+    1472,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1408,
+    1344,
+    1280,
+    1216,
+    1152,
+    1088,
+    1024,
+    960,
+    896,
+    832,
+    768,
+    704,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    640,
+    576,
+    512,
+    448,
+    384,
+    320,
+    256,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255,
+    255
+  ]
+}
