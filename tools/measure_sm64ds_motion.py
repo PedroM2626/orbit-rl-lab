@@ -34,7 +34,8 @@ FIELDS = {"x": (0x5C, 4, True), "y": (0x60, 4, True), "z": (0x64, 4, True), "fac
 # The state records of this ROM's overlay 2, named after the St_*_Main of the decompilation they run.
 STATES = {0x21071B4: "Hurt", 0x210725C: "Walk", 0x2107274: "Wait", 0x21072A4: "TurnAround", 0x21072BC: "Jump",
           0x21072D4: "Fall", 0x2107304: "SideFlip", 0x21074CC: "WallSlide", 0x2107544: "Land",
-          0x2107604: "Crouch", 0x210764C: "BackFlip", 0x210767C: "LongJump"}
+          0x2107604: "Crouch", 0x2107634: "Crawl", 0x210764C: "BackFlip",
+          0x210767C: "LongJump"}
 
 
 def script(*parts):
@@ -90,6 +91,11 @@ AIR = {
     "crouch_steer": script((22, "ULY"), (14, "ULc"), (14, "URc"), (12, "DRc"), (30, "")),
     "crouch_then_jump": script((22, "ULY"), (14, "ULYc"), (3, "ULYcB"), (45, "ULY")),
     "jump_from_crouch": script((3, ""), (20, "c"), (12, ""), (3, "B"), (45, "")),
+    "crawl": script((3, ""), (20, "c"), (36, "ULc"), (20, "c"), (24, "ULc"), (30, "")),
+    "crawl_turn": script((3, ""), (12, "c"), (30, "ULc"), (16, "URc"), (16, "Uc"), (30, "")),
+    "crawl_stand_up": script((3, ""), (12, "c"), (30, "ULc"), (40, "UL"), (20, "")),
+    "crawl_jump": script((3, ""), (12, "c"), (30, "ULc"), (3, "ULcB"), (40, "UL"), (20, "")),
+    "crawl_at_once": script((3, ""), (2, "c"), (36, "ULc"), (6, "c"), (20, "ULc"), (30, "")),
 }
 # Mario is lifted this many units on the control given, which makes him fall.
 DROPS = {

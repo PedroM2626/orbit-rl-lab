@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from ds_motion_oracle import AIR, FALL_HEIGHT, STANDING, Mario
 from measure_sm64ds_motion import DROPS, SETS
 
-FOLLOWED = {"Wait", "Walk", "TurnAround", "Crouch", "Jump", "LongJump", "SideFlip", "BackFlip", "Fall", "Land"}
+FOLLOWED = {"Wait", "Walk", "TurnAround", "Crouch", "Crawl", "Jump", "LongJump", "SideFlip", "BackFlip", "Fall", "Land"}
 # The bits of the collision flags that say a floor or a wall holds Mario.
 FLOOR, WALL = 1, 2
 
@@ -63,9 +63,12 @@ def controls(record):
                 row, before = samples[k], samples[k - 1] if k else start
                 grounded = bool(before["collision"] & FLOOR)
                 high = not grounded and before["y"] - before["ground"] >= FALL_HEIGHT
+                # Off the floor for a single control after standing up, the game keeps a vertical speed of zero:
+                # that is the collision's, as `compare` takes it.
+                flies = not row["collision"] & FLOOR and (row["state"] in AIR or not grounded)
                 rows.append([move["buttons"][k - part["lag"]], row["stick"], before["floor_class"], grounded, high,
                              row["state"], row["speed"], row["heading"], row["face"],
-                             None if row["collision"] & FLOOR else row["rise"]])
+                             row["rise"] if flies else None])
             moves[f"{name} {move_name}"] = {"heading": start["heading"], "face": start["face"], "controls": rows}
     return json.dumps(moves, separators=(",", ":")) + chr(10)
 
@@ -96,7 +99,7 @@ class DsMotionOracleTests(unittest.TestCase):
                     compared, difference = compare(part, move)
                     self.assertIsNone(difference)
                     total += compared
-        self.assertGreaterEqual(total, 3800)
+        self.assertGreaterEqual(total, 4400)
 
 
 if __name__ == "__main__":

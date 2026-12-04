@@ -589,18 +589,18 @@ route is claimed on Linux. The star 4 seed plans of the slow and fast clocks hav
 
 `player_physics.ds_motion` replaces the fitted responses with the game's own
 rules for Mario's standing, walking, turning around, crouching (with its slide),
-jumps, long jump, side flip, back flip, falls and landings, in the game's
+crawling, jumps, long jump, side flip, back flip, falls and landings, in the game's
 integers: speeds in 4096ths of a unit per control and angles in 65536ths of a
 turn. They are read from the pinned decompilation (`daPly_c`, commit
 `f7995e8211742ddb706266241a373e661ad4ada5`).
 [`tools/measure_sm64ds_motion.py`](../tools/measure_sm64ds_motion.py) records the
-game's state, speed, angles and vertical speed on 4,022 controls, on the flat
+game's state, speed, angles and vertical speed on 4,572 controls, on the flat
 floor of the Princess's Secret Slide and at the entrance of Tick Tock Clock; a
 second run was identical
 ([recording](../benchmarks/sources/ds_motion_20261204.zip)).
 [`tools/ds_motion_oracle.py`](../tools/ds_motion_oracle.py) and the simulator
 (`src/sim/ds_motion.rs`) are two separate ports. Both match the game to the bit on
-the 3,887 controls up to the first wall or unported state of each move.
+the 4,466 controls up to the first wall or unported state of each move.
 
 ```powershell
 python tools/measure_sm64ds_motion.py --rom ROM --state FLAT --clock-state CLOCK --output ds_motion.zip
@@ -613,7 +613,9 @@ on poles, in the ground pound, in knockbacks, in wall jumps, with a power-up, on
 slide courses and for every other character. Where something else changes his
 velocity, such as a wall, the machine takes the new speed from the simulator.
 
-Not ported or not verified: the crawl; acceleration and sliding on slopes; the
+Not ported or not verified: acceleration and sliding on slopes (in Tick Tock
+Clock they reach only some of its mechanisms: its sloped static floors are of a
+class the game neither pulls nor slides on while walking); a low ceiling; the
 speed cap against a wall (the simulator's collision is left to do it); floors
 other than class 2 (Tick Tock Clock has classes 0 and 2); the length of the third
 jump's landing, which was not recorded and takes the other jumps'; and the speed

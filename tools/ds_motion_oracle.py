@@ -6,14 +6,15 @@ their inits and `UpdateAirMovement`) for Mario with the directional pad on a fla
 one game unit per 30 Hz control) and angles are 16-bit turns. `tests/test_ds_motion_oracle.py` checks it against
 controls recorded from the game (`measure_sm64ds_motion.py`).
 
-Animation lengths are read from the game, not ported. Crouching is only followed as far as the jumps out of it;
-walls, ledges, slopes, attacks and the ground pound are not here.
+Animation lengths are read from the game, not ported. Walls, ledges, slopes, attacks and the ground pound are not
+here.
 """
 import math
 from dataclasses import dataclass
 
 WAIT, WALK, TURN_AROUND, CROUCH, FALL = "Wait", "Walk", "TurnAround", "Crouch", "Fall"
 JUMP, LONG_JUMP, SIDE_FLIP, BACK_FLIP, LAND = "Jump", "LongJump", "SideFlip", "BackFlip", "Land"
+CRAWL = "Crawl"
 AIR = {JUMP, LONG_JUMP, SIDE_FLIP, BACK_FLIP, FALL}
 # `data_ov002_020ff170[0]`, Mario's speed factor.
 MARIO = 0xE66
@@ -28,6 +29,8 @@ TRACTION = {0: 0x1000, 1: 0x1000, 2: 0x1000, 3: 0x599, 4: 0x199, 5: 0x199}
 SLIDE_KEEPS = {0: 0xEB8, 1: 0xEB8, 2: 0xEB8, 3: 0xF5C, 4: 0xFAE, 5: 0xFAE}
 # The crouching down and standing up animations, in controls.
 CROUCH_DOWN, STAND_UP = 7, 10
+# Getting down on all fours and back up from it.
+CRAWL_DOWN, CRAWL_UP = 9, 6
 # How far above the floor a walking Mario starts to fall.
 FALL_HEIGHT = 0x28000
 # `data_ov002_0210a59c`: the launch speed of each stage of the jump combo.
@@ -153,7 +156,7 @@ class Mario:
         self.combo = max(0, self.combo - 1)
         self.crouch_timer = max(0, self.crouch_timer - 1)
         if self.state == WAIT:
-            if not self.leaves_ground(pressed) and pad:
+            if not self.leaves_ground(pressed, standing=True) and pad:
                 self.start_walk(True, pad, wanted)
         elif self.state == WALK:
             if not self.leaves_ground(pressed):
@@ -162,6 +165,8 @@ class Mario:
             self.turn_around(pad, "B" in pressed, wanted, floor_class)
         elif self.state == CROUCH:
             self.crouching(pad, pressed, wanted, floor_class)
+        elif self.state == CRAWL:
+            self.crawling(pad, pressed, wanted)
         elif self.state == LAND:
             self.land(pad, pressed, wanted)
         else:
@@ -180,10 +185,12 @@ class Mario:
     def change(self, state, timer=0):
         self.state, self.timer, self.gravity = state, timer, GRAVITY
 
-    def leaves_ground(self, pressed):
+    def leaves_ground(self, pressed, may_crouch=True, standing=False):
         """`CheckGroundCancels`: crouching, jumping and falling come before the walk."""
-        if "c" in self.held:
+        if "c" in self.held and may_crouch:
             self.crouch(pressed)
+            # `St_Wait_Main` goes on to advance the new animation on this control; `St_Walk_Main` returns.
+            self.age += standing
         elif "B" in pressed:
             if self.crouch_timer:
                 self.crouch_jump(pressed)
@@ -215,7 +222,7 @@ class Mario:
         return True
 
     def crouching(self, pad, pressed, wanted, floor_class):
-        """`St_Crouch_Main` on a flat floor. The crawl it starts from a standstill is not here."""
+        """`St_Crouch_Main` on a flat floor."""
         self.age += 1
         if self.step == 0:
             if self.age >= CROUCH_DOWN:
@@ -225,6 +232,10 @@ class Mario:
             if "c" in self.held or self.speed:
                 if self.speed:
                     self.slide(pad, wanted, floor_class)
+                elif pad:
+                    self.change(CRAWL)
+                    self.step, self.age = 3, 0
+                    return
             else:
                 self.step, self.age = 2, 0
             self.crouch_jump(pressed)
@@ -232,6 +243,25 @@ class Mario:
             self.start_walk(False, pad, wanted)
             self.crouch_timer = 10
         else:
+            self.crouch_jump(pressed)
+
+    def crawling(self, pad, pressed, wanted):
+        """`St_Crawl_Main` on a flat floor: down on all fours, along, and up into the crouch again."""
+        self.age += 1
+        if self.step == 3:
+            if self.age >= CRAWL_DOWN:
+                self.step = 4
+        elif self.step == 4:
+            if pad and "c" in self.held:
+                if self.leaves_ground(pressed, may_crouch=False):
+                    return
+                self.heading = self.face = approach_angle(self.heading, wanted, 0x10, 0x2000, 0x100)
+                self.speed = approach(self.speed, scaled(0x8000), 0x1000)
+            else:
+                self.speed, self.step, self.age = 0, 5, 0
+        elif self.age >= CRAWL_UP:
+            self.change(CROUCH, 30)
+            self.step, self.age = 1, 0
             self.crouch_jump(pressed)
 
     def slide(self, pad, wanted, floor_class):

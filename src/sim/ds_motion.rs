@@ -1,4 +1,4 @@
-//! Mario's walk, turns, stops, crouch, jumps, air steering, falls and landings of Super Mario 64 DS, in the
+//! Mario's walk, turns, stops, crouch, crawl, jumps, air steering, falls and landings of Super Mario 64 DS, in the
 //! game's own integers: speeds are fx32 (4096 is one game unit per 30 Hz control) and angles 16-bit turns.
 //! The states are `daPly_c`'s of the pinned decompilation; `tools/ds_motion_oracle.py` is an independent port
 //! of the same ones, and both are checked against controls recorded from the game.
@@ -13,6 +13,11 @@ const BRAKE_ANIMATION: i32 = 19;
 /// The crouching down and standing up animations, in controls.
 const CROUCH_DOWN: i32 = 7;
 const STAND_UP: i32 = 10;
+/// Getting down on all fours and back up from it, in controls.
+const CRAWL_DOWN: i32 = 9;
+const CRAWL_UP: i32 = 6;
+/// A stick pushed this far makes a still, crouching Mario crawl.
+const CRAWL_PUSH: i32 = 0x200;
 /// How far above the floor a walking Mario starts to fall, in fx32.
 pub(super) const FALL_HEIGHT: i32 = 0x28000;
 /// `data_ov002_0210a59c`: the launch speed of each stage of the jump combo.
@@ -28,6 +33,7 @@ pub(super) enum Action {
     Walk,
     TurnAround,
     Crouch,
+    Crawl,
     Jump,
     LongJump,
     SideFlip,
@@ -333,7 +339,7 @@ impl Mario {
         self.crouch_timer = (self.crouch_timer - 1).max(0);
         match self.action {
             Action::Wait => {
-                if !self.leaves_ground(jumped, input.high) && input.pad() {
+                if !self.leaves_ground(jumped, input.high, true) && input.pad() {
                     if input.magnitude < STICK_LOW {
                         self.heading = input.wanted;
                         self.face = input.wanted;
@@ -343,12 +349,13 @@ impl Mario {
                 }
             }
             Action::Walk => {
-                if !self.leaves_ground(jumped, input.high) {
+                if !self.leaves_ground(jumped, input.high, false) {
                     self.walk(input);
                 }
             }
             Action::TurnAround => self.turn_around(jumped, input),
             Action::Crouch => self.crouching(jumped, input),
+            Action::Crawl => self.crawling(jumped, input),
             Action::Land => self.land(jumped, input),
             _ => self.fly(jumped, input),
         }
@@ -362,9 +369,11 @@ impl Mario {
     }
 
     /// `CheckGroundCancels`: crouching, jumping and falling come before the walk.
-    fn leaves_ground(&mut self, jumped: bool, high: bool) -> bool {
-        if self.crouch_held {
+    fn leaves_ground(&mut self, jumped: bool, high: bool, standing: bool) -> bool {
+        if self.crouch_held && self.action != Action::Crawl {
             self.crouch(jumped);
+            // `St_Wait_Main` goes on to advance the new animation on this control; `St_Walk_Main` returns.
+            self.age += i32::from(standing);
         } else if jumped {
             if self.crouch_timer > 0 {
                 self.crouch_jump(jumped);
@@ -404,7 +413,7 @@ impl Mario {
         true
     }
 
-    /// `St_Crouch_Main` on a flat floor. The crawl it starts from a standstill is not here.
+    /// `St_Crouch_Main` on a flat floor.
     fn crouching(&mut self, jumped: bool, input: Input) {
         self.age += 1;
         match self.step {
@@ -418,6 +427,11 @@ impl Mario {
                 if self.crouch_held || self.speed != 0 {
                     if self.speed != 0 {
                         self.slide(input);
+                    } else if input.magnitude >= CRAWL_PUSH {
+                        self.change(Action::Crawl, 0);
+                        self.step = 3;
+                        self.age = 0;
+                        return;
                     }
                 } else {
                     self.step = 2;
@@ -432,6 +446,38 @@ impl Mario {
             _ => {
                 self.crouch_jump(jumped);
             }
+        }
+    }
+
+    /// `St_Crawl_Main` on a flat floor: down on all fours (step 3), along (4) and up into the crouch again (5).
+    fn crawling(&mut self, jumped: bool, input: Input) {
+        self.age += 1;
+        match self.step {
+            3 => {
+                if self.age >= CRAWL_DOWN {
+                    self.step = 4;
+                }
+            }
+            4 if self.crouch_held && input.magnitude >= CRAWL_PUSH => {
+                if !self.leaves_ground(jumped, input.high, false) {
+                    self.heading = approach_angle(self.heading, input.wanted, 0x10, 0x2000, 0x100);
+                    self.face = self.heading;
+                    let target = fx_mul(scaled(0x8000), input.magnitude).max(scaled(0x1000));
+                    self.speed = approach(self.speed, target, 0x1000);
+                }
+            }
+            4 => {
+                self.speed = 0;
+                self.step = 5;
+                self.age = 0;
+            }
+            _ if self.age >= CRAWL_UP => {
+                self.change(Action::Crouch, 30);
+                self.step = 1;
+                self.age = 0;
+                self.crouch_jump(jumped);
+            }
+            _ => {}
         }
     }
 
@@ -830,6 +876,6 @@ mod tests {
                 compared += 1;
             }
         }
-        assert!(compared > 3800, "{compared}");
+        assert!(compared > 4400, "{compared}");
     }
 }
