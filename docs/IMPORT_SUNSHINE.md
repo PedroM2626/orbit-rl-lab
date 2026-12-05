@@ -384,3 +384,8 @@ return visit and the red-coin variant. The first visit rides the rolling cubes
 and central lifts to the Shine. All eight seeds pass on the three tested builds,
 with bounded input adjustments on Windows MSVC and Linux GNU.
 [First-visit replay evidence](../benchmarks/sunshine_sirena_ex0_first_visit_20261126.json).
+
+## Main courses and opt-in extra actors (5 December 2026)
+
+- **Main hub and course scenes (`--main-courses`):** `tools/import_sunshine.py` now supports importing the 9 main Sunshine hub/course scenes (`dolpic0`, `bianco0`, `ricco0`, `mamma0`, `pinnaBeach0`, `pinnaParco0`, `sirena0`, `mare0`, `monte0`) to `levels/sunshine_<scene>_main.json` (`3,469–12,013` static map triangles plus placed map-object collision meshes, water volumes, coins, switches, poles, and Shines). All 9 validate via `mario-rl validate` and settle `grounded = true` at full health (8/8) on original disc collision (`tests/test_import_sunshine_main.py`).
+- **Opt-in extra gameplay actors (`--extra-actors`):** adds reference adapters for `MapObjFloatOnSea` (stage-amplitude vertical wave bobbing from `WAVE_AMPLITUDES`, 6 buoys in `dolpic_ex0`), `HamukuriLauncher`, `SamboHead`, `Yumbo`, `TabePuku`, `TobiPukuLaunchPad`, and `MoePukuLaunchPad`. Disabled by default for secret courses so all 42 verified secret-course replays stay unchanged; enabled by default for `--main-courses`. These are simplified reference adapters, not original enemy AI, dynamic projectile/fish spawning, or buoyancy physics, and have not been calibrated against Dolphin.

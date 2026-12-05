@@ -96,21 +96,28 @@ def stage_descriptor_files(stage):
     return [f"data/stage/{stage}/{stage}{suffix}" for suffix in ("_all.bmd", ".kcl", "_icg.bin", "_icl.bin")]
 
 
-def read_stage_overlay(rom, files, stage):
-    """Locate and decode a stage's level overlay descriptor by its four internal file ids."""
+def read_stage_overlay(rom, files, stage, archive=None):
+    """Locate and decode a stage's level overlay descriptor by its four internal or archive file ids."""
     overlays = level_data.parse_overlay_table(rom)
     decoded = {}
     for overlay in overlays:
         _, decoded[overlay.overlay_id] = level_data.overlay_bytes(rom, overlay)
-    table = level_data.find_internal_file_table(decoded[0], overlays[0].ram_address)
-    internal = {}
-    for number, path in enumerate(table["paths"]):
-        internal.setdefault(path, number)
     paths = stage_descriptor_files(stage)
-    missing = [p for p in paths if p not in internal or p not in files]
-    if missing:
-        raise ds.FormatError(f"{stage}: files missing from the internal table or NitroFS: {missing}")
-    ids = [internal[p] for p in paths]
+    if archive is not None:
+        missing = [p for p in paths if p not in files]
+        if missing:
+            raise ds.FormatError(f"{stage}: archive files missing from {archive}: {missing}")
+        # Archive-resident stages encode NARC-local file IDs with the 0xC000 flag set.
+        ids = [0xC000 | files[p].file_id for p in paths]
+    else:
+        table = level_data.find_internal_file_table(decoded[0], overlays[0].ram_address)
+        internal = {}
+        for number, path in enumerate(table["paths"]):
+            internal.setdefault(path, number)
+        missing = [p for p in paths if p not in internal or p not in files]
+        if missing:
+            raise ds.FormatError(f"{stage}: files missing from the internal table or NitroFS: {missing}")
+        ids = [internal[p] for p in paths]
     matches = [(o, off) for o in overlays for off in level_data.find_level_descriptor(decoded[o.overlay_id], o.ram_address, ids)]
     if len(matches) != 1:
         raise ds.FormatError(f"{stage}: expected exactly one LVL_Overlay descriptor, found {len(matches)}")
@@ -119,14 +126,80 @@ def read_stage_overlay(rom, files, stage):
     return parsed, overlay.overlay_id
 
 
-def records(parsed, category, object_id=None):
+def records(parsed, category, object_id=None, filters=(0,)):
     for table in parsed["object_tables"]:
         for sub in table["sub_tables"]:
-            if sub["category_name"] != category or sub["star_filter"] not in (0,):
+            if sub["category_name"] != category or sub["star_filter"] not in filters:
                 continue
             for record in sub["records"]:
                 if object_id is None or record.get("object_id") == object_id:
                     yield table["area"], record
+
+
+RC_OBJECT_KCLS = {
+    276: ("rc_carpet", "data/special_obj/rc_carpet/rc_carpet.kcl", "carpet"),
+    109: ("rc_rift02", "data/special_obj/rc_rift02/rc_rift02.kcl", "slide"),
+    110: ("rc_rift01", "data/special_obj/rc_rift01/rc_rift01.kcl", "lift"),
+    111: ("rc_tikuwa", "data/special_obj/rc_tikuwa/rc_tikuwa.kcl", "donut"),
+    112: ("rc_buranko", "data/special_obj/rc_buranko/rc_buranko.kcl", "swing"),
+    113: ("rc_shiso", "data/special_obj/rc_shiso/rc_shiso.kcl", "seesaw"),
+    114: ("rc_kaiten", "data/special_obj/rc_kaiten/rc_kaiten.kcl", "rotate"),
+    115: ("rc_guruguru", "data/special_obj/rc_guruguru/rc_guruguru.kcl", "bridge"),
+}
+
+
+def rainbow_cruise_platforms(parsed, rom, files):
+    """Import Rainbow Cruise DS moving platforms and flying carpets from ROM KCL + paths."""
+    nodes = [meters(r["position"]) for _, r in records(parsed, "path_node", filters=(0,))]
+    paths = []
+    for _, r in records(parsed, "path", filters=(0,)):
+        start, count = r["start_node"], r["node_count"]
+        paths.append(nodes[start:start + count])
+    kcl_cache = {}
+    meshes = []
+    for idx, (_, rec) in enumerate(records(parsed, "standard", filters=(0,))):
+        oid = rec.get("object_id")
+        if oid not in RC_OBJECT_KCLS:
+            continue
+        tag, kcl_path, kind = RC_OBJECT_KCLS[oid]
+        if kcl_path not in files:
+            continue
+        if kcl_path not in kcl_cache:
+            entry = files[kcl_path]
+            kcl_cache[kcl_path] = ds.parse_ds_kcl(rom[entry.offset:entry.offset + entry.size], SCALE, skip_degenerate=True)
+        base = kcl_cache[kcl_path]
+        pos = meters(rec["position"])
+        yaw = math.radians(rec["rotation_degrees"][1])
+        mesh_entry = {
+            "id": f"ds_rc_{tag}_{idx:03d}",
+            "vertices": [list(v) for v in base["vertices"]],
+            "triangles": [list(t) for t in base["triangles"]],
+            "surfaces": list(base.get("surfaces", ["SURFACE_DEFAULT"] * len(base["triangles"]))),
+            "position": pos,
+            "rotation": [0.0, yaw, 0.0],
+            "source": {"object_id": oid, "kcl": kcl_path, "param": rec["param"], "overlay_offset": rec["overlay_offset"]},
+        }
+        if kind == "carpet":
+            path_idx = rec["param"] & 0xFF
+            if path_idx < len(paths) and len(paths[path_idx]) >= 2:
+                mesh_entry["motion"] = {
+                    "kind": "rotate", "axis": [0, 1, 0], "speed": 0.0,
+                    "path": paths[path_idx], "path_speed": 3.0, "path_once": True,
+                    "trigger_delay": 0.7, "reset_seconds": 5.0,
+                }
+        elif kind == "donut":
+            mesh_entry["collapse"] = {"seconds": 0.8, "respawn": [10.0, 20.0]}
+        elif kind in ("rotate", "bridge"):
+            mesh_entry["motion"] = {"kind": "rotate", "axis": [0, 1, 0], "speed": 0.35 if kind == "rotate" else -0.25}
+        elif kind == "swing":
+            mesh_entry["motion"] = {"kind": "swing", "axis": [0, 0, 1], "speed": 1.2, "amplitude": 0.45}
+        elif kind == "seesaw":
+            mesh_entry["motion"] = {"kind": "seesaw", "axis": [1, 0, 0], "speed": 1.0, "amplitude": 0.22}
+        elif kind in ("slide", "lift"):
+            axis = [0, 1, 0] if kind == "lift" else [math.sin(yaw), 0.0, math.cos(yaw)]
+            mesh_entry["motion"] = {"kind": "ping_pong", "axis": axis, "speed": 0.9, "amplitude": 3.0}
+        meshes.append(mesh_entry)
+    return meshes
 
 
 def meters(position):
@@ -154,24 +227,22 @@ def build_slide(spec, rom, files):
     raw_kcl = rom[kcl.offset:kcl.offset + kcl.size]
     mesh = ds.parse_ds_kcl(raw_kcl, SCALE, skip_degenerate=True)
     mesh["id"] = f"{stage}_collision"
-    coins, overlay_id, inferred = [], None, bool(spec.get("archive"))
-    finish_inferred = inferred and spec["finish_units"] is None
-    if inferred:
-        start, end = inferred_ends(mesh)
-        spawn = {"position": [start[0], start[1] + 0.55, start[2]], "yaw": 0.0}
-        if finish_inferred:
-            spec = {**spec, "finish_units": [value / SCALE * 1000 for value in end]}
-    else:
-        parsed, overlay_id = read_stage_overlay(rom, files, stage)
-        entrances = [r for _, r in records(parsed, "entrance")]
-        if not entrances:
-            raise ds.FormatError(f"{stage}: no entrance record")
-        entrance = min(entrances, key=lambda r: r["index"])
-        position = meters(entrance["position"])
-        spawn = {"position": [position[0], position[1] + 0.55, position[2]], "yaw": math.radians(entrance["rotation_degrees"][1])}
-        for area, record in records(parsed, "simple", COIN_OBJECT_ID):
-            coins.append({"id": f"slide_coin_{len(coins):03d}", "kind": "coin", "position": meters(record["position"]), "radius": 0.34, "value": 1,
-                          "source": {"object": "COIN", "overlay_offset": record["overlay_offset"], "sha256": record["sha256"], "param": record["param"]}})
+    coins, extra_meshes = [], []
+    parsed, overlay_id = read_stage_overlay(rom, files, stage, archive=spec.get("archive"))
+    entrances = [r for _, r in records(parsed, "entrance", filters=(0,))]
+    if not entrances:
+        raise ds.FormatError(f"{stage}: no entrance record")
+    entrance = min(entrances, key=lambda r: r["index"])
+    position = meters(entrance["position"])
+    spawn = {"position": [position[0], position[1] + 0.55, position[2]], "yaw": math.radians(entrance["rotation_degrees"][1])}
+    coin_filters = (0, 1) if spec.get("archive") else (0,)
+    for area, record in records(parsed, "simple", COIN_OBJECT_ID, filters=coin_filters):
+        coins.append({"id": f"slide_coin_{len(coins):03d}", "kind": "coin", "position": meters(record["position"]), "radius": 0.34, "value": 1,
+                      "source": {"object": "COIN", "overlay_offset": record["overlay_offset"], "sha256": record["sha256"], "param": record["param"]}})
+    if stage == "rainbow_cruise":
+        extra_meshes = rainbow_cruise_platforms(parsed, rom, files)
+    finish_inferred = False
+    inferred = False
     items = list(coins)
     if spec["finish_units"] is not None:
         finish = meters(spec["finish_units"])
@@ -190,30 +261,30 @@ def build_slide(spec, rom, files):
         "schema_version": 1, "id": f"sm64ds_{spec['id']}_original", "name": f"{spec['name']} (original collision)",
         "game": "Super Mario 64 DS", "physics_profile": "mario64_ds", **({"terrain": "slide"} if is_slide else {}),
         "description": ("DS slide course read from the local ROM: original collision, entrance and coins, slide terrain, finish star at the end."
-                        if is_slide else "DS stage read from the local ROM: original collision, entrance and coins; no goal, moving parts not ported."),
+                        if is_slide else "DS stage read from the local ROM: original collision, entrance, coins, and imported Rainbow Cruise platform meshes/paths; reference motion adapters."),
         "spawn": spawn, "bounds": bounds, "max_steps": spec["max_steps"],
         "default_variant": variant["id"], "variants": [variant],
         "gravity": {"mode": "uniform", "vector": [0, -25, 0]}, "gravity_fields": [],
-        "platforms": [], "meshes": [mesh], "collectibles": items, "enemies": [], "hazards": [],
+        "platforms": [], "meshes": [mesh, *extra_meshes], "collectibles": items, "enemies": [], "hazards": [],
         "reward": {"idle_steps": 600},
         **({"goals": [{"id": "slide_goal", "star_id": "slide_finish", "description": "Reach the end of the slide"}]} if spec["finish_units"] is not None else {}),
         "provenance": {"kind": "imported_from_local_rom", "fidelity": "static_collision_entrance_coins_slide_terrain_approximated",
                        "source_rom": {"sha256": hashlib.sha256(rom).hexdigest(), "game_code": rom[12:16].decode("ascii", errors="replace"), "revision": rom[0x1E]},
                        "source_files": {"kcl": {"path": kcl.path, "file_id": kcl.file_id, "sha256": hashlib.sha256(raw_kcl).hexdigest()}},
-                       **({"level_overlay": {"overlay_id": overlay_id, "descriptor_files": stage_descriptor_files(stage)}} if not inferred else
+                       **({"level_overlay": {"overlay_id": overlay_id, "descriptor_files": stage_descriptor_files(stage),
+                                             **({"archive": spec["archive"]} if spec.get("archive") else {})}} if not inferred else
                           {"level_overlay": None, "archive": spec["archive"]}),
                        **({"finish_source": FINISH_SOURCE} if spec["finish_units"] is not None and not finish_inferred else {}),
                        "rights_notice": "Nintendo game-derived data, outside the framework MIT license. Only the user's local ROM was read."},
         "metadata": {"units": "approximate meters", "coins": len(coins), "scale": SCALE,
-                     "spawn_source": ("highest upward-facing triangle plus 0.55 m (inferred; the stage descriptor was not found)" if inferred
-                                      else "entrance 0 plus 0.55 m (rotation sign convention not verified)"),
+                     "spawn_source": "entrance 0 plus 0.55 m (rotation sign convention not verified)",
+                     "moving_meshes": len(extra_meshes),
                      "skipped_degenerate_prisms": mesh["metadata"].get("skipped_degenerate_prisms", 0),
                      "limitations": ["Slide terrain approximates the game's slide movement; the DS movement machine is not reproduced." if is_slide
-                                     else "Moving carpets, platforms and enemies are not ported: this stage is not completable.",
+                                     else "Rainbow Cruise carpets, donuts, lifts and rotating/swinging platforms use original ROM KCL and decoded paths with reference motion adapters; exact actor behaviors and mission stars remain unported.",
                                      "The finish position and the lowest height come from the author's emulator project, not from decoded ROM logic." if spec["finish_units"] is not None
                                      else "There is no goal: the stage's stars are not imported.",
-                                     "Only yellow coins are imported; other objects, CLPS surface effects and the Silver Stars are not.",
-                                     *(["The spawn is inferred from the geometry (the stage is stored in the VS-mode archive ARCHIVE/vs3.narc and its level descriptor was not found) and there are no coins; the finish is the value from the author's project, which lies exactly on this stage's floor."] if inferred else [])]},
+                                     "Only yellow coins are imported; other objects, CLPS surface effects and the Silver Stars are not."]},
     }
 
 

@@ -1,0 +1,419 @@
+{
+  "date": "2026-12-05",
+  "study": "controlled_pure_vision_pixel_ppo_and_visual_randomization",
+  "pure_rl": true,
+  "demonstrations": false,
+  "start_fraction": 0.0,
+  "level": "levels/sms_rico_ex0_original.json",
+  "variant": "main",
+  "level_sha256": "cce5f9689916886d3c4fddda7f76a9f801cff94ba01e163a9cdd9210355b46e9",
+  "budget_transitions_per_run": 131072,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "device": "NVIDIA GeForce RTX 4070 Laptop GPU",
+  "runs": [
+    {
+      "train_visual_randomization": false,
+      "seed": 0,
+      "transitions": 131072,
+      "wall_seconds": 141.44,
+      "train_full_start_episodes": 32,
+      "train_full_start_successes": 6,
+      "checkpoint": "runs/studies_20261205/pixels/ppo_pixels_nominal_seed0/checkpoint.pt",
+      "checkpoint_sha256": "9d3a1dbd700552a1334953dd57d8e3c6bcc23759e1569412397d271c19ce07fc"
+    },
+    {
+      "train_visual_randomization": false,
+      "seed": 1,
+      "transitions": 131072,
+      "wall_seconds": 137.44,
+      "train_full_start_episodes": 32,
+      "train_full_start_successes": 3,
+      "checkpoint": "runs/studies_20261205/pixels/ppo_pixels_nominal_seed1/checkpoint.pt",
+      "checkpoint_sha256": "13d705ffa7f67e61e8cfcc52376d5f2237b1f64d2a72663a4adec543733a4c92"
+    },
+    {
+      "train_visual_randomization": false,
+      "seed": 2,
+      "transitions": 131072,
+      "wall_seconds": 139.25,
+      "train_full_start_episodes": 32,
+      "train_full_start_successes": 10,
+      "checkpoint": "runs/studies_20261205/pixels/ppo_pixels_nominal_seed2/checkpoint.pt",
+      "checkpoint_sha256": "cfb8d36f1c43f7d3af5bafc5cb1b86c4f9f1311613bd728324d7585a7f01e744"
+    },
+    {
+      "train_visual_randomization": true,
+      "seed": 0,
+      "transitions": 131072,
+      "wall_seconds": 163.93,
+      "train_full_start_episodes": 32,
+      "train_full_start_successes": 8,
+      "checkpoint": "runs/studies_20261205/pixels/ppo_pixels_visual_rand_seed0/checkpoint.pt",
+      "checkpoint_sha256": "648fe60d244f039bfb7dd8af1653d77a81f4e8a6a569e3814030e951df424e1a"
+    },
+    {
+      "train_visual_randomization": true,
+      "seed": 1,
+      "transitions": 131072,
+      "wall_seconds": 157.33,
+      "train_full_start_episodes": 32,
+      "train_full_start_successes": 4,
+      "checkpoint": "runs/studies_20261205/pixels/ppo_pixels_visual_rand_seed1/checkpoint.pt",
+      "checkpoint_sha256": "fa495f63c889bca133c54644e4ef8e26b240858ccbd843e25818a5e35c3799f5"
+    },
+    {
+      "train_visual_randomization": true,
+      "seed": 2,
+      "transitions": 131072,
+      "wall_seconds": 150.23,
+      "train_full_start_episodes": 32,
+      "train_full_start_successes": 8,
+      "checkpoint": "runs/studies_20261205/pixels/ppo_pixels_visual_rand_seed2/checkpoint.pt",
+      "checkpoint_sha256": "5b15dcf342bde4d5e9ae7ccc6d87578d63433ca122b2bbd143d36d1ec67a13b9"
+    }
+  ],
+  "evaluation_grid": [
+    {
+      "train_condition": "nominal",
+      "seed": 0,
+      "eval_condition": "nominal",
+      "policy_mode": "greedy",
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "mean_steps": 315.0,
+      "externally_capped": 0
+    },
+    {
+      "train_condition": "nominal",
+      "seed": 0,
+      "eval_condition": "nominal",
+      "policy_mode": "sampled",
+      "successes": 6,
+      "episodes": 16,
+      "success_rate": 0.375,
+      "mean_steps": 297.5,
+      "externally_capped": 0
+    },
+    {
+      "train_condition": "nominal",
+      "seed": 0,
+      "eval_condition": "randomized",
+      "policy_mode": "greedy",
+      "successes": 3,
+      "episodes": 16,
+      "success_rate": 0.1875,
+      "mean_steps": 265.44,
+      "externally_capped": 0
+    },
+    {
+      "train_condition": "nominal",
+      "seed": 0,
+      "eval_condition": "randomized",
+      "policy_mode": "sampled",
+      "successes": 3,
+      "episodes": 16,
+      "success_rate": 0.1875,
+      "mean_steps": 382.5,
+      "externally_capped": 0
+    },
+    {
+      "train_condition": "nominal",
+      "seed": 1,
+      "eval_condition": "nominal",
+      "policy_mode": "greedy",
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "mean_steps": 328.0,
+      "externally_capped": 0
+    },
+    {
+      "train_condition": "nominal",
+      "seed": 1,
+      "eval_condition": "nominal",
+      "policy_mode": "sampled",
+      "successes": 15,
+      "episodes": 16,
+      "success_rate": 0.9375,
+      "mean_steps": 106.31,
+      "externally_capped": 0
+    },
+    {
+      "train_condition": "nominal",
+      "seed": 1,
+      "eval_condition": "randomized",
+      "policy_mode": "greedy",
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "mean_steps": 327.5,
+      "externally_capped": 0
+    },
+    {
+      "train_condition": "nominal",
+      "seed": 1,
+      "eval_condition": "randomized",
+      "policy_mode": "sampled",
+      "successes": 11,
+      "episodes": 16,
+      "success_rate": 0.6875,
+      "mean_steps": 165.69,
+      "externally_capped": 0
+    },
+    {
+      "train_condition": "nominal",
+      "seed": 2,
+      "eval_condition": "nominal",
+      "policy_mode": "greedy",
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "mean_steps": 314.0,
+      "externally_capped": 0
+    },
+    {
+      "train_condition": "nominal",
+      "seed": 2,
+      "eval_condition": "nominal",
+      "policy_mode": "sampled",
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "mean_steps": 329.62,
+      "externally_capped": 0
+    },
+    {
+      "train_condition": "nominal",
+      "seed": 2,
+      "eval_condition": "randomized",
+      "policy_mode": "greedy",
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "mean_steps": 313.31,
+      "externally_capped": 0
+    },
+    {
+      "train_condition": "nominal",
+      "seed": 2,
+      "eval_condition": "randomized",
+      "policy_mode": "sampled",
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "mean_steps": 326.0,
+      "externally_capped": 0
+    },
+    {
+      "train_condition": "visual_rand",
+      "seed": 0,
+      "eval_condition": "nominal",
+      "policy_mode": "greedy",
+      "successes": 16,
+      "episodes": 16,
+      "success_rate": 1.0,
+      "mean_steps": 827.0,
+      "externally_capped": 0
+    },
+    {
+      "train_condition": "visual_rand",
+      "seed": 0,
+      "eval_condition": "nominal",
+      "policy_mode": "sampled",
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "mean_steps": 358.12,
+      "externally_capped": 0
+    },
+    {
+      "train_condition": "visual_rand",
+      "seed": 0,
+      "eval_condition": "randomized",
+      "policy_mode": "greedy",
+      "successes": 1,
+      "episodes": 16,
+      "success_rate": 0.0625,
+      "mean_steps": 331.81,
+      "externally_capped": 0
+    },
+    {
+      "train_condition": "visual_rand",
+      "seed": 0,
+      "eval_condition": "randomized",
+      "policy_mode": "sampled",
+      "successes": 1,
+      "episodes": 16,
+      "success_rate": 0.0625,
+      "mean_steps": 366.12,
+      "externally_capped": 0
+    },
+    {
+      "train_condition": "visual_rand",
+      "seed": 1,
+      "eval_condition": "nominal",
+      "policy_mode": "greedy",
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "mean_steps": 344.0,
+      "externally_capped": 0
+    },
+    {
+      "train_condition": "visual_rand",
+      "seed": 1,
+      "eval_condition": "nominal",
+      "policy_mode": "sampled",
+      "successes": 10,
+      "episodes": 16,
+      "success_rate": 0.625,
+      "mean_steps": 171.25,
+      "externally_capped": 0
+    },
+    {
+      "train_condition": "visual_rand",
+      "seed": 1,
+      "eval_condition": "randomized",
+      "policy_mode": "greedy",
+      "successes": 1,
+      "episodes": 16,
+      "success_rate": 0.0625,
+      "mean_steps": 303.5,
+      "externally_capped": 0
+    },
+    {
+      "train_condition": "visual_rand",
+      "seed": 1,
+      "eval_condition": "randomized",
+      "policy_mode": "sampled",
+      "successes": 7,
+      "episodes": 16,
+      "success_rate": 0.4375,
+      "mean_steps": 254.44,
+      "externally_capped": 0
+    },
+    {
+      "train_condition": "visual_rand",
+      "seed": 2,
+      "eval_condition": "nominal",
+      "policy_mode": "greedy",
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "mean_steps": 311.0,
+      "externally_capped": 0
+    },
+    {
+      "train_condition": "visual_rand",
+      "seed": 2,
+      "eval_condition": "nominal",
+      "policy_mode": "sampled",
+      "successes": 1,
+      "episodes": 16,
+      "success_rate": 0.0625,
+      "mean_steps": 334.25,
+      "externally_capped": 0
+    },
+    {
+      "train_condition": "visual_rand",
+      "seed": 2,
+      "eval_condition": "randomized",
+      "policy_mode": "greedy",
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "mean_steps": 311.0,
+      "externally_capped": 0
+    },
+    {
+      "train_condition": "visual_rand",
+      "seed": 2,
+      "eval_condition": "randomized",
+      "policy_mode": "sampled",
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "mean_steps": 338.12,
+      "externally_capped": 0
+    }
+  ],
+  "aggregates": {
+    "train_nominal__eval_nominal__greedy": {
+      "successes": 0,
+      "episodes": 48,
+      "per_seed_successes": [
+        0,
+        0,
+        0
+      ]
+    },
+    "train_nominal__eval_nominal__sampled": {
+      "successes": 21,
+      "episodes": 48,
+      "per_seed_successes": [
+        6,
+        15,
+        0
+      ]
+    },
+    "train_nominal__eval_randomized__greedy": {
+      "successes": 3,
+      "episodes": 48,
+      "per_seed_successes": [
+        3,
+        0,
+        0
+      ]
+    },
+    "train_nominal__eval_randomized__sampled": {
+      "successes": 14,
+      "episodes": 48,
+      "per_seed_successes": [
+        3,
+        11,
+        0
+      ]
+    },
+    "train_visual_rand__eval_nominal__greedy": {
+      "successes": 16,
+      "episodes": 48,
+      "per_seed_successes": [
+        16,
+        0,
+        0
+      ]
+    },
+    "train_visual_rand__eval_nominal__sampled": {
+      "successes": 11,
+      "episodes": 48,
+      "per_seed_successes": [
+        0,
+        10,
+        1
+      ]
+    },
+    "train_visual_rand__eval_randomized__greedy": {
+      "successes": 2,
+      "episodes": 48,
+      "per_seed_successes": [
+        1,
+        1,
+        0
+      ]
+    },
+    "train_visual_rand__eval_randomized__sampled": {
+      "successes": 8,
+      "episodes": 48,
+      "per_seed_successes": [
+        1,
+        7,
+        0
+      ]
+    }
+  }
+}

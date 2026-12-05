@@ -644,3 +644,21 @@ before the recorded finish. Sweet Sweet had 10/16 sampled finishes at
 control 2,048. Twisty had 2/16 at control 1,770 with sampling. Both courses
 scored 0/16 from the entrance in each evaluation mode.
 [Sweet Sweet and Twisty Trials anchor results](../benchmarks/galaxy_exact_anchor_ppo_20261128.json).
+
+## Controlled lidar, `AnchorCurriculum`, and pure-vision visual randomization studies — 5 December 2026
+
+Three matched pure-RL studies were executed sequentially on an RTX 4070 Laptop GPU (`tools/run_pure_rl_studies_20261205.py`), retaining all 18 final checkpoints and reporting every seed without best-seed selection:
+
+1. **Controlled `--obs lidar` vs `vector` ablation ([lidar_ablation_20261205.json](../benchmarks/lidar_ablation_20261205.json)):** Six PPO runs (`sms_rico_ex0_original`, variant `main`, `start_fraction = 0`, `262,144` transitions/seed, seeds 0/1/2, 16 frozen eval episodes/cell across `{greedy, sampled}` × `{0%, 10%}` action noise = 384 episodes):
+   - `vector`: greedy nominal **16/48** (`[0, 0, 16]`), greedy 10%-noise 17/48 (`[2, 0, 15]`), sampled nominal **29/48** (`[12, 1, 16]`), sampled 10%-noise 27/48 (`[7, 5, 15]`).
+   - `lidar`: greedy nominal **0/48** (`[0, 0, 0]`), greedy 10%-noise 14/48 (`[9, 5, 0]`), sampled nominal **27/48** (`[8, 10, 9]`), sampled 10%-noise 26/48 (`[5, 9, 12]`).
+   - At this budget, 120 raycast features did not improve aggregate completion rate over `vector`, though inter-seed variance in sampled nominal tightened (`[8, 10, 9]` vs `[12, 1, 16]`) at ~18% higher wall time (`202 s` vs `174 s`).
+2. **Controlled `AnchorCurriculum` evaluation ([anchor_curriculum_eval_20261205.json](../benchmarks/anchor_curriculum_eval_20261205.json)):** Six PPO runs on `levels/tutorial.json` (`main`, 2 authored geometric spawn waypoints, no human demonstrations, `131,072` transitions/seed, seeds 0/1/2), evaluated strictly from full spawn on unmodified `tutorial.json` (384 episodes):
+   - All 3 `AnchorCurriculum` seeds unlocked the full frontier (`frontier = 2`) by 66k–93k transitions.
+   - `spawn_only`: greedy nominal 0/48, greedy 10%-noise 16/48 (`[0, 16, 0]`), sampled nominal **16/48** (`[0, 16, 0]`, 37 deaths), sampled 10%-noise 16/48.
+   - `anchor_curriculum`: greedy nominal **0/48**, greedy 10%-noise **48/48** (`[16, 16, 16]`), sampled nominal **48/48** (`[16, 16, 16]`, 85 deaths), sampled 10%-noise 47/48 (`[15, 16, 16]`).
+   - `AnchorCurriculum` substantially improved multi-seed from-spawn reliability (3/3 seeds vs 1/3), while still failing deterministic greedy nominal (`0/48`) and relying on respawns (`85` deaths / 48 episodes) rather than zero-death runs.
+3. **Multi-seed pure-vision pixel PPO + visual randomization ([pixel_ppo_visual_rand_20261205.json](../benchmarks/pixel_ppo_visual_rand_20261205.json)):** Six pure-vision PPO runs (`--obs pixels`, 64×64×4 grayscale, `sms_rico_ex0_original`, variant `main`, `start_fraction = 0`, `131,072` transitions/seed, seeds 0/1/2, evaluated strictly from spawn across `{nominal, randomized}` × `{greedy, sampled}` = 384 episodes):
+   - Trained `nominal`: eval nominal greedy **0/48**, eval nominal sampled **21/48** (`[6, 15, 0]`), eval randomized greedy 3/48, eval randomized sampled **14/48** (`[3, 11, 0]`).
+   - Trained `visual_rand`: eval nominal greedy **16/48** (`[16, 0, 0]`, seed 0 reached 16/16 deterministic pure-vision completions from spawn), eval nominal sampled **11/48** (`[0, 10, 1]`), eval randomized greedy 2/48, eval randomized sampled **8/48** (`[1, 7, 0]`).
+   - Unlike the earlier 16k-step 0/288 pixel pilot, pure-vision PPO achieves genuine from-spawn completions on an imported Sunshine scene, but 131k transitions/seed shows high seed variance and no uniform randomized-eval gain from `--visual-randomization`.

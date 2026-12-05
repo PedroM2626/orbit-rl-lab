@@ -258,3 +258,144 @@ fn bouncing_fireball_spawns_bounces_and_damages_mario() {
         "bouncing fireball did not damage standing Mario"
     );
 }
+
+#[test]
+fn n64_hurt_counter_drains_over_twelve_controls_matching_libsm64() {
+    let mut doc: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/levels/sm64_lll_volcano_original.json"
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    doc["player_physics"]["n64_hurt_counter"] = json!(true);
+    doc["spawn"] = json!({"position": [0.0, 0.46, 0.0], "yaw": 0});
+    let level: Level = serde_json::from_value(doc).unwrap();
+    let c = CompiledLevel::new(level, "static").unwrap();
+    let mut s = State::new(&c, 0);
+    let mut raws = Vec::new();
+    for _ in 0..16 {
+        s.step(&c, &IDLE);
+        let j = s.json(&c);
+        raws.push((s.health, j["n64_health_raw"].as_i64().unwrap()));
+    }
+    let start = raws
+        .iter()
+        .position(|&(_, r)| r < 0x880)
+        .expect("never drained");
+    assert_eq!(raws[start].1, 0x840, "{raws:?}");
+    assert_eq!(raws[start + 11].1, 0x580, "{raws:?}");
+    assert_eq!(raws[start + 11].0, 5, "{raws:?}");
+    assert_eq!(raws[start + 12].1, 0x580, "{raws:?}");
+}
+
+#[test]
+fn n64_flame_burn_hops_runs_drains_and_recovers() {
+    let mut doc: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/levels/sm64_lll_volcano_original.json"
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    doc["player_physics"]["n64_flame_burn"] = json!(true);
+    doc["meshes"] = json!([{
+        "id": "floor",
+        "vertices": [[-40, 0, -40], [-40, 0, 40], [40, 0, 40], [40, 0, -40]],
+        "triangles": [[0, 1, 2], [0, 2, 3]],
+        "surfaces": ["SURFACE_DEFAULT", "SURFACE_DEFAULT"]
+    }]);
+    doc["hazards"] = json!([]);
+    doc["spawn"] = json!({"position": [0.0, 0.55, 6.0], "yaw": 0.0});
+    doc["enemies"] = json!([{
+        "id": "fireball_0",
+        "kind": "sm64_bouncing_fireball",
+        "position": [0.0, 0.0, 0.0],
+        "radius": 0.5,
+        "sm64_bouncing_fireball": {"yaw": 0.0, "unit_scale": 0.01}
+    }]);
+    let level: Level = serde_json::from_value(doc).unwrap();
+    let c = CompiledLevel::new(level, "static").unwrap();
+    let mut s = State::new(&c, 0);
+    let mut hit_step = None;
+    let mut peak_y = 0.0_f32;
+    for step in 0..160 {
+        s.step(&c, &IDLE);
+        let raw = s.json(&c)["n64_health_raw"].as_i64().unwrap();
+        if hit_step.is_none() && raw < 0x880 {
+            hit_step = Some(step);
+        }
+        if hit_step.is_some() {
+            peak_y = peak_y.max(s.position.y);
+        }
+    }
+    assert!(hit_step.is_some(), "flame never ignited Mario");
+    assert!(
+        peak_y > 1.5,
+        "ACT_BURNING_JUMP did not hop: peak_y={peak_y}"
+    );
+    assert!(
+        s.position.z > 10.0,
+        "ACT_BURNING_GROUND did not run forward: z={}",
+        s.position.z
+    );
+    assert!(
+        s.health < 8 && s.health > 0,
+        "expected partial burn health loss, got {}",
+        s.health
+    );
+}
+
+#[test]
+fn n64_slope_sliding_slides_on_very_slippery_15_deg_ramp_and_stands_on_default() {
+    let slope_tan = (15.0_f32).to_radians().tan();
+    let make = |surface: &str| {
+        let mut doc: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/levels/sm64_lll_volcano_original.json"
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        doc["player_physics"]["n64_slope_sliding"] = json!(true);
+        doc["hazards"] = json!([]);
+        doc["meshes"] = json!([{
+            "id": "ramp",
+            "vertices": [
+                [-20.0, 40.0 * slope_tan, -40.0],
+                [-20.0, -40.0 * slope_tan, 40.0],
+                [20.0, -40.0 * slope_tan, 40.0],
+                [20.0, 40.0 * slope_tan, -40.0]
+            ],
+            "triangles": [[0, 1, 2], [0, 2, 3]],
+            "surfaces": [surface, surface]
+        }]);
+        doc["spawn"] = json!({"position": [0.0, 0.55, 0.0], "yaw": 0.0});
+        let level: Level = serde_json::from_value(doc).unwrap();
+        CompiledLevel::new(level, "static").unwrap()
+    };
+    let c_slip = make("SURFACE_VERY_SLIPPERY");
+    let mut s_slip = State::new(&c_slip, 0);
+    for _ in 0..40 {
+        s_slip.step(&c_slip, &IDLE);
+    }
+    assert!(
+        s_slip.position.z > 4.0,
+        "expected slide on 15 deg very slippery ramp, z={}",
+        s_slip.position.z
+    );
+
+    let c_def = make("SURFACE_DEFAULT");
+    let mut s_def = State::new(&c_def, 0);
+    for _ in 0..40 {
+        s_def.step(&c_def, &IDLE);
+    }
+    assert!(
+        s_def.position.z.abs() < 0.2,
+        "expected no slide on 15 deg default ramp, z={}",
+        s_def.position.z
+    );
+}

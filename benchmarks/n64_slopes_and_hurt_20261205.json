@@ -1,0 +1,69 @@
+{
+  "date": "2026-12-05",
+  "kind": "n64_slopes_and_hurt_counter_comparison",
+  "rom_sha1": "9bef1128717f958171a4afac3ed78ee2bb4e86ce",
+  "native_target": "x86_64-pc-windows-gnu",
+  "native_library_sha256": "0318a755ebd491e17c338f417c5e3b40b267e08b9e4fec8d5623a5a433ec70d2",
+  "reference_library_sha256": "fac6b5bfbf495acd2fe4f477188c40337568f0755e5bfaf8fb8e9f9d40183b09",
+  "control_rate_hz": 30,
+  "hurt_counter": {
+    "sim_first_drop_control": 18,
+    "ref_first_drop_control": 17,
+    "aligned_window": 16,
+    "aligned_raw_health_mismatches": 0,
+    "aligned_health_wedge_mismatches": 0,
+    "sim_health_raw_window": [
+      2112,
+      2048,
+      1984,
+      1920,
+      1856,
+      1792,
+      1728,
+      1664,
+      1600,
+      1536,
+      1472,
+      1408,
+      1408,
+      1408,
+      1408,
+      1408
+    ],
+    "ref_health_raw_window": [
+      2112,
+      2048,
+      1984,
+      1920,
+      1856,
+      1792,
+      1728,
+      1664,
+      1600,
+      1536,
+      1472,
+      1408,
+      1408,
+      1408,
+      1408,
+      1408
+    ]
+  },
+  "slope_sliding_15deg": {
+    "SURFACE_DEFAULT": {
+      "controls": 55,
+      "sim_downhill_z_m": 0.0331,
+      "libsm64_downhill_z_m": 0.01,
+      "max_downhill_diff_m": 0.0231
+    },
+    "SURFACE_VERY_SLIPPERY": {
+      "sim_slide_start_control": 2,
+      "libsm64_slide_start_control": 18,
+      "aligned_controls": 30,
+      "sim_downhill_z_m": 9.4356,
+      "libsm64_downhill_z_m": 9.4447,
+      "max_downhill_diff_m": 0.0091,
+      "max_vz_diff_mps": 0.5982
+    }
+  }
+}

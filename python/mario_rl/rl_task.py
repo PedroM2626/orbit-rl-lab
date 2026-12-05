@@ -78,6 +78,7 @@ class TaskConfig:
     idle_penalty: float = 1.0
     success_bonus: float = 0.0
     visual_randomization: bool = False
+    pixel_backend: str = "native"
     sensor_range: float = 20.0
     action_noise: float = 0.0
     action_history: str = "none"
@@ -140,6 +141,10 @@ class RLTask:
             raise ValueError("Invalid task configuration")
         if c.visual_randomization and c.observation != "pixels":
             raise ValueError("Visual domain randomization requires pixel observations")
+        if c.pixel_backend not in ("native", "cuda"):
+            raise ValueError("Choose pixel_backend native or cuda")
+        if c.pixel_backend == "cuda" and c.observation != "pixels":
+            raise ValueError("CUDA pixel backend requires pixel observations")
         if c.action_history not in ("none", "zero", "requested") or c.action_history != "none" and c.observation == "pixels":
             raise ValueError("Action history requires vector observations and mode none, zero or requested")
         if not np.isfinite(c.sensor_range) or not 0 < c.sensor_range <= 10000:
@@ -166,6 +171,13 @@ class RLTask:
             self.level, variant=self.variant, num_envs=c.num_envs, seed=c.seed
         )
         self.frames = None
+        self.gpu_renderer = None
+        if c.observation == "pixels" and c.pixel_backend == "cuda":
+            from .pixels import PixelRenderer
+
+            self.gpu_renderer = PixelRenderer(
+                self.level, variant=self.variant, size=(c.size, c.size), backend="cuda"
+            )
         self.pixel_randomizer = (
             PixelRandomizer(c.num_envs, 1, seed=c.seed)
             if c.visual_randomization
@@ -202,6 +214,8 @@ class RLTask:
             task.pop("action_noise")
         if self.config.action_history == "none":
             task.pop("action_history")
+        if self.config.pixel_backend == "native":
+            task.pop("pixel_backend")
         task["variant"] = self.variant
         return {
             "task": task,
@@ -213,10 +227,16 @@ class RLTask:
         }
 
     def _render(self):
-        self.frames = self.env.render(
-            self.config.size, self.config.size, 1, out=self.frames
-        )
-        frames = self.frames.transpose(0, 3, 1, 2)
+        if self.gpu_renderer is not None:
+            states = [self.env.state(i) for i in range(self.config.num_envs)]
+            rgb = self.gpu_renderer.render_batch(states)  # (N, H, W, 3) uint8
+            gray = (rgb @ np.array([0.299, 0.587, 0.114], dtype=np.float32)).astype(np.uint8)
+            frames = gray[:, None, :, :]
+        else:
+            self.frames = self.env.render(
+                self.config.size, self.config.size, 1, out=self.frames
+            )
+            frames = self.frames.transpose(0, 3, 1, 2)
         return self.pixel_randomizer.apply(frames) if self.pixel_randomizer else frames
 
     def _vector_observation(self):

@@ -65,10 +65,25 @@ On 5 December 2026 full-start routes for both Lethal Lava Land volcano stars
 ([volcano routes](../benchmarks/sm64_lll_volcano_routes_20261205.json)),
 alongside DeSmuME verifications of DS low ceiling, slope burn and moving floor
 classes ([DS capture](../benchmarks/ds_slope_burn_ceiling_moving_20261205.json)),
-`libsm64` verifications of N64 airborne horizontal wind and lava wall boosts
+`libsm64` verifications of N64 airborne horizontal wind, lava wall boosts,
+12-frame `n64_hurt_counter` (`0/16` raw/wedge mismatches) and 15° `n64_slope_sliding`
+(`0.0091 m` max downhill diff over 30 aligned controls on `SURFACE_VERY_SLIPPERY`)
 ([wind](../benchmarks/n64_horizontal_wind_20261205.json),
-[lava wall](../benchmarks/n64_volcano_lava_wall_20261205.json)), and optional
-`--enemies` volcano bullies/bouncing fireballs.
+[lava wall](../benchmarks/n64_volcano_lava_wall_20261205.json),
+[slopes & hurtCounter](../benchmarks/n64_slopes_and_hurt_20261205.json)), opt-in
+`n64_flame_burn` (`ACT_BURNING_*`) and `--enemies` volcano bullies/bouncing fireballs.
+The same wave resolved DS `peach_slider`'s Overlay 37 (`ARCHIVE/vs3.narc`, genuine entrance
+and 50 coins), imported 52 moving platform meshes and paths for DS `rainbow_cruise`,
+generalized DS loose-stage import across all 47 ROM stages (importing and grounding all
+14 remaining main DS courses), expanded Sunshine to 9 main hub/course scenes plus opt-in
+`--extra-actors`, wired `--pixel-backend cuda` into PPO/BTR collectors (measuring why
+native Rust CPU stays ~90–140× faster while scene extraction remains on CPU/JSON,
+[throughput](../benchmarks/cuda_collector_throughput_20261205.json)), and completed
+three matched 3-seed pure-RL studies for `--obs lidar`, `AnchorCurriculum`, and
+pure-vision pixel PPO with visual randomization
+([lidar](../benchmarks/lidar_ablation_20261205.json),
+[curriculum](../benchmarks/anchor_curriculum_eval_20261205.json),
+[pixels](../benchmarks/pixel_ppo_visual_rand_20261205.json)).
 [100-coin replays](IMPORT_DS.md#objectives-and-mission-filters) and
 [stopped Thwomp seed plans](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
 The Windows GNU adapter build passed 400 Python tests without skips and 229

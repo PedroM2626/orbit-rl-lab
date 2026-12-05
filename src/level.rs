@@ -1971,6 +1971,15 @@ pub struct PlayerPhysics {
     /// Lava throws Mario up and burns him, as `ACT_LAVA_BOOST` of Super Mario 64 does.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub n64_lava_boost: bool,
+    /// Multi-frame N64 `hurtCounter` health drain (0x40 raw health per control over 12 controls).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub n64_hurt_counter: bool,
+    /// N64 `ACT_BURNING_GROUND` / `ACT_BURNING_JUMP` / `ACT_BURNING_FALL` on flame contact.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub n64_flame_burn: bool,
+    /// N64 sloped sliding (`mario_floor_is_slippery` and `update_sliding`).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub n64_slope_sliding: bool,
     pub terminal_speed: f32,
 }
 impl Default for PlayerPhysics {
@@ -2018,6 +2027,9 @@ impl Default for PlayerPhysics {
             n64_walking: false,
             ds_motion: false,
             n64_lava_boost: false,
+            n64_hurt_counter: false,
+            n64_flame_burn: false,
+            n64_slope_sliding: false,
             terminal_speed: 65.0,
         }
     }
@@ -2826,6 +2838,12 @@ impl Level {
             self.player_physics
                 .is_none_or(|p| !p.n64_lava_boost || p.n64_walking),
             "n64_lava_boost requires n64_walking",
+        )?;
+        check(
+            self.player_physics.is_none_or(|p| {
+                (!p.n64_hurt_counter && !p.n64_flame_burn && !p.n64_slope_sliding) || p.n64_walking
+            }),
+            "n64_hurt_counter, n64_flame_burn and n64_slope_sliding require n64_walking",
         )?;
         check(
             matches!(

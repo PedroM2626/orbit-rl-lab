@@ -258,6 +258,7 @@ def train(args):
         damage_penalty=args.damage_penalty,
         success_bonus=args.success_bonus,
         visual_randomization=args.visual_randomization,
+        pixel_backend=getattr(args, "pixel_backend", "native"),
         sensor_range=args.sensor_range,
         action_noise=getattr(args, "train_action_noise", 0.0),
         action_history=getattr(args, "action_history", "none"),
@@ -463,6 +464,8 @@ def main():
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--size", type=int, default=64)
     parser.add_argument("--stack", type=int, default=4)
+    parser.add_argument("--pixel-backend", choices=("native", "cuda"), default="native",
+                        help="Pixel rasterizer backend when --obs pixels ('native' CPU or 'cuda' TorchRasterizer)")
     parser.add_argument("--sensor-range", type=float, default=20.0)
     parser.add_argument("--action-history", choices=("none", "zero", "requested"), default="none", help="Append the previous requested controls to vector observations; zero is a size-matched ablation")
     parser.add_argument("--hidden", type=int, default=256)
@@ -523,6 +526,8 @@ def main():
         parser.error("--recurrent selects the PPO control")
     if args.visual_randomization and args.obs != "pixels":
         parser.error("--visual-randomization requires --obs pixels")
+    if args.pixel_backend == "cuda" and args.obs != "pixels" and not args.evaluate:
+        parser.error("--pixel-backend cuda requires --obs pixels")
     if args.action_history != "none" and args.obs == "pixels" and not args.evaluate:
         parser.error("--action-history requires vector observations")
     if not np.isfinite(args.sensor_range) or not 0 < args.sensor_range <= 10000:

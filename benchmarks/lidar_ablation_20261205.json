@@ -1,0 +1,444 @@
+{
+  "date": "2026-12-05",
+  "study": "controlled_lidar_vs_vector_ppo_ablation",
+  "pure_rl": true,
+  "demonstrations": false,
+  "start_fraction": 0.0,
+  "level": "levels/sms_rico_ex0_original.json",
+  "variant": "main",
+  "level_sha256": "cce5f9689916886d3c4fddda7f76a9f801cff94ba01e163a9cdd9210355b46e9",
+  "budget_transitions_per_run": 262144,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "device": "NVIDIA GeForce RTX 4070 Laptop GPU",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "runs": [
+    {
+      "obs": "vector",
+      "seed": 0,
+      "transitions": 262144,
+      "wall_seconds": 46.55,
+      "train_full_start_episodes": 32,
+      "train_full_start_successes": 5,
+      "checkpoint": "runs/studies_20261205/lidar/ppo_vector_seed0/checkpoint.pt",
+      "checkpoint_sha256": "c3abc906bd101b0ca3c9aec033cc3df7daf12a284387a8f8e59c6e89aae2a09c"
+    },
+    {
+      "obs": "vector",
+      "seed": 1,
+      "transitions": 262144,
+      "wall_seconds": 75.01,
+      "train_full_start_episodes": 32,
+      "train_full_start_successes": 4,
+      "checkpoint": "runs/studies_20261205/lidar/ppo_vector_seed1/checkpoint.pt",
+      "checkpoint_sha256": "158b79e7fc503f05ea05e43d7d41c239811c1563084ce081dc19691f32c3d48e"
+    },
+    {
+      "obs": "vector",
+      "seed": 2,
+      "transitions": 262144,
+      "wall_seconds": 52.26,
+      "train_full_start_episodes": 32,
+      "train_full_start_successes": 6,
+      "checkpoint": "runs/studies_20261205/lidar/ppo_vector_seed2/checkpoint.pt",
+      "checkpoint_sha256": "f511b2f9647f6d87c01675a08a5cc767c54370294d830f51c996488b889aad3f"
+    },
+    {
+      "obs": "lidar",
+      "seed": 0,
+      "transitions": 262144,
+      "wall_seconds": 65.4,
+      "train_full_start_episodes": 32,
+      "train_full_start_successes": 2,
+      "checkpoint": "runs/studies_20261205/lidar/ppo_lidar_seed0/checkpoint.pt",
+      "checkpoint_sha256": "00cb5735fd5c3cfed728d01937aa9c161c1793fef9c15fb538f6399805b1d4cf"
+    },
+    {
+      "obs": "lidar",
+      "seed": 1,
+      "transitions": 262144,
+      "wall_seconds": 81.58,
+      "train_full_start_episodes": 32,
+      "train_full_start_successes": 3,
+      "checkpoint": "runs/studies_20261205/lidar/ppo_lidar_seed1/checkpoint.pt",
+      "checkpoint_sha256": "fd590c77bd7916554c77f9fabd2a722295ce4d622b82d1faf0483a5d9139657b"
+    },
+    {
+      "obs": "lidar",
+      "seed": 2,
+      "transitions": 262144,
+      "wall_seconds": 55.47,
+      "train_full_start_episodes": 32,
+      "train_full_start_successes": 7,
+      "checkpoint": "runs/studies_20261205/lidar/ppo_lidar_seed2/checkpoint.pt",
+      "checkpoint_sha256": "74e5301424c99096d344b1f7b75b33bc6543997a4009abb3bb57cf12ca30ef3a"
+    }
+  ],
+  "evaluation_grid": [
+    {
+      "obs": "vector",
+      "seed": 0,
+      "policy_mode": "greedy",
+      "action_noise": 0.0,
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "mean_steps": 534.0,
+      "externally_capped": 0,
+      "changed_action_labels": 0
+    },
+    {
+      "obs": "vector",
+      "seed": 0,
+      "policy_mode": "greedy",
+      "action_noise": 0.1,
+      "successes": 2,
+      "episodes": 16,
+      "success_rate": 0.125,
+      "mean_steps": 536.56,
+      "externally_capped": 0,
+      "changed_action_labels": 868
+    },
+    {
+      "obs": "vector",
+      "seed": 0,
+      "policy_mode": "sampled",
+      "action_noise": 0.0,
+      "successes": 12,
+      "episodes": 16,
+      "success_rate": 0.75,
+      "mean_steps": 349.31,
+      "externally_capped": 0,
+      "changed_action_labels": 0
+    },
+    {
+      "obs": "vector",
+      "seed": 0,
+      "policy_mode": "sampled",
+      "action_noise": 0.1,
+      "successes": 7,
+      "episodes": 16,
+      "success_rate": 0.4375,
+      "mean_steps": 477.69,
+      "externally_capped": 0,
+      "changed_action_labels": 731
+    },
+    {
+      "obs": "vector",
+      "seed": 1,
+      "policy_mode": "greedy",
+      "action_noise": 0.0,
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "mean_steps": 312.0,
+      "externally_capped": 0,
+      "changed_action_labels": 0
+    },
+    {
+      "obs": "vector",
+      "seed": 1,
+      "policy_mode": "greedy",
+      "action_noise": 0.1,
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "mean_steps": 361.0,
+      "externally_capped": 0,
+      "changed_action_labels": 555
+    },
+    {
+      "obs": "vector",
+      "seed": 1,
+      "policy_mode": "sampled",
+      "action_noise": 0.0,
+      "successes": 1,
+      "episodes": 16,
+      "success_rate": 0.0625,
+      "mean_steps": 436.44,
+      "externally_capped": 0,
+      "changed_action_labels": 0
+    },
+    {
+      "obs": "vector",
+      "seed": 1,
+      "policy_mode": "sampled",
+      "action_noise": 0.1,
+      "successes": 5,
+      "episodes": 16,
+      "success_rate": 0.3125,
+      "mean_steps": 352.56,
+      "externally_capped": 0,
+      "changed_action_labels": 518
+    },
+    {
+      "obs": "vector",
+      "seed": 2,
+      "policy_mode": "greedy",
+      "action_noise": 0.0,
+      "successes": 16,
+      "episodes": 16,
+      "success_rate": 1.0,
+      "mean_steps": 67.0,
+      "externally_capped": 0,
+      "changed_action_labels": 0
+    },
+    {
+      "obs": "vector",
+      "seed": 2,
+      "policy_mode": "greedy",
+      "action_noise": 0.1,
+      "successes": 15,
+      "episodes": 16,
+      "success_rate": 0.9375,
+      "mean_steps": 228.5,
+      "externally_capped": 0,
+      "changed_action_labels": 308
+    },
+    {
+      "obs": "vector",
+      "seed": 2,
+      "policy_mode": "sampled",
+      "action_noise": 0.0,
+      "successes": 16,
+      "episodes": 16,
+      "success_rate": 1.0,
+      "mean_steps": 160.0,
+      "externally_capped": 0,
+      "changed_action_labels": 0
+    },
+    {
+      "obs": "vector",
+      "seed": 2,
+      "policy_mode": "sampled",
+      "action_noise": 0.1,
+      "successes": 15,
+      "episodes": 16,
+      "success_rate": 0.9375,
+      "mean_steps": 206.06,
+      "externally_capped": 0,
+      "changed_action_labels": 269
+    },
+    {
+      "obs": "lidar",
+      "seed": 0,
+      "policy_mode": "greedy",
+      "action_noise": 0.0,
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "mean_steps": 414.0,
+      "externally_capped": 0,
+      "changed_action_labels": 0
+    },
+    {
+      "obs": "lidar",
+      "seed": 0,
+      "policy_mode": "greedy",
+      "action_noise": 0.1,
+      "successes": 9,
+      "episodes": 16,
+      "success_rate": 0.5625,
+      "mean_steps": 283.81,
+      "externally_capped": 0,
+      "changed_action_labels": 447
+    },
+    {
+      "obs": "lidar",
+      "seed": 0,
+      "policy_mode": "sampled",
+      "action_noise": 0.0,
+      "successes": 8,
+      "episodes": 16,
+      "success_rate": 0.5,
+      "mean_steps": 471.75,
+      "externally_capped": 0,
+      "changed_action_labels": 0
+    },
+    {
+      "obs": "lidar",
+      "seed": 0,
+      "policy_mode": "sampled",
+      "action_noise": 0.1,
+      "successes": 5,
+      "episodes": 16,
+      "success_rate": 0.3125,
+      "mean_steps": 517.81,
+      "externally_capped": 0,
+      "changed_action_labels": 817
+    },
+    {
+      "obs": "lidar",
+      "seed": 1,
+      "policy_mode": "greedy",
+      "action_noise": 0.0,
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "mean_steps": 331.0,
+      "externally_capped": 0,
+      "changed_action_labels": 0
+    },
+    {
+      "obs": "lidar",
+      "seed": 1,
+      "policy_mode": "greedy",
+      "action_noise": 0.1,
+      "successes": 5,
+      "episodes": 16,
+      "success_rate": 0.3125,
+      "mean_steps": 412.44,
+      "externally_capped": 0,
+      "changed_action_labels": 653
+    },
+    {
+      "obs": "lidar",
+      "seed": 1,
+      "policy_mode": "sampled",
+      "action_noise": 0.0,
+      "successes": 10,
+      "episodes": 16,
+      "success_rate": 0.625,
+      "mean_steps": 399.81,
+      "externally_capped": 0,
+      "changed_action_labels": 0
+    },
+    {
+      "obs": "lidar",
+      "seed": 1,
+      "policy_mode": "sampled",
+      "action_noise": 0.1,
+      "successes": 9,
+      "episodes": 16,
+      "success_rate": 0.5625,
+      "mean_steps": 443.19,
+      "externally_capped": 0,
+      "changed_action_labels": 712
+    },
+    {
+      "obs": "lidar",
+      "seed": 2,
+      "policy_mode": "greedy",
+      "action_noise": 0.0,
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "mean_steps": 315.0,
+      "externally_capped": 0,
+      "changed_action_labels": 0
+    },
+    {
+      "obs": "lidar",
+      "seed": 2,
+      "policy_mode": "greedy",
+      "action_noise": 0.1,
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "mean_steps": 336.38,
+      "externally_capped": 0,
+      "changed_action_labels": 463
+    },
+    {
+      "obs": "lidar",
+      "seed": 2,
+      "policy_mode": "sampled",
+      "action_noise": 0.0,
+      "successes": 9,
+      "episodes": 16,
+      "success_rate": 0.5625,
+      "mean_steps": 429.94,
+      "externally_capped": 0,
+      "changed_action_labels": 0
+    },
+    {
+      "obs": "lidar",
+      "seed": 2,
+      "policy_mode": "sampled",
+      "action_noise": 0.1,
+      "successes": 12,
+      "episodes": 16,
+      "success_rate": 0.75,
+      "mean_steps": 337.5,
+      "externally_capped": 0,
+      "changed_action_labels": 472
+    }
+  ],
+  "aggregates": {
+    "vector_greedy_noise0": {
+      "successes": 16,
+      "episodes": 48,
+      "per_seed_successes": [
+        0,
+        0,
+        16
+      ]
+    },
+    "vector_greedy_noise10": {
+      "successes": 17,
+      "episodes": 48,
+      "per_seed_successes": [
+        2,
+        0,
+        15
+      ]
+    },
+    "vector_sampled_noise0": {
+      "successes": 29,
+      "episodes": 48,
+      "per_seed_successes": [
+        12,
+        1,
+        16
+      ]
+    },
+    "vector_sampled_noise10": {
+      "successes": 27,
+      "episodes": 48,
+      "per_seed_successes": [
+        7,
+        5,
+        15
+      ]
+    },
+    "lidar_greedy_noise0": {
+      "successes": 0,
+      "episodes": 48,
+      "per_seed_successes": [
+        0,
+        0,
+        0
+      ]
+    },
+    "lidar_greedy_noise10": {
+      "successes": 14,
+      "episodes": 48,
+      "per_seed_successes": [
+        9,
+        5,
+        0
+      ]
+    },
+    "lidar_sampled_noise0": {
+      "successes": 27,
+      "episodes": 48,
+      "per_seed_successes": [
+        8,
+        10,
+        9
+      ]
+    },
+    "lidar_sampled_noise10": {
+      "successes": 26,
+      "episodes": 48,
+      "per_seed_successes": [
+        5,
+        9,
+        12
+      ]
+    }
+  }
+}

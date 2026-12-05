@@ -25,6 +25,7 @@ mod gravity_road;
 mod launch;
 mod lava_boost;
 mod lava_prominence;
+mod n64_slope;
 mod n64_turnaround;
 mod normal_lift;
 mod npc_throw;
@@ -1458,6 +1459,14 @@ enum AirReaction {
         rise: f32,
         bounces: u8,
     },
+    /// `ACT_BURNING_JUMP` / `ACT_BURNING_FALL` / `ACT_BURNING_GROUND`.
+    N64Burn {
+        timer: u16,
+        airborne: bool,
+        heading: Vec3,
+        forward: f32,
+        rise: f32,
+    },
     Rebound(Vec3),
     SampledJump {
         vertical: StationaryJumpResponse,
@@ -1766,6 +1775,14 @@ pub struct State {
     /// Controls a hard enough landing keeps Mario squished.
     #[serde(skip)]
     squished: u32,
+    /// N64 raw health (0x880 = 8 wedges) and pending `hurtCounter` drain ticks.
+    #[serde(skip)]
+    n64_health_raw: i32,
+    #[serde(skip)]
+    n64_hurt_counter: u16,
+    /// Active N64 slope-sliding state (`player_physics.n64_slope_sliding`).
+    #[serde(skip)]
+    n64_slide: n64_slope::N64Slide,
     /// The ledge the walk just stepped down from, while the sphere still touches it.
     #[serde(skip_serializing_if = "Option::is_none")]
     stepped_from: Option<StepEdge>,
@@ -2160,6 +2177,9 @@ impl State {
             stepped_from: None,
             n64_peak: 0.0,
             squished: 0,
+            n64_health_raw: 0x880,
+            n64_hurt_counter: 0,
+            n64_slide: Default::default(),
             n64_turnaround: Default::default(),
             floor_normal: Vec3::Y,
             spin_held: false,
@@ -2282,6 +2302,9 @@ impl State {
         self.air_reaction = None;
         self.lava_wall = None;
         self.lava_landing = None;
+        self.n64_health_raw = 0x880;
+        self.n64_hurt_counter = 0;
+        self.n64_slide = Default::default();
         self.n64_turnaround = Default::default();
         self.ds_driven = None;
         self.ds_touch = None;
@@ -2840,7 +2863,7 @@ impl State {
                 let nearest = start + segment * t;
                 let offset = self.position - nearest;
                 if offset.length_squared() < (BODY_RADIUS + spec.sensor_radius).powi(2) {
-                    self.damage(offset);
+                    self.flame_damage(c, offset);
                     break;
                 }
             }
@@ -3589,6 +3612,9 @@ impl State {
         let mut ledge_grabbed = false;
         // Forward speed carried into touchdown by airborne `check_horizontal_wind`.
         let mut wind_landing_forward: Option<f32> = None;
+        // N64 flame burn and slope slide per-control overrides.
+        let mut n64_burn_drive: Option<(Vec3, f32, Option<f32>)> = None;
+        let mut n64_slope_drive: Option<Vec3> = None;
         // The lava flies Mario on this control.
         let mut lava_flies = false;
         // Walls the ported walk and its flights met on this control.
@@ -3790,10 +3816,17 @@ impl State {
                 if lava_flies {
                     vertical = self.up * self.velocity.dot(self.up);
                     planar = self.velocity - vertical;
+                } else {
+                    n64_burn_drive = self.n64_burn_control(desired, jump && !previous_jump_held);
+                    if n64_burn_drive.is_none() && physics.n64_slope_sliding {
+                        n64_slope_drive = self.n64_slope_slide_control(c, desired, planar);
+                    } else {
+                        self.n64_slide.active = false;
+                    }
                 }
             }
-            // `act_lava_boost` reads no button.
-            let mut jump = jump && !pole_blocks_jump && !lava_flies;
+            // `act_lava_boost` and `ACT_BURNING_*` handle their own inputs.
+            let mut jump = jump && !pole_blocks_jump && !lava_flies && n64_burn_drive.is_none();
             // `canSlipJump`: no jump off a floor that always slips.
             if c.sunshine && self.grounded && self.sunshine_forced_slip(c) {
                 jump = false;
@@ -4296,7 +4329,8 @@ impl State {
                     Some(
                         AirReaction::SampledJump { .. }
                         | AirReaction::HitWall { .. }
-                        | AirReaction::LavaBoost { .. },
+                        | AirReaction::LavaBoost { .. }
+                        | AirReaction::N64Burn { .. },
                     ) => (None, None),
                     Some(AirReaction::Bonk { speed, .. }) => (None, Some(self.facing * speed)),
                     Some(AirReaction::Pound { .. }) => (None, Some(Vec3::ZERO)),
@@ -4563,6 +4597,14 @@ impl State {
                 if sub == 0 {
                     vertical = self.up * rise;
                 }
+            } else if let Some((heading, forward, rise)) = n64_burn_drive {
+                planar = heading * forward;
+                self.facing = heading;
+                if let Some(vy) = rise.filter(|_| sub == 0) {
+                    vertical = self.up * vy;
+                }
+            } else if let Some(slide_planar) = n64_slope_drive {
+                planar = slide_planar;
             }
             let mut pound_holds = false;
             let mut pound_measured = false;
@@ -4857,8 +4899,9 @@ impl State {
             if !self.grounded && ds_drive.is_some_and(|drive| drive.vertical.is_some()) {
                 gscale = 0.0;
             }
-            // So does the lava's flight.
-            if !self.grounded && lava_flies {
+            // So does the lava's flight or N64 airborne burn.
+            if !self.grounded && (lava_flies || n64_burn_drive.is_some_and(|(_, _, r)| r.is_some()))
+            {
                 gscale = 0.0;
             }
             let mut gravity_step = gravity * gravity_dt * gscale;
@@ -4868,9 +4911,12 @@ impl State {
             // upward part of the floor normal and takes the height from the floor; gravity
             // only presses him into it, whether he runs or stands. So does the DS game.
             let ds_ground = ds_drive.filter(|drive| drive.vertical.is_none() && !in_water);
-            if let Some(floor) = walking_floor
-                .filter(|_| (sunshine_ground || ds_ground.is_some()) && self.grounded && stays_down)
-            {
+            let n64_slope_ground = physics.n64_slope_sliding && self.grounded && !in_water;
+            if let Some(floor) = walking_floor.filter(|_| {
+                (sunshine_ground || ds_ground.is_some() || n64_slope_ground)
+                    && self.grounded
+                    && stays_down
+            }) {
                 self.velocity = planar * floor.dot(self.up) - self.up * planar.dot(floor);
                 gravity_step = -floor * gravity_step.length();
             }
@@ -5303,6 +5349,15 @@ impl State {
                     walking_floor.is_some(),
                     floor_props,
                 );
+            } else if n64_slope_ground && self.grounded {
+                self.ds_walk(
+                    c,
+                    body_radius,
+                    planar,
+                    supported_before_collision,
+                    walking_floor.is_some(),
+                    floor_props,
+                );
             }
             if physics.n64_touchdown_stop
                 && deferred_flight
@@ -5409,7 +5464,9 @@ impl State {
                 if matches!(self.air_reaction, Some(AirReaction::LavaBoost { .. })) {
                     self.lava_landing = self.air_reaction;
                 }
-                self.air_reaction = None;
+                if !matches!(self.air_reaction, Some(AirReaction::N64Burn { .. })) {
+                    self.air_reaction = None;
+                }
                 self.coyote = if c.sunshine && self.sunshine_forced_slip(c) {
                     0.0
                 } else {
@@ -5593,7 +5650,10 @@ impl State {
         }
         if lava_flies {
             self.lava_boost_fall();
+        } else if n64_burn_drive.is_some_and(|(_, _, r)| r.is_some()) {
+            self.n64_burn_fall();
         }
+        self.tick_n64_hurt_counter(c);
         if self.launch_lag != 0.0 || self.launch_lag_forward != 0.0 {
             // The launch began part-way into its control: that control rose and ran less than a whole one.
             if !self.grounded && !self.terminated {
@@ -6827,7 +6887,7 @@ impl State {
             .clamp(0.0, 1.0);
             let offset = self.position - (hazard.position + segment * along);
             if offset.length_squared() < (BODY_RADIUS + spec.radius).powi(2) {
-                self.damage(offset);
+                self.flame_damage(c, offset);
             }
         }
     }
@@ -7121,6 +7181,13 @@ impl State {
         }
         if !self.sm64_bullies.is_empty() || !self.sm64_fireball_spawners.is_empty() {
             self.sm64_enemies_json(c, &mut json);
+        }
+        if c.level
+            .player_physics
+            .is_some_and(|p| p.n64_hurt_counter || p.n64_flame_burn)
+        {
+            json["n64_health_raw"] = serde_json::json!(self.n64_health_raw);
+            json["n64_hurt_counter"] = serde_json::json!(self.n64_hurt_counter);
         }
         if let Some((timer, work, step)) = self.ds_burn_status() {
             json["ds_burn"] = serde_json::json!({"timer": timer, "work": work, "step": step});

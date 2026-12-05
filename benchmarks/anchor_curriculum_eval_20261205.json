@@ -1,0 +1,491 @@
+{
+  "date": "2026-12-05",
+  "study": "controlled_anchor_curriculum_evaluation",
+  "level": "levels/tutorial.json",
+  "variant": "main",
+  "anchors": [
+    "main_anchor_000",
+    "main_anchor_001"
+  ],
+  "note": "tutorial.json contains 2 authored geometric spawn waypoints (not human playthrough demonstrations). All evaluations start strictly from full spawn on unmodified levels/tutorial.json.",
+  "budget_transitions_per_run": 131072,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "device": "NVIDIA GeForce RTX 4070 Laptop GPU",
+  "runs": [
+    {
+      "mode": "spawn_only",
+      "seed": 0,
+      "transitions": 131072,
+      "wall_seconds": 14.96,
+      "episodes": 48,
+      "train_full_spawn_episodes": 48,
+      "train_full_spawn_successes": 0,
+      "final_frontier": null,
+      "curriculum_complete": null,
+      "unlock_history": [],
+      "checkpoint": "runs/studies_20261205/curriculum/spawn_only_seed0.pt",
+      "checkpoint_sha256": "e0e257eaee5b40b9e80c51c80e260f2c6ffe7e15d6645b0f824f731c55764f87"
+    },
+    {
+      "mode": "spawn_only",
+      "seed": 1,
+      "transitions": 131072,
+      "wall_seconds": 14.35,
+      "episodes": 113,
+      "train_full_spawn_episodes": 113,
+      "train_full_spawn_successes": 83,
+      "final_frontier": null,
+      "curriculum_complete": null,
+      "unlock_history": [],
+      "checkpoint": "runs/studies_20261205/curriculum/spawn_only_seed1.pt",
+      "checkpoint_sha256": "7c1d1e2c291c87c85272bc99f8f1f0e10328cd408a08b480dd2ad2a464f5ba01"
+    },
+    {
+      "mode": "spawn_only",
+      "seed": 2,
+      "transitions": 131072,
+      "wall_seconds": 14.87,
+      "episodes": 48,
+      "train_full_spawn_episodes": 48,
+      "train_full_spawn_successes": 4,
+      "final_frontier": null,
+      "curriculum_complete": null,
+      "unlock_history": [],
+      "checkpoint": "runs/studies_20261205/curriculum/spawn_only_seed2.pt",
+      "checkpoint_sha256": "b832be4b8bd257034168fefd97dcae605ca2f81455a0459f9d465fa0c9929f22"
+    },
+    {
+      "mode": "anchor_curriculum",
+      "seed": 0,
+      "transitions": 131072,
+      "wall_seconds": 16.33,
+      "episodes": 200,
+      "train_full_spawn_episodes": 34,
+      "train_full_spawn_successes": 33,
+      "final_frontier": 2,
+      "curriculum_complete": true,
+      "unlock_history": [
+        {
+          "transitions": 66096,
+          "frontier": 2
+        }
+      ],
+      "checkpoint": "runs/studies_20261205/curriculum/anchor_curriculum_seed0.pt",
+      "checkpoint_sha256": "cd89f0abd983959b459c7b1277a4023c9ab5c4f734f8b96c72546180647b7b66"
+    },
+    {
+      "mode": "anchor_curriculum",
+      "seed": 1,
+      "transitions": 131072,
+      "wall_seconds": 16.12,
+      "episodes": 119,
+      "train_full_spawn_episodes": 11,
+      "train_full_spawn_successes": 11,
+      "final_frontier": 2,
+      "curriculum_complete": true,
+      "unlock_history": [
+        {
+          "transitions": 93264,
+          "frontier": 2
+        }
+      ],
+      "checkpoint": "runs/studies_20261205/curriculum/anchor_curriculum_seed1.pt",
+      "checkpoint_sha256": "daecf656e432167a948c0fa64afccab0c5d869a3862d8fec0d3676d33488a4c4"
+    },
+    {
+      "mode": "anchor_curriculum",
+      "seed": 2,
+      "transitions": 131072,
+      "wall_seconds": 15.17,
+      "episodes": 162,
+      "train_full_spawn_episodes": 29,
+      "train_full_spawn_successes": 25,
+      "final_frontier": 2,
+      "curriculum_complete": true,
+      "unlock_history": [
+        {
+          "transitions": 78864,
+          "frontier": 2
+        }
+      ],
+      "checkpoint": "runs/studies_20261205/curriculum/anchor_curriculum_seed2.pt",
+      "checkpoint_sha256": "de3889747d68e3dd30b07dd3b7b10a36626d3c8b90dadac1349045f2321c5018"
+    }
+  ],
+  "evaluation_grid": [
+    {
+      "mode": "spawn_only",
+      "seed": 0,
+      "policy_mode": "greedy",
+      "action_noise": 0.0,
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "deaths": 0,
+      "mean_steps": 1200.0,
+      "mean_return": -2.399
+    },
+    {
+      "mode": "spawn_only",
+      "seed": 0,
+      "policy_mode": "greedy",
+      "action_noise": 0.1,
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "deaths": 0,
+      "mean_steps": 1200.0,
+      "mean_return": -4.63
+    },
+    {
+      "mode": "spawn_only",
+      "seed": 0,
+      "policy_mode": "sampled",
+      "action_noise": 0.0,
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "deaths": 0,
+      "mean_steps": 1200.0,
+      "mean_return": -16.736
+    },
+    {
+      "mode": "spawn_only",
+      "seed": 0,
+      "policy_mode": "sampled",
+      "action_noise": 0.1,
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "deaths": 0,
+      "mean_steps": 1200.0,
+      "mean_return": -15.519
+    },
+    {
+      "mode": "spawn_only",
+      "seed": 1,
+      "policy_mode": "greedy",
+      "action_noise": 0.0,
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "deaths": 0,
+      "mean_steps": 1200.0,
+      "mean_return": -150.606
+    },
+    {
+      "mode": "spawn_only",
+      "seed": 1,
+      "policy_mode": "greedy",
+      "action_noise": 0.1,
+      "successes": 16,
+      "episodes": 16,
+      "success_rate": 1.0,
+      "deaths": 42,
+      "mean_steps": 289.06,
+      "mean_return": 23.18
+    },
+    {
+      "mode": "spawn_only",
+      "seed": 1,
+      "policy_mode": "sampled",
+      "action_noise": 0.0,
+      "successes": 16,
+      "episodes": 16,
+      "success_rate": 1.0,
+      "deaths": 37,
+      "mean_steps": 348.0,
+      "mean_return": 24.364
+    },
+    {
+      "mode": "spawn_only",
+      "seed": 1,
+      "policy_mode": "sampled",
+      "action_noise": 0.1,
+      "successes": 16,
+      "episodes": 16,
+      "success_rate": 1.0,
+      "deaths": 39,
+      "mean_steps": 415.25,
+      "mean_return": 23.85
+    },
+    {
+      "mode": "spawn_only",
+      "seed": 2,
+      "policy_mode": "greedy",
+      "action_noise": 0.0,
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "deaths": 0,
+      "mean_steps": 1200.0,
+      "mean_return": -2.4
+    },
+    {
+      "mode": "spawn_only",
+      "seed": 2,
+      "policy_mode": "greedy",
+      "action_noise": 0.1,
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "deaths": 0,
+      "mean_steps": 1200.0,
+      "mean_return": -5.238
+    },
+    {
+      "mode": "spawn_only",
+      "seed": 2,
+      "policy_mode": "sampled",
+      "action_noise": 0.0,
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "deaths": 0,
+      "mean_steps": 1200.0,
+      "mean_return": -13.356
+    },
+    {
+      "mode": "spawn_only",
+      "seed": 2,
+      "policy_mode": "sampled",
+      "action_noise": 0.1,
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "deaths": 0,
+      "mean_steps": 1200.0,
+      "mean_return": -14.69
+    },
+    {
+      "mode": "anchor_curriculum",
+      "seed": 0,
+      "policy_mode": "greedy",
+      "action_noise": 0.0,
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "deaths": 0,
+      "mean_steps": 1200.0,
+      "mean_return": -150.606
+    },
+    {
+      "mode": "anchor_curriculum",
+      "seed": 0,
+      "policy_mode": "greedy",
+      "action_noise": 0.1,
+      "successes": 16,
+      "episodes": 16,
+      "success_rate": 1.0,
+      "deaths": 72,
+      "mean_steps": 376.06,
+      "mean_return": 13.999
+    },
+    {
+      "mode": "anchor_curriculum",
+      "seed": 0,
+      "policy_mode": "sampled",
+      "action_noise": 0.0,
+      "successes": 16,
+      "episodes": 16,
+      "success_rate": 1.0,
+      "deaths": 31,
+      "mean_steps": 299.25,
+      "mean_return": 26.495
+    },
+    {
+      "mode": "anchor_curriculum",
+      "seed": 0,
+      "policy_mode": "sampled",
+      "action_noise": 0.1,
+      "successes": 15,
+      "episodes": 16,
+      "success_rate": 0.9375,
+      "deaths": 34,
+      "mean_steps": 358.25,
+      "mean_return": 19.523
+    },
+    {
+      "mode": "anchor_curriculum",
+      "seed": 1,
+      "policy_mode": "greedy",
+      "action_noise": 0.0,
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "deaths": 0,
+      "mean_steps": 1200.0,
+      "mean_return": -150.606
+    },
+    {
+      "mode": "anchor_curriculum",
+      "seed": 1,
+      "policy_mode": "greedy",
+      "action_noise": 0.1,
+      "successes": 16,
+      "episodes": 16,
+      "success_rate": 1.0,
+      "deaths": 42,
+      "mean_steps": 289.06,
+      "mean_return": 23.18
+    },
+    {
+      "mode": "anchor_curriculum",
+      "seed": 1,
+      "policy_mode": "sampled",
+      "action_noise": 0.0,
+      "successes": 16,
+      "episodes": 16,
+      "success_rate": 1.0,
+      "deaths": 37,
+      "mean_steps": 356.81,
+      "mean_return": 24.528
+    },
+    {
+      "mode": "anchor_curriculum",
+      "seed": 1,
+      "policy_mode": "sampled",
+      "action_noise": 0.1,
+      "successes": 16,
+      "episodes": 16,
+      "success_rate": 1.0,
+      "deaths": 50,
+      "mean_steps": 469.25,
+      "mean_return": 20.302
+    },
+    {
+      "mode": "anchor_curriculum",
+      "seed": 2,
+      "policy_mode": "greedy",
+      "action_noise": 0.0,
+      "successes": 0,
+      "episodes": 16,
+      "success_rate": 0.0,
+      "deaths": 0,
+      "mean_steps": 1200.0,
+      "mean_return": -150.606
+    },
+    {
+      "mode": "anchor_curriculum",
+      "seed": 2,
+      "policy_mode": "greedy",
+      "action_noise": 0.1,
+      "successes": 16,
+      "episodes": 16,
+      "success_rate": 1.0,
+      "deaths": 52,
+      "mean_steps": 335.5,
+      "mean_return": 20.056
+    },
+    {
+      "mode": "anchor_curriculum",
+      "seed": 2,
+      "policy_mode": "sampled",
+      "action_noise": 0.0,
+      "successes": 16,
+      "episodes": 16,
+      "success_rate": 1.0,
+      "deaths": 17,
+      "mean_steps": 227.06,
+      "mean_return": 30.859
+    },
+    {
+      "mode": "anchor_curriculum",
+      "seed": 2,
+      "policy_mode": "sampled",
+      "action_noise": 0.1,
+      "successes": 16,
+      "episodes": 16,
+      "success_rate": 1.0,
+      "deaths": 26,
+      "mean_steps": 270.25,
+      "mean_return": 28.086
+    }
+  ],
+  "aggregates": {
+    "spawn_only_greedy_noise0": {
+      "successes": 0,
+      "episodes": 48,
+      "per_seed_successes": [
+        0,
+        0,
+        0
+      ],
+      "total_deaths": 0
+    },
+    "spawn_only_greedy_noise10": {
+      "successes": 16,
+      "episodes": 48,
+      "per_seed_successes": [
+        0,
+        16,
+        0
+      ],
+      "total_deaths": 42
+    },
+    "spawn_only_sampled_noise0": {
+      "successes": 16,
+      "episodes": 48,
+      "per_seed_successes": [
+        0,
+        16,
+        0
+      ],
+      "total_deaths": 37
+    },
+    "spawn_only_sampled_noise10": {
+      "successes": 16,
+      "episodes": 48,
+      "per_seed_successes": [
+        0,
+        16,
+        0
+      ],
+      "total_deaths": 39
+    },
+    "anchor_curriculum_greedy_noise0": {
+      "successes": 0,
+      "episodes": 48,
+      "per_seed_successes": [
+        0,
+        0,
+        0
+      ],
+      "total_deaths": 0
+    },
+    "anchor_curriculum_greedy_noise10": {
+      "successes": 48,
+      "episodes": 48,
+      "per_seed_successes": [
+        16,
+        16,
+        16
+      ],
+      "total_deaths": 166
+    },
+    "anchor_curriculum_sampled_noise0": {
+      "successes": 48,
+      "episodes": 48,
+      "per_seed_successes": [
+        16,
+        16,
+        16
+      ],
+      "total_deaths": 85
+    },
+    "anchor_curriculum_sampled_noise10": {
+      "successes": 47,
+      "episodes": 48,
+      "per_seed_successes": [
+        15,
+        16,
+        16
+      ],
+      "total_deaths": 110
+    }
+  }
+}

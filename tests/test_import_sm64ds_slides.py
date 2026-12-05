@@ -62,25 +62,30 @@ class LocalRomSlides(unittest.TestCase):
     def test_both_slides_have_original_collision_entrance_coins_and_a_finish(self):
         rom = ROM.read_bytes()
         files = ds.nitrofs_files(rom)
-        expected = {"ccm_slide": 72, "ttm_slide": 47, "rainbow_cruise": 78, "pss_slide": 0}
+        expected = {"ccm_slide": 72, "ttm_slide": 47, "rainbow_cruise": 78, "pss_slide": 50}
         for spec in slides.SLIDES:
             stage_files = {**files, **slides.narc_children(rom, files[spec["archive"]])} if spec.get("archive") else files
             level = slides.build_slide(spec, rom, stage_files)
-            if spec.get("archive"):
-                # inferred start and end: the finish lies below the spawn and both are labelled as inferred
-                self.assertLess(level["collectibles"][0]["position"][1], level["spawn"]["position"][1])
-                self.assertIn("inferred", level["metadata"]["spawn_source"])
-                self.assertIsNone(level["provenance"]["level_overlay"])
-                continue
             self.assertEqual(level["metadata"]["coins"], expected[spec["id"]])
             self.assertGreater(len(level["meshes"][0]["triangles"]), 1000)
+            self.assertIsNotNone(level["provenance"]["level_overlay"])
+            self.assertNotIn("inferred", level["metadata"]["spawn_source"])
+            if spec["id"] == "pss_slide":
+                self.assertEqual(level["provenance"]["level_overlay"]["overlay_id"], 37)
+                self.assertEqual(level["provenance"]["level_overlay"]["archive"], "ARCHIVE/vs3.narc")
+            if spec["id"] == "rainbow_cruise":
+                self.assertEqual(level["metadata"]["moving_meshes"], 52)
+                carpets = [m for m in level["meshes"][1:] if "carpet" in m["id"]]
+                self.assertEqual(len(carpets), 4)
+                self.assertTrue(all(len(c["motion"]["path"]) >= 2 for c in carpets))
             if spec["finish_units"] is None:
                 self.assertNotIn("terrain", level)
                 self.assertNotIn("goal_star", level["variants"][0])
                 continue
             self.assertEqual(level["terrain"], "slide")
             self.assertEqual(level["variants"][0]["goal_star"], "slide_finish")
-            self.assertEqual(level["bounds"]["min"][1], spec["kill_y_units"] / 100.0)
+            if spec["kill_y_units"] is not None:
+                self.assertEqual(level["bounds"]["min"][1], spec["kill_y_units"] / 100.0)
 
 
 if __name__ == "__main__":

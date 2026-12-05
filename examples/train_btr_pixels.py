@@ -57,6 +57,7 @@ sys.path.insert(0, str(ROOT / "python"))
 sys.path.insert(0, str(ROOT / "examples"))
 
 from mario_rl import BatchEnv  # noqa: E402
+from mario_rl.pixels import BatchPixelSource  # noqa: E402
 from mario_rl.wrappers import action_table  # noqa: E402
 from train_btr import NoisyLinear, Learner, quantile_huber, act  # noqa: E402
 from train_ppo_explore import derived_level  # noqa: E402
@@ -247,7 +248,7 @@ class FrameReplay:
                 self.action[index], self.reward[index], self.discount[index])
 
 
-def evaluate(checkpoint, episodes, seed, device, cap, *, level_override=None):
+def evaluate(checkpoint, episodes, seed, device, cap, *, level_override=None, pixel_backend=None, visual_randomization=False):
     target = torch.device(device)
     devices = (
         [target.index if target.index is not None else torch.cuda.current_device()]
@@ -259,10 +260,19 @@ def evaluate(checkpoint, episodes, seed, device, cap, *, level_override=None):
         if devices:
             with torch.cuda.device(devices[0]):
                 torch.cuda.manual_seed(seed)
-        return _evaluate(checkpoint, episodes, seed, device, cap, level_override)
+        return _evaluate(
+            checkpoint,
+            episodes,
+            seed,
+            device,
+            cap,
+            level_override,
+            pixel_backend=pixel_backend,
+            visual_randomization=visual_randomization,
+        )
 
 
-def _evaluate(checkpoint, episodes, seed, device, cap, level_override):
+def _evaluate(checkpoint, episodes, seed, device, cap, level_override, *, pixel_backend=None, visual_randomization=False):
     """Greedy (mean noisy weights) success rate and coin count from the spawn."""
     if episodes < 1 or cap < 1:
         raise ValueError("Use positive evaluation counts")
@@ -270,6 +280,7 @@ def _evaluate(checkpoint, episodes, seed, device, cap, level_override):
     checkpoint_hash = hashlib.sha256(checkpoint.read_bytes()).hexdigest()
     saved = torch.load(checkpoint, map_location=device, weights_only=True)
     a = saved["args"]
+    backend = pixel_backend or a.get("pixel_backend", "native")
     table = action_table("compact21")
     model = PixelIQN(a["channels"] * a["stack"], a["size"], len(table), a["hidden"]).to(
         device
@@ -283,9 +294,18 @@ def _evaluate(checkpoint, episodes, seed, device, cap, level_override):
     level_hash = hashlib.sha256(level.read_bytes()).hexdigest()
     with BatchEnv(level, variant=saved["variant"], num_envs=episodes, seed=seed) as env:
         env.reset(seed=seed)
-        frames = torch.as_tensor(
-            env.render(a["size"], a["size"], a["channels"]), device=device
-        ).permute(0, 3, 1, 2)
+        source = BatchPixelSource(
+            env,
+            level,
+            saved["variant"],
+            a["size"],
+            a["channels"],
+            device,
+            backend=backend,
+            visual_randomization=visual_randomization,
+            seed=seed,
+        )
+        frames = source.render()
         stack = frames.repeat(1, a["stack"], 1, 1)
         done = np.zeros(episodes, dtype=bool)
         success = np.zeros(episodes, dtype=bool)
@@ -304,9 +324,7 @@ def _evaluate(checkpoint, episodes, seed, device, cap, level_override):
             done |= newly
             if done.all():
                 break
-            fresh = torch.as_tensor(
-                env.render(a["size"], a["size"], a["channels"]), device=device
-            ).permute(0, 3, 1, 2)
+            fresh = source.render()
             stack = torch.cat([stack[:, a["channels"] :], fresh], dim=1)
         native_hash = hashlib.sha256(env.library_path.read_bytes()).hexdigest()
     if (
@@ -346,6 +364,10 @@ def main():
     parser.add_argument("--size", type=int, default=84)
     parser.add_argument("--stack", type=int, default=4)
     parser.add_argument("--rgb", action="store_true")
+    parser.add_argument("--pixel-backend", choices=("native", "cuda"), default="native",
+                        help="pixel rasterizer backend for frame collection ('native' CPU or 'cuda' TorchRasterizer)")
+    parser.add_argument("--visual-randomization", action="store_true",
+                        help="apply seeded per-episode visual domain randomization to rendered frames")
     parser.add_argument("--hidden", type=int, default=512)
     parser.add_argument("--num-envs", type=int, default=256)
     parser.add_argument("--minutes", type=float, default=60.0)
@@ -388,7 +410,15 @@ def main():
         parser.error("--size must be at least 36 for the CNN's three convolutions")
     device = torch.device(args.device)
     if args.evaluate:
-        row = evaluate(args.evaluate, args.episodes, args.seed + 7, device, args.eval_cap)
+        row = evaluate(
+            args.evaluate,
+            args.episodes,
+            args.seed + 7,
+            device,
+            args.eval_cap,
+            pixel_backend=args.pixel_backend,
+            visual_randomization=args.visual_randomization,
+        )
         print(json.dumps({"checkpoint": str(args.evaluate), "episodes": args.episodes, **row}), flush=True)
         return
 
@@ -418,12 +448,20 @@ def main():
         novelty.visits = dict(checkpoint["novelty_visits"])
     novelty_paid = 0.0
 
-    frame_buffer = None
+    pixel_source = BatchPixelSource(
+        env,
+        level,
+        variant,
+        args.size,
+        channels,
+        device,
+        backend=args.pixel_backend,
+        visual_randomization=args.visual_randomization,
+        seed=args.seed,
+    )
 
     def render():
-        nonlocal frame_buffer
-        frame_buffer = env.render(args.size, args.size, channels, out=frame_buffer)
-        return torch.as_tensor(frame_buffer, device=device).permute(0, 3, 1, 2)
+        return pixel_source.render()
 
     first_frames = render()
     replay.seed(first_frames.to(torch.uint8).cpu().numpy())
@@ -460,6 +498,7 @@ def main():
             if novelty is not None:
                 novelty.end_episode(np.flatnonzero(done))
             env.reset_done(done, seed=int(rng.integers(0, 2**31)))
+            pixel_source.reset_done(done)
             prev_coins[done] = np.rint(env.observations[done, 14] * 100).astype(np.int64)
             prev_health[done] = np.rint(env.observations[done, 13] * 8).astype(np.int64)
         fresh = render()  # one render call: already reflects the reset for done slots (matches train_ppo_pixels.py)
@@ -533,7 +572,14 @@ def main():
                 log.write(json.dumps(record) + "\n")
                 log.flush()
             args.checkpoint.parent.mkdir(parents=True, exist_ok=True)
-            saved_args = {"size": args.size, "stack": args.stack, "channels": channels, "hidden": args.hidden}
+            saved_args = {
+                "size": args.size,
+                "stack": args.stack,
+                "channels": channels,
+                "hidden": args.hidden,
+                "pixel_backend": args.pixel_backend,
+                "visual_randomization": args.visual_randomization,
+            }
             torch.save({"model": online.state_dict(), "args": saved_args, "level": str(level), "variant": variant,
                         "transitions": (resumed_from or 0) + total,
                         "novelty_visits": dict(novelty.visits) if novelty is not None else None}, args.checkpoint)

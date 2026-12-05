@@ -598,23 +598,30 @@ class PixelRenderer:
                 self._draw(part, color * light, image, zbuffer)
         return np.clip(image * 255.0, 0, 255).astype(np.uint8)
 
-    def render_batch(self, states):
+    def render_batch(self, states, *, return_tensor=False):
         """Render states as NHWC uint8; CUDA shares bounded raster work batches.
 
         Scene extraction, cameras and near clipping still run on the CPU. Native
         and NumPy backends retain their single-frame implementation here; native
         environment batches have their separate ``BatchEnv.render`` interface.
+        When ``return_tensor=True`` on CUDA, keeps the uint8 NHWC tensor on GPU.
         """
         states = list(states)
         if self._gpu is None:
-            return np.stack([self.render(state) for state in states]) if states else np.empty((0, self.height_px, self.width, 3), dtype=np.uint8)
+            out = np.stack([self.render(state) for state in states]) if states else np.empty((0, self.height_px, self.width, 3), dtype=np.uint8)
+            if return_tensor:
+                import torch
+                return torch.as_tensor(out)
+            return out
         scenes, shades = [], []
         for state in states:
             cam, colors, light, length = self._camera_scene(state)
             valid = length > 1e-9
             scenes.append(cam[valid])
             shades.append(colors[valid] * light[valid, None])
-        return self._gpu.render_batch(scenes, shades, self.width, self.height_px, self.focal, self.far)
+        return self._gpu.render_batch(
+            scenes, shades, self.width, self.height_px, self.focal, self.far, return_tensor=return_tensor
+        )
 
     @staticmethod
     def _clip_near(triangle, near):
@@ -806,3 +813,79 @@ try:
 
 except ImportError:  # the Gymnasium wrapper is optional
     pass
+
+
+class BatchPixelSource:
+    """Unified batch pixel source for PPO/BTR collectors supporting native CPU and CUDA rasterization.
+
+    ``backend="native"`` uses ``BatchEnv.render`` (Rust multi-threaded CPU rasterizer).
+    ``backend="cuda"`` uses ``PixelRenderer(backend="cuda").render_batch(..., return_tensor=True)``
+    keeping the uint8 tensor on CUDA before optional GPU luma reduction.
+    Optional ``visual_randomization`` applies seeded per-episode ``PixelRandomizer`` perturbations.
+    """
+
+    def __init__(
+        self,
+        env,
+        level,
+        variant,
+        size,
+        channels,
+        device,
+        *,
+        backend="native",
+        visual_randomization=False,
+        seed=0,
+    ):
+        if backend not in ("native", "cuda"):
+            raise ValueError(f"Unsupported pixel collector backend: {backend!r} (expected 'native' or 'cuda')")
+        if channels not in (1, 3):
+            raise ValueError("channels must be 1 (grayscale) or 3 (RGB)")
+        self.env = env
+        self.size = int(size)
+        self.channels = int(channels)
+        self.device = device
+        self.backend = backend
+        self._buffer = None
+        self._renderer = (
+            PixelRenderer(level, variant=variant, size=(self.size, self.size), backend="cuda")
+            if backend == "cuda"
+            else None
+        )
+        self._luma = None
+        if visual_randomization:
+            from .observation_randomization import PixelRandomizer, VisualRandomization
+
+            cfg = visual_randomization if isinstance(visual_randomization, VisualRandomization) else VisualRandomization()
+            self._randomizer = PixelRandomizer(env.num_envs, self.channels, cfg, seed=seed)
+        else:
+            self._randomizer = None
+
+    def reset_done(self, mask):
+        if self._randomizer is not None:
+            self._randomizer.reset(np.asarray(mask, dtype=bool))
+
+    def render(self):
+        """Return uint8 frames of shape ``(num_envs, channels, size, size)`` on ``self.device``."""
+        import torch
+
+        if self._renderer is not None:
+            states = [self.env.state(i) for i in range(self.env.num_envs)]
+            rgb = self._renderer.render_batch(states, return_tensor=True)  # (N, H, W, 3) uint8 on CUDA
+            if self.channels == 1:
+                if self._luma is None or self._luma.device != rgb.device:
+                    self._luma = torch.tensor([0.299, 0.587, 0.114], dtype=torch.float32, device=rgb.device)
+                planes = (rgb.float() * self._luma).sum(dim=-1, keepdim=True).to(torch.uint8).permute(0, 3, 1, 2)
+            else:
+                planes = rgb.permute(0, 3, 1, 2)
+            if self._randomizer is not None:
+                planes_np = self._randomizer.apply(planes.cpu().numpy())
+                return torch.as_tensor(planes_np, dtype=torch.uint8, device=self.device)
+            return planes.to(self.device, non_blocking=True)
+
+        self._buffer = self.env.render(self.size, self.size, self.channels, out=self._buffer)
+        planes_np = np.transpose(self._buffer, (0, 3, 1, 2))
+        if self._randomizer is not None:
+            planes_np = self._randomizer.apply(planes_np)
+        return torch.as_tensor(planes_np, dtype=torch.uint8, device=self.device)
+

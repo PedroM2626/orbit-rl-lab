@@ -479,7 +479,7 @@ impl State {
         self.sm64_fireball_spawners = spawners;
         self.sm64_fireballs = flames;
         if let Some(normal) = hit_normal {
-            self.damage(normal);
+            self.flame_damage(c, normal);
         }
     }
 

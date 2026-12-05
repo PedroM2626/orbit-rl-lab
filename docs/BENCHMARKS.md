@@ -211,6 +211,19 @@ python tools/benchmark_course_replay.py --sequence examples/sequences/center_cou
 python tools/benchmark_learner_devices.py --level levels/center_of_the_universe_original.json --variant course_before_bowser --library $library --context 'Record background activity and power plan' --output runs/center_course_learner_devices
 ```
 
+## CUDA vs. native pixel collector throughput on 5 December 2026
+
+After wiring `BatchPixelSource` (`--pixel-backend {native,cuda}`) into the PPO and BTR pixel collectors (`examples/train_ppo_pixels.py`, `examples/train_btr_pixels.py`, `python/mario_rl/rl_task.py`), end-to-end collection throughput (`BatchEnv.step` + `BatchPixelSource.render` to CUDA `uint8` tensors at 64×64) was measured on the RTX 4070 Laptop GPU across batch sizes 4, 16 and 64 ([raw measurements](../benchmarks/cuda_collector_throughput_20261205.json)):
+
+| Level / channels | Batch 4 (native vs. CUDA) | Batch 16 (native vs. CUDA) | Batch 64 (native vs. CUDA) |
+| --- | ---: | ---: | ---: |
+| `tutorial` / gray (1 ch) | 7,945.6 vs. 477.1 fps | 18,414.8 vs. 721.8 fps | 36,574.6 vs. 260.7 fps |
+| `tutorial` / RGB (3 ch) | 3,596.8 vs. 153.3 fps | 9,870.1 vs. 148.7 fps | 12,027.0 vs. 200.0 fps |
+| `sms_rico_ex0` / gray (1 ch) | 2,060.6 vs. 109.0 fps | 6,605.4 vs. 129.7 fps | 12,213.3 vs. 136.5 fps |
+| `sms_rico_ex0` / RGB (3 ch) | 2,182.9 vs. 127.6 fps | 6,910.8 vs. 123.1 fps | 9,970.8 vs. 123.4 fps |
+
+Because `PixelRenderer(backend="cuda")` still pays per-environment JSON state extraction, Python scene/camera transforms, CPU near-plane clipping and dense PyTorch triangle/pixel sweeps, the multi-threaded native Rust CPU rasterizer remains ~90–140× faster at batch 64 and stays the default backend.
+
 ## Sand-block pose cache on 28 November 2026
 
 The simulator now computes sand-block positions and rotations when compiling

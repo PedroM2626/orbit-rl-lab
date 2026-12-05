@@ -166,3 +166,13 @@ Everything in each file's `metadata.import_report.unsupported_records`: the cour
 ## Verification
 
 `tests/retail_levels.rs` loads every `sm64_*_static.json` and checks that the character settles on the imported collision from the Mario start; `tests/test_import_sm64_courses.py` and `tests/test_import_sm64_objects.py` check the importers (water boxes, behavior tables, the force parameter of wind and moving sand, and two real courses when the checkout is present).
+
+### N64 `hurtCounter`, `ACT_BURNING_*`, and slope sliding (5 December 2026)
+
+Three opt-in `PlayerPhysics` flags (all default `false` so existing replays remain unchanged) implement additional SM64 player rules from `local_assets/sm64_source`:
+
+- `n64_hurt_counter`: tracks SM64 raw health (`0x880` = 8 wedges) and `hurtCounter` (`+= 12` on lava burn, draining `0x40` raw health per 30 Hz control over 12 controls while syncing upward healing from coins/hearts). Compared against `libsm64` on a vertical `SURFACE_BURNING` wall ([comparison](../benchmarks/n64_slopes_and_hurt_20261205.json), [script](../tools/compare_sm64_slopes_and_hurt.py)), the aligned 16-control window matches with **0/16** raw-health mismatches (`2112 -> 1408`) and **0/16** health-wedge mismatches.
+- `n64_flame_burn`: ports `ACT_BURNING_JUMP` (`vel_y = 9.45 m/s`, `forwardVel = 2.4 m/s`), `ACT_BURNING_FALL`, and `ACT_BURNING_GROUND` (`timer += 2` until `> 160`, speed `[2.4, 14.4]` approaching `9.6 m/s`, turn rate `0x600`, `-10` raw health/control, jump back to `ACT_BURNING_JUMP`, water extinguishes) for fire bars, flame jets, and bouncing fireballs (`src/sim/lava_boost.rs`, `src/sim/sm64_enemies.rs`, tested in `tests/lll_volcano.rs`).
+- `n64_slope_sliding`: ports `mario_floor_is_slippery` (`cos(10°/20°/38°/1°)`) and `update_sliding` / `update_sliding_angle` (`src/sim/n64_slope.rs`). Against `libsm64` on a 15° ramp ([comparison](../benchmarks/n64_slopes_and_hurt_20261205.json)), `SURFACE_DEFAULT` remains planted (`0.0331 m` vs `0.0100 m` over 55 controls), and `SURFACE_VERY_SLIPPERY` slides `9.4356 m` vs `9.4447 m` across 30 aligned controls after `libsm64`'s 16-frame spawn animation (`max_downhill_diff_m = 0.0091 m`).
+
+With LLL Volcano `--enemies` active, the existing `star_06` full-start route already passes 8/8 at full health (0 deaths), while `star_05` collides with an active enemy at control 672 and still needs an enemy-aware route. Bully coin drops and whole-course moving-actor comparison remain open.

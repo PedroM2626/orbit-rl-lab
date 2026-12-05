@@ -31,8 +31,21 @@ import sms_timing  # noqa: E402
 SCALE = 0.01  # game units -> meters (Mario is ~160 units tall)
 CONTROL_HZ = 30
 BODY_OFFSET = 0.55  # the simulator body is centered above Mario's feet position
-WORLDS = {"bia": "Bianco Hills", "rico": "Ricco Harbor", "mam": "Gelato Beach", "sirena": "Sirena Beach",
-          "mare": "Noki Bay", "monte": "Pianta Village", "dolpic": "Delfino Plaza", "coro": "Corona"}
+WORLDS = {"bia": "Bianco Hills", "bianco": "Bianco Hills", "rico": "Ricco Harbor", "ricco": "Ricco Harbor",
+          "mam": "Gelato Beach", "mamma": "Gelato Beach", "pinna": "Pinna Park",
+          "sirena": "Sirena Beach", "mare": "Noki Bay", "monte": "Pianta Village",
+          "dolpic": "Delfino Plaza", "coro": "Corona", "airport": "Delfino Airstrip"}
+MAIN_COURSE_SCENES = (
+    "dolpic0",
+    "bianco0",
+    "ricco0",
+    "mamma0",
+    "pinnaBeach0",
+    "pinnaParco0",
+    "sirena0",
+    "mare0",
+    "monte0",
+)
 # BGType (low 12 bits) behaviour, from doldecomp/sms include/Map/MapData.hpp.
 WATER_TYPES = {0x100, 0x101, 0x102, 0x103}  # water surfaces: imported as `water` (swimming approximated), not as collision
 PHASE_THROUGH = {0x400, 0x201, 0x203}       # only Mario / warps phase through
@@ -122,6 +135,14 @@ FRUIT_BOAT_MANAGERS = {"FruitsBoatManager", "FruitsBoatManagerB"}
 WAVE_AMPLITUDES = {3: (25.0, 20.0), 30: (25.0, 20.0), 4: (40.0, 30.0), 9: (10.0, 15.0), 52: (10.0, 15.0)}
 WAVE_AMPLITUDE_DEFAULT = (30.0, 25.0)
 ENEMY_TYPES = {"HamuKuri", "HaneHamuKuri", "HaneHamuKuri2"}  # Strollin' Stu and its winged variants
+EXTRA_ENEMY_TYPES = {
+    "HamukuriLauncher": ("goomba", 0.55, 1, "Reference periodic Strollin' Stu launcher adapter (doldecomp/sms src/Enemy/hamukuri.cpp); dynamic spawning and original AI are not ported."),
+    "SamboHead": ("goomba", 0.65, 1, "Reference Pokey Head adapter (doldecomp/sms src/Enemy/samboHead.cpp); original sand-burst AI and water reactions are not ported."),
+    "Yumbo": ("goomba", 0.70, 2, "Reference Yumbo enemy adapter (doldecomp/sms); original AI and animations are not ported."),
+    "TabePuku": ("goomba", 0.75, 1, "Reference Cheep-Cheep (TabePuku) adapter (doldecomp/sms); original water-chase and swallow AI are not ported."),
+    "TobiPukuLaunchPad": ("goomba", 0.60, 1, "Reference jumping Cheep-Cheep launch pad adapter (doldecomp/sms); periodic fish arc spawning is not ported."),
+    "MoePukuLaunchPad": ("goomba", 0.60, 1, "Reference fiery Cheep-Cheep launch pad adapter (doldecomp/sms); periodic burning fish spawning is not ported."),
+}
 ONE_UP_TYPES = {"Mushroom1upX", "Mushroom1up"}
 
 
@@ -504,7 +525,7 @@ def timer_frames(obj):
     return 0
 
 
-def build_level(scene_name, szs_bytes, source_info):
+def build_level(scene_name, szs_bytes, source_info, *, extra_actors=False, main_course=False):
     files = rarc_files(decompress(szs_bytes))
     if "map/map.col" not in files or "map/scene.bin" not in files:
         raise ImportFailure(f"{scene_name}: archive has no map/map.col or map/scene.bin")
@@ -675,6 +696,14 @@ def build_level(scene_name, szs_bytes, source_info):
                             "source": {"class": obj["type"], "offset": obj["offset"], "classification": "simplified_marker",
                                        "notice": "A stationary stompable marker with a reference water stun; the Strollin' Stu's walk, chase and original FLUDD reactions are not ported."}})
             continue
+        if path is None and extra_actors and obj["type"] in EXTRA_ENEMY_TYPES:
+            kind, radius, hp, notice = EXTRA_ENEMY_TYPES[obj["type"]]
+            enemies.append({"id": obj["id"], "kind": kind, "position": [v + (radius if i == 1 else 0.0) for i, v in enumerate(scaled(obj["position"]))],
+                            "radius": radius, "patrol": [], "speed": 0, "health": hp,
+                            "source": {"class": obj["type"], "offset": obj["offset"], "classification": "reference_adapter",
+                                       "notice": notice}})
+            report["extra_actor_enemies"] = report.get("extra_actor_enemies", 0) + 1
+            continue
         if path is None and obj["type"] in ONE_UP_TYPES:
             collectibles.append({"id": obj["id"], "kind": "one_up", "position": scaled(obj["position"]), "radius": 0.5, "value": 1,
                                  "source": {"class": obj["type"], "offset": obj["offset"]}})
@@ -704,6 +733,14 @@ def build_level(scene_name, szs_bytes, source_info):
                 report["rotating_blocks"] = report.get("rotating_blocks", 0) + 1
             except ImportFailure as exc:
                 report["warnings"].append(str(exc))
+        if extra_actors and obj["type"] == "MapObjFloatOnSea":
+            stage = next((c["stage"] for c in source_info.get("stage_contexts", [])), None)
+            amp_x, amp_z = WAVE_AMPLITUDES.get(stage, WAVE_AMPLITUDE_DEFAULT)
+            mesh["motion"] = {"kind": "ping_pong", "axis": [0.0, 1.0, 0.0], "speed": 1.2, "amplitude": max(amp_x, amp_z) * SCALE}
+            mesh["source"]["float_on_sea"] = {"stage": stage, "amplitude_m": max(amp_x, amp_z) * SCALE,
+                "reference": "doldecomp/sms src/MoveBG/MapObjWave.cpp",
+                "notice": "Reference vertical wave bobbing from stage wave amplitude; horizontal drift, tilting and buoyancy under Mario are not ported."}
+            report["float_on_sea_actors"] = report.get("float_on_sea_actors", 0) + 1
         if obj["type"] == "SandBlock":
             mesh["motion"] = sand_block_motion(abs(sy))
             mesh["source"]["sand_block"] = {"reference": "doldecomp/sms src/MoveBG/MapObjBlock.cpp TSandBlock",
@@ -811,10 +848,12 @@ def build_level(scene_name, szs_bytes, source_info):
                 for sign in (-1,1):
                     points.append([value + sign * radius for value in node["position"]])
     bounds = {"min": [min(p[i] for p in points) - 30 for i in range(3)], "max": [max(p[i] for p in points) + 30 for i in range(3)]}
-    prefix = scene_name.split("_ex")[0]
+    prefix = re.split(r"(?:_ex|\d|[A-Z])", scene_name)[0]
     world = WORLDS.get(prefix, prefix)
+    level_id = f"sunshine_{scene_name}_main" if main_course else f"sms_{scene_name}_original"
+    course_kind = "main course" if main_course else "secret course"
     document = {
-        "schema_version": 1, "id": f"sms_{scene_name}_original", "name": f"Super Mario Sunshine secret course {scene_name} ({world}, local disc import)",
+        "schema_version": 1, "id": level_id, "name": f"Super Mario Sunshine {course_kind} {scene_name} ({world}, local disc import)",
         "description": "Original collision and placements with reference player/FLUDD behavior and water volumes. Selected source-based moving actors and interactions are simulated; the per-scene import report lists mapped and unsupported behavior. Original-game equivalence is unverified.",
         "physics_profile": "sunshine", "spawn": spawn, "bounds": bounds, "max_steps": 18000,
         "default_variant": variants[0]["id"], "variants": variants, "gravity": {"mode": "uniform", "vector": [0, -SUNSHINE_GRAVITY, 0]},
@@ -874,6 +913,8 @@ def main(argv=None):
     parser.add_argument("--image", type=Path, required=True, help="Super Mario Sunshine ISO/GCM or RVZ")
     parser.add_argument("--scene", help="scene name such as dolpic_ex0")
     parser.add_argument("--all-secret", action="store_true", help="import every *_ex* scene")
+    parser.add_argument("--main-courses", action="store_true", help="import the 9 main hub/course worlds (dolpic0, bianco0, ricco0, mamma0, pinnaBeach0, pinnaParco0, sirena0, mare0, monte0)")
+    parser.add_argument("--extra-actors", action="store_true", help="include opt-in reference adapters for MapObjFloatOnSea, HamukuriLauncher, SamboHead, Yumbo, TabePuku, and Puku launch pads")
     parser.add_argument("--output", type=Path, help="output file (with --scene)")
     parser.add_argument("--output-dir", type=Path, default=Path("levels"))
     parser.add_argument("--force", action="store_true")
@@ -883,9 +924,16 @@ def main(argv=None):
             fs = FileSystem(image)
             if not fs.game_id.startswith("GMS"):
                 raise ImportFailure(f"not a Super Mario Sunshine image (game id {fs.game_id})")
-            scenes = secret_scenes(fs) if args.all_secret else [args.scene] if args.scene else []
+            if args.all_secret:
+                scenes = secret_scenes(fs)
+            elif args.main_courses:
+                scenes = list(MAIN_COURSE_SCENES)
+            elif args.scene:
+                scenes = [args.scene]
+            else:
+                scenes = []
             if not scenes:
-                parser.error("pass --scene NAME or --all-secret")
+                parser.error("pass --scene NAME, --all-secret, or --main-courses")
             try:
                 params = sms_params.load_params(fs)
                 movement = {"units_to_m_s": sms_params.UNITS_TO_M_S, "mismatches": sms_params.calibration_mismatches(params),
@@ -903,8 +951,9 @@ def main(argv=None):
                 info = {"movement_parameters": movement, "source_image": {"game_id": fs.game_id, "region_file": args.image.name},
                         "stage_contexts": contexts.get(name, []), "stage_archive_sha256": hashlib.sha256(archive_data).hexdigest(),
                         "source_file": {"path": path, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}}
-                document = build_level(name, data, info)
-                target = args.output if args.output and not args.all_secret else args.output_dir / f"{document['id']}.json"
+                is_main = args.main_courses or ("_ex" not in name)
+                document = build_level(name, data, info, extra_actors=args.extra_actors or args.main_courses, main_course=is_main)
+                target = args.output if args.output and not (args.all_secret or args.main_courses) else args.output_dir / f"{document['id']}.json"
                 write_atomic(target, document, args.force)
                 print(f"{target}: {len(document['meshes'])} meshes, {len(document['collectibles'])} collectibles, variants {[v['id'] for v in document['variants']]}")
     except (ImportFailure, ValueError, OSError) as exc:

@@ -34,8 +34,8 @@ FAT_HEADER_OFFSET = 0x48
 OBJECT_CATEGORIES = {
     0: ("standard", 16, "decomp"),
     1: ("entrance", 16, "decomp"),
-    2: ("path_node", None, None),
-    3: ("path", None, None),
+    2: ("path_node", 6, "decomp"),
+    3: ("path", 6, "decomp"),
     4: ("view", 14, "observed"),
     5: ("simple", 8, "decomp"),
     6: ("teleport_source", 8, "decomp"),
@@ -270,6 +270,18 @@ def decode_record(category, raw):
         object_id, x, y, z, rx, ry, rz, param = struct.unpack("<H6hH", raw)
         return {"object_id": object_id, "position": [x, y, z], "rotation_raw": [rx, ry, rz],
                 "rotation_degrees": [_angle_degrees(v) for v in (rx, ry, rz)], "param": param}
+    if category == 2:
+        x, y, z = struct.unpack("<3h", raw)
+        return {"position": [x, y, z]}
+    if category == 3:
+        start_node, node_count, param1, param2, param3 = struct.unpack("<HBBBB", raw)
+        return {
+            "start_node": start_node,
+            "node_count": node_count,
+            "param1": param1,
+            "param2": param2,
+            "param3": param3,
+        }
     if category == 5:
         word, x, y, z = struct.unpack("<H3h", raw)
         return {"object_id": word & 0x1FF, "param": word >> 9, "raw_word": word, "position": [x, y, z],

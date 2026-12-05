@@ -32,7 +32,7 @@
     "benchmarks/nonterminal_inspections.json": "5ddfbcab44ac4ea61f355ff5e7ad1a9f67ecf7d2268eb3f2bb3f6f681f0daefb"
   },
   "summary": {
-    "level_files_inventoried": 69,
+    "level_files_inventoried": 92,
     "requested_terminal_objectives": 126,
     "fixed_recording_verified_objectives": 102,
     "objectives_with_separate_seed_plans_only": 24,
@@ -9188,6 +9188,105 @@
       }
     },
     {
+      "level": "levels/sm64ds_battan_king_map_static.json",
+      "level_semantic_sha256": "a2bbf310281740663d35a6bbfc8e0813865d11132135de928fb2e757ad548c95",
+      "variants": [
+        {
+          "level": "levels/sm64ds_battan_king_map_static.json",
+          "variant": "inspect",
+          "name": "Static stage inspection (no mission star)",
+          "scope": "additional_import_or_authored_level",
+          "goal": null,
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "HATENA_BLOCK": 1,
+          "PLAYER": 3,
+          "RED_BOMBHEI": 8,
+          "STARBASE": 2,
+          "STAR_CAMERA": 2,
+          "TATEFUDA": 9,
+          "minimap_tile": 1,
+          "simple": 19,
+          "standard": 72,
+          "star_camera": 1,
+          "teleport_source": 2,
+          "view": 7
+        }
+      }
+    },
+    {
+      "level": "levels/sm64ds_bombhei_map_static.json",
+      "level_semantic_sha256": "b61f0d3826e23954e30efac03ba212e57369dca0d787e3784e21acfe26c52d1b",
+      "variants": [
+        {
+          "level": "levels/sm64ds_bombhei_map_static.json",
+          "variant": "inspect",
+          "name": "Static stage inspection (no mission star)",
+          "scope": "additional_import_or_authored_level",
+          "goal": null,
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "ENEMY_CREATE": 2,
+          "ENEMY_SWITCH": 2,
+          "PLAYER": 3,
+          "RED_BOMBHEI": 16,
+          "STARBASE": 4,
+          "TATEFUDA": 13,
+          "fog": 1,
+          "minimap_tile": 1,
+          "path": 4,
+          "path_node": 49,
+          "simple": 25,
+          "standard": 94,
+          "star_camera": 1,
+          "teleport_source": 4,
+          "view": 4
+        }
+      }
+    },
+    {
+      "level": "levels/sm64ds_cave_static.json",
+      "level_semantic_sha256": "d3b1394711956af14814978485c1ad57d1647e8a428bd10953f1cd7cc00aeb62",
+      "variants": [
+        {
+          "level": "levels/sm64ds_cave_static.json",
+          "variant": "inspect",
+          "name": "Static stage inspection (no mission star)",
+          "scope": "additional_import_or_authored_level",
+          "goal": null,
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "PLAYER": 4,
+          "RED_BOMBHEI": 2,
+          "RED_COIN": 3,
+          "STARBASE": 2,
+          "TATEFUDA": 17,
+          "door": 12,
+          "exit": 1,
+          "fog": 1,
+          "minimap_tile": 2,
+          "path": 1,
+          "path_node": 49,
+          "simple": 3,
+          "standard": 69,
+          "star_camera": 1,
+          "view": 1
+        }
+      }
+    },
+    {
       "level": "levels/sm64ds_ccm_slide_original.json",
       "level_semantic_sha256": "7b0c12ce67c4881f8e92b00c4a09e5107a5be149815288e1d26fc1330e842c4a",
       "variants": [
@@ -9204,8 +9303,147 @@
       "importer_diagnostics": {}
     },
     {
+      "level": "levels/sm64ds_desert_land_static.json",
+      "level_semantic_sha256": "d7a4304ca6d3936dec31800e9ad6b588230906ed3a0e93f16fca5d81182b3027",
+      "variants": [
+        {
+          "level": "levels/sm64ds_desert_land_static.json",
+          "variant": "inspect",
+          "name": "Static stage inspection (no mission star)",
+          "scope": "additional_import_or_authored_level",
+          "goal": null,
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "ITEM_BLOCK": 1,
+          "KERONPA": 2,
+          "PLAYER": 3,
+          "RED_BOMBHEI": 2,
+          "RED_COIN": 1,
+          "STAR": 1,
+          "STARBASE": 1,
+          "TATEFUDA": 3,
+          "exit": 2,
+          "minimap_tile": 1,
+          "path": 47,
+          "path_node": 96,
+          "simple": 1,
+          "standard": 36,
+          "star_camera": 1,
+          "teleport_source": 2,
+          "view": 3
+        }
+      }
+    },
+    {
+      "level": "levels/sm64ds_fire_land_static.json",
+      "level_semantic_sha256": "c488506fa9c6fc102c4593987bbee5a38bf7e9613fa1a7eba6e932bc2a7b1f41",
+      "variants": [
+        {
+          "level": "levels/sm64ds_fire_land_static.json",
+          "variant": "inspect",
+          "name": "Static stage inspection (no mission star)",
+          "scope": "additional_import_or_authored_level",
+          "goal": null,
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "ITEM_BLOCK": 3,
+          "PLAYER": 3,
+          "RED_BOMBHEI": 1,
+          "STAR": 2,
+          "STARBASE": 2,
+          "STAR_CAMERA": 1,
+          "TATEFUDA": 3,
+          "exit": 1,
+          "minimap_tile": 1,
+          "path": 2,
+          "path_node": 4,
+          "standard": 79,
+          "star_camera": 1,
+          "teleport_source": 2,
+          "view": 2
+        }
+      }
+    },
+    {
+      "level": "levels/sm64ds_high_mt_static.json",
+      "level_semantic_sha256": "2999fd1a737e989f9edd9855b35386b0deba575699606ca03fd6cd91eb58d6d4",
+      "variants": [
+        {
+          "level": "levels/sm64ds_high_mt_static.json",
+          "variant": "inspect",
+          "name": "Static stage inspection (no mission star)",
+          "scope": "additional_import_or_authored_level",
+          "goal": null,
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "PLAYER": 4,
+          "RED_BOMBHEI": 2,
+          "STAR": 1,
+          "STARBASE": 3,
+          "TATEFUDA": 3,
+          "exit": 1,
+          "minimap_tile": 1,
+          "path": 5,
+          "path_node": 20,
+          "simple": 7,
+          "standard": 45,
+          "star_camera": 1,
+          "teleport_source": 2,
+          "view": 4
+        }
+      }
+    },
+    {
+      "level": "levels/sm64ds_kaizoku_irie_static.json",
+      "level_semantic_sha256": "ecb089b4fcd23ff487fd633e666384f1df3ccfe3ca87d50cc33150797dccedec",
+      "variants": [
+        {
+          "level": "levels/sm64ds_kaizoku_irie_static.json",
+          "variant": "inspect",
+          "name": "Static stage inspection (no mission star)",
+          "scope": "additional_import_or_authored_level",
+          "goal": null,
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "HATENA_BLOCK": 1,
+          "PLAYER": 3,
+          "RED_BOMBHEI": 5,
+          "RED_COIN": 4,
+          "STAR": 1,
+          "STARBASE": 3,
+          "STAR_CAMERA": 1,
+          "TATEFUDA": 8,
+          "exit": 1,
+          "fog": 2,
+          "minimap_tile": 1,
+          "path": 2,
+          "path_node": 22,
+          "simple": 7,
+          "standard": 77,
+          "star_camera": 1,
+          "view": 1
+        }
+      }
+    },
+    {
       "level": "levels/sm64ds_pss_slide_original.json",
-      "level_semantic_sha256": "c146c0d09452a3c9a9656ef1557b620674704537ae191ffc6d70808a4269591e",
+      "level_semantic_sha256": "9fd9cd9616a712154d0ccf67f598dd5e154ca0d8c651d926df21fe9ef13fe80d",
       "variants": [
         {
           "level": "levels/sm64ds_pss_slide_original.json",
@@ -9221,7 +9459,7 @@
     },
     {
       "level": "levels/sm64ds_rainbow_cruise_original.json",
-      "level_semantic_sha256": "392e5b718666d91ed73573ff676928f5c2a35d645686fed4cc110b641c6b09e7",
+      "level_semantic_sha256": "11444234acd4f0b35ac50d02d22fa8566871738d6576920357de7788711ea652",
       "variants": [
         {
           "level": "levels/sm64ds_rainbow_cruise_original.json",
@@ -9234,6 +9472,178 @@
         }
       ],
       "importer_diagnostics": {}
+    },
+    {
+      "level": "levels/sm64ds_snow_land_static.json",
+      "level_semantic_sha256": "576f4824c0e50099f6622614e7cc5278ff58923e51d7445afc7dbe909c8a7592",
+      "variants": [
+        {
+          "level": "levels/sm64ds_snow_land_static.json",
+          "variant": "inspect",
+          "name": "Static stage inspection (no mission star)",
+          "scope": "additional_import_or_authored_level",
+          "goal": null,
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "BIRIKYU": 1,
+          "HATENA_BLOCK": 1,
+          "ITEM_BLOCK": 2,
+          "PLAYER": 4,
+          "STAR": 1,
+          "STARBASE": 2,
+          "TATEFUDA": 5,
+          "exit": 1,
+          "minimap_tile": 1,
+          "path": 1,
+          "path_node": 2,
+          "simple": 9,
+          "standard": 46,
+          "star_camera": 1,
+          "teleport_source": 2,
+          "view": 3
+        }
+      }
+    },
+    {
+      "level": "levels/sm64ds_snow_mt_static.json",
+      "level_semantic_sha256": "b780cd8a2a343b72032ea889930aac9cf542b6b44a20d1b74121ce03a228e927",
+      "variants": [
+        {
+          "level": "levels/sm64ds_snow_mt_static.json",
+          "variant": "inspect",
+          "name": "Static stage inspection (no mission star)",
+          "scope": "additional_import_or_authored_level",
+          "goal": null,
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "PLAYER": 4,
+          "RED_BOMBHEI": 3,
+          "RED_COIN": 2,
+          "STAR": 2,
+          "STARBASE": 3,
+          "TATEFUDA": 6,
+          "door": 1,
+          "exit": 1,
+          "minimap_tile": 1,
+          "path": 4,
+          "path_node": 28,
+          "simple": 14,
+          "standard": 41,
+          "star_camera": 1,
+          "teleport_source": 2,
+          "view": 4
+        }
+      }
+    },
+    {
+      "level": "levels/sm64ds_teresa_house_static.json",
+      "level_semantic_sha256": "91b9f5e6e2b9a1688322983d28c7913a70f17fbbeb7ab680924df664cca6f7c7",
+      "variants": [
+        {
+          "level": "levels/sm64ds_teresa_house_static.json",
+          "variant": "inspect",
+          "name": "Static stage inspection (no mission star)",
+          "scope": "additional_import_or_authored_level",
+          "goal": null,
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "PLAYER": 4,
+          "RED_BOMBHEI": 7,
+          "RED_COIN": 1,
+          "STARBASE": 4,
+          "STAR_CAMERA": 1,
+          "TATEFUDA": 4,
+          "door": 25,
+          "exit": 1,
+          "minimap_scale": 5,
+          "minimap_tile": 5,
+          "path": 1,
+          "path_node": 2,
+          "simple": 6,
+          "standard": 111,
+          "star_camera": 1,
+          "view": 21
+        }
+      }
+    },
+    {
+      "level": "levels/sm64ds_tibi_deka_d_static.json",
+      "level_semantic_sha256": "3d05059662c436475b99317d9ba3cf3d5c452068c89f6d5ee17d47815098baca",
+      "variants": [
+        {
+          "level": "levels/sm64ds_tibi_deka_d_static.json",
+          "variant": "inspect",
+          "name": "Static stage inspection (no mission star)",
+          "scope": "additional_import_or_authored_level",
+          "goal": null,
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "ITEM_BLOCK": 1,
+          "PLAYER": 7,
+          "STAR": 1,
+          "STARBASE": 3,
+          "TATEFUDA": 4,
+          "exit": 5,
+          "minimap_scale": 1,
+          "minimap_tile": 1,
+          "path": 4,
+          "path_node": 27,
+          "simple": 8,
+          "standard": 44,
+          "star_camera": 1,
+          "view": 9
+        }
+      }
+    },
+    {
+      "level": "levels/sm64ds_tibi_deka_t_static.json",
+      "level_semantic_sha256": "f0a3a0c4cd1c1f2487c3b966298b9a6a19899e0d09b98217213b996b69cc201b",
+      "variants": [
+        {
+          "level": "levels/sm64ds_tibi_deka_t_static.json",
+          "variant": "inspect",
+          "name": "Static stage inspection (no mission star)",
+          "scope": "additional_import_or_authored_level",
+          "goal": null,
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "ITEM_BLOCK": 1,
+          "KERONPA": 1,
+          "PLAYER": 6,
+          "RED_BOMBHEI": 1,
+          "STARBASE": 1,
+          "exit": 3,
+          "minimap_scale": 1,
+          "minimap_tile": 1,
+          "path": 3,
+          "path_node": 17,
+          "simple": 4,
+          "standard": 56,
+          "star_camera": 1,
+          "teleport_source": 1,
+          "view": 7
+        }
+      }
     },
     {
       "level": "levels/sm64ds_ttm_slide_original.json",
@@ -9250,6 +9660,78 @@
         }
       ],
       "importer_diagnostics": {}
+    },
+    {
+      "level": "levels/sm64ds_water_city_static.json",
+      "level_semantic_sha256": "adbf70e09cc522af393833c79e01044395d6007cd033b34db07bdd26436d87c3",
+      "variants": [
+        {
+          "level": "levels/sm64ds_water_city_static.json",
+          "variant": "inspect",
+          "name": "Static stage inspection (no mission star)",
+          "scope": "additional_import_or_authored_level",
+          "goal": null,
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "BIRIKYU": 4,
+          "ITEM_BLOCK": 1,
+          "KERONPA": 7,
+          "PLAYER": 3,
+          "POPOI": 3,
+          "RED_BOMBHEI": 2,
+          "RED_COIN": 8,
+          "STARBASE": 3,
+          "STAR_CAMERA": 1,
+          "TATEFUDA": 3,
+          "door": 1,
+          "fog": 2,
+          "minimap_tile": 2,
+          "simple": 4,
+          "standard": 81,
+          "star_camera": 1,
+          "teleport_source": 2,
+          "view": 4
+        }
+      }
+    },
+    {
+      "level": "levels/sm64ds_water_land_static.json",
+      "level_semantic_sha256": "b580f6a3178c305595cd22e75ec54c230b44ae7c9b5a15fbc74294a61e8e7694",
+      "variants": [
+        {
+          "level": "levels/sm64ds_water_land_static.json",
+          "variant": "inspect",
+          "name": "Static stage inspection (no mission star)",
+          "scope": "additional_import_or_authored_level",
+          "goal": null,
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "ITEM_BLOCK": 1,
+          "KERONPA": 1,
+          "PLAYER": 4,
+          "RED_BOMBHEI": 1,
+          "STARBASE": 3,
+          "TATEFUDA": 1,
+          "door": 1,
+          "exit": 1,
+          "fog": 2,
+          "minimap_tile": 1,
+          "path": 14,
+          "path_node": 45,
+          "simple": 7,
+          "standard": 62,
+          "star_camera": 1,
+          "view": 1
+        }
+      }
     },
     {
       "level": "levels/sms_bia_ex1_original.json",
@@ -10839,6 +11321,865 @@
         },
         "warnings": [
           "shine_17446: 100-coin Shine omitted; this scene offers only 16 coins"
+        ]
+      }
+    },
+    {
+      "level": "levels/sunshine_bianco0_main.json",
+      "level_semantic_sha256": "703954ebc94f51aa9f59ab41b29c5bdfe49aebfa9886822eb724e9b76f690acc",
+      "variants": [
+        {
+          "level": "levels/sunshine_bianco0_main.json",
+          "variant": "main",
+          "name": "Main Shine",
+          "scope": "additional_import_or_authored_level",
+          "goal": "shine_26184",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/sunshine_bianco0_main.json",
+          "variant": "main_2",
+          "name": "Main Shine (2)",
+          "scope": "additional_import_or_authored_level",
+          "goal": "shine_26287",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "Amenbo": 3,
+          "AnimalMew": 4,
+          "AreaCylinder": 5,
+          "BalloonHelp": 2,
+          "BiaBell": 3,
+          "BoardNpcManager": 1,
+          "Butterfly": 3,
+          "ButterflyB": 1,
+          "ButterflyC": 1,
+          "CommonLauncher": 1,
+          "EffectBiancoFunsui": 3,
+          "EffectColumWaterManager": 1,
+          "Fence": 1,
+          "FlowerCoin": 5,
+          "GateKeeper": 1,
+          "GateKeeperManager": 1,
+          "HideObjPictureTwin": 2,
+          "KBossPakkun": 1,
+          "KBossPakkunManager": 1,
+          "MapObjBase": 14,
+          "MapObjChangeStage": 1,
+          "MapObjGrassGroup": 12,
+          "MapObjGrassManager": 1,
+          "MapObjWaterSpray": 3,
+          "MapStaticObj": 22,
+          "MarScene": 1,
+          "MarioModokiTelesa": 1,
+          "MirrorCamera": 1,
+          "MonteWManager": 1,
+          "NPCBoard": 1,
+          "NPCMonteMC": 9,
+          "NPCMonteW": 3,
+          "Pollution": 1,
+          "SamboFlower": 12,
+          "SamboFlowerManager": 1,
+          "Shimmer": 1,
+          "Sky": 1,
+          "StayPakkun": 6,
+          "SunModel": 1,
+          "WaterHitHideObj": 19,
+          "WaterHitPictureHideObj": 4,
+          "WaterRecoverObj": 2
+        },
+        "skipped_collision_types": {
+          "0x0100": 13
+        },
+        "warnings": [
+          "waterhithideobj_22588: hidden event 100 is not mapped",
+          "waterhithideobj_22721: hidden event 100 is not mapped",
+          "waterhithideobj_22854: hidden event 100 is not mapped",
+          "waterhithideobj_22987: hidden event 100 is not mapped",
+          "waterhithideobj_23120: hidden event 100 is not mapped",
+          "waterhithideobj_23253: hidden event 100 is not mapped",
+          "waterhithideobj_23386: hidden event 100 is not mapped",
+          "waterhithideobj_23519: hidden event 100 is not mapped",
+          "waterhithideobj_23658: hidden event 100 is not mapped",
+          "waterhithideobj_23797: hidden event 100 is not mapped",
+          "waterhithideobj_23936: hidden event 100 is not mapped",
+          "waterhithideobj_24076: hidden event 1 is not mapped",
+          "waterhithideobj_24216: hidden event 3 is not mapped",
+          "waterhithideobj_24356: hidden event 100 is not mapped",
+          "waterhithideobj_24496: hidden event 100 is not mapped",
+          "waterhithideobj_24636: hidden event 100 is not mapped",
+          "waterhithideobj_24776: hidden event 100 is not mapped",
+          "waterhithideobj_24916: hidden event 100 is not mapped",
+          "waterhithideobj_25056: hidden event 100 is not mapped",
+          "shine_26400: 100-coin Shine omitted; this scene offers only 32 coins",
+          "water: 13 surface triangles imported as swimmable water (89.236 m, through world bounds); the original air meter and drowning are not ported"
+        ]
+      }
+    },
+    {
+      "level": "levels/sunshine_dolpic0_main.json",
+      "level_semantic_sha256": "babc1c614997b7d8c866fce11125fd8677fa9fb8aed593284fc3e3712e478a2e",
+      "variants": [
+        {
+          "level": "levels/sunshine_dolpic0_main.json",
+          "variant": "main",
+          "name": "Main Shine",
+          "scope": "additional_import_or_authored_level",
+          "goal": "shine_33053",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/sunshine_dolpic0_main.json",
+          "variant": "main_2",
+          "name": "Main Shine (2)",
+          "scope": "additional_import_or_authored_level",
+          "goal": "shine_33158",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/sunshine_dolpic0_main.json",
+          "variant": "main_3",
+          "name": "Main Shine (3)",
+          "scope": "additional_import_or_authored_level",
+          "goal": "shine_33263",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/sunshine_dolpic0_main.json",
+          "variant": "main_4",
+          "name": "Main Shine (4)",
+          "scope": "additional_import_or_authored_level",
+          "goal": "shine_33390",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/sunshine_dolpic0_main.json",
+          "variant": "main_5",
+          "name": "Main Shine (5)",
+          "scope": "additional_import_or_authored_level",
+          "goal": "shine_33515",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/sunshine_dolpic0_main.json",
+          "variant": "main_6",
+          "name": "Main Shine (6)",
+          "scope": "additional_import_or_authored_level",
+          "goal": "shine_33630",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/sunshine_dolpic0_main.json",
+          "variant": "main_7",
+          "name": "Main Shine (7)",
+          "scope": "additional_import_or_authored_level",
+          "goal": "shine_33745",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/sunshine_dolpic0_main.json",
+          "variant": "hundred_coins",
+          "name": "100-Coin Shine",
+          "scope": "additional_import_or_authored_level",
+          "goal": "shine_33872",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/sunshine_dolpic0_main.json",
+          "variant": "main_8",
+          "name": "Main Shine (8)",
+          "scope": "additional_import_or_authored_level",
+          "goal": "shine_33993",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/sunshine_dolpic0_main.json",
+          "variant": "main_9",
+          "name": "Main Shine (9)",
+          "scope": "additional_import_or_authored_level",
+          "goal": "shine_34112",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "AnimalBird": 17,
+          "AnimalMew": 1,
+          "BalloonHelp": 19,
+          "BellDolpicPolice": 1,
+          "BellDolpicTV": 1,
+          "Billboard": 4,
+          "BoardNpcManager": 1,
+          "CoverFruit": 1,
+          "DolWeathercock": 4,
+          "EffectColumWaterManager": 1,
+          "EffectPinnaFunsui": 3,
+          "EggYoshi": 1,
+          "FishoidA": 1,
+          "FishoidB": 1,
+          "GateKeeper": 1,
+          "GateKeeperManager": 1,
+          "Map": 1,
+          "MapObjBase": 4,
+          "MapObjChangeStage": 6,
+          "MapObjFlag": 9,
+          "MapObjGrassManager": 1,
+          "MapObjSmoke": 1,
+          "MapObjWaterSpray": 2,
+          "MapStaticObj": 2,
+          "MarScene": 1,
+          "MirrorCamera": 1,
+          "MonteMAManager": 1,
+          "MonteWManager": 1,
+          "MonumentShine": 1,
+          "NPCBoard": 2,
+          "NPCKinojii": 1,
+          "NPCKinopio": 5,
+          "NPCMonteMA": 13,
+          "NPCMonteMD": 4,
+          "NPCMonteME": 1,
+          "NPCMonteMH": 1,
+          "NPCMonteW": 3,
+          "NPCPeach": 1,
+          "OrangeSeal": 3,
+          "Pollution": 1,
+          "ResetFruit": 39,
+          "Shimmer": 1,
+          "Sky": 1,
+          "Strategy": 1,
+          "SunModel": 1,
+          "WaterHitHideObj": 19,
+          "WaterHitPictureHideObj": 4,
+          "WaterRecoverObj": 2,
+          "warpB0": 1
+        },
+        "skipped_collision_types": {
+          "0x0100": 45,
+          "0x0102": 143
+        },
+        "warnings": [
+          "waterhithideobj_25637: hidden event 100 is not mapped",
+          "waterhithideobj_25776: hidden event 100 is not mapped",
+          "waterhithideobj_25915: hidden event 100 is not mapped",
+          "waterhithideobj_26054: hidden event 100 is not mapped",
+          "waterhithideobj_26193: hidden event 100 is not mapped",
+          "waterhithideobj_26332: hidden event 100 is not mapped",
+          "waterhithideobj_26471: hidden event 100 is not mapped",
+          "waterhithideobj_26610: hidden event 100 is not mapped",
+          "waterhithideobj_26749: hidden event 100 is not mapped",
+          "waterhithideobj_26888: hidden event 100 is not mapped",
+          "waterhithideobj_27027: hidden event 100 is not mapped",
+          "waterhithideobj_27167: hidden event 100 is not mapped",
+          "waterhithideobj_27307: hidden event 100 is not mapped",
+          "waterhithideobj_27447: hidden event 100 is not mapped",
+          "waterhithideobj_27587: hidden event 100 is not mapped",
+          "waterhithideobj_27727: hidden event 100 is not mapped",
+          "waterhithideobj_27867: hidden event 100 is not mapped",
+          "waterhithideobj_28007: hidden event 100 is not mapped",
+          "waterhithideobj_28147: hidden event 100 is not mapped",
+          "water: 188 surface triangles imported as swimmable water (76.500 m, through world bounds); the original air meter and drowning are not ported"
+        ]
+      }
+    },
+    {
+      "level": "levels/sunshine_mamma0_main.json",
+      "level_semantic_sha256": "331fcba9027558aad62789217942ffd36d34df730d49f75f20e0b8acadd0c942",
+      "variants": [
+        {
+          "level": "levels/sunshine_mamma0_main.json",
+          "variant": "main",
+          "name": "Main Shine",
+          "scope": "additional_import_or_authored_level",
+          "goal": "shine_21326",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/sunshine_mamma0_main.json",
+          "variant": "main_2",
+          "name": "Main Shine (2)",
+          "scope": "additional_import_or_authored_level",
+          "goal": "shine_21429",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "AnimalBird": 10,
+          "AnimalMew": 2,
+          "BoardNpcManager": 1,
+          "EffectColumWaterManager": 1,
+          "FishoidA": 2,
+          "FishoidB": 1,
+          "FishoidC": 2,
+          "FishoidD": 1,
+          "FruitHitHideObj": 1,
+          "HideObj": 8,
+          "HideObjPictureTwin": 2,
+          "LeanMirror": 3,
+          "MapObjBase": 4,
+          "MapObjChangeStage": 1,
+          "MapObjGrassManager": 1,
+          "MapStaticObj": 3,
+          "MareMManager": 1,
+          "MareWManager": 1,
+          "MirrorCamera": 1,
+          "MirrorMapOperator": 1,
+          "MonteMAManager": 1,
+          "MonteMManager": 1,
+          "MonteWManager": 1,
+          "NPCBoard": 2,
+          "NPCMareM": 3,
+          "NPCMareW": 2,
+          "NPCMonteM": 1,
+          "NPCMonteMA": 5,
+          "NPCMonteW": 1,
+          "PoiHana": 12,
+          "PoiHanaRed": 1,
+          "Pollution": 1,
+          "ResetFruit": 2,
+          "SandBomb": 1,
+          "Shimmer": 1,
+          "ShiningStone": 1,
+          "Sky": 1,
+          "SunModel": 1,
+          "WaterHitHideObj": 1,
+          "WaterHitPictureHideObj": 5
+        },
+        "movement_not_ported": [
+          "SwingBoard"
+        ],
+        "skipped_collision_types": {
+          "0x0102": 17
+        },
+        "warnings": [
+          "waterhithideobj_19501: hidden event 100 is not mapped",
+          "shine_21548: 100-coin Shine omitted; this scene offers only 89 coins",
+          "water: 17 surface triangles imported as swimmable water (53.649 m, through world bounds); the original air meter and drowning are not ported"
+        ]
+      }
+    },
+    {
+      "level": "levels/sunshine_mare0_main.json",
+      "level_semantic_sha256": "d94b1337f1a0c05812b60f58f8b9448fcfb7844211543de076410262565883ea",
+      "variants": [
+        {
+          "level": "levels/sunshine_mare0_main.json",
+          "variant": "main",
+          "name": "Main Shine",
+          "scope": "additional_import_or_authored_level",
+          "goal": "shine_36807",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/sunshine_mare0_main.json",
+          "variant": "hundred_coins",
+          "name": "100-Coin Shine",
+          "scope": "additional_import_or_authored_level",
+          "goal": "shine_36918",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/sunshine_mare0_main.json",
+          "variant": "main_2",
+          "name": "Main Shine (2)",
+          "scope": "additional_import_or_authored_level",
+          "goal": "shine_37039",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "AnimalBird": 1,
+          "AnimalMew": 2,
+          "AreaCylinder": 3,
+          "BoardNpcManager": 1,
+          "Cannon": 1,
+          "EffectColumWaterManager": 1,
+          "EffectExplosionManager": 1,
+          "HipDropHideObj": 8,
+          "MapObjBase": 49,
+          "MapObjFlag": 2,
+          "MapObjGrassManager": 1,
+          "MapStaticObj": 2,
+          "MarScene": 1,
+          "MareEventBumpyWall": 27,
+          "MareEventPoint": 1,
+          "MareMManager": 1,
+          "MirrorCamera": 1,
+          "NPCBoard": 1,
+          "NPCMareM": 1,
+          "NPCMareMB": 1,
+          "NPCRaccoonDog": 1,
+          "Pollution": 1,
+          "Puncher": 4,
+          "Sky": 1,
+          "Strategy": 1,
+          "SunModel": 1,
+          "WaterHitHideObj": 38,
+          "WaterHitPictureHideObj": 1,
+          "WireTrap": 2
+        },
+        "movement_not_ported": [
+          "MapObjFloatOnSea"
+        ],
+        "skipped_collision_types": {
+          "0x0100": 66
+        },
+        "warnings": [
+          "waterhithideobj_28388: hidden event 100 is not mapped",
+          "waterhithideobj_28527: hidden event 100 is not mapped",
+          "waterhithideobj_28666: hidden event 100 is not mapped",
+          "waterhithideobj_28805: hidden event 100 is not mapped",
+          "waterhithideobj_28944: hidden event 100 is not mapped",
+          "waterhithideobj_29083: hidden event 100 is not mapped",
+          "waterhithideobj_29222: hidden event 100 is not mapped",
+          "waterhithideobj_29361: hidden event 100 is not mapped",
+          "waterhithideobj_29500: hidden event 100 is not mapped",
+          "waterhithideobj_29639: hidden event 100 is not mapped",
+          "waterhithideobj_29778: hidden event 100 is not mapped",
+          "waterhithideobj_29918: hidden event 19 is not mapped",
+          "waterhithideobj_30058: hidden event 18 is not mapped",
+          "waterhithideobj_30198: hidden event 100 is not mapped",
+          "waterhithideobj_30338: hidden event 100 is not mapped",
+          "waterhithideobj_30478: hidden event 100 is not mapped",
+          "waterhithideobj_30618: hidden event 100 is not mapped",
+          "waterhithideobj_30758: hidden event 100 is not mapped",
+          "waterhithideobj_30898: hidden event 100 is not mapped",
+          "waterhithideobj_31038: hidden event 100 is not mapped",
+          "waterhithideobj_31178: hidden event 100 is not mapped",
+          "waterhithideobj_31318: hidden event 100 is not mapped",
+          "waterhithideobj_31458: hidden event 100 is not mapped",
+          "waterhithideobj_31598: hidden event 100 is not mapped",
+          "waterhithideobj_31738: hidden event 100 is not mapped",
+          "waterhithideobj_31878: hidden event 100 is not mapped",
+          "waterhithideobj_32018: hidden event 100 is not mapped",
+          "waterhithideobj_32158: hidden event 100 is not mapped",
+          "waterhithideobj_32298: hidden event 100 is not mapped",
+          "waterhithideobj_32438: hidden event 100 is not mapped",
+          "waterhithideobj_32578: hidden event 100 is not mapped",
+          "waterhithideobj_32718: hidden event 100 is not mapped",
+          "waterhithideobj_32858: hidden event 100 is not mapped",
+          "waterhithideobj_32998: hidden event 100 is not mapped",
+          "waterhithideobj_33138: hidden event 100 is not mapped",
+          "waterhithideobj_33278: hidden event 100 is not mapped",
+          "waterhithideobj_33418: hidden event 100 is not mapped",
+          "waterhithideobj_33558: hidden event 100 is not mapped",
+          "water: 66 surface triangles imported as swimmable water (226.811 m, through world bounds); the original air meter and drowning are not ported"
+        ]
+      }
+    },
+    {
+      "level": "levels/sunshine_monte0_main.json",
+      "level_semantic_sha256": "899a0f046d79d496e987bd70a74e1dd073d088ee7f5abd851ef93098fc52c335",
+      "variants": [
+        {
+          "level": "levels/sunshine_monte0_main.json",
+          "variant": "main",
+          "name": "Main Shine",
+          "scope": "additional_import_or_authored_level",
+          "goal": "shine_18104",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "BeeHive": 2,
+          "EffectColumWaterManager": 1,
+          "EffectFire": 9,
+          "FenceRevolve": 13,
+          "FireWanwan": 3,
+          "HangingBridge": 1,
+          "HideObjPictureTwin": 2,
+          "HipDropHideObj": 71,
+          "MapObjBase": 2,
+          "MapObjGrassGroup": 29,
+          "MapObjGrassManager": 1,
+          "MapObjWaterSpray": 1,
+          "MapStaticObj": 14,
+          "MarScene": 1,
+          "MirrorCamera": 1,
+          "MonteMAManager": 1,
+          "MonteMManager": 1,
+          "MonteWManager": 1,
+          "NPCMonteM": 9,
+          "NPCMonteMA": 2,
+          "NPCMonteMG": 1,
+          "NPCMonteMH": 1,
+          "NPCMonteW": 5,
+          "NPCMonteWA": 5,
+          "NPCMonteWC": 2,
+          "OrangeSeal": 1,
+          "Pollution": 1,
+          "ResetFruit": 5,
+          "Sky": 1,
+          "Strategy": 1,
+          "WaterHitHideObj": 2,
+          "WaterHitPictureHideObj": 4
+        },
+        "movement_not_ported": [
+          "RailFence",
+          "SwingBoard"
+        ],
+        "warnings": [
+          "waterhithideobj_17140: hidden event 0 is not mapped",
+          "waterhithideobj_17279: hidden event 19 is not mapped",
+          "shine_18215: 100-coin Shine omitted; this scene offers only 0 coins"
+        ]
+      }
+    },
+    {
+      "level": "levels/sunshine_pinnaBeach0_main.json",
+      "level_semantic_sha256": "64280fb24d7e640d9c86b6f9c1cca59375709eaeb272934167c6e4fdd0c0c39c",
+      "variants": [
+        {
+          "level": "levels/sunshine_pinnaBeach0_main.json",
+          "variant": "collect",
+          "name": "Coin collection (no Shine placed in this scene)",
+          "scope": "additional_import_or_authored_level",
+          "goal": null,
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "AnimalMew": 1,
+          "Butterfly": 3,
+          "ButterflyB": 2,
+          "ButterflyC": 1,
+          "DemoCannon": 1,
+          "EMario": 1,
+          "EffectColumSandManager": 1,
+          "EffectColumWaterManager": 1,
+          "EffectExplosionManager": 1,
+          "EggYoshi": 1,
+          "FenceInner": 5,
+          "FireHamuKuri": 7,
+          "Fruit": 1,
+          "MapObjBase": 2,
+          "MapObjChangeStage": 1,
+          "MapObjGrassManager": 1,
+          "MapStaticObj": 1,
+          "MareMManager": 1,
+          "MareWManager": 1,
+          "MirrorCamera": 1,
+          "MonteMAManager": 1,
+          "NPCMareM": 1,
+          "NPCMareW": 1,
+          "NPCMonteMA": 1,
+          "NPCMonteME": 1,
+          "NPCSunflowerL": 1,
+          "NPCSunflowerS": 4,
+          "Pollution": 1,
+          "Shimmer": 1,
+          "Sky": 1,
+          "SunModel": 1,
+          "SunflowerLManager": 1,
+          "SunflowerSManager": 1,
+          "WaterHitHideObj": 35,
+          "WaterHitPictureHideObj": 2
+        },
+        "skipped_collision_types": {
+          "0x0102": 11
+        },
+        "warnings": [
+          "waterhithideobj_8253: hidden event 100 is not mapped",
+          "waterhithideobj_8392: hidden event 100 is not mapped",
+          "waterhithideobj_8531: hidden event 100 is not mapped",
+          "waterhithideobj_8670: hidden event 100 is not mapped",
+          "waterhithideobj_8809: hidden event 100 is not mapped",
+          "waterhithideobj_8948: hidden event 100 is not mapped",
+          "waterhithideobj_9087: hidden event 100 is not mapped",
+          "waterhithideobj_9226: hidden event 100 is not mapped",
+          "waterhithideobj_9365: hidden event 100 is not mapped",
+          "waterhithideobj_9504: hidden event 100 is not mapped",
+          "waterhithideobj_9643: hidden event 100 is not mapped",
+          "waterhithideobj_9783: hidden event 100 is not mapped",
+          "waterhithideobj_9923: hidden event 100 is not mapped",
+          "waterhithideobj_10063: hidden event 100 is not mapped",
+          "waterhithideobj_10203: hidden event 100 is not mapped",
+          "waterhithideobj_10343: hidden event 100 is not mapped",
+          "waterhithideobj_10483: hidden event 100 is not mapped",
+          "waterhithideobj_10623: hidden event 100 is not mapped",
+          "waterhithideobj_10763: hidden event 100 is not mapped",
+          "waterhithideobj_10903: hidden event 100 is not mapped",
+          "waterhithideobj_11043: hidden event 100 is not mapped",
+          "waterhithideobj_11183: hidden event 100 is not mapped",
+          "waterhithideobj_11323: hidden event 100 is not mapped",
+          "waterhithideobj_11463: hidden event 100 is not mapped",
+          "waterhithideobj_11603: hidden event 100 is not mapped",
+          "waterhithideobj_11743: hidden event 1000 is not mapped",
+          "waterhithideobj_11883: hidden event 1000 is not mapped",
+          "waterhithideobj_12023: hidden event 1001 is not mapped",
+          "waterhithideobj_12163: hidden event 1001 is not mapped",
+          "waterhithideobj_12303: hidden event 1002 is not mapped",
+          "waterhithideobj_12443: hidden event 1002 is not mapped",
+          "waterhithideobj_12583: hidden event 1003 is not mapped",
+          "waterhithideobj_12723: hidden event 1003 is not mapped",
+          "waterhithideobj_12863: hidden event 1004 is not mapped",
+          "waterhithideobj_13003: hidden event 1004 is not mapped",
+          "shine_14153: 100-coin Shine omitted; this scene offers only 0 coins",
+          "no Shine object in scene.bin; this imported collection variant has no completion objective",
+          "water: 11 surface triangles imported as swimmable water (39.000 m, through world bounds); the original air meter and drowning are not ported"
+        ]
+      }
+    },
+    {
+      "level": "levels/sunshine_pinnaParco0_main.json",
+      "level_semantic_sha256": "c173db47fde7c7a86194b24a6e82d4fd10cce52082fdbce2df41b7d7d7cfe891",
+      "variants": [
+        {
+          "level": "levels/sunshine_pinnaParco0_main.json",
+          "variant": "collect",
+          "name": "Coin collection (no Shine placed in this scene)",
+          "scope": "additional_import_or_authored_level",
+          "goal": null,
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "AnimalBird": 5,
+          "BossDangoHamuKuri": 1,
+          "Butterfly": 1,
+          "ButterflyB": 1,
+          "EMario": 1,
+          "EffectColumWaterManager": 1,
+          "EffectPinnaFunsui": 7,
+          "ElecNokonoko": 5,
+          "Fence": 26,
+          "FenceInner": 5,
+          "FenceRevolve": 4,
+          "HideObjPictureTwin": 6,
+          "MapObjBase": 7,
+          "MapObjFlag": 4,
+          "MapObjGrassManager": 1,
+          "MapObjStartDemo": 1,
+          "MapObjWaterSpray": 1,
+          "MapStaticObj": 13,
+          "MareMDManager": 1,
+          "MareMManager": 1,
+          "MareWManager": 1,
+          "MirrorCamera": 1,
+          "NPCMareM": 6,
+          "NPCMareMC": 1,
+          "NPCMareMD": 1,
+          "NPCMareW": 6,
+          "NPCMonteMD": 4,
+          "PinnaCoaster": 1,
+          "Pollution": 1,
+          "ResetFruit": 7,
+          "Shimmer": 1,
+          "Sky": 1,
+          "SunModel": 1,
+          "WaterHitHideObj": 1,
+          "WaterHitPictureHideObj": 3,
+          "WaterRecoverObj": 2
+        },
+        "skipped_collision_types": {
+          "0x0100": 19,
+          "0x0102": 2
+        },
+        "warnings": [
+          "waterhithideobj_16317: hidden event 100 is not mapped",
+          "shine_17908: 100-coin Shine omitted; this scene offers only 14 coins",
+          "no Shine object in scene.bin; this imported collection variant has no completion objective",
+          "water: 21 surface triangles imported as swimmable water (52.500 m, through world bounds); the original air meter and drowning are not ported"
+        ]
+      }
+    },
+    {
+      "level": "levels/sunshine_ricco0_main.json",
+      "level_semantic_sha256": "9fdfaa3a5773161dac32207260a6cd15c8308284026a94f9bd3623b7661f29a0",
+      "variants": [
+        {
+          "level": "levels/sunshine_ricco0_main.json",
+          "variant": "main",
+          "name": "Main Shine",
+          "scope": "additional_import_or_authored_level",
+          "goal": "shine_27517",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "AnimalMew": 2,
+          "AreaCylinder": 1,
+          "BalloonHelp": 6,
+          "BossGesso": 1,
+          "CraneRotY": 3,
+          "EffectColumWaterManager": 1,
+          "FenceInner": 2,
+          "FenceRevolve": 16,
+          "Gesso": 7,
+          "HideObjPictureTwin": 2,
+          "Kazekun": 6,
+          "LandGesso": 8,
+          "MameGesso": 7,
+          "MapObjBase": 2,
+          "MapObjFlag": 19,
+          "MapObjGrassManager": 1,
+          "MapStaticObj": 2,
+          "MarScene": 1,
+          "MirrorCamera": 1,
+          "MonteMAManager": 1,
+          "MonteMBManager": 1,
+          "NPCMonteMA": 1,
+          "NPCMonteMB": 1,
+          "NPCMonteMC": 3,
+          "NPCMonteMD": 4,
+          "Pollution": 1,
+          "ResetFruit": 2,
+          "RiccoSwitchShine": 1,
+          "Shimmer": 1,
+          "Sky": 1,
+          "SunModel": 1,
+          "WaterHitHideObj": 6,
+          "WaterHitPictureHideObj": 10,
+          "riccoWatermill": 1
+        },
+        "skipped_collision_types": {
+          "0x0100": 8
+        },
+        "warnings": [
+          "waterhithideobj_22549: hidden event 100 is not mapped",
+          "waterhithideobj_22688: hidden event 100 is not mapped",
+          "waterhithideobj_22827: hidden event 100 is not mapped",
+          "waterhithideobj_22966: hidden event 100 is not mapped",
+          "waterhithideobj_23105: hidden event 100 is not mapped",
+          "waterhithideobj_23244: hidden event 100 is not mapped",
+          "shine_27628: 100-coin Shine omitted; this scene offers only 82 coins",
+          "water: 8 surface triangles imported as swimmable water (59.462 m, through world bounds); the original air meter and drowning are not ported"
+        ]
+      }
+    },
+    {
+      "level": "levels/sunshine_sirena0_main.json",
+      "level_semantic_sha256": "b17c3ccec18c09f70e9b913aa48d24fe629a3413397df23dd4d44702765bf77a",
+      "variants": [
+        {
+          "level": "levels/sunshine_sirena0_main.json",
+          "variant": "main",
+          "name": "Main Shine",
+          "scope": "additional_import_or_authored_level",
+          "goal": "shine_20446",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "AnimalMew": 1,
+          "BossManta": 1,
+          "BossMantaManager": 1,
+          "EffectColumWaterManager": 1,
+          "MapObjBase": 4,
+          "MapObjGrassManager": 1,
+          "MapObjWaterSpray": 6,
+          "MapStaticObj": 7,
+          "MareMManager": 1,
+          "MareWManager": 1,
+          "MirrorCamera": 1,
+          "MonteMAManager": 1,
+          "MonteMBManager": 1,
+          "NPCMareM": 2,
+          "NPCMareW": 2,
+          "NPCMonteMA": 1,
+          "NPCMonteMB": 1,
+          "NPCMonteMC": 1,
+          "NPCMonteMG": 2,
+          "NPCMonteWA": 1,
+          "NPCMonteWB": 1,
+          "Pollution": 1,
+          "Shimmer": 1,
+          "Sky": 1,
+          "SunsetModel": 1,
+          "WaterHitHideObj": 56
+        },
+        "skipped_collision_types": {
+          "0x0100": 60
+        },
+        "warnings": [
+          "waterhithideobj_12340: hidden event 100 is not mapped",
+          "waterhithideobj_12479: hidden event 100 is not mapped",
+          "waterhithideobj_12618: hidden event 100 is not mapped",
+          "waterhithideobj_12757: hidden event 100 is not mapped",
+          "waterhithideobj_12896: hidden event 100 is not mapped",
+          "waterhithideobj_13035: hidden event 100 is not mapped",
+          "waterhithideobj_13174: hidden event 100 is not mapped",
+          "waterhithideobj_13313: hidden event 100 is not mapped",
+          "waterhithideobj_13452: hidden event 100 is not mapped",
+          "waterhithideobj_13591: hidden event 100 is not mapped",
+          "waterhithideobj_13730: hidden event 100 is not mapped",
+          "waterhithideobj_13870: hidden event 100 is not mapped",
+          "waterhithideobj_14010: hidden event 100 is not mapped",
+          "waterhithideobj_14150: hidden event 100 is not mapped",
+          "waterhithideobj_14290: hidden event 100 is not mapped",
+          "waterhithideobj_14430: hidden event 100 is not mapped",
+          "waterhithideobj_14570: hidden event 100 is not mapped",
+          "waterhithideobj_14710: hidden event 100 is not mapped",
+          "waterhithideobj_14850: hidden event 100 is not mapped",
+          "waterhithideobj_14990: hidden event 100 is not mapped",
+          "waterhithideobj_15130: hidden event 100 is not mapped",
+          "waterhithideobj_15270: hidden event 100 is not mapped",
+          "waterhithideobj_15410: hidden event 100 is not mapped",
+          "waterhithideobj_15550: hidden event 100 is not mapped",
+          "waterhithideobj_15690: hidden event 100 is not mapped",
+          "waterhithideobj_15830: hidden event 100 is not mapped",
+          "waterhithideobj_15970: hidden event 100 is not mapped",
+          "waterhithideobj_16110: hidden event 100 is not mapped",
+          "waterhithideobj_16250: hidden event 100 is not mapped",
+          "waterhithideobj_16390: hidden event 100 is not mapped",
+          "waterhithideobj_16530: hidden event 100 is not mapped",
+          "waterhithideobj_16670: hidden event 100 is not mapped",
+          "waterhithideobj_16810: hidden event 100 is not mapped",
+          "waterhithideobj_16950: hidden event 100 is not mapped",
+          "waterhithideobj_17090: hidden event 100 is not mapped",
+          "waterhithideobj_17230: hidden event 100 is not mapped",
+          "waterhithideobj_17370: hidden event 100 is not mapped",
+          "waterhithideobj_17510: hidden event 100 is not mapped",
+          "waterhithideobj_17650: hidden event 100 is not mapped",
+          "waterhithideobj_17790: hidden event 100 is not mapped",
+          "waterhithideobj_17930: hidden event 100 is not mapped",
+          "waterhithideobj_18070: hidden event 100 is not mapped",
+          "waterhithideobj_18210: hidden event 100 is not mapped",
+          "waterhithideobj_18350: hidden event 100 is not mapped",
+          "waterhithideobj_18490: hidden event 100 is not mapped",
+          "waterhithideobj_18630: hidden event 100 is not mapped",
+          "waterhithideobj_18770: hidden event 100 is not mapped",
+          "waterhithideobj_18910: hidden event 100 is not mapped",
+          "waterhithideobj_19050: hidden event 100 is not mapped",
+          "waterhithideobj_19190: hidden event 100 is not mapped",
+          "waterhithideobj_19330: hidden event 100 is not mapped",
+          "waterhithideobj_19470: hidden event 100 is not mapped",
+          "waterhithideobj_19610: hidden event 100 is not mapped",
+          "waterhithideobj_19750: hidden event 100 is not mapped",
+          "waterhithideobj_19890: hidden event 100 is not mapped",
+          "waterhithideobj_20030: hidden event 100 is not mapped",
+          "shine_20563: 100-coin Shine omitted; this scene offers only 44 coins",
+          "water: 60 surface triangles imported as swimmable water (66.813 m, through world bounds); the original air meter and drowning are not ported"
         ]
       }
     },

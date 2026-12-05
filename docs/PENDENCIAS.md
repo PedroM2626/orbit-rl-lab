@@ -559,8 +559,7 @@ e continuam fora, com a cena e a fonte (`doldecomp/sms`):
 | `FishoidA` a `D`, `SurfGeso*` | Dolpic Ex0, Mare Ex0, Rico Ex0 | peixes e lulas de surfe |
 | `MapObjFloatOnSea` | uma cena | movimento sobre o mar |
 
-Nenhum desses está nas rotas gravadas de hoje; cada um exige portar o comportamento da fonte e medir contra o
-jogo, o que o Dolphin do projeto só faz para o Galaxy.
+Nenhum desses está nas rotas gravadas de hoje; em 5 de dezembro de 2026 a opção `--extra-actors` de `tools/import_sunshine.py` passou a importar adaptadores de referência para `MapObjFloatOnSea` (balanço vertical pela amplitude de onda em `WAVE_AMPLITUDES`, 6 boias em `dolpic_ex0`), `HamukuriLauncher`, `SamboHead`, `Yumbo`, `TabePuku`, `TobiPukuLaunchPad` e `MoePukuLaunchPad` (desligada por padrão nos cursos secretos para preservar as 42 rotas verificadas; ativa por padrão nos cursos principais). Cada ator ainda exige portar a IA completa/geração dinâmica da fonte e calibrar contra o jogo no Dolphin.
 
 Os três barcos de fruta de Dolpic Ex0 foram portados em 3 de dezembro de 2026: ficam ancorados (o grafo é
 `(null)`), seguem a inclinação do mar e balançam quando o Mario sobe ([regras](IMPORT_SUNSHINE.md#fruit-boats)).
@@ -692,8 +691,7 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   relógio fixo passam em oito sementes por runtime testado. No Linux GNU, as rotas lentas e
   rápidas usam correção de controles.
   [Evidências de coleta](IMPORT_DS.md#objectives-and-mission-filters).
-- Resolver o descritor e a entrada inferida da Princess's Secret Slide do DS;
-  ela ainda não tem moedas importadas.
+- A Princess's Secret Slide do DS (`levels/sm64ds_pss_slide_original.json`) foi resolvida em 5 de dezembro de 2026: `tools/import_sm64ds_slides.py` agora resolve IDs locais de arquivos NARC (`0xC000 | narc_file_id`), localizando o descritor em **Overlay 37** (`ARCHIVE/vs3.narc`), com entrada genuína (`grounded = true`) e todas as **50 moedas amarelas** (`star_filter == 1`). Faltam calibrar a física exata de escorregador DS e o destino decodificado da ROM.
 
 ## 6. TTC N64 e outros níveis importados
 
@@ -724,11 +722,7 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   (iii) os dois bullies pequenos (`bhvSmallBully`) e as duas bolas de fogo
   saltitantes (`bhvBouncingFireball`) foram portados sob `--enemies` no importador
   (`src/sim/sm64_enemies.rs`, desligados por padrão para preservar as rotas).
-  Continuam em aberto o Mario pegando fogo (`ACT_BURNING_*`), o dreno de vida em
-  12 quadros (`hurtCounter`), a moeda largada pelos bullies, o escorregar nos
-  pisos muito escorregadios em rampas, a comparação do curso inteiro com atores
-  móveis e as rotas com `--enemies` ligado. O salto de lava está ligado só nessa
-  fase. Nos outros cursos do N64 a lava ainda causa o dano genérico.
+  Em 5 de dezembro (segunda onda): (iv) `n64_hurt_counter` (`0x880`, dreno em 12 quadros de `0x40` por controle, **0/16** divergências de vida bruta e fatias contra o `libsm64`), `n64_flame_burn` (`ACT_BURNING_JUMP`/`FALL`/`GROUND` para barras de fogo, lança-chamas e bolas de fogo) e `n64_slope_sliding` (`mario_floor_is_slippery` + `update_sliding`, `9,4356 m` vs `9,4447 m` em 30 controles alinhados numa rampa de 15° `SURFACE_VERY_SLIPPERY`, `max_downhill_diff_m = 0,0091 m` contra o `libsm64`, [comparação](../benchmarks/n64_slopes_and_hurt_20261205.json)) foram portados como opções em `PlayerPhysics`; (v) com `--enemies` ligado, a rota existente de `star_06` já passa 8/8 com vida cheia e zero mortes, enquanto `star_05` colide no controle 672. Continuam em aberto a moeda largada pelos bullies, a comparação do curso inteiro com atores móveis e a rota de `star_05` com `--enemies` ligado. O salto de lava está ligado só nessa fase. Nos outros cursos do N64 a lava ainda causa o dano genérico.
   [Importação](IMPORT_COURSES.md#inside-the-volcano-of-lethal-lava-land-4-december-2026).
 - Rainbow Ride: atores ausentes, incluindo Chuckya, Lakitus, Fly Guy, fire
   spitters, Amps, 1-ups e caixas; comprovar rotas completas das estrelas.
@@ -738,8 +732,7 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   repetidas na biblioteca de 28 de novembro, com os mesmos resultados: três
   rotas encontradas e três não ([tabela](REACHABILITY.md)). Uma busca sem rota
   não prova que a estrela é inalcançável.
-- Generalizar importação de estágios DS e importar plataformas móveis de Rainbow
-  Cruise; o arquivo atual não contém a missão completa.
+- Importação generalizada de estágios DS e plataformas móveis de Rainbow Cruise (5 de dezembro de 2026): `tools/sm64ds_level_data.py` agora decodifica `path_node`/`path`, `levels/sm64ds_rainbow_cruise_original.json` importa **52 malhas dinâmicas** de plataformas/tapetes da ROM com adaptadores de movimento, e `tools/import_sm64ds_stages.py` descobre todos os **47 estágios soltos** da ROM e importou os **14 cursos principais restantes** (`levels/sm64ds_*_static.json`, 14/14 validados e apoiados em colisão/CLPS originais). Atores dinâmicos específicos de cada estágio e missões completas permanecem em aberto.
 - Backend opcional libsm64: completar contratos ainda não suportados, incluindo
   transporte por esteira e regras próprias de eventos/coleção; ele não executa
   todos os scripts e atores do jogo nem fornece as físicas de DS/Galaxy/Sunshine.
@@ -847,8 +840,11 @@ de hardware ou demonstração de superioridade de um algoritmo.
 - Ampliar os experimentos de aprendizado para currículos, recorrência, sensores
   e pixels em cursos completos; a comparação finita acima não os resolveu.
 - Demonstrar utilidade dos currículos/recompensas ainda sem avaliação controlada.
-  O currículo retroativo específico de BTR já foi experimentado; isso não valida
-  automaticamente o wrapper genérico `AnchorCurriculum`.
+  Em 5 de dezembro de 2026 uma [avaliação controlada de `AnchorCurriculum`](../benchmarks/anchor_curriculum_eval_20261205.json)
+  (3 sementes PPO com vs. sem `AnchorCurriculum` em `tutorial.json`, avaliadas estritamente
+  do spawn) elevou a conclusão amostrada nominal de `16/48` (`[0, 16, 0]`) para `48/48`
+  (`[16, 16, 16]`), mas manteve `0/48` no modo guloso sem ruído e `85` mortes/respawns em 48 episódios;
+  validação em cursos importados longos sem waypoints autorais continua aberta.
 - Treinar e avaliar políticas de pixels em cursos completos. Tutorial curto
   resolvido não equivale a curso completo.
 - Completar o adaptador de observações/câmera/controles do emulador e calibrar
@@ -886,29 +882,40 @@ esses tempos não isolam ganho do hardware nem medem treinamento de pixels.
 ## 9. Melhorias adicionais agora solicitadas
 
 - Otimizar e medir rasterização na GPU em lote; texturas, sombras e câmeras
-  originais continuam abertas. O backend CUDA de referência já aceita
-  `PixelRenderer(backend="cuda").render_batch(states)` e tem uma
-  [comparação finita em lotes de 1/4/16](../benchmarks/tutorial_cuda_batch_20261124.json),
-  com testes na GPU local. Extração da cena, câmera e recorte próximo continuam
-  na CPU; a medição não inclui simulação ou treino e não substitui a comparação
-  em máquina ociosa. Os coletores PPO/BTR continuam usando pixels nativos na CPU.
-- Medir políticas recorrentes e randomização visual em cursos completos. PPO
-  com GRU, resets de memória e treino por sequências está implementado e tem
-  testes de integração; a randomização visual por episódio também. Os
-  [pilotos finitos](../benchmarks/recurrent_pixel_pilots_20261122.json) foram
-  executados: 65.536 transições recorrentes e 16.384 de pixels, ambos sem
-  conclusões. As grades congeladas tiveram 0/144 e 0/288. Ainda faltam políticas
-  que concluam cursos, experimentos com orçamento maior, ablações e outras
-  perturbações de domínio.
-- Sensores geométricos por raios em lote foram implementados, com `--obs lidar`
-  de 120 valores nos controles PPO/BTR. Falta medir seu benefício no aprendizado
-  de cursos completos; não representam sensores dos jogos originais.
+  originais continuam abertas. Em 5 de dezembro de 2026 `--pixel-backend cuda`
+  (`BatchPixelSource`) foi integrado aos coletores PPO e BTR (`train_ppo_pixels.py`,
+  `train_btr_pixels.py` e `rl_task.py` / `train_learner_comparison.py`), com testes de
+  paridade e fumaça (`tests/test_cuda_pixel_collector.py`). O
+  [benchmark fim-a-fim CPU vs. CUDA](../benchmarks/cuda_collector_throughput_20261205.json)
+  mostra que, com extração de cena/JSON e recorte próximo ainda na CPU, o backend CUDA
+  rende `136–261 fps` contra `12.213–36.575 fps` do rasterizador nativo em Rust (`n=64, 64×64`),
+  mantendo o nativo como padrão até a rasterização em blocos sair da CPU/JSON.
+- Medir políticas recorrentes e randomização visual em cursos completos. Em 5 de dezembro
+  de 2026 um [estudo multi-semente de PPO por pixels + randomização visual](../benchmarks/pixel_ppo_visual_rand_20261205.json)
+  (6 treinos em `sms_rico_ex0_original`, 131.072 transições/semente, avaliados do spawn)
+  obteve `21/48` amostrado nominal (`[6, 15, 0]`) e `14/48` amostrado randomizado no treino
+  nominal, contra `16/48` guloso nominal (`[16, 0, 0]`) e `8/48` amostrado randomizado com
+  `--visual-randomization`, evidenciando conclusões reais por visão pura mas alta variância
+  entre sementes e ausência de ganho uniforme sob randomização nesse orçamento. Cursos
+  longos, recorrência e perturbações mais amplas continuam abertos.
+- Sensores geométricos por raios em lote (`--obs lidar`, 120 valores): em 5 de dezembro de
+  2026 uma [ablação controlada 3×2 em `sms_rico_ex0_original`](../benchmarks/lidar_ablation_20261205.json)
+  (262.144 transições/semente, 384 episódios congelados do spawn) obteve `16/48` guloso nominal
+  e `29/48` amostrado nominal com `vector` contra `0/48` guloso nominal e `27/48` amostrado
+  nominal com `lidar` (menor variância amostrada `[8, 10, 9]` vs. `[12, 1, 16]`, mas sem
+  ganho agregado e ~18% mais lento). Medição em cursos longos segue aberta.
 - As ferramentas visuais de água, clones e recompensas foram implementadas e
   verificadas em Play. Modelagem e visuais originais continuam separados abaixo.
 - A modelagem básica de colisão está implementada: primitivas, vértices/faces,
   extrusão, escala, seleção e desfazer, com teste de colisão nativa. Modelos,
   texturas, rigging e animações originais no editor continuam pendentes.
-- Cursos principais completos de Sunshine e expansão para todos os estágios DS.
+- Cursos principais de Sunshine e expansão para estágios DS (5 de dezembro de 2026):
+  `tools/import_sunshine.py --main-courses` agora importa os **9 mundos/hub principais**
+  (`levels/sunshine_*_main.json`, 9/9 validados e apoiados em colisão original), e
+  `tools/import_sm64ds_stages.py` descobre todos os **47 estágios soltos** da ROM DS e
+  importou os **14 cursos principais restantes** (`levels/sm64ds_*_static.json`, 14/14
+  validados e apoiados). Atores dinâmicos, chefes, eventos de história e missões completas
+  desses mundos principais permanecem em aberto.
 - A [release privada v0.1.0-preview.1](SDK_PREVIEW_0_1_0.md) foi publicada com
   os SDKs Windows/Linux e checksums, sem alterar o acesso ao repositório. A
   distribuição pública foi excluída por escolha do usuário. O

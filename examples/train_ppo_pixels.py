@@ -33,6 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 
 from mario_rl import BatchEnv  # noqa: E402
+from mario_rl.pixels import BatchPixelSource  # noqa: E402
 from mario_rl.wrappers import action_table  # noqa: E402
 
 from mario_rl.terminal import native_successes  # noqa: E402
@@ -62,19 +63,43 @@ class PixelPolicy(nn.Module):
         return self.policy(h), self.value(h).squeeze(-1)
 
 
-def evaluate(checkpoint, level, variant, episodes, seed, device, greedy=True, cap=3000):
+def evaluate(
+    checkpoint,
+    level,
+    variant,
+    episodes,
+    seed,
+    device,
+    greedy=True,
+    cap=3000,
+    *,
+    pixel_backend=None,
+    visual_randomization=False,
+):
     """Success rate of a saved pixel policy over `episodes` parallel episodes (greedy by default)."""
     saved = torch.load(checkpoint, map_location=device, weights_only=False)
     size, channels_total, vector_dim = int(saved["size"]), int(saved["channels"]), int(saved["vector_dim"])
     stack_n = int(saved["args"]["stack"])
     channels = channels_total // stack_n
+    backend = pixel_backend or saved["args"].get("pixel_backend", "native")
     table = action_table(saved["actions"])
     model = PixelPolicy(channels_total, size, len(table), vector_dim).to(device)
     model.load_state_dict(saved["model"])
     model.eval()
     with BatchEnv(level, variant=variant, num_envs=episodes, seed=seed) as env:
         env.reset(seed=seed)
-        frames = torch.as_tensor(env.render(size, size, channels), device=device).permute(0, 3, 1, 2)
+        source = BatchPixelSource(
+            env,
+            level,
+            variant,
+            size,
+            channels,
+            device,
+            backend=backend,
+            visual_randomization=visual_randomization,
+            seed=seed,
+        )
+        frames = source.render()
         stack = frames.repeat(1, stack_n, 1, 1)
         done = np.zeros(episodes, dtype=bool)
         success = np.zeros(episodes, dtype=bool)
@@ -91,7 +116,7 @@ def evaluate(checkpoint, level, variant, episodes, seed, device, greedy=True, ca
             done |= newly
             if done.all():
                 break
-            fresh = torch.as_tensor(env.render(size, size, channels), device=device).permute(0, 3, 1, 2)
+            fresh = source.render()
             stack = torch.cat([stack[:, channels:], fresh], dim=1)
     return float(success.mean()), float(steps[success].mean()) if success.any() else float("nan")
 
@@ -107,6 +132,10 @@ def main():
     parser.add_argument("--size", type=int, default=64)
     parser.add_argument("--stack", type=int, default=4)
     parser.add_argument("--rgb", action="store_true")
+    parser.add_argument("--pixel-backend", choices=("native", "cuda"), default="native",
+                        help="pixel rasterizer backend for frame collection ('native' CPU or 'cuda' TorchRasterizer)")
+    parser.add_argument("--visual-randomization", action="store_true",
+                        help="apply seeded per-episode visual domain randomization to rendered frames")
     parser.add_argument("--with-vector", action="store_true", help="also give the 64-float state vector to the network")
     parser.add_argument("--shaped-reward", action="store_true",
                         help="train on coin/star/damage only instead of the native reward (see --coin-reward etc.)")
@@ -131,8 +160,19 @@ def main():
         parser.error("--size must be at least 36 for the CNN's three convolutions")
     if args.evaluate:
         for greedy in (True, False):
-            rate, length = evaluate(args.evaluate, args.level, args.variant, args.episodes, args.seed + 7, torch.device(args.device), greedy)
+            rate, length = evaluate(
+                args.evaluate,
+                args.level,
+                args.variant,
+                args.episodes,
+                args.seed + 7,
+                torch.device(args.device),
+                greedy,
+                pixel_backend=args.pixel_backend,
+                visual_randomization=args.visual_randomization,
+            )
             print(json.dumps({"checkpoint": str(args.evaluate), "greedy": greedy, "episodes": args.episodes,
+                              "pixel_backend": args.pixel_backend, "visual_randomization": args.visual_randomization,
                               "success_rate": rate, "mean_length": length}))
         return
     torch.manual_seed(args.seed)
@@ -144,13 +184,18 @@ def main():
     n, t = args.num_envs, args.steps
     env = BatchEnv(args.level, variant=args.variant, num_envs=n, seed=args.seed)
     env.reset(seed=args.seed)
-    frame_buffer = None
-    frame_buffer = env.render(args.size, args.size, channels, out=frame_buffer)
-
-    def to_planes(frames):  # (n, h, w, c) -> (n, c, h, w) on the device
-        return torch.as_tensor(frames, device=device).permute(0, 3, 1, 2)
-
-    stack = to_planes(frame_buffer).repeat(1, args.stack, 1, 1)
+    pixel_source = BatchPixelSource(
+        env,
+        args.level,
+        args.variant,
+        args.size,
+        channels,
+        device,
+        backend=args.pixel_backend,
+        visual_randomization=args.visual_randomization,
+        seed=args.seed,
+    )
+    stack = pixel_source.render().repeat(1, args.stack, 1, 1)
     vector_dim = env.obs_dim if args.with_vector else 0
     model = PixelPolicy(channels * args.stack, args.size, len(table), vector_dim).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr, eps=1e-5)
@@ -213,11 +258,11 @@ def main():
                     returns.append(episode_return[i])
                     episode_return[i] = 0.0
                 env.reset_done(done, seed=int(rng.integers(0, 2**31)))
+                pixel_source.reset_done(done)
                 if args.shaped_reward:
                     prev_coins[done] = np.rint(env.observations[done, 14] * 100).astype(np.int64)
                     prev_health[done] = np.rint(env.observations[done, 13] * 8).astype(np.int64)
-            frame_buffer = env.render(args.size, args.size, channels, out=frame_buffer)
-            fresh = to_planes(frame_buffer)
+            fresh = pixel_source.render()
             stack = torch.cat([stack[:, channels:], fresh], dim=1)
             if done.any():  # new episodes start with a full stack of their first frame
                 mask = torch.as_tensor(done, device=device)

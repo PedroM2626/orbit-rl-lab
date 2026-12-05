@@ -21,8 +21,24 @@ const FAST: f32 = 9.6;
 const BRAKE: f32 = 0.6;
 /// He burns standing less than ten units above the lava.
 const REACH: f32 = 0.1;
-/// Health wedges a burn takes with the cap on.
+/// Health wedges a burn takes with the cap on, and raw `hurtCounter` ticks (`12 * 0x40 = 0x300`).
 const BURN: u32 = 3;
+const BURN_HURT_TICKS: u16 = 12;
+const HEALTH_FULL_RAW: i32 = 0x880;
+const HEALTH_DEATH_RAW: i32 = 0x100;
+const HURT_TICK_RAW: i32 = 0x40;
+/// `ACT_BURNING_JUMP` / `ACT_BURNING_GROUND` constants (`mario.c:812`, `mario_actions_moving.c:1300`).
+const FLAME_JUMP_RISE: f32 = 31.5 * 0.3;
+const FLAME_MIN_SPEED: f32 = 8.0 * 0.3;
+const FLAME_TARGET_SPEED: f32 = 32.0 * 0.3;
+const FLAME_MAX_SPEED: f32 = 48.0 * 0.3;
+const FLAME_ACCEL: f32 = 4.0 * 0.3;
+const FLAME_DECEL: f32 = 1.0 * 0.3;
+const FLAME_TURN: f32 = 0x600 as f32 * std::f32::consts::TAU / 65536.0;
+const FLAME_GRAVITY: f32 = 4.0 * 0.3;
+const FLAME_TERMINAL: f32 = 75.0 * 0.3;
+const FLAME_HEALTH_DRAIN: i32 = 10;
+const FLAME_TIMER_MAX: u16 = 160;
 
 impl State {
     /// Whether this level's lava throws the character up instead of only hurting.
@@ -50,13 +66,204 @@ impl State {
             self.damage(normal);
         }
     }
-    fn burn(&mut self) {
+    fn burn(&mut self, c: &CompiledLevel) {
         if self.avatar.invincible() {
+            return;
+        }
+        if c.level.player_physics.is_some_and(|p| p.n64_hurt_counter) {
+            self.n64_hurt_counter = self.n64_hurt_counter.saturating_add(BURN_HURT_TICKS);
             return;
         }
         self.health = self.health.saturating_sub(BURN);
         if self.health == 0 {
             self.terminated = true;
+        }
+    }
+    /// Advances N64 `update_mario_health` (`mario.c:1484-1494`) once per control.
+    pub(super) fn tick_n64_hurt_counter(&mut self, c: &CompiledLevel) {
+        if !c
+            .level
+            .player_physics
+            .is_some_and(|p| p.n64_hurt_counter || p.n64_flame_burn)
+        {
+            return;
+        }
+        // Sync upward healing from coins/hearts if `health` rose above the raw counter.
+        let wedge_raw = if self.health == 0 {
+            0xFF
+        } else {
+            ((self.health as i32) << 8) + 0x80
+        }
+        .min(HEALTH_FULL_RAW);
+        if (self.n64_health_raw >> 8) < self.health as i32 {
+            self.n64_health_raw = wedge_raw;
+        }
+        if self.n64_hurt_counter > 0 && self.n64_health_raw >= HEALTH_DEATH_RAW {
+            self.n64_health_raw -= HURT_TICK_RAW;
+            self.n64_hurt_counter -= 1;
+        }
+        if self.n64_health_raw < HEALTH_DEATH_RAW {
+            self.n64_health_raw = 0xFF;
+            self.health = 0;
+            self.terminated = true;
+        } else {
+            self.health = (self.n64_health_raw >> 8) as u32;
+        }
+    }
+    /// Handles flame contact (`fire_bar`, `flame_jet`, `bouncing_fireball`).
+    pub(super) fn flame_damage(&mut self, c: &CompiledLevel, direction: Vec3) {
+        if !c.level.player_physics.is_some_and(|p| p.n64_flame_burn) {
+            self.damage(direction);
+            return;
+        }
+        if self.invulnerable > 0.0
+            || self.avatar.invincible()
+            || matches!(self.air_reaction, Some(AirReaction::N64Burn { .. }))
+        {
+            return;
+        }
+        if self.in_water {
+            return;
+        }
+        let heading = (self.facing - self.up * self.facing.dot(self.up))
+            .normalize_or_zero()
+            .try_normalize()
+            .unwrap_or(Vec3::Z);
+        let vy = self.velocity.dot(self.up);
+        let falling = !self.grounded && vy <= 0.0;
+        let rise = if falling { vy } else { FLAME_JUMP_RISE };
+        let forward = if falling {
+            (self.velocity - self.up * vy).length()
+        } else {
+            FLAME_MIN_SPEED
+        };
+        self.air_reaction = Some(AirReaction::N64Burn {
+            timer: 0,
+            airborne: true,
+            heading,
+            forward,
+            rise,
+        });
+        self.grounded = false;
+        self.support = None;
+        self.coyote = 0.0;
+        self.long_jump = false;
+        self.ground_pound = false;
+        self.n64_jump_ascent = false;
+        self.velocity = heading * forward + self.up * rise;
+    }
+    /// One 30 Hz control of `ACT_BURNING_JUMP`, `ACT_BURNING_FALL`, and `ACT_BURNING_GROUND`.
+    pub(super) fn n64_burn_control(
+        &mut self,
+        desired: Vec3,
+        jump_edge: bool,
+    ) -> Option<(Vec3, f32, Option<f32>)> {
+        let Some(AirReaction::N64Burn {
+            mut timer,
+            mut airborne,
+            mut heading,
+            mut forward,
+            mut rise,
+        }) = self.air_reaction
+        else {
+            return None;
+        };
+        if self.in_water || self.pole.is_some() {
+            self.air_reaction = None;
+            return None;
+        }
+        if airborne && self.grounded {
+            airborne = false;
+        } else if !airborne && !self.grounded {
+            airborne = true;
+            rise = self.velocity.dot(self.up);
+        }
+
+        if airborne {
+            timer = timer.saturating_add(3);
+            self.n64_health_raw = (self.n64_health_raw - FLAME_HEALTH_DRAIN).max(0xFF);
+            if self.n64_health_raw < HEALTH_DEATH_RAW {
+                self.health = 0;
+                self.terminated = true;
+            } else {
+                self.health = (self.n64_health_raw >> 8) as u32;
+            }
+            self.air_reaction = Some(AirReaction::N64Burn {
+                timer,
+                airborne: true,
+                heading,
+                forward,
+                rise,
+            });
+            return Some((heading, forward, Some(rise)));
+        }
+
+        // `ACT_BURNING_GROUND`
+        if jump_edge {
+            rise = FLAME_JUMP_RISE;
+            forward = FLAME_MIN_SPEED;
+            self.grounded = false;
+            self.support = None;
+            self.air_reaction = Some(AirReaction::N64Burn {
+                timer: timer.saturating_add(3),
+                airborne: true,
+                heading,
+                forward,
+                rise,
+            });
+            return Some((heading, forward, Some(rise)));
+        }
+        timer = timer.saturating_add(2);
+        if timer > FLAME_TIMER_MAX {
+            self.air_reaction = None;
+            return None;
+        }
+        forward = forward.clamp(FLAME_MIN_SPEED, FLAME_MAX_SPEED);
+        forward = if forward < FLAME_TARGET_SPEED {
+            (forward + FLAME_ACCEL).min(FLAME_TARGET_SPEED)
+        } else {
+            (forward - FLAME_DECEL).max(FLAME_TARGET_SPEED)
+        };
+        if desired.length_squared() > 1e-6 {
+            let target_yaw = desired.x.atan2(desired.z);
+            let cur_yaw = heading.x.atan2(heading.z);
+            let mut diff = target_yaw - cur_yaw;
+            while diff > std::f32::consts::PI {
+                diff -= std::f32::consts::TAU;
+            }
+            while diff < -std::f32::consts::PI {
+                diff += std::f32::consts::TAU;
+            }
+            let next_yaw = cur_yaw + diff.clamp(-FLAME_TURN, FLAME_TURN);
+            heading = Vec3::new(next_yaw.sin(), 0.0, next_yaw.cos());
+        }
+        self.n64_health_raw = (self.n64_health_raw - FLAME_HEALTH_DRAIN).max(0xFF);
+        if self.n64_health_raw < HEALTH_DEATH_RAW {
+            self.health = 0;
+            self.terminated = true;
+        } else {
+            self.health = (self.n64_health_raw >> 8) as u32;
+        }
+        self.air_reaction = Some(AirReaction::N64Burn {
+            timer,
+            airborne: false,
+            heading,
+            forward,
+            rise: 0.0,
+        });
+        Some((heading, forward, None))
+    }
+    pub(super) fn n64_burn_fall(&mut self) {
+        if let Some(AirReaction::N64Burn {
+            airborne: true,
+            rise,
+            ..
+        }) = &mut self.air_reaction
+        {
+            let vertical = self.velocity.dot(self.up);
+            *rise = (vertical - FLAME_GRAVITY).max(-FLAME_TERMINAL);
+            let change = *rise - vertical;
+            self.velocity += self.up * change;
         }
     }
     /// Heading, forward speed and rise of the flight.
@@ -104,12 +311,12 @@ impl State {
             if let Some(normal) = wall.filter(|_| !self.grounded) {
                 let flat = (normal - self.up * normal.dot(self.up)).normalize_or_zero();
                 let speed = flight.map_or_else(|| planar.dot(self.facing), |f| f.1);
-                self.burn();
+                self.burn(c);
                 (flat, speed.max(WALL_SPEED), RISE, 0)
             } else if burning {
                 // Walking into lava drops the speed; a flight that lands in it keeps it.
                 let (heading, speed) = flight.map_or((self.facing, 0.0), |f| (f.0, f.1));
-                self.burn();
+                self.burn(c);
                 (heading, speed, RISE, 0)
             } else if let Some((heading, speed, rise, bounces)) = flight {
                 if !self.grounded {
