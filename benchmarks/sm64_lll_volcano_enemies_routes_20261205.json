@@ -1,0 +1,215 @@
+{
+  "kind": "searched_sequence_reachability_not_learned_policy",
+  "date": "2026-12-05",
+  "enemies_enabled": true,
+  "level_importer": "tools/import_sm64_lll.py --source local_assets/sm64_source --enemies",
+  "level_sha256": "2049f52d8f0c83b1b26edc5fbf1b85c6fe28b30f6a526c6c8f274ff364568ce3",
+  "star_05": {
+    "sequence": "examples/sequences/sm64_lll_volcano_star_05_enemies.json",
+    "steps": 1151,
+    "episodes": 8,
+    "successes": 8,
+    "results": [
+      {
+        "seed": 0,
+        "success": true,
+        "steps": 1151,
+        "health": 8,
+        "stars": 1,
+        "position": [
+          24.3489,
+          38.149,
+          -8.7255
+        ]
+      },
+      {
+        "seed": 1,
+        "success": true,
+        "steps": 1151,
+        "health": 8,
+        "stars": 1,
+        "position": [
+          24.3489,
+          38.149,
+          -8.7255
+        ]
+      },
+      {
+        "seed": 2,
+        "success": true,
+        "steps": 1151,
+        "health": 8,
+        "stars": 1,
+        "position": [
+          24.3489,
+          38.149,
+          -8.7255
+        ]
+      },
+      {
+        "seed": 3,
+        "success": true,
+        "steps": 1151,
+        "health": 8,
+        "stars": 1,
+        "position": [
+          24.3489,
+          38.149,
+          -8.7255
+        ]
+      },
+      {
+        "seed": 4,
+        "success": true,
+        "steps": 1151,
+        "health": 8,
+        "stars": 1,
+        "position": [
+          24.3489,
+          38.149,
+          -8.7255
+        ]
+      },
+      {
+        "seed": 5,
+        "success": true,
+        "steps": 1151,
+        "health": 8,
+        "stars": 1,
+        "position": [
+          24.3489,
+          38.149,
+          -8.7255
+        ]
+      },
+      {
+        "seed": 6,
+        "success": true,
+        "steps": 1151,
+        "health": 8,
+        "stars": 1,
+        "position": [
+          24.3489,
+          38.149,
+          -8.7255
+        ]
+      },
+      {
+        "seed": 7,
+        "success": true,
+        "steps": 1151,
+        "health": 8,
+        "stars": 1,
+        "position": [
+          24.3489,
+          38.149,
+          -8.7255
+        ]
+      }
+    ]
+  },
+  "star_06": {
+    "sequence": "examples/sequences/sm64_lll_volcano_star_06.json",
+    "steps": 1266,
+    "episodes": 8,
+    "successes": 8,
+    "results": [
+      {
+        "seed": 0,
+        "success": true,
+        "steps": 1266,
+        "health": 8,
+        "stars": 1,
+        "position": [
+          18.1624,
+          33.1393,
+          14.1699
+        ]
+      },
+      {
+        "seed": 1,
+        "success": true,
+        "steps": 1266,
+        "health": 8,
+        "stars": 1,
+        "position": [
+          18.1624,
+          33.1393,
+          14.1699
+        ]
+      },
+      {
+        "seed": 2,
+        "success": true,
+        "steps": 1266,
+        "health": 8,
+        "stars": 1,
+        "position": [
+          18.1624,
+          33.1393,
+          14.1699
+        ]
+      },
+      {
+        "seed": 3,
+        "success": true,
+        "steps": 1266,
+        "health": 8,
+        "stars": 1,
+        "position": [
+          18.1624,
+          33.1393,
+          14.1699
+        ]
+      },
+      {
+        "seed": 4,
+        "success": true,
+        "steps": 1266,
+        "health": 8,
+        "stars": 1,
+        "position": [
+          18.1624,
+          33.1393,
+          14.1699
+        ]
+      },
+      {
+        "seed": 5,
+        "success": true,
+        "steps": 1266,
+        "health": 8,
+        "stars": 1,
+        "position": [
+          18.1624,
+          33.1393,
+          14.1699
+        ]
+      },
+      {
+        "seed": 6,
+        "success": true,
+        "steps": 1266,
+        "health": 8,
+        "stars": 1,
+        "position": [
+          18.1624,
+          33.1393,
+          14.1699
+        ]
+      },
+      {
+        "seed": 7,
+        "success": true,
+        "steps": 1266,
+        "health": 8,
+        "stars": 1,
+        "position": [
+          18.1624,
+          33.1393,
+          14.1699
+        ]
+      }
+    ]
+  }
+}

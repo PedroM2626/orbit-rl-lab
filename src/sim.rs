@@ -1692,6 +1692,8 @@ pub struct State {
     #[serde(skip)]
     sm64_fireballs: Vec<sm64_enemies::BouncingFlame>,
     #[serde(skip)]
+    sm64_coins: Vec<sm64_enemies::MovingYellowCoin>,
+    #[serde(skip)]
     ds_shock: u8,
     #[serde(skip)]
     pub collectible_ttl: Vec<u32>,
@@ -2135,6 +2137,7 @@ impl State {
             sm64_bullies: sm64_enemies::all_bullies(c),
             sm64_fireball_spawners: sm64_enemies::all_fireball_spawners(c),
             sm64_fireballs: Vec::new(),
+            sm64_coins: Vec::new(),
             ds_shock: 0,
             ds_silver_stars: c
                 .level
@@ -7509,6 +7512,29 @@ impl Batch {
             .render_scene
             .get_or_init(|| render::RenderScene::new(&self.compiled));
         render::render_batch(&self.compiled, scene, &self.states, camera, out)
+    }
+    /// Exports near-clipped camera-space lit triangles for every environment into caller buffers.
+    pub fn scene(
+        &self,
+        camera: &Camera,
+        capacity: usize,
+        counts: &mut [u32],
+        triangles: &mut [f32],
+        colors: &mut [f32],
+    ) -> Result<bool, String> {
+        let scene = self
+            .render_scene
+            .get_or_init(|| render::RenderScene::new(&self.compiled));
+        render::scene_batch(
+            &self.compiled,
+            scene,
+            &self.states,
+            camera,
+            capacity,
+            counts,
+            triangles,
+            colors,
+        )
     }
     pub fn reset(&mut self, mask: Option<&[u8]>, seed: u64, obs: &mut [f32]) {
         for (i, s) in self.states.iter_mut().enumerate() {

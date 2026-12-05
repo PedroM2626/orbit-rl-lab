@@ -364,8 +364,10 @@ def main():
     parser.add_argument("--size", type=int, default=84)
     parser.add_argument("--stack", type=int, default=4)
     parser.add_argument("--rgb", action="store_true")
-    parser.add_argument("--pixel-backend", choices=("native", "cuda"), default="native",
-                        help="pixel rasterizer backend for frame collection ('native' CPU or 'cuda' TorchRasterizer)")
+    parser.add_argument("--pixel-backend", choices=("native", "cuda", "cuda-reference"), default="native",
+                        help="pixel rasterizer backend for frame collection ('native' CPU, 'cuda' mrl_scene GPU, or 'cuda-reference' JSON GPU)")
+    parser.add_argument("--avatar-visuals", action="store_true",
+                        help="draw Mario's facing-direction marker in rendered pixel frames (opt-in; off by default)")
     parser.add_argument("--visual-randomization", action="store_true",
                         help="apply seeded per-episode visual domain randomization to rendered frames")
     parser.add_argument("--hidden", type=int, default=512)
@@ -426,6 +428,11 @@ def main():
     rng = np.random.default_rng(args.seed)
     reward_config = {"idle_steps": args.idle_steps} if args.idle_steps else {}
     level, variant = derived_level(args.level, args.variant, reward_config, args.checkpoint.parent)
+    if args.avatar_visuals:
+        data = json.loads(Path(level).read_text(encoding="utf-8-sig"))
+        data["avatar_visuals"] = True
+        level = Path(args.checkpoint.parent) / f"{Path(level).stem}_avatar_visuals.json"
+        level.write_text(json.dumps(data), encoding="utf-8")
     table = action_table("compact21")
     n = args.num_envs
     channels = 3 if args.rgb else 1
@@ -578,6 +585,7 @@ def main():
                 "channels": channels,
                 "hidden": args.hidden,
                 "pixel_backend": args.pixel_backend,
+                "avatar_visuals": args.avatar_visuals,
                 "visual_randomization": args.visual_randomization,
             }
             torch.save({"model": online.state_dict(), "args": saved_args, "level": str(level), "variant": variant,

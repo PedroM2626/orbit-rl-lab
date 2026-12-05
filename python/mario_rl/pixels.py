@@ -819,8 +819,9 @@ class BatchPixelSource:
     """Unified batch pixel source for PPO/BTR collectors supporting native CPU and CUDA rasterization.
 
     ``backend="native"`` uses ``BatchEnv.render`` (Rust multi-threaded CPU rasterizer).
-    ``backend="cuda"`` uses ``PixelRenderer(backend="cuda").render_batch(..., return_tensor=True)``
-    keeping the uint8 tensor on CUDA before optional GPU luma reduction.
+    ``backend="cuda"`` uses native ``mrl_scene`` export + CUDA ``GpuBatchRenderer`` (falling back
+    to the legacy JSON ``PixelRenderer(backend="cuda")`` only on older libraries without ``mrl_scene``).
+    ``backend="cuda-reference"`` explicitly uses the legacy JSON ``PixelRenderer(backend="cuda")``.
     Optional ``visual_randomization`` applies seeded per-episode ``PixelRandomizer`` perturbations.
     """
 
@@ -837,8 +838,11 @@ class BatchPixelSource:
         visual_randomization=False,
         seed=0,
     ):
-        if backend not in ("native", "cuda"):
-            raise ValueError(f"Unsupported pixel collector backend: {backend!r} (expected 'native' or 'cuda')")
+        if backend not in ("native", "cuda", "cuda-reference"):
+            raise ValueError(
+                f"Unsupported pixel collector backend: {backend!r} "
+                "(expected 'native', 'cuda', or 'cuda-reference')"
+            )
         if channels not in (1, 3):
             raise ValueError("channels must be 1 (grayscale) or 3 (RGB)")
         self.env = env
@@ -847,11 +851,18 @@ class BatchPixelSource:
         self.device = device
         self.backend = backend
         self._buffer = None
-        self._renderer = (
-            PixelRenderer(level, variant=variant, size=(self.size, self.size), backend="cuda")
-            if backend == "cuda"
-            else None
-        )
+        self._gpu_scene = None
+        self._renderer = None
+        if backend == "cuda" and hasattr(env._lib, "mrl_scene"):
+            from .gpu_scene import GpuBatchRenderer
+
+            self._gpu_scene = GpuBatchRenderer(
+                env, size=self.size, channels=self.channels, device=device
+            )
+        elif backend in ("cuda", "cuda-reference"):
+            self._renderer = PixelRenderer(
+                level, variant=variant, size=(self.size, self.size), backend="cuda"
+            )
         self._luma = None
         if visual_randomization:
             from .observation_randomization import PixelRandomizer, VisualRandomization
@@ -868,6 +879,13 @@ class BatchPixelSource:
     def render(self):
         """Return uint8 frames of shape ``(num_envs, channels, size, size)`` on ``self.device``."""
         import torch
+
+        if self._gpu_scene is not None:
+            planes = self._gpu_scene.render()  # (N, C, H, W) uint8 on CUDA
+            if self._randomizer is not None:
+                planes_np = self._randomizer.apply(planes.cpu().numpy())
+                return torch.as_tensor(planes_np, dtype=torch.uint8, device=self.device)
+            return planes.to(self.device, non_blocking=True)
 
         if self._renderer is not None:
             states = [self.env.state(i) for i in range(self.env.num_envs)]

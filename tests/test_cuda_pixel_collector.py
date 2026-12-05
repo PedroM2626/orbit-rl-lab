@@ -72,12 +72,17 @@ class CudaPixelCollectorTests(unittest.TestCase):
             self.assertTrue(ppo_ckpt.is_file())
 
             btr_ckpt = Path(tmp) / "btr_cuda.pt"
+            btr_level = ROOT / "levels/sms_rico_ex0_original.json"
+            btr_variant = "main"
+            if not btr_level.is_file():
+                btr_level = ROOT / "levels/sweet_sweet.json"
+                btr_variant = ""
             res2 = subprocess.run(
                 [
                     sys.executable,
                     str(ROOT / "examples/train_btr_pixels.py"),
-                    "--level", str(ROOT / "levels/sms_rico_ex0_original.json"),
-                    "--variant", "main",
+                    "--level", str(btr_level),
+                    "--variant", btr_variant,
                     "--num-envs", "4",
                     "--max-steps", "16",
                     "--learning-starts", "8",

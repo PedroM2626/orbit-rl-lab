@@ -132,8 +132,10 @@ def main():
     parser.add_argument("--size", type=int, default=64)
     parser.add_argument("--stack", type=int, default=4)
     parser.add_argument("--rgb", action="store_true")
-    parser.add_argument("--pixel-backend", choices=("native", "cuda"), default="native",
-                        help="pixel rasterizer backend for frame collection ('native' CPU or 'cuda' TorchRasterizer)")
+    parser.add_argument("--pixel-backend", choices=("native", "cuda", "cuda-reference"), default="native",
+                        help="pixel rasterizer backend for frame collection ('native' CPU, 'cuda' mrl_scene GPU, or 'cuda-reference' JSON GPU)")
+    parser.add_argument("--avatar-visuals", action="store_true",
+                        help="draw Mario's facing-direction marker in rendered pixel frames (opt-in; off by default)")
     parser.add_argument("--visual-randomization", action="store_true",
                         help="apply seeded per-episode visual domain randomization to rendered frames")
     parser.add_argument("--with-vector", action="store_true", help="also give the 64-float state vector to the network")
@@ -182,11 +184,18 @@ def main():
     table_t = table  # numpy lookup for the native step
     channels = 3 if args.rgb else 1
     n, t = args.num_envs, args.steps
-    env = BatchEnv(args.level, variant=args.variant, num_envs=n, seed=args.seed)
+    level_path = args.level
+    if args.avatar_visuals:
+        data = json.loads(args.level.read_text(encoding="utf-8-sig"))
+        data["avatar_visuals"] = True
+        args.checkpoint.parent.mkdir(parents=True, exist_ok=True)
+        level_path = args.checkpoint.parent / f"{args.level.stem}_avatar_visuals.json"
+        level_path.write_text(json.dumps(data), encoding="utf-8")
+    env = BatchEnv(level_path, variant=args.variant, num_envs=n, seed=args.seed)
     env.reset(seed=args.seed)
     pixel_source = BatchPixelSource(
         env,
-        args.level,
+        level_path,
         args.variant,
         args.size,
         channels,

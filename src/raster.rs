@@ -4,6 +4,51 @@ use glam::Vec3;
 
 const SKY: Vec3 = Vec3::new(0.42, 0.6, 0.86);
 const NEAR: f32 = 0.15;
+
+/// Clips camera-space triangles against the near plane (`z > NEAR`), matching `render`.
+/// Each triangle has 9 floats (3 vertices xyz) and 3 RGB floats; returns clipped buffers.
+pub fn clip_near_triangles(triangles: &[f32], colors: &[f32]) -> (Vec<f32>, Vec<f32>) {
+    let mut out_tris = Vec::with_capacity(triangles.len());
+    let mut out_colors = Vec::with_capacity(colors.len());
+    for (triangle, color) in triangles
+        .as_chunks::<9>()
+        .0
+        .iter()
+        .zip(colors.as_chunks::<3>().0)
+    {
+        let v = [
+            Vec3::from_slice(&triangle[0..3]),
+            Vec3::from_slice(&triangle[3..6]),
+            Vec3::from_slice(&triangle[6..9]),
+        ];
+        if v[0].z > NEAR && v[1].z > NEAR && v[2].z > NEAR {
+            out_tris.extend_from_slice(triangle);
+            out_colors.extend_from_slice(color);
+            continue;
+        }
+        let mut clipped = [Vec3::ZERO; 4];
+        let mut count = 0;
+        for i in 0..3 {
+            let a = v[i];
+            let b = v[(i + 1) % 3];
+            if a.z > NEAR {
+                clipped[count] = a;
+                count += 1;
+            }
+            if (a.z > NEAR) != (b.z > NEAR) {
+                clipped[count] = a + (b - a) * ((NEAR - a.z) / (b.z - a.z));
+                count += 1;
+            }
+        }
+        for i in 1..count.saturating_sub(1) {
+            for p in [clipped[0], clipped[i], clipped[i + 1]] {
+                out_tris.extend_from_slice(&p.to_array());
+            }
+            out_colors.extend_from_slice(color);
+        }
+    }
+    (out_tris, out_colors)
+}
 pub fn render(
     triangles: &[f32],
     colors: &[f32],

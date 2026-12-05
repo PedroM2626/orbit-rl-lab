@@ -79,6 +79,7 @@ class TaskConfig:
     success_bonus: float = 0.0
     visual_randomization: bool = False
     pixel_backend: str = "native"
+    avatar_visuals: bool = False
     sensor_range: float = 20.0
     action_noise: float = 0.0
     action_history: str = "none"
@@ -101,6 +102,8 @@ def freeze_level(source, output, config, reward=None):
         )
     data.pop("reward", None)
     selected["reward"] = DEFAULT_REWARD if reward is None else reward
+    if config.avatar_visuals:
+        data["avatar_visuals"] = True
     payload = (
         json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n"
     ).encode()
@@ -141,9 +144,11 @@ class RLTask:
             raise ValueError("Invalid task configuration")
         if c.visual_randomization and c.observation != "pixels":
             raise ValueError("Visual domain randomization requires pixel observations")
-        if c.pixel_backend not in ("native", "cuda"):
-            raise ValueError("Choose pixel_backend native or cuda")
-        if c.pixel_backend == "cuda" and c.observation != "pixels":
+        if c.avatar_visuals and c.observation != "pixels":
+            raise ValueError("avatar_visuals requires pixel observations")
+        if c.pixel_backend not in ("native", "cuda", "cuda-reference"):
+            raise ValueError("Choose pixel_backend native, cuda or cuda-reference")
+        if c.pixel_backend in ("cuda", "cuda-reference") and c.observation != "pixels":
             raise ValueError("CUDA pixel backend requires pixel observations")
         if c.action_history not in ("none", "zero", "requested") or c.action_history != "none" and c.observation == "pixels":
             raise ValueError("Action history requires vector observations and mode none, zero or requested")
@@ -171,8 +176,13 @@ class RLTask:
             self.level, variant=self.variant, num_envs=c.num_envs, seed=c.seed
         )
         self.frames = None
+        self.gpu_scene = None
         self.gpu_renderer = None
-        if c.observation == "pixels" and c.pixel_backend == "cuda":
+        if c.observation == "pixels" and c.pixel_backend == "cuda" and hasattr(self.env._lib, "mrl_scene"):
+            from .gpu_scene import GpuBatchRenderer
+
+            self.gpu_scene = GpuBatchRenderer(self.env, size=c.size, channels=1)
+        elif c.observation == "pixels" and c.pixel_backend in ("cuda", "cuda-reference"):
             from .pixels import PixelRenderer
 
             self.gpu_renderer = PixelRenderer(
@@ -216,6 +226,8 @@ class RLTask:
             task.pop("action_history")
         if self.config.pixel_backend == "native":
             task.pop("pixel_backend")
+        if not self.config.avatar_visuals:
+            task.pop("avatar_visuals")
         task["variant"] = self.variant
         return {
             "task": task,
@@ -227,7 +239,9 @@ class RLTask:
         }
 
     def _render(self):
-        if self.gpu_renderer is not None:
+        if self.gpu_scene is not None:
+            frames = self.gpu_scene.render().cpu().numpy()
+        elif self.gpu_renderer is not None:
             states = [self.env.state(i) for i in range(self.config.num_envs)]
             rgb = self.gpu_renderer.render_batch(states)  # (N, H, W, 3) uint8
             gray = (rgb @ np.array([0.299, 0.587, 0.114], dtype=np.float32)).astype(np.uint8)

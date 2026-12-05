@@ -126,6 +126,85 @@ pub unsafe extern "C" fn mrl_render(
     })
 }
 
+/// Exports near-clipped camera-space lit triangles for every environment of the batch.
+///
+/// `counts` holds `n` u32 entries; `triangles` holds `n * capacity * 9` f32 values; `colors` holds
+/// `n * capacity * 3` f32 values. Returns `0` when every environment fit within `capacity`, `2`
+/// when any environment exceeded `capacity` (with the required counts written into `counts`), or
+/// `-1` on invalid arguments.
+///
+/// # Safety
+/// Valid handle and disjoint output buffers of the stated capacities.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn mrl_scene(
+    batch: *const Batch,
+    width: usize,
+    height: usize,
+    fov_degrees: f32,
+    distance: f32,
+    lift: f32,
+    far: f32,
+    capacity: usize,
+    counts: *mut u32,
+    triangles: *mut f32,
+    colors: *mut f32,
+) -> i32 {
+    match catch_unwind(AssertUnwindSafe(|| -> Result<bool, String> {
+        let b = batch.as_ref().ok_or("null batch")?;
+        if counts.is_null() || (capacity > 0 && (triangles.is_null() || colors.is_null())) {
+            return Err("null scene export buffer".into());
+        }
+        let camera = sim::Camera {
+            width,
+            height,
+            fov: fov_degrees,
+            distance,
+            lift,
+            far,
+            channels: 3,
+        };
+        camera.validate()?;
+        let n = b.states.len();
+        let tri_len = n
+            .checked_mul(capacity)
+            .and_then(|v| v.checked_mul(9))
+            .ok_or("scene triangle buffer overflow")?;
+        let col_len = n
+            .checked_mul(capacity)
+            .and_then(|v| v.checked_mul(3))
+            .ok_or("scene color buffer overflow")?;
+        let tri_slice = if tri_len == 0 {
+            &mut []
+        } else {
+            std::slice::from_raw_parts_mut(triangles, tri_len)
+        };
+        let col_slice = if col_len == 0 {
+            &mut []
+        } else {
+            std::slice::from_raw_parts_mut(colors, col_len)
+        };
+        b.scene(
+            &camera,
+            capacity,
+            std::slice::from_raw_parts_mut(counts, n),
+            tri_slice,
+            col_slice,
+        )
+    })) {
+        Ok(Ok(true)) => 0,
+        Ok(Ok(false)) => 2,
+        Ok(Err(e)) => {
+            error(e);
+            -1
+        }
+        Err(_) => {
+            error("Rust panic caught at FFI boundary");
+            -1
+        }
+    }
+}
+
 /// Read-only geometric distances in metres, parallel across environments.
 /// Rays are world-space `[origin_x,origin_y,origin_z,direction_x,direction_y,direction_z]`.
 /// A miss returns `range`; directions are normalized, and containing volumes return zero.

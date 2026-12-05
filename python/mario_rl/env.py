@@ -128,6 +128,22 @@ def _bind(path: Path):
             u8,
         ]
         lib.mrl_render.restype = ct.c_int
+    if hasattr(lib, "mrl_scene"):
+        u32 = np.ctypeslib.ndpointer(dtype=np.uint32, flags="C_CONTIGUOUS")
+        lib.mrl_scene.argtypes = [
+            ct.c_void_p,
+            ct.c_size_t,
+            ct.c_size_t,
+            ct.c_float,
+            ct.c_float,
+            ct.c_float,
+            ct.c_float,
+            ct.c_size_t,
+            u32,
+            ct.c_void_p,
+            ct.c_void_p,
+        ]
+        lib.mrl_scene.restype = ct.c_int
     if hasattr(lib, "mrl_raycast"):
         lib.mrl_raycast.argtypes = [ct.c_void_p, f32, ct.c_size_t, ct.c_float, f32]
         lib.mrl_raycast.restype = ct.c_int

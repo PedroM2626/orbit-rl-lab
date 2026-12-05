@@ -30,6 +30,17 @@ const BULLY_KB_RECOVER_FRAMES: u32 = 18;
 const MARIO_RADIUS: f32 = 37.0;
 const MARIO_HEIGHT: f32 = 160.0;
 
+// `bully_spawn_coin` (`bully.inc.c`) & `bhvMovingYellowCoin` (`moving_coin.inc.c`).
+const COIN_SPAWN_OFFSET_Y: f32 = 310.0;
+const COIN_SPAWN_FWD: f32 = 10.0;
+const COIN_SPAWN_VY: f32 = 100.0;
+const COIN_GRAVITY: f32 = 3.0;
+const COIN_BOUNCE: f32 = 0.5;
+const COIN_RADIUS: f32 = 100.0;
+const COIN_HEIGHT: f32 = 64.0;
+const COIN_INTANGIBLE_FRAMES: u32 = 10;
+const COIN_LIFETIME_FRAMES: u32 = 360;
+
 // `bhvBouncingFireball` and `bhvBouncingFireballFlame` (`bouncing_fireball.inc.c`, `behavior_data.c`).
 const FIREBALL_WAKE_RADIUS: f32 = 2000.0;
 const FIREBALL_SPAWN_FRAMES: u32 = 10;
@@ -80,6 +91,7 @@ pub(super) struct SmallBully {
     unit: f32,
     face_yaw: f32,
     move_yaw: f32,
+    collision_yaw: f32,
     forward_vel: f32,
     vel_y: f32,
     action: BullyAction,
@@ -109,6 +121,16 @@ pub(super) struct BouncingFlame {
     vel_y: f32,
 }
 
+#[derive(Clone, Copy)]
+pub(super) struct MovingYellowCoin {
+    pub position: Vec3,
+    yaw: f32,
+    unit: f32,
+    timer: u32,
+    forward_vel: f32,
+    vel_y: f32,
+}
+
 pub(super) fn all_bullies(c: &CompiledLevel) -> Vec<SmallBully> {
     c.enemies
         .iter()
@@ -122,6 +144,7 @@ pub(super) fn all_bullies(c: &CompiledLevel) -> Vec<SmallBully> {
                 unit: spec.unit_scale,
                 face_yaw: spec.yaw,
                 move_yaw: spec.yaw,
+                collision_yaw: spec.yaw,
                 forward_vel: BULLY_PATROL_SPEED,
                 vel_y: 0.0,
                 action: BullyAction::Patrol,
@@ -202,6 +225,7 @@ impl State {
                 bully.timer = 0;
                 bully.kb_timer = 0;
                 bully.move_yaw = push_yaw;
+                bully.collision_yaw = push_yaw;
                 bully.forward_vel = BULLY_KB_SPEED;
                 bully.bump_cooldown = 10;
 
@@ -320,6 +344,16 @@ impl State {
                     if bully.enemy < self.enemy_health.len() {
                         self.enemy_health[bully.enemy] = 0;
                     }
+                    // `bully_spawn_coin` (`bully.inc.c`): yellow coin spurts back toward Mario.
+                    let jitter = self.ttc_rng.linear(0, 1024) as f32 * TAU / 65536.0;
+                    self.sm64_coins.push(MovingYellowCoin {
+                        position: bully.position + Vec3::Y * (COIN_SPAWN_OFFSET_Y * bully.unit),
+                        yaw: wrap_angle(bully.collision_yaw + PI + jitter),
+                        unit: bully.unit,
+                        timer: 0,
+                        forward_vel: COIN_SPAWN_FWD,
+                        vel_y: COIN_SPAWN_VY,
+                    });
                     continue;
                 }
             } else {
@@ -481,6 +515,76 @@ impl State {
         if let Some(normal) = hit_normal {
             self.flame_damage(c, normal);
         }
+
+        // `bhv_moving_yellow_coin_loop` (`moving_coin.inc.c`)
+        let mut coins = std::mem::take(&mut self.sm64_coins);
+        let mut collected_count = 0u32;
+        coins.retain_mut(|coin| {
+            let step_dir = forward_xz(coin.yaw);
+            let step_dist = coin.forward_vel * coin.unit;
+            if step_dist > 1e-5 {
+                let wall_reach = step_dist + 30.0 * coin.unit;
+                if self.ray_distance(
+                    c,
+                    coin.position + Vec3::Y * (32.0 * coin.unit),
+                    step_dir,
+                    wall_reach,
+                ) < wall_reach
+                {
+                    coin.yaw = wrap_angle(coin.yaw + PI);
+                } else {
+                    coin.position += step_dir * step_dist;
+                }
+            }
+
+            coin.vel_y = (coin.vel_y - COIN_GRAVITY).max(-75.0);
+            let next_y = coin.position.y + coin.vel_y * coin.unit;
+            let probe = Vec3::new(
+                coin.position.x,
+                coin.position.y + 60.0 * coin.unit,
+                coin.position.z,
+            );
+            let reach = 200.0 * coin.unit;
+            let floor_dist = self.ray_distance(c, probe, Vec3::NEG_Y, reach);
+            let landed = floor_dist < reach && next_y <= probe.y - floor_dist;
+            if landed {
+                coin.position.y = probe.y - floor_dist;
+                if self.floor_burns(c, probe, reach) {
+                    return false;
+                }
+                if coin.vel_y < -4.0 {
+                    coin.vel_y = -coin.vel_y * COIN_BOUNCE;
+                } else {
+                    coin.vel_y = 0.0;
+                    coin.forward_vel *= 0.85;
+                }
+            } else {
+                coin.position.y = next_y;
+            }
+
+            coin.timer = coin.timer.saturating_add(1);
+            if coin.timer > COIN_LIFETIME_FRAMES || coin.position.y < c.level.bounds.min.y {
+                return false;
+            }
+
+            if coin.timer >= COIN_INTANGIBLE_FRAMES {
+                let d = (mario_feet - coin.position) / coin.unit;
+                let horiz = d.x.hypot(d.z);
+                if horiz < COIN_RADIUS + MARIO_RADIUS
+                    && d.y < COIN_HEIGHT
+                    && d.y + MARIO_HEIGHT > 0.0
+                {
+                    collected_count += 1;
+                    return false;
+                }
+            }
+            true
+        });
+        self.sm64_coins = coins;
+        for _ in 0..collected_count {
+            self.coins += 1;
+            self.recover_hp(1);
+        }
     }
 
     pub(super) fn sm64_enemies_json(&self, c: &CompiledLevel, json: &mut serde_json::Value) {
@@ -510,6 +614,16 @@ impl State {
                     "position": f.position.to_array(),
                     "action": f.action,
                     "timer": f.timer,
+                }))
+                .collect::<Vec<_>>());
+        }
+        if !self.sm64_coins.is_empty() {
+            json["sm64_coins"] = serde_json::json!(self
+                .sm64_coins
+                .iter()
+                .map(|c| serde_json::json!({
+                    "position": c.position.to_array(),
+                    "timer": c.timer,
                 }))
                 .collect::<Vec<_>>());
         }

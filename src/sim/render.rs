@@ -534,6 +534,14 @@ fn dynamic(c: &CompiledLevel, scene: &RenderScene, s: &State, view: &mut View) {
             }
         }
     }
+    for coin in &s.sm64_coins {
+        let centre = coin.position + Vec3::Y * 0.32;
+        if view.sees(centre, 0.35) {
+            for t in octahedron(centre, 0.35) {
+                view.push_shaded(&t, Vec3::new(1.0, 0.85, 0.2));
+            }
+        }
+    }
     for (_, segments) in s.hazard_segment_list(c) {
         for (start, end, radius) in segments {
             let radius = radius.clamp(0.05, 1.0);
@@ -566,12 +574,13 @@ fn dynamic(c: &CompiledLevel, scene: &RenderScene, s: &State, view: &mut View) {
         .unwrap_or(false)
     {
         let right = s.up.cross(s.facing).normalize_or_zero();
-        let centre = s.position + s.up * 0.1;
+        // Raised above the body octahedron so the chase camera sees the heading chevron unoccluded.
+        let centre = s.position + s.up * (s.body_radius() + 0.14);
         view.push_shaded(
             &[
-                centre + s.facing * 1.1,
-                centre + right * 0.18,
-                centre - right * 0.18,
+                centre + s.facing * 1.15,
+                centre - s.facing * 0.15 + right * 0.28,
+                centre - s.facing * 0.15 - right * 0.28,
             ],
             Vec3::new(0.5, 1.0, 0.85),
         );
@@ -650,15 +659,8 @@ fn dynamic(c: &CompiledLevel, scene: &RenderScene, s: &State, view: &mut View) {
     }
 }
 
-/// Renders the chase-camera image of one state into `out` (`height * width * channels` bytes).
-pub fn render_state(
-    c: &CompiledLevel,
-    scene: &RenderScene,
-    s: &State,
-    camera: &Camera,
-    out: &mut [u8],
-    rgb: &mut Vec<u8>,
-) -> Result<(), String> {
+/// Builds the camera-space lit triangle list of one state (frustum- and distance-culled).
+fn build_view(c: &CompiledLevel, scene: &RenderScene, s: &State, camera: &Camera) -> View {
     let up = if s.up.length_squared() > 1e-6 {
         s.up.normalize()
     } else {
@@ -714,6 +716,19 @@ pub fn render_state(
         }
     }
     dynamic(c, scene, s, &mut view);
+    view
+}
+
+/// Renders the chase-camera image of one state into `out` (`height * width * channels` bytes).
+pub fn render_state(
+    c: &CompiledLevel,
+    scene: &RenderScene,
+    s: &State,
+    camera: &Camera,
+    out: &mut [u8],
+    rgb: &mut Vec<u8>,
+) -> Result<(), String> {
+    let view = build_view(c, scene, s, camera);
     let (flat, colors) = (view.flat, view.colors);
     let pixels = camera.width * camera.height;
     if camera.channels == 3 {
@@ -744,6 +759,85 @@ pub fn render_state(
         }
         Ok(())
     }
+}
+
+/// Exports near-clipped camera-space lit triangles for every state in parallel into caller buffers.
+///
+/// Writes each environment's actual clipped triangle count into `counts[i]`. Returns `Ok(true)` if
+/// every environment fit inside `capacity`, or `Ok(false)` if any environment exceeded `capacity`
+/// (in which case callers can resize to `max(counts)` and call again).
+#[allow(clippy::too_many_arguments)]
+pub fn scene_batch(
+    c: &CompiledLevel,
+    scene: &RenderScene,
+    states: &[State],
+    camera: &Camera,
+    capacity: usize,
+    counts: &mut [u32],
+    triangles: &mut [f32],
+    colors: &mut [f32],
+) -> Result<bool, String> {
+    camera.validate()?;
+    let n = states.len();
+    let tri_stride = capacity
+        .checked_mul(9)
+        .ok_or("scene triangle stride overflow")?;
+    let col_stride = capacity
+        .checked_mul(3)
+        .ok_or("scene color stride overflow")?;
+    if counts.len() != n
+        || triangles.len() != n.checked_mul(tri_stride).ok_or("scene buffer overflow")?
+        || colors.len() != n.checked_mul(col_stride).ok_or("scene buffer overflow")?
+    {
+        return Err("scene export buffers do not match n * capacity".into());
+    }
+    let fill_one = |s: &State, count_slot: &mut u32, tri_slot: &mut [f32], col_slot: &mut [f32]| {
+        let view = build_view(c, scene, s, camera);
+        let (clipped_tris, clipped_cols) = raster::clip_near_triangles(&view.flat, &view.colors);
+        let tri_count = clipped_cols.len() / 3;
+        *count_slot = tri_count as u32;
+        if tri_count > capacity {
+            return false;
+        }
+        tri_slot[..clipped_tris.len()].copy_from_slice(&clipped_tris);
+        col_slot[..clipped_cols.len()].copy_from_slice(&clipped_cols);
+        true
+    };
+    let ok = if capacity == 0 {
+        let mut all_ok = true;
+        for (s, count_slot) in states.iter().zip(counts.iter_mut()) {
+            let view = build_view(c, scene, s, camera);
+            let (_, clipped_cols) = raster::clip_near_triangles(&view.flat, &view.colors);
+            let tri_count = clipped_cols.len() / 3;
+            *count_slot = tri_count as u32;
+            if tri_count > 0 {
+                all_ok = false;
+            }
+        }
+        all_ok
+    } else if n < 4 {
+        let mut all_ok = true;
+        for (((s, count_slot), tri_slot), col_slot) in states
+            .iter()
+            .zip(counts.iter_mut())
+            .zip(triangles.chunks_exact_mut(tri_stride))
+            .zip(colors.chunks_exact_mut(col_stride))
+        {
+            all_ok &= fill_one(s, count_slot, tri_slot, col_slot);
+        }
+        all_ok
+    } else {
+        states
+            .par_iter()
+            .zip(counts.par_iter_mut())
+            .zip(triangles.par_chunks_exact_mut(tri_stride))
+            .zip(colors.par_chunks_exact_mut(col_stride))
+            .map(|(((s, count_slot), tri_slot), col_slot)| {
+                fill_one(s, count_slot, tri_slot, col_slot)
+            })
+            .reduce(|| true, |a, b| a && b)
+    };
+    Ok(ok)
 }
 
 /// Renders every state of a batch in parallel into `out` (`n * height * width * channels`, row-major, HWC).
