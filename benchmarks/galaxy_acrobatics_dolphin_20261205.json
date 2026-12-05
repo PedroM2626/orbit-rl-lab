@@ -1,0 +1,180 @@
+{
+  "date": "2026-12-05",
+  "kind": "galaxy2_acrobatics_dolphin_comparison",
+  "native_target": "x86_64-pc-windows-gnu",
+  "native_library_sha256": "b6cd989afdb8fee509b11a04a050af1accff33b7d7b8e758af42b7d1e4e8a393",
+  "control_rate_hz": 30,
+  "captures": {
+    "twisty_backflip": {
+      "course": "twisty",
+      "capture_sha256": "6750bf065e350b361e77963d6bfa2122528fdd96e320e05091b9c606bf838f86",
+      "state_sha256": "c96dff1c6aca43154ec737a1d4ad469a87cdf0882131f650eb09212735e9e347",
+      "phases": [
+        [
+          10,
+          []
+        ],
+        [
+          6,
+          [
+            "crouch"
+          ]
+        ],
+        [
+          4,
+          [
+            "crouch",
+            "jump"
+          ]
+        ],
+        [
+          45,
+          []
+        ]
+      ],
+      "samples": 65,
+      "game_peak_height_cm": 585.0,
+      "sim_peak_height_cm": 576.9,
+      "peak_height_diff_cm": -8.1,
+      "game_final_planar_cm": 245.96,
+      "sim_final_planar_cm": 256.16,
+      "final_planar_diff_cm": 10.19,
+      "max_y_err_cm": 15.75,
+      "max_planar_err_cm": 10.19,
+      "max_3d_err_cm": 15.76,
+      "mean_3d_err_cm": 6.77,
+      "final_3d_err_cm": 10.19
+    },
+    "twisty_longjump_spin": {
+      "course": "twisty",
+      "capture_sha256": "b6452854e82299bdd98bc4ef7697e855accea25b1b258ca0554ac4ec3f2097a2",
+      "state_sha256": "c96dff1c6aca43154ec737a1d4ad469a87cdf0882131f650eb09212735e9e347",
+      "phases": [
+        [
+          10,
+          []
+        ],
+        [
+          12,
+          [
+            "w"
+          ]
+        ],
+        [
+          2,
+          [
+            "w",
+            "crouch"
+          ]
+        ],
+        [
+          4,
+          [
+            "w",
+            "crouch",
+            "jump"
+          ]
+        ],
+        [
+          8,
+          [
+            "w"
+          ]
+        ],
+        [
+          3,
+          [
+            "w",
+            "spin"
+          ]
+        ],
+        [
+          36,
+          [
+            "w"
+          ]
+        ]
+      ],
+      "samples": 75,
+      "game_peak_height_cm": 450.7,
+      "sim_peak_height_cm": 446.73,
+      "peak_height_diff_cm": -3.97,
+      "game_final_planar_cm": 932.13,
+      "sim_final_planar_cm": 2058.15,
+      "final_planar_diff_cm": 1126.02,
+      "max_y_err_cm": 144.55,
+      "max_planar_err_cm": 1126.29,
+      "max_3d_err_cm": 1126.4,
+      "mean_3d_err_cm": 351.28,
+      "final_3d_err_cm": 1126.4
+    },
+    "twisty_triplejump": {
+      "course": "twisty",
+      "capture_sha256": "330aee5341687f2f00256b8ab86c285367ef0e11c737189a55d8dac378b5a0bf",
+      "state_sha256": "c96dff1c6aca43154ec737a1d4ad469a87cdf0882131f650eb09212735e9e347",
+      "phases": [
+        [
+          10,
+          []
+        ],
+        [
+          16,
+          [
+            "w"
+          ]
+        ],
+        [
+          5,
+          [
+            "w",
+            "jump"
+          ]
+        ],
+        [
+          18,
+          [
+            "w"
+          ]
+        ],
+        [
+          5,
+          [
+            "w",
+            "jump"
+          ]
+        ],
+        [
+          22,
+          [
+            "w"
+          ]
+        ],
+        [
+          6,
+          [
+            "w",
+            "jump"
+          ]
+        ],
+        [
+          40,
+          [
+            "w"
+          ]
+        ]
+      ],
+      "samples": 122,
+      "game_peak_height_cm": 307.7,
+      "sim_peak_height_cm": 307.7,
+      "peak_height_diff_cm": 0.0,
+      "game_final_planar_cm": 1934.5,
+      "sim_final_planar_cm": 2646.11,
+      "final_planar_diff_cm": 711.61,
+      "max_y_err_cm": 160.5,
+      "max_planar_err_cm": 731.01,
+      "max_3d_err_cm": 748.43,
+      "mean_3d_err_cm": 132.19,
+      "final_3d_err_cm": 748.43
+    }
+  }
+}

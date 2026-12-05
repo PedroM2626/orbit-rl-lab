@@ -1,0 +1,1667 @@
+{
+  "date": "2026-12-05",
+  "kind": "ds_ttc_optin_actors_canonical_route_audit",
+  "rom": "Super Mario 64 DS (USA) (Rev 1).nds",
+  "sequences_checked": [
+    "star_1_stopped",
+    "star_1_slow",
+    "star_1_fast",
+    "star_2_stopped",
+    "star_2_slow",
+    "star_2_fast",
+    "star_3_stopped",
+    "star_3_slow",
+    "star_3_fast",
+    "star_4_stopped_seed0",
+    "star_4_slow_seed0",
+    "star_4_fast_seed0",
+    "star_5_stopped",
+    "star_5_slow",
+    "star_5_fast",
+    "star_6_stopped",
+    "star_6_slow",
+    "star_6_fast",
+    "star_7_stopped",
+    "star_7_slow",
+    "star_7_fast"
+  ],
+  "configs": {
+    "baseline": {
+      "flags": [],
+      "routes_passing_all_seeds": 18,
+      "routes_total": 21,
+      "routes": {
+        "star_1_stopped": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_1_slow": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_1_fast": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_2_stopped": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_2_slow": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_2_fast": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_3_stopped": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_3_slow": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_3_fast": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_4_stopped_seed0": {
+          "passes": 2,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 2,
+            "step": 6673,
+            "health": 8,
+            "position": [
+              19.79,
+              65.63,
+              19.61
+            ]
+          }
+        },
+        "star_4_slow_seed0": {
+          "passes": 1,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 1,
+            "step": 3342,
+            "health": 8,
+            "position": [
+              17.51,
+              60.55,
+              20.19
+            ]
+          }
+        },
+        "star_4_fast_seed0": {
+          "passes": 1,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 1,
+            "step": 2788,
+            "health": 8,
+            "position": [
+              19.86,
+              60.41,
+              17.47
+            ]
+          }
+        },
+        "star_5_stopped": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_5_slow": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_5_fast": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_6_stopped": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_6_slow": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_6_fast": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_7_stopped": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_7_slow": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_7_fast": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        }
+      }
+    },
+    "amps": {
+      "flags": [
+        "--amps"
+      ],
+      "routes_passing_all_seeds": 0,
+      "routes_total": 21,
+      "routes": {
+        "star_1_stopped": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 399,
+            "health": 8,
+            "position": [
+              9.71,
+              -79.55,
+              -0.3
+            ]
+          }
+        },
+        "star_1_slow": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 1888,
+            "health": 8,
+            "position": [
+              -3.96,
+              -79.55,
+              1.83
+            ]
+          }
+        },
+        "star_1_fast": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 300,
+            "health": 8,
+            "position": [
+              4.57,
+              -79.55,
+              -8.6
+            ]
+          }
+        },
+        "star_2_stopped": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 399,
+            "health": 8,
+            "position": [
+              9.71,
+              -79.55,
+              -0.3
+            ]
+          }
+        },
+        "star_2_slow": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 954,
+            "health": 8,
+            "position": [
+              16.59,
+              -79.55,
+              -7.9
+            ]
+          }
+        },
+        "star_2_fast": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 300,
+            "health": 8,
+            "position": [
+              4.57,
+              -79.55,
+              -8.6
+            ]
+          }
+        },
+        "star_3_stopped": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 1789,
+            "health": 8,
+            "position": [
+              0.61,
+              -79.55,
+              -4.75
+            ]
+          }
+        },
+        "star_3_slow": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 1777,
+            "health": 8,
+            "position": [
+              9.8,
+              -79.55,
+              -15.98
+            ]
+          }
+        },
+        "star_3_fast": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 244,
+            "health": 8,
+            "position": [
+              9.7,
+              -79.55,
+              -3.06
+            ]
+          }
+        },
+        "star_4_stopped_seed0": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 125,
+            "health": 8,
+            "position": [
+              12.19,
+              -79.55,
+              -1.81
+            ]
+          }
+        },
+        "star_4_slow_seed0": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 154,
+            "health": 8,
+            "position": [
+              7.72,
+              -79.55,
+              -16.81
+            ]
+          }
+        },
+        "star_4_fast_seed0": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 197,
+            "health": 8,
+            "position": [
+              1.13,
+              -79.55,
+              -6.01
+            ]
+          }
+        },
+        "star_5_stopped": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 399,
+            "health": 8,
+            "position": [
+              9.71,
+              -79.55,
+              -0.3
+            ]
+          }
+        },
+        "star_5_slow": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 1849,
+            "health": 8,
+            "position": [
+              1.02,
+              -79.55,
+              -7.98
+            ]
+          }
+        },
+        "star_5_fast": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 300,
+            "health": 8,
+            "position": [
+              4.57,
+              -79.55,
+              -8.6
+            ]
+          }
+        },
+        "star_6_stopped": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 2010,
+            "health": 8,
+            "position": [
+              2.2,
+              -48.55,
+              14.86
+            ]
+          }
+        },
+        "star_6_slow": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 1657,
+            "health": 8,
+            "position": [
+              18.83,
+              -79.55,
+              -7.13
+            ]
+          }
+        },
+        "star_6_fast": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 796,
+            "health": 8,
+            "position": [
+              8.37,
+              -79.55,
+              -3.06
+            ]
+          }
+        },
+        "star_7_stopped": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 139,
+            "health": 8,
+            "position": [
+              1.37,
+              -79.55,
+              -7.78
+            ]
+          }
+        },
+        "star_7_slow": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 3259,
+            "health": 8,
+            "position": [
+              -1.02,
+              -46.65,
+              -11.45
+            ]
+          }
+        },
+        "star_7_fast": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 89,
+            "health": 8,
+            "position": [
+              -0.51,
+              -79.55,
+              -1.29
+            ]
+          }
+        }
+      }
+    },
+    "signs": {
+      "flags": [
+        "--signs"
+      ],
+      "routes_passing_all_seeds": 1,
+      "routes_total": 21,
+      "routes": {
+        "star_1_stopped": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 6440,
+            "health": 8,
+            "position": [
+              -19.87,
+              -45.22,
+              -0.8
+            ]
+          }
+        },
+        "star_1_slow": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 1112,
+            "health": 8,
+            "position": [
+              4.57,
+              -79.55,
+              -6.42
+            ]
+          }
+        },
+        "star_1_fast": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 919,
+            "health": 8,
+            "position": [
+              19.13,
+              -79.55,
+              -8.3
+            ]
+          }
+        },
+        "star_2_stopped": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_2_slow": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 944,
+            "health": 8,
+            "position": [
+              16.29,
+              -79.55,
+              -7.06
+            ]
+          }
+        },
+        "star_2_fast": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 919,
+            "health": 8,
+            "position": [
+              19.13,
+              -79.55,
+              -8.3
+            ]
+          }
+        },
+        "star_3_stopped": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 1931,
+            "health": 8,
+            "position": [
+              -17.66,
+              -46.2,
+              7.37
+            ]
+          }
+        },
+        "star_3_slow": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 1884,
+            "health": 8,
+            "position": [
+              -7.01,
+              -45.26,
+              -14.48
+            ]
+          }
+        },
+        "star_3_fast": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 2154,
+            "health": 8,
+            "position": [
+              -8.35,
+              -45.31,
+              -2.95
+            ]
+          }
+        },
+        "star_4_stopped_seed0": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 3158,
+            "health": 8,
+            "position": [
+              6.31,
+              -79.55,
+              2.03
+            ]
+          }
+        },
+        "star_4_slow_seed0": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 3342,
+            "health": 8,
+            "position": [
+              19.69,
+              1.68,
+              7.19
+            ]
+          }
+        },
+        "star_4_fast_seed0": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 2027,
+            "health": 8,
+            "position": [
+              2.38,
+              -79.55,
+              -7.24
+            ]
+          }
+        },
+        "star_5_stopped": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 6659,
+            "health": 8,
+            "position": [
+              -15.72,
+              -45.22,
+              6.18
+            ]
+          }
+        },
+        "star_5_slow": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 1112,
+            "health": 8,
+            "position": [
+              4.57,
+              -79.55,
+              -6.42
+            ]
+          }
+        },
+        "star_5_fast": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 919,
+            "health": 8,
+            "position": [
+              19.13,
+              -79.55,
+              -8.3
+            ]
+          }
+        },
+        "star_6_stopped": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 2010,
+            "health": 8,
+            "position": [
+              8.32,
+              -48.55,
+              9.15
+            ]
+          }
+        },
+        "star_6_slow": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 1883,
+            "health": 8,
+            "position": [
+              7.81,
+              -79.55,
+              -0.03
+            ]
+          }
+        },
+        "star_6_fast": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 345,
+            "health": 8,
+            "position": [
+              11.61,
+              -79.55,
+              -7.04
+            ]
+          }
+        },
+        "star_7_stopped": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 1857,
+            "health": 8,
+            "position": [
+              0.67,
+              -79.55,
+              -1.37
+            ]
+          }
+        },
+        "star_7_slow": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 2098,
+            "health": 8,
+            "position": [
+              0.39,
+              -79.55,
+              -3.7
+            ]
+          }
+        },
+        "star_7_fast": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 667,
+            "health": 8,
+            "position": [
+              7.38,
+              -79.55,
+              -6.2
+            ]
+          }
+        }
+      }
+    },
+    "flame_chomp": {
+      "flags": [
+        "--flame-chomp"
+      ],
+      "routes_passing_all_seeds": 17,
+      "routes_total": 21,
+      "routes": {
+        "star_1_stopped": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_1_slow": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_1_fast": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_2_stopped": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_2_slow": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_2_fast": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_3_stopped": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_3_slow": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_3_fast": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 1942,
+            "health": 5,
+            "position": [
+              -2.2,
+              -79.55,
+              -9.41
+            ]
+          }
+        },
+        "star_4_stopped_seed0": {
+          "passes": 2,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 2,
+            "step": 6673,
+            "health": 8,
+            "position": [
+              19.79,
+              65.63,
+              19.61
+            ]
+          }
+        },
+        "star_4_slow_seed0": {
+          "passes": 1,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 1,
+            "step": 3342,
+            "health": 8,
+            "position": [
+              17.51,
+              60.55,
+              20.19
+            ]
+          }
+        },
+        "star_4_fast_seed0": {
+          "passes": 1,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 1,
+            "step": 2788,
+            "health": 8,
+            "position": [
+              19.86,
+              60.41,
+              17.47
+            ]
+          }
+        },
+        "star_5_stopped": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_5_slow": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_5_fast": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_6_stopped": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_6_slow": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_6_fast": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_7_stopped": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_7_slow": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_7_fast": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        }
+      }
+    },
+    "heave_ho_motion": {
+      "flags": [
+        "--heave-ho-motion"
+      ],
+      "routes_passing_all_seeds": 0,
+      "routes_total": 21,
+      "routes": {
+        "star_1_stopped": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 399,
+            "health": 8,
+            "position": [
+              9.71,
+              -79.55,
+              -0.3
+            ]
+          }
+        },
+        "star_1_slow": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 1888,
+            "health": 8,
+            "position": [
+              -3.96,
+              -79.55,
+              1.83
+            ]
+          }
+        },
+        "star_1_fast": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 300,
+            "health": 8,
+            "position": [
+              4.57,
+              -79.55,
+              -8.6
+            ]
+          }
+        },
+        "star_2_stopped": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 399,
+            "health": 8,
+            "position": [
+              9.71,
+              -79.55,
+              -0.3
+            ]
+          }
+        },
+        "star_2_slow": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 954,
+            "health": 8,
+            "position": [
+              16.59,
+              -79.55,
+              -7.9
+            ]
+          }
+        },
+        "star_2_fast": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 300,
+            "health": 8,
+            "position": [
+              4.57,
+              -79.55,
+              -8.6
+            ]
+          }
+        },
+        "star_3_stopped": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 1789,
+            "health": 8,
+            "position": [
+              0.61,
+              -79.55,
+              -4.75
+            ]
+          }
+        },
+        "star_3_slow": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 1777,
+            "health": 8,
+            "position": [
+              9.8,
+              -79.55,
+              -15.98
+            ]
+          }
+        },
+        "star_3_fast": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 244,
+            "health": 8,
+            "position": [
+              9.7,
+              -79.55,
+              -3.06
+            ]
+          }
+        },
+        "star_4_stopped_seed0": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 125,
+            "health": 8,
+            "position": [
+              12.19,
+              -79.55,
+              -1.81
+            ]
+          }
+        },
+        "star_4_slow_seed0": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 154,
+            "health": 8,
+            "position": [
+              7.72,
+              -79.55,
+              -16.81
+            ]
+          }
+        },
+        "star_4_fast_seed0": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 197,
+            "health": 8,
+            "position": [
+              1.13,
+              -79.55,
+              -6.01
+            ]
+          }
+        },
+        "star_5_stopped": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 399,
+            "health": 8,
+            "position": [
+              9.71,
+              -79.55,
+              -0.3
+            ]
+          }
+        },
+        "star_5_slow": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 1849,
+            "health": 8,
+            "position": [
+              1.02,
+              -79.55,
+              -7.98
+            ]
+          }
+        },
+        "star_5_fast": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 300,
+            "health": 8,
+            "position": [
+              4.57,
+              -79.55,
+              -8.6
+            ]
+          }
+        },
+        "star_6_stopped": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 2010,
+            "health": 8,
+            "position": [
+              2.2,
+              -48.55,
+              14.86
+            ]
+          }
+        },
+        "star_6_slow": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 1657,
+            "health": 8,
+            "position": [
+              18.83,
+              -79.55,
+              -7.13
+            ]
+          }
+        },
+        "star_6_fast": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 796,
+            "health": 8,
+            "position": [
+              8.37,
+              -79.55,
+              -3.06
+            ]
+          }
+        },
+        "star_7_stopped": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 139,
+            "health": 8,
+            "position": [
+              1.37,
+              -79.55,
+              -7.78
+            ]
+          }
+        },
+        "star_7_slow": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 3259,
+            "health": 8,
+            "position": [
+              -1.02,
+              -46.65,
+              -11.45
+            ]
+          }
+        },
+        "star_7_fast": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 89,
+            "health": 8,
+            "position": [
+              -0.51,
+              -79.55,
+              -1.29
+            ]
+          }
+        }
+      }
+    },
+    "enemy_spawners": {
+      "flags": [
+        "--enemy-spawners"
+      ],
+      "routes_passing_all_seeds": 18,
+      "routes_total": 21,
+      "routes": {
+        "star_1_stopped": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_1_slow": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_1_fast": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_2_stopped": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_2_slow": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_2_fast": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_3_stopped": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_3_slow": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_3_fast": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_4_stopped_seed0": {
+          "passes": 2,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 2,
+            "step": 6673,
+            "health": 8,
+            "position": [
+              19.79,
+              65.63,
+              19.61
+            ]
+          }
+        },
+        "star_4_slow_seed0": {
+          "passes": 1,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 1,
+            "step": 3342,
+            "health": 8,
+            "position": [
+              17.51,
+              60.55,
+              20.19
+            ]
+          }
+        },
+        "star_4_fast_seed0": {
+          "passes": 1,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 1,
+            "step": 2788,
+            "health": 8,
+            "position": [
+              19.86,
+              60.41,
+              17.47
+            ]
+          }
+        },
+        "star_5_stopped": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_5_slow": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_5_fast": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_6_stopped": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_6_slow": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_6_fast": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_7_stopped": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_7_slow": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        },
+        "star_7_fast": {
+          "passes": 4,
+          "seeds": 4,
+          "first_fail": null
+        }
+      }
+    },
+    "all_optin_actors": {
+      "flags": [
+        "--amps",
+        "--signs",
+        "--flame-chomp",
+        "--heave-ho-motion",
+        "--enemy-spawners"
+      ],
+      "routes_passing_all_seeds": 0,
+      "routes_total": 21,
+      "routes": {
+        "star_1_stopped": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 399,
+            "health": 8,
+            "position": [
+              9.71,
+              -79.55,
+              -0.3
+            ]
+          }
+        },
+        "star_1_slow": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 1888,
+            "health": 8,
+            "position": [
+              -10.97,
+              -46.65,
+              -11.76
+            ]
+          }
+        },
+        "star_1_fast": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 300,
+            "health": 8,
+            "position": [
+              4.57,
+              -79.55,
+              -8.6
+            ]
+          }
+        },
+        "star_2_stopped": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 399,
+            "health": 8,
+            "position": [
+              9.71,
+              -79.55,
+              -0.3
+            ]
+          }
+        },
+        "star_2_slow": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 954,
+            "health": 8,
+            "position": [
+              16.59,
+              -79.55,
+              -7.9
+            ]
+          }
+        },
+        "star_2_fast": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 300,
+            "health": 8,
+            "position": [
+              4.57,
+              -79.55,
+              -8.6
+            ]
+          }
+        },
+        "star_3_stopped": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 1931,
+            "health": 8,
+            "position": [
+              -19.88,
+              -46.25,
+              1.02
+            ]
+          }
+        },
+        "star_3_slow": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 1777,
+            "health": 8,
+            "position": [
+              9.8,
+              -79.55,
+              -15.98
+            ]
+          }
+        },
+        "star_3_fast": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 244,
+            "health": 8,
+            "position": [
+              9.7,
+              -79.55,
+              -3.06
+            ]
+          }
+        },
+        "star_4_stopped_seed0": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 125,
+            "health": 8,
+            "position": [
+              12.19,
+              -79.55,
+              -1.81
+            ]
+          }
+        },
+        "star_4_slow_seed0": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 154,
+            "health": 8,
+            "position": [
+              7.72,
+              -79.55,
+              -16.81
+            ]
+          }
+        },
+        "star_4_fast_seed0": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 197,
+            "health": 8,
+            "position": [
+              1.13,
+              -79.55,
+              -6.01
+            ]
+          }
+        },
+        "star_5_stopped": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 399,
+            "health": 8,
+            "position": [
+              9.71,
+              -79.55,
+              -0.3
+            ]
+          }
+        },
+        "star_5_slow": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 2009,
+            "health": 6,
+            "position": [
+              -16.26,
+              -46.12,
+              -4.9
+            ]
+          }
+        },
+        "star_5_fast": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 300,
+            "health": 8,
+            "position": [
+              4.57,
+              -79.55,
+              -8.6
+            ]
+          }
+        },
+        "star_6_stopped": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 2010,
+            "health": 8,
+            "position": [
+              16.19,
+              -46.65,
+              9.33
+            ]
+          }
+        },
+        "star_6_slow": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 1657,
+            "health": 8,
+            "position": [
+              18.83,
+              -79.55,
+              -7.13
+            ]
+          }
+        },
+        "star_6_fast": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 796,
+            "health": 8,
+            "position": [
+              8.37,
+              -79.55,
+              -3.06
+            ]
+          }
+        },
+        "star_7_stopped": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 139,
+            "health": 8,
+            "position": [
+              1.37,
+              -79.55,
+              -7.78
+            ]
+          }
+        },
+        "star_7_slow": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 2640,
+            "health": 8,
+            "position": [
+              -4.42,
+              -79.55,
+              -1.36
+            ]
+          }
+        },
+        "star_7_fast": {
+          "passes": 0,
+          "seeds": 4,
+          "first_fail": {
+            "seed": 0,
+            "step": 89,
+            "health": 8,
+            "position": [
+              -0.51,
+              -79.55,
+              -1.29
+            ]
+          }
+        }
+      }
+    }
+  }
+}
