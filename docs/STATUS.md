@@ -104,6 +104,17 @@ ported Sunshine `TMapObjFloatOnSea` (`TLeanBlock` + `TMapObjWave`, 11-model `par
 Triple Jump in live Dolphin ([Galaxy acrobatics](../benchmarks/galaxy_acrobatics_dolphin_20261205.json)),
 and audited all 21 fixed-clock SM64DS TTC canonical routes across opt-in DS actors
 ([DS opt-in audit](../benchmarks/ds_ttc_optin_actors_audit_20261205.json)).
+A subsequent RL infrastructure milestone on 5 December 2026 added unified Experiment Tracking
+(`python/mario_rl/tracking.py`: SQLite + TensorBoard + JSONL/CSV + optional MLflow, queried via
+`tools/query_experiments.py`), a strict invariant-reward Two-Track Benchmark Suite
+(`death_penalty = 0`, fixed `damage_penalty = 1.0`, fixed `goal_reward = 50.0`;
+`python/mario_rl/benchmark_suite.py`, `python/mario_rl/learners.py`), and completed a 68-run
+(`8.16M` real transitions, `obs=lidar`, 2 seeds per arm) Sweet Sweet original benchmark across
+8 algorithm families (`ppo`, `ppo_gru`, `btr`, `bbf_lite`, `qrdqn`, `ga`, `es`, `world_model`),
+5 Track A (Known Route) and 9 Track B (Unknown Route) reward formulations, and 4 spawn regimes
+([TWO_TRACK_BENCHMARK](TWO_TRACK_BENCHMARK.md),
+[Track A](../benchmarks/sweet_sweet_track_a_20261205.json),
+[Track B](../benchmarks/sweet_sweet_track_b_20261205.json)).
 [100-coin replays](IMPORT_DS.md#objectives-and-mission-filters) and
 [stopped Thwomp seed plans](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
 The Windows GNU adapter build passed 400 Python tests without skips and 229

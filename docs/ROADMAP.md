@@ -115,8 +115,16 @@ stable death-free behavior across seeds/perturbations remains open.
   and per-episode visual randomization have implementation tests and
   [finite full-spawn pilots](../benchmarks/recurrent_pixel_pilots_20261122.json),
   with zero completions in their frozen evaluations.
-- Larger-budget, recurrent, sensor and full-course pixel training experiments
-  remain open. The completed finite comparison and failed frozen evaluations
+- Structured Experiment Tracking (`python/mario_rl/tracking.py`: SQLite + TensorBoard +
+  JSONL/CSV + optional MLflow) and the Two-Track Benchmark Suite (`python/mario_rl/benchmark_suite.py`,
+  `python/mario_rl/learners.py`, `tools/run_benchmark_matrix.py`) are implemented and verified
+  (`tests/test_benchmark_suite.py`). A 68-run (`8.16M` real transitions, `obs=lidar`, 2 seeds/arm)
+  Sweet Sweet original benchmark across 8 algorithm families (`ppo`, `ppo_gru`, `btr`, `bbf_lite`,
+  `qrdqn`, `ga`, `es`, `world_model`), Track A (Known Route) vs. Track B (Unknown Route), 4 spawn
+  regimes, and a strict invariant base reward contract (`death=0`, fixed `damage=-1`, fixed `goal=+50`)
+  is documented in [TWO_TRACK_BENCHMARK](TWO_TRACK_BENCHMARK.md).
+- Larger-budget (`1M–5M+` transitions), recurrent, sensor and full-course pixel training experiments
+  remain open. The completed finite comparisons and failed frozen evaluations
   remain separate from exploration-archive statistics and original-game evidence.
 
 ## Engineering and verification limits

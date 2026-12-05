@@ -367,3 +367,20 @@ Pixel trainers (`examples/train_ppo_pixels.py`, `examples/train_btr_pixels.py`, 
   that sets top-level `avatar_visuals: true` in the derived level so `src/sim/render.rs`
   draws a bright cyan heading chevron above Mario's body octahedron, clearly visible from
   the chase camera (`tests/test_gpu_scene.py`).
+
+## Experiment Tracking and Two-Track Benchmark Suite (5 December 2026)
+
+Structured Experiment Tracking (`python/mario_rl/tracking.py`, `tools/query_experiments.py`)
+records every run atomically to SQLite (`runs/experiments.db`), TensorBoard
+(`runs/tensorboard/<study>/<run_id>`), per-run `manifest.json`/`metrics.jsonl`/`metrics.csv`/`summary.json`,
+and an optional MLflow adapter.
+
+The Two-Track Benchmark Suite (`python/mario_rl/benchmark_suite.py`, `python/mario_rl/learners.py`,
+`tools/run_benchmark_matrix.py`) enforces a strict invariant base reward contract
+(`death_penalty = 0.0`, fixed `damage_penalty = 1.0`, fixed `goal_reward = 50.0`, `step_cost = 0.0`)
+while varying only route/exploration shaping across **Track A (Known Route)** and
+**Track B (Unknown Route)** and 8 learner families (`ppo`, `ppo_gru`, `btr`, `bbf_lite`, `qrdqn`,
+`ga`, `es`, `world_model`). Full protocol and 68-run Sweet Sweet results (`0/16` full stars at 120k
+real transitions, `ga` 10.0% / `es` 8.7% / `ppo route_potential` 7.4% greedy on Track A; `es` 5.7% /
+`ppo dist3d_plus_novelty` 3.2% / `go_explore` 26.7% archive peak on Track B) are documented in
+[TWO_TRACK_BENCHMARK](TWO_TRACK_BENCHMARK.md).
