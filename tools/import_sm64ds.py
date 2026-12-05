@@ -366,6 +366,8 @@ HEAVE_HO_THROW_NOTE = ("Fixed Heave-Ho with the source throw cylinder and player
                        "Wandering, chasing, grab animation, and actor collision remain open.")
 HEAVE_HO_MOTION_NOTE = ("Heave-Ho wander, chase, grab and pause with the source timings. "
                         "Terrain uses simulator probes, and camera clipping and animation remain open.")
+FLAME_CHOMP_NOTE = ("Flame Chomp aimed shots and homing projectiles at the DS control rate. "
+                    "Terrain contact and damage use the simulator; camera clipping, Yoshi and Mega remain open.")
 ENEMY_NOTE = ("Position and kind only: the framework enemy is stationary, so the original AI is not reproduced "
               "(same convention as the N64 importer).")
 
@@ -580,7 +582,8 @@ def _allowed(sub, extra=None):
     return stars
 
 
-def build_playable_entities(parsed, scale, *, amps=False, signs=False, heave_ho_throw=False, heave_ho_motion=False):
+def build_playable_entities(parsed, scale, *, amps=False, signs=False, heave_ho_throw=False, heave_ho_motion=False,
+                            flame_chomp=False):
     """Framework entities for the original records, each tagged exact/approximate in the import report."""
     out = {"collectibles": [], "switches": [], "breakables": [], "enemies": [], "poles": [], "hearts": [], "spawn": None, "goals": {},
            "mapped": [], "unsupported": []}
@@ -751,6 +754,15 @@ def build_playable_entities(parsed, scale, *, amps=False, signs=False, heave_ho_
                    "source_nominal_cycle_reference_contact")
         elif signs and name == "TATEFUDA":
             continue  # handled by the sign collision builder
+        elif flame_chomp and name == "KERONPA":
+            enemy_id = _entity_id("flame_chomp", record, table, sub)
+            unit_scale = scale / 1000
+            out["enemies"].append({"id": enemy_id, "kind": "ds_flame", "position": pos(record),
+                                   "radius": 50 * unit_scale, "health": 1,
+                                   "variants": _variants_for(_allowed(sub)),
+                                   "ds_flame": {"yaw": record["rotation_raw"][1], "unit_scale": unit_scale},
+                                   "source": {**_source(record, sub), "notice": FLAME_CHOMP_NOTE}})
+            mapped(base, enemy_id, FLAME_CHOMP_NOTE, "source_firing_reference_contact")
         elif (heave_ho_throw or heave_ho_motion) and name == "POPOI":
             enemy_id = _entity_id("heave_ho", record, table, sub)
             unit_scale = scale / 1000
@@ -985,14 +997,15 @@ def apply_clps_runtime(mesh, clps, prefix="SM64DS", indices=None):
 
 
 def import_original_rom(rom_path, *, scale=10.0, sampled_hand=False, random_clock=False, source_actors=False,
-                        amps=False, signs=False, heave_ho_throw=False, heave_ho_motion=False):
+                        amps=False, signs=False, heave_ho_throw=False, heave_ho_motion=False, flame_chomp=False):
     """Static KCL + original entrances/objects/CLPS/mechanisms from the user's local SM64DS ROM.
 
     ``random_clock`` adds the random clock setting (variants ``star_N_random``) and ``source_actors`` drives
     every mechanism of every clock by its source state machine instead of the mean-rate adapters. ``amps`` adds the
     Amps, which need the ported movement and turn ``player_physics.ds_motion`` on. ``signs`` imports
     the idle sign-post collider from the local ROM. ``heave_ho_throw`` enables the fixed throw sensor
-    and the ported player movement. ``heave_ho_motion`` enables the mobile thrower.
+    and the ported player movement. ``heave_ho_motion`` enables the mobile thrower. ``flame_chomp``
+    adds the aimed fire emitter and its projectiles.
     """
     global CLOCKS
     previous = CLOCKS
@@ -1000,12 +1013,14 @@ def import_original_rom(rom_path, *, scale=10.0, sampled_hand=False, random_cloc
     try:
         return _import_original_rom(rom_path, scale=scale, sampled_hand=sampled_hand,
                                     source_actors=source_actors, amps=amps, signs=signs,
-                                    heave_ho_throw=heave_ho_throw, heave_ho_motion=heave_ho_motion)
+                                    heave_ho_throw=heave_ho_throw, heave_ho_motion=heave_ho_motion,
+                                    flame_chomp=flame_chomp)
     finally:
         CLOCKS = previous
 
 
-def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors, amps, signs, heave_ho_throw, heave_ho_motion):
+def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors, amps, signs, heave_ho_throw, heave_ho_motion,
+                         flame_chomp):
     rom_path = Path(rom_path)
     rom = rom_path.read_bytes()
     if rom[:12] != b"S.MARIO64DS\0":
@@ -1046,7 +1061,8 @@ def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors, amps, 
             apply_clps_runtime(part,actor_clps[actor],"SM64DS_"+actor,
                                [int(s.rsplit("_",1)[1]) for s in part["surfaces"]])
     built = build_playable_entities(parsed, scale, amps=amps, signs=signs,
-                                    heave_ho_throw=heave_ho_throw, heave_ho_motion=heave_ho_motion)
+                                    heave_ho_throw=heave_ho_throw, heave_ho_motion=heave_ho_motion,
+                                    flame_chomp=flame_chomp)
     thwomp_meshes, thwomp_assets = build_thwomp_meshes(parsed, files, rom, ttc, scale, mesh)
     sign_meshes, sign_mapped = build_sign_meshes(parsed, files, rom, ttc, scale, mesh) if signs else ([], [])
     spawn = built["spawn"]
@@ -1055,15 +1071,14 @@ def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors, amps, 
     built["mapped"].extend(mech_mapped)
     built["mapped"].extend(sign_mapped)
     all_actor_meshes = mech_meshes + thwomp_meshes + sign_meshes
-    unported_actors = ["Flame Chomp"]
-    if not amps:
-        unported_actors.insert(0, "Amp")
-    if not (heave_ho_throw or heave_ho_motion):
-        unported_actors.append("Heave-Ho")
-    if not signs:
-        unported_actors.append("signs")
-    actor_note = (f"{', '.join(unported_actors[:-1])} and {unported_actors[-1]} remain unported. "
-                  if len(unported_actors) > 1 else f"{unported_actors[0]} remains unported. ")
+    actor_options = (("Amp", amps), ("Flame Chomp", flame_chomp), ("Heave-Ho", heave_ho_throw or heave_ho_motion),
+                     ("signs", signs))
+    unported_actors = [name for name, enabled in actor_options if not enabled]
+    actor_note = ""
+    if len(unported_actors) == 1:
+        actor_note = f"{unported_actors[0]} remains unported. "
+    elif unported_actors:
+        actor_note = f"{', '.join(unported_actors[:-1])} and {unported_actors[-1]} remain unported. "
     points = ([p for m in [mesh] + mech_meshes for p in m["vertices"]] + [spawn["position"]] +
               [c["position"] for c in built["collectibles"]] + [e["position"] for e in built["enemies"]] +
               [b["position"] for b in built["breakables"]] + [s["position"] for s in built["switches"]])
@@ -1167,6 +1182,7 @@ def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors, amps, 
                 *([SIGN_NOTE] if signs else []),
                 *([HEAVE_HO_MOTION_NOTE] if heave_ho_motion else []),
                 *([HEAVE_HO_THROW_NOTE] if heave_ho_throw and not heave_ho_motion else []),
+                *([FLAME_CHOMP_NOTE] if flame_chomp else []),
                 "Switches accept standing or ground pound using reference contact sensors; original solid collision/animation is not ported.",
                 "CLPS death types 4/5, burning type 1 and vanish-wall type 17 use reference native contact effects. Other friction/sound/camera/water effects are not applied.",
                 "Poles use source cylinder dimensions with reference climbing; headstands are not ported. The heart uses source healing cadence/amount with reference sphere contact.",
@@ -1250,6 +1266,8 @@ def main(argv=None):
                         help="Add the Heave-Ho throw at its placement and enable DS movement (original mode)")
     parser.add_argument("--heave-ho-motion", action="store_true",
                         help="Add the mobile Heave-Ho and enable DS movement (original mode)")
+    parser.add_argument("--flame-chomp", action="store_true",
+                        help="Add Flame Chomp and its aimed fire (original mode)")
     parser.add_argument("--source-actors", nargs="?", const="all", choices=("all", "approximated"),
                         help="Drive the fixed clocks' mechanisms by their source state machines (original mode): "
                              "all of them, or only the ones a mean rate or a sine stood in for")
@@ -1269,11 +1287,11 @@ def main(argv=None):
             level, rom, files = import_original_rom(
                 args.rom, scale=args.scale, sampled_hand=args.sampled_hand,
                 random_clock=args.random_clock, source_actors=args.source_actors, amps=args.amps, signs=args.signs,
-                heave_ho_throw=args.heave_ho_throw, heave_ho_motion=args.heave_ho_motion
+                heave_ho_throw=args.heave_ho_throw, heave_ho_motion=args.heave_ho_motion, flame_chomp=args.flame_chomp
             )
         else:
             if any((args.sampled_hand, args.random_clock, args.source_actors, args.amps, args.signs,
-                    args.heave_ho_throw, args.heave_ho_motion)):
+                    args.heave_ho_throw, args.heave_ho_motion, args.flame_chomp)):
                 raise FormatError("Clock and actor options require original mode")
             level, rom, files = import_rom(args.rom, scale=args.scale, spawn=args.spawn)
         if args.extract_dir:

@@ -892,6 +892,14 @@ class OptionalLocalOriginalDataIntegration(unittest.TestCase):
         self.assertEqual(throws[0]["ds_throw"], {"yaw": 0, "unit_scale": 0.01, "mobile": True})
         self.assertTrue(level["player_physics"]["ds_motion"])
 
+    def test_optional_flame_chomp_uses_the_original_placement(self):
+        level, _, _ = import_original_rom(LOCAL_ROM, flame_chomp=True)
+        flames = [enemy for enemy in level["enemies"] if enemy["kind"] == "ds_flame"]
+        self.assertEqual(len(flames), 1)
+        self.assertEqual(flames[0]["position"], [4.0, -23.3, -2.0])
+        self.assertEqual(flames[0]["ds_flame"], {"yaw": 0, "unit_scale": 0.01})
+        self.assertFalse(any(enemy["kind"] == "ds_flame" for enemy in self.level["enemies"]))
+
     def test_descriptor_and_internal_ids_come_from_the_rom(self):
         data, _ = self.tables()
         descriptor = data["descriptor"]

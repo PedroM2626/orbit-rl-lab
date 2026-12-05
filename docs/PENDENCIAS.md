@@ -596,10 +596,14 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   estão implementados, com apoio pela física de referência. A estrela 4
   tem oito provas condicionadas à semente em cada um dos três relógios.
   [Percursos com o relógio parado](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
-- Portar Flame Chomp e Enemy Switch/Spawner. Os dois
+- Portar Enemy Switch/Spawner. Os dois
   [Amps](IMPORT_DS.md#amps-4-december-2026) foram portados em 4 de dezembro
   (órbita, contato e choque, iguais ao jogo nas gravações) como opção
   `--amps` do importador, desligada na fase até as rotas serem refeitas.
+- A [mira e os projéteis do Flame Chomp](IMPORT_DS.md#flame-chomp-4-december-2026)
+  estão disponíveis com `--flame-chomp`. Faltam a reação original à queimadura,
+  o contato em rampas, a interação com Yoshi e Mega, o recorte pela câmera e a
+  validação das rotas com a opção ligada.
 - A [patrulha, perseguição, o arremesso e a pausa do Heave-Ho](IMPORT_DS.md#heave-ho-throw-4-december-2026)
   estão disponíveis com `--heave-ho-motion`. Faltam calibrar o contato com o
   corpo do ator e com terreno irregular, o recorte feito pela câmera, a ordem

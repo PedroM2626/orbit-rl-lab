@@ -484,6 +484,15 @@ fn dynamic(c: &CompiledLevel, scene: &RenderScene, s: &State, view: &mut View) {
             }
         }
     }
+    for fire in &s.ds_fires {
+        let centre = fire.position + Vec3::Y * (75.0 * fire.unit);
+        let radius = 55.0 * fire.unit;
+        if view.sees(centre, radius) {
+            for triangle in octahedron(centre, radius) {
+                view.push_shaded(&triangle, HAZARD);
+            }
+        }
+    }
     for &i in &c.hearts {
         let heart = &c.level.hearts[i];
         let radius = (heart.radius * 0.6).max(0.2);

@@ -411,6 +411,26 @@ The original camera clipping, global RNG update order, contact with the actor's
 body, animation, and special-case turn-away behavior in other rooms remain open.
 Both options are off in the committed level until their routes are checked.
 
+### Flame Chomp (4 December 2026)
+
+`--flame-chomp` adds the actor at its original placement. It turns toward a
+visible player within 700 game units, counts 115 controls in range, and
+launches at frame 30 of the 71-control firing sequence. Each projectile starts
+80 units in front and 41 units below the actor. It advances 10 units per
+control, turns by up to `0x180` angle units, and expires after 105 controls.
+
+Two DeSmuME captures of each [front and diagonal approach](../benchmarks/ds_flame_chomp_20261204.json)
+reproduce the same trace. The native test aligns the first update in range and
+compares 187 controls of the emitter per scene. It compares 41 frontal and 13
+diagonal projectile updates, including the frontal descent and roll on a flat
+floor. The [recording tool](../tools/measure_sm64ds_flame.py) takes the local ROM
+and a Tick Tock Clock savestate.
+
+Projectiles use the simulator's floor and wall probes and its contact damage.
+The original burn state, slope contact, Yoshi swallowing, Mega knock-away and
+camera clipping remain open. The repository level keeps the option disabled
+until its routes are verified with the new actor active.
+
 ## Generated playable level (`levels/ttc_ds_original.json`)
 
 ### Objectives and mission filters
@@ -787,7 +807,7 @@ punches and dives were not measured.
 
 | Records or subsystem | Current limit |
 | --- | --- |
-| Flame Chomp, Heave-Ho, Enemy Switch/Spawner | Flame Chomp and Enemy Switch/Spawner remain unsupported. The [Heave-Ho throw](#heave-ho-throw-4-december-2026) and the two [Amps](#amps-4-december-2026) are optional. Mapped Goombas and Bob-omb are stationary reference enemies. Thwomp limits are listed above. |
+| Flame Chomp, Heave-Ho, Enemy Switch/Spawner | Enemy Switch/Spawner remains unsupported. [Flame Chomp](#flame-chomp-4-december-2026), [Heave-Ho](#heave-ho-throw-4-december-2026) and the two [Amps](#amps-4-december-2026) are optional. Mapped Goombas and Bob-omb are stationary reference enemies. Thwomp limits are listed above. |
 | Bob-omb Buddy, sign, two invalid cap records | The [idle sign collider](#sign-post-collision-4-december-2026) is optional. Bob-omb Buddy and sign interactions remain unsupported. Two valid Wario-cap records are mapped. Invalid character indices follow actor initialization failure. |
 | Four decorative `CT_MECHA12L/S` records | No source collision; retained as records. |
 | Entries 1–3, six view records, fog, minimap tile/scale, two star-camera records | Other players/camera metadata; no runtime actor. |

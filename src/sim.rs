@@ -12,6 +12,7 @@ mod abilities;
 mod ds_amp;
 mod ds_clock;
 mod ds_drive;
+mod ds_flame;
 mod ds_motion;
 mod ds_silver_star;
 mod ds_thrower;
@@ -1641,6 +1642,10 @@ pub struct State {
     #[serde(skip)]
     ds_throwers: Vec<ds_thrower::Thrower>,
     #[serde(skip)]
+    ds_flames: Vec<ds_flame::Emitter>,
+    #[serde(skip)]
+    ds_fires: Vec<ds_flame::Fire>,
+    #[serde(skip)]
     ds_shock: u8,
     #[serde(skip)]
     pub collectible_ttl: Vec<u32>,
@@ -2062,6 +2067,8 @@ impl State {
             collectible_ttl: vec![0; c.level.collectibles.len()],
             ds_amps: ds_amp::all(&c.level, &c.variant),
             ds_throwers,
+            ds_flames: ds_flame::all(c),
+            ds_fires: Vec::new(),
             ds_shock: 0,
             ds_silver_stars: c
                 .level
@@ -5321,7 +5328,7 @@ impl State {
                     continue;
                 }
                 let enemy = &c.level.enemies[i];
-                if enemy.ds_amp.is_some() {
+                if enemy.ds_amp.is_some() || enemy.ds_flame.is_some() {
                     continue;
                 }
                 if let Some(spec) = &enemy.ds_throw {
@@ -5585,6 +5592,12 @@ impl State {
         }
         if !self.ds_throwers.is_empty() && !self.terminated {
             self.advance_ds_throwers(c);
+        }
+        if !self.ds_flames.is_empty() && !self.terminated {
+            self.advance_ds_flames(c);
+            if self.terminated && self.try_respawn(c) {
+                reward -= 5.0;
+            }
         }
         if self.terminated && !self.success {
             reward -= 5.0;
@@ -6954,6 +6967,9 @@ impl State {
         if !thwomps.is_empty() {
             json["ds_thwomps"] = serde_json::json!(thwomps);
             json["ds_rng_state"] = serde_json::json!(self.ds_rng.0);
+        }
+        if !self.ds_flames.is_empty() {
+            self.ds_flame_json(c, &mut json);
         }
         let clocks: std::collections::BTreeMap<_, _> = c
             .moving_meshes

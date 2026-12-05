@@ -1465,6 +1465,18 @@ pub struct Enemy {
     /// An optional throw sensor, oriented by its DS record's yaw.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ds_throw: Option<DsThrow>,
+    /// An optional aimed fire emitter using DS control timing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ds_flame: Option<DsFlame>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct DsFlame {
+    /// Signed 16-bit game angle.
+    pub yaw: i16,
+    /// Metres per game unit.
+    pub unit_scale: f32,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -3285,7 +3297,7 @@ impl Level {
             check(
                 matches!(
                     e.kind.as_str(),
-                    "goomba" | "thwomp" | "bobomb" | "boss" | "ds_amp" | "ds_thrower"
+                    "goomba" | "thwomp" | "bobomb" | "boss" | "ds_amp" | "ds_thrower" | "ds_flame"
                 ),
                 "unknown enemy kind",
             )?;
@@ -3311,6 +3323,17 @@ impl Level {
                         && self.player_physics.is_some_and(|p| p.ds_motion)
                         && (1e-6..=1.0).contains(&throw.unit_scale),
                     "ds_thrower requires the mario64_ds profile, ds_motion and a sensible unit_scale",
+                )?;
+            }
+            check(
+                (e.kind == "ds_flame") == e.ds_flame.is_some(),
+                "a ds_flame enemy, and no other, needs its ds_flame record",
+            )?;
+            if let Some(flame) = &e.ds_flame {
+                check(
+                    self.physics_profile == "mario64_ds"
+                        && (1e-6..=1.0).contains(&flame.unit_scale),
+                    "ds_flame requires the mario64_ds profile and a sensible unit_scale",
                 )?;
             }
             check(
