@@ -743,6 +743,30 @@ class OptionalLocalDiscTests(unittest.TestCase):
                 # The complete output remains JSON serializable, including source records.
                 json.dumps(level, allow_nan=False)
 
+    def test_lava_prominence_triple_and_electric_post_push_import(self):
+        level = GalaxyImporter(LOCAL / "smg1", "HellProminenceGalaxy", all_scenarios=True, source_lava_fire=True).build()
+        triples = [h for h in level["hazards"] if h["kind"] == "lava_prominence_triple"]
+        self.assertEqual(len(triples), 3)
+        self.assertEqual(sorted(t["lava_prominence_triple"]["rotate_vel"] for t in triples), [25.0, 38.0, 40.0])
+        self.assertTrue(all(t["lava_prominence_triple"]["source_fire"] for t in triples))
+        # LavaProminenceEnvironment has no HitSensor in Petari and must not produce damaging hazards.
+        self.assertFalse(any(h.get("source", {}).get("class") == "LavaProminenceEnvironment" for h in level["hazards"]))
+
+        sweet = GalaxyImporter(LOCAL / "smg1", "BeltConveyerExGalaxy", electric_post_push=True).build()
+        rails = [h for h in sweet["hazards"] if h["kind"] == "electric_rail"]
+        self.assertGreater(len(rails), 0)
+        self.assertTrue(all(r["electric_rail"].get("inactive_post_push") is True for r in rails))
+
+    def test_shadow_gravity_fallback_helper_selects_highest_priority_shadow_field(self):
+        from import_galaxy import _evaluate_gravity_fields
+
+        shadow = [
+            {"kind": "uniform", "region_shape": "sphere", "center": [0, 0, 0], "radius": 20.0, "vector": [0, 0, -28.0], "priority": 5},
+            {"kind": "uniform", "region_shape": "sphere", "center": [0, 0, 0], "radius": 20.0, "vector": [28.0, 0, 0], "priority": 10},
+        ]
+        self.assertEqual(_evaluate_gravity_fields(shadow, [1.0, 0.0, 0.0]), [1.0, 0.0, 0.0])
+        self.assertIsNone(_evaluate_gravity_fields(shadow, [100.0, 0.0, 0.0]))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -78,12 +78,18 @@ generalized DS loose-stage import across all 47 ROM stages (importing and ground
 14 remaining main DS courses), expanded Sunshine to 9 main hub/course scenes plus opt-in
 `--extra-actors`, wired `--pixel-backend cuda` into PPO/BTR collectors (measuring why
 native Rust CPU stays ~90–140× faster while scene extraction remains on CPU/JSON,
-[throughput](../benchmarks/cuda_collector_throughput_20261205.json)), and completed
+[throughput](../benchmarks/cuda_collector_throughput_20261205.json)), completed
 three matched 3-seed pure-RL studies for `--obs lidar`, `AnchorCurriculum`, and
 pure-vision pixel PPO with visual randomization
 ([lidar](../benchmarks/lidar_ablation_20261205.json),
 [curriculum](../benchmarks/anchor_curriculum_eval_20261205.json),
-[pixels](../benchmarks/pixel_ppo_visual_rand_20261205.json)).
+[pixels](../benchmarks/pixel_ppo_visual_rand_20261205.json)), and ported Galaxy 1/2
+`LavaProminenceTriple`, `ElectricRail` inactive-post push (`--electric-post-push`) +
+`Shadow` gravity fallback, calibrated crouch-walk turning (`4.55 deg/control`, 90° turn
+Dolphin error `158.27 -> 4.88 cm`,
+[crawl transitions](../benchmarks/galaxy_crawl_transitions_dolphin_20261205.json)), and
+paired 5-branch strong-fire Dolphin comparisons
+([fire paired](../benchmarks/galaxy_fire_paired_20261205.json)).
 [100-coin replays](IMPORT_DS.md#objectives-and-mission-filters) and
 [stopped Thwomp seed plans](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
 The Windows GNU adapter build passed 400 Python tests without skips and 229

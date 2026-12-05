@@ -1,9 +1,120 @@
 //! Lava hazards with a 60 Hz state sequence and optional imported source rail
 //! samples. The strong-fire response is opt-in; visibility lacks camera clipping.
 use super::{CompiledLevel, State, DT};
-use crate::level::{Hazard, LavaProminence};
-use glam::Vec3;
+use crate::level::{Hazard, LavaProminence, LavaProminenceTriple};
+use glam::{EulerRot, Quat, Vec3};
 use serde::Serialize;
+
+// Petari `LavaProminenceTriple.cpp`: alternating gap/sensor boundaries in degrees.
+const TRIPLE_NO_SENSOR_TABLE: [f32; 7] = [0.0, 59.765_6, 134.2, 176.045, 222.6, 278.262, 360.0];
+const TRIPLE_RING_RADIUS_UNITS: f32 = 1900.0;
+const TRIPLE_SENSOR_RADIUS_UNITS: f32 = 80.0;
+
+pub(super) struct CompiledProminenceTriple {
+    pub index: usize,
+    pub signal: Option<usize>,
+    pub front: Vec3,
+    pub side: Vec3,
+    pub initial_rot_y_deg: f32,
+}
+impl CompiledProminenceTriple {
+    pub fn new(index: usize, hazard: &Hazard, signal: Option<usize>) -> Self {
+        // Petari: TQuat4f::setEulerDegree(rx, ry, rz) -> getZDir(mFront), getXDir(mSide).
+        // Hazard.rotation is stored in radians (XYZ Euler).
+        let q = Quat::from_euler(
+            EulerRot::XYZ,
+            hazard.rotation.x,
+            hazard.rotation.y,
+            hazard.rotation.z,
+        );
+        Self {
+            index,
+            signal,
+            front: (q * Vec3::Z).normalize_or(Vec3::Z),
+            side: (q * Vec3::X).normalize_or(Vec3::X),
+            initial_rot_y_deg: hazard.rotation.y.to_degrees().rem_euclid(360.0),
+        }
+    }
+}
+
+#[derive(Clone, Serialize)]
+pub(super) struct ProminenceTripleState {
+    pub rotation_y_deg: f32,
+    pub appear_time: u32,
+    pub active: bool,
+    pub sensor_position: Vec3,
+    pub sensor_radius: f32,
+    #[serde(skip)]
+    frame_acc: f64,
+}
+impl ProminenceTripleState {
+    pub fn new(hazard: &Hazard, compiled: &CompiledProminenceTriple) -> Self {
+        let spec = hazard.lava_prominence_triple.as_ref().unwrap();
+        Self {
+            rotation_y_deg: compiled.initial_rot_y_deg,
+            appear_time: spec.appear_time,
+            active: compiled.signal.is_none(),
+            sensor_position: hazard.position,
+            sensor_radius: TRIPLE_SENSOR_RADIUS_UNITS * spec.scale_y * spec.unit_scale,
+            frame_acc: 0.0,
+        }
+    }
+    fn tick(&mut self, spec: &LavaProminenceTriple, enabled: bool) {
+        if !enabled {
+            self.active = false;
+            return;
+        }
+        if !self.active {
+            self.active = true;
+            self.appear_time = spec.appear_time;
+        }
+        if self.appear_time > 0 {
+            self.appear_time -= 1;
+            return;
+        }
+        self.rotation_y_deg = (self.rotation_y_deg + spec.rotate_vel / 100.0).rem_euclid(360.0);
+    }
+    /// Petari `LavaProminenceTriple::updateHitSensor`: clamp player angle into the nearest
+    /// active lava arc and place the spherical sensor on the `1900 * scale_y` ring.
+    pub fn sensor_for(
+        &self,
+        origin: Vec3,
+        compiled: &CompiledProminenceTriple,
+        spec: &LavaProminenceTriple,
+        player: Vec3,
+    ) -> Vec3 {
+        let diff = player - origin;
+        if diff.length_squared() < 1e-12 {
+            return origin;
+        }
+        let y = compiled.side.dot(diff);
+        let x = compiled.front.dot(diff);
+        let mut angle = (y.atan2(x).to_degrees() - self.rotation_y_deg).rem_euclid(360.0);
+        let sensor1 = &TRIPLE_NO_SENSOR_TABLE[1..];
+        for i in 0..3 {
+            let index = i * 2;
+            let next = index + 1;
+            let half = 0.5 * (TRIPLE_NO_SENSOR_TABLE[index] + TRIPLE_NO_SENSOR_TABLE[next]);
+            if angle < half {
+                let j = if i == 0 {
+                    angle += 360.0;
+                    2
+                } else {
+                    i - 1
+                };
+                angle = angle.clamp(sensor1[j * 2], sensor1[j * 2 + 1]);
+                break;
+            }
+            if i == 2 {
+                angle = angle.clamp(sensor1[index], sensor1[next]);
+                break;
+            }
+        }
+        let world_rad = (angle + self.rotation_y_deg).rem_euclid(360.0).to_radians();
+        let dir = compiled.front * world_rad.cos() + compiled.side * world_rad.sin();
+        origin + dir * (TRIPLE_RING_RADIUS_UNITS * spec.scale_y * spec.unit_scale)
+    }
+}
 
 pub(super) struct CompiledProminence {
     pub index: usize,
@@ -193,6 +304,34 @@ impl State {
             // hideModel changes drawing only; the source does not invalidate body.
             let offset = self.position - state.position;
             if offset.length_squared() < (self.body_radius() + 120.0 * spec.unit_scale).powi(2) {
+                if spec.source_fire {
+                    self.start_galaxy_burn(spec.unit_scale);
+                } else {
+                    self.damage(offset);
+                }
+            }
+        }
+        let body_radius = self.body_radius();
+        for (k, compiled) in c.lava_prominence_triples.iter().enumerate() {
+            let hazard = &c.level.hazards[compiled.index];
+            let spec = hazard.lava_prominence_triple.as_ref().unwrap();
+            let enabled = compiled.signal.is_none_or(|s| self.signals[s]);
+            let player_pos = self.position;
+            let state = &mut self.lava_prominence_triples[k];
+            state.frame_acc += f64::from(DT) * 60.0 * f64::from(c.time_scale);
+            while state.frame_acc >= 1.0 - 1e-6 {
+                state.frame_acc -= 1.0;
+                state.tick(spec, enabled);
+            }
+            if !state.active {
+                continue;
+            }
+            let sensor = state.sensor_for(hazard.position, compiled, spec, player_pos);
+            state.sensor_position = sensor;
+            let sensor_radius = state.sensor_radius;
+            let offset = player_pos - sensor;
+            let hit = body_radius + sensor_radius;
+            if offset.length_squared() < hit * hit {
                 if spec.source_fire {
                     self.start_galaxy_burn(spec.unit_scale);
                 } else {

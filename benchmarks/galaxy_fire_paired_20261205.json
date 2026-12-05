@@ -1,0 +1,102 @@
+{
+  "date": "2026-12-05",
+  "native_target": "x86_64-pc-windows-gnu",
+  "native_library_sha256": "0cf3d9289a4aab5bea3f5715d89dc4838dbfa8b325da436f13d6c83c7f5b7247",
+  "control_rate_hz": 30,
+  "kind": "galaxy_fire_paired_input_comparison",
+  "capture_sha256": "340f581b5fcd4294f3592daf178a532a8afe7a6413b814f97d270f16baf801ee",
+  "note": "Paired 30 Hz world-pad comparison on tilted impact gravity plane against all five Dolphin strong-fire continuations from benchmarks/galaxy_fire_dolphin_20261205.json. Isolates FireDance vertical arc, re-hit on lava floor, and FireRun recovery; exact Center planet geometry / camera-relative steering divergence remains open.",
+  "branches": {
+    "recorded": {
+      "dolphin_controls": 130,
+      "floor_surface_model": "SURFACE_DEFAULT",
+      "first_40_controls_vertical_mean_err_m": 0.3124,
+      "first_40_controls_vertical_max_err_m": 0.8676,
+      "dolphin_final_health": 3,
+      "dolphin_statuses_seen": [
+        0,
+        9,
+        10
+      ],
+      "sim_initial_health_drop": 1,
+      "sim_final_health": 7,
+      "sim_phases_seen": [
+        "fire_dance",
+        "fire_run",
+        "recovery",
+        "windup"
+      ],
+      "sim_recovered_to_normal": true
+    },
+    "neutral": {
+      "dolphin_controls": 130,
+      "floor_surface_model": "SURFACE_BURNING",
+      "first_40_controls_vertical_mean_err_m": 0.0901,
+      "first_40_controls_vertical_max_err_m": 0.2223,
+      "dolphin_final_health": 0,
+      "dolphin_statuses_seen": [
+        9
+      ],
+      "sim_initial_health_drop": 1,
+      "sim_final_health": 5,
+      "sim_phases_seen": [
+        "fire_dance"
+      ],
+      "sim_recovered_to_normal": false
+    },
+    "forward": {
+      "dolphin_controls": 130,
+      "floor_surface_model": "SURFACE_DEFAULT",
+      "first_40_controls_vertical_mean_err_m": 0.3742,
+      "first_40_controls_vertical_max_err_m": 1.0034,
+      "dolphin_final_health": 1,
+      "dolphin_statuses_seen": [
+        9,
+        10
+      ],
+      "sim_initial_health_drop": 1,
+      "sim_final_health": 7,
+      "sim_phases_seen": [
+        "fire_dance",
+        "fire_run",
+        "windup"
+      ],
+      "sim_recovered_to_normal": true
+    },
+    "left": {
+      "dolphin_controls": 130,
+      "floor_surface_model": "SURFACE_BURNING",
+      "first_40_controls_vertical_mean_err_m": 0.3004,
+      "first_40_controls_vertical_max_err_m": 0.8165,
+      "dolphin_final_health": 0,
+      "dolphin_statuses_seen": [
+        9
+      ],
+      "sim_initial_health_drop": 1,
+      "sim_final_health": 5,
+      "sim_phases_seen": [
+        "fire_dance"
+      ],
+      "sim_recovered_to_normal": false
+    },
+    "right": {
+      "dolphin_controls": 130,
+      "floor_surface_model": "SURFACE_DEFAULT",
+      "first_40_controls_vertical_mean_err_m": 0.2943,
+      "first_40_controls_vertical_max_err_m": 0.807,
+      "dolphin_final_health": 0,
+      "dolphin_statuses_seen": [
+        9
+      ],
+      "sim_initial_health_drop": 1,
+      "sim_final_health": 7,
+      "sim_phases_seen": [
+        "fire_dance",
+        "fire_run",
+        "recovery",
+        "windup"
+      ],
+      "sim_recovered_to_normal": true
+    }
+  }
+}

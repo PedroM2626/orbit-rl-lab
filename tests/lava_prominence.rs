@@ -249,3 +249,100 @@ fn bound_launch_and_gravity_road_controls_keep_advancing_the_actor_clock() {
         assert_eq!(lava(&s, &c), lava(&plain, &base));
     }
 }
+
+#[test]
+fn lava_prominence_triple_clamps_to_three_petari_arcs_and_rotates_at_sixty_hz() {
+    let doc = json!({
+        "schema_version": 1, "id": "triple", "name": "Triple",
+        "physics_profile": "galaxy", "spawn": {"position": [0, 0.45, 0]},
+        "bounds": {"min": [-100, -100, -100], "max": [100, 100, 100]},
+        "platforms": [{"id": "floor", "position": [0, -0.5, 0], "size": [100, 1, 100]}],
+        "hazards": [{
+            "id": "triple_ring",
+            "kind": "lava_prominence_triple",
+            "position": [0, 0.45, 0],
+            "rotation": [0, 0, 0],
+            "lava_prominence_triple": {
+                "unit_scale": 0.01, "scale_y": 1.0, "rotate_vel": 100.0, "appear_time": 2,
+                "source_fire": true
+            }
+        }]
+    });
+    let c = compile(doc);
+    let mut s = State::new(&c, 0);
+    // Appear time = 2 frames at 60 Hz = 1 control -> rotation stays at 0 deg after 1 control.
+    advance(&mut s, &c, 1);
+    let rot1 = s.json(&c)["lava_prominence_triples"]["triple_ring"]["rotation_y_deg"]
+        .as_f64()
+        .unwrap();
+    assert!(
+        rot1.abs() < 1e-4,
+        "expected 0 deg during appear_time, got {rot1}"
+    );
+    // Next control ticks 2 more 60 Hz frames at 100/100 = 1.0 deg/frame -> 2.0 deg.
+    advance(&mut s, &c, 1);
+    let rot2 = s.json(&c)["lava_prominence_triples"]["triple_ring"]["rotation_y_deg"]
+        .as_f64()
+        .unwrap();
+    assert!((rot2 - 2.0).abs() < 1e-4, "expected 2.0 deg, got {rot2}");
+
+    // Gap at angle 30 deg (in [0, 59.7656]): Mario at radius 19.0 m must NOT be hit.
+    let gap_rad = (30.0_f32 + rot2 as f32).to_radians();
+    s.position = Vec3::new(19.0 * gap_rad.sin(), 0.45, 19.0 * gap_rad.cos());
+    advance(&mut s, &c, 1);
+    assert_eq!(s.health, 8, "gap angle 30 deg must not damage Mario");
+    assert!(s.json(&c)["galaxy_burn"].is_null());
+
+    // Active arc 1 at angle 95 deg (in [59.7656, 134.2]): Mario at radius 19.0 m MUST trigger FireDance.
+    let rot3 = s.json(&c)["lava_prominence_triples"]["triple_ring"]["rotation_y_deg"]
+        .as_f64()
+        .unwrap() as f32;
+    let hit_rad = (95.0 + rot3 + 2.0).to_radians();
+    s.position = Vec3::new(19.0 * hit_rad.sin(), 0.45, 19.0 * hit_rad.cos());
+    advance(&mut s, &c, 1);
+    assert_eq!(s.health, 7, "active arc 95 deg must deal 1 strong-fire hit");
+    assert_eq!(s.json(&c)["galaxy_burn"]["phase"], "fire_dance");
+}
+
+#[test]
+fn electric_rail_inactive_post_push_separates_without_damage_after_disable() {
+    let doc = json!({
+        "schema_version": 1, "id": "erail_push", "name": "ERailPush",
+        "physics_profile": "galaxy", "spawn": {"position": [0, 0.45, 0]},
+        "bounds": {"min": [-50, -50, -50], "max": [50, 50, 50]},
+        "platforms": [{"id": "floor", "position": [0, -0.5, 0], "size": [100, 1, 100]}],
+        "switch_areas": [{"id": "sw", "signal": "off", "position": [10, 0, 10], "size": [4, 4, 4], "mode": "latch"}],
+        "hazards": [{
+            "id": "rail",
+            "kind": "electric_rail",
+            "position": [0, 0.45, 0],
+            "electric_rail": {
+                "path": [[0, 0.45, 0], [5, 0.45, 0]],
+                "posts": [[0, 0.45, 0], [5, 0.45, 0]],
+                "layers": 1,
+                "radius": 0.3,
+                "disable_signal": "off",
+                "inactive_post_push": true
+            }
+        }]
+    });
+    let c = compile(doc);
+    let mut s = State::new(&c, 0);
+    // Activate disable switch first so wire turns off.
+    s.position = Vec3::new(10.0, 0.45, 10.0);
+    advance(&mut s, &c, 2);
+    assert_eq!(s.health, 8);
+    // Move right next to inactive post at (0, 0.45, 0): must be pushed outside (BODY_RADIUS + 0.35 = 0.80 m) with 0 damage.
+    s.position = Vec3::new(0.2, 0.45, 0.0);
+    s.velocity = Vec3::new(-2.0, 0.0, 0.0);
+    advance(&mut s, &c, 1);
+    assert_eq!(
+        s.health, 8,
+        "inactive post must push without dealing electric damage"
+    );
+    assert!(
+        s.position.distance(Vec3::new(0.0, 0.45, 0.0)) >= 0.79,
+        "inactive post must separate player beyond body_radius + 0.35 m, got {:?}",
+        s.position
+    );
+}

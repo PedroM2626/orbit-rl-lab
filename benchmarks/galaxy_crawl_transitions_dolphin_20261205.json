@@ -1,0 +1,143 @@
+{
+  "date": "2026-12-05",
+  "native_target": "x86_64-pc-windows-gnu",
+  "native_library_sha256": "0cf3d9289a4aab5bea3f5715d89dc4838dbfa8b325da436f13d6c83c7f5b7247",
+  "control_rate_hz": 30,
+  "kind": "galaxy_crawl_transitions_and_turn_dolphin_comparison",
+  "note": "Compares default Galaxy controller vs --measured-crawl (including 4.55 deg/control crouch turn rate fitted to Twisty Trials) against fresh Dolphin captures on Galaxy 1 (Center) and Galaxy 2 (Twisty Trials).",
+  "captures": {
+    "twisty_crawl_release": {
+      "course": "twisty",
+      "capture_sha256": "7a9287a78b20dcd94afa95fbeb0b92ca18ba0dd963eb9ef3f05223bacff12b61",
+      "state_sha256": "c96dff1c6aca43154ec737a1d4ad469a87cdf0882131f650eb09212735e9e347",
+      "phases": [
+        [
+          10,
+          []
+        ],
+        [
+          15,
+          [
+            "crouch",
+            "w"
+          ]
+        ],
+        [
+          25,
+          [
+            "w"
+          ]
+        ],
+        [
+          15,
+          []
+        ]
+      ],
+      "default": {
+        "samples": 65,
+        "crawl_phase_max_planar_err_cm": 19.453,
+        "post_transition_max_planar_err_cm": 191.02,
+        "full_max_3d_err_cm": 206.01,
+        "full_mean_3d_err_cm": 108.515,
+        "final_3d_err_cm": 136.758
+      },
+      "measured_crawl": {
+        "samples": 65,
+        "crawl_phase_max_planar_err_cm": 0.156,
+        "post_transition_max_planar_err_cm": 24.003,
+        "full_max_3d_err_cm": 39.077,
+        "full_mean_3d_err_cm": 16.635,
+        "final_3d_err_cm": 39.077
+      }
+    },
+    "twisty_crawl_turn_90deg": {
+      "course": "twisty",
+      "capture_sha256": "450ba9d153603858fcbf2c9fd2b4378a169d7a9f8c747ac8df605acddea56c48",
+      "state_sha256": "c96dff1c6aca43154ec737a1d4ad469a87cdf0882131f650eb09212735e9e347",
+      "phases": [
+        [
+          10,
+          []
+        ],
+        [
+          15,
+          [
+            "crouch",
+            "w"
+          ]
+        ],
+        [
+          20,
+          [
+            "crouch",
+            "d"
+          ]
+        ],
+        [
+          15,
+          []
+        ]
+      ],
+      "default": {
+        "samples": 60,
+        "crawl_phase_max_planar_err_cm": 19.453,
+        "post_transition_max_planar_err_cm": 111.631,
+        "full_max_3d_err_cm": 158.272,
+        "full_mean_3d_err_cm": 73.215,
+        "final_3d_err_cm": 158.272
+      },
+      "measured_crawl": {
+        "samples": 60,
+        "crawl_phase_max_planar_err_cm": 0.156,
+        "post_transition_max_planar_err_cm": 4.881,
+        "full_max_3d_err_cm": 4.881,
+        "full_mean_3d_err_cm": 2.007,
+        "final_3d_err_cm": 1.089
+      }
+    },
+    "center_crawl_release": {
+      "course": "center",
+      "capture_sha256": "89d68b044d3482c2200800584ff67f942de3a8cd6047407c4fd805deb4a8475b",
+      "state_sha256": "7ab2b25c76a85d12ed23e2852eab6f8657289e6cfa85248289564131dabb6d09",
+      "phases": [
+        [
+          10,
+          []
+        ],
+        [
+          15,
+          [
+            "crouch",
+            "w"
+          ]
+        ],
+        [
+          25,
+          [
+            "w"
+          ]
+        ],
+        [
+          15,
+          []
+        ]
+      ],
+      "default": {
+        "samples": 65,
+        "crawl_phase_max_planar_err_cm": 19.474,
+        "post_transition_max_planar_err_cm": 89.982,
+        "full_max_3d_err_cm": 202.908,
+        "full_mean_3d_err_cm": 69.549,
+        "final_3d_err_cm": 202.908
+      },
+      "measured_crawl": {
+        "samples": 65,
+        "crawl_phase_max_planar_err_cm": 0.142,
+        "post_transition_max_planar_err_cm": 58.758,
+        "full_max_3d_err_cm": 279.833,
+        "full_mean_3d_err_cm": 76.282,
+        "final_3d_err_cm": 279.833
+      }
+    }
+  }
+}

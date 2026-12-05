@@ -230,13 +230,74 @@ def project_rail(points, position):
     return phase, tuple(p - q for p, q in zip(position, best[1])), traversed
 
 
+def _evaluate_gravity_fields(fields, point):
+    """Evaluate highest-priority active static gravity unit vector at ``point``, or None."""
+    best_priority = None
+    total = [0.0, 0.0, 0.0]
+    px, py, pz = point
+    for field in fields:
+        shape = field.get("region_shape", "sphere")
+        center = field.get("region_center") or field.get("center", [0.0, 0.0, 0.0])
+        dx, dy, dz = px - center[0], py - center[1], pz - center[2]
+        if shape == "sphere":
+            r = float(field.get("radius", 0.0))
+            if dx * dx + dy * dy + dz * dz > r * r:
+                continue
+        elif shape == "box":
+            rx, ry, rz = field.get("rotation", [0.0, 0.0, 0.0])
+            cx, sx = math.cos(-rx), math.sin(-rx)
+            cy, sy = math.cos(-ry), math.sin(-ry)
+            cz, sz = math.cos(-rz), math.sin(-rz)
+            # Inverse of Rx*Ry*Rz is Rz(-rz)*Ry(-ry)*Rx(-rx)
+            ly = cx * dy - sx * dz
+            lz = sx * dy + cx * dz
+            lx = cy * dx + sy * lz
+            lz2 = -sy * dx + cy * lz
+            lx2 = cz * lx - sz * ly
+            ly2 = sz * lx + cz * ly
+            hx, hy, hz = field.get("half_extents", [1.0, 1.0, 1.0])
+            if abs(lx2) > hx or abs(ly2) > hy or abs(lz2) > hz:
+                continue
+        elif shape == "cylinder":
+            r = float(field.get("radius", 0.0))
+            hy = float(field.get("half_extents", [r, r, r])[1])
+            if dx * dx + dz * dz > r * r or abs(dy) > hy:
+                continue
+        kind = field.get("kind", "uniform")
+        if kind == "uniform":
+            vec = list(field.get("vector", [0.0, -1.0, 0.0]))
+        elif kind == "point":
+            c = field.get("center", [0.0, 0.0, 0.0])
+            vec = [c[0] - px, c[1] - py, c[2] - pz]
+            if field.get("inverse"):
+                vec = [-v for v in vec]
+        else:
+            vec = list(field.get("vector", [0.0, -1.0, 0.0]))
+        norm = math.sqrt(sum(v * v for v in vec))
+        if norm < 1e-9:
+            continue
+        unit = [v / norm for v in vec]
+        prio = int(field.get("priority", 0))
+        if best_priority is None or prio > best_priority:
+            best_priority = prio
+            total = unit
+        elif prio == best_priority:
+            total = [a + b for a, b in zip(total, unit)]
+    if best_priority is None:
+        return None
+    norm = math.sqrt(sum(v * v for v in total))
+    return [v / norm for v in total] if norm > 1e-9 else None
+
+
 class GalaxyImporter:
     def __init__(self, root, galaxy, *, scale=0.01, scenarios=None, all_scenarios=False,
-                 source_lava_rail=False, source_lava_fire=False):
+                 source_lava_rail=False, source_lava_fire=False, electric_post_push=False):
         self.root = Path(root).resolve()
         self.galaxy = galaxy
         self.source_lava_rail = source_lava_rail
         self.source_lava_fire = source_lava_fire
+        self.electric_post_push = electric_post_push
+        self.shadow_gravity_fields = []
         self.scale = float(scale)
         if not math.isfinite(self.scale) or self.scale <= 0:
             raise ImportFailure("scale must be finite and positive")
@@ -578,13 +639,21 @@ class GalaxyImporter:
         curve = [self._world_rail_point(obj, point) for point in curve]
         return (info, points, curve) if len(curve) >= 2 else None
 
-    def _gravity(self, obj):
+    def _gravity(self, obj, *, allow_shadow=False):
         name, row, r = obj["name"], obj["record"], obj["rotation"]
         if not name.startswith("Global") or "Gravity" not in name:
             return None
-        if row.get("Gravity_type", "Normal") not in ("Normal", ""):
-            self.unsupported[f"non_player_gravity:{name}"] += 1
-            return None
+        gtype = row.get("Gravity_type", "Normal")
+        if gtype not in ("Normal", ""):
+            if allow_shadow and gtype == "Shadow":
+                pass
+            else:
+                if gtype == "Shadow":
+                    shadow_field = self._gravity(obj, allow_shadow=True)
+                    if shadow_field is not None:
+                        self.shadow_gravity_fields.append(shadow_field)
+                self.unsupported[f"non_player_gravity:{name}"] += 1
+                return None
         position = mul(obj["position"], self.scale)
         up = apply(r, (0, 1, 0))
         dimensions = mul(vector(row, "scale", 1), 500 * self.scale)
@@ -718,6 +787,7 @@ class GalaxyImporter:
         gravity_roads = []
         electric_rails = []
         lava_prominences = []
+        lava_prominence_triples = []
         spawns = {}
         source_stars = []
         mapped = Counter()
@@ -825,6 +895,38 @@ class GalaxyImporter:
                                                f"{rail_description}, {fire_description}, no clipping reset or original model/effects/sound."}}
                 lava_prominences.append((hazard, int(row.get("SW_A", -1)), obj["zone"]))
                 continue
+            if name == "LavaProminenceTriple":
+                scale_y = float(row.get("scale_y", 1.0) or 1.0)
+                if not math.isfinite(scale_y) or scale_y <= 0:
+                    self.unsupported["LavaProminenceTriple:invalid_scale"] += 1
+                    continue
+                rotate_vel = float(optional_arg(row, 0, 100))
+                appear_time = max(0, int(optional_arg(row, 1, 0)))
+                spec = {
+                    "unit_scale": self.scale,
+                    "scale_y": scale_y,
+                    "rotate_vel": rotate_vel,
+                    "appear_time": appear_time,
+                }
+                rules = [PETARI_SOURCE + "MapObj/LavaProminenceTriple.cpp"]
+                fire_description = "reference fire damage"
+                if self.source_lava_fire:
+                    spec["source_fire"] = True
+                    rules.extend(PETARI_SOURCE + f"Player/{file}" for file in ("MarioDamage.cpp", "MarioConst.cpp"))
+                    fire_description = "Galaxy 1 strong-fire movement with simulator collision"
+                hazard = {
+                    **base,
+                    "kind": "lava_prominence_triple",
+                    "rotation": euler_xyz(obj["rotation"]),
+                    "lava_prominence_triple": spec,
+                    "source": {
+                        "class": name,
+                        "rules": rules,
+                        "notice": f"Petari 3-arc angular sensor (sNoSensorTable, ring 1900*scale_y, sphere 80*scale_y, 60 Hz rotation); {fire_description}.",
+                    },
+                }
+                lava_prominence_triples.append((hazard, int(row.get("SW_APPEAR", -1)), obj["zone"]))
+                continue
             if name == "ElectricRail":
                 rail = self._rail(obj)
                 if rail is None:
@@ -833,17 +935,20 @@ class GalaxyImporter:
                 info, points, curve = rail
                 posts = [self._world_rail_point(obj, vector(p, "pnt0"))
                          for p in points if int(p.get("point_arg0", -1)) == -1]
-                hazard = {**base, "kind": "electric_rail", "electric_rail": {
-                    "path": curve, "posts": posts, "layers": optional_arg(row, 0, 1), "radius": 30 * self.scale}}
+                rail_spec = {
+                    "path": curve, "posts": posts, "layers": optional_arg(row, 0, 1), "radius": 30 * self.scale,
+                    **({"inactive_post_push": True} if self.electric_post_push else {}),
+                }
+                hazard = {**base, "kind": "electric_rail", "electric_rail": rail_spec}
                 if optional_arg(row, 4, 0):
                     closed = str(info.get("closed", "OPEN")).upper() in ("CLOSE", "CLOSED")
-
-                    hazard["electric_rail"]["gravity_origin"] = clipping_center(
+                    origin = clipping_center(
                         rail_controls(points, closed), 100, lambda point: self._world_rail_point(obj, point))
+                    hazard["electric_rail"]["gravity_origin"] = origin
                     hazard["source"] = {"class": name, "obj_arg4": optional_arg(row, 4, 0),
                                         "gravity_origin": "source-coordinate rail clipping-box centre",
                                         "rules": [PETARI_SOURCE + "MapObj/ElectricRail.cpp", PETARI_SOURCE + "Util/RailUtil.cpp"],
-                                        "notice": "Initial native normal-gravity direction is frozen at the clipping centre. The wire collider still uses a sampled curve; shadow-only fallback fields and original rendering are not ported."}
+                                        "notice": "Initial native normal-gravity direction is frozen at the clipping centre (falling back to Shadow-only gravity fields when outside Normal fields). The wire collider still uses a sampled curve; original rendering is not ported."}
                 electric_rails.append((hazard, int(row.get("SW_SLEEP", -1)), int(row.get("SW_A", -1)), obj["zone"]))
                 continue
             if name in ("PowerStar", "GrandStar", "GreenStar"):
@@ -1022,6 +1127,14 @@ class GalaxyImporter:
             if any(signal not in written for signal in (rail.get("sleep_signal"), rail["electric_rail"].get("disable_signal")) if signal is not None):
                 self.unsupported["ElectricRail:signal_without_ported_writer"] += 1
                 continue
+            origin = rail["electric_rail"].get("gravity_origin")
+            if origin is not None and self.shadow_gravity_fields:
+                if _evaluate_gravity_fields(gravity_fields, origin) is None:
+                    shadow_dir = _evaluate_gravity_fields(self.shadow_gravity_fields, origin)
+                    if shadow_dir is not None:
+                        rail["electric_rail"].pop("gravity_origin", None)
+                        rail["electric_rail"]["up"] = [-shadow_dir[0], -shadow_dir[1], -shadow_dir[2]]
+                        rail.setdefault("source", {})["shadow_gravity_fallback"] = True
             hazards.append(rail); mapped["electric_rails"] += 1
         for hazard, signal, zone in lava_prominences:
             if signal >= 0:
@@ -1030,6 +1143,13 @@ class GalaxyImporter:
                     self.unsupported[hazard["source"]["class"] + ":signal_without_ported_writer"] += 1
                     continue
             hazards.append(hazard); mapped["lava_prominences"] += 1
+        for hazard, signal, zone in lava_prominence_triples:
+            if signal >= 0:
+                hazard["lava_prominence_triple"]["signal"] = signal_key(zone, signal)
+                if hazard["lava_prominence_triple"]["signal"] not in written:
+                    self.unsupported["LavaProminenceTriple:signal_without_ported_writer"] += 1
+                    continue
+            hazards.append(hazard); mapped["lava_prominence_triples"] += 1
         for field in gravity_fields:
             extra = self.field_extras.get(field["id"])
             if not extra:
@@ -1213,6 +1333,8 @@ def main(argv=None):
     parser.add_argument("--source-lava-rail", action="store_true", help="Use source-coordinate motion on LavaProminence rails")
     parser.add_argument("--source-lava-fire", action="store_true",
                         help="Use Galaxy 1 FireDance and FireRun movement on LavaProminence contact")
+    parser.add_argument("--electric-post-push", action="store_true",
+                        help="Keep disabled ElectricRail endpoint posts solid with sendMsgPush separation")
     parser.add_argument("--id", dest="level_id")
     parser.add_argument("--force", action="store_true", help="Replace an existing output file")
     args = parser.parse_args(argv)
@@ -1221,7 +1343,8 @@ def main(argv=None):
             raise ImportFailure(f"Output exists: {args.output}; use --force to replace it")
         imported = GalaxyImporter(args.root, args.galaxy, scale=args.scale, scenarios=args.scenarios,
                                   all_scenarios=args.all_scenarios, source_lava_rail=args.source_lava_rail,
-                                  source_lava_fire=args.source_lava_fire).build(args.level_id)
+                                  source_lava_fire=args.source_lava_fire,
+                                  electric_post_push=args.electric_post_push).build(args.level_id)
         if args.measured_crawl:
             imported["player_physics"]["ground_response"]["galaxy_crawl_speed"] = GALAXY_CRAWL_SPEED
         write_atomic(args.output, imported, args.force)

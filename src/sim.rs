@@ -522,6 +522,7 @@ pub struct CompiledLevel {
     jets: Vec<CompiledJet>,
     electric_rails: Vec<CompiledElectricRail>,
     lava_prominences: Vec<lava_prominence::CompiledProminence>,
+    lava_prominence_triples: Vec<lava_prominence::CompiledProminenceTriple>,
     /// Indices of the active poles and hearts in the level.
     poles: Vec<usize>,
     hearts: Vec<usize>,
@@ -868,6 +869,7 @@ impl CompiledLevel {
                     && h.flame_jet.is_none()
                     && h.electric_rail.is_none()
                     && h.lava_prominence.is_none()
+                    && h.lava_prominence_triple.is_none()
             })
             .map(|h| h.kind == "kill")
             .collect();
@@ -880,6 +882,7 @@ impl CompiledLevel {
                     && h.flame_jet.is_none()
                     && h.electric_rail.is_none()
                     && h.lava_prominence.is_none()
+                    && h.lava_prominence_triple.is_none()
             })
             .map(|h| Shape::Box {
                 center: h.position,
@@ -1004,6 +1007,7 @@ impl CompiledLevel {
         let mut fire_bars = Vec::new();
         let mut electric_rails = Vec::new();
         let mut lava_prominences = Vec::new();
+        let mut lava_prominence_triples = Vec::new();
         for (index, h) in level
             .hazards
             .iter()
@@ -1015,6 +1019,13 @@ impl CompiledLevel {
                     index,
                     lava,
                     lava.signal.as_deref().map(&mut intern),
+                ));
+            }
+            if let Some(triple) = &h.lava_prominence_triple {
+                lava_prominence_triples.push(lava_prominence::CompiledProminenceTriple::new(
+                    index,
+                    h,
+                    triple.signal.as_deref().map(&mut intern),
                 ));
             }
             if let Some(rail) = &h.electric_rail {
@@ -1232,6 +1243,7 @@ impl CompiledLevel {
             jets,
             electric_rails,
             lava_prominences,
+            lava_prominence_triples,
             poles: level_poles,
             hearts: level_hearts,
         };
@@ -1635,6 +1647,8 @@ pub struct State {
     electric_disabled: Vec<bool>,
     #[serde(skip)]
     lava_prominences: Vec<lava_prominence::ProminenceState>,
+    #[serde(skip)]
+    lava_prominence_triples: Vec<lava_prominence::ProminenceTripleState>,
     #[serde(skip_serializing_if = "Option::is_none")]
     galaxy_burn: Option<galaxy_fire::Burn>,
     #[serde(skip)]
@@ -2063,6 +2077,11 @@ impl State {
                         p.signal.is_some(),
                     )
                 })
+                .collect(),
+            lava_prominence_triples: c
+                .lava_prominence_triples
+                .iter()
+                .map(|p| lava_prominence::ProminenceTripleState::new(&c.level.hazards[p.index], p))
                 .collect(),
             toggle_prev: vec![false; c.logic.len()],
             history: if c.clones.is_empty() {
@@ -4498,6 +4517,7 @@ impl State {
                                 planar,
                                 desired,
                                 speed * self.ground_props.slow,
+                                self.up,
                             )
                         }
                         _ => {
@@ -6898,11 +6918,12 @@ impl State {
             .normalize_or(Vec3::Y)
     }
     fn update_electric_rails(&mut self, c: &CompiledLevel, squat: bool) {
+        let body_radius = self.body_radius();
         for (k, compiled) in c.electric_rails.iter().enumerate() {
             if compiled.disable.is_some_and(|s| self.signals[s]) {
                 self.electric_disabled[k] = true;
             }
-            if self.electric_disabled[k] || compiled.sleep.is_some_and(|s| !self.signals[s]) {
+            if compiled.sleep.is_some_and(|s| !self.signals[s]) {
                 continue;
             }
             if self.position.cmplt(compiled.min).any() || self.position.cmpgt(compiled.max).any() {
@@ -6912,6 +6933,27 @@ impl State {
                 .electric_rail
                 .as_ref()
                 .unwrap();
+            if self.electric_disabled[k] {
+                if rail.inactive_post_push {
+                    // Petari `ElectricRailPoint::attackSensor`: inactive posts push Mario out
+                    // (`sendMsgPush`) without dealing electric damage.
+                    let min_dist = body_radius + 0.35;
+                    for &point in &compiled.posts {
+                        let offset = self.position - point;
+                        let dist_sq = offset.length_squared();
+                        if dist_sq < min_dist * min_dist {
+                            let radial = (offset - self.up * offset.dot(self.up))
+                                .normalize_or(offset.normalize_or(self.facing));
+                            self.position = point + radial * min_dist;
+                            let into = self.velocity.dot(radial);
+                            if into < 0.0 {
+                                self.velocity -= radial * into;
+                            }
+                        }
+                    }
+                }
+                continue;
+            }
             for layer in 0..rail.layers {
                 if !squat {
                     for edge in rail.path.windows(2) {
@@ -6923,7 +6965,7 @@ impl State {
                                 / segment.length_squared().max(1e-12))
                             .clamp(0.0, 1.0);
                         if self.position.distance_squared(near)
-                            < (BODY_RADIUS + rail.radius).powi(2)
+                            < (body_radius + rail.radius).powi(2)
                         {
                             self.damage(self.position - near);
                             break;
@@ -6934,7 +6976,7 @@ impl State {
                 // attack a crouching player (35 game units).
                 let start = layer as usize * rail.posts.len();
                 for &point in &compiled.posts[start..start + rail.posts.len()] {
-                    if self.position.distance_squared(point) < (BODY_RADIUS + 0.35).powi(2) {
+                    if self.position.distance_squared(point) < (body_radius + 0.35).powi(2) {
                         self.damage(self.position - point);
                         break;
                     }
@@ -7100,6 +7142,15 @@ impl State {
             .iter()
             .enumerate()
             .map(|(k, p)| (&c.level.hazards[p.index].id, &self.lava_prominences[k]))
+            .collect::<std::collections::BTreeMap<_, _>>());
+        json["lava_prominence_triples"] = serde_json::json!(c
+            .lava_prominence_triples
+            .iter()
+            .enumerate()
+            .map(|(k, p)| (
+                &c.level.hazards[p.index].id,
+                &self.lava_prominence_triples[k]
+            ))
             .collect::<std::collections::BTreeMap<_, _>>());
         json["clone_positions"] = serde_json::json!(self
             .clone_positions(c)

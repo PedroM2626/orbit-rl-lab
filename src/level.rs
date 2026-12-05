@@ -1591,6 +1591,9 @@ pub struct Hazard {
     pub electric_rail: Option<ElectricRail>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lava_prominence: Option<LavaProminence>,
+    /// Required for `kind: "lava_prominence_triple"`; forbidden otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lava_prominence_triple: Option<LavaProminenceTriple>,
     /// The hazard exists only while this stage signal is on (`SW_SLEEP`); only
     /// `fire_bar` hazards support it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1626,6 +1629,33 @@ fn prominence_wait() -> u32 {
 fn prominence_speed() -> f32 {
     20.0
 }
+/// Petari `LavaProminenceTriple.cpp`: three rotating lava-arc sensors around a ring
+/// (`sNoSensorTable`, radius `1900 * scale_y`, hit sphere `80 * scale_y`, `rotate_vel / 100` deg/60Hz).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct LavaProminenceTriple {
+    #[serde(default = "triple_unit_scale")]
+    pub unit_scale: f32,
+    #[serde(default = "triple_scale_y")]
+    pub scale_y: f32,
+    #[serde(default = "triple_rotate_vel")]
+    pub rotate_vel: f32,
+    #[serde(default)]
+    pub appear_time: u32,
+    /// Use the Galaxy 1 strong-fire player response on contact.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub source_fire: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signal: Option<String>,
+}
+fn triple_unit_scale() -> f32 {
+    0.01
+}
+fn triple_scale_y() -> f32 {
+    1.0
+}
+fn triple_rotate_vel() -> f32 {
+    100.0
+}
 /// Galaxy ElectricRail collision sampled from the original cubic path.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ElectricRail {
@@ -1645,6 +1675,10 @@ pub struct ElectricRail {
     pub gravity_origin: Option<Vec3>,
     #[serde(default)]
     pub disable_signal: Option<String>,
+    /// Petari `ElectricRailPoint::attackSensor`: after `disable_signal` turns the wire off,
+    /// endpoint posts (`radius = 0.35 m`) remain solid and push the player out (`sendMsgPush`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub inactive_post_push: bool,
 }
 fn rail_layers() -> u8 {
     1
@@ -3558,6 +3592,7 @@ impl Level {
                         | "flame_jet"
                         | "electric_rail"
                         | "lava_prominence"
+                        | "lava_prominence_triple"
                 ),
                 "unknown hazard",
             )?;
@@ -3581,6 +3616,24 @@ impl Level {
                 (h.kind == "lava_prominence") == h.lava_prominence.is_some(),
                 "lava_prominence parameters are required only for lava_prominence hazards",
             )?;
+            check(
+                (h.kind == "lava_prominence_triple") == h.lava_prominence_triple.is_some(),
+                "lava_prominence_triple parameters are required only for lava_prominence_triple hazards",
+            )?;
+            if let Some(triple) = &h.lava_prominence_triple {
+                check(
+                    triple.unit_scale.is_finite()
+                        && triple.unit_scale > 0.0
+                        && triple.scale_y.is_finite()
+                        && triple.scale_y > 0.0
+                        && triple.rotate_vel.is_finite(),
+                    "invalid lava_prominence_triple parameters",
+                )?;
+                check(
+                    triple.signal.as_deref().is_none_or(written),
+                    "lava_prominence_triple signal has no writer",
+                )?;
+            }
             if let Some(lava) = &h.lava_prominence {
                 let length: f32 = lava.path.windows(2).map(|p| p[0].distance(p[1])).sum();
                 check(

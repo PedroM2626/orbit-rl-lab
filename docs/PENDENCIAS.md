@@ -402,9 +402,17 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   [Salto correndo](IMPORT_GALAXY.md#forward-running-jumps).
   [Center](IMPORT_GALAXY.md#center-course-without-the-fight).
 - A caminhada agachada horizontal tem a opção `--measured-crawl`, conferida
-  nas entradas de Center e Twisty Trials. Faltam curvas e rampas, analógico
-  parcial, transição exata ao soltar o agachamento com direção pressionada e
-  atualizar as rotas que divergem com a opção ativa.
+  nas entradas de Center e Twisty Trials. Em 5 de dezembro de 2026 três novas
+  capturas no Dolphin ([comparação](../benchmarks/galaxy_crawl_transitions_dolphin_20261205.json))
+  mediram a curva de 90° agachado (`4,55°/controle` constante a `5,20 cm/controle`,
+  calibrada em `src/sim/galaxy_crawl.rs`, reduzindo o erro 3D máximo em
+  `twisty_crawl_turn_90deg` de `158,27 cm` para `4,88 cm` e erro final `1,09 cm`)
+  e a transição ao soltar o agachamento andando (`twisty_crawl_release`: erro 3D
+  máximo de `206,01 cm` para `39,08 cm`; em `center_crawl_release` o erro planar
+  durante o agachamento caiu de `19,47 cm` para `0,14 cm`, mas a subida posterior
+  da escadaria com rumo fixo diverge). Faltam rampas, analógico parcial, o dip
+  exato de levantar ao soltar o agachamento e atualizar as rotas de Double Time e
+  Center com a opção ativa.
   [Medições](IMPORT_GALAXY.md#horizontal-crouch-walk-5-december-2026).
 - Completar direção durante o lançamento, câmera/animação originais e mistura
   exata de matrizes/transformações.
@@ -419,27 +427,39 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   usa a reação de movimento de Galaxy 1, incluindo o salto na direção oposta à
   gravidade, novo dano ao cair na lava e recuperação em corrida. Cinco
   continuações no Dolphin confirmaram que o desfecho depende dos controles.
-  Faltam comparar essas trajetórias com entradas pareadas, portar o clipping
-  pela câmera e os efeitos e verificar sensores e prioridade de colisões por
-  quadro. [Captura dos trilhos](../benchmarks/galaxy_lava_dolphin_20261205.json).
+  Em 5 de dezembro de 2026 uma [comparação pareada de entradas](../benchmarks/galaxy_fire_paired_20261205.json)
+  no plano inclinado da gravidade de impacto conferiu as cinco ramificações
+  (`neutral` com erro vertical médio de `0,0901 m` nos 40 controles iniciais e
+  reincidência em lava; `recorded` e `forward` percorrendo `fire_dance -> windup -> fire_run -> recovery`;
+  `right` evidenciando a divergência entre o plano local e a curvatura real do
+  planeta em Center). Faltam a comparação sobre a geometria completa com câmera
+  dinâmica, portar o clipping pela câmera e os efeitos e verificar sensores e
+  prioridade de colisões por quadro. [Captura dos trilhos](../benchmarks/galaxy_lava_dolphin_20261205.json).
   [Comparação das reações](IMPORT_GALAXY.md#strong-fire-hit-response).
-- Portar o sensor angular de `LavaProminenceTriple` e os demais atores ainda sem
-  adaptação. O [ramo `LavaProminenceEnvironment`](https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/MapObj/LavaProminenceTriple.cpp)
+- `LavaProminenceTriple`: em 5 de dezembro de 2026 o sensor angular de três
+  arcos (`sNoSensorTable`, raio `1900 * scale_y`, esfera `80 * scale_y`, rotação
+  a 60 Hz em `mRotateVel / 100`, `appear_time` e `source_fire`) foi portado do
+  Petari em `src/sim/lava_prominence.rs` e `tools/import_galaxy.py` (validado
+  nos 3 objetos reais de `HellProminenceGalaxy` cenário 3 e em
+  `tests/lava_prominence.rs`). O [ramo `LavaProminenceEnvironment`](https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/MapObj/LavaProminenceTriple.cpp)
   não inicializa HitSensor; seus dois objetos de Center representam uma pendência
-  visual/de efeitos, sem dano de contato original a implementar.
+  visual/de efeitos, sem dano de contato original a implementar. Demais atores
+  ainda sem adaptação seguem em aberto.
 - Reproduzir clones com comportamento comprovado; o perseguidor atual é aproximado.
 - Completar pausa pelo star pointer, AnimScaleController e animações/efeitos do
   colapso; calibrar disparo e fronteiras de quadros no jogo. O
   [encolhimento nos eixos locais X/Z](../benchmarks/collapse_shrink_20261124.json)
   já está implementado em 218 plataformas, com colisão, raios e renderização.
 - Completar casos de sinais sem escritor implementado.
-- Completar o fallback de gravidade exclusiva de sombras e os efeitos/fade e
-  empurrão dos postes inativos de ElectricRail. O
+- `ElectricRail` (5 de dezembro de 2026): portados o empurrão `sendMsgPush` dos
+  postes inativos após `SW_A` (opção `--electric-post-push` / `inactive_post_push`,
+  passando 8/8 nas quatro rotas canônicas Galaxy em Windows GNU) e o fallback
+  para campos de gravidade exclusivos `Shadow` no centro de clipping em
+  `tools/import_galaxy.py` (`ElectricRail.cpp`). O
   [adaptador de gravidade inicial](../benchmarks/electric_rail_gravity_20261123.json)
   já importa `Obj_arg4` pelo centro de clipping e mantém as posições iniciais
-  dos postes. O centro de clipping agora usa as coordenadas de arco da curva
-  original. A cobertura do modo congelado é sintética. Ainda faltam comparação
-  de trajetórias no jogo e equivalência da curva usada na colisão do fio.
+  dos postes. A cobertura do modo congelado é sintética. Ainda faltam efeitos/fade,
+  comparação de trajetórias no jogo e equivalência da curva usada na colisão do fio.
 - Completar semânticas das superfícies, reações a dano, efeitos e atores de missão.
 - Obter implementação ou medições adequadas para atores de Galaxy 2 ausentes no
   checkout incompleto de Garigari; nomes de símbolos não bastam como comportamento.
