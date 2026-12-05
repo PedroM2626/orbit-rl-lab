@@ -444,15 +444,17 @@ and a Tick Tock Clock savestate.
 
 Projectiles use simulator floor and wall probes. On contact they start the DS
 fire-burn state. The player hops, runs and can steer or hop again. Three
-damage pulses land on controls 1, 31 and 61 in the recorded trials. The native
-test matches the two [DeSmuME burn recordings](../benchmarks/ds_burn_fire_20261204.json)
-through recovery at control 81 with no input and control 74 with a jump and
-turn. The test uses a flat floor and compares position, state and health. The
+damage pulses land on controls 1, 31 and 61 in the recorded trials. The
+[DeSmuME recordings](../benchmarks/ds_burn_fire_20261204.json) cover recovery
+at control 81 with no input and at control 74 with a jump and turn. A third
+trial sets the static CLPS floor class bits to 1 in emulator memory. On that
+floor the player stays planted and starts running at control 3. The
 [recorder](../tools/measure_sm64ds_burn.py) holds the horizontal sample point
-over one stretch of floor to isolate the motion.
+over one flat stretch of floor to isolate the motion. The native test compares
+position, state and health at every sampled control.
 [Player burn source](https://github.com/tangosdev/sm64ds-decomp/blob/f7995e8211742ddb706266241a373e661ad4ada5/src/game/player/d_a_ply_methods.cpp#L12499).
 
-Slope contact, shallow-water and floor-class cases, Yoshi swallowing, Mega
+Slope contact, shallow water, Yoshi swallowing, Mega
 knock-away, lost-cap damage, and camera clipping remain open. The repository
 level keeps the option disabled until its routes are verified with the new
 actor active.

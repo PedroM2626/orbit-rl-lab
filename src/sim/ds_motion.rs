@@ -1713,7 +1713,8 @@ impl Mario {
         if self.step == 0 {
             // A jump out of the run plays the faster-burning hop animation.
             self.age += i32::from(self.phase != 0);
-            if !self.airborne {
+            // Burn starts airborne even on class 1, where collision plants him without a hop.
+            if !self.airborne && self.timer < 80 {
                 self.step = 1;
                 self.phase = 0;
             }

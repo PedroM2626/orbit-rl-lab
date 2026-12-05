@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from benchmark_metadata import digest
-from measure_sm64ds_motion import FIELDS, PLAYER, Game
+from measure_sm64ds_motion import CLASSES, FIELDS, PLAYER, Game
 from measure_sm64ds_throw import place_player, read
 
 BURN_FIRE = "0x21071fc"
@@ -15,9 +15,14 @@ CONTACT_POINT = (400, -2330, 430)
 FLAT_POINT = (-1600, -4710, 500)
 
 
-def start_burn(game):
+def start_burn(game, floor_class):
     game.emulator.savestate.load_file(game.states["clock"])
     game.hold("")
+    if floor_class is not None:
+        # Change only the class bits of the 12 static TTC CLPS entries in the loaded game.
+        for index in range(12):
+            address = CLASSES + 8 * index
+            game.poke(address, (read(game, address) & ~0x7000) | floor_class << 12, 4)
     for _ in range(30):
         game.emulator.cycle()
     for control in range(250):
@@ -29,8 +34,8 @@ def start_burn(game):
     raise RuntimeError("The Flame Chomp did not burn the player")
 
 
-def record(game, maneuver):
-    hit_control = start_burn(game)
+def record(game, maneuver, floor_class=None):
+    hit_control = start_burn(game, floor_class)
     origin = [part * 4096 for part in FLAT_POINT]
     for axis, coordinate in zip("xyz", origin):
         game.poke(PLAYER + FIELDS[axis][0], coordinate, 4)
@@ -60,7 +65,8 @@ def record(game, maneuver):
                      "offset_fixed": [row[axis] - value for axis, value in zip("xyz", origin)],
                      "buttons": buttons})
         if row["state"] != BURN_FIRE:
-            return {"hit_control": hit_control, "health_before": health_before, "samples": rows}
+            return {"hit_control": hit_control, "health_before": health_before, "samples": rows,
+                    **({"floor_class": floor_class} if floor_class is not None else {})}
     raise RuntimeError("The player did not finish the burn in the capture interval")
 
 
@@ -74,7 +80,8 @@ def main():
         parser.error("Select a fresh output path")
     with TemporaryDirectory(prefix="mario-rl-ds-burn-", ignore_cleanup_errors=True) as folder:
         game = Game(args.rom, {"clock": args.state}, Path(folder))
-        first, second = ({"neutral": record(game, False), "jump_and_turn": record(game, True)} for _ in range(2))
+        first, second = ({"neutral": record(game, False), "jump_and_turn": record(game, True),
+                          "class_one": record(game, False, floor_class=1)} for _ in range(2))
     report = {"kind": "ds_ttc_fire_burn", "rom_sha256": digest(args.rom), "state_sha256": digest(args.state),
               "control_rate_hz": 30, "second_run_identical": first == second, "scenes": first}
     with args.output.open("x", encoding="utf-8") as output:

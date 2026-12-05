@@ -601,8 +601,9 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   `--amps` do importador, desligada na fase até as rotas serem refeitas.
 - A [mira e os projéteis do Flame Chomp](IMPORT_DS.md#flame-chomp-4-december-2026)
   estão disponíveis com `--flame-chomp`. A corrida, o pulo e o dano da queimadura
-  em piso plano foram conferidos em duas gravações. Faltam validar contato em
-  rampas, água rasa e classes de piso, dano sem boné, interação com Yoshi e Mega,
+  em piso plano foram conferidos em três gravações, incluindo a entrada sem
+  pulo no piso de classe 1. Faltam validar contato em rampas, água rasa,
+  dano sem boné, interação com Yoshi e Mega,
   recorte pela câmera e rotas com a opção ligada.
 - O [Enemy Switch/Spawner reutilizável](IMPORT_DS.md#enemy-switch-and-spawner-4-december-2026)
   de TTC está disponível com `--enemy-spawners`. A gravação confirma disparo,

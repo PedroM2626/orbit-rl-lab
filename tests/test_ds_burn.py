@@ -18,8 +18,15 @@ class DsBurnTest(unittest.TestCase):
         self.assertTrue(report["second_run_identical"])
         with TemporaryDirectory() as directory:
             path = Path(directory) / "burn.json"
-            path.write_text(json.dumps(arena([0, 1, 0], [0, 0, 6.3])), encoding="utf-8")
             for name, scene in report["scenes"].items():
+                level = arena([0, 1, 0], [0, 0, 6.3])
+                if "floor_class" in scene:
+                    level["platforms"] = []
+                    level["meshes"] = [{"id": "floor", "vertices": [[-50, 0, -50], [50, 0, -50],
+                                         [50, 0, 50], [-50, 0, 50]], "triangles": [[0, 2, 1], [0, 3, 2]],
+                                         "surfaces": ["PLANE", "PLANE"]}]
+                    level["ds_floor_classes"] = {"PLANE": scene["floor_class"]}
+                path.write_text(json.dumps(level), encoding="utf-8")
                 with BatchEnv(path, num_envs=1, seed=0) as env:
                     for _ in range(220):
                         env.step(IDLE)
