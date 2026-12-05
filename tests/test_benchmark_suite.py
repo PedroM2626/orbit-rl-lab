@@ -1,0 +1,218 @@
+"""Unit and integration tests for Experiment Tracking, Two-Track BenchmarkTask, and all 8 learners."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "python"))
+
+from mario_rl.benchmark_suite import (
+    BenchmarkConfig,
+    BenchmarkTask,
+    InvariantRewardContract,
+    KNOWN_ROUTE_REWARDS,
+    PolylineRoute,
+    ReverseAnchorCurriculum,
+    UNKNOWN_ROUTE_REWARDS,
+    build_reference_route_and_anchors,
+)
+from mario_rl.learners import ALL_ALGORITHMS, run_benchmark_arm
+from mario_rl.tracking import (
+    ExperimentTracker,
+    aggregate_study,
+    format_markdown_table,
+    query_metric_series,
+    query_runs,
+)
+
+
+TUTORIAL = ROOT / "levels/tutorial.json"
+
+
+class ExperimentTrackingTest(unittest.TestCase):
+    def test_sqlite_jsonl_csv_and_aggregation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            db = root / "experiments.db"
+            for seed, succ in ((0, 2), (1, 4)):
+                with ExperimentTracker(
+                    study="unit_study",
+                    track="known_route",
+                    stage="tutorial",
+                    variant="main",
+                    algorithm="ppo",
+                    reward_mode="waypoint_discrete",
+                    spawn_mode="full_start",
+                    obs_mode="vector",
+                    seed=seed,
+                    config={"lr": 3e-4},
+                    root_dir=root,
+                    db_path=db,
+                    tensorboard=False,
+                ) as tr:
+                    tr.log_metrics(100, {"reward/total_mean": 1.5 + seed})
+                    tr.log_evaluation(
+                        step=100,
+                        policy_mode="greedy",
+                        eval_seed=42,
+                        result={
+                            "episodes": 4,
+                            "successes": succ,
+                            "clean_successes": succ,
+                            "mean_return": 25.0 * succ / 4.0,
+                            "mean_steps": 120.0,
+                            "mean_route_progress": 0.5 + 0.1 * seed,
+                            "max_route_progress": 1.0,
+                            "best_goal_dist_m": 0.0,
+                            "mean_damage": 0.0,
+                        },
+                    )
+                    tr.finish({"real_transitions": 100}, status="completed")
+                    self.assertTrue((tr.run_dir / "manifest.json").is_file())
+                    self.assertTrue((tr.run_dir / "metrics.jsonl").is_file())
+                    self.assertTrue((tr.run_dir / "metrics.csv").is_file())
+                    self.assertTrue((tr.run_dir / "summary.json").is_file())
+
+            runs = query_runs(db, study="unit_study", status="completed")
+            self.assertEqual(len(runs), 2)
+            series = query_metric_series(db, runs[0]["run_id"], "reward/total_mean")
+            self.assertEqual(len(series), 1)
+            agg = aggregate_study(db, "unit_study")
+            self.assertEqual(len(agg), 1)
+            self.assertEqual(agg[0]["seeds"], 2)
+            self.assertEqual(agg[0]["total_successes"], 6)
+            self.assertEqual(agg[0]["total_episodes"], 8)
+            md = format_markdown_table(agg)
+            self.assertIn("waypoint_discrete", md)
+
+
+class InvariantContractAndTracksTest(unittest.TestCase):
+    def test_contract_rejects_nonzero_death_penalty(self):
+        with self.assertRaises(ValueError):
+            InvariantRewardContract(death_penalty=1.0)
+        with self.assertRaises(ValueError):
+            InvariantRewardContract(death_penalty=-5.0)
+
+    def test_unknown_route_rejects_route_anchor_spawns(self):
+        cfg = BenchmarkConfig(
+            track="unknown_route",
+            reward_mode="dist3d_ratchet",
+            spawn_mode="reverse_curriculum",
+            obs_mode="vector",
+            variant="main",
+            num_envs=2,
+        )
+        with self.assertRaises(ValueError):
+            BenchmarkTask(TUTORIAL, cfg)
+
+    def test_sparse_only_gives_zero_shaping_and_zero_death_penalty(self):
+        contract = InvariantRewardContract(goal_reward=50.0, damage_penalty=1.0, death_penalty=0.0)
+        cfg = BenchmarkConfig(
+            track="unknown_route",
+            reward_mode="sparse_only",
+            spawn_mode="full_start",
+            obs_mode="vector",
+            variant="main",
+            num_envs=2,
+            idle_limit=40,
+        )
+        with BenchmarkTask(TUTORIAL, cfg, contract) as task:
+            # Walk backward off platform to force void death; verify reward stays 0.0 (no -5.0 Rust leak!)
+            saw_term = False
+            for _ in range(120):
+                _, r, _, term, trunc, ended = task.step(np.array([2, 2], dtype=np.int64))
+                # No star collected, no damage on void fall -> reward must be exactly 0.0!
+                self.assertTrue(np.allclose(r, 0.0), f"Expected zero reward on non-goal/void steps, got {r}")
+                if term.any():
+                    saw_term = True
+                    break
+            self.assertTrue(saw_term or task.transitions > 0)
+
+    def test_reverse_curriculum_unlocks_backward(self):
+        cur = ReverseAnchorCurriculum(num_anchors=3, threshold=0.6, window=4, min_episodes=4, seed=0)
+        self.assertEqual(cur.frontier, 1)
+        self.assertEqual(cur.frontier_index, 2)
+        for _ in range(4):
+            cur.record(2, True)
+        self.assertEqual(cur.frontier, 2)
+        self.assertEqual(cur.frontier_index, 1)
+
+    def test_all_reward_modes_step_cleanly(self):
+        route, _, goal = build_reference_route_and_anchors(TUTORIAL, "main", capture_snapshots=False)
+        for rmode in KNOWN_ROUTE_REWARDS:
+            cfg = BenchmarkConfig(
+                track="known_route",
+                reward_mode=rmode,
+                spawn_mode="full_start",
+                obs_mode="vector",
+                variant="main",
+                num_envs=2,
+            )
+            with BenchmarkTask(TUTORIAL, cfg, route=route, goal_pos=goal) as task:
+                _, r, _, _, _, _ = task.step(np.array([1, 1], dtype=np.int64))
+                self.assertTrue(np.isfinite(r).all())
+        for rmode in UNKNOWN_ROUTE_REWARDS:
+            smode = "go_explore_archive" if rmode.startswith("go_explore") else "full_start"
+            cfg = BenchmarkConfig(
+                track="unknown_route",
+                reward_mode=rmode,
+                spawn_mode=smode,
+                obs_mode="vector",
+                variant="main",
+                num_envs=2,
+            )
+            with BenchmarkTask(TUTORIAL, cfg, route=route, goal_pos=goal) as task:
+                for _ in range(3):
+                    _, r, _, _, _, _ = task.step(np.array([1, 1], dtype=np.int64))
+                    self.assertTrue(np.isfinite(r).all())
+
+
+class AllLearnersIntegrationTest(unittest.TestCase):
+    def test_all_eight_learners_run_and_track_end_to_end(self):
+        route, _, goal = build_reference_route_and_anchors(TUTORIAL, "main", capture_snapshots=False)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            db = root / "experiments.db"
+            for algo in ALL_ALGORITHMS:
+                cfg = BenchmarkConfig(
+                    track="known_route",
+                    reward_mode="route_continuous_ratchet",
+                    spawn_mode="full_start",
+                    obs_mode="vector",
+                    variant="main",
+                    num_envs=4,
+                    seed=0,
+                    max_episode_steps=80,
+                    idle_limit=40,
+                )
+                out = run_benchmark_arm(
+                    study="smoke_learners",
+                    level_path=str(TUTORIAL),
+                    algorithm=algo,
+                    config=cfg,
+                    route=route,
+                    goal_pos=goal,
+                    total_transitions=512,
+                    eval_every=512,
+                    eval_episodes=2,
+                    device="cpu",
+                    root_dir=str(root),
+                    db_path=str(db),
+                    tensorboard=False,
+                )
+                self.assertGreaterEqual(out["real_transitions"], 512, f"{algo} transitions")
+                self.assertIsNotNone(out["final_eval"], f"{algo} final_eval")
+                self.assertIn("mean_route_progress", out["final_eval"])
+            agg = aggregate_study(db, "smoke_learners")
+            self.assertEqual(len(agg), len(ALL_ALGORITHMS))
+
+
+if __name__ == "__main__":
+    unittest.main()

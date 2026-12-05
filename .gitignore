@@ -9,4 +9,7 @@ __pycache__/
 /editor/.runtime/
 /local_assets/
 /roms/
+/levels/*_original.json
+/levels/*_static.json
+
 
