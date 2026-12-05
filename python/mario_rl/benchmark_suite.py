@@ -618,7 +618,7 @@ class BenchmarkTask:
         )
         self.rnd_ngu = (
             VectorRNDNGU(
-                int(np.prod(self.observation.shape[1:])),
+                int(self.env.observations.shape[1]),
                 c.num_envs,
                 device=c.rnd_device,
                 seed=c.seed,

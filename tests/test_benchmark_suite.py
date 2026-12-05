@@ -164,7 +164,7 @@ class InvariantContractAndTracksTest(unittest.TestCase):
                 track="unknown_route",
                 reward_mode=rmode,
                 spawn_mode=smode,
-                obs_mode="vector",
+                obs_mode="lidar" if rmode == "novelty_rnd_ngu" else "vector",
                 variant="main",
                 num_envs=2,
             )
