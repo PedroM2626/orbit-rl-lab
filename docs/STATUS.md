@@ -90,6 +90,20 @@ Dolphin error `158.27 -> 4.88 cm`,
 [crawl transitions](../benchmarks/galaxy_crawl_transitions_dolphin_20261205.json)), and
 paired 5-branch strong-fire Dolphin comparisons
 ([fire paired](../benchmarks/galaxy_fire_paired_20261205.json)).
+A follow-up wave on 5 December 2026 added native `mrl_scene` C ABI export + size-binned
+CUDA `GpuBatchRenderer` (`11.6×–57.3×` faster than the legacy JSON `cuda-reference`,
+reaching `5,654–11,556 fps` at `n=256`, while multi-threaded Rust CPU `native` stays
+fastest at `35,690–68,970 fps`, [GPU raster benchmark](../benchmarks/gpu_scene_raster_20261205.json)),
+exposed opt-in `--avatar-visuals` (raised chase-camera facing chevron in `src/sim/render.rs`),
+ported `SmallBully` lava-death coin drops (`bully_spawn_coin` / `bhvMovingYellowCoin`) and
+verified 8/8 full-start LLL Volcano routes with `--enemies` for both `star_05` (1,151 controls)
+and `star_06` (1,266 controls) ([LLL enemies routes](../benchmarks/sm64_lll_volcano_enemies_routes_20261205.json)),
+ported Sunshine `TMapObjFloatOnSea` (`TLeanBlock` + `TMapObjWave`, 11-model `param_table[]`),
+`THamuKuri`/`THaneHamuKuri`, and `THamuKuriLauncher` from `doldecomp/sms` (`src/sim/float_on_sea.rs`,
+`src/sim/sms_enemies.rs`, `tests/sunshine_actors.rs`), measured Galaxy 2 Backflip / Long Jump+Spin /
+Triple Jump in live Dolphin ([Galaxy acrobatics](../benchmarks/galaxy_acrobatics_dolphin_20261205.json)),
+and audited all 21 fixed-clock SM64DS TTC canonical routes across opt-in DS actors
+([DS opt-in audit](../benchmarks/ds_ttc_optin_actors_audit_20261205.json)).
 [100-coin replays](IMPORT_DS.md#objectives-and-mission-filters) and
 [stopped Thwomp seed plans](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
 The Windows GNU adapter build passed 400 Python tests without skips and 229

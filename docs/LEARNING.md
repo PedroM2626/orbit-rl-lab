@@ -351,3 +351,19 @@ uses equal parameter counts and initial weights per seed, retaining all failures
 It finds mixed results: nominal sampled 143/144 with history versus 141/144 for
 zero channels; greedy 48/144 versus 96/144. History therefore remains opt-in and
 does not resolve the long-course or deterministic-policy requirements.
+
+## Native-scene CUDA pixel backend and opt-in avatar heading marker (5 December 2026)
+
+Pixel trainers (`examples/train_ppo_pixels.py`, `examples/train_btr_pixels.py`, and
+`examples/train_learner_comparison.py --obs pixels`) accept:
+
+- `--pixel-backend {native,cuda,cuda-reference}`: `native` (default) uses Rust's
+  multi-threaded CPU rasterizer (`BatchEnv.render`); `cuda` uses the new `mrl_scene`
+  C ABI + size-binned CUDA rasterizer `GpuBatchRenderer` (`python/mario_rl/gpu_scene.py`,
+  **11.6×–57.3× faster** than legacy JSON `cuda-reference` with bit-exact parity on
+  `tutorial` and `> 99%` within ±2/255 across scenes, see [BENCHMARKS](BENCHMARKS.md));
+  `cuda-reference` keeps the legacy per-state JSON `PixelRenderer(backend="cuda")` path.
+- `--avatar-visuals`: opt-in flag (off by default to preserve legacy pixel checkpoints)
+  that sets top-level `avatar_visuals: true` in the derived level so `src/sim/render.rs`
+  draws a bright cyan heading chevron above Mario's body octahedron, clearly visible from
+  the chase camera (`tests/test_gpu_scene.py`).

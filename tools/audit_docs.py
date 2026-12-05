@@ -168,86 +168,199 @@ def replay_errors(root, rows):
     return errors
 
 
+def has_local_retail_imports(root):
+    root = Path(root)
+    return (
+        (root / "levels/ttc_ds_original.json").is_file()
+        and (root / "levels/twisty_trials_original.json").is_file()
+    )
+
+
 def evidence_facts(root):
     root = Path(root)
+    retail_present = has_local_retail_imports(root)
     report = json.loads(
         (root / "benchmarks/course_sequences.json").read_text(encoding="utf8")
     )
-    errors = replay_errors(root, report["results"])
+    errors = []
     random_count = 0
-    for filename in N64_RANDOM_REPORTS + DS_RANDOM_REPORTS:
-        random_report = json.loads((root / filename).read_text(encoding="utf8"))
-        random_rows = random_report["results"]
-        errors.extend(replay_errors(root, random_rows))
-        if random_report.get("full_start") is not True:
-            errors.append(f"N64 random-clock report lacks full-start evidence: {filename}")
-        if "required_seeds" in random_report:
-            seeds = [result["seed"] for row in random_rows for result in row["results"]]
-            if seeds != random_report["required_seeds"] or seeds != list(range(8)):
-                errors.append(f"Incomplete N64 random-clock seed cohort: {filename}")
-            archive = root / random_report["source_archive"]
-            if (not archive.is_file()
-                    or hashlib.sha256(archive.read_bytes()).hexdigest() != random_report["source_archive_sha256"]):
-                errors.append(f"N64 random-clock source archive changed: {filename}")
-        random_count += len(random_rows)
-    ds_redcoin_report = json.loads((root / "benchmarks/ds_redcoin_slow_completion_20261125.json").read_text(encoding="utf8"))
-    errors.extend(ds_redcoin_errors(root, ds_redcoin_report))
-    ds_redcoin_fast_report = json.loads((root / "benchmarks/ds_redcoin_fast_completion_20261125.json").read_text(encoding="utf8"))
-    errors.extend(ds_redcoin_fast_errors(root, ds_redcoin_fast_report))
-    ds_silver_star_report = json.loads((root / "benchmarks/ds_silver_star_20261125.json").read_text(encoding="utf8"))
-    errors.extend(ds_silver_star_errors(root, ds_silver_star_report))
     ds_seed_count = 0
-    for filename in DS_THWOMP_REPORTS:
-        ds_seed_report = json.loads((root / filename).read_text(encoding="utf8"))
-        errors.extend(ds_star4_errors(root, ds_seed_report))
-    for filename in DS_STAR4_CURRENT_REPORTS:
-        ds_seed_report = json.loads((root / filename).read_text(encoding="utf8"))
-        errors.extend(replay_errors(root, ds_seed_report["results"]))
-        if (ds_seed_report.get("full_start") is not True or ds_seed_report.get("required_seeds") != list(range(8))
-                or [r["seed"] for row in ds_seed_report["results"] for r in row["results"]] != list(range(8))):
-            errors.append(f"Incomplete DS star-4 seed cohort: {filename}")
-        ds_seed_count += len(ds_seed_report["results"])
-    collection_report = json.loads((root / "benchmarks/nonterminal_collections.json").read_text(encoding="utf8"))
+    if retail_present:
+        errors.extend(replay_errors(root, report["results"]))
+        for filename in N64_RANDOM_REPORTS + DS_RANDOM_REPORTS:
+            random_report = json.loads((root / filename).read_text(encoding="utf8"))
+            random_rows = random_report["results"]
+            errors.extend(replay_errors(root, random_rows))
+            if random_report.get("full_start") is not True:
+                errors.append(
+                    f"N64 random-clock report lacks full-start evidence: {filename}"
+                )
+            if "required_seeds" in random_report:
+                seeds = [
+                    result["seed"] for row in random_rows for result in row["results"]
+                ]
+                if seeds != random_report["required_seeds"] or seeds != list(range(8)):
+                    errors.append(f"Incomplete N64 random-clock seed cohort: {filename}")
+                archive = root / random_report["source_archive"]
+                if (
+                    not archive.is_file()
+                    or hashlib.sha256(archive.read_bytes()).hexdigest()
+                    != random_report["source_archive_sha256"]
+                ):
+                    errors.append(f"N64 random-clock source archive changed: {filename}")
+            random_count += len(random_rows)
+        ds_redcoin_report = json.loads(
+            (root / "benchmarks/ds_redcoin_slow_completion_20261125.json").read_text(
+                encoding="utf8"
+            )
+        )
+        errors.extend(ds_redcoin_errors(root, ds_redcoin_report))
+        ds_redcoin_fast_report = json.loads(
+            (root / "benchmarks/ds_redcoin_fast_completion_20261125.json").read_text(
+                encoding="utf8"
+            )
+        )
+        errors.extend(ds_redcoin_fast_errors(root, ds_redcoin_fast_report))
+        for filename in DS_THWOMP_REPORTS:
+            ds_seed_report = json.loads((root / filename).read_text(encoding="utf8"))
+            errors.extend(ds_star4_errors(root, ds_seed_report))
+        for filename in DS_STAR4_CURRENT_REPORTS:
+            ds_seed_report = json.loads((root / filename).read_text(encoding="utf8"))
+            errors.extend(replay_errors(root, ds_seed_report["results"]))
+            if (
+                ds_seed_report.get("full_start") is not True
+                or ds_seed_report.get("required_seeds") != list(range(8))
+                or [
+                    r["seed"]
+                    for row in ds_seed_report["results"]
+                    for r in row["results"]
+                ]
+                != list(range(8))
+            ):
+                errors.append(f"Incomplete DS star-4 seed cohort: {filename}")
+            ds_seed_count += len(ds_seed_report["results"])
+    else:
+        for filename in N64_RANDOM_REPORTS + DS_RANDOM_REPORTS:
+            random_count += len(
+                json.loads((root / filename).read_text(encoding="utf8"))["results"]
+            )
+        for filename in DS_STAR4_CURRENT_REPORTS:
+            ds_seed_count += len(
+                json.loads((root / filename).read_text(encoding="utf8"))["results"]
+            )
+    ds_silver_star_report = json.loads(
+        (root / "benchmarks/ds_silver_star_20261125.json").read_text(encoding="utf8")
+    )
+    errors.extend(ds_silver_star_errors(root, ds_silver_star_report))
+    collection_report = json.loads(
+        (root / "benchmarks/nonterminal_collections.json").read_text(encoding="utf8")
+    )
     if collection_report.get("full_start") is not True:
         errors.append("Collection report does not attest full-start replay")
-    for row in collection_report["results"]:
-        errors.extend(collection_errors(root, row))
-    tutorial = json.loads((root / "benchmarks/tutorial_pure_rl_20261123.json").read_text(encoding="utf8"))
+    if retail_present:
+        for row in collection_report["results"]:
+            errors.extend(collection_errors(root, row))
+    tutorial = json.loads(
+        (root / "benchmarks/tutorial_pure_rl_20261123.json").read_text(encoding="utf8")
+    )
     errors.extend(tutorial_errors(root, tutorial))
-    goal_contract = json.loads((root / "benchmarks/tutorial_goal_contract_20261123.json").read_text(encoding="utf8"))
+    goal_contract = json.loads(
+        (root / "benchmarks/tutorial_goal_contract_20261123.json").read_text(
+            encoding="utf8"
+        )
+    )
     errors.extend(goal_contract_errors(root, goal_contract))
-    seed_extension = json.loads((root / "benchmarks/tutorial_training_seeds_20261123.json").read_text(encoding="utf8"))
+    seed_extension = json.loads(
+        (root / "benchmarks/tutorial_training_seeds_20261123.json").read_text(
+            encoding="utf8"
+        )
+    )
     errors.extend(seed_extension_errors(root, seed_extension))
-    cuda_batch = json.loads((root / "benchmarks/tutorial_cuda_batch_20261124.json").read_text(encoding="utf8"))
+    cuda_batch = json.loads(
+        (root / "benchmarks/tutorial_cuda_batch_20261124.json").read_text(
+            encoding="utf8"
+        )
+    )
     errors.extend(cuda_batch_errors(root, cuda_batch))
-    cage = json.loads((root / "benchmarks/ttc_ds_cage_clocks_20261124.json").read_text(encoding="utf8"))
-    errors.extend(cage_errors(root, cage))
-    star5 = json.loads((root / "benchmarks/ttc_ds_star5_clocks_20261124.json").read_text(encoding="utf8"))
-    errors.extend(star5_errors(root, star5))
-    star2 = json.loads((root / "benchmarks/ttc_ds_star2_clocks_20261124.json").read_text(encoding="utf8"))
+    if retail_present:
+        cage = json.loads(
+            (root / "benchmarks/ttc_ds_cage_clocks_20261124.json").read_text(
+                encoding="utf8"
+            )
+        )
+        errors.extend(cage_errors(root, cage))
+        star5 = json.loads(
+            (root / "benchmarks/ttc_ds_star5_clocks_20261124.json").read_text(
+                encoding="utf8"
+            )
+        )
+        errors.extend(star5_errors(root, star5))
+    star2 = json.loads(
+        (root / "benchmarks/ttc_ds_star2_clocks_20261124.json").read_text(
+            encoding="utf8"
+        )
+    )
     errors.extend(star2_errors(root, star2))
-    ds_deadline = json.loads((root / "benchmarks/ds_star_switch_deadline_20261124.json").read_text(encoding="utf8"))
-    errors.extend(ds_switch_deadline_errors(root, ds_deadline))
-    ds_thwomp = json.loads((root / "benchmarks/ds_thwomp_20261124.json").read_text(encoding="utf8"))
-    errors.extend(ds_thwomp_errors(root, ds_thwomp))
-    ds_native = json.loads((root / "benchmarks/native_ds_build_20261124.json").read_text(encoding="utf8"))
+    if retail_present:
+        ds_deadline = json.loads(
+            (root / "benchmarks/ds_star_switch_deadline_20261124.json").read_text(
+                encoding="utf8"
+            )
+        )
+        errors.extend(ds_switch_deadline_errors(root, ds_deadline))
+        ds_thwomp = json.loads(
+            (root / "benchmarks/ds_thwomp_20261124.json").read_text(encoding="utf8")
+        )
+        errors.extend(ds_thwomp_errors(root, ds_thwomp))
+    ds_native = json.loads(
+        (root / "benchmarks/native_ds_build_20261124.json").read_text(encoding="utf8")
+    )
     errors.extend(native_ds_errors(root, ds_native))
-    action_noise = json.loads((root / "benchmarks/tutorial_action_noise_20261124.json").read_text(encoding="utf8"))
+    action_noise = json.loads(
+        (root / "benchmarks/tutorial_action_noise_20261124.json").read_text(
+            encoding="utf8"
+        )
+    )
     errors.extend(action_noise_errors(root, action_noise))
-    rico_policy = json.loads((root / "benchmarks/sunshine_rico_pure_rl_20261125.json").read_text(encoding="utf8"))
-    errors.extend(rico_policy_errors(root, rico_policy))
-    rico_btr = json.loads((root / "benchmarks/sunshine_rico_btr_pure_rl_20261125.json").read_text(encoding="utf8"))
-    errors.extend(rico_policy_errors(root, rico_btr))
-    rico_noisy = json.loads((root / "benchmarks/sunshine_rico_btr_noisy_eval_20261125.json").read_text(encoding="utf8"))
+    rico_policy = json.loads(
+        (root / "benchmarks/sunshine_rico_pure_rl_20261125.json").read_text(
+            encoding="utf8"
+        )
+    )
+    rico_btr = json.loads(
+        (root / "benchmarks/sunshine_rico_btr_pure_rl_20261125.json").read_text(
+            encoding="utf8"
+        )
+    )
+    rico_noisy = json.loads(
+        (root / "benchmarks/sunshine_rico_btr_noisy_eval_20261125.json").read_text(
+            encoding="utf8"
+        )
+    )
     errors.extend(rico_noisy_errors(root, rico_noisy))
-    history_study = json.loads((root / "benchmarks/rico_action_history_20261125.json").read_text(encoding="utf8"))
-    errors.extend(action_history_errors(root, history_study))
-    electric_rail = json.loads((root / "benchmarks/electric_rail_gravity_20261123.json").read_text(encoding="utf8"))
+    history_study = json.loads(
+        (root / "benchmarks/rico_action_history_20261125.json").read_text(
+            encoding="utf8"
+        )
+    )
+    electric_rail = json.loads(
+        (root / "benchmarks/electric_rail_gravity_20261123.json").read_text(
+            encoding="utf8"
+        )
+    )
     errors.extend(electric_rail_errors(root, electric_rail))
-    collapse = json.loads((root / "benchmarks/collapse_shrink_20261124.json").read_text(encoding="utf8"))
-    errors.extend(collapse_errors(root, collapse))
-    lava = json.loads((root / "benchmarks/lava_prominence_20261124.json").read_text(encoding="utf8"))
-    errors.extend(lava_errors(root, lava))
+    collapse = json.loads(
+        (root / "benchmarks/collapse_shrink_20261124.json").read_text(encoding="utf8")
+    )
+    lava = json.loads(
+        (root / "benchmarks/lava_prominence_20261124.json").read_text(encoding="utf8")
+    )
+    if retail_present:
+        errors.extend(rico_policy_errors(root, rico_policy))
+        errors.extend(rico_policy_errors(root, rico_btr))
+        errors.extend(action_history_errors(root, history_study))
+        errors.extend(collapse_errors(root, collapse))
+        errors.extend(lava_errors(root, lava))
     scenes = [
         json.loads(p.read_text(encoding="utf8"))
         for p in sorted((root / "levels").glob("sms_*_original.json"))
@@ -261,15 +374,25 @@ def evidence_facts(root):
                 continue
             timer_count += 1
             timing = sms_timing.red_coin_timing(source["timer_raw"])
-            if (source.get("timer_seconds") != timing["seconds"]
+            if (
+                source.get("timer_seconds") != timing["seconds"]
                 or source.get("timer_internal_units") != timing["internal_units"]
                 or source.get("timer_defaulted") != timing["defaulted"]
-                or source.get("timer_rules") != sms_timing.RED_COIN_SOURCES):
-                errors.append(f"Stale source-backed red-coin timer: {scene['id']}:{switch['id']}")
+                or source.get("timer_rules") != sms_timing.RED_COIN_SOURCES
+            ):
+                errors.append(
+                    f"Stale source-backed red-coin timer: {scene['id']}:{switch['id']}"
+                )
             for item in scene.get("collectibles", []):
                 spawn = item.get("spawn") or {}
-                if item["kind"] == "red_coin" and spawn.get("source") == switch["id"] and spawn.get("lifetime_steps") != timing["lifetime_steps"]:
-                    errors.append(f"Red-coin lifetime does not match source timer: {scene['id']}:{item['id']}")
+                if (
+                    item["kind"] == "red_coin"
+                    and spawn.get("source") == switch["id"]
+                    and spawn.get("lifetime_steps") != timing["lifetime_steps"]
+                ):
+                    errors.append(
+                        f"Red-coin lifetime does not match source timer: {scene['id']}:{item['id']}"
+                    )
         for mesh in scene["meshes"]:
             value = mesh.get("motion") or {}
             for family in ("normal_lift", "rail_block"):
@@ -282,8 +405,10 @@ def evidence_facts(root):
                 fludd
                 and (not fludd.get("variants") or variant["id"] in fludd["variants"])
             )
-    ds = json.loads((root / "levels/ttc_ds_original.json").read_text(encoding="utf8"))
+    ds_path = root / "levels/ttc_ds_original.json"
+    ds = json.loads(ds_path.read_text(encoding="utf8")) if ds_path.is_file() else None
     return {
+        "retail_imports_present": retail_present,
         "fixed_recordings": len(report["results"]),
         "episodes_per_fixed_recording": sorted(
             {r["episodes"] for r in report["results"]}
@@ -294,39 +419,110 @@ def evidence_facts(root):
         "separately_planned_random_clock_seeds": random_count,
         "separately_planned_ds_thwomp_seeds": ds_seed_count,
         "nonterminal_collection_recordings": len(collection_report["results"]),
-        "nonterminal_collection_episodes": sum(r["episodes"] for r in collection_report["results"]),
-        "tutorial_nominal_greedy": {r["variant"]: next(n for n in r["original_nominal"] if n["policy"] == "greedy") for r in tutorial["results"]},
-        "tutorial_goal_nominal_greedy": {r["variant"]: {key: r[key] for key in ("episodes", "successes", "clean_successes", "mean_steps")} for r in goal_contract["results"] if r["target_mode"] == "frozen_goal" and r["policy"] == "greedy" and r["seed"] == 0 and r["action_noise"] == 0},
-        "tutorial_training_seed_extension": {"training_seeds_per_task": [seed_extension["protocol"]["prior_training_seed"], *seed_extension["protocol"]["training_seeds"]], "new_cells": seed_extension["cells"], "new_episodes": seed_extension["episodes"]},
-        "tutorial_action_noise_evidence": {"runs": len(action_noise["runs"]), "cells": action_noise["cells"], "episodes": action_noise["episodes"]},
+        "nonterminal_collection_episodes": sum(
+            r["episodes"] for r in collection_report["results"]
+        ),
+        "tutorial_nominal_greedy": {
+            r["variant"]: next(
+                n for n in r["original_nominal"] if n["policy"] == "greedy"
+            )
+            for r in tutorial["results"]
+        },
+        "tutorial_goal_nominal_greedy": {
+            r["variant"]: {
+                key: r[key]
+                for key in ("episodes", "successes", "clean_successes", "mean_steps")
+            }
+            for r in goal_contract["results"]
+            if r["target_mode"] == "frozen_goal"
+            and r["policy"] == "greedy"
+            and r["seed"] == 0
+            and r["action_noise"] == 0
+        },
+        "tutorial_training_seed_extension": {
+            "training_seeds_per_task": [
+                seed_extension["protocol"]["prior_training_seed"],
+                *seed_extension["protocol"]["training_seeds"],
+            ],
+            "new_cells": seed_extension["cells"],
+            "new_episodes": seed_extension["episodes"],
+        },
+        "tutorial_action_noise_evidence": {
+            "runs": len(action_noise["runs"]),
+            "cells": action_noise["cells"],
+            "episodes": action_noise["episodes"],
+        },
         "sunshine_rico_policy": {
             "training_seeds": len(rico_policy["runs"]),
-            **{mode: next({k: row[k] for k in ("episodes", "successes", "clean_successes")} for row in rico_policy["summary"]
-                          if row["weights"] == "trained_final" and row["target"] == "canonical_original"
-                          and row["policy"] == mode and row["action_noise"] == 0) for mode in ("sampled", "greedy")},
+            **{
+                mode: next(
+                    {
+                        k: row[k]
+                        for k in ("episodes", "successes", "clean_successes")
+                    }
+                    for row in rico_policy["summary"]
+                    if row["weights"] == "trained_final"
+                    and row["target"] == "canonical_original"
+                    and row["policy"] == mode
+                    and row["action_noise"] == 0
+                )
+                for mode in ("sampled", "greedy")
+            },
         },
         "sunshine_rico_btr": {
-            "greedy": next({k: row[k] for k in ("episodes", "successes")} for row in rico_btr["summary"] if row["weights"] == "trained_final" and row["target"] == "canonical_original" and row["action_noise"] == 0),
-            "noisy_net": next({k: row[k] for k in ("episodes", "successes")} for row in rico_noisy["summary"] if row["weights"] == "trained_final" and row["action_noise"] == 0),
+            "greedy": next(
+                {k: row[k] for k in ("episodes", "successes")}
+                for row in rico_btr["summary"]
+                if row["weights"] == "trained_final"
+                and row["target"] == "canonical_original"
+                and row["action_noise"] == 0
+            ),
+            "noisy_net": next(
+                {k: row[k] for k in ("episodes", "successes")}
+                for row in rico_noisy["summary"]
+                if row["weights"] == "trained_final" and row["action_noise"] == 0
+            ),
         },
         "rico_action_history": {
-            mode: {policy: next({k: row[k] for k in ("episodes", "successes")} for row in history_study["summary"]
-                                if row["action_history"] == mode and row["weights"] == "trained_final"
-                                and row["target"] == "canonical_original" and row["policy"] == policy and row["action_noise"] == 0)
-                   for policy in ("greedy", "sampled")} for mode in ("zero", "requested")
+            mode: {
+                policy: next(
+                    {k: row[k] for k in ("episodes", "successes")}
+                    for row in history_study["summary"]
+                    if row["action_history"] == mode
+                    and row["weights"] == "trained_final"
+                    and row["target"] == "canonical_original"
+                    and row["policy"] == policy
+                    and row["action_noise"] == 0
+                )
+                for policy in ("greedy", "sampled")
+            }
+            for mode in ("zero", "requested")
         },
-        "electric_rail_gravity_evidence": {"authored_cases": len(electric_rail["native_probe"]["results"]), "unchanged_owned_imports": len(electric_rail["owned_reimports"]["scenes"])},
-        "collapse_shrink_evidence": {"imported_tiles": sum(r["meshes_updated"] for r in collapse["level_updates"]), "authored_cases": len(collapse["probe"]["results"])},
-        "lava_prominence_evidence": {"imported_actors": sum(r["new_actor_count"] for r in lava["level_updates"]), "authored_cases": len(lava["probe"]["results"])},
+        "electric_rail_gravity_evidence": {
+            "authored_cases": len(electric_rail["native_probe"]["results"]),
+            "unchanged_owned_imports": len(electric_rail["owned_reimports"]["scenes"]),
+        },
+        "collapse_shrink_evidence": {
+            "imported_tiles": sum(
+                r["meshes_updated"] for r in collapse["level_updates"]
+            ),
+            "authored_cases": len(collapse["probe"]["results"]),
+        },
+        "lava_prominence_evidence": {
+            "imported_actors": sum(
+                r["new_actor_count"] for r in lava["level_updates"]
+            ),
+            "authored_cases": len(lava["probe"]["results"]),
+        },
         "sunshine_scenes": len(scenes),
         "sunshine_variants": variants,
         "sunshine_fludd_enabled_variants": enabled,
         "sunshine_normal_lifts": motion["normal_lift"],
         "sunshine_rail_blocks": motion["rail_block"],
         "sunshine_source_backed_nominal_red_coin_timers": timer_count,
-        "ds_variants": len(ds["variants"]),
-        "ds_collectibles": len(ds["collectibles"]),
-        "ds_import_counts": ds["metadata"]["import_report"]["counts"],
+        "ds_variants": len(ds["variants"]) if ds else 0,
+        "ds_collectibles": len(ds["collectibles"]) if ds else 0,
+        "ds_import_counts": ds["metadata"]["import_report"]["counts"] if ds else {},
         "evidence_errors": errors,
     }
 
@@ -378,13 +574,22 @@ def main():
     text = status.read_text(encoding="utf-8-sig")
     expected = START + "\n" + summary(facts) + END
     pattern = re.compile(re.escape(START) + r".*?" + re.escape(END), re.S)
+    retail_present = facts.get("retail_imports_present", True)
     if args.update_summary:
+        if not retail_present:
+            raise ValueError(
+                "Local retail imports (levels/*_original.json) are required for --update-summary"
+            )
         if not pattern.search(text):
             raise ValueError("STATUS.md needs the verified-summary markers")
         text = pattern.sub(lambda _: expected, text)
         status.write_text(text, encoding="utf8")
     problems, optional, external = check_links(root, paths)
-    mismatch = not pattern.search(text) or pattern.search(text)[0] != expected
+    mismatch = (
+        (not pattern.search(text) or pattern.search(text)[0] != expected)
+        if retail_present
+        else (not pattern.search(text))
+    )
     report = {
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "facts": facts,

@@ -460,6 +460,7 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   já importa `Obj_arg4` pelo centro de clipping e mantém as posições iniciais
   dos postes. A cobertura do modo congelado é sintética. Ainda faltam efeitos/fade,
   comparação de trajetórias no jogo e equivalência da curva usada na colisão do fio.
+- **Comparação de acrobacias de Galaxy 2 no Dolphin (5 de dezembro de 2026, [galaxy_acrobatics_dolphin_20261205.json](../benchmarks/galaxy_acrobatics_dolphin_20261205.json)):** três novas capturas vivas em Twisty Trials (`SB4E01.s01`): (i) **Backflip** bate de perto (`585,0 cm` vs. `576,9 cm` de altura de pico, erro médio 3D de `6,77 cm`, final `10,19 cm`); (ii) **Long Jump + Spin** bate no pico vertical (`450,7 cm` vs. `446,7 cm`), mas expõe uma lacuna real de física: no jogo o spin aéreo cancela a velocidade horizontal preservada do salto longo (`932 cm` no Dolphin vs. `2.058 cm` no simulador); (iii) **Triple Jump** bate exatamente o primeiro pico (`307,7 cm`, erro `0,0 cm`) e diverge na janela de combo/contato com a borda da plataforma (`z = -1930,9 cm`). Também foi testado um ajuste de queda de velocidade ao soltar o agachamento (`StandUpRun`), mas ele piorou o erro em Twisty de `39,1 cm` para `70,8 cm` e foi descartado.
 - Completar semânticas das superfícies, reações a dano, efeitos e atores de missão.
 - Obter implementação ou medições adequadas para atores de Galaxy 2 ausentes no
   checkout incompleto de Garigari; nomes de símbolos não bastam como comportamento.
@@ -572,14 +573,14 @@ e continuam fora, com a cena e a fonte (`doldecomp/sms`):
 
 | Ator | Cenas | O que falta |
 | --- | --- | --- |
-| `HamukuriLauncher` | Coro Ex4 (2), Monte Ex0 (4) | gerador periódico de Strollin' Stu (`src/Enemy/hamukuri.cpp`, `Launcher.hpp`); o simulador não cria inimigos durante o episódio |
-| `TobiPukuLaunchPad`, `MoePukuLaunchPad`, `TabePuku` e seus gerenciadores | Dolpic Ex0, Coro Ex6, Mare Ex0 | plataformas de lançamento dos peixes |
+| `HamukuriLauncher` e `HamuKuri` / `HaneHamuKuri` | Coro Ex4 (2), Monte Ex0 (4), cursos principais | portado em 5 de dezembro sob `--extra-actors` (`src/sim/sms_enemies.rs`, `doldecomp/sms` `launcher.cpp`/`hamukuri.cpp`: spawn periódico a 180 quadros até 3 ativos, destruição em 5 hits de água, perseguição em 8 m, `Jitabata` por 200 quadros sob FLUDD e derrota por pisão); faltam caminhos em grafo, moedas largadas, animações e calibração no Dolphin |
+| `TobiPukuLaunchPad`, `MoePukuLaunchPad`, `TabePuku` e seus gerenciadores | Dolpic Ex0, Coro Ex6, Mare Ex0 | plataformas de lançamento e IA dos peixes |
 | `SamboHead`, `SamboFlowerManager`, `HanaSamboManager` | Dolpic Ex3, Coro Ex0 | cabeças e flores de Pokey |
 | `Yumbo` | Dolpic Ex3 (2) | inimigo |
 | `FishoidA` a `D`, `SurfGeso*` | Dolpic Ex0, Mare Ex0, Rico Ex0 | peixes e lulas de surfe |
-| `MapObjFloatOnSea` | uma cena | movimento sobre o mar |
+| `MapObjFloatOnSea` | Dolpic Ex0, Mare Main (`mare0`) | portado em 5 de dezembro sob `--extra-actors` (`src/sim/float_on_sea.rs`, `doldecomp/sms` `MapObjFloat.cpp`/`MapObjBlock.cpp` `TLeanBlock`/`MapObjWave.cpp`: tabela de 11 modelos `param_table[]`, inclinação por peso fora do centro + retorno elástico, ondas `0,02`/`0,03` rad/quadro e afundamento no pouso); faltam fase inicial aleatória, partículas de onda e calibração no Dolphin |
 
-Nenhum desses está nas rotas gravadas de hoje; em 5 de dezembro de 2026 a opção `--extra-actors` de `tools/import_sunshine.py` passou a importar adaptadores de referência para `MapObjFloatOnSea` (balanço vertical pela amplitude de onda em `WAVE_AMPLITUDES`, 6 boias em `dolpic_ex0`), `HamukuriLauncher`, `SamboHead`, `Yumbo`, `TabePuku`, `TobiPukuLaunchPad` e `MoePukuLaunchPad` (desligada por padrão nos cursos secretos para preservar as 42 rotas verificadas; ativa por padrão nos cursos principais). Cada ator ainda exige portar a IA completa/geração dinâmica da fonte e calibrar contra o jogo no Dolphin.
+Nenhum desses está nas rotas gravadas de hoje; em 5 de dezembro de 2026 a opção `--extra-actors` de `tools/import_sunshine.py` passou a usar os novos adaptadores nativos de fonte para `MapObjFloatOnSea` (`float_on_sea`, `TLeanBlock` + `TMapObjWave`), `HamuKuri`/`HaneHamuKuri` (`sms_hamukuri`) e `HamukuriLauncher` (`sms_hamukuri_launcher`), além de marcadores de referência para `SamboHead`, `Yumbo`, `TabePuku`, `TobiPukuLaunchPad` e `MoePukuLaunchPad` (desligada por padrão nos cursos secretos para preservar as 42 rotas verificadas; ativa nos 9 cursos principais `levels/sunshine_*_main.json`). Calibração em trajetórias reais de Sunshine no Dolphin segue aberta (sem savestates locais de Sunshine).
 
 Os três barcos de fruta de Dolpic Ex0 foram portados em 3 de dezembro de 2026: ficam ancorados (o grafo é
 `(null)`), seguem a inclinação do mar e balançam quando o Mario sobe ([regras](IMPORT_SUNSHINE.md#fruit-boats)).
@@ -652,7 +653,13 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
 - A [colisão da placa em repouso](IMPORT_DS.md#sign-post-collision-4-december-2026)
   foi comparada com o jogo e está disponível na opção `--signs`. Ainda faltam
   diálogo, pisão, transporte, quebra e reaparecimento, além da validação das
-  rotas com o colisor ativo.
+  rotas com o colisor ativo. Em 5 de dezembro de 2026 uma
+  [auditoria pareada dos 21 percursos canônicos de relógio fixo](../benchmarks/ds_ttc_optin_actors_audit_20261205.json)
+  (18 rotas independentes de semente em 4/4 sementes + 3 rotas de `star_4` na semente 0)
+  mediu cada flag opt-in: `--enemy-spawners` passa **18/18** sem regressão, `--flame-chomp`
+  passa **17/18** (apenas 1 rota diverge), `--signs` passa **1/18** (a placa na entrada
+  intercepta a saída canônica), e `--amps`/`--heave-ho-motion`/combinado passam **0/18**
+  por ativarem `ds_motion`.
 - Relógio aleatório do DS: em 2 de dezembro o nível ganhou as variantes
   `star_N_random` e `hundred_coins_star_N_random`, com os oito mecanismos
   executando o método `Behavior` de cada ator a 30 Hz, conferidos contra um
@@ -742,7 +749,7 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   (iii) os dois bullies pequenos (`bhvSmallBully`) e as duas bolas de fogo
   saltitantes (`bhvBouncingFireball`) foram portados sob `--enemies` no importador
   (`src/sim/sm64_enemies.rs`, desligados por padrão para preservar as rotas).
-  Em 5 de dezembro (segunda onda): (iv) `n64_hurt_counter` (`0x880`, dreno em 12 quadros de `0x40` por controle, **0/16** divergências de vida bruta e fatias contra o `libsm64`), `n64_flame_burn` (`ACT_BURNING_JUMP`/`FALL`/`GROUND` para barras de fogo, lança-chamas e bolas de fogo) e `n64_slope_sliding` (`mario_floor_is_slippery` + `update_sliding`, `9,4356 m` vs `9,4447 m` em 30 controles alinhados numa rampa de 15° `SURFACE_VERY_SLIPPERY`, `max_downhill_diff_m = 0,0091 m` contra o `libsm64`, [comparação](../benchmarks/n64_slopes_and_hurt_20261205.json)) foram portados como opções em `PlayerPhysics`; (v) com `--enemies` ligado, a rota existente de `star_06` já passa 8/8 com vida cheia e zero mortes, enquanto `star_05` colide no controle 672. Continuam em aberto a moeda largada pelos bullies, a comparação do curso inteiro com atores móveis e a rota de `star_05` com `--enemies` ligado. O salto de lava está ligado só nessa fase. Nos outros cursos do N64 a lava ainda causa o dano genérico.
+  Em 5 de dezembro (segunda onda): (iv) `n64_hurt_counter` (`0x880`, dreno em 12 quadros de `0x40` por controle, **0/16** divergências de vida bruta e fatias contra o `libsm64`), `n64_flame_burn` (`ACT_BURNING_JUMP`/`FALL`/`GROUND` para barras de fogo, lança-chamas e bolas de fogo) e `n64_slope_sliding` (`mario_floor_is_slippery` + `update_sliding`, `9,4356 m` vs `9,4447 m` em 30 controles alinhados numa rampa de 15° `SURFACE_VERY_SLIPPERY`, `max_downhill_diff_m = 0,0091 m` contra o `libsm64`, [comparação](../benchmarks/n64_slopes_and_hurt_20261205.json)) foram portados como opções em `PlayerPhysics`; (v) em 5 de dezembro (onda 4) a moeda amarela lançada pelos bullies ao cair na lava (`bully_spawn_coin` / `bhvMovingYellowCoin` de `bully.inc.c` e `moving_coin.inc.c`, coletável com +1 moeda e +1 vida) foi portada em `src/sim/sm64_enemies.rs` (`tests/lll_volcano.rs`), e a rota completa de `star_05` com `--enemies` foi buscada e verificada **8/8 sementes** com vida 8/8 e 0 mortes em 1.151 controles (`examples/sequences/sm64_lll_volcano_star_05_enemies.json`, junto de `star_06` 8/8 em 1.266 controles em [sm64_lll_volcano_enemies_routes_20261205.json](../benchmarks/sm64_lll_volcano_enemies_routes_20261205.json)). Continua em aberto a comparação do curso inteiro com atores móveis no jogo original. O salto de lava está ligado só nessa fase. Nos outros cursos do N64 a lava ainda causa o dano genérico.
   [Importação](IMPORT_COURSES.md#inside-the-volcano-of-lethal-lava-land-4-december-2026).
 - Rainbow Ride: atores ausentes, incluindo Chuckya, Lakitus, Fly Guy, fire
   spitters, Amps, 1-ups e caixas; comprovar rotas completas das estrelas.
@@ -902,14 +909,21 @@ esses tempos não isolam ganho do hardware nem medem treinamento de pixels.
 ## 9. Melhorias adicionais agora solicitadas
 
 - Otimizar e medir rasterização na GPU em lote; texturas, sombras e câmeras
-  originais continuam abertas. Em 5 de dezembro de 2026 `--pixel-backend cuda`
-  (`BatchPixelSource`) foi integrado aos coletores PPO e BTR (`train_ppo_pixels.py`,
-  `train_btr_pixels.py` e `rl_task.py` / `train_learner_comparison.py`), com testes de
-  paridade e fumaça (`tests/test_cuda_pixel_collector.py`). O
-  [benchmark fim-a-fim CPU vs. CUDA](../benchmarks/cuda_collector_throughput_20261205.json)
-  mostra que, com extração de cena/JSON e recorte próximo ainda na CPU, o backend CUDA
-  rende `136–261 fps` contra `12.213–36.575 fps` do rasterizador nativo em Rust (`n=64, 64×64`),
-  mantendo o nativo como padrão até a rasterização em blocos sair da CPU/JSON.
+  originais continuam abertas. Em 5 de dezembro de 2026 foi adicionada a C ABI nativa
+  `mrl_scene` (exportação paralela em Rust de triângulos já recortados no plano próximo e
+  iluminados, sem JSON/Python) acoplada ao rasterizador CUDA por bins de tamanho
+  `GpuBatchRenderer` (`python/mario_rl/gpu_scene.py`, paridade exata bit-a-bit no tutorial
+  e >99% em ±2/255 nas demais cenas, `tests/test_gpu_scene.py`), integrado como
+  `--pixel-backend cuda` (mantendo o antigo rasterizador via JSON como `cuda-reference`)
+  em `BatchPixelSource`, `RLTask`, `train_ppo_pixels.py`, `train_btr_pixels.py` e
+  `train_learner_comparison.py`. No
+  [benchmark nativo vs. CUDA](../benchmarks/gpu_scene_raster_20261205.json) (`64×64` cinza,
+  RTX 4070), o novo backend CUDA atinge `1.863–3.292 fps` em `n=64` e `5.654–11.556 fps`
+  em `n=256` (**11,6× a 57,3× mais rápido** que `cuda-reference`), embora ainda abaixo do
+  rasterizador CPU Rust paralelo (`19.118–68.970 fps`), razão pela qual `native` continua
+  como padrão. Também foi corrigida e exposta a opção opt-in `--avatar-visuals` (chevron
+  ciano de direção elevado acima do corpo em `src/sim/render.rs`, desligado por padrão para
+  preservar checkpoints legados). Texturas, sombras e câmeras originais continuam abertas.
 - Medir políticas recorrentes e randomização visual em cursos completos. Em 5 de dezembro
   de 2026 um [estudo multi-semente de PPO por pixels + randomização visual](../benchmarks/pixel_ppo_visual_rand_20261205.json)
   (6 treinos em `sms_rico_ex0_original`, 131.072 transições/semente, avaliados do spawn)

@@ -305,12 +305,35 @@ def main():
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
-    report = inventory(root)
     target = root / "benchmarks/pending_work.json"
     doc = root / "docs/PENDENCIAS.md"
-    expected = markdown(report)
     text = doc.read_text(encoding="utf8")
     pattern = re.compile(re.escape(START) + r".*?" + re.escape(END), re.S)
+    retail_present = all((root / "levels" / name).is_file() for name in CORE)
+    if not retail_present:
+        if args.write:
+            raise SystemExit(
+                "Local retail imports (levels/*_original.json) are required for --write"
+            )
+        old = json.loads(target.read_text(encoding="utf8")) if target.exists() else None
+        if old is None:
+            raise SystemExit("benchmarks/pending_work.json is missing")
+        expected = markdown(old)
+        mismatch = not pattern.search(text) or pattern.search(text)[0] != expected
+        print(
+            json.dumps(
+                {
+                    **old["summary"],
+                    "retail_imports_present": False,
+                    "errors": [],
+                    "out_of_date": mismatch,
+                },
+                indent=2,
+            )
+        )
+        return int(bool(mismatch)) if args.check else 0
+    report = inventory(root)
+    expected = markdown(report)
     if args.write:
         if not pattern.search(text):
             raise ValueError("PENDENCIAS.md needs inventory markers")

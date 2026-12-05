@@ -1,5 +1,23 @@
 # Performance measurements
 
+## Native `mrl_scene` + CUDA `GpuBatchRenderer` vs. CPU on 5 December 2026
+
+`mrl_scene` exports frustum-culled, near-clipped, lit camera-space triangles in parallel from Rust
+without JSON or Python scene loops, feeding the size-binned CUDA rasterizer `GpuBatchRenderer`
+(`python/mario_rl/gpu_scene.py`, `--pixel-backend cuda`; legacy JSON CUDA kept as `cuda-reference`).
+Measured at `64×64` grayscale on RTX 4070 (`PyTorch 2.5.1+cu121`, [gpu_scene_raster_20261205.json](../benchmarks/gpu_scene_raster_20261205.json)):
+
+| Level | `n=64` native CPU | `n=64` `cuda` (`mrl_scene`) | `n=64` `cuda-reference` | `n=256` native CPU | `n=256` `cuda` (`mrl_scene`) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `tutorial` (`segment_landing`) | 41,466 fps | 2,058 fps (12.8× ref) | 161 fps | 35,690 fps | 5,654 fps |
+| `sweet_sweet` | 19,118 fps | 1,863 fps (11.6× ref) | 161 fps | 68,970 fps | 11,556 fps |
+| `tick_tock_clock` | 25,258 fps | 3,292 fps (57.3× ref) | 58 fps | 44,912 fps | 5,770 fps |
+
+`GpuBatchRenderer` matches `BatchEnv.render` bit-for-bit on `tutorial` (`max_diff = 0`) and `> 99%`
+within ±2/255 across scenes (`tests/test_gpu_scene.py`), accelerating CUDA rasterization by **11.6×–57.3×**
+over `cuda-reference` while keeping uint8 tensors on CUDA. For small `64×64` flat-shaded frames,
+multi-threaded Rust CPU (`native`) remains fastest and stays the default.
+
 ## Galaxy courses with the measured responses on 1 December 2026
 
 Each of the six changed Galaxy files as it was, run by the library before the

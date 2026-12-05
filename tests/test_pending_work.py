@@ -15,6 +15,8 @@ from verify_inspections import evidence_errors as inspection_errors
 class PendingWork(unittest.TestCase):
     def test_inspection_evidence_checks_collision_and_preserves_nonterminal_scope(self):
         root = Path(__file__).resolve().parents[1]
+        if not (root / "levels/tick_tock_clock_original.json").is_file():
+            self.skipTest("levels/tick_tock_clock_original.json is not generated")
         report = json.loads((root / "benchmarks/nonterminal_inspections.json").read_bytes())
         self.assertEqual(inspection_errors(root, report), [])
         stopped = next(row for row in report["results"] if row["variant"] == "static_stopped")
