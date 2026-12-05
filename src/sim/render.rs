@@ -542,6 +542,13 @@ fn dynamic(c: &CompiledLevel, scene: &RenderScene, s: &State, view: &mut View) {
             }
         }
     }
+    for hamu in &s.sms_hamukuris {
+        if hamu.enemy.is_none() && hamu.alive() && view.sees(hamu.position, 0.55) {
+            for t in octahedron(hamu.position + Vec3::Y * 0.45, 0.55) {
+                view.push_shaded(&t, ENEMY);
+            }
+        }
+    }
     for (_, segments) in s.hazard_segment_list(c) {
         for (start, end, radius) in segments {
             let radius = radius.clamp(0.05, 1.0);

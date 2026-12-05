@@ -58,6 +58,12 @@ class LocalSunshineMainAndActors(unittest.TestCase):
             self.assertEqual(base["import_report"].get("extra_actor_enemies", 0), 0)
             self.assertGreaterEqual(extra["import_report"].get("float_on_sea_actors", 0), min_float)
             self.assertGreaterEqual(extra["import_report"].get("extra_actor_enemies", 0), min_enemies)
+            if min_float > 0:
+                float_meshes = [m for m in extra["meshes"] if (m.get("motion") or {}).get("float_on_sea")]
+                self.assertGreaterEqual(len(float_meshes), min_float)
+            if scene == "coro_ex4":
+                hamus = [e for e in extra["enemies"] if e.get("kind") in ("sms_hamukuri", "sms_hamukuri_launcher")]
+                self.assertGreater(len(hamus), 0)
 
 
 if __name__ == "__main__":

@@ -18,6 +18,7 @@ mod ds_silver_star;
 mod ds_spawn;
 mod ds_thrower;
 mod ds_thwomp;
+mod float_on_sea;
 mod fruit_boat;
 mod galaxy_crawl;
 mod galaxy_fire;
@@ -35,6 +36,7 @@ mod sand_block;
 mod sensors;
 mod sm64_actors;
 mod sm64_enemies;
+mod sms_enemies;
 mod sunshine;
 mod sunshine_air;
 mod sunshine_dive;
@@ -207,6 +209,7 @@ struct MeshDyn {
     ride_cloud: ride_cloud::Cloud,
     sand: sand_block::Sand,
     fruit_boat: fruit_boat::Boat,
+    float_on_sea: float_on_sea::FloatOnSea,
     /// Seconds of motion played (the level clock for free-running meshes).
     clock: f32,
     sample_frame: u64,
@@ -1694,6 +1697,10 @@ pub struct State {
     #[serde(skip)]
     sm64_coins: Vec<sm64_enemies::MovingYellowCoin>,
     #[serde(skip)]
+    sms_hamukuris: Vec<sms_enemies::SmsHamuKuri>,
+    #[serde(skip)]
+    sms_launchers: Vec<sms_enemies::SmsLauncher>,
+    #[serde(skip)]
     ds_shock: u8,
     #[serde(skip)]
     pub collectible_ttl: Vec<u32>,
@@ -2028,6 +2035,19 @@ impl State {
                     {
                         d.fruit_boat.init(spec, original.rotation.y);
                     }
+                    if let Some(spec) = original
+                        .motion
+                        .as_ref()
+                        .and_then(|m| m.float_on_sea.as_ref())
+                    {
+                        let default_rot = Quat::from_euler(
+                            EulerRot::XYZ,
+                            original.rotation.x,
+                            original.rotation.y,
+                            original.rotation.z,
+                        );
+                        d.float_on_sea.init(spec, default_rot);
+                    }
                     if c.level.meshes[mesh.mesh].assembly.is_some() {
                         d.vel = if (seed ^ mesh.mesh as u64) & 1 == 0 {
                             1.0
@@ -2138,6 +2158,8 @@ impl State {
             sm64_fireball_spawners: sm64_enemies::all_fireball_spawners(c),
             sm64_fireballs: Vec::new(),
             sm64_coins: Vec::new(),
+            sms_hamukuris: sms_enemies::all_hamukuris(c),
+            sms_launchers: sms_enemies::all_launchers(c),
             ds_shock: 0,
             ds_silver_stars: c
                 .level
@@ -2344,6 +2366,8 @@ impl State {
             thrower.position
         } else if let Some(bully) = self.sm64_bullies.iter().find(|bully| bully.enemy == i) {
             bully.position
+        } else if let Some(hamu) = self.sms_hamukuris.iter().find(|h| h.enemy == Some(i)) {
+            hamu.position
         } else {
             c.level.enemies[i].at(phase)
         }
@@ -5542,6 +5566,8 @@ impl State {
                     || enemy.ds_flame.is_some()
                     || enemy.sm64_bully.is_some()
                     || enemy.sm64_bouncing_fireball.is_some()
+                    || enemy.sms_hamukuri.is_some()
+                    || enemy.sms_launcher.is_some()
                 {
                     continue;
                 }
@@ -5826,6 +5852,12 @@ impl State {
             && !self.terminated
         {
             self.advance_sm64_enemies(c);
+            if self.terminated && self.try_respawn(c) {
+                reward -= 5.0;
+            }
+        }
+        if (!self.sms_hamukuris.is_empty() || !self.sms_launchers.is_empty()) && !self.terminated {
+            self.advance_sms_enemies(c);
             if self.terminated && self.try_respawn(c) {
                 reward -= 5.0;
             }
@@ -6321,6 +6353,12 @@ impl State {
             if motion.fruit_boat.is_some() {
                 return (mesh.position, d.fruit_boat.rotation);
             }
+            if motion.float_on_sea.is_some() {
+                return (
+                    mesh.position + Vec3::Y * d.float_on_sea.y_offset,
+                    d.float_on_sea.rotation,
+                );
+            }
             if motion.rail_block.is_some() {
                 return (
                     d.normal_lift.collision_position,
@@ -6407,6 +6445,9 @@ impl State {
         if let Some(motion) = &mesh.motion {
             if motion.sampled_rotation.is_some() || motion.fruit_boat.is_some() {
                 return mesh.position;
+            }
+            if motion.float_on_sea.is_some() {
+                return mesh.position + Vec3::Y * d.float_on_sea.y_offset;
             }
             if let Some(spec) = &motion.ds_thwomp {
                 return Vec3::new(mesh.position.x, d.ds_thwomp.position(spec), mesh.position.z);
@@ -6640,6 +6681,25 @@ impl State {
                     d.acc -= CONTROL_DT;
                     d.fruit_boat
                         .tick(spec, mesh.position, mesh.rotation.y, feet, standing);
+                }
+                continue;
+            }
+            if let Some(spec) = &motion.float_on_sea {
+                let standing =
+                    self.grounded && matches!(self.support, Some(Support::Mesh(k)) if k == j);
+                let feet = self.position - self.up * self.body_radius();
+                let default_rot = Quat::from_euler(
+                    EulerRot::XYZ,
+                    mesh.rotation.x,
+                    mesh.rotation.y,
+                    mesh.rotation.z,
+                );
+                let d = &mut self.mesh_dyn[j];
+                d.acc += DT * c.time_scale;
+                while d.acc >= CONTROL_DT - 1e-6 {
+                    d.acc -= CONTROL_DT;
+                    d.float_on_sea
+                        .tick(spec, mesh.position, default_rot, feet, standing);
                 }
                 continue;
             }
@@ -7205,6 +7265,26 @@ impl State {
         if !boats.is_empty() {
             json["fruit_boats"] = serde_json::json!(boats);
         }
+        let floats: std::collections::BTreeMap<_, _> = c
+            .moving_meshes
+            .iter()
+            .enumerate()
+            .filter_map(|(j, moving)| {
+                c.level.meshes[moving.mesh]
+                    .motion
+                    .as_ref()?
+                    .float_on_sea
+                    .as_ref()?;
+                let f = &self.mesh_dyn[j].float_on_sea;
+                Some((
+                    c.level.meshes[moving.mesh].id.clone(),
+                    serde_json::json!({"y_offset": f.y_offset, "tilt_degrees": f.tilt_degrees()}),
+                ))
+            })
+            .collect();
+        if !floats.is_empty() {
+            json["float_on_sea"] = serde_json::json!(floats);
+        }
         let thwomps: std::collections::BTreeMap<_, _> = c
             .moving_meshes
             .iter()
@@ -7235,6 +7315,9 @@ impl State {
         }
         if !self.sm64_bullies.is_empty() || !self.sm64_fireball_spawners.is_empty() {
             self.sm64_enemies_json(c, &mut json);
+        }
+        if !self.sms_hamukuris.is_empty() || !self.sms_launchers.is_empty() {
+            self.sms_enemies_json(c, &mut json);
         }
         if c.level
             .player_physics

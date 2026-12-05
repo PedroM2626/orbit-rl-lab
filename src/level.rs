@@ -591,6 +591,9 @@ pub struct Motion {
     /// Sunshine TFruitsBoat anchored on a dummy graph: sea pitch and rocking under Mario.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fruit_boat: Option<FruitBoatMotion>,
+    /// Sunshine TMapObjFloatOnSea: TLeanBlock weight tilting + TMapObjWave vertical bobbing + landing dip.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub float_on_sea: Option<FloatOnSeaMotion>,
     /// DS Thwomp's untriggered 30 Hz rise/hover/slam/rest/recover cycle.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ds_thwomp: Option<DsThwompMotion>,
@@ -954,6 +957,22 @@ impl Motion {
                     && self.sampled_rotation.is_none()
                     && self.ds_thwomp.is_none()
                     && self.ds_clock.is_none()
+                    && self.float_on_sea.is_none()
+            })
+            && self.float_on_sea.as_ref().is_none_or(|f| {
+                f.validate()
+                    && self.kind == "ping_pong"
+                    && self.speed == 0.0
+                    && self.path.is_empty()
+                    && self.trigger_delay.is_none()
+                    && self.ttc.is_none()
+                    && self.sunshine_rail().is_none()
+                    && self.ride_cloud.is_none()
+                    && self.sand_block.is_none()
+                    && self.sampled_rotation.is_none()
+                    && self.ds_thwomp.is_none()
+                    && self.ds_clock.is_none()
+                    && self.fruit_boat.is_none()
             })
             && self.sm64.is_none_or(|spec| {
                 spec.validate()
@@ -968,6 +987,7 @@ impl Motion {
                     && self.ds_thwomp.is_none()
                     && self.ds_clock.is_none()
                     && self.fruit_boat.is_none()
+                    && self.float_on_sea.is_none()
                     && match spec {
                         Sm64Motion::Track { .. } => self.path_once && self.trigger_delay.is_some(),
                         _ => self.path.is_empty() && self.trigger_delay.is_none(),
@@ -1012,6 +1032,44 @@ impl FruitBoatMotion {
             && self.attack_height >= 0.0
     }
 }
+/// TMapObjFloatOnSea (`MapObjFloat.cpp` + `TLeanBlock` + `TMapObjWave`).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct FloatOnSeaMotion {
+    pub unit_scale: f32,
+    pub wave_amplitude: [f32; 2],
+    #[serde(default)]
+    pub wave_phase: [f32; 2],
+    pub lean_rate: f32,
+    pub restore_rate: f32,
+    pub max_tilt_rad: f32,
+    pub half_width_x: f32,
+    pub half_width_z: f32,
+    pub push_dip: f32,
+}
+impl FloatOnSeaMotion {
+    fn validate(&self) -> bool {
+        self.unit_scale.is_finite()
+            && self.unit_scale > 0.0
+            && self
+                .wave_amplitude
+                .iter()
+                .chain(&self.wave_phase)
+                .all(|v| v.is_finite())
+            && [
+                self.lean_rate,
+                self.restore_rate,
+                self.max_tilt_rad,
+                self.half_width_x,
+                self.half_width_z,
+                self.push_dip,
+            ]
+            .iter()
+            .all(|v| v.is_finite() && *v >= 0.0)
+            && self.half_width_x > 0.0
+            && self.half_width_z > 0.0
+    }
+}
+
 /// TSandBlock parameters; scales are the actor's absolute Y scale.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SandBlockMotion {
@@ -1474,6 +1532,40 @@ pub struct Enemy {
     /// Optional Super Mario 64 `bhvBouncingFireball` spawner parameters.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sm64_bouncing_fireball: Option<Sm64BouncingFireball>,
+    /// Optional Super Mario Sunshine `THamuKuri` / `THaneHamuKuri` parameters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sms_hamukuri: Option<SmsHamuKuriSpec>,
+    /// Optional Super Mario Sunshine `THamuKuriLauncher` / `TLauncher` parameters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sms_launcher: Option<SmsLauncherSpec>,
+}
+
+/// Optional Super Mario Sunshine `THamuKuri` / `THaneHamuKuri` actor parameters (`hamukuri.cpp`).
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SmsHamuKuriSpec {
+    pub yaw: f32,
+    pub unit_scale: f32,
+    #[serde(default)]
+    pub winged: bool,
+}
+
+/// Optional Super Mario Sunshine `THamuKuriLauncher` / `TLauncher` parameters (`launcher.cpp`).
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SmsLauncherSpec {
+    pub rotation: [f32; 3],
+    pub unit_scale: f32,
+    #[serde(default = "default_sms_launch_period")]
+    pub launch_period: u32,
+    #[serde(default = "default_sms_max_active")]
+    pub max_active: u32,
+}
+fn default_sms_launch_period() -> u32 {
+    180
+}
+fn default_sms_max_active() -> u32 {
+    3
 }
 
 /// Optional Super Mario 64 `bhvSmallBully` actor parameters.
@@ -3188,6 +3280,7 @@ impl Level {
                         && m.ride_cloud.is_none()
                         && m.sand_block.is_none()
                         && m.fruit_boat.is_none()
+                        && m.float_on_sea.is_none()
                         && m.ds_thwomp.is_none()
                         && m.ds_clock.is_none()
                         && m.sm64.is_none()
@@ -3412,6 +3505,8 @@ impl Level {
                         | "ds_flame"
                         | "sm64_bully"
                         | "sm64_bouncing_fireball"
+                        | "sms_hamukuri"
+                        | "sms_hamukuri_launcher"
                 ),
                 "unknown enemy kind",
             )?;
@@ -3468,6 +3563,29 @@ impl Level {
                 check(
                     fireball.yaw.is_finite() && (1e-6..=1.0).contains(&fireball.unit_scale),
                     "sm64_bouncing_fireball requires a finite yaw and sensible unit_scale",
+                )?;
+            }
+            check(
+                (e.kind == "sms_hamukuri") == e.sms_hamukuri.is_some(),
+                "a sms_hamukuri enemy, and no other, needs its sms_hamukuri record",
+            )?;
+            if let Some(hamu) = &e.sms_hamukuri {
+                check(
+                    hamu.yaw.is_finite() && (1e-6..=1.0).contains(&hamu.unit_scale),
+                    "sms_hamukuri requires a finite yaw and sensible unit_scale",
+                )?;
+            }
+            check(
+                (e.kind == "sms_hamukuri_launcher") == e.sms_launcher.is_some(),
+                "a sms_hamukuri_launcher enemy, and no other, needs its sms_launcher record",
+            )?;
+            if let Some(launcher) = &e.sms_launcher {
+                check(
+                    launcher.rotation.iter().all(|v| v.is_finite())
+                        && (1e-6..=1.0).contains(&launcher.unit_scale)
+                        && launcher.launch_period > 0
+                        && launcher.max_active > 0,
+                    "sms_hamukuri_launcher requires finite rotation, unit_scale, launch_period > 0, max_active > 0",
                 )?;
             }
             check(

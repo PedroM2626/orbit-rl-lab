@@ -134,6 +134,22 @@ FRUIT_BOAT_MANAGERS = {"FruitsBoatManager", "FruitsBoatManagerB"}
 # TMapObjWave::load (src/MoveBG/MapObjWave.cpp): X and Z wave amplitudes by stage number; other stages use the default.
 WAVE_AMPLITUDES = {3: (25.0, 20.0), 30: (25.0, 20.0), 4: (40.0, 30.0), 9: (10.0, 15.0), 52: (10.0, 15.0)}
 WAVE_AMPLITUDE_DEFAULT = (30.0, 25.0)
+# `doldecomp/sms src/MoveBG/MapObjFloat.cpp` `param_table[]`:
+# (lean_rate, restore_rate, max_tilt_rad, half_width_x, half_width_z, push_dip)
+FLOAT_ON_SEA_PARAMS = {
+    "riccoship": (0.01, 0.01, 0.5, 150.0, 400.0, 40.0),
+    "ukisima": (0.01, 0.01, 0.1, 150.0, 400.0, 40.0),
+    "buoy": (0.01, 0.01, 0.2, 100.0, 100.0, 40.0),
+    "riccolog": (0.01, 0.01, 0.25, 100.0, 100.0, 40.0),
+    "riccoyachtl": (0.001, 0.005, 0.1, 250.0, 400.0, 40.0),
+    "riccoyachts": (0.001, 0.005, 0.15, 250.0, 400.0, 40.0),
+    "riccoboatl": (0.001, 0.005, 0.08, 250.0, 400.0, 40.0),
+    "riccoboats": (0.001, 0.005, 0.05, 250.0, 400.0, 40.0),
+    "riccoshiplog": (0.0, 0.0, 0.0, 1000.0, 500.0, 100.0),
+    "riccoshipdol": (0.0, 0.0, 0.0, 1000.0, 500.0, 100.0),
+    "marewaterjump": (0.01, 0.01, 0.3, 150.0, 400.0, 40.0),
+}
+FLOAT_ON_SEA_DEFAULT = (0.01, 0.01, 0.2, 150.0, 400.0, 40.0)
 ENEMY_TYPES = {"HamuKuri", "HaneHamuKuri", "HaneHamuKuri2"}  # Strollin' Stu and its winged variants
 EXTRA_ENEMY_TYPES = {
     "HamukuriLauncher": ("goomba", 0.55, 1, "Reference periodic Strollin' Stu launcher adapter (doldecomp/sms src/Enemy/hamukuri.cpp); dynamic spawning and original AI are not ported."),
@@ -691,10 +707,30 @@ def build_level(scene_name, szs_bytes, source_info, *, extra_actors=False, main_
                     candidates += [f"mapobj/{name}.col", f"{name}.col"]
         path = next((c for c in candidates if c in files), None)
         if path is None and obj["type"] in ENEMY_TYPES:
-            enemies.append({"id": obj["id"], "kind": "goomba", "position": [v + (0.55 if i == 1 else 0.0) for i, v in enumerate(scaled(obj["position"]))],
-                            "radius": 0.55, "patrol": [], "speed": 0, "health": 1,
-                            "source": {"class": obj["type"], "offset": obj["offset"], "classification": "simplified_marker",
-                                       "notice": "A stationary stompable marker with a reference water stun; the Strollin' Stu's walk, chase and original FLUDD reactions are not ported."}})
+            if extra_actors:
+                winged = obj["type"] != "HamuKuri"
+                enemies.append({"id": obj["id"], "kind": "sms_hamukuri",
+                                "position": scaled(obj["position"]),
+                                "radius": 0.55, "patrol": [], "speed": 0, "health": 1,
+                                "sms_hamukuri": {"yaw": math.radians(obj["rotation"][1]), "unit_scale": SCALE, "winged": winged},
+                                "source": {"class": obj["type"], "offset": obj["offset"], "classification": "source_adapter",
+                                           "reference": "doldecomp/sms src/Enemy/hamukuri.cpp",
+                                           "notice": "30 Hz THamuKuri/THaneHamuKuri patrol, 8 m chase, FLUDD Jitabata flip (200 frames) and stomp defeat; animations, coin drops and graph paths are not ported."}})
+            else:
+                enemies.append({"id": obj["id"], "kind": "goomba", "position": [v + (0.55 if i == 1 else 0.0) for i, v in enumerate(scaled(obj["position"]))],
+                                "radius": 0.55, "patrol": [], "speed": 0, "health": 1,
+                                "source": {"class": obj["type"], "offset": obj["offset"], "classification": "simplified_marker",
+                                           "notice": "A stationary stompable marker with a reference water stun; the Strollin' Stu's walk, chase and original FLUDD reactions are not ported."}})
+            continue
+        if path is None and extra_actors and obj["type"] == "HamukuriLauncher":
+            enemies.append({"id": obj["id"], "kind": "sms_hamukuri_launcher",
+                            "position": scaled(obj["position"]),
+                            "radius": 1.0, "patrol": [], "speed": 0, "health": 5,
+                            "sms_launcher": {"rotation": [math.radians(a) for a in obj["rotation"]], "unit_scale": SCALE, "launch_period": 180, "max_active": 3},
+                            "source": {"class": obj["type"], "offset": obj["offset"], "classification": "source_adapter",
+                                       "reference": "doldecomp/sms src/Enemy/launcher.cpp and src/Enemy/hamukuri.cpp",
+                                       "notice": "30 Hz THamuKuriLauncher periodic Strollin' Stu spawning (180 frames, up to 3 active) and 5-hit FLUDD water destruction; animations and HP regen are not ported."}})
+            report["extra_actor_enemies"] = report.get("extra_actor_enemies", 0) + 1
             continue
         if path is None and extra_actors and obj["type"] in EXTRA_ENEMY_TYPES:
             kind, radius, hp, notice = EXTRA_ENEMY_TYPES[obj["type"]]
@@ -736,10 +772,28 @@ def build_level(scene_name, szs_bytes, source_info, *, extra_actors=False, main_
         if extra_actors and obj["type"] == "MapObjFloatOnSea":
             stage = next((c["stage"] for c in source_info.get("stage_contexts", [])), None)
             amp_x, amp_z = WAVE_AMPLITUDES.get(stage, WAVE_AMPLITUDE_DEFAULT)
-            mesh["motion"] = {"kind": "ping_pong", "axis": [0.0, 1.0, 0.0], "speed": 1.2, "amplitude": max(amp_x, amp_z) * SCALE}
-            mesh["source"]["float_on_sea"] = {"stage": stage, "amplitude_m": max(amp_x, amp_z) * SCALE,
-                "reference": "doldecomp/sms src/MoveBG/MapObjWave.cpp",
-                "notice": "Reference vertical wave bobbing from stage wave amplitude; horizontal drift, tilting and buoyancy under Mario are not ported."}
+            key_lower = (obj["key"] or "").lower()
+            lean_rate, restore_rate, max_tilt_rad, hw_x, hw_z, push_dip = FLOAT_ON_SEA_PARAMS.get(key_lower, FLOAT_ON_SEA_DEFAULT)
+            mesh["motion"] = {
+                "kind": "ping_pong",
+                "axis": [0.0, 1.0, 0.0],
+                "speed": 0.0,
+                "amplitude": 0.0,
+                "float_on_sea": {
+                    "unit_scale": SCALE,
+                    "wave_amplitude": [amp_x, amp_z],
+                    "wave_phase": [0.0, 0.0],
+                    "lean_rate": lean_rate,
+                    "restore_rate": restore_rate,
+                    "max_tilt_rad": max_tilt_rad,
+                    "half_width_x": hw_x,
+                    "half_width_z": hw_z,
+                    "push_dip": push_dip,
+                },
+            }
+            mesh["source"]["float_on_sea"] = {"stage": stage, "model_key": obj["key"], "wave_amplitude": [amp_x, amp_z],
+                "reference": "doldecomp/sms src/MoveBG/MapObjFloat.cpp, MapObjBlock.cpp (TLeanBlock), MapObjWave.cpp",
+                "notice": "30 Hz TLeanBlock weight tilting, TMapObjWave vertical wave height, and landing buoyancy dip from param_table; ripple particles and random initial wave phase are not ported."}
             report["float_on_sea_actors"] = report.get("float_on_sea_actors", 0) + 1
         if obj["type"] == "SandBlock":
             mesh["motion"] = sand_block_motion(abs(sy))
