@@ -158,6 +158,7 @@ impl State {
             // A cap's wearer cannot be hurt.
             let shockable = self.invulnerable <= 0.0
                 && self.avatar.power == crate::avatar::PowerUp::None
+                && !self.ds_burning()
                 && !self.terminated;
             if !(self.ds_amps[i].update() && shockable) {
                 continue;

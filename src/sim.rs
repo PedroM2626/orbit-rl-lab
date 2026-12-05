@@ -2373,7 +2373,7 @@ impl State {
         }
     }
     fn damage(&mut self, direction: Vec3) {
-        if self.invulnerable > 0.0 || self.avatar.invincible() {
+        if self.invulnerable > 0.0 || self.avatar.invincible() || self.ds_burning() {
             return;
         }
         self.avatar.clear_power();
@@ -3388,6 +3388,8 @@ impl State {
         }
         let action = if self.ds_thrown() {
             &[0.0; ACTION_DIM]
+        } else if self.ds_burning() {
+            &[action[0], action[1], action[2], 0.0, 0.0]
         } else {
             action
         };
@@ -6980,6 +6982,9 @@ impl State {
         }
         if !self.ds_flames.is_empty() {
             self.ds_flame_json(c, &mut json);
+        }
+        if let Some((timer, work, step)) = self.ds_burn_status() {
+            json["ds_burn"] = serde_json::json!({"timer": timer, "work": work, "step": step});
         }
         if !self.ds_enemy_spawners.is_empty() {
             self.ds_enemy_spawner_json(c, &mut json);

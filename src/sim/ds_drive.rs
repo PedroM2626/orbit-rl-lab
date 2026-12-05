@@ -74,6 +74,44 @@ impl State {
         self.ds_driven.is_some_and(|drive| drive.mario.is_thrown())
     }
 
+    pub(super) fn ds_burning(&self) -> bool {
+        self.ds_driven
+            .is_some_and(|drive| drive.mario.action == ds_motion::Action::BurnFire)
+    }
+
+    pub(super) fn ds_burn_status(&self) -> Option<(i32, i32, u8)> {
+        self.ds_driven.and_then(|drive| drive.mario.burn_status())
+    }
+
+    #[cold]
+    #[inline(never)]
+    pub(super) fn start_ds_fire_burn(&mut self) {
+        if !self.ds_damage_target() || self.npc_throw.busy() {
+            return;
+        }
+        let planted = self.grounded && self.ground_props.ds_class == 1;
+        let mario = ds_motion::Mario::burned(self.avatar.character, angle(self.facing), planted);
+        let rise = mario.rise as f32 * SPEED;
+        self.velocity = if planted { Vec3::ZERO } else { self.up * rise };
+        self.grounded = planted;
+        if !planted {
+            self.support = None;
+            self.ground_velocity = Vec3::ZERO;
+        }
+        self.coyote = 0.0;
+        self.long_jump = false;
+        self.ground_pound = false;
+        self.diving = false;
+        self.air_reaction = None;
+        self.ds_touch = None;
+        self.ds_driven = Some(Driven {
+            mario,
+            planar: Vec3::ZERO,
+            vertical: (!planted).then_some(rise),
+            wall: None,
+        });
+    }
+
     /// The idle throw sensor sits 44 game units ahead and uses a cylinder of radius 84
     /// and height 50. It installs the hurt motion for the next control.
     #[cold]
@@ -85,16 +123,22 @@ impl State {
     }
 
     pub(super) fn ds_throw_target(&self) -> bool {
+        self.ds_damage_target() && self.air_reaction.is_none()
+    }
+
+    fn ds_damage_target(&self) -> bool {
         self.ds_shock == 0
             && self.invulnerable <= 0.0
             && self.avatar.power == crate::avatar::PowerUp::None
             && !self.in_water
             && self.pole.is_none()
             && !self.riding_yoshi
-            && self.air_reaction.is_none()
-            && self
-                .ds_driven
-                .is_none_or(|drive| drive.mario.action != ds_motion::Action::Hurt)
+            && self.ds_driven.is_none_or(|drive| {
+                !matches!(
+                    drive.mario.action,
+                    ds_motion::Action::Hurt | ds_motion::Action::BurnFire
+                )
+            })
     }
 
     pub(super) fn ds_throw_contact(&self, home: Vec3, yaw: i16, unit: f32) -> bool {
@@ -256,7 +300,8 @@ impl State {
         let jump = action[2] > 0.5;
         let crouch = action[3] > 0.5;
         let touched = self.ds_touch.take();
-        let eligible = physics.ds_motion
+        let burning = self.ds_burning();
+        let eligible = (physics.ds_motion || burning)
             && self.avatar.power == crate::avatar::PowerUp::None
             && !self.riding_yoshi
             && !self.cloud_form
@@ -275,6 +320,13 @@ impl State {
         }
         if self.ds_shock > 0 {
             return Some(self.ds_shocked_drive());
+        }
+        if burning && !self.grounded && vertical.y <= 0.0 {
+            // A hop that landed on the collision skin counts as supported on the next control.
+            let reach = self.body_radius() + 2.0 * COLLISION_SKIN;
+            if self.source_floor_distance(c, self.position, reach) < reach {
+                self.grounded = true;
+            }
         }
         let along = Vec3::new(planar.x, 0.0, planar.z);
         let rising = vertical.y;
@@ -412,16 +464,27 @@ impl State {
             ahead,
         });
         let mario = &driven.mario;
+        if mario.fire_damage_due() {
+            self.health = self.health.saturating_sub(1);
+            if self.health == 0 {
+                self.terminated = true;
+            }
+        }
         // A knockdown that lands bounces off the floor again, and so does a slide on the seat.
         let bounces = matches!(
             mario.action,
-            ds_motion::Action::Hurt | ds_motion::Action::ButtSlide
+            ds_motion::Action::Hurt | ds_motion::Action::ButtSlide | ds_motion::Action::BurnFire
         ) && mario.rise > 0;
         let takes_off = grounded && (mario.action.flies() || bounces);
         let airborne = !grounded || takes_off;
+        let heading = if burning {
+            ds_motion::fixed_heading(mario.heading)
+        } else {
+            direction(mario.heading)
+        };
         let drive = Drive {
             // On a slope `ds_walk` shortens this by the floor normal's upward part.
-            planar: direction(mario.heading) * (mario.speed as f32 * SPEED),
+            planar: heading * (mario.speed as f32 * SPEED),
             // A slide put back on the floor moves from there.
             vertical: airborne.then_some(
                 mario.rise as f32 * SPEED - mario.snap as f32 / 4096.0 * UNIT / CONTROL_DT,

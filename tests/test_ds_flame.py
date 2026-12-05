@@ -97,12 +97,18 @@ class DsFlameTest(unittest.TestCase):
     def test_fire_harms_the_player_and_is_consumed(self):
         with TemporaryDirectory() as directory:
             path = Path(directory) / "flame.json"
-            path.write_text(json.dumps(arena([0, 1, 0], [0, 0, 6.3])), encoding="utf-8")
-            with BatchEnv(path, num_envs=1, seed=0) as env:
-                for _ in range(230):
+            for ds_motion in (True, False):
+                document = arena([0, 1, 0], [0, 0, 6.3])
+                document["player_physics"]["ds_motion"] = ds_motion
+                path.write_text(json.dumps(document), encoding="utf-8")
+                with BatchEnv(path, num_envs=1, seed=0) as env:
+                    for _ in range(230):
+                        env.step(IDLE)
+                        state = env.state()
+                        if "ds_burn" in state:
+                            break
+                    self.assertEqual(state["ds_burn"]["timer"], 81)
+                    self.assertEqual(state["health"], 8)
+                    self.assertEqual(state["ds_fires"], [])
                     env.step(IDLE)
-                    state = env.state()
-                    if state["health"] < 8:
-                        break
-                self.assertEqual(state["health"], 6)
-                self.assertEqual(state["ds_fires"], [])
+                    self.assertEqual(env.state()["health"], 7)

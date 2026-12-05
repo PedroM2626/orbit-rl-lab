@@ -76,6 +76,7 @@ pub(super) enum Action {
     WallSlide,
     WallJump,
     Hurt,
+    BurnFire,
     ButtSlide,
     StomachSlide,
     SlideKickRecover,
@@ -566,6 +567,27 @@ impl Mario {
         self.action == Action::Hurt && self.step == THROW_STEP
     }
 
+    pub(super) fn burned(character: Character, facing: i32, planted: bool) -> Self {
+        Self {
+            character,
+            action: Action::BurnFire,
+            heading: facing,
+            face: facing,
+            timer: 81,
+            rise: if planted { GROUND_FALL } else { 0x1e000 },
+            airborne: !planted,
+            ..Self::default()
+        }
+    }
+
+    pub(super) fn fire_damage_due(&self) -> bool {
+        self.action == Action::BurnFire && matches!(self.timer, 80 | 50 | 20)
+    }
+
+    pub(super) fn burn_status(&self) -> Option<(i32, i32, u8)> {
+        (self.action == Action::BurnFire).then_some((self.timer, self.age, self.step))
+    }
+
     /// One 30 Hz control. `rise` is left at the vertical speed this control moves with.
     pub(super) fn control(&mut self, input: Input) {
         let jumped = input.jump && !self.jump_held;
@@ -613,6 +635,7 @@ impl Mario {
             Action::OnWall => self.on_wall(jumped, input),
             Action::WallSlide => self.wall_slide(jumped, input),
             Action::Hurt => self.hurt(input),
+            Action::BurnFire => self.burn_fire(jumped, input),
             Action::ButtSlide => self.butt_slide(jumped, input),
             Action::StomachSlide => self.stomach_slide(jumped, input),
             Action::SlopeJump => self.slope_jump(input),
@@ -1502,6 +1525,9 @@ impl Mario {
         let Some(wall) = wall else {
             return;
         };
+        if self.action == Action::BurnFire {
+            return;
+        }
         self.wall_gap = wall.push_gap;
         if angle_difference(wall.angle, self.heading) < 0x6000 {
             return;
@@ -1674,6 +1700,37 @@ impl Mario {
         self.speed = 0x18000;
         self.face = s16(self.face + 0x8000);
         self.heading = self.face;
+    }
+
+    /// Fire starts with a hop and then forces a run until the burn work expires.
+    fn burn_fire(&mut self, jumped: bool, input: Input) {
+        if self.age >= 160 {
+            self.start_walk(false, input);
+            return;
+        }
+        self.age += 2;
+        let mut target_speed = 0;
+        if self.step == 0 {
+            // A jump out of the run plays the faster-burning hop animation.
+            self.age += i32::from(self.phase != 0);
+            if !self.airborne {
+                self.step = 1;
+                self.phase = 0;
+            }
+        } else if jumped || self.airborne {
+            self.step = 0;
+            self.phase = u8::from(jumped);
+            if jumped {
+                self.rise = 0x1e000;
+            }
+        } else {
+            target_speed = 0x28000;
+            if input.pad() {
+                self.face = approach_angle(self.face, input.wanted, 8, 0x4000, 0x10);
+            }
+            self.heading = self.face;
+        }
+        self.speed = approach(self.speed, target_speed, 0x1000);
     }
 
     /// `St_Hurt_Main` after a wall: bounce, slide to a stop, get up and turn round.

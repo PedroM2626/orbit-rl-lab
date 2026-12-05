@@ -144,12 +144,8 @@ impl State {
             if !fire.advance(self, c, player) {
                 return false;
             }
-            if let Some(point) = player.filter(|&point| fire.touches(self, point)) {
-                self.damage(Vec3::new(
-                    point.x - fire.position.x,
-                    0.0,
-                    point.z - fire.position.z,
-                ));
+            if player.is_some_and(|point| fire.touches(self, point)) {
+                self.start_ds_fire_burn();
                 return false;
             }
             true
