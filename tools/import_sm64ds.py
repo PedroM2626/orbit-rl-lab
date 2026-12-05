@@ -360,6 +360,8 @@ AMP_NOTE = ("daBrq_c's orbit, contact cylinder and shock (src/sim/ds_amp.rs). Th
             "camera sees it; here it always moves.")
 SIGN_KCL = "data/normal_obj/obj_tatefuda/obj_tatefuda.kcl"
 SIGN_LOAD_SCALE = 0x199 / 0x1000
+# USA Rev 1 overlay 2 offset verified from the live sign collider's CLPS handle.
+SIGN_CLPS_OFFSET = 0x5EE48
 SIGN_NOTE = ("Idle sign-post collision from the local ROM. Dialogue, pounding, carrying, breaking, "
              "and respawning are outside this adapter.")
 HEAVE_HO_THROW_NOTE = ("Fixed Heave-Ho with the source throw cylinder and player launch. "
@@ -1062,7 +1064,7 @@ def import_original_rom(rom_path, *, scale=10.0, sampled_hand=False, random_cloc
     and the ported player movement. ``heave_ho_motion`` enables the mobile thrower. ``flame_chomp``
     adds the aimed fire emitter and its projectiles. ``enemy_spawners`` enables reusable enemy tags
     and their linked Bob-omb spawners. ``floor_classes`` enables the ported player movement and assigns
-    CLPS floor classes to the static and clock mechanism collision surfaces.
+    CLPS floor classes to the level's static and actor collision surfaces.
     """
     global CLOCKS
     previous = CLOCKS
@@ -1112,13 +1114,6 @@ def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors, amps, 
     )
     clps_blocks = _mechanism_clps(ttc, tables_meta, include_resource_pointers=floor_classes)
     actor_clps = {b["actor"]: b for b in clps_blocks if b["actor"]}
-    for part in mech_meshes:
-        actor = part["source"]["internal_name"]
-        if actor in actor_clps:
-            indices = [int(surface.rsplit("_", 1)[1]) for surface in part["surfaces"]]
-            decoded_floor_classes.update(apply_clps_runtime(part, actor_clps[actor], "SM64DS_" + actor, indices))
-        elif floor_classes:
-            raise FormatError(f"{actor} CLPS resource does not refer to a clock mechanism block")
     built = build_playable_entities(parsed, scale, amps=amps, signs=signs,
                                     heave_ho_throw=heave_ho_throw, heave_ho_motion=heave_ho_motion,
                                     flame_chomp=flame_chomp, enemy_spawners=enemy_spawners)
@@ -1132,6 +1127,30 @@ def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors, amps, 
     built["mapped"].extend(sign_mapped)
     built["mapped"].extend(spawner_mapped)
     all_actor_meshes = mech_meshes + thwomp_meshes + sign_meshes
+    if floor_classes:
+        overlays = {overlay.overlay_id: overlay for overlay in ttc["overlays"]}
+        if thwomp_meshes:
+            overlay = overlays[thwomp_assets["owner_overlay"]]
+            blocks = level_data.scan_clps_blocks(ttc["decoded_overlays"][overlay.overlay_id], overlay.ram_address)
+            if len(blocks) != 1 or blocks[0]["count"] != 2:
+                raise FormatError("DOSUN requires one verified two-entry CLPS block in its resource overlay")
+            actor_clps["DOSUN"] = blocks[0]
+        if sign_meshes:
+            if rom[12:16] != b"ASME" or rom[0x1E] != 1 or 2 not in overlays:
+                raise FormatError("The TATEFUDA CLPS resource is verified for USA Rev 1 only")
+            overlay = overlays[2]
+            block = level_data.parse_clps(ttc["decoded_overlays"][2], overlay.ram_address,
+                                          overlay.ram_address + SIGN_CLPS_OFFSET)
+            if block["count"] != 1 or (block["entries"][0]["w0"], block["entries"][0]["w1"]) != (0x01000FC0, 0xFF):
+                raise FormatError("TATEFUDA CLPS block differs from the live sign collider on USA Rev 1")
+            actor_clps["TATEFUDA"] = block
+    for part in all_actor_meshes:
+        actor = part["source"]["internal_name"]
+        if actor in actor_clps:
+            indices = [int(surface.rsplit("_", 1)[1]) for surface in part["surfaces"]]
+            decoded_floor_classes.update(apply_clps_runtime(part, actor_clps[actor], "SM64DS_" + actor, indices))
+        elif floor_classes:
+            raise FormatError(f"{actor} CLPS resource could not be resolved")
     actor_options = (("Amp", amps), ("Flame Chomp", flame_chomp), ("Heave-Ho", heave_ho_throw or heave_ho_motion),
                      ("signs", signs))
     unported_actors = [name for name, enabled in actor_options if not enabled]
@@ -1247,8 +1266,8 @@ def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors, amps, 
                 *([ENEMY_SPAWNER_NOTE] if enemy_spawners else []),
                 "Switches accept standing or ground pound using reference contact sensors; original solid collision/animation is not ported.",
                 ("CLPS death types 4/5, burning type 1 and vanish-wall type 17 use reference native contact effects. "
-                 + ("The ported player uses decoded floor classes on static and clock mechanism meshes. "
-                    "Other actors retain default classes; special floor reactions, sound, camera and water are incomplete."
+                 + ("The ported player uses decoded floor classes on static and actor meshes. "
+                    "Special floor reactions, sound, camera and water are incomplete."
                     if floor_classes else "Other friction/sound/camera/water effects are not applied.")),
                 "Poles use source cylinder dimensions with reference climbing; headstands are not ported. The heart uses source healing cadence/amount with reference sphere contact.",
                 "Silver Stars are counted as non-goal framework stars to gate the star sphere.",

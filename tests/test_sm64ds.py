@@ -364,7 +364,8 @@ def ttc_synthetic_rom(*, compress_level=True, mechanism_35=None, **level_options
                 (actor_table_overlay(), RAM_ACTORS, False),
                 (mechanism_35 if mechanism_35 is not None else mechanism_overlay_35(), RAM_MECH35, False),
                 (mechanism_overlay_65(), RAM_MECH65, False),
-                (b"7daDsn_c\0" + struct.pack("<3I", 0x2f4, 0x2f5, 0x2f6), 0x02130000, False)]
+                (b"7daDsn_c\0" + struct.pack("<3I3x4sHH4I", 0x2f4, 0x2f5, 0x2f6, b"CLPS", 8, 2,
+                                            0x1000, 0xFF, 0, 0xFF), 0x02130000, False)]
     return rom_fixture(mapping, overlays), level
 
 
@@ -769,7 +770,8 @@ class OriginalImportTests(unittest.TestCase):
         self.assertNotIn("motion", meshes["ds_ttc_mech_ct_mecha01_a0_t0_002_stopped"])
         self.assertEqual(slow["surfaces"], ["SM64DS_CT_MECHA01_CLPS_2"])
         self.assertTrue(level["player_physics"]["ds_motion"])
-        self.assertEqual(level["ds_floor_classes"], {"SM64DS_CLPS_2_DEATH_PLANE": 0, "SM64DS_CT_MECHA01_CLPS_2": 3})
+        self.assertEqual(level["ds_floor_classes"], {"SM64DS_CLPS_2_DEATH_PLANE": 0,
+                                                   "SM64DS_CT_MECHA01_CLPS_2": 3, "SM64DS_DOSUN_CLPS_0": 1})
         blocks = level["metadata"]["original_level_data"]["clps_blocks_in_overlay"]
         self.assertEqual(next(b["overlay_offset"] for b in blocks if b["actor"] == "CT_MECHA01"), MECH_CLPS_AT)
         self.assertEqual(slow["variants"], [f"{prefix}star_{n}_slow" for prefix in ("", "hundred_coins_") for n in range(1, 8)])
@@ -881,6 +883,14 @@ class OptionalLocalOriginalDataIntegration(unittest.TestCase):
         self.assertTrue(any(record.get("entity") == sign["id"] for record in report["mapped_records"]))
         self.assertFalse(any(record.get("internal_name") == "TATEFUDA" for record in report["unsupported_records"]))
         self.assertFalse(any(mesh.get("id") == sign["id"] for mesh in self.level["meshes"]))
+
+    def test_floor_classes_cover_all_enabled_collision_surfaces(self):
+        level, _, _ = import_original_rom(LOCAL_ROM, signs=True, floor_classes=True, random_clock=True)
+        floor_classes = level["ds_floor_classes"]
+        self.assertEqual(set(floor_classes), {surface for mesh in level["meshes"] for surface in mesh["surfaces"]})
+        self.assertEqual(floor_classes["SM64DS_DOSUN_CLPS_0"], 1)
+        self.assertEqual(floor_classes["SM64DS_DOSUN_CLPS_1"], 0)
+        self.assertEqual(floor_classes["SM64DS_TATEFUDA_CLPS_0"], 0)
 
     def test_optional_heave_ho_throw_uses_the_placement_and_enables_ds_motion(self):
         level, _, _ = import_original_rom(LOCAL_ROM, heave_ho_throw=True)

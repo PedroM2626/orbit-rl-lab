@@ -641,8 +641,8 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   então as rotas não mudaram. Com ela ligada na Tick Tock Clock, as rotas do
   Mario deixam de terminar e precisam ser buscadas de novo. O importador
   oferece as [classes de piso](IMPORT_DS.md#floor-classes) da geometria estática
-  e dos nove tipos de mecanismos com colisão. Faltam conferir o contato em
-  movimento com essas classes, adicionar as classes do Thwomp e das placas,
+  e dos nove tipos de mecanismos com colisão, do Thwomp e da placa opcional.
+  Faltam conferir o contato em movimento com essas classes,
   conferir o teto baixo no emulador (portado só da
   decompilação), agarrar a borda pelas regras do jogo e o piso das pistas de
   escorregar. [O que foi portado](IMPORT_DS.md#the-movement-states-ported-4-december-2026).

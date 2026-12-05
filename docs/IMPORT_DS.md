@@ -197,9 +197,15 @@ overlay 65 that point back to the appropriate blocks in overlay 35.
 [belts](https://github.com/tangosdev/sm64ds-decomp/blob/f7995e8211742ddb706266241a373e661ad4ada5/src/game/actors/d_a_obj_ct_mecha04.cpp#L162),
 [gear](https://github.com/tangosdev/sm64ds-decomp/blob/f7995e8211742ddb706266241a373e661ad4ada5/src/game/actors/d_a_obj_ct_kaitendai.cpp#L119).
 
-All four clock settings share these assignments. The committed level uses
-the import defaults while routes and moving contact are checked. Thwomp and
-the optional sign still use the simulator's default class.
+All four clock settings share these assignments. Thwomp adds two surface
+labels (classes 1 and 0), verified by reading the resource table from its
+live actor in DeSmuME. With `--signs`, the sign adds one label (class 0),
+verified by following its collider's CLPS pointer to offset `0x5EE48` in
+overlay 2 of the USA Rev 1 ROM. With both options, 26 labels cover all
+imported collision meshes. The documented routes use the default import.
+Contact on moving surfaces and routes with decoded classes still need checks.
+[Thwomp CLPS table](https://github.com/tangosdev/sm64ds-decomp/blob/f7995e8211742ddb706266241a373e661ad4ada5/src/game/actors/d_a_dsn.cpp#L82),
+[sign collider](https://github.com/tangosdev/sm64ds-decomp/blob/f7995e8211742ddb706266241a373e661ad4ada5/src/game/actors/d_a_obj_tatefuda.cpp#L199).
 
 #### Random clock (2 December 2026)
 
