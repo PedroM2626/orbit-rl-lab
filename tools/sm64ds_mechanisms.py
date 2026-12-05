@@ -56,6 +56,10 @@ STOPPED_ZERO = {"cog_dwell": (3, 7), "platform_spin_step": (3,), "pendulum_accel
 # CLPS blocks of the mechanisms that name them directly (decompilation addresses inside overlay 35).
 MECHANISM_CLPS = {"CT_MECHA03": 0x2112198, "CT_MECHA09": 0x2112118, "CT_MECHA10": 0x21121D8,
                   "CT_MECHA11": 0x2112238, "CT_MECHA05": 0x2112258}
+# Other actors read a model/KCL/CLPS row in overlay 65. These addresses name the
+# CLPS pointer in each row selected by the actor.
+MECHANISM_CLPS_POINTERS = {"CT_MECHA01": 0x211CFD8, "CT_MECHA04L": 0x211D19C,
+                           "CT_MECHA04S": 0x211D1A8, "CT_MECHA06": 0x211D364}
 # KCL load scale (20.12): 0x1000 = 1.0, 0x199 = 0.1, from each actor's InitResources SetFile call.
 KCL_SCALE = {"CT_MECHA01": 1.0, "CT_MECHA03": 1.0, "CT_MECHA04L": 0x199 / 0x1000, "CT_MECHA04S": 0x199 / 0x1000,
              "CT_MECHA05": 0x199 / 0x1000, "CT_MECHA06": 0x199 / 0x1000, "CT_MECHA09": 1.0, "CT_MECHA10": 1.0,

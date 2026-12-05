@@ -186,6 +186,21 @@ and values read are in `metadata.original_level_data.mechanism_tables`; all 13
 CLPS blocks of overlay 35 (the level's and the mechanisms') are in
 `clps_blocks_in_overlay`.
 
+#### Floor classes
+
+Pass `--floor-classes` in original mode to enable the DS player controller and
+write `ds_floor_classes` from the collision property tables. The USA Rev 1 ROM
+yields 12 static surface labels and 11 labels across the nine clock mechanism
+types with collision. The cube, both belts and the gear use resource rows in
+overlay 65 that point back to the appropriate blocks in overlay 35.
+[Cube](https://github.com/tangosdev/sm64ds-decomp/blob/f7995e8211742ddb706266241a373e661ad4ada5/src/game/actors/d_a_obj_ct_rotate_block.cpp#L239),
+[belts](https://github.com/tangosdev/sm64ds-decomp/blob/f7995e8211742ddb706266241a373e661ad4ada5/src/game/actors/d_a_obj_ct_mecha04.cpp#L162),
+[gear](https://github.com/tangosdev/sm64ds-decomp/blob/f7995e8211742ddb706266241a373e661ad4ada5/src/game/actors/d_a_obj_ct_kaitendai.cpp#L119).
+
+All four clock settings share these assignments. The committed level uses
+the import defaults while routes and moving contact are checked. Thwomp and
+the optional sign still use the simulator's default class.
+
 #### Random clock (2 December 2026)
 
 The DS **random** clock setting (2) is in the level. The variants `star_N_random` and
@@ -819,8 +834,8 @@ on slide courses. The simulator's collision says which
 wall he met, and the probes the game casts ahead are cast into its geometry; a
 ceiling or a bump that changes his velocity still reaches the machine.
 
-Not ported or not verified: the floor classes of Tick Tock Clock's mechanisms are
-not yet in the level; the low ceiling (`HasLowCeiling`, which keeps a crouch or a
+Not ported or not verified: contact with moving floors imported with
+[`--floor-classes`](#floor-classes); the low ceiling (`HasLowCeiling`, which keeps a crouch or a
 crawl down) is read from the decompilation only, as the recorded places have none;
 the snap onto class 1 floors (`func_ov002_020c231c`); slides on the slide courses,
 which keep the level's rules; ledge grabs by the game's rules (the simulator's own
@@ -844,7 +859,7 @@ punches and dives were not measured.
 | Four decorative `CT_MECHA12L/S` records | No source collision; retained as records. |
 | Entries 1–3, six view records, fog, minimap tile/scale, two star-camera records | Other players/camera metadata; no runtime actor. |
 | Power Flower blocks (2), 1-up block, Wario-only brick, heart and poles (2) | **Mapped** reference interactions. Original cap/block states, exact contact volumes and pole headstands remain incomplete; see [AVATARS](AVATARS.md). |
-| CLPS effects | Death/burning and type 17 Vanish walls are mapped; other friction, sound, water and camera behavior remains unported. Full `clps_semantics_resolved` stays false. |
+| CLPS effects | Death/burning and type 17 Vanish walls are mapped. The optional floor classes set traction and slip rules for the ported movement. Sound, water, camera and some floor reactions remain open. |
 | Path/node tables, doors, exits, teleports | TTC does not use these categories. Synthetic reader tests do not validate all original layouts. |
 | DS player controller | Source character ratios and selected powers exist; the complete movement state machine is not ported (the [ported states](#the-movement-states-ported-4-december-2026) are an option, off in every level). Walk, run, jumps, flips and the long jump are [measured and available as options](#ported-as-optional-responses-1-december-2026), on in the imported Tick Tock Clock DS level. |
 

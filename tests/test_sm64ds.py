@@ -242,6 +242,7 @@ def blz_encode(prefix, body):
 
 RAM_ZERO, RAM_LEVEL, RAM_ACTORS, RAM_MECH35, RAM_MECH65 = 0x02000000, 0x02100000, 0x02200000, 0x02300000, 0x02400000
 DESCRIPTOR_AT, CLPS_AT, GLOBAL_AT, AREAS_AT, AREA_TABLE_AT = 0x40, 0x80, 0x100, 0x180, 0x1C0
+MECH_CLPS_AT = 0x380
 MECH_KCL = "data/special_obj/ct_mecha_obj01/ct_mecha_obj01.kcl"
 DECOMP_BASE_35, DECOMP_BASE_65 = 0x21111A0, 0x2115EE0
 
@@ -293,6 +294,7 @@ def mechanism_overlay_65(*, anchors=True):
     put(0x211D520, "<4i", 24576, 40960, 24576, 0)
     put(0x211CFA4, "<4B", 120, 40, 0, 0)
     put(0x211CFA8, "<2h", 16384, 21845)
+    put(0x211CFD8, "<I", RAM_LEVEL + MECH_CLPS_AT)
     return bytes(data)
 
 
@@ -340,6 +342,7 @@ def level_overlay_fixture(ids, *, clps_count=4, clps_magic=b"CLPS", extra_descri
         put(0x340 + index * 16, "<H6hH", object_id, *position, *rotation, param)
     for index, (word, position) in enumerate(SIMPLE_ALL):
         put(0x360 + index * 8, "<H3h", word, *position)
+    put(MECH_CLPS_AT, "<4sHH6I", b"CLPS", 8, 3, 0, 0xFF, 0, 0xFF, 0x3000, 0xFF)
     if extra_descriptor:
         data[0x480:0x498] = data[DESCRIPTOR_AT:DESCRIPTOR_AT + 0x18]
     return bytes(data)
@@ -620,12 +623,12 @@ class MechanismTests(unittest.TestCase):
 
 
 class OriginalImportTests(unittest.TestCase):
-    def import_synthetic(self, **options):
+    def import_synthetic(self, *, floor_classes=False, **options):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "ttc.nds"
             raw, overlay = ttc_synthetic_rom(**options)
             path.write_bytes(raw)
-            level, _, _ = import_original_rom(path, scale=10)
+            level, _, _ = import_original_rom(path, scale=10, floor_classes=floor_classes)
             self.assertEqual(path.read_bytes(), raw)
         return level, raw, overlay
 
@@ -754,7 +757,7 @@ class OriginalImportTests(unittest.TestCase):
             build_thwomp_meshes(parsed, files, raw, data, 10, static)
 
     def test_mechanism_meshes_use_actor_kcl_tables_and_clock_variants(self):
-        level, _, _ = self.import_synthetic()
+        level, _, _ = self.import_synthetic(floor_classes=True)
         meshes = {m["id"]: m for m in level["meshes"][1:] if "_mech_" in m["id"]}
         self.assertEqual(sorted(meshes), [f"ds_ttc_mech_ct_mecha01_a0_t0_002_{c}" for c in ("fast", "slow", "stopped")])
         slow = meshes["ds_ttc_mech_ct_mecha01_a0_t0_002_slow"]
@@ -765,6 +768,10 @@ class OriginalImportTests(unittest.TestCase):
         self.assertEqual(slow["motion_reference"]["rom_values"], {"step_units": 16384, "wait_frames": 120})
         self.assertNotIn("motion", meshes["ds_ttc_mech_ct_mecha01_a0_t0_002_stopped"])
         self.assertEqual(slow["surfaces"], ["SM64DS_CT_MECHA01_CLPS_2"])
+        self.assertTrue(level["player_physics"]["ds_motion"])
+        self.assertEqual(level["ds_floor_classes"], {"SM64DS_CLPS_2_DEATH_PLANE": 0, "SM64DS_CT_MECHA01_CLPS_2": 3})
+        blocks = level["metadata"]["original_level_data"]["clps_blocks_in_overlay"]
+        self.assertEqual(next(b["overlay_offset"] for b in blocks if b["actor"] == "CT_MECHA01"), MECH_CLPS_AT)
         self.assertEqual(slow["variants"], [f"{prefix}star_{n}_slow" for prefix in ("", "hundred_coins_") for n in range(1, 8)])
         self.assertEqual(slow["source"]["internal_name"], "CT_MECHA01")
         assets = level["metadata"]["original_level_data"]["mechanism_assets"]["CT_MECHA01"]

@@ -638,8 +638,11 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   Wario e Yoshi, com os fatores, o giro de Luigi, o pulo na parede de Wario e a
   agitação de pernas de Yoshi, e batem com o jogo em 32.480 controles gravados. A opção `ds_motion` está desligada em todas as fases,
   então as rotas não mudaram. Com ela ligada na Tick Tock Clock, as rotas do
-  Mario deixam de terminar e precisam ser buscadas de novo. Faltam as classes de piso
-  dos mecanismos na fase, conferir o teto baixo no emulador (portado só da
+  Mario deixam de terminar e precisam ser buscadas de novo. O importador
+  oferece as [classes de piso](IMPORT_DS.md#floor-classes) da geometria estática
+  e dos nove tipos de mecanismos com colisão. Faltam conferir o contato em
+  movimento com essas classes, adicionar as classes do Thwomp e das placas,
+  conferir o teto baixo no emulador (portado só da
   decompilação), agarrar a borda pelas regras do jogo e o piso das pistas de
   escorregar. [O que foi portado](IMPORT_DS.md#the-movement-states-ported-4-december-2026).
 - Completar IA dos inimigos e os demais estados do jogador do DS.

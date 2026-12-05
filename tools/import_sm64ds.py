@@ -1009,14 +1009,21 @@ def build_thwomp_meshes(parsed, files, rom, ttc, scale, static_mesh):
     return meshes, assets
 
 
-def _mechanism_clps(ttc, tables_meta):
-    """Decode every CLPS block in the mechanism overlay 35 and name the ones actors reference directly."""
+def _mechanism_clps(ttc, tables_meta, *, include_resource_pointers=False):
+    """Decode the CLPS blocks in overlay 35 and associate the ones used by mechanism meshes."""
     overlay = ttc["overlay"]
     data = ttc["decoded"]
-    base = tables_meta["bases"]["ov035"]["decompilation_base"]
-    named = {}
-    for name, address in mechanisms.MECHANISM_CLPS.items():
-        named[name] = address - base
+    bases = tables_meta["bases"]
+    base = bases["ov035"]["decompilation_base"]
+    named = {name: address - base for name, address in mechanisms.MECHANISM_CLPS.items()}
+    if include_resource_pointers:
+        resources = bases["ov065"]
+        resource_data = ttc["decoded_overlays"][resources["overlay_id"]]
+        for name, address in mechanisms.MECHANISM_CLPS_POINTERS.items():
+            offset = address - resources["decompilation_base"]
+            _range(resource_data, offset, 4, f"{name} CLPS resource pointer")
+            pointer, = struct.unpack_from("<I", resource_data, offset)
+            named[name] = pointer - overlay.ram_address
     found = level_data.scan_clps_blocks(data, overlay.ram_address)
     for block in found:
         block["actor"] = next((n for n, off in named.items() if off == block["overlay_offset"]), None)
@@ -1025,26 +1032,27 @@ def _mechanism_clps(ttc, tables_meta):
 
 
 def apply_clps_runtime(mesh, clps, prefix="SM64DS", indices=None):
-    """Preserve CLPS indices and mark confirmed harmful surface types.
+    """Preserve CLPS indices, mark known surface types and return supported floor classes.
 
     daPly_c::func_ov002_020c0fb4 sends types 4/5 to death and type 1 to
     the lava state. Native contact death/burning damage is an adapter: the
     original proximity test, burn states and health timing are not reproduced.
     """
-    indices=mesh.get("metadata",{}).get("clps_indices",[]) if indices is None else indices
-    fields={e["index"]:e["fields"] for e in clps["entries"]}
-    if len(indices)!=len(mesh["triangles"]) or any(i not in fields for i in indices):
+    indices = mesh.get("metadata", {}).get("clps_indices", []) if indices is None else indices
+    fields = {entry["index"]: entry["fields"] for entry in clps["entries"]}
+    if len(indices) != len(mesh["triangles"]) or any(i not in fields for i in indices):
         raise FormatError("KCL surface attributes do not match the associated CLPS block")
-    suffix={1:"_BURNING",4:"_DEATH_PLANE",5:"_DEATH_PLANE",17:"_VANISH_CAP_WALL"}
-    mesh["surfaces"]=[f"{prefix}_CLPS_{i}"+suffix.get(fields[i]["surface_type"],"") for i in indices]
-    mesh.setdefault("metadata",{})["clps_runtime_mapping"]=[
-        {"index":i,"surface_type":fields[i]["surface_type"],"label":f"{prefix}_CLPS_{i}"+suffix.get(fields[i]["surface_type"],"")}
-        for i in sorted(set(indices))]
+    suffix = {1: "_BURNING", 4: "_DEATH_PLANE", 5: "_DEATH_PLANE", 17: "_VANISH_CAP_WALL"}
+    labels = {i: f"{prefix}_CLPS_{i}" + suffix.get(fields[i]["surface_type"], "") for i in sorted(set(indices))}
+    mesh["surfaces"] = [labels[i] for i in indices]
+    mesh.setdefault("metadata", {})["clps_runtime_mapping"] = [
+        {"index": i, "surface_type": fields[i]["surface_type"], "label": label} for i, label in labels.items()]
+    return {label: fields[i]["floor_class"] for i, label in labels.items() if fields[i]["floor_class"] <= 5}
 
 
 def import_original_rom(rom_path, *, scale=10.0, sampled_hand=False, random_clock=False, source_actors=False,
                         amps=False, signs=False, heave_ho_throw=False, heave_ho_motion=False, flame_chomp=False,
-                        enemy_spawners=False):
+                        enemy_spawners=False, floor_classes=False):
     """Static KCL + original entrances/objects/CLPS/mechanisms from the user's local SM64DS ROM.
 
     ``random_clock`` adds the random clock setting (variants ``star_N_random``) and ``source_actors`` drives
@@ -1053,7 +1061,8 @@ def import_original_rom(rom_path, *, scale=10.0, sampled_hand=False, random_cloc
     the idle sign-post collider from the local ROM. ``heave_ho_throw`` enables the fixed throw sensor
     and the ported player movement. ``heave_ho_motion`` enables the mobile thrower. ``flame_chomp``
     adds the aimed fire emitter and its projectiles. ``enemy_spawners`` enables reusable enemy tags
-    and their linked Bob-omb spawners.
+    and their linked Bob-omb spawners. ``floor_classes`` enables the ported player movement and assigns
+    CLPS floor classes to the static and clock mechanism collision surfaces.
     """
     global CLOCKS
     previous = CLOCKS
@@ -1062,13 +1071,13 @@ def import_original_rom(rom_path, *, scale=10.0, sampled_hand=False, random_cloc
         return _import_original_rom(rom_path, scale=scale, sampled_hand=sampled_hand,
                                     source_actors=source_actors, amps=amps, signs=signs,
                                     heave_ho_throw=heave_ho_throw, heave_ho_motion=heave_ho_motion,
-                                    flame_chomp=flame_chomp, enemy_spawners=enemy_spawners)
+                                    flame_chomp=flame_chomp, enemy_spawners=enemy_spawners, floor_classes=floor_classes)
     finally:
         CLOCKS = previous
 
 
 def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors, amps, signs, heave_ho_throw, heave_ho_motion,
-                         flame_chomp, enemy_spawners):
+                         flame_chomp, enemy_spawners, floor_classes):
     rom_path = Path(rom_path)
     rom = rom_path.read_bytes()
     if rom[:12] != b"S.MARIO64DS\0":
@@ -1095,19 +1104,21 @@ def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors, amps, 
     mesh["id"] = "sm64ds_ttc_static_collision"
     mesh["metadata"].update(clps_count=clps_count, clps_fields_decoded=True, clps_semantics_resolved=False,
                             clps_source_overlay_offset=parsed["clps"]["overlay_offset"])
-    apply_clps_runtime(mesh,parsed["clps"])
+    decoded_floor_classes = apply_clps_runtime(mesh, parsed["clps"])
     tables, tables_values, bases = mechanisms.read_tables(ttc["decoded_overlays"])
     tables_meta = {"tables": tables_values, "bases": bases}
     mech_meshes, mech_mapped, mech_assets = build_mechanism_meshes(
         parsed, files, rom, ttc, tables, scale, sampled_hand=sampled_hand, source_actors=source_actors
     )
-    clps_blocks = _mechanism_clps(ttc,tables_meta)
-    actor_clps = {b["actor"]:b for b in clps_blocks if b["actor"]}
+    clps_blocks = _mechanism_clps(ttc, tables_meta, include_resource_pointers=floor_classes)
+    actor_clps = {b["actor"]: b for b in clps_blocks if b["actor"]}
     for part in mech_meshes:
-        actor=part["source"]["internal_name"]
+        actor = part["source"]["internal_name"]
         if actor in actor_clps:
-            apply_clps_runtime(part,actor_clps[actor],"SM64DS_"+actor,
-                               [int(s.rsplit("_",1)[1]) for s in part["surfaces"]])
+            indices = [int(surface.rsplit("_", 1)[1]) for surface in part["surfaces"]]
+            decoded_floor_classes.update(apply_clps_runtime(part, actor_clps[actor], "SM64DS_" + actor, indices))
+        elif floor_classes:
+            raise FormatError(f"{actor} CLPS resource does not refer to a clock mechanism block")
     built = build_playable_entities(parsed, scale, amps=amps, signs=signs,
                                     heave_ho_throw=heave_ho_throw, heave_ho_motion=heave_ho_motion,
                                     flame_chomp=flame_chomp, enemy_spawners=enemy_spawners)
@@ -1235,7 +1246,10 @@ def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors, amps, 
                 *([FLAME_CHOMP_NOTE] if flame_chomp else []),
                 *([ENEMY_SPAWNER_NOTE] if enemy_spawners else []),
                 "Switches accept standing or ground pound using reference contact sensors; original solid collision/animation is not ported.",
-                "CLPS death types 4/5, burning type 1 and vanish-wall type 17 use reference native contact effects. Other friction/sound/camera/water effects are not applied.",
+                ("CLPS death types 4/5, burning type 1 and vanish-wall type 17 use reference native contact effects. "
+                 + ("The ported player uses decoded floor classes on static and clock mechanism meshes. "
+                    "Other actors retain default classes; special floor reactions, sound, camera and water are incomplete."
+                    if floor_classes else "Other friction/sound/camera/water effects are not applied.")),
                 "Poles use source cylinder dimensions with reference climbing; headstands are not ported. The heart uses source healing cadence/amount with reference sphere contact.",
                 "Silver Stars are counted as non-goal framework stars to gate the star sphere.",
                 "Coins use the framework's simplified pickup (heal/reward), not the DS coin actor."]}}
@@ -1249,7 +1263,9 @@ def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors, amps, 
         level["ds_enemy_spawners"] = spawners
     add_hundred_coin_objectives(level, scale)
     if player_physics is not None:level["player_physics"]=player_physics
-    if amps or heave_ho_throw or heave_ho_motion:
+    if floor_classes:
+        level["ds_floor_classes"] = decoded_floor_classes
+    if amps or heave_ho_throw or heave_ho_motion or floor_classes:
         level.setdefault("player_physics", {})["ds_motion"] = True
     # Mario's walk, run and jumps as measured in the game (docs/IMPORT_DS.md).
     add_measured_responses(level)
@@ -1323,6 +1339,8 @@ def main(argv=None):
                         help="Add Flame Chomp and its aimed fire (original mode)")
     parser.add_argument("--enemy-spawners", action="store_true",
                         help="Add reusable enemy tags and their Bob-omb spawners (original mode)")
+    parser.add_argument("--floor-classes", action="store_true",
+                        help="Use decoded floor classes and enable DS movement (original mode)")
     parser.add_argument("--source-actors", nargs="?", const="all", choices=("all", "approximated"),
                         help="Drive the fixed clocks' mechanisms by their source state machines (original mode): "
                              "all of them, or only the ones a mean rate or a sine stood in for")
@@ -1343,12 +1361,12 @@ def main(argv=None):
                 args.rom, scale=args.scale, sampled_hand=args.sampled_hand,
                 random_clock=args.random_clock, source_actors=args.source_actors, amps=args.amps, signs=args.signs,
                 heave_ho_throw=args.heave_ho_throw, heave_ho_motion=args.heave_ho_motion, flame_chomp=args.flame_chomp,
-                enemy_spawners=args.enemy_spawners
+                enemy_spawners=args.enemy_spawners, floor_classes=args.floor_classes
             )
         else:
             if any((args.sampled_hand, args.random_clock, args.source_actors, args.amps, args.signs,
-                    args.heave_ho_throw, args.heave_ho_motion, args.flame_chomp, args.enemy_spawners)):
-                raise FormatError("Clock and actor options require original mode")
+                    args.heave_ho_throw, args.heave_ho_motion, args.flame_chomp, args.enemy_spawners, args.floor_classes)):
+                raise FormatError("Clock, actor and floor-class options require original mode")
             level, rom, files = import_rom(args.rom, scale=args.scale, spawn=args.spawn)
         if args.extract_dir:
             extracted = extract_nitrofs(rom, files, args.extract_dir, all_files=args.extract_all, force=args.force)

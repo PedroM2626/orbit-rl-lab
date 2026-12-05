@@ -19,16 +19,17 @@ class DSSurfaceRules(unittest.TestCase):
         mesh = {"triangles": [[0, 1, 2]] * 3, "metadata": {"clps_indices": [0, 1, 2]}}
         clps = {
             "entries": [
-                {"index": i, "fields": {"surface_type": t}}
-                for i, t in enumerate([4, 1, 17])
+                {"index": i, "fields": {"surface_type": surface, "floor_class": floor}}
+                for i, (surface, floor) in enumerate([(4, 0), (1, 1), (17, 7)])
             ]
         }
-        apply_clps_runtime(mesh, clps)
+        floor_classes = apply_clps_runtime(mesh, clps)
         self.assertEqual(
             mesh["surfaces"],
             ["SM64DS_CLPS_0_DEATH_PLANE", "SM64DS_CLPS_1_BURNING", "SM64DS_CLPS_2_VANISH_CAP_WALL"],
         )
         self.assertEqual(mesh["metadata"]["clps_indices"], [0, 1, 2])
+        self.assertEqual(floor_classes, {"SM64DS_CLPS_0_DEATH_PLANE": 0, "SM64DS_CLPS_1_BURNING": 1})
         with self.assertRaises(FormatError):
             apply_clps_runtime(mesh, {"entries": clps["entries"][:1]})
 
