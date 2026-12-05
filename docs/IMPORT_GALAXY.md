@@ -349,7 +349,10 @@ excludes the boss/Grand Star and fight-only gravity without a ported writer, and
 adds a `finish` evaluation boundary at the original boss-entrance switch placement
 after the final stairs. `source_scenario_data` and source object variant masks
 remain original. The marker neither awards a star nor claims Bowser completion.
-Full-start native traversal now passes 8/8 recorded replays in 10,688 controls with zero stars. This verifies the requested simulator course through the final stairs; the original Bowser fight remains outside scope. See the [ledger](LEVEL_COMPLETION_PROGRESS.md).
+The current full-start recording takes 7,231 controls. On 5 December it passed
+seeds 0–7 on Windows GNU and MSVC with zero stars, full health and zero deaths.
+The recorded controls cross the five beams, the launcher and the final stairs
+to the pre-fight boundary. [Recording](../examples/sequences/center_course_before_bowser.json).
 
 The private Dolphin calibration in `smg-rl` uses a 3 m goal radius near the
 final launcher. After converting at 0.01 m per source unit, its marker is 4.60 m
@@ -371,6 +374,18 @@ the simulator was still in the air. A paired full-course trace remains open.
 For Center, use `--course center --slot 3 --world-heading 0.858746 0.512402`
 with the same D3D harness and state directory. The heading represents this
 camera view.
+
+The per-control comparator also accepts that heading. In the Center entrance
+capture (slot 3, ten idle controls followed by forward), the 3D displacement
+error on the twelfth forward control drops from 103.2 cm to 7.9 cm when the
+camera input is mapped to the measured world direction. Both trajectories are
+aligned at the last idle sample. A single heading applies to the whole capture,
+so this result only validates the fixed entrance view.
+
+```powershell
+python tools/dolphin_scenario.py --course center --slot 3 --scenario '[[10,[]],[60,["w"]],[40,[]]]' --output CENTER_WALK.json
+python tools/dolphin_scenario_compare.py CENTER_WALK.json --world-heading 0.858746 0.512402 --from 21 --to 22
+```
 
 The 274 ordered waypoints derived from the owner's original-game route were
 matched against the native full-start replay through control 8,521. An ordered

@@ -1,6 +1,6 @@
 """Replay a recorded Dolphin scenario (dolphin_scenario.py) in the simulator and print both side by side.
 
-  python tools/dolphin_scenario_compare.py CAPTURE.json [--library LIB] [--level LEVEL] [--variant V] [--from N --to M]
+  python tools/dolphin_scenario_compare.py CAPTURE.json [--library LIB] [--world-heading X Z] [--from N --to M]
 """
 import argparse
 import json
@@ -18,7 +18,7 @@ from mario_rl import BatchEnv  # noqa: E402
 HEADING = np.array([0.0, -1.0])
 
 
-def action(keys):
+def action(keys, heading=HEADING):
     x = z = 0.0
     if "d" in keys:
         x += 1
@@ -28,10 +28,13 @@ def action(keys):
         z += 1
     if "w" in keys:
         z -= 1
-    return np.array([x, z, float("jump" in keys), float("crouch" in keys), float("spin" in keys)], np.float32)
+    forward_x, forward_z = heading
+    world_x = -forward_z * x - forward_x * z
+    world_z = forward_x * x - forward_z * z
+    return np.array([world_x, world_z, float("jump" in keys), float("crouch" in keys), float("spin" in keys)], np.float32)
 
 
-def simulate(capture, level=None, variant=None, library=None, physics=None):
+def simulate(capture, level=None, variant=None, library=None, physics=None, *, heading=HEADING):
     config = COURSES[capture["course"]]
     level = Path(level) if level else ROOT / "levels" / config[3]
     variant = variant or config[4]
@@ -48,7 +51,7 @@ def simulate(capture, level=None, variant=None, library=None, physics=None):
         env.reset(0)
         start = np.array(env.state()["position"]) * 100
         for sample in capture["samples"]:
-            env.step(action(sample["keys"])[None])
+            env.step(action(sample["keys"], heading)[None])
             state = env.state()
             rows.append(np.array(state["position"]) * 100 - start)
     return np.array(rows)
@@ -61,27 +64,38 @@ def main():
     parser.add_argument("--level", type=Path)
     parser.add_argument("--variant")
     parser.add_argument("--physics", help="JSON merged into the level's player_physics")
+    parser.add_argument("--world-heading", type=float, nargs=2, default=HEADING, metavar=("X", "Z"),
+                        help="World X/Z direction of forward in the recorded camera view (default: 0 -1)")
     parser.add_argument("--galaxy", action="store_true", help="Merge the figures of tools/galaxy_responses.py")
     parser.add_argument("--from", dest="first", type=int, default=0)
     parser.add_argument("--to", dest="last", type=int, default=10 ** 6)
     args = parser.parse_args()
+    magnitude = math.hypot(*args.world_heading)
+    if not math.isfinite(magnitude) or magnitude == 0:
+        parser.error("World heading must be finite and nonzero")
+    heading = np.asarray(args.world_heading) / magnitude
     capture = json.loads(args.capture.read_text(encoding="utf-8"))
+    samples = capture["samples"]
+    if not samples:
+        parser.error("Capture has no movement samples")
     extra = json.loads(args.physics) if args.physics else None
     if args.galaxy:
         from galaxy_responses import COURSE_RESPONSES
         extra = {**COURSE_RESPONSES, **(extra or {})}
     ours = simulate(capture, args.level, args.variant, args.library,
-                    (lambda base: {**base, **extra}) if extra else None)
-    # The simulator settles onto the floor while Mario idles: measure from there.
-    idle = next((i for i, sample in enumerate(capture["samples"]) if sample["keys"]), 1)
-    ours = ours - ours[max(idle - 1, 0)]
-    print("decision keys             dolphin y / h        simulator y / h")
-    for i, sample in enumerate(capture["samples"][args.first:args.last], args.first):
-        p = sample["position_cm"]
-        # The simulator's heading is world -z for `w`, like the capture's camera-relative forward.
+                    (lambda base: {**base, **extra}) if extra else None, heading=heading)
+    # Align both trajectories at the last sample before movement, after the idle settling.
+    idle = next((i for i, sample in enumerate(samples) if sample["keys"]), 1)
+    game = np.array([sample["position_cm"] for sample in samples])
+    if idle:
+        game = game - game[idle - 1]
+        ours = ours - ours[idle - 1]
+    print("decision keys             dolphin y / h        simulator y / h       3D error (cm)")
+    for i, sample in enumerate(samples[args.first:args.last], args.first):
+        p = game[i]
         q = ours[i]
         print(f"{i:4d} {','.join(sample['keys']):18s} {p[1]:8.1f} {math.hypot(p[0], p[2]):8.1f}   "
-              f"{q[1]:8.1f} {math.hypot(q[0], q[2]):8.1f}")
+              f"{q[1]:8.1f} {math.hypot(q[0], q[2]):8.1f} {np.linalg.norm(q - p):14.1f}")
 
 
 if __name__ == "__main__":

@@ -260,12 +260,14 @@ Primary actor/collision references:
 
 ## Complete Center traversal and Coro ex1
 
-`examples/sequences/center_course_before_bowser.json` records 8,373 actual
-native control steps from the original spawn. It crosses all five beams,
+The initial `center_course_before_bowser` recording took 8,373 native
+control steps from the original spawn. It crosses all five beams,
 the assembly sections, the launch star and the final stairs. Eight independent
 seeded replays using the final `4bb94db6ed3c4d07` GNU DLL reach native success
 at the authored boss-entrance boundary, with **zero stars**. This completes the
 agreed course objective; it does not execute or replace the original Bowser fight.
+The [current recording](IMPORT_GALAXY.md#center-course-without-the-fight) uses
+the later movement calibration and takes 7,231 controls.
 
 The reference projection ends beside the launch star. Its end alone correctly
 remains incomplete. The gravity-aware planner executes the launcher and the

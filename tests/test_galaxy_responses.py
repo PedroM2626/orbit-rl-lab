@@ -8,9 +8,16 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from galaxy_responses import COURSE_RESPONSES, GALAXY_MOVES, GROUND_RESPONSE, add_measured_responses, without_responses
 from galaxy_apply_responses import LEVELS
+from dolphin_scenario_compare import action
 
 
 class GalaxyResponses(unittest.TestCase):
+    def test_camera_heading_rotates_stick_but_leaves_buttons_unchanged(self):
+        self.assertEqual(action(["w", "jump"]).tolist(), [0, -1, 1, 0, 0])
+        self.assertEqual(action(["w", "d", "spin"], heading=(1, 0)).tolist(), [1, 1, 0, 0, 1])
+        self.assertEqual(action(["s", "a", "crouch"], heading=(1, 0)).tolist(), [-1, -1, 0, 1, 0])
+        self.assertEqual(action(["a", "d", "w", "s"], heading=(1, 0)).tolist(), [0, 0, 0, 0, 0])
+
     def test_every_course_has_the_figures_of_the_tool(self):
         for name in LEVELS:
             with self.subTest(level=name):
