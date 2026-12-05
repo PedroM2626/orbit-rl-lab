@@ -900,6 +900,17 @@ class OptionalLocalOriginalDataIntegration(unittest.TestCase):
         self.assertEqual(flames[0]["ds_flame"], {"yaw": 0, "unit_scale": 0.01})
         self.assertFalse(any(enemy["kind"] == "ds_flame" for enemy in self.level["enemies"]))
 
+    def test_optional_enemy_tag_links_the_original_spawner(self):
+        level, _, _ = import_original_rom(LOCAL_ROM, enemy_spawners=True)
+        spawner, = level["ds_enemy_spawners"]
+        self.assertEqual(spawner["position"], [-7.2, -40.1, 5.87])
+        self.assertEqual(spawner["tag_position"], [-7.2, -47.1, 5.87])
+        self.assertEqual((spawner["tag_radius"], spawner["tag_height"], spawner["hold_controls"]), (3, 4, 150))
+        records = level["metadata"]["import_report"]["mapped_records"]
+        self.assertEqual({r["internal_name"] for r in records if r.get("entity") == spawner["id"]},
+                         {"ENEMY_SWITCH", "ENEMY_CREATE"})
+        self.assertNotIn("ds_enemy_spawners", self.level)
+
     def test_descriptor_and_internal_ids_come_from_the_rom(self):
         data, _ = self.tables()
         descriptor = data["descriptor"]

@@ -29,19 +29,6 @@ pub(super) struct Fire {
     grounded: bool,
 }
 
-fn bearing(from: Vec3, to: Vec3, unit: f32) -> i32 {
-    let offset = (to - from) * (FIXED / unit);
-    ds_motion::atan2(offset.x.round() as i32, offset.z.round() as i32)
-}
-
-fn heading(yaw: i32) -> Vec3 {
-    Vec3::new(
-        ds_motion::sine(yaw) as f32,
-        0.0,
-        ds_motion::cosine(yaw) as f32,
-    ) / FIXED
-}
-
 pub(super) fn all(c: &CompiledLevel) -> Vec<Emitter> {
     c.enemies
         .iter()
@@ -69,7 +56,7 @@ impl Emitter {
             if frame == SPIT_AT {
                 shot = Some(Fire {
                     position: self.position
-                        + (heading(self.yaw) * 80.0 - Vec3::Y * 41.0) * self.unit,
+                        + (ds_motion::fixed_heading(self.yaw) * 80.0 - Vec3::Y * 41.0) * self.unit,
                     unit: self.unit,
                     yaw: self.yaw,
                     timer: FIRE_LIFE,
@@ -94,7 +81,7 @@ impl Emitter {
         let target = player.filter(|point| point.distance(self.position) < 700.0 * self.unit);
         self.following = target.is_some();
         if let Some(point) = target {
-            let wanted = bearing(self.position, point, self.unit);
+            let wanted = ds_motion::bearing_to(point - self.position, self.unit);
             self.yaw = ds_motion::approach_turn(self.yaw, wanted, 0x800);
         }
         shot
@@ -108,10 +95,10 @@ impl Fire {
             return false;
         }
         if let Some(point) = player {
-            let wanted = bearing(self.position, point, self.unit);
+            let wanted = ds_motion::bearing_to(point - self.position, self.unit);
             self.yaw = ds_motion::approach_turn(self.yaw, wanted, 0x180);
         }
-        let along = heading(self.yaw);
+        let along = ds_motion::fixed_heading(self.yaw);
         let step = 10.0 * self.unit;
         let wall_from = self.position + Vec3::Y * (50.0 * self.unit);
         let wall_reach = step + 50.0 * self.unit;

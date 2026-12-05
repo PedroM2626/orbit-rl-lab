@@ -327,6 +327,15 @@ pub(super) fn cosine(angle: i32) -> i32 {
     (table_angle(angle).cos() * 4096.0).round() as i32
 }
 
+pub(super) fn fixed_heading(yaw: i32) -> glam::Vec3 {
+    glam::Vec3::new(sine(yaw) as f32, 0.0, cosine(yaw) as f32) / 4096.0
+}
+
+pub(super) fn bearing_to(offset: glam::Vec3, unit: f32) -> i32 {
+    let offset = offset * (4096.0 / unit);
+    atan2(offset.x.round() as i32, offset.z.round() as i32)
+}
+
 /// `cstd::atan2`: the octant looked up in Mario 64's `gArctanTable` at the rounded fx32 ratio.
 pub(super) fn atan2(y: i32, x: i32) -> i32 {
     let (a, b) = (i64::from(y).abs(), i64::from(x).abs());

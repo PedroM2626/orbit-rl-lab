@@ -413,11 +413,12 @@ Both options are off in the committed level until their routes are checked.
 
 ### Flame Chomp (4 December 2026)
 
-`--flame-chomp` adds the actor at its original placement. It turns toward a
-visible player within 700 game units, counts 115 controls in range, and
+`--flame-chomp` adds the actor at its original placement. It aims within 700
+game units, ignores Vanish, counts 115 controls in range, and
 launches at frame 30 of the 71-control firing sequence. Each projectile starts
 80 units in front and 41 units below the actor. It advances 10 units per
 control, turns by up to `0x180` angle units, and expires after 105 controls.
+[Emitter source](https://github.com/tangosdev/sm64ds-decomp/blob/f7995e8211742ddb706266241a373e661ad4ada5/src/game/actors/d_a_krpa.cpp) · [Projectile source](https://github.com/tangosdev/sm64ds-decomp/blob/f7995e8211742ddb706266241a373e661ad4ada5/src/game/actors/d_a_kp_fr.cpp).
 
 Two DeSmuME captures of each [front and diagonal approach](../benchmarks/ds_flame_chomp_20261204.json)
 reproduce the same trace. The native test aligns the first update in range and
@@ -430,6 +431,27 @@ Projectiles use the simulator's floor and wall probes and its contact damage.
 The original burn state, slope contact, Yoshi swallowing, Mega knock-away and
 camera clipping remain open. The repository level keeps the option disabled
 until its routes are verified with the new actor active.
+
+### Enemy Switch and Spawner (4 December 2026)
+
+`--enemy-spawners` links the reusable Enemy Switch tag and spawner by area,
+star filter, and event bit. In Tick Tock Clock both use event bit 0. The tag's
+cylinder is 300 game units in radius and 400 high. It latches for 150 controls
+on contact. Its rising edge spawns a Bob-omb seven metres above the tag with a
+150-control fuse. The Bob-omb accelerates from 5 to 16 game units per control,
+turns toward the player, and detonates when the fuse reaches one.
+[Tag and spawner source](https://github.com/tangosdev/sm64ds-decomp/blob/f7995e8211742ddb706266241a373e661ad4ada5/src/game/actors/d_a_e_switch.cpp) · [Bob-omb source](https://github.com/tangosdev/sm64ds-decomp/blob/f7995e8211742ddb706266241a373e661ad4ada5/src/game/actors/d_a_bmb.cpp).
+
+Two identical [DeSmuME recordings](../benchmarks/ds_enemy_spawner_20261204.json)
+show the tag lighting, the detonation, the event clearing and a second spawn
+after the player returns. The native test matches the tag and first Bob-omb's
+presence for 152 controls. The first 30 Bob-omb samples agree within 0.3 mm per
+axis. The [recording tool](../tools/measure_sm64ds_enemy_spawner.py) accepts a
+local ROM and savestate.
+
+Terrain and blast contact use simulator probes. Camera clipping, carrying,
+swallowing, and the remaining Bob-omb interactions still need calibration.
+The tracked level keeps the option disabled until the new routes are verified.
 
 ## Generated playable level (`levels/ttc_ds_original.json`)
 
@@ -807,7 +829,7 @@ punches and dives were not measured.
 
 | Records or subsystem | Current limit |
 | --- | --- |
-| Flame Chomp, Heave-Ho, Enemy Switch/Spawner | Enemy Switch/Spawner remains unsupported. [Flame Chomp](#flame-chomp-4-december-2026), [Heave-Ho](#heave-ho-throw-4-december-2026) and the two [Amps](#amps-4-december-2026) are optional. Mapped Goombas and Bob-omb are stationary reference enemies. Thwomp limits are listed above. |
+| Flame Chomp, Heave-Ho, Enemy Switch/Spawner | [Flame Chomp](#flame-chomp-4-december-2026), [Heave-Ho](#heave-ho-throw-4-december-2026), the [reusable enemy spawner](#enemy-switch-and-spawner-4-december-2026) and the two [Amps](#amps-4-december-2026) are optional. Mapped Goombas and the separate Bob-omb placement are stationary reference enemies. Thwomp limits are listed above. |
 | Bob-omb Buddy, sign, two invalid cap records | The [idle sign collider](#sign-post-collision-4-december-2026) is optional. Bob-omb Buddy and sign interactions remain unsupported. Two valid Wario-cap records are mapped. Invalid character indices follow actor initialization failure. |
 | Four decorative `CT_MECHA12L/S` records | No source collision; retained as records. |
 | Entries 1–3, six view records, fog, minimap tile/scale, two star-camera records | Other players/camera metadata; no runtime actor. |

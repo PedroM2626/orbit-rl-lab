@@ -493,6 +493,17 @@ fn dynamic(c: &CompiledLevel, scene: &RenderScene, s: &State, view: &mut View) {
             }
         }
     }
+    for gate in &s.ds_enemy_spawners {
+        let radius = 60.0 * c.level.ds_enemy_spawners[gate.index].unit_scale;
+        for bomb in &gate.bombs {
+            let centre = bomb.position + Vec3::Y * radius;
+            if view.sees(centre, radius) {
+                for triangle in octahedron(centre, radius) {
+                    view.push_shaded(&triangle, HAZARD);
+                }
+            }
+        }
+    }
     for &i in &c.hearts {
         let heart = &c.level.hearts[i];
         let radius = (heart.radius * 0.6).max(0.2);

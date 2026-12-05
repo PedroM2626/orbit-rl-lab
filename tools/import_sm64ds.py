@@ -368,6 +368,8 @@ HEAVE_HO_MOTION_NOTE = ("Heave-Ho wander, chase, grab and pause with the source 
                         "Terrain uses simulator probes, and camera clipping and animation remain open.")
 FLAME_CHOMP_NOTE = ("Flame Chomp aimed shots and homing projectiles at the DS control rate. "
                     "Terrain contact and damage use the simulator; camera clipping, Yoshi and Mega remain open.")
+ENEMY_SPAWNER_NOTE = ("Reusable enemy tag and event-linked Bob-omb spawner. The lit Bob-omb chases, falls, "
+                     "and detonates; terrain and damage use the simulator's contact rules.")
 ENEMY_NOTE = ("Position and kind only: the framework enemy is stationary, so the original AI is not reproduced "
               "(same convention as the N64 importer).")
 
@@ -495,7 +497,7 @@ def add_hundred_coin_objectives(level, scale):
     aliases = {variant["id"]: "hundred_coins_" + variant["id"]
                for variant in level["variants"]}
     for family in ("platforms", "meshes", "collectibles", "switches", "breakables",
-                   "enemies", "hazards", "poles", "hearts"):
+                   "enemies", "hazards", "poles", "hearts", "ds_enemy_spawners"):
         for entity in level.get(family, []):
             selected = entity.get("variants", [])
             if selected:
@@ -583,7 +585,7 @@ def _allowed(sub, extra=None):
 
 
 def build_playable_entities(parsed, scale, *, amps=False, signs=False, heave_ho_throw=False, heave_ho_motion=False,
-                            flame_chomp=False):
+                            flame_chomp=False, enemy_spawners=False):
     """Framework entities for the original records, each tagged exact/approximate in the import report."""
     out = {"collectibles": [], "switches": [], "breakables": [], "enemies": [], "poles": [], "hearts": [], "spawn": None, "goals": {},
            "mapped": [], "unsupported": []}
@@ -754,6 +756,8 @@ def build_playable_entities(parsed, scale, *, amps=False, signs=False, heave_ho_
                    "source_nominal_cycle_reference_contact")
         elif signs and name == "TATEFUDA":
             continue  # handled by the sign collision builder
+        elif enemy_spawners and name in ("ENEMY_SWITCH", "ENEMY_CREATE"):
+            continue  # handled by the paired switch and spawner builder
         elif flame_chomp and name == "KERONPA":
             enemy_id = _entity_id("flame_chomp", record, table, sub)
             unit_scale = scale / 1000
@@ -809,6 +813,48 @@ def _asset_entry(path, files, rom):
     entry = files[path]
     return {"path": path, "file_id": entry.file_id, "size": entry.size,
             "sha256": hashlib.sha256(rom[entry.offset:entry.offset + entry.size]).hexdigest()}
+
+
+def build_enemy_spawners(parsed, scale):
+    """Match reusable tags to spawners by area, star filter and event bit."""
+    tags, creates = {}, []
+    for table, sub, record, name, base in _records(parsed):
+        key = (table["area"], sub["star_filter"])
+        if name == "ENEMY_SWITCH":
+            event = record["param"] & 0x1F
+            if not record["param"] & 0x20 or key + (event,) in tags:
+                raise FormatError("The DS enemy spawner adapter requires unique reusable tags")
+            tags[key + (event,)] = (record, base)
+        elif name == "ENEMY_CREATE":
+            event = record["rotation_raw"][2] & 0x1F
+            creates.append((key + (event,), table, sub, record, base))
+
+    spawners, mapped, used = [], [], set()
+    for key, table, sub, record, base in creates:
+        if key not in tags:
+            raise FormatError("DS enemy spawner has no matching reusable tag")
+        tag, tag_base = tags[key]
+        width, height, duration = tag["rotation_raw"]
+        if width < 0 or height < 0:
+            raise FormatError("DS enemy tag has invalid collision dimensions")
+        unit = scale / 1000
+        identifier = _entity_id("enemy_spawner", record, table, sub)
+        spawners.append({"id": identifier, "position": _scaled_position(record["position"], scale),
+                         "yaw": record["rotation_raw"][1], "unit_scale": unit,
+                         "tag_position": _scaled_position(tag["position"], scale),
+                         "tag_radius": (width + 1) * 100 * unit,
+                         "tag_height": (height + 1) * 200 * unit,
+                         "hold_controls": duration if duration > 0 else 150,
+                         "variants": _variants_for(_allowed(sub))})
+        provenance = {"entity": identifier, "event_bit": key[-1], "reason": ENEMY_SPAWNER_NOTE,
+                      "fidelity": "source_event_reference_contact"}
+        mapped.append({**base, **provenance})
+        if key not in used:
+            mapped.append({**tag_base, **provenance})
+            used.add(key)
+    if tags.keys() - used:
+        raise FormatError("DS enemy tag has no matching spawner")
+    return spawners, mapped
 
 
 def build_sign_meshes(parsed, files, rom, ttc, scale, static_mesh):
@@ -997,7 +1043,8 @@ def apply_clps_runtime(mesh, clps, prefix="SM64DS", indices=None):
 
 
 def import_original_rom(rom_path, *, scale=10.0, sampled_hand=False, random_clock=False, source_actors=False,
-                        amps=False, signs=False, heave_ho_throw=False, heave_ho_motion=False, flame_chomp=False):
+                        amps=False, signs=False, heave_ho_throw=False, heave_ho_motion=False, flame_chomp=False,
+                        enemy_spawners=False):
     """Static KCL + original entrances/objects/CLPS/mechanisms from the user's local SM64DS ROM.
 
     ``random_clock`` adds the random clock setting (variants ``star_N_random``) and ``source_actors`` drives
@@ -1005,7 +1052,8 @@ def import_original_rom(rom_path, *, scale=10.0, sampled_hand=False, random_cloc
     Amps, which need the ported movement and turn ``player_physics.ds_motion`` on. ``signs`` imports
     the idle sign-post collider from the local ROM. ``heave_ho_throw`` enables the fixed throw sensor
     and the ported player movement. ``heave_ho_motion`` enables the mobile thrower. ``flame_chomp``
-    adds the aimed fire emitter and its projectiles.
+    adds the aimed fire emitter and its projectiles. ``enemy_spawners`` enables reusable enemy tags
+    and their linked Bob-omb spawners.
     """
     global CLOCKS
     previous = CLOCKS
@@ -1014,13 +1062,13 @@ def import_original_rom(rom_path, *, scale=10.0, sampled_hand=False, random_cloc
         return _import_original_rom(rom_path, scale=scale, sampled_hand=sampled_hand,
                                     source_actors=source_actors, amps=amps, signs=signs,
                                     heave_ho_throw=heave_ho_throw, heave_ho_motion=heave_ho_motion,
-                                    flame_chomp=flame_chomp)
+                                    flame_chomp=flame_chomp, enemy_spawners=enemy_spawners)
     finally:
         CLOCKS = previous
 
 
 def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors, amps, signs, heave_ho_throw, heave_ho_motion,
-                         flame_chomp):
+                         flame_chomp, enemy_spawners):
     rom_path = Path(rom_path)
     rom = rom_path.read_bytes()
     if rom[:12] != b"S.MARIO64DS\0":
@@ -1062,14 +1110,16 @@ def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors, amps, 
                                [int(s.rsplit("_",1)[1]) for s in part["surfaces"]])
     built = build_playable_entities(parsed, scale, amps=amps, signs=signs,
                                     heave_ho_throw=heave_ho_throw, heave_ho_motion=heave_ho_motion,
-                                    flame_chomp=flame_chomp)
+                                    flame_chomp=flame_chomp, enemy_spawners=enemy_spawners)
     thwomp_meshes, thwomp_assets = build_thwomp_meshes(parsed, files, rom, ttc, scale, mesh)
     sign_meshes, sign_mapped = build_sign_meshes(parsed, files, rom, ttc, scale, mesh) if signs else ([], [])
+    spawners, spawner_mapped = build_enemy_spawners(parsed, scale) if enemy_spawners else ([], [])
     spawn = built["spawn"]
     if spawn is None:
         raise FormatError("No player entrance found in the level-wide object table")
     built["mapped"].extend(mech_mapped)
     built["mapped"].extend(sign_mapped)
+    built["mapped"].extend(spawner_mapped)
     all_actor_meshes = mech_meshes + thwomp_meshes + sign_meshes
     actor_options = (("Amp", amps), ("Flame Chomp", flame_chomp), ("Heave-Ho", heave_ho_throw or heave_ho_motion),
                      ("signs", signs))
@@ -1183,6 +1233,7 @@ def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors, amps, 
                 *([HEAVE_HO_MOTION_NOTE] if heave_ho_motion else []),
                 *([HEAVE_HO_THROW_NOTE] if heave_ho_throw and not heave_ho_motion else []),
                 *([FLAME_CHOMP_NOTE] if flame_chomp else []),
+                *([ENEMY_SPAWNER_NOTE] if enemy_spawners else []),
                 "Switches accept standing or ground pound using reference contact sensors; original solid collision/animation is not ported.",
                 "CLPS death types 4/5, burning type 1 and vanish-wall type 17 use reference native contact effects. Other friction/sound/camera/water effects are not applied.",
                 "Poles use source cylinder dimensions with reference climbing; headstands are not ported. The heart uses source healing cadence/amount with reference sphere contact.",
@@ -1194,6 +1245,8 @@ def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors, amps, 
         "source": "https://github.com/tangosdev/sm64ds-decomp/blob/e29f4f2b4dcee20c50d8515196a2bba345ca965e/src/game/player/d_a_ply_methods.cpp",
         "notice": "Source speed/jump ratios and Luigi backflip/Wario wall-jump constants; reference player state machine, Yoshi flutter and tongue. Select character at root or on a variant.",
     }
+    if spawners:
+        level["ds_enemy_spawners"] = spawners
     add_hundred_coin_objectives(level, scale)
     if player_physics is not None:level["player_physics"]=player_physics
     if amps or heave_ho_throw or heave_ho_motion:
@@ -1268,6 +1321,8 @@ def main(argv=None):
                         help="Add the mobile Heave-Ho and enable DS movement (original mode)")
     parser.add_argument("--flame-chomp", action="store_true",
                         help="Add Flame Chomp and its aimed fire (original mode)")
+    parser.add_argument("--enemy-spawners", action="store_true",
+                        help="Add reusable enemy tags and their Bob-omb spawners (original mode)")
     parser.add_argument("--source-actors", nargs="?", const="all", choices=("all", "approximated"),
                         help="Drive the fixed clocks' mechanisms by their source state machines (original mode): "
                              "all of them, or only the ones a mean rate or a sine stood in for")
@@ -1287,11 +1342,12 @@ def main(argv=None):
             level, rom, files = import_original_rom(
                 args.rom, scale=args.scale, sampled_hand=args.sampled_hand,
                 random_clock=args.random_clock, source_actors=args.source_actors, amps=args.amps, signs=args.signs,
-                heave_ho_throw=args.heave_ho_throw, heave_ho_motion=args.heave_ho_motion, flame_chomp=args.flame_chomp
+                heave_ho_throw=args.heave_ho_throw, heave_ho_motion=args.heave_ho_motion, flame_chomp=args.flame_chomp,
+                enemy_spawners=args.enemy_spawners
             )
         else:
             if any((args.sampled_hand, args.random_clock, args.source_actors, args.amps, args.signs,
-                    args.heave_ho_throw, args.heave_ho_motion, args.flame_chomp)):
+                    args.heave_ho_throw, args.heave_ho_motion, args.flame_chomp, args.enemy_spawners)):
                 raise FormatError("Clock and actor options require original mode")
             level, rom, files = import_rom(args.rom, scale=args.scale, spawn=args.spawn)
         if args.extract_dir:

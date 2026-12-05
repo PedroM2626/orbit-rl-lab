@@ -15,6 +15,7 @@ mod ds_drive;
 mod ds_flame;
 mod ds_motion;
 mod ds_silver_star;
+mod ds_spawn;
 mod ds_thrower;
 mod ds_thwomp;
 mod fruit_boat;
@@ -1646,6 +1647,8 @@ pub struct State {
     #[serde(skip)]
     ds_fires: Vec<ds_flame::Fire>,
     #[serde(skip)]
+    ds_enemy_spawners: Vec<ds_spawn::Spawner>,
+    #[serde(skip)]
     ds_shock: u8,
     #[serde(skip)]
     pub collectible_ttl: Vec<u32>,
@@ -2069,6 +2072,7 @@ impl State {
             ds_throwers,
             ds_flames: ds_flame::all(c),
             ds_fires: Vec::new(),
+            ds_enemy_spawners: ds_spawn::all(c),
             ds_shock: 0,
             ds_silver_stars: c
                 .level
@@ -5599,6 +5603,12 @@ impl State {
                 reward -= 5.0;
             }
         }
+        if !self.ds_enemy_spawners.is_empty() && !self.terminated {
+            self.advance_ds_enemy_spawners(c);
+            if self.terminated && self.try_respawn(c) {
+                reward -= 5.0;
+            }
+        }
         if self.terminated && !self.success {
             reward -= 5.0;
         }
@@ -6970,6 +6980,9 @@ impl State {
         }
         if !self.ds_flames.is_empty() {
             self.ds_flame_json(c, &mut json);
+        }
+        if !self.ds_enemy_spawners.is_empty() {
+            self.ds_enemy_spawner_json(c, &mut json);
         }
         let clocks: std::collections::BTreeMap<_, _> = c
             .moving_meshes

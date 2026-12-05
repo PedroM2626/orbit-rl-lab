@@ -1479,6 +1479,22 @@ pub struct DsFlame {
     pub unit_scale: f32,
 }
 
+/// A reusable DS tag linked to a lit Bob-omb spawner by an event bit.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct DsEnemySpawner {
+    pub id: String,
+    pub position: Vec3,
+    pub yaw: i16,
+    pub unit_scale: f32,
+    pub tag_position: Vec3,
+    pub tag_radius: f32,
+    pub tag_height: f32,
+    pub hold_controls: u16,
+    #[serde(default)]
+    pub variants: Vec<String>,
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DsThrow {
@@ -2609,6 +2625,8 @@ pub struct Level {
     pub breakables: Vec<Breakable>,
     #[serde(default)]
     pub enemies: Vec<Enemy>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ds_enemy_spawners: Vec<DsEnemySpawner>,
     #[serde(default)]
     pub hazards: Vec<Hazard>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -3343,6 +3361,20 @@ impl Level {
                     && e.health > 0
                     && e.patrol.iter().all(|p| p.is_finite()),
                 "invalid enemy",
+            )?;
+        }
+        for spawner in &self.ds_enemy_spawners {
+            entity(&spawner.id, spawner.position, &spawner.variants)?;
+            check(
+                self.physics_profile == "mario64_ds"
+                    && (1e-6..=1.0).contains(&spawner.unit_scale)
+                    && spawner.tag_position.is_finite()
+                    && spawner.tag_radius.is_finite()
+                    && spawner.tag_radius > 0.0
+                    && spawner.tag_height.is_finite()
+                    && spawner.tag_height > 0.0
+                    && spawner.hold_controls > 0,
+                "invalid DS enemy switch or spawner",
             )?;
         }
         for a in &self.switch_areas {
