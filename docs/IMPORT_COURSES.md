@@ -53,10 +53,40 @@ The comparison uses a local N64 ROM, a libsm64 build and the native simulator
 library. Use `--rom`, `--reference-library` and `--native-library` to select
 specific files.
 
-The two small bullies, the two bouncing fireballs, Mario catching fire, the warp
-from outside, and the very slippery floor states remain unported. Full-course
-comparison, lava wall and damage calibration, and verified routes from the
-entrance to both stars remain open.
+On 5 December 2026:
+
+- **Full-start routes for both stars** were searched and verified 8/8 open-loop
+  on Windows GNU and 8/8 with zero adjusted controls on Windows MSVC, with full
+  health (8/8) and zero deaths
+  ([report](../benchmarks/sm64_lll_volcano_routes_20261205.json)):
+  `star_05` ("Hot-Foot-It into the Volcano", `examples/sequences/sm64_lll_volcano_star_05.json`,
+  1,175 controls, climbing all four poles `lll_pole_096..099`) and `star_06`
+  ("Elevator Tour in the Volcano", `examples/sequences/sm64_lll_volcano_star_06.json`,
+  1,266 controls, riding both checkerboard elevators `lll_platformontrack_107`
+  and `108`, climbing `lll_pole_100..101` and crossing the rotating fire-bar
+  block).
+- **Lava wall boost (`lava_boost_on_wall`)** was compared against `libsm64` on a
+  vertical `SURFACE_BURNING` wall at `z = 3.0 m` across `idle_after`,
+  `away_after` and `into_after` steering
+  ([comparison](../benchmarks/n64_volcano_lava_wall_20261205.json),
+  [tool](../tools/compare_sm64_wind_and_lava_wall.py)). Fixing `f32` `0.3`-step
+  accumulation at the 32 units/frame (`9.6 m/s`) brake threshold in
+  `src/sim/lava_boost.rs` reduced the maximum 3D airborne error to 0.000013 m
+  (13 µm) over all 45 paired airborne controls in all three cases. Both backends
+  end with 5/8 health; `libsm64` drains `hurtCounter = 12` at `0x40` raw health
+  per control over 12 controls while the simulator deducts 3 wedges at launch.
+- **Optional volcano enemies (`--enemies`)** were added to `tools/import_sm64_lll.py`
+  and `src/sim/sm64_enemies.rs`, importing the two `bhvSmallBully` actors
+  (patrol, chase, back-up, knockback without Mario health loss and lava death;
+  coin drop omitted) and two `bhvBouncingFireball` spawners (wake radius,
+  deterministic cooldown, tangible bouncing flame with 0.70 restitution and
+  reference flame damage). The option is disabled by default so
+  `levels/sm64_lll_volcano_original.json` and both star routes remain unchanged.
+
+Mario catching fire (`ACT_BURNING_*`), bully coin drops, multi-frame
+`hurtCounter` draining, the warp from outside, very slippery slope sliding,
+full-course comparison with active actors, and routes with `--enemies` enabled
+remain open.
 
 ## Source player physics (1 December 2026)
 
@@ -103,13 +133,21 @@ most runs still part from the original within a few seconds. Known gaps:
   Still shallow quicksand no longer slows, as in the source, and then walking on
   it matches the pad exactly. The sinking depth is not ported. The seeded runs
   above did not reach sand, so only the pads measure this.
-- **Wind** on the ground follows the source for the ported walk since 2 December
-  2026: a standing Mario is pushed 3.2 plus the frame counter mod 4 units/frame, a
-  walker by half its speed times the cosine to the wind, and none of it is speed
-  he keeps. On a flat wind pad walking and turning stay within 0.4 m of libsm64
-  over 100 controls (up to 5.5 m before). No shipped course has ground wind, so no
-  result changed. Wind in the air (`check_horizontal_wind`), water and swimming
-  are as before; a running jump in wind is still up to 4.8 m off.
+- **Wind:** on the ground, wind follows the source for the ported walk since 2
+  December 2026: a standing Mario is pushed 3.2 plus the frame counter mod 4
+  units/frame, a walker by half its speed times the cosine to the wind, and none
+  of it is speed he keeps. On 5 December 2026 airborne `check_horizontal_wind`
+  (`mario_actions_airborne.c:149-184`) was also ported for `n64_walking`
+  (`src/sim/sensors.rs::floor_wind` and `src/sim.rs`, fast-gated by
+  `CompiledLevel::has_wind`): jumping off horizontal wind preserves pre-jump
+  horizontal velocity, each airborne control adds 1.2 units/frame (0.36 m/s)
+  along `pushAngle` up to 48 units/frame (14.4 m/s) while skipping ordinary air
+  steering, and touchdown projects `min(speed, 32)` onto `forwardVel`. On
+  `SURFACE_HORIZONTAL_WIND@64`, `walk_and_stop` and `walk_and_turn` stay within
+  0.31 m over 100/100 controls, and `running_jump` drops from 4.82 m (32/90
+  controls within 0.5 m) to 0.47 m (90/90 controls within 0.5 m)
+  ([comparison](../benchmarks/n64_horizontal_wind_20261205.json)). Water and
+  swimming remain as before.
 - None of these courses has recorded routes. Whether each star can still be
   collected is not established; [REACHABILITY](REACHABILITY.md) has the
   search results.

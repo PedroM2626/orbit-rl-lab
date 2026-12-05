@@ -291,6 +291,28 @@ class CourseSequences(unittest.TestCase):
     def test_sirena_ex0_red_coins_finish_from_spawn_in_eight_seeded_replays(self):
         self.replay("sunshine_sirena_ex0_red_coins")
 
+    @unittest.skipUnless(
+        WINDOWS_GNU_REPLAY_READY or NATIVE_TARGET == WINDOWS_MSVC,
+        "DS random-clock remaining stars have verified evidence on Windows GNU and MSVC",
+    )
+    def test_ds_random_clock_remaining_stars_finish_from_spawn(self):
+        for prefix in (
+            "ttc_ds_luigi_in_the_cage_random",
+            "ttc_ds_luigi_star_2_random",
+            "ttc_ds_luigi_star_4_random",
+            "ttc_ds_luigi_star_5_random",
+            "ttc_ds_luigi_star_7_random",
+        ):
+            for seed in range(8):
+                with self.subTest(prefix=prefix, seed=seed):
+                    self.replay(f"{prefix}_seed{seed}", episodes=1, seed=seed)
+
+    @unittest.skipUnless(PORTABLE_REPLAY_READY, "Needs a tested native replay target")
+    def test_sm64_lll_volcano_stars_finish_from_spawn_in_eight_seeded_replays(self):
+        for name in ("sm64_lll_volcano_star_05", "sm64_lll_volcano_star_06"):
+            with self.subTest(sequence=name):
+                self.replay(name)
+
     def replay(self, name, *, episodes=8, seed=0):
         row = replay_recording(
             ROOT / "examples/sequences" / f"{name}.json",

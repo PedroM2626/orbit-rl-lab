@@ -54,6 +54,11 @@ DS_RANDOM_REPORTS = (
     "benchmarks/ttc_ds_random_hundred4_seed_plans_20261202.json",
     "benchmarks/ttc_ds_random_hundred5_seed_plans_20261202.json",
     "benchmarks/ttc_ds_random_hundred7_seed_plans_20261202.json",
+    "benchmarks/ttc_ds_random_cage_seed_plans_20261205.json",
+    "benchmarks/ttc_ds_random_star2_seed_plans_20261205.json",
+    "benchmarks/ttc_ds_random_thwomp_seed_plans_20261205.json",
+    "benchmarks/ttc_ds_random_bars_seed_plans_20261205.json",
+    "benchmarks/ttc_ds_random_silver_seed_plans_20261205.json",
 )
 
 

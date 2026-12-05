@@ -22,17 +22,11 @@ As provas existentes valem para os personagens, sementes e bibliotecas registrad
 não demonstram conclusão com todos os personagens nem fidelidade ao jogo original.
 
 <!-- pending-objectives:start -->
-Há **126 objetivos com término definido** no escopo principal: **102** com gravação fixa verificada, **19** com planos distintos por semente e **5 ainda sem replay canônico verificado**.
+Há **126 objetivos com término definido** no escopo principal: **102** com gravação fixa verificada, **24** com planos distintos por semente e **0 ainda sem replay canônico verificado**.
 
 ### Cada objetivo ainda sem comprovação
 
-| Arquivo | Variante | Missão |
-| --- | --- | --- |
-| `ttc_ds_original.json` | `star_1_random` | Star-ID filter 1, clock random |
-| `ttc_ds_original.json` | `star_2_random` | Star-ID filter 2, clock random |
-| `ttc_ds_original.json` | `star_4_random` | Star-ID filter 4, clock random |
-| `ttc_ds_original.json` | `star_5_random` | Star-ID filter 5, clock random |
-| `ttc_ds_original.json` | `star_7_random` | Star-ID filter 7, clock random |
+Nenhum: cada um tem uma gravação fixa ou planos por semente.
 
 ### Variantes sem objetivo terminal
 
@@ -305,8 +299,12 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   Em sequências aleatórias contra o libsm64, 24 dos 25 arquivos acompanham o
   original por mais tempo em todas as 40 sequências. No Snowman's Land são 21
   de 40, mas o total dobra. Continuam em aberto o gelo e o piso muito
-  escorregadio, o afundamento na areia movediça, o vento no chão e a água. Essas
-  fases não têm rotas gravadas.
+  escorregadio em rampas, o afundamento na areia movediça e a água; em 5 de
+  dezembro o vento horizontal no ar (`check_horizontal_wind`) foi portado para
+  `n64_walking`, reduzindo o erro do salto correndo em `SURFACE_HORIZONTAL_WIND@64`
+  de 4,82 m (32/90 controles a até 0,5 m) para 0,47 m (90/90 controles a até
+  0,5 m) ([comparação](../benchmarks/n64_horizontal_wind_20261205.json)). Essas
+  fases estáticas não têm rotas gravadas.
   [Comparação por fase](IMPORT_COURSES.md#source-player-physics-1-december-2026).
   A mudança custa velocidade: em um núcleo, a mediana dos 25 arquivos faz 32%
   menos passos por segundo, de nenhuma perda a 42%.
@@ -608,7 +606,11 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
 - A [mira e os projéteis do Flame Chomp](IMPORT_DS.md#flame-chomp-4-december-2026)
   estão disponíveis com `--flame-chomp`. A corrida, o pulo e o dano da queimadura
   em piso plano foram conferidos em três gravações, incluindo a entrada sem
-  pulo no piso de classe 1. Faltam validar contato em rampas, água rasa,
+  pulo no piso de classe 1. Em 5 de dezembro a queimadura na rampa de 19,38° do
+  TTC (subindo e descendo) também foi conferida no DeSmuME
+  ([captura](../benchmarks/ds_slope_burn_ceiling_moving_20261205.json)),
+  corrigindo o pouso atrasado em rampa (`ds_drive.rs`, 0/32 divergências de
+  estado/vida e erro máximo de 1,75 unidade DS em Z). Faltam validar água rasa,
   dano sem boné, interação com Yoshi e Mega,
   recorte pela câmera e rotas com a opção ligada.
 - O [Enemy Switch/Spawner reutilizável](IMPORT_DS.md#enemy-switch-and-spawner-4-december-2026)
@@ -633,10 +635,21 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   `ds_measured_clock` passou a reproduzir a ordem dos atores no gerador e o
   arredondamento do êmbolo; ela está desligada em todas as fases até as rotas
   serem refeitas. Faltam o corte dos tapetes fora da tela (nenhum foi visto
-  atualizando) e as rotas das estrelas 1, 2, 4, 5 e 7 nessas variantes (as de Get a Hand, moedas vermelhas e 100 moedas, 72 rotas por
-  semente, estão gravadas e verificadas no Windows). No Linux GNU, nove delas
-  ainda divergem (100 moedas da semente 3, estrela 6 das sementes 0 e 6 e
-  moedas vermelhas da semente 3). [Relógio aleatório do DS](IMPORT_DS.md#random-clock-2-december-2026).
+  atualizando), a validação no Linux GNU e uma política única entre sementes: em
+  5 de dezembro as cinco missões restantes no relógio aleatório (estrelas 1, 2,
+  4, 5 e 7, 40 trajetórias por semente com Luigi, vida 8/8 e zero mortes) foram
+  buscadas e verificadas 8/8 sem ajuste no Windows GNU e 8/8 com realimentação
+  no Windows MSVC
+  ([Cage](../benchmarks/ttc_ds_random_cage_seed_plans_20261205.json),
+  [Star 2](../benchmarks/ttc_ds_random_star2_seed_plans_20261205.json),
+  [Thwomp](../benchmarks/ttc_ds_random_thwomp_seed_plans_20261205.json),
+  [Bars](../benchmarks/ttc_ds_random_bars_seed_plans_20261205.json) e
+  [Silver Stars](../benchmarks/ttc_ds_random_silver_seed_plans_20261205.json)),
+  zerando os objetivos terminais sem replay canônico da Seção 1 (126/126). As 72
+  rotas anteriores de Get a Hand, moedas vermelhas e 100 moedas continuam
+  verificadas no Windows; no Linux GNU, nove delas ainda divergem (100 moedas da
+  semente 3, estrela 6 das sementes 0 e 6 e moedas vermelhas da semente 3).
+  [Relógio aleatório do DS](IMPORT_DS.md#random-clock-2-december-2026).
 - Máquina de movimentação do DS: em 4 de dezembro o parado, andar, meia-volta,
   agachar e deslizar, rastejar, pulos, salto longo, cambalhotas, quedas, pousos,
   paredes (deslizar, pulo na parede, encostar e empurrar, e a trombada do salto
@@ -648,10 +661,14 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   Mario deixam de terminar e precisam ser buscadas de novo. O importador
   oferece as [classes de piso](IMPORT_DS.md#floor-classes) da geometria estática
   e dos nove tipos de mecanismos com colisão, do Thwomp e da placa opcional.
-  Faltam conferir o contato em movimento com essas classes,
-  conferir o teto baixo no emulador (portado só da
-  decompilação), agarrar a borda pelas regras do jogo e o piso das pistas de
-  escorregar. [O que foi portado](IMPORT_DS.md#the-movement-states-ported-4-december-2026).
+  Em 5 de dezembro foram conferidos no DeSmuME o teto baixo (`HasLowCeiling`:
+  mantém agachado em `<= 150,0` unidades DS e levanta em `>= 150,1`, batendo com
+  `CEILING = 0x96000` em `ds_drive.rs`) e a classe de piso 1 em movimento na
+  engrenagem `CT_MECHA06` e no cubo `CT_MECHA01`
+  ([captura](../benchmarks/ds_slope_burn_ceiling_moving_20261205.json)). Faltam
+  agarrar a borda pelas regras do jogo, o encaixe da classe 1
+  (`func_ov002_020c231c`) e o piso das pistas de escorregar.
+  [O que foi portado](IMPORT_DS.md#the-movement-states-ported-4-december-2026).
 - Completar IA dos inimigos e os demais estados do jogador do DS.
 - Completar estados de bonés, blocos e Power Flower, sensores e temporizadores;
   as interações disponíveis são de referência.
@@ -687,13 +704,23 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
 - Completar interações, loot, caixas, postes e atores ainda parciais.
 - Lethal Lava Land: o interior do vulcão (estrelas 5 e 6) foi importado em 4 de
   dezembro com o salto de lava, os elevadores, a parede que cai, o bloco com
-  barras de fogo e os lança-chamas. Faltam os dois bullies pequenos, as bolas de
-  fogo saltitantes, o Mario pegando fogo, o escorregar nos pisos muito
-  escorregadios e as rotas das duas estrelas. Os dois primeiros saltos verticais
-  da lava e quatro ensaios de direção foram comparados com o libsm64 a partir
-  da decolagem. Faltam validar contato com paredes, dano e o curso com seus
-  atores móveis. O salto de lava está ligado só nessa fase. Nos outros cursos
-  do N64 a lava ainda causa o dano genérico.
+  barras de fogo e os lança-chamas. Em 5 de dezembro: (i) as rotas desde o início
+  para ambas as estrelas foram buscadas e verificadas 8/8 sem ajuste no Windows
+  GNU e 8/8 com 0 controles ajustados no Windows MSVC, com vida 8/8 e zero
+  mortes (`star_05` em 1.175 controles e `star_06` em 1.266 controles passando
+  pelos dois elevadores quadriculados, [relatório](../benchmarks/sm64_lll_volcano_routes_20261205.json));
+  (ii) o contato com parede de lava (`lava_boost_on_wall`) foi conferido contra o
+  `libsm64` em três casos de direção (`idle_after`, `away_after`, `into_after`)
+  com erro 3D máximo de 0,000013 m (13 µm) em 45 controles aéreos após corrigir o
+  arredondamento `f32` em `FAST = 9,6 m/s` ([comparação](../benchmarks/n64_volcano_lava_wall_20261205.json));
+  (iii) os dois bullies pequenos (`bhvSmallBully`) e as duas bolas de fogo
+  saltitantes (`bhvBouncingFireball`) foram portados sob `--enemies` no importador
+  (`src/sim/sm64_enemies.rs`, desligados por padrão para preservar as rotas).
+  Continuam em aberto o Mario pegando fogo (`ACT_BURNING_*`), o dreno de vida em
+  12 quadros (`hurtCounter`), a moeda largada pelos bullies, o escorregar nos
+  pisos muito escorregadios em rampas, a comparação do curso inteiro com atores
+  móveis e as rotas com `--enemies` ligado. O salto de lava está ligado só nessa
+  fase. Nos outros cursos do N64 a lava ainda causa o dano genérico.
   [Importação](IMPORT_COURSES.md#inside-the-volcano-of-lethal-lava-land-4-december-2026).
 - Rainbow Ride: atores ausentes, incluindo Chuckya, Lakitus, Fly Guy, fire
   spitters, Amps, 1-ups e caixas; comprovar rotas completas das estrelas.

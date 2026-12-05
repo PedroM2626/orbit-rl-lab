@@ -137,7 +137,7 @@ impl State {
                 heading = -heading;
                 forward = -forward;
             }
-            if forward > FAST {
+            if forward > FAST + 1e-5 {
                 forward -= BRAKE;
             }
         } else {

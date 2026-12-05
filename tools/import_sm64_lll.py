@@ -62,7 +62,7 @@ def script_objects(source):
     return result
 
 
-def import_lll_volcano(source, scale=0.01, version="us"):
+def import_lll_volcano(source, scale=0.01, version="us", enemies=False):
     source = Path(source).resolve()
     level = source / "levels" / "lll"
     found = script_objects(source)
@@ -160,6 +160,51 @@ def import_lll_volcano(source, scale=0.01, version="us"):
             note = "Periodic flame_jet hazard with the flamethrower timings; flames hurt without setting Mario alight."
         report["mapped_objects"].append(static.record(call, note, classification="reference_approximation", entity_id=identifier))
     document["hazards"] = hazards
+    if enemies:
+        macro_path = level / "areas" / str(AREA) / "macro.inc.c"
+        macro_text = static.resolve_conditionals(macro_path.read_text(encoding="utf-8-sig"), version)
+        macro_calls = static.calls(macro_text)
+        macro_lines = set()
+        enemy_list = list(document.get("enemies", []))
+        for call in macro_calls:
+            if call.name not in ("MACRO_OBJECT", "MACRO_OBJECT_WITH_BEH_PARAM"):
+                continue
+            preset = call.args[0].strip()
+            if preset not in ("macro_small_bully", "macro_bouncing_fireball_2"):
+                continue
+            yaw_deg = int(call.args[1].strip())
+            units = [int(v.strip()) for v in call.args[2:5]]
+            pos = [v * scale for v in units]
+            yaw_rad = math.radians(yaw_deg)
+            macro_lines.add(call.line)
+            if preset == "macro_small_bully":
+                eid = f"lll_small_bully_{call.line:03d}"
+                enemy_list.append({
+                    "id": eid,
+                    "kind": "sm64_bully",
+                    "position": pos,
+                    "radius": 73.0 * scale,
+                    "sm64_bully": {"yaw": yaw_rad, "unit_scale": scale},
+                })
+                note = "Optional bhvSmallBully actor (patrol/chase/back-up/knockback/lava-death from bully.inc.c; coin drop omitted)."
+            else:
+                eid = f"lll_bouncing_fireball_{call.line:03d}"
+                enemy_list.append({
+                    "id": eid,
+                    "kind": "sm64_bouncing_fireball",
+                    "position": pos,
+                    "radius": 50.0 * scale,
+                    "sm64_bouncing_fireball": {"yaw": yaw_rad, "unit_scale": scale},
+                })
+                note = "Optional bhvBouncingFireball spawner and tangible bouncing flame (bouncing_fireball.inc.c; reference flame damage)."
+            report["mapped_objects"].append(
+                static.record(call, note, classification="reference_approximation", entity_id=eid)
+            )
+        document["enemies"] = enemy_list
+        report["unsupported_records"] = [
+            e for e in report["unsupported_records"]
+            if not (e.get("macro", "").startswith("MACRO_OBJECT") and e.get("line") in macro_lines)
+        ]
     report["moving_meshes"] = sum(1 for m in document["meshes"] if m.get("motion"))
     del report["generic_objects"]
 
@@ -183,7 +228,8 @@ def import_lll_volcano(source, scale=0.01, version="us"):
         document["provenance"]["source_commit"] = commit
     document["metadata"].update(original_dynamic_geometry=True, original_movement_physics=False, original_enemy_behaviors=False)
     document["metadata"]["limitations"] = [
-        "The two small bullies and the two bouncing fireballs of the volcano are omitted.",
+        *([] if enemies else ["The two small bullies and the two bouncing fireballs of the volcano are omitted."]),
+        *(["The optional small bullies and bouncing fireballs use source timings/constants with reference knockback/flame damage and omit bully coin drops."] if enemies else []),
         "Flames take health and push without setting Mario alight (no ACT_BURNING_* states).",
         "Very slippery floors use the framework's reduced grip, not the source's sliding states.",
         "The warp from the outside, the sound loop and the haze above the lava are omitted.",
@@ -196,10 +242,11 @@ def main(argv=None):
     parser.add_argument("--source", type=Path, required=True, help="Local n64decomp/sm64 checkout")
     parser.add_argument("--output", type=Path, default=Path("levels/sm64_lll_volcano_original.json"))
     parser.add_argument("--version", choices=sorted(static.VERSIONS), default="us")
+    parser.add_argument("--enemies", action="store_true", help="Include the two small bullies and two bouncing fireballs")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args(argv)
     try:
-        document = import_lll_volcano(args.source, version=args.version)
+        document = import_lll_volcano(args.source, version=args.version, enemies=args.enemies)
         static.write_atomic(args.output, document, force=args.force)
         report = document["metadata"]["import_report"]
         print(f"Wrote {args.output}: {len(document['meshes'])} meshes ({report['moving_meshes']} moving), "

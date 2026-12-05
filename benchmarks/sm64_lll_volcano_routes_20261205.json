@@ -1,0 +1,290 @@
+{
+  "kind": "searched_sequence_reachability_not_learned_policy",
+  "created_utc": "2026-12-05T04:58:17.001125+00:00",
+  "full_start": true,
+  "level": "levels/sm64_lll_volcano_original.json",
+  "results": [
+    {
+      "sequence": "examples/sequences/sm64_lll_volcano_star_05.json",
+      "sequence_sha256": "e598ef9a728cd3a9da6e4b6aa227e7ce09b3a9a48346b1c732389c02f3878c58",
+      "sequence_semantic_sha256": "b46f7814efa8f2c94964490f2ded71bdb1bc9b0c846f1b484857fb8b3083c8e1",
+      "level": "levels/sm64_lll_volcano_original.json",
+      "level_sha256": "72bf2bb613148e8cf81723abd385fda87060b4180e8fc9b2d9f415e79b7f4756",
+      "level_semantic_sha256": "67358f43778ce0bb311cec37487cb0e7840daa90934f21e0d88a78ccf81e6b29",
+      "variant": "star_05",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-0aff09ad4424fc94.dll",
+      "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 1175,
+          "stars": 1,
+          "position": [
+            24.320114135742188,
+            38.279232025146484,
+            -9.270587921142578
+          ],
+          "return": 34.01055575022474
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 1175,
+          "stars": 1,
+          "position": [
+            24.320114135742188,
+            38.279232025146484,
+            -9.270587921142578
+          ],
+          "return": 34.01055575022474
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 1175,
+          "stars": 1,
+          "position": [
+            24.320114135742188,
+            38.279232025146484,
+            -9.270587921142578
+          ],
+          "return": 34.01055575022474
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 1175,
+          "stars": 1,
+          "position": [
+            24.320114135742188,
+            38.279232025146484,
+            -9.270587921142578
+          ],
+          "return": 34.01055575022474
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 1175,
+          "stars": 1,
+          "position": [
+            24.320114135742188,
+            38.279232025146484,
+            -9.270587921142578
+          ],
+          "return": 34.01055575022474
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 1175,
+          "stars": 1,
+          "position": [
+            24.320114135742188,
+            38.279232025146484,
+            -9.270587921142578
+          ],
+          "return": 34.01055575022474
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 1175,
+          "stars": 1,
+          "position": [
+            24.320114135742188,
+            38.279232025146484,
+            -9.270587921142578
+          ],
+          "return": 34.01055575022474
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 1175,
+          "stars": 1,
+          "position": [
+            24.320114135742188,
+            38.279232025146484,
+            -9.270587921142578
+          ],
+          "return": 34.01055575022474
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/sm64_lll_volcano_star_06.json",
+      "sequence_sha256": "dcb39383c65366a59d91b8cbf68f3531ac6fdf5992f6730ea6e2f000de3ac600",
+      "sequence_semantic_sha256": "5b877f8e1c9179ca0ac6e1dfaa97d4881bf37cb42ebeefd49056c12b0fe6331c",
+      "level": "levels/sm64_lll_volcano_original.json",
+      "level_sha256": "72bf2bb613148e8cf81723abd385fda87060b4180e8fc9b2d9f415e79b7f4756",
+      "level_semantic_sha256": "67358f43778ce0bb311cec37487cb0e7840daa90934f21e0d88a78ccf81e6b29",
+      "variant": "star_06",
+      "character": null,
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 8,
+      "successes": 8,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-0aff09ad4424fc94.dll",
+      "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 1266,
+          "stars": 1,
+          "position": [
+            18.1623592376709,
+            33.13927459716797,
+            14.169864654541016
+          ],
+          "return": 33.415584175731055
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 1266,
+          "stars": 1,
+          "position": [
+            18.1623592376709,
+            33.13927459716797,
+            14.169864654541016
+          ],
+          "return": 33.415584175731055
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 1266,
+          "stars": 1,
+          "position": [
+            18.1623592376709,
+            33.13927459716797,
+            14.169864654541016
+          ],
+          "return": 33.415584175731055
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 1266,
+          "stars": 1,
+          "position": [
+            18.1623592376709,
+            33.13927459716797,
+            14.169864654541016
+          ],
+          "return": 33.415584175731055
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 1266,
+          "stars": 1,
+          "position": [
+            18.1623592376709,
+            33.13927459716797,
+            14.169864654541016
+          ],
+          "return": 33.415584175731055
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 1266,
+          "stars": 1,
+          "position": [
+            18.1623592376709,
+            33.13927459716797,
+            14.169864654541016
+          ],
+          "return": 33.415584175731055
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 1266,
+          "stars": 1,
+          "position": [
+            18.1623592376709,
+            33.13927459716797,
+            14.169864654541016
+          ],
+          "return": 33.415584175731055
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 1266,
+          "stars": 1,
+          "position": [
+            18.1623592376709,
+            33.13927459716797,
+            14.169864654541016
+          ],
+          "return": 33.415584175731055
+        }
+      ]
+    }
+  ],
+  "msvc_verification": [
+    {
+      "sequence": "sm64_lll_volcano_star_05",
+      "variant": "star_05",
+      "episodes": 8,
+      "accepted_episodes": 8,
+      "adjusted_controls": 0,
+      "steps": [
+        1175,
+        1175,
+        1175,
+        1175,
+        1175,
+        1175,
+        1175,
+        1175
+      ]
+    },
+    {
+      "sequence": "sm64_lll_volcano_star_06",
+      "variant": "star_06",
+      "episodes": 8,
+      "accepted_episodes": 8,
+      "adjusted_controls": 0,
+      "steps": [
+        1266,
+        1266,
+        1266,
+        1266,
+        1266,
+        1266,
+        1266,
+        1266
+      ]
+    }
+  ],
+  "method_limits": "Privileged snapshot-archive search from the original volcano airborne-warp spawn with pole and track-platform macros; replayed open-loop in 8/8 episodes on GNU and verified on MSVC. Small bullies, bouncing fireballs and burning states remain unported in the level.",
+  "source_archive": "benchmarks/sources/sm64_lll_volcano_routes_20261205.zip",
+  "source_archive_sha256": "94a418984b660b7e6f8c0207f749ebb5806fdb9e88062597dfc62641906cbe9a",
+  "archive_sha256": {
+    "examples/sequences/sm64_lll_volcano_star_05.json": "e598ef9a728cd3a9da6e4b6aa227e7ce09b3a9a48346b1c732389c02f3878c58",
+    "examples/sequences/sm64_lll_volcano_star_05.npz": "3987f13c00cd4984ccce5baa9c08c68faf556fe654eecd6d6f0ec94692aa03cd",
+    "examples/sequences/sm64_lll_volcano_star_06.json": "dcb39383c65366a59d91b8cbf68f3531ac6fdf5992f6730ea6e2f000de3ac600",
+    "examples/sequences/sm64_lll_volcano_star_06.npz": "afd079c14a3eadcebb05a6938eca99ce3eee0b56f50e458b45908189d758cdc6",
+    "search/sm64_lll_volcano_star_05_raw.json": "e6a28fae2ccb7ba79bdc1bb75288dd799f0249632ca08cf015049d94992b28eb",
+    "search/sm64_lll_volcano_star_06_raw.json": "9461c72023a525d3899ebe0577f22ed5864dac458fb486442ce265385b063f1a",
+    "verification/search_lll_volcano_20261205.py": "73aed2d8e1775049608e74f619d062c7bf6876b6134098ab16073bdd5fe33716"
+  }
+}

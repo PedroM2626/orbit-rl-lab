@@ -54,9 +54,21 @@ clock settings. Fast-clock Windows GNU and Linux GNU use separate recordings.
 All 21 fixed-clock 100-coin variants pass from spawn on Windows GNU, archived Windows
 MSVC and Linux GNU. The slow and fast routes use bounded feedback on Linux.
 The stopped Thwomp uses separate inputs per seed on all three tested builds.
-All 42 fixed-clock objectives have simulator replay evidence. The five
-random-clock missions awaiting canonical replays are tracked in the
-[current inventory](PENDENCIAS.md#1-objetivos-e-evidências-que-ainda-faltam).
+All 42 fixed-clock objectives and all 14 random-clock objectives of TTC DS now
+have simulator replay evidence (all 126/126 terminal objectives in the main
+scope are verified, with zero unverified objectives remaining in the
+[current inventory](PENDENCIAS.md#1-objetivos-e-evidências-que-ainda-faltam);
+the five DS random-clock star cohorts added on 5 December 2026 use seed-specific
+Luigi plans verified 8/8 on Windows GNU and MSVC, not yet tested on Linux GNU).
+On 5 December 2026 full-start routes for both Lethal Lava Land volcano stars
+(`star_05` and `star_06`) were also verified 8/8 on Windows GNU and MSVC
+([volcano routes](../benchmarks/sm64_lll_volcano_routes_20261205.json)),
+alongside DeSmuME verifications of DS low ceiling, slope burn and moving floor
+classes ([DS capture](../benchmarks/ds_slope_burn_ceiling_moving_20261205.json)),
+`libsm64` verifications of N64 airborne horizontal wind and lava wall boosts
+([wind](../benchmarks/n64_horizontal_wind_20261205.json),
+[lava wall](../benchmarks/n64_volcano_lava_wall_20261205.json)), and optional
+`--enemies` volcano bullies/bouncing fireballs.
 [100-coin replays](IMPORT_DS.md#objectives-and-mission-filters) and
 [stopped Thwomp seed plans](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
 The Windows GNU adapter build passed 400 Python tests without skips and 229
@@ -123,7 +135,7 @@ CI checks this generated summary; narrative claims are reviewed manually and are
 not proved by the structural check.
 
 <!-- verified-summary:start -->
-- **102 fixed simulator recordings**, each with 8 verified full-start replay episodes; 128 separate random-clock plans and 24 separate DS Thwomp-seed plans. These are offline searches, not learned policies.
+- **102 fixed simulator recordings**, each with 8 verified full-start replay episodes; 168 separate random-clock plans and 24 separate DS Thwomp-seed plans. These are offline searches, not learned policies.
 - **3 nonterminal collection recordings**, with 24 accepted full-start episodes; no Shine or terminal success asserted.
 - Sunshine: **20 scenes / 42 variants**, FLUDD enabled in 32 variants, 87 moving NormalLift and 38 RailBlock adapters; 11 source-backed nominal red-coin timers.
 - TTC DS: **56 objective/clock variants and 51 collectibles**.

@@ -51,6 +51,18 @@ class FreshImportTests(unittest.TestCase):
             document["provenance"].pop("source_commit", None)
         self.assertEqual(fresh, saved)
 
+    @unittest.skipUnless(SOURCE.joinpath("levels", "lll", "script.c").is_file(), "the decompilation checkout is not present")
+    def test_optional_enemies_import_bullies_and_bouncing_fireballs(self):
+        with_enemies = lll.import_lll_volcano(SOURCE, enemies=True)
+        kinds = sorted(e["kind"] for e in with_enemies.get("enemies", []))
+        self.assertEqual(
+            kinds,
+            ["sm64_bouncing_fireball", "sm64_bouncing_fireball", "sm64_bully", "sm64_bully"],
+        )
+        unsupported = {r.get("behavior") for r in with_enemies["metadata"]["import_report"]["unsupported_records"]}
+        self.assertNotIn("macro_small_bully", unsupported)
+        self.assertNotIn("macro_bouncing_fireball_2", unsupported)
+
 
 if __name__ == "__main__":
     unittest.main()

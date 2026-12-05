@@ -23,6 +23,11 @@
     "benchmarks/ttc_ds_random_hundred4_seed_plans_20261202.json": "0490237cb19277b12cba9eeed98924fc7198a8bd3c5301c5393207f85b302b52",
     "benchmarks/ttc_ds_random_hundred5_seed_plans_20261202.json": "357f7f52a9b5d03933549c5531386db497b39c7275d4b1aa47a9600b1d155fed",
     "benchmarks/ttc_ds_random_hundred7_seed_plans_20261202.json": "8275d75fe49a1d8af0bb53c22bd3dd3d03070ea5b7c760959120bc1da21f28f3",
+    "benchmarks/ttc_ds_random_cage_seed_plans_20261205.json": "de080cd178f3083bf1d2c962d42548612a030caf281055a7cf7fd8a7e097fb19",
+    "benchmarks/ttc_ds_random_star2_seed_plans_20261205.json": "527f67915f25f827f5929f3dbe903fd29f40e19106b19ba23fc72e4ccc66f706",
+    "benchmarks/ttc_ds_random_thwomp_seed_plans_20261205.json": "f862210c9aa25f1a4c0e80239541dda14550c36b0573218088c524ad52f3660f",
+    "benchmarks/ttc_ds_random_bars_seed_plans_20261205.json": "55bc848fb8d50312ee1d5b9a170d123d2df63418cb291bcc786118e7bd992718",
+    "benchmarks/ttc_ds_random_silver_seed_plans_20261205.json": "4e11794c82019b99c99ee7c2ba12da7f424af669dd12562caa05be418ffa9b21",
     "benchmarks/nonterminal_collections.json": "9380ab42cab889bb90a648ad2291c4a2a6d564cc09fc10b5f4d0163031b5513d",
     "benchmarks/nonterminal_inspections.json": "5ddfbcab44ac4ea61f355ff5e7ad1a9f67ecf7d2268eb3f2bb3f6f681f0daefb"
   },
@@ -30,8 +35,8 @@
     "level_files_inventoried": 69,
     "requested_terminal_objectives": 126,
     "fixed_recording_verified_objectives": 102,
-    "objectives_with_separate_seed_plans_only": 19,
-    "unverified_terminal_objectives": 5,
+    "objectives_with_separate_seed_plans_only": 24,
+    "unverified_terminal_objectives": 0,
     "nonterminal_requested_variants": 7,
     "nonterminal_collections_verified": 3,
     "nonterminal_inspections_verified": 4
@@ -2401,8 +2406,89 @@
       "name": "Star-ID filter 1, clock random",
       "scope": "requested_terminal_objective",
       "goal": "ds_ttc_star_1_a0_t1_003",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "separate_seed_plans_only",
+      "evidence": [
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_in_the_cage_random_seed0.json",
+          "episodes": 1,
+          "seeds": [
+            0
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_in_the_cage_random_seed1.json",
+          "episodes": 1,
+          "seeds": [
+            1
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_in_the_cage_random_seed2.json",
+          "episodes": 1,
+          "seeds": [
+            2
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_in_the_cage_random_seed3.json",
+          "episodes": 1,
+          "seeds": [
+            3
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_in_the_cage_random_seed4.json",
+          "episodes": 1,
+          "seeds": [
+            4
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_in_the_cage_random_seed5.json",
+          "episodes": 1,
+          "seeds": [
+            5
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_in_the_cage_random_seed6.json",
+          "episodes": 1,
+          "seeds": [
+            6
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_in_the_cage_random_seed7.json",
+          "episodes": 1,
+          "seeds": [
+            7
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        }
+      ]
     },
     {
       "level": "levels/ttc_ds_original.json",
@@ -2491,8 +2577,89 @@
       "name": "Star-ID filter 2, clock random",
       "scope": "requested_terminal_objective",
       "goal": "ds_ttc_star_2_a0_t1_000",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "separate_seed_plans_only",
+      "evidence": [
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_2_random_seed0.json",
+          "episodes": 1,
+          "seeds": [
+            0
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_2_random_seed1.json",
+          "episodes": 1,
+          "seeds": [
+            1
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_2_random_seed2.json",
+          "episodes": 1,
+          "seeds": [
+            2
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_2_random_seed3.json",
+          "episodes": 1,
+          "seeds": [
+            3
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_2_random_seed4.json",
+          "episodes": 1,
+          "seeds": [
+            4
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_2_random_seed5.json",
+          "episodes": 1,
+          "seeds": [
+            5
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_2_random_seed6.json",
+          "episodes": 1,
+          "seeds": [
+            6
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_2_random_seed7.json",
+          "episodes": 1,
+          "seeds": [
+            7
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        }
+      ]
     },
     {
       "level": "levels/ttc_ds_original.json",
@@ -2941,8 +3108,89 @@
       "name": "Star-ID filter 4, clock random",
       "scope": "requested_terminal_objective",
       "goal": "ds_ttc_star_4_a0_t1_002",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "separate_seed_plans_only",
+      "evidence": [
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_4_random_seed0.json",
+          "episodes": 1,
+          "seeds": [
+            0
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_4_random_seed1.json",
+          "episodes": 1,
+          "seeds": [
+            1
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_4_random_seed2.json",
+          "episodes": 1,
+          "seeds": [
+            2
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_4_random_seed3.json",
+          "episodes": 1,
+          "seeds": [
+            3
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_4_random_seed4.json",
+          "episodes": 1,
+          "seeds": [
+            4
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_4_random_seed5.json",
+          "episodes": 1,
+          "seeds": [
+            5
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_4_random_seed6.json",
+          "episodes": 1,
+          "seeds": [
+            6
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_4_random_seed7.json",
+          "episodes": 1,
+          "seeds": [
+            7
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        }
+      ]
     },
     {
       "level": "levels/ttc_ds_original.json",
@@ -3031,8 +3279,89 @@
       "name": "Star-ID filter 5, clock random",
       "scope": "requested_terminal_objective",
       "goal": "ds_ttc_star_5_a0_t1_001",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "separate_seed_plans_only",
+      "evidence": [
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_5_random_seed0.json",
+          "episodes": 1,
+          "seeds": [
+            0
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_5_random_seed1.json",
+          "episodes": 1,
+          "seeds": [
+            1
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_5_random_seed2.json",
+          "episodes": 1,
+          "seeds": [
+            2
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_5_random_seed3.json",
+          "episodes": 1,
+          "seeds": [
+            3
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_5_random_seed4.json",
+          "episodes": 1,
+          "seeds": [
+            4
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_5_random_seed5.json",
+          "episodes": 1,
+          "seeds": [
+            5
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_5_random_seed6.json",
+          "episodes": 1,
+          "seeds": [
+            6
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_5_random_seed7.json",
+          "episodes": 1,
+          "seeds": [
+            7
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        }
+      ]
     },
     {
       "level": "levels/ttc_ds_original.json",
@@ -3292,8 +3621,89 @@
       "name": "Star-ID filter 7, clock random",
       "scope": "requested_terminal_objective",
       "goal": "ds_ttc_star_7_a0_t3_005",
-      "evidence_status": "no_current_canonical_replay",
-      "evidence": []
+      "evidence_status": "separate_seed_plans_only",
+      "evidence": [
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_7_random_seed0.json",
+          "episodes": 1,
+          "seeds": [
+            0
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_7_random_seed1.json",
+          "episodes": 1,
+          "seeds": [
+            1
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_7_random_seed2.json",
+          "episodes": 1,
+          "seeds": [
+            2
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_7_random_seed3.json",
+          "episodes": 1,
+          "seeds": [
+            3
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_7_random_seed4.json",
+          "episodes": 1,
+          "seeds": [
+            4
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_7_random_seed5.json",
+          "episodes": 1,
+          "seeds": [
+            5
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_7_random_seed6.json",
+          "episodes": 1,
+          "seeds": [
+            6
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        },
+        {
+          "kind": "separate_seed_plan",
+          "sequence": "examples/sequences/ttc_ds_luigi_star_7_random_seed7.json",
+          "episodes": 1,
+          "seeds": [
+            7
+          ],
+          "character": "luigi",
+          "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+        }
+      ]
     },
     {
       "level": "levels/ttc_ds_original.json",
@@ -12239,8 +12649,89 @@
           "name": "Star-ID filter 1, clock random",
           "scope": "requested_terminal_objective",
           "goal": "ds_ttc_star_1_a0_t1_003",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "separate_seed_plans_only",
+          "evidence": [
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_in_the_cage_random_seed0.json",
+              "episodes": 1,
+              "seeds": [
+                0
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_in_the_cage_random_seed1.json",
+              "episodes": 1,
+              "seeds": [
+                1
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_in_the_cage_random_seed2.json",
+              "episodes": 1,
+              "seeds": [
+                2
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_in_the_cage_random_seed3.json",
+              "episodes": 1,
+              "seeds": [
+                3
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_in_the_cage_random_seed4.json",
+              "episodes": 1,
+              "seeds": [
+                4
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_in_the_cage_random_seed5.json",
+              "episodes": 1,
+              "seeds": [
+                5
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_in_the_cage_random_seed6.json",
+              "episodes": 1,
+              "seeds": [
+                6
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_in_the_cage_random_seed7.json",
+              "episodes": 1,
+              "seeds": [
+                7
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            }
+          ]
         },
         {
           "level": "levels/ttc_ds_original.json",
@@ -12329,8 +12820,89 @@
           "name": "Star-ID filter 2, clock random",
           "scope": "requested_terminal_objective",
           "goal": "ds_ttc_star_2_a0_t1_000",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "separate_seed_plans_only",
+          "evidence": [
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_2_random_seed0.json",
+              "episodes": 1,
+              "seeds": [
+                0
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_2_random_seed1.json",
+              "episodes": 1,
+              "seeds": [
+                1
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_2_random_seed2.json",
+              "episodes": 1,
+              "seeds": [
+                2
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_2_random_seed3.json",
+              "episodes": 1,
+              "seeds": [
+                3
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_2_random_seed4.json",
+              "episodes": 1,
+              "seeds": [
+                4
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_2_random_seed5.json",
+              "episodes": 1,
+              "seeds": [
+                5
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_2_random_seed6.json",
+              "episodes": 1,
+              "seeds": [
+                6
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_2_random_seed7.json",
+              "episodes": 1,
+              "seeds": [
+                7
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            }
+          ]
         },
         {
           "level": "levels/ttc_ds_original.json",
@@ -12779,8 +13351,89 @@
           "name": "Star-ID filter 4, clock random",
           "scope": "requested_terminal_objective",
           "goal": "ds_ttc_star_4_a0_t1_002",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "separate_seed_plans_only",
+          "evidence": [
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_4_random_seed0.json",
+              "episodes": 1,
+              "seeds": [
+                0
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_4_random_seed1.json",
+              "episodes": 1,
+              "seeds": [
+                1
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_4_random_seed2.json",
+              "episodes": 1,
+              "seeds": [
+                2
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_4_random_seed3.json",
+              "episodes": 1,
+              "seeds": [
+                3
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_4_random_seed4.json",
+              "episodes": 1,
+              "seeds": [
+                4
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_4_random_seed5.json",
+              "episodes": 1,
+              "seeds": [
+                5
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_4_random_seed6.json",
+              "episodes": 1,
+              "seeds": [
+                6
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_4_random_seed7.json",
+              "episodes": 1,
+              "seeds": [
+                7
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            }
+          ]
         },
         {
           "level": "levels/ttc_ds_original.json",
@@ -12869,8 +13522,89 @@
           "name": "Star-ID filter 5, clock random",
           "scope": "requested_terminal_objective",
           "goal": "ds_ttc_star_5_a0_t1_001",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "separate_seed_plans_only",
+          "evidence": [
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_5_random_seed0.json",
+              "episodes": 1,
+              "seeds": [
+                0
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_5_random_seed1.json",
+              "episodes": 1,
+              "seeds": [
+                1
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_5_random_seed2.json",
+              "episodes": 1,
+              "seeds": [
+                2
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_5_random_seed3.json",
+              "episodes": 1,
+              "seeds": [
+                3
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_5_random_seed4.json",
+              "episodes": 1,
+              "seeds": [
+                4
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_5_random_seed5.json",
+              "episodes": 1,
+              "seeds": [
+                5
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_5_random_seed6.json",
+              "episodes": 1,
+              "seeds": [
+                6
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_5_random_seed7.json",
+              "episodes": 1,
+              "seeds": [
+                7
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            }
+          ]
         },
         {
           "level": "levels/ttc_ds_original.json",
@@ -13130,8 +13864,89 @@
           "name": "Star-ID filter 7, clock random",
           "scope": "requested_terminal_objective",
           "goal": "ds_ttc_star_7_a0_t3_005",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
+          "evidence_status": "separate_seed_plans_only",
+          "evidence": [
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_7_random_seed0.json",
+              "episodes": 1,
+              "seeds": [
+                0
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_7_random_seed1.json",
+              "episodes": 1,
+              "seeds": [
+                1
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_7_random_seed2.json",
+              "episodes": 1,
+              "seeds": [
+                2
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_7_random_seed3.json",
+              "episodes": 1,
+              "seeds": [
+                3
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_7_random_seed4.json",
+              "episodes": 1,
+              "seeds": [
+                4
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_7_random_seed5.json",
+              "episodes": 1,
+              "seeds": [
+                5
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_7_random_seed6.json",
+              "episodes": 1,
+              "seeds": [
+                6
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            },
+            {
+              "kind": "separate_seed_plan",
+              "sequence": "examples/sequences/ttc_ds_luigi_star_7_random_seed7.json",
+              "episodes": 1,
+              "seeds": [
+                7
+              ],
+              "character": "luigi",
+              "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86"
+            }
+          ]
         },
         {
           "level": "levels/ttc_ds_original.json",

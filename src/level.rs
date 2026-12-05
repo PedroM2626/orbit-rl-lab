@@ -1468,6 +1468,32 @@ pub struct Enemy {
     /// An optional aimed fire emitter using DS control timing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ds_flame: Option<DsFlame>,
+    /// Optional Super Mario 64 `bhvSmallBully` parameters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sm64_bully: Option<Sm64Bully>,
+    /// Optional Super Mario 64 `bhvBouncingFireball` spawner parameters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sm64_bouncing_fireball: Option<Sm64BouncingFireball>,
+}
+
+/// Optional Super Mario 64 `bhvSmallBully` actor parameters.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Sm64Bully {
+    /// Initial facing yaw in radians.
+    pub yaw: f32,
+    /// Metres per game unit (default 0.01).
+    pub unit_scale: f32,
+}
+
+/// Optional Super Mario 64 `bhvBouncingFireball` spawner parameters.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Sm64BouncingFireball {
+    /// Launch direction yaw in radians.
+    pub yaw: f32,
+    /// Metres per game unit (default 0.01).
+    pub unit_scale: f32,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -3319,7 +3345,15 @@ impl Level {
             check(
                 matches!(
                     e.kind.as_str(),
-                    "goomba" | "thwomp" | "bobomb" | "boss" | "ds_amp" | "ds_thrower" | "ds_flame"
+                    "goomba"
+                        | "thwomp"
+                        | "bobomb"
+                        | "boss"
+                        | "ds_amp"
+                        | "ds_thrower"
+                        | "ds_flame"
+                        | "sm64_bully"
+                        | "sm64_bouncing_fireball"
                 ),
                 "unknown enemy kind",
             )?;
@@ -3356,6 +3390,26 @@ impl Level {
                     self.physics_profile == "mario64_ds"
                         && (1e-6..=1.0).contains(&flame.unit_scale),
                     "ds_flame requires the mario64_ds profile and a sensible unit_scale",
+                )?;
+            }
+            check(
+                (e.kind == "sm64_bully") == e.sm64_bully.is_some(),
+                "a sm64_bully enemy, and no other, needs its sm64_bully record",
+            )?;
+            if let Some(bully) = &e.sm64_bully {
+                check(
+                    bully.yaw.is_finite() && (1e-6..=1.0).contains(&bully.unit_scale),
+                    "sm64_bully requires a finite yaw and sensible unit_scale",
+                )?;
+            }
+            check(
+                (e.kind == "sm64_bouncing_fireball") == e.sm64_bouncing_fireball.is_some(),
+                "a sm64_bouncing_fireball enemy, and no other, needs its sm64_bouncing_fireball record",
+            )?;
+            if let Some(fireball) = &e.sm64_bouncing_fireball {
+                check(
+                    fireball.yaw.is_finite() && (1e-6..=1.0).contains(&fireball.unit_scale),
+                    "sm64_bouncing_fireball requires a finite yaw and sensible unit_scale",
                 )?;
             }
             check(

@@ -32,6 +32,7 @@ mod ride_cloud;
 mod sand_block;
 mod sensors;
 mod sm64_actors;
+mod sm64_enemies;
 mod sunshine;
 mod sunshine_air;
 mod sunshine_dive;
@@ -469,6 +470,8 @@ pub struct CompiledLevel {
     pub reward: CompiledReward,
     /// `terrain: "slide"`: every floor is slippery.
     pub slide: bool,
+    /// Whether any active mesh triangle carries `SURFACE_HORIZONTAL_WIND`.
+    has_wind: bool,
     /// The level uses the `sunshine` physics profile (FLUDD works when `level.fludd` is set).
     sunshine: bool,
     /// Sunshine slip floors make Mario slide (`level.sunshine_slip`).
@@ -1160,6 +1163,12 @@ impl CompiledLevel {
         let near_collapsing =
             Nearby::new(&collapse_meshes.iter().map(|m| m.bounds).collect::<Vec<_>>());
         let near_moving = Nearby::new(&moving_meshes.iter().map(|m| m.bounds).collect::<Vec<_>>());
+        let has_wind = level.meshes.iter().any(|m| {
+            active(&m.variants, &variant)
+                && m.surfaces
+                    .iter()
+                    .any(|s| SurfaceProps::from_label(s).0.wind != Vec3::ZERO)
+        });
         let mut compiled = Self {
             character,
             character_physics,
@@ -1169,6 +1178,7 @@ impl CompiledLevel {
             level,
             reward,
             slide,
+            has_wind,
             sunshine: level_sunshine,
             sunshine_slip,
             sunshine_dive,
@@ -1650,6 +1660,12 @@ pub struct State {
     #[serde(skip)]
     ds_enemy_spawners: Vec<ds_spawn::Spawner>,
     #[serde(skip)]
+    sm64_bullies: Vec<sm64_enemies::SmallBully>,
+    #[serde(skip)]
+    sm64_fireball_spawners: Vec<sm64_enemies::FireballSpawner>,
+    #[serde(skip)]
+    sm64_fireballs: Vec<sm64_enemies::BouncingFlame>,
+    #[serde(skip)]
     ds_shock: u8,
     #[serde(skip)]
     pub collectible_ttl: Vec<u32>,
@@ -2076,6 +2092,9 @@ impl State {
             ds_flames: ds_flame::all(c),
             ds_fires: Vec::new(),
             ds_enemy_spawners: ds_spawn::all(c),
+            sm64_bullies: sm64_enemies::all_bullies(c),
+            sm64_fireball_spawners: sm64_enemies::all_fireball_spawners(c),
+            sm64_fireballs: Vec::new(),
             ds_shock: 0,
             ds_silver_stars: c
                 .level
@@ -2273,6 +2292,8 @@ impl State {
             amp.position()
         } else if let Some(thrower) = self.ds_throwers.iter().find(|thrower| thrower.enemy == i) {
             thrower.position
+        } else if let Some(bully) = self.sm64_bullies.iter().find(|bully| bully.enemy == i) {
+            bully.position
         } else {
             c.level.enemies[i].at(phase)
         }
@@ -3550,6 +3571,8 @@ impl State {
         let mut pound_hangs = false;
         // A flight caught a ledge on an earlier substep of this control.
         let mut ledge_grabbed = false;
+        // Forward speed carried into touchdown by airborne `check_horizontal_wind`.
+        let mut wind_landing_forward: Option<f32> = None;
         // The lava flies Mario on this control.
         let mut lava_flies = false;
         // Walls the ported walk and its flights met on this control.
@@ -4017,7 +4040,12 @@ impl State {
                                         })
                                         * speed;
                             }
-                            planar *= physics.jump_horizontal_factor;
+                            if !(physics.n64_walking
+                                && c.has_wind
+                                && self.ground_props.wind != Vec3::ZERO)
+                            {
+                                planar *= physics.jump_horizontal_factor;
+                            }
                             if physics.jump_response.is_some()
                                 || (physics.air_jump_response.is_some() && ds_measured)
                             {
@@ -4344,7 +4372,31 @@ impl State {
             } else if let Some(response) = measured_flight {
                 // The control that leaves the floor keeps its takeoff speed (DS).
                 if sub == 0 && !(launched_jump && discrete_gravity.is_some()) {
-                    planar = self.measured_air_velocity(response, planar, desired);
+                    let air_wind = if physics.n64_walking && c.has_wind {
+                        self.floor_wind(c, self.position, 100.0)
+                    } else {
+                        Vec3::ZERO
+                    };
+                    if air_wind != Vec3::ZERO {
+                        // `check_horizontal_wind`: adds 1.2 units/frame along `pushAngle`
+                        // (0.36 m/s per control), caps horizontal speed at 48 units/frame
+                        // (14.4 m/s), caps `forwardVel` projection at 32 units/frame (9.6 m/s),
+                        // and skips normal airborne steering.
+                        let mut vel = planar + air_wind * CONTROL_DT;
+                        let speed = vel.length();
+                        if speed > 14.4 {
+                            vel *= 14.4 / speed;
+                        }
+                        let capped = speed.min(9.6);
+                        wind_landing_forward = Some(if speed > 1e-6 {
+                            vel.dot(self.facing) * (capped / speed)
+                        } else {
+                            0.0
+                        });
+                        planar = vel;
+                    } else {
+                        planar = self.measured_air_velocity(response, planar, desired);
+                    }
                 }
             } else if let Some(velocity) = running_velocity {
                 planar = velocity;
@@ -5285,6 +5337,10 @@ impl State {
             if self.grounded {
                 if !previously_grounded {
                     self.last_landing = self.time;
+                    if let Some(forward) = wind_landing_forward.take() {
+                        self.velocity =
+                            self.facing * forward + self.up * self.velocity.dot(self.up);
+                    }
                     if let Some([scale, offset]) =
                         physics.ground_response.and_then(|g| g.landing_map)
                     {
@@ -5367,7 +5423,11 @@ impl State {
                     continue;
                 }
                 let enemy = &c.level.enemies[i];
-                if enemy.ds_amp.is_some() || enemy.ds_flame.is_some() {
+                if enemy.ds_amp.is_some()
+                    || enemy.ds_flame.is_some()
+                    || enemy.sm64_bully.is_some()
+                    || enemy.sm64_bouncing_fireball.is_some()
+                {
                     continue;
                 }
                 if let Some(spec) = &enemy.ds_throw {
@@ -5640,6 +5700,14 @@ impl State {
         }
         if !self.ds_enemy_spawners.is_empty() && !self.terminated {
             self.advance_ds_enemy_spawners(c);
+            if self.terminated && self.try_respawn(c) {
+                reward -= 5.0;
+            }
+        }
+        if (!self.sm64_bullies.is_empty() || !self.sm64_fireball_spawners.is_empty())
+            && !self.terminated
+        {
+            self.advance_sm64_enemies(c);
             if self.terminated && self.try_respawn(c) {
                 reward -= 5.0;
             }
@@ -7015,6 +7083,9 @@ impl State {
         }
         if !self.ds_flames.is_empty() {
             self.ds_flame_json(c, &mut json);
+        }
+        if !self.sm64_bullies.is_empty() || !self.sm64_fireball_spawners.is_empty() {
+            self.sm64_enemies_json(c, &mut json);
         }
         if let Some((timer, work, step)) = self.ds_burn_status() {
             json["ds_burn"] = serde_json::json!({"timer": timer, "work": work, "step": step});

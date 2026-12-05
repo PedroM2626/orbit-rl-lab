@@ -79,7 +79,7 @@ impl State {
             point.x = (point.x * 100.0).trunc() / 100.0;
             point.z = (point.z * 100.0).trunc() / 100.0;
         }
-        let (mut floor, near, _) = self.cast(c, point, -self.up, reach, NEAR);
+        let (mut floor, near, _, _) = self.cast(c, point, -self.up, reach, NEAR);
         if !near {
             // Nothing lies close enough for a nudged ray to meet either.
             return floor;
@@ -109,12 +109,33 @@ impl State {
             (0.7, -1.0),
         ] {
             let nudged = point + Vec3::new(x, 0.0, z) * NUDGE;
-            let (floor, _, burns) = self.cast(c, nudged, -self.up, reach, 0.0);
+            let (floor, _, burns, _) = self.cast(c, nudged, -self.up, reach, 0.0);
             if floor < reach {
                 return burns;
             }
         }
         false
+    }
+    /// Horizontal wind of the floor directly below `point`, within `reach`.
+    pub(super) fn floor_wind(&self, c: &CompiledLevel, mut point: Vec3, reach: f32) -> Vec3 {
+        if self.up.y > 0.99 {
+            point.x = (point.x * 100.0).trunc() / 100.0;
+            point.z = (point.z * 100.0).trunc() / 100.0;
+        }
+        for (x, z) in [
+            (0.0, 0.0),
+            (1.0, 0.7),
+            (-0.7, 1.0),
+            (-1.0, -0.7),
+            (0.7, -1.0),
+        ] {
+            let nudged = point + Vec3::new(x, 0.0, z) * NUDGE;
+            let (floor, _, _, wind) = self.cast(c, nudged, -self.up, reach, 0.0);
+            if floor < reach {
+                return wind;
+            }
+        }
+        Vec3::ZERO
     }
     /// Geometric distance, ignoring player-specific pass-through material rules.
     pub(super) fn ray_distance(
@@ -127,7 +148,7 @@ impl State {
         self.cast(c, origin, direction, range, 0.0).0
     }
     /// The geometric distance, whether any shape was tested within `margin` of the
-    /// ray's bounds, and whether the nearest one burns.
+    /// ray's bounds, whether the nearest one burns, and its horizontal wind vector.
     fn cast(
         &self,
         c: &CompiledLevel,
@@ -135,7 +156,7 @@ impl State {
         direction: Vec3,
         range: f32,
         margin: f32,
-    ) -> (f32, bool, bool) {
+    ) -> (f32, bool, bool, Vec3) {
         let delta = direction.normalize_or_zero() * range;
         let around = |from: Vec3, ray: Vec3, margin: f32| Aabb {
             min: from.min(from + ray) - Vec3::splat(margin),
@@ -145,12 +166,19 @@ impl State {
         let mut nearest = 1.0_f32;
         let mut near = false;
         let mut burns = false;
+        let mut wind = Vec3::ZERO;
         let mut test = |shape: &Shape, o: Vec3, d: Vec3| {
             near = true;
             if let Some(t) = hit(shape, o, d) {
                 if t <= nearest {
                     nearest = t;
-                    burns = matches!(shape, Shape::Triangle { props, .. } if props.burning);
+                    if let Shape::Triangle { props, .. } = shape {
+                        burns = props.burning;
+                        wind = props.wind;
+                    } else {
+                        burns = false;
+                        wind = Vec3::ZERO;
+                    }
                 }
             }
         };
@@ -210,7 +238,7 @@ impl State {
                 );
             }
         }
-        (nearest * range, near, burns)
+        (nearest * range, near, burns, wind)
     }
 }
 impl Batch {

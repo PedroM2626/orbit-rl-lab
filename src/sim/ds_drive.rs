@@ -322,9 +322,14 @@ impl State {
             return Some(self.ds_shocked_drive());
         }
         if burning && !self.grounded && vertical.y <= 0.0 {
-            // A hop that landed on the collision skin counts as supported on the next control.
-            let reach = self.body_radius() + 2.0 * COLLISION_SKIN;
+            // A hop that landed on the collision skin counts as supported on the next control,
+            // including sloped floors where the sphere centre rests at `radius / ny` vertically.
+            let radius = self.body_radius();
+            let reach = radius + 2.0 * COLLISION_SKIN;
             if self.source_floor_distance(c, self.position, reach) < reach {
+                self.grounded = true;
+            } else if let Some((normal, _)) = self.floor_under(c, radius, 2.0 * COLLISION_SKIN) {
+                self.floor_normal = normal;
                 self.grounded = true;
             }
         }

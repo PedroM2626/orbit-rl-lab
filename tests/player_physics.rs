@@ -2510,6 +2510,31 @@ fn ground_wind_pushes_a_standing_mario_and_a_walker_across_it_not() {
         state.step(&c, &[0., 1., 0., 0., 0.]);
     }
     assert!((state.position.x - steady).abs() < 1e-3);
+    // Jumping over horizontal wind applies `check_horizontal_wind`: +0.36 m/s per control along +X,
+    // retaining pre-jump Z speed instead of scaling by 0.8 and capping speed projection on landing.
+    let pre_z = state.velocity.z;
+    let pre_x = state.position.x;
+    for i in 0..26 {
+        state.step(&c, &[0., 1., if i < 8 { 1. } else { 0. }, 0., 0.]);
+        if i == 0 {
+            assert!(!state.grounded);
+            assert!(
+                (state.velocity.x - 0.36).abs() < 1e-3,
+                "{}",
+                state.velocity.x
+            );
+            assert!(
+                (state.velocity.z - pre_z).abs() < 0.05,
+                "{} vs {pre_z}",
+                state.velocity.z
+            );
+        }
+    }
+    assert!(
+        state.position.x - pre_x > 3.5,
+        "airborne wind drift too small: {}",
+        state.position.x - pre_x
+    );
 }
 
 fn galaxy_fixture(extra: Value) -> CompiledLevel {

@@ -1,0 +1,26 @@
+{
+  "kind": "n64_horizontal_wind_comparison",
+  "rom_sha1": "9bef1128717f958171a4afac3ed78ee2bb4e86ce",
+  "native_target": "x86_64-pc-windows-gnu",
+  "native_library_sha256": "14f25bb3bc289f75cb1ea245de16be274e963d5db79aa081b50585647fc3081d",
+  "reference_library_sha256": "fac6b5bfbf495acd2fe4f477188c40337568f0755e5bfaf8fb8e9f9d40183b09",
+  "control_rate_hz": 30,
+  "surface": "SURFACE_HORIZONTAL_WIND@64",
+  "schedules": {
+    "walk_and_stop": {
+      "controls": 100,
+      "max_error_m": 0.310016,
+      "controls_within_0_5m": 100
+    },
+    "walk_and_turn": {
+      "controls": 100,
+      "max_error_m": 0.309933,
+      "controls_within_0_5m": 100
+    },
+    "running_jump": {
+      "controls": 90,
+      "max_error_m": 0.470029,
+      "controls_within_0_5m": 90
+    }
+  }
+}

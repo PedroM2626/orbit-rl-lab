@@ -36,7 +36,7 @@ impl Random {
     fn modulo(&mut self, base: u32, step: u32, count: u16) -> u32 {
         base + step * (self.next() % count) as u32
     }
-    fn linear(&mut self, base: u32, range: u32) -> u32 {
+    pub(super) fn linear(&mut self, base: u32, range: u32) -> u32 {
         base + (range as f32 * self.next() as f32 / 65536.0) as u32
     }
 }

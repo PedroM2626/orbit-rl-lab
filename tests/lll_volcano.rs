@@ -140,3 +140,121 @@ fn the_fire_bar_block_wakes_near_mario_and_carries_him_round() {
     assert!(carried.distance(turned * arm) < 0.05, "{arm} {carried}");
     assert_eq!(s.health, 8);
 }
+
+#[test]
+fn small_bully_chases_knocks_back_and_dies_in_lava() {
+    let mut doc: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/levels/sm64_lll_volcano_original.json"
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    doc["meshes"] = serde_json::json!([
+        {
+            "id": "island",
+            "vertices": [[-4, 0, -4], [-4, 0, 4], [4, 0, 4], [4, 0, -4]],
+            "triangles": [[0, 1, 2], [0, 2, 3]],
+            "surfaces": ["SURFACE_DEFAULT", "SURFACE_DEFAULT"]
+        },
+        {
+            "id": "lava",
+            "vertices": [[-20, -2, -20], [-20, -2, 20], [20, -2, 20], [20, -2, -20]],
+            "triangles": [[0, 1, 2], [0, 2, 3]],
+            "surfaces": ["SURFACE_BURNING", "SURFACE_BURNING"]
+        }
+    ]);
+    doc["hazards"] = serde_json::json!([]);
+    doc["spawn"] = serde_json::json!({"position": [0.0, 0.55, -2.5], "yaw": 0.0});
+    doc["enemies"] = serde_json::json!([{
+        "id": "bully_0",
+        "kind": "sm64_bully",
+        "position": [0.0, 0.0, 1.5],
+        "radius": 0.73,
+        "sm64_bully": {"yaw": 0.0, "unit_scale": 0.01}
+    }]);
+    let level: Level = serde_json::from_value(doc).unwrap();
+    level.validate().unwrap();
+    let c = CompiledLevel::new(level, "static").unwrap();
+    let mut s = State::new(&c, 0);
+    // Walk toward the bully until contact pushes it into knockback and toward the lava.
+    let mut knocked = false;
+    let mut died = false;
+    for _ in 0..160 {
+        s.step(&c, &[0.0, 1.0, 0.0, 0.0, 0.0]);
+        let j = s.json(&c);
+        let b = &j["sm64_bullies"]["bully_0"];
+        if b["action"] == "knockback" {
+            knocked = true;
+        }
+        if b["alive"] == false {
+            died = true;
+            break;
+        }
+    }
+    assert!(knocked, "bully never entered knockback on Mario contact");
+    assert!(died, "knocked-back bully did not die upon reaching lava");
+    assert_eq!(
+        s.health, 8,
+        "INTERACT_BULLY pushes Mario without losing health"
+    );
+}
+
+#[test]
+fn bouncing_fireball_spawns_bounces_and_damages_mario() {
+    let mut doc: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/levels/sm64_lll_volcano_original.json"
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    doc["meshes"] = serde_json::json!([
+        {
+            "id": "floor",
+            "vertices": [[-20, 0, -20], [-20, 0, 20], [20, 0, 20], [20, 0, -20]],
+            "triangles": [[0, 1, 2], [0, 2, 3]],
+            "surfaces": ["SURFACE_DEFAULT", "SURFACE_DEFAULT"]
+        }
+    ]);
+    doc["hazards"] = serde_json::json!([]);
+    doc["spawn"] = serde_json::json!({"position": [0.0, 0.55, 6.0], "yaw": 0.0});
+    doc["enemies"] = serde_json::json!([{
+        "id": "fireball_0",
+        "kind": "sm64_bouncing_fireball",
+        "position": [0.0, 0.0, 0.0],
+        "radius": 0.5,
+        "sm64_bouncing_fireball": {"yaw": 0.0, "unit_scale": 0.01}
+    }]);
+    let level: Level = serde_json::from_value(doc).unwrap();
+    level.validate().unwrap();
+    let c = CompiledLevel::new(level, "static").unwrap();
+    let mut s = State::new(&c, 0);
+    let mut saw_action1 = false;
+    let mut max_z = 0.0_f64;
+    for _ in 0..80 {
+        s.step(&c, &IDLE);
+        let j = s.json(&c);
+        if let Some(arr) = j["sm64_fireballs"].as_array() {
+            for f in arr {
+                if f["action"].as_u64() == Some(1) {
+                    saw_action1 = true;
+                }
+                if let Some(z) = f["position"][2].as_f64() {
+                    max_z = max_z.max(z);
+                }
+            }
+        }
+    }
+    assert!(saw_action1, "fireball never bounced into forward launch");
+    assert!(
+        max_z > 5.0,
+        "fireball did not travel forward: max_z={max_z}"
+    );
+    assert!(
+        s.health < 8,
+        "bouncing fireball did not damage standing Mario"
+    );
+}

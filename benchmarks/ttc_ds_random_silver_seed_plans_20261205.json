@@ -1,0 +1,376 @@
+{
+  "kind": "per_seed_native_planner_reachability_not_one_fixed_policy",
+  "created_utc": "2026-12-05T04:59:36.412832+00:00",
+  "full_start": true,
+  "required_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "variant": "star_7_random",
+  "character": "luigi",
+  "results": [
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_star_7_random_seed0.json",
+      "sequence_sha256": "bb74781e1491e53baf93d24b7be427a85d08e7c66a55b1441efc6478fa33251c",
+      "sequence_semantic_sha256": "9a72e2383aebf8a1e5a5c3d6f81cae22b637fb235f72146221259afbc05a19e7",
+      "level": "levels/ttc_ds_original.json",
+      "level_sha256": "7ffd8534ab5c79fd65ea8072c89ca076c05c2cda425c13121861d0ba7f3fdd58",
+      "level_semantic_sha256": "4de37bdb4f11317f8c1cff08422a3653f00f9f1c31af92473bd153e7b3c952d6",
+      "variant": "star_7_random",
+      "character": "luigi",
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-0aff09ad4424fc94.dll",
+      "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86",
+      "results": [
+        {
+          "seed": 0,
+          "success": true,
+          "steps": 2647,
+          "stars": 6,
+          "position": [
+            6.663835048675537,
+            13.643693923950195,
+            17.188533782958984
+          ],
+          "return": 81.39950160449371
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_star_7_random_seed1.json",
+      "sequence_sha256": "862bbaf888c1ceece647e10b2852ee17d7a619f814f0f0eb4d3d6bcb6036efc8",
+      "sequence_semantic_sha256": "b6578a6ac9ccf4733c3b4601daa650c27e37ed18bcf2d74eb45fbf26baf9d2e0",
+      "level": "levels/ttc_ds_original.json",
+      "level_sha256": "7ffd8534ab5c79fd65ea8072c89ca076c05c2cda425c13121861d0ba7f3fdd58",
+      "level_semantic_sha256": "4de37bdb4f11317f8c1cff08422a3653f00f9f1c31af92473bd153e7b3c952d6",
+      "variant": "star_7_random",
+      "character": "luigi",
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-0aff09ad4424fc94.dll",
+      "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86",
+      "results": [
+        {
+          "seed": 1,
+          "success": true,
+          "steps": 2823,
+          "stars": 6,
+          "position": [
+            6.604015827178955,
+            13.643693923950195,
+            17.185104370117188
+          ],
+          "return": 80.8634569713613
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_star_7_random_seed2.json",
+      "sequence_sha256": "8a7210fb7bb1cf88e355caa4244e30906bffc092982d8e3c9bd858c2a0ad4022",
+      "sequence_semantic_sha256": "798e2036eb9396806bfeee48002b7804b41ab0c62150b8b2c2e647221469af1b",
+      "level": "levels/ttc_ds_original.json",
+      "level_sha256": "7ffd8534ab5c79fd65ea8072c89ca076c05c2cda425c13121861d0ba7f3fdd58",
+      "level_semantic_sha256": "4de37bdb4f11317f8c1cff08422a3653f00f9f1c31af92473bd153e7b3c952d6",
+      "variant": "star_7_random",
+      "character": "luigi",
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-0aff09ad4424fc94.dll",
+      "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86",
+      "results": [
+        {
+          "seed": 2,
+          "success": true,
+          "steps": 2776,
+          "stars": 6,
+          "position": [
+            6.478277683258057,
+            13.643693923950195,
+            17.157442092895508
+          ],
+          "return": 80.90881781210192
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_star_7_random_seed3.json",
+      "sequence_sha256": "3a0ea887f350c5baee57b710085a2747d8c498c368cc27295c5f247b30ed0613",
+      "sequence_semantic_sha256": "062d72ac83295e88e56c9607ee85255233ccc590078b3810be3ec212e5a89203",
+      "level": "levels/ttc_ds_original.json",
+      "level_sha256": "7ffd8534ab5c79fd65ea8072c89ca076c05c2cda425c13121861d0ba7f3fdd58",
+      "level_semantic_sha256": "4de37bdb4f11317f8c1cff08422a3653f00f9f1c31af92473bd153e7b3c952d6",
+      "variant": "star_7_random",
+      "character": "luigi",
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-0aff09ad4424fc94.dll",
+      "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86",
+      "results": [
+        {
+          "seed": 3,
+          "success": true,
+          "steps": 2424,
+          "stars": 6,
+          "position": [
+            5.428997993469238,
+            15.32217788696289,
+            17.754600524902344
+          ],
+          "return": 81.61914670653641
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_star_7_random_seed4.json",
+      "sequence_sha256": "cf6fe269539a630a0c64a9ca04a25a0c7f1cb91b3e7bc425066b98f6c2eea0d7",
+      "sequence_semantic_sha256": "61680a004011f1813821c99c095351f6f0d873f090a2d69ee73063b58ad45e71",
+      "level": "levels/ttc_ds_original.json",
+      "level_sha256": "7ffd8534ab5c79fd65ea8072c89ca076c05c2cda425c13121861d0ba7f3fdd58",
+      "level_semantic_sha256": "4de37bdb4f11317f8c1cff08422a3653f00f9f1c31af92473bd153e7b3c952d6",
+      "variant": "star_7_random",
+      "character": "luigi",
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-0aff09ad4424fc94.dll",
+      "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86",
+      "results": [
+        {
+          "seed": 4,
+          "success": true,
+          "steps": 3128,
+          "stars": 6,
+          "position": [
+            6.547332763671875,
+            13.643693923950195,
+            17.167818069458008
+          ],
+          "return": 80.03000028396491
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_star_7_random_seed5.json",
+      "sequence_sha256": "14925af95bd10b13a8f969ce4206d5ab21a7621355c274fc25353e347d494933",
+      "sequence_semantic_sha256": "a91f455534001d53dd05e6b4b6c9a1c248aac13f40297d6f2285b501135cf46a",
+      "level": "levels/ttc_ds_original.json",
+      "level_sha256": "7ffd8534ab5c79fd65ea8072c89ca076c05c2cda425c13121861d0ba7f3fdd58",
+      "level_semantic_sha256": "4de37bdb4f11317f8c1cff08422a3653f00f9f1c31af92473bd153e7b3c952d6",
+      "variant": "star_7_random",
+      "character": "luigi",
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-0aff09ad4424fc94.dll",
+      "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86",
+      "results": [
+        {
+          "seed": 5,
+          "success": true,
+          "steps": 3094,
+          "stars": 6,
+          "position": [
+            7.118375778198242,
+            13.643693923950195,
+            17.439437866210938
+          ],
+          "return": 80.06396916753147
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_star_7_random_seed6.json",
+      "sequence_sha256": "6dcda6389a64d6f378bd9135df96e2e5213b4c7b699cca8b444bb96170eac3cb",
+      "sequence_semantic_sha256": "47b3f620cc48f91de6b6787fe2715b4518e7e08ecc817641996f90281e26990b",
+      "level": "levels/ttc_ds_original.json",
+      "level_sha256": "7ffd8534ab5c79fd65ea8072c89ca076c05c2cda425c13121861d0ba7f3fdd58",
+      "level_semantic_sha256": "4de37bdb4f11317f8c1cff08422a3653f00f9f1c31af92473bd153e7b3c952d6",
+      "variant": "star_7_random",
+      "character": "luigi",
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-0aff09ad4424fc94.dll",
+      "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86",
+      "results": [
+        {
+          "seed": 6,
+          "success": true,
+          "steps": 3050,
+          "stars": 6,
+          "position": [
+            7.040972709655762,
+            14.880891799926758,
+            17.171058654785156
+          ],
+          "return": 80.29596673627384
+        }
+      ]
+    },
+    {
+      "sequence": "examples/sequences/ttc_ds_luigi_star_7_random_seed7.json",
+      "sequence_sha256": "da5c3b26a2733ff1e908264bd15c25b799eba87a756cfc28c8efc2fd8dbd9f8d",
+      "sequence_semantic_sha256": "1bf781b79ab3963204611af4d26fc65d90edfca8bb99c1694991e0a5913dc5a6",
+      "level": "levels/ttc_ds_original.json",
+      "level_sha256": "7ffd8534ab5c79fd65ea8072c89ca076c05c2cda425c13121861d0ba7f3fdd58",
+      "level_semantic_sha256": "4de37bdb4f11317f8c1cff08422a3653f00f9f1c31af92473bd153e7b3c952d6",
+      "variant": "star_7_random",
+      "character": "luigi",
+      "secondary_nozzle": null,
+      "preset": "continuous",
+      "action_dim": 5,
+      "hold": 1,
+      "episodes": 1,
+      "successes": 1,
+      "expected_steps_match": true,
+      "native_library": "mario_rl-native-0aff09ad4424fc94.dll",
+      "native_sha256": "0aff09ad4424fc941f0c69e8be302fc32c07350a32bc6b999c63935ad736ea86",
+      "results": [
+        {
+          "seed": 7,
+          "success": true,
+          "steps": 2974,
+          "stars": 6,
+          "position": [
+            6.343667507171631,
+            13.643693923950195,
+            17.159963607788086
+          ],
+          "return": 80.27755741949659
+        }
+      ]
+    }
+  ],
+  "msvc_verification": [
+    {
+      "seed": 0,
+      "accepted": true,
+      "adjusted_controls": 0,
+      "steps": 2647,
+      "errors": []
+    },
+    {
+      "seed": 1,
+      "accepted": true,
+      "adjusted_controls": 0,
+      "steps": 2823,
+      "errors": []
+    },
+    {
+      "seed": 2,
+      "accepted": true,
+      "adjusted_controls": 0,
+      "steps": 2776,
+      "errors": []
+    },
+    {
+      "seed": 3,
+      "accepted": true,
+      "adjusted_controls": 0,
+      "steps": 2424,
+      "errors": []
+    },
+    {
+      "seed": 4,
+      "accepted": true,
+      "adjusted_controls": 0,
+      "steps": 3128,
+      "errors": []
+    },
+    {
+      "seed": 5,
+      "accepted": true,
+      "adjusted_controls": 0,
+      "steps": 3094,
+      "errors": []
+    },
+    {
+      "seed": 6,
+      "accepted": true,
+      "adjusted_controls": 0,
+      "steps": 3050,
+      "errors": []
+    },
+    {
+      "seed": 7,
+      "accepted": true,
+      "adjusted_controls": 0,
+      "steps": 2974,
+      "errors": []
+    }
+  ],
+  "player_physics": "the measured DS responses of tools/ds_responses.py",
+  "random_clock": "benchmarks/ds_random_clock_20261202.json",
+  "method_limits": "Routes come from closed-loop feedback capture with bounded entrance waits or privileged snapshot-archive search, one per seed of the random clock, guided by fixed-clock Luigi routes. Not a single seed-generalizing policy, RL learner or original-game equivalence proof.",
+  "source_archive": "benchmarks/sources/ttc_ds_random_silver_seed_plans_20261205.zip",
+  "source_archive_sha256": "6ca252771e11379f77d54217356fbde32981c30ce3a20a785dd6f1e01fb4a002",
+  "archive_sha256": {
+    "examples/sequences/ttc_ds_luigi_star_7_random_seed0.json": "bb74781e1491e53baf93d24b7be427a85d08e7c66a55b1441efc6478fa33251c",
+    "examples/sequences/ttc_ds_luigi_star_7_random_seed0.npz": "0c68569e06fd79f3ce9e037d46db0a061a284996c665797ac026188d29e864bc",
+    "examples/sequences/ttc_ds_luigi_star_7_random_seed1.json": "862bbaf888c1ceece647e10b2852ee17d7a619f814f0f0eb4d3d6bcb6036efc8",
+    "examples/sequences/ttc_ds_luigi_star_7_random_seed1.npz": "6a382cfeebe41e4968eb084188dbc5e061a0101d2d60e18d3d703aa397df4fca",
+    "examples/sequences/ttc_ds_luigi_star_7_random_seed2.json": "8a7210fb7bb1cf88e355caa4244e30906bffc092982d8e3c9bd858c2a0ad4022",
+    "examples/sequences/ttc_ds_luigi_star_7_random_seed2.npz": "38f26d1666888e830ec7573b9e9e41f3d4259fcd87486823484c09381730924a",
+    "examples/sequences/ttc_ds_luigi_star_7_random_seed3.json": "3a0ea887f350c5baee57b710085a2747d8c498c368cc27295c5f247b30ed0613",
+    "examples/sequences/ttc_ds_luigi_star_7_random_seed3.npz": "359a5ca80a02dc382746348eb5d79ab9efaaa6aa8cdca4a766145abb76e8456d",
+    "examples/sequences/ttc_ds_luigi_star_7_random_seed4.json": "cf6fe269539a630a0c64a9ca04a25a0c7f1cb91b3e7bc425066b98f6c2eea0d7",
+    "examples/sequences/ttc_ds_luigi_star_7_random_seed4.npz": "41b30aee9504854eea304debfd1ec637fb551522958d48298942d4895c09319e",
+    "examples/sequences/ttc_ds_luigi_star_7_random_seed5.json": "14925af95bd10b13a8f969ce4206d5ab21a7621355c274fc25353e347d494933",
+    "examples/sequences/ttc_ds_luigi_star_7_random_seed5.npz": "71bdd00f7713ad0626dd740d5e5c4803641f1fc72ae0476d68a4e12a0c381326",
+    "examples/sequences/ttc_ds_luigi_star_7_random_seed6.json": "6dcda6389a64d6f378bd9135df96e2e5213b4c7b699cca8b444bb96170eac3cb",
+    "examples/sequences/ttc_ds_luigi_star_7_random_seed6.npz": "7d2392370a8cb6ee551db958a43621988fcf7cf1c4249f954610e5510a0c05ce",
+    "examples/sequences/ttc_ds_luigi_star_7_random_seed7.json": "da5c3b26a2733ff1e908264bd15c25b799eba87a756cfc28c8efc2fd8dbd9f8d",
+    "examples/sequences/ttc_ds_luigi_star_7_random_seed7.npz": "861901968d316552548463ed2cdf6daef57f4a9cc72c53c87183467c25645495",
+    "search/ttc_ds_luigi_star_7_random_seed0.json": "101fd43536f24b71ed69be6720d02de7a73eda1b268ec99ec2597d910fc24aef",
+    "search/ttc_ds_luigi_star_7_random_seed1.json": "764c5fd13e12ecfd55edd8c0b10a86788fa99c6ad6ffb805d8c5b91078444fab",
+    "search/ttc_ds_luigi_star_7_random_seed2.json": "2cb0d645f2417a7234583a15fc817460f60b49cd2387e57108718a151f00f298",
+    "search/ttc_ds_luigi_star_7_random_seed3.json": "bfdee7ed101dbc98d19b164fe8c3f9071b3afcd627ff130d9b618d8056b51629",
+    "search/ttc_ds_luigi_star_7_random_seed4.json": "f268275c6940630870592614213b77d4f4ba71e648eca07410023c52ba6a0d89",
+    "search/ttc_ds_luigi_star_7_random_seed5.json": "8a477159ffd283ca8e686b25b84075f939596ced8244f0904651e0ea04bcbbae",
+    "search/ttc_ds_luigi_star_7_random_seed6.json": "d389ad3a749c246b3fae07efa83902001846b49cc66ef8ab5554cf8c2682b3aa",
+    "search/ttc_ds_luigi_star_7_random_seed7.json": "85c654141d76c9c62bc592c2ac50488f57c34d6c08e358b2091f34627c11b6f2",
+    "verification/explore_route_20261127.py": "acfcc2d685266c4cbc5f44eead2db0f9a0c9138caa3fae3c3197c68dab63e26e",
+    "verification/search_ds_random_remaining_20261205.py": "6755ee303f74a16078282ab20ca954c7329792ec5afbfbf0d9096a2ed253dc1b",
+    "verification/run_phase2_ds_random_20261205.py": "556a9f0e483cdd78c3757d2bfec5b4cde69de9c74be2441457df9a150a6fe82d",
+    "verification/freeze_ds_random_remaining_20261205.py": "0bd868d1ba308ef2bfda56d03793bc68e34d30a2e6f35dd095786a9549765403"
+  }
+}

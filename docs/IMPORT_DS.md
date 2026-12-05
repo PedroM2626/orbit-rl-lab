@@ -460,10 +460,18 @@ over one flat stretch of floor to isolate the motion. The native test compares
 position, state and health at every sampled control.
 [Player burn source](https://github.com/tangosdev/sm64ds-decomp/blob/f7995e8211742ddb706266241a373e661ad4ada5/src/game/player/d_a_ply_methods.cpp#L12499).
 
-Slope contact, shallow water, Yoshi swallowing, Mega
-knock-away, lost-cap damage, and camera clipping remain open. The repository
-level keeps the option disabled until its routes are verified with the new
-actor active.
+Slope contact on the 19.38° TTC ramp (`normal_y = 3864/4096`, `floor_class = 2`)
+was recorded in DeSmuME on 5 December 2026 for both uphill and downhill faces
+([capture](../benchmarks/ds_slope_burn_ceiling_moving_20261205.json),
+`second_run_identical: true`, [tool](../tools/measure_sm64ds_slope_burn_ceiling_moving.py)).
+A sloped-floor fallback (`floor_under`) in `src/sim/ds_drive.rs` fixed a
+one-control late landing on ramps where the sphere centre rests vertically at
+`radius / ny` above the surface. Native `St_BurnFire` now matches `timer`,
+`work`, `step` and `health` across all 32/32 sampled controls uphill and
+downhill, with maximum displacement difference 1.75 DS units (1.75 cm) in Z and
+0.70 DS units (0.70 cm) in Y. Shallow water, Yoshi swallowing, Mega knock-away,
+lost-cap damage and camera clipping remain open. The repository level keeps the
+option disabled until its routes are verified with the new actor active.
 
 ### Enemy Switch and Spawner (4 December 2026)
 
@@ -842,14 +850,28 @@ on slide courses. The simulator's collision says which
 wall he met, and the probes the game casts ahead are cast into its geometry; a
 ceiling or a bump that changes his velocity still reaches the machine.
 
-Not ported or not verified: contact with moving floors imported with
-[`--floor-classes`](#floor-classes); the low ceiling (`HasLowCeiling`, which keeps a crouch or a
-crawl down) is read from the decompilation only, as the recorded places have none;
-the snap onto class 1 floors (`func_ov002_020c231c`); slides on the slide courses,
-which keep the level's rules; ledge grabs by the game's rules (the simulator's own
-remain); the length of the third jump's landing,
-which was not recorded and takes the other jumps'; and the speed of a half-pushed
-analog stick, which is read from the decompilation only.
+Verified in DeSmuME on 5 December 2026
+([capture](../benchmarks/ds_slope_burn_ceiling_moving_20261205.json),
+`second_run_identical: true`):
+
+- **Low ceiling (`HasLowCeiling`):** tested under a stationary level `CT_MECHA01`
+  cube above flat floor `(-730, -4710, -730)` at clearances `149.9`, `150.0`,
+  `150.1` and `151.0` DS units, plus crawling and releasing at `130.0` units.
+  DeSmuME holds Mario in `Crouch` at `<= 150.0` units and lets him stand to
+  `Wait` at `>= 150.1` units, matching `CEILING = 0x96000` (1.50 m) in
+  `src/sim/ds_drive.rs`.
+- **Moving floors with `--floor-classes`:** DeSmuME confirms `floor_class = 1`
+  throughout movement on both the slow-clock `CT_MECHA06` gear and the
+  fast-clock `CT_MECHA01` cube. Native `moving_contacts` propagates `ds_class`
+  from rotating meshes and triggers planted (no-hop) `St_BurnFire` on a moving
+  class-1 gear (`tests/test_ds_burn.py`).
+
+Still not ported or not verified: the snap onto class 1 floors
+(`func_ov002_020c231c`); slides on the slide courses, which keep the level's
+rules; ledge grabs by the game's rules (the simulator's own remain); the length
+of the third jump's landing, which was not recorded and takes the other jumps';
+and the speed of a half-pushed analog stick, which is read from the
+decompilation only.
 
 ### Limits
 
@@ -978,4 +1000,15 @@ Windows GNU, archived Windows MSVC and Linux GNU. A single input passed
 three of the eight stopped-clock seeds. [Stopped Thwomp evidence](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
 
 The stopped Luigi Cage recording uses 6,440 controls, poles and Power
-Flower Vanish. These results establish reachability in the simulator.
+Flower Vanish. On 5 December 2026 the remaining five DS random-clock star
+cohorts (`star_1_random`, `star_2_random`, `star_4_random`, `star_5_random` and
+`star_7_random`, 40 seed-specific Luigi trajectories across seeds 0–7) were
+searched, frozen and verified 8/8 open-loop on Windows GNU and 8/8 via bounded
+feedback on Windows MSVC, all with full health (8/8) and zero deaths:
+[Cage](../benchmarks/ttc_ds_random_cage_seed_plans_20261205.json),
+[Star 2](../benchmarks/ttc_ds_random_star2_seed_plans_20261205.json),
+[Thwomp](../benchmarks/ttc_ds_random_thwomp_seed_plans_20261205.json),
+[Bars](../benchmarks/ttc_ds_random_bars_seed_plans_20261205.json) and
+[Silver Stars](../benchmarks/ttc_ds_random_silver_seed_plans_20261205.json).
+Linux GNU has not been tested on these five cohorts, and a single cross-seed
+policy remains open. These results establish reachability in the simulator.
