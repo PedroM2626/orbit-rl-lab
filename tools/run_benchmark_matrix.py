@@ -98,10 +98,36 @@ def track_b_specs(obs_mode: str = "lidar") -> list[dict]:
     return specs
 
 
+def finalists_specs(obs_mode: str = "lidar") -> list[dict]:
+    """15-arm Stage-2 finalist matrix (10 Track A + 5 Track B) for 3M-5M budgets."""
+    specs = [
+        # Track A — Known Route (10 arms: all 4 PPO rewards, all 3 spawns, all key learners)
+        {"track": "known_route", "algorithm": "ppo", "reward_mode": "route_potential", "spawn_mode": "full_start"},
+        {"track": "known_route", "algorithm": "ppo", "reward_mode": "waypoint_discrete", "spawn_mode": "full_start"},
+        {"track": "known_route", "algorithm": "ppo", "reward_mode": "route_continuous_ratchet", "spawn_mode": "full_start"},
+        {"track": "known_route", "algorithm": "ppo", "reward_mode": "smg_rl_recipe", "spawn_mode": "full_start"},
+        {"track": "known_route", "algorithm": "ppo", "reward_mode": "route_potential", "spawn_mode": "random_anchor"},
+        {"track": "known_route", "algorithm": "ppo", "reward_mode": "route_potential", "spawn_mode": "reverse_curriculum"},
+        {"track": "known_route", "algorithm": "ppo_gru", "reward_mode": "smg_rl_recipe", "spawn_mode": "full_start"},
+        {"track": "known_route", "algorithm": "btr", "reward_mode": "smg_rl_recipe", "spawn_mode": "full_start"},
+        {"track": "known_route", "algorithm": "qrdqn", "reward_mode": "mario64ds_rl_recipe", "spawn_mode": "full_start"},
+        {"track": "known_route", "algorithm": "ga", "reward_mode": "smg_rl_recipe", "spawn_mode": "full_start"},
+        # Track B — Unknown Route (5 arms: sparse control, dist3d+novelty, Go-Explore PPO & BTR, ES)
+        {"track": "unknown_route", "algorithm": "ppo", "reward_mode": "sparse_only", "spawn_mode": "full_start"},
+        {"track": "unknown_route", "algorithm": "ppo", "reward_mode": "dist3d_plus_novelty", "spawn_mode": "full_start"},
+        {"track": "unknown_route", "algorithm": "ppo", "reward_mode": "go_explore_plus_dist3d_plus_novelty", "spawn_mode": "go_explore_archive"},
+        {"track": "unknown_route", "algorithm": "btr", "reward_mode": "go_explore_plus_dist3d_plus_novelty", "spawn_mode": "go_explore_archive"},
+        {"track": "unknown_route", "algorithm": "es", "reward_mode": "dist3d_ratchet", "spawn_mode": "full_start"},
+    ]
+    for s in specs:
+        s["obs_mode"] = obs_mode
+    return specs
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--study", required=True)
-    parser.add_argument("--track", choices=("track_a", "track_b", "both"), default="both")
+    parser.add_argument("--track", choices=("track_a", "track_b", "both", "finalists"), default="both")
     parser.add_argument("--level", type=Path, default=Path("levels/sweet_sweet_original.json"))
     parser.add_argument("--variant", default="scenario_1")
     parser.add_argument("--sequence", type=Path, default=Path("examples/sequences/sweet_sweet_scenario_1.json"))
@@ -124,6 +150,8 @@ def main():
     )
 
     specs = []
+    if args.track == "finalists":
+        specs.extend(finalists_specs(args.obs))
     if args.track in ("track_a", "both"):
         specs.extend(track_a_specs(args.obs))
     if args.track in ("track_b", "both"):

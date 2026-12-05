@@ -213,6 +213,8 @@ class AllLearnersIntegrationTest(unittest.TestCase):
                 # Verify learner actually logged at least one training/update metric!
                 run_metrics = (Path(out["run_dir"]) / "metrics.jsonl").read_text(encoding="utf-8")
                 self.assertIn("learner/", run_metrics, f"{algo} never logged a learner update!")
+                self.assertTrue((Path(out["run_dir"]) / "final.pt").is_file(), f"{algo} missing final.pt")
+                self.assertTrue((Path(out["run_dir"]) / "best.pt").is_file(), f"{algo} missing best.pt")
             agg = aggregate_study(db, "smoke_learners")
             self.assertEqual(len(agg), len(ALL_ALGORITHMS))
 

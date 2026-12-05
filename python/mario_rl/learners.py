@@ -17,6 +17,8 @@ from __future__ import annotations
 from copy import deepcopy
 from dataclasses import asdict, dataclass
 import math
+import os
+from pathlib import Path
 import time
 from typing import Callable
 
@@ -774,7 +776,23 @@ def run_benchmark_arm(
                     m.update(extra)
                 tracker.log_metrics(step, m)
 
-            def _run_eval(step: int, act_fn: Callable, reset_fn: Callable | None = None) -> dict:
+            def _save_ckpt(filename: str, payload: dict) -> None:
+                p = tracker.run_dir / filename
+                tmp = p.with_suffix(".pt.tmp")
+                torch.save(payload, tmp)
+                os.replace(tmp, p)
+
+            best_eval_score = (-1, -1.0)
+
+            def _run_eval(
+                step: int,
+                act_fn: Callable,
+                reset_fn: Callable | None = None,
+                *,
+                policy_mode: str = "greedy",
+                ckpt_fn: Callable[[], dict] | None = None,
+            ) -> dict:
+                nonlocal best_eval_score
                 res = evaluate_policy_full_start(
                     act_fn,
                     task.level_path,
@@ -788,11 +806,17 @@ def run_benchmark_arm(
                     reset_fn=reset_fn,
                 )
                 tracker.log_evaluation(
-                    step=step, policy_mode="greedy", eval_seed=1000 + config.seed, result=res
+                    step=step, policy_mode=policy_mode, eval_seed=1000 + config.seed, result=res
                 )
+                if policy_mode == "greedy" and ckpt_fn is not None:
+                    score = (int(res["successes"]), float(res["mean_route_progress"]))
+                    if score > best_eval_score:
+                        best_eval_score = score
+                        _save_ckpt("best.pt", {"step": int(step), "eval": res, **ckpt_fn()})
                 return res
 
             final_eval = None
+            final_sampled_eval = None
 
             # ----- PPO & Recurrent PPO (GRU) -----
             if algorithm in ("ppo", "ppo_gru"):
@@ -802,17 +826,29 @@ def run_benchmark_arm(
                     lr=3e-4,
                     rollout=128,
                     epochs=4,
-                    minibatch=128,
+                    minibatch=256 if config.num_envs >= 64 else 128,
                     recurrent=(algorithm == "ppo_gru"),
                 )
                 agent = PolicyAgent(obs_shape, num_actions, pcfg, device=use_device)
                 ppo_rng = np.random.default_rng(config.seed + 3131)
 
-                def _ppo_act_eval(o):
+                def _ppo_act_greedy(o):
                     return agent.act(o, deterministic=True)
+
+                def _ppo_act_sampled(o):
+                    return agent.act(o, deterministic=False)
 
                 def _ppo_reset_eval(mask):
                     agent.reset_memory(mask)
+
+                def _ppo_ckpt():
+                    return {
+                        "algorithm": algorithm,
+                        "obs_shape": list(obs_shape),
+                        "num_actions": num_actions,
+                        "config": asdict(pcfg),
+                        "model": agent.model.state_dict(),
+                    }
 
                 while task.transitions < total_transitions:
                     actions = agent.act(task.observation, deterministic=False)
@@ -825,7 +861,13 @@ def run_benchmark_arm(
                     if task.transitions >= next_eval:
                         saved_h = agent.hidden.clone() if agent.hidden is not None else None
                         agent.hidden = None
-                        final_eval = _run_eval(task.transitions, _ppo_act_eval, _ppo_reset_eval)
+                        final_eval = _run_eval(
+                            task.transitions, _ppo_act_greedy, _ppo_reset_eval, ckpt_fn=_ppo_ckpt
+                        )
+                        agent.hidden = None
+                        final_sampled_eval = _run_eval(
+                            task.transitions, _ppo_act_sampled, _ppo_reset_eval, policy_mode="sampled"
+                        )
                         agent.hidden = saved_h
                         next_eval += eval_every
 
@@ -834,7 +876,14 @@ def run_benchmark_arm(
                     if info is not None:
                         _log_window(task.transitions, {f"learner/{k}": v for k, v in info.items()})
                 agent.hidden = None
-                final_eval = _run_eval(task.transitions, _ppo_act_eval, _ppo_reset_eval)
+                final_eval = _run_eval(
+                    task.transitions, _ppo_act_greedy, _ppo_reset_eval, ckpt_fn=_ppo_ckpt
+                )
+                agent.hidden = None
+                final_sampled_eval = _run_eval(
+                    task.transitions, _ppo_act_sampled, _ppo_reset_eval, policy_mode="sampled"
+                )
+                _save_ckpt("final.pt", {"step": int(task.transitions), "eval": final_eval, **_ppo_ckpt()})
 
             # ----- BTR / altBTR & BBF-lite -----
             elif algorithm in ("btr", "bbf_lite"):
@@ -848,8 +897,8 @@ def run_benchmark_arm(
                     spectral=True,
                     noisy=True,
                 )
-                capacity = min(100_000, max(20_000, total_transitions))
-                learning_starts = min(2048, max(256, total_transitions // 20))
+                capacity = min(250_000, max(20_000, total_transitions))
+                learning_starts = min(4096, max(256, total_transitions // 20))
                 update_every = max(1, (1 if algorithm == "bbf_lite" else 2) if config.num_envs >= 32 else (2 if algorithm == "bbf_lite" else 4))
                 agent = ValueAgent(obs_shape, num_actions, vcfg, device=use_device)
                 replay_dtype = np.uint8 if len(obs_shape) == 3 else np.float32
@@ -857,13 +906,26 @@ def run_benchmark_arm(
                 replay_rng = np.random.default_rng(config.seed + 5151)
                 nstep = NStep(config.num_envs, n=3, gamma=vcfg.gamma)
                 updates_per_step = 2 if algorithm == "bbf_lite" else 1
-                reset_interval = max(1500, total_transitions // (4 * config.num_envs))
+                reset_interval = max(10_000, total_transitions // (4 * config.num_envs))
                 next_reset = reset_interval
                 last_info = None
                 step_idx = 0
 
+                def _btr_ckpt():
+                    return {
+                        "algorithm": algorithm,
+                        "obs_shape": list(obs_shape),
+                        "num_actions": num_actions,
+                        "config": asdict(vcfg),
+                        "online": agent.online.state_dict(),
+                        "target": agent.target.state_dict(),
+                    }
+
                 while task.transitions < total_transitions:
-                    actions = agent.act(task.observation, deterministic=False)
+                    if replay.size < learning_starts:
+                        actions = replay_rng.integers(num_actions, size=config.num_envs)
+                    else:
+                        actions = agent.act(task.observation, deterministic=False)
                     s, r, ns, term, trunc, ended = task.step(actions)
                     recent_ended.extend(ended)
                     for i in range(config.num_envs):
@@ -882,20 +944,21 @@ def run_benchmark_arm(
                         _log_window(task.transitions, extra)
                     if task.transitions >= next_eval:
                         final_eval = _run_eval(
-                            task.transitions, lambda o: agent.act(o, deterministic=True)
+                            task.transitions, lambda o: agent.act(o, deterministic=True), ckpt_fn=_btr_ckpt
                         )
                         next_eval += eval_every
 
                 final_eval = _run_eval(
-                    task.transitions, lambda o: agent.act(o, deterministic=True)
+                    task.transitions, lambda o: agent.act(o, deterministic=True), ckpt_fn=_btr_ckpt
                 )
+                _save_ckpt("final.pt", {"step": int(task.transitions), "eval": final_eval, **_btr_ckpt()})
 
             # ----- QR-DQN -----
             elif algorithm == "qrdqn":
                 qcfg = QRDQNConfig(
-                    capacity=min(100_000, max(20_000, total_transitions)),
-                    learning_starts=min(2048, max(256, total_transitions // 20)),
-                    eps_decay_steps=max(2000, int(0.6 * total_transitions)),
+                    capacity=min(250_000, max(20_000, total_transitions)),
+                    learning_starts=min(4096, max(256, total_transitions // 20)),
+                    eps_decay_steps=max(2000, int(0.5 * total_transitions)),
                 )
                 agent = QRDQNAgent(obs_shape, num_actions, qcfg, device=use_device, seed=config.seed)
                 replay_dtype = np.uint8 if len(obs_shape) == 3 else np.float32
@@ -906,6 +969,17 @@ def run_benchmark_arm(
                 step_idx = 0
 
                 q_update_every = max(1, 2 if config.num_envs >= 32 else qcfg.update_every)
+
+                def _qrdqn_ckpt():
+                    return {
+                        "algorithm": algorithm,
+                        "obs_shape": list(obs_shape),
+                        "num_actions": num_actions,
+                        "config": asdict(qcfg),
+                        "online": agent.online.state_dict(),
+                        "target": agent.target.state_dict(),
+                    }
+
                 while task.transitions < total_transitions:
                     agent.env_steps = task.transitions
                     actions = agent.act(task.observation, deterministic=False)
@@ -922,13 +996,14 @@ def run_benchmark_arm(
                         _log_window(task.transitions, extra)
                     if task.transitions >= next_eval:
                         final_eval = _run_eval(
-                            task.transitions, lambda o: agent.act(o, deterministic=True)
+                            task.transitions, lambda o: agent.act(o, deterministic=True), ckpt_fn=_qrdqn_ckpt
                         )
                         next_eval += eval_every
 
                 final_eval = _run_eval(
-                    task.transitions, lambda o: agent.act(o, deterministic=True)
+                    task.transitions, lambda o: agent.act(o, deterministic=True), ckpt_fn=_qrdqn_ckpt
                 )
+                _save_ckpt("final.pt", {"step": int(task.transitions), "eval": final_eval, **_qrdqn_ckpt()})
 
             # ----- GA (Elitist Genetic Algorithm) -----
             elif algorithm == "ga":
@@ -944,7 +1019,15 @@ def run_benchmark_arm(
                 champion = population[0].copy()
                 champion_fit = -1e18
                 gen = 0
-                eval_cap = min(config.max_episode_steps, max(200, config.idle_limit + 120))
+                eval_cap = min(config.max_episode_steps, max(200, config.idle_limit + 200))
+
+                def _ga_ckpt():
+                    return {
+                        "algorithm": algorithm,
+                        "obs_shape": list(obs_shape),
+                        "num_actions": num_actions,
+                        "genome": champion.copy(),
+                    }
 
                 while task.transitions < total_transitions:
                     rem = total_transitions - task.transitions
@@ -966,7 +1049,6 @@ def run_benchmark_arm(
                             "learner/mean_fitness": float(fitness.mean()),
                         },
                     )
-                    # Reproduce: elites + tournament crossover + Gaussian mutation
                     next_pop = [population[i].copy() for i in order[:elite]]
                     while len(next_pop) < pop_size:
                         p1 = max(rng.integers(pop_size, size=3), key=lambda i: fitness[i])
@@ -978,14 +1060,15 @@ def run_benchmark_arm(
                     if task.transitions >= next_eval:
                         template.set_flat(champion)
                         final_eval = _run_eval(
-                            task.transitions, lambda o: template.act(o, torch.device(use_device))
+                            task.transitions, lambda o: template.act(o, torch.device(use_device)), ckpt_fn=_ga_ckpt
                         )
                         next_eval += eval_every
 
                 template.set_flat(champion)
                 final_eval = _run_eval(
-                    task.transitions, lambda o: template.act(o, torch.device(use_device))
+                    task.transitions, lambda o: template.act(o, torch.device(use_device)), ckpt_fn=_ga_ckpt
                 )
+                _save_ckpt("final.pt", {"step": int(task.transitions), "eval": final_eval, **_ga_ckpt()})
 
             # ----- ES (Antithetic OpenAI-ES) -----
             elif algorithm == "es":
@@ -1000,7 +1083,15 @@ def run_benchmark_arm(
                 best_theta = theta.copy()
                 best_fit = -1e18
                 gen = 0
-                eval_cap = min(config.max_episode_steps, max(200, config.idle_limit + 120))
+                eval_cap = min(config.max_episode_steps, max(200, config.idle_limit + 200))
+
+                def _es_ckpt():
+                    return {
+                        "algorithm": algorithm,
+                        "obs_shape": list(obs_shape),
+                        "num_actions": num_actions,
+                        "genome": best_theta.astype(np.float32).copy(),
+                    }
 
                 while task.transitions < total_transitions:
                     rem = total_transitions - task.transitions
@@ -1017,7 +1108,6 @@ def run_benchmark_arm(
                     if fitness[best_i] > best_fit:
                         best_fit = float(fitness[best_i])
                         best_theta = genomes[best_i].astype(np.float64).copy()
-                    # Centered rank shaping (Salimans et al. 2017)
                     ranks = np.empty(len(fitness), dtype=np.float64)
                     ranks[np.argsort(fitness)] = np.linspace(-0.5, 0.5, len(fitness))
                     shaped_diff = ranks[:half_pop] - ranks[half_pop:]
@@ -1039,14 +1129,15 @@ def run_benchmark_arm(
                     if task.transitions >= next_eval:
                         template.set_flat(best_theta.astype(np.float32))
                         final_eval = _run_eval(
-                            task.transitions, lambda o: template.act(o, torch.device(use_device))
+                            task.transitions, lambda o: template.act(o, torch.device(use_device)), ckpt_fn=_es_ckpt
                         )
                         next_eval += eval_every
 
                 template.set_flat(best_theta.astype(np.float32))
                 final_eval = _run_eval(
-                    task.transitions, lambda o: template.act(o, torch.device(use_device))
+                    task.transitions, lambda o: template.act(o, torch.device(use_device)), ckpt_fn=_es_ckpt
                 )
+                _save_ckpt("final.pt", {"step": int(task.transitions), "eval": final_eval, **_es_ckpt()})
 
             # ----- World Model (Guarded Gaussian RSSM + Imagined Actor-Critic) -----
             elif algorithm == "world_model":
@@ -1060,9 +1151,9 @@ def run_benchmark_arm(
                     disagreement_weight=dis_w,
                 )
                 seq_buf = SequenceReplay(
-                    obs_shape, capacity=min(80_000, max(16_000, total_transitions))
+                    obs_shape, capacity=min(120_000, max(16_000, total_transitions))
                 )
-                warmup = min(2048, max(256, total_transitions // 12))
+                warmup = min(4096, max(256, total_transitions // 12))
                 seq_len = 16
                 is_first = np.ones(config.num_envs, dtype=bool)
                 env_obs_q = [[] for _ in range(config.num_envs)]
@@ -1073,6 +1164,14 @@ def run_benchmark_arm(
                 agent.reset_state(np.ones(config.num_envs, dtype=bool))
                 step_idx = 0
                 last_info = None
+
+                def _wm_ckpt():
+                    return {
+                        "algorithm": algorithm,
+                        "obs_shape": list(obs_shape),
+                        "num_actions": num_actions,
+                        "model": agent.model.state_dict(),
+                    }
 
                 while task.transitions < total_transitions:
                     actions = agent.act(task.observation, deterministic=False)
@@ -1116,6 +1215,7 @@ def run_benchmark_arm(
                             task.transitions,
                             lambda o: agent.act(o, deterministic=True),
                             lambda m: agent.reset_state(m),
+                            ckpt_fn=_wm_ckpt,
                         )
                         agent.state, agent.prev_action, agent.is_first = saved
                         next_eval += eval_every
@@ -1126,13 +1226,16 @@ def run_benchmark_arm(
                     task.transitions,
                     lambda o: agent.act(o, deterministic=True),
                     lambda m: agent.reset_state(m),
+                    ckpt_fn=_wm_ckpt,
                 )
+                _save_ckpt("final.pt", {"step": int(task.transitions), "eval": final_eval, **_wm_ckpt()})
 
             summary = {
                 "real_transitions": int(task.transitions),
                 "imagined_transitions": int(imagined_transitions),
                 "task_metrics": task.metrics(),
                 "final_eval": final_eval,
+                **({"final_sampled_eval": final_sampled_eval} if final_sampled_eval is not None else {}),
             }
             tracker.finish(summary, status="completed")
             return {
