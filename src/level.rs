@@ -2280,6 +2280,9 @@ pub struct GroundResponse {
     /// A run at this speed or more is not slowed by holding crouch (the long jump that follows needs it).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub crouch_keeps_run_above: Option<f32>,
+    /// Full-stick crawl speed in m/s, with the optional measured Galaxy crawl response.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub galaxy_crawl_speed: Option<f32>,
 }
 fn is_zero(value: &u32) -> bool {
     *value == 0
@@ -2323,6 +2326,7 @@ impl GroundResponse {
                 .chain(self.reverse_deceleration)
                 .chain(self.top_speed)
                 .chain(self.crouch_keeps_run_above)
+                .chain(self.galaxy_crawl_speed)
                 .all(|v| v.is_finite() && v > 0.0)
             && self.landing.is_none_or(|landing| landing.validate())
             && self.spin.is_none_or(|spin| spin.validate())

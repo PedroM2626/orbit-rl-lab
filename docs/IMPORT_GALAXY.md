@@ -77,7 +77,7 @@ The importer maps planar gravity, box/cylinder planar, point, segment and rail g
 - Actor status and remaining limits:
   - **Bowser (`KoopaVs3`)**: `KoopaSequencerVs3` is a 15-state machine (stairs, demos, `KoopaBattleVs3Lv1/Lv2`, `KoopaBattleMain`, planet falls, final power) spread over dozens of files and scenes; `KoopaSwitchKeeper` only relays switches (A=10, B=11, appear=12, die=13). Without those states there are no writers for switches 3/10/11/12/13, and the Grand Star stays tied to the approximation of a defeat.
   - **`AssemblyBlockPartsTimerA`**: now ported (see above and [LEVELS](LEVELS.md#assembly-parts)).
-  - ElectricRail imports both ordinary gravity and `Obj_arg4` frozen initial gravity. The latter captures initial native gravity at the rail clipping-box centre, rather than actor placement or player position. Post layers retain their initial positions when gravity later changes. The [verification report](../benchmarks/electric_rail_gravity_20261123.json) pins `ElectricRail.cpp` and `RailUtil.cpp`, records authored before/after regressions and confirms identical imports for all five existing owned-disc selections. Those selections contain no frozen-mode rails, so that mode's coverage is synthetic. Sweet Sweet's six ordinary rails have runtime collision: `ElectricRailHolder.cpp` supplies the 30-unit wire sensor, and `ElectricRailPoint` supplies 35-unit posts. Unported signal writers, shadow-only gravity fallback, exact curved arc length, effects/fade and inactive-post pushing remain unsupported. The earlier conclusion that all collision constants were unavailable was incorrect.
+  - ElectricRail imports both ordinary gravity and `Obj_arg4` frozen initial gravity. The latter captures initial native gravity at the rail clipping-box centre. Post layers retain their initial positions when gravity later changes. The [verification report](../benchmarks/electric_rail_gravity_20261123.json) pins the initial implementation. Since 5 December the clipping centre is sampled at source coordinates using cubic derivatives and the original length and distance-to-parameter rules. The five owned-disc selections contain no frozen-mode rails, so that branch has synthetic coverage. Sweet Sweet's six ordinary rails use sampled wire collision with the 30-unit wire and 35-unit post sensor radii. Original numeric rounding, shadow-only gravity fallback, effects/fade, inactive-post pushing and unported signal writers remain open. [Rail length and inverse mapping](https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/Map/BezierRail.cpp#L135). [Clipping sample spacing](https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/Util/RailUtil.cpp#L172).
   - **Yoshi (Twisty)**: the crystal writing switch 55 reveals the original egg. Spin mounts, held jump gives a bounded reference flutter, crouch+jump dismounts and damage removes the mount. Tongue, panic AI, hatch animation and original actor movement are not ported. The inspected Garigari Galaxy 2 checkout has symbol/split records but no matching implementation of these actors.
   - `LavaProminence` and `LavaProminenceWithoutShadow` now import their rails, `Obj_arg0` wait, `Obj_arg1` speed, `Obj_arg3` end offset and zone-scoped `SW_A`. Center has four mapped bodies, also active in `course_before_bowser`. The pinned source keeps their 120-unit sensor active while their model is hidden. The reference implements the 60 Hz state sequence, endpoint directions and source-unit coordinate thresholds. Curved arc length is sampled; player/fire damage, model/effects, clipping reset and exact sensor/frame ordering remain reference behavior or unported. Missing rails, invalid speed/wait and signals without writers produce explicit diagnostics. See [LEVELS](LEVELS.md#rail-moving-lava-bodies).
   - `LavaProminenceTriple`, star bits and the other actors listed in `unmapped_actor_counts` remain unported. The [same source class's Environment branch](https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/MapObj/LavaProminenceTriple.cpp) initializes no HitSensor: Center's two `LavaProminenceEnvironment` entries are unported visual/effect actors, without source contact damage. The raw unmapped-actor inventory includes visual omissions.
@@ -290,8 +290,30 @@ Five more moves are in the simulator now (`galaxy_moves` and `ground_response.tu
 | Turn at speed | Reversing the stick at a run swings the heading in growing steps and does not slow the run: 90 degrees take 9 controls, 180 degrees 13, in both courses. The jump during the swing is the ordinary running jump, with the run's heading (what the "side flip" capture really shows). | `ground_response.turn`: steps of 6, 10, 10, 11, 12, 14, 15, 16, 17, 17, 18, 18 degrees; a side flip needs the facing within 0.9 of opposite |
 | Side flip | The capture named `side_flip` (a jump three controls after the stick is reversed) is the ordinary jump: the same 22, 41.3, 35 cm rise as `jump` and `rj12`. It was only the old braking that made it a side flip. | no separate figures |
 
-Not followed: crouch walking (5.2 cm a control after a four-control start, in `crouch_walk`) and a stick pushed part of
-the way, which the harness cannot press (it presses keys).
+A stick pushed part of the way still needs calibration. The capture harness
+uses digital directions.
+
+### Horizontal crouch walk (5 December 2026)
+
+Import with `--measured-crawl` to enable the optional
+`player_physics.ground_response.galaxy_crawl_speed` response. At 30 Hz a
+forward push from a crouch gives 0 cm, 3.9 cm and then about 5.2 cm per control
+on the entrance floors of Center (Galaxy 1) and Twisty Trials (Galaxy 2).
+Twisty Trials also confirms the distinct slowdowns when the direction is
+released while crouching and when both buttons are released. The sustained run
+above the existing crouch-to-long-jump threshold uses the run response.
+The earlier move table did not include a crouch-walk response.
+[Dolphin samples](../benchmarks/galaxy_crawl_20261205.json).
+
+The new measurements cover horizontal motion on flat ground with digital
+input. The crouch animation's vertical motion, slopes, turns while crouched,
+partial stick and the exact return to walking with the stick held need further
+checks. The default import continues to replay all four existing course
+recordings. With the option enabled, Sweet Sweet and Spinning and Spinning
+passed eight seeds each on Windows MSVC. Double Time and Center need new
+recordings for that setting.
+
+### Routes after the December movement changes
 
 Re-recorded routes: both Twisty Trials routes and the Sweet Sweet route replay from the spawn on the new
 figures (Spinning and Spinning 1,814 controls, Double Time 2,626, Sweet Sweet 1,789) after the moves above; the

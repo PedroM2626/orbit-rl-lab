@@ -15,10 +15,11 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from galaxy_formats import bcsv_hash
+from galaxy_rail import RailPart, clipping_center
 from import_galaxy import (
     GalaxyImporter, ImportFailure, active_layer, angular_speed, apply, compose,
     euler_xyz, flatten_rail, project_rail, rotation,
-    main, write_atomic, rail_clipping_center, rail_endpoint_directions,
+    main, write_atomic, rail_endpoint_directions,
 )
 
 
@@ -589,12 +590,28 @@ class PowerupAndElectricRailTests(unittest.TestCase):
                     self.assertAlmostEqual(got, want)
 
     def test_clipping_center_samples_arc_distance_and_retains_endpoints(self):
-        self.assertEqual(rail_clipping_center([(0, 0, 0), (4, 0, 0)], 1), [2, 0, 0])
-        self.assertEqual(rail_clipping_center([(0, 0, 0), (0, 0, 0), (0, 3, 0), (4, 3, 0)], 1), [2, 1.5, 0])
-        self.assertEqual(rail_clipping_center([(0, 0, 0), (0, 2, 0), (0, 0, 0)], 1), [0, 1, 0])
+        def center(points, interval):
+            segments = [(a, a, b, b) for a, b in zip(points, points[1:])]
+            return clipping_center(segments, interval, lambda point: point)
+
+        self.assertEqual(center([(0, 0, 0), (4, 0, 0)], 1), [2, 0, 0])
+        self.assertEqual(center([(0, 0, 0), (0, 0, 0), (0, 3, 0), (4, 3, 0)], 1), [2, 1.5, 0])
+        self.assertEqual(center([(0, 0, 0), (0, 2, 0), (0, 0, 0)], 1), [0, 1, 0])
         for points, interval in (([(0, 0, 0)], 1), ([(0, 0, 0)] * 2, 1), ([(0, 0, 0), (1, 0, 0)], 0)):
-            with self.assertRaises(ImportFailure):
-                rail_clipping_center(points, interval)
+            with self.assertRaises(ValueError):
+                center(points, interval)
+
+    def test_curved_rail_uses_source_arc_length_and_distance_inversion(self):
+        controls = ((0, 0, 0), (0, 300, 0), (300, 300, 0), (300, 0, 0))
+        rail = RailPart(controls)
+        # Speed is the quadratic 900*(1 - 2*t + 2*t*t). The endpoint
+        # weights reduce the exact 600 and 300 integrals by 15 and 5.625.
+        self.assertEqual(rail.length, 585)
+        self.assertEqual(rail.arc_length(0.5), 294.375)
+        for got, want in zip(rail.position(294.375), (150, 225, 0)):
+            self.assertAlmostEqual(got, want, delta=0.01)
+        for got, want in zip(clipping_center([controls], 147.1875, lambda p: p), (150, 112.5, 0)):
+            self.assertAlmostEqual(got, want, delta=0.01)
 
     def test_frozen_gravity_uses_the_transformed_clipping_center_not_actor_placement(self):
         with tempfile.TemporaryDirectory() as folder:

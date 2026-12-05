@@ -403,6 +403,11 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   [Salto parado](IMPORT_GALAXY.md#stationary-jump-at-60-hz).
   [Salto correndo](IMPORT_GALAXY.md#forward-running-jumps).
   [Center](IMPORT_GALAXY.md#center-course-without-the-fight).
+- A caminhada agachada horizontal tem a opção `--measured-crawl`, conferida
+  nas entradas de Center e Twisty Trials. Faltam curvas e rampas, analógico
+  parcial, transição exata ao soltar o agachamento com direção pressionada e
+  atualizar as rotas que divergem com a opção ativa.
+  [Medições](IMPORT_GALAXY.md#horizontal-crouch-walk-5-december-2026).
 - Completar direção durante o lançamento, câmera/animação originais e mistura
   exata de matrizes/transformações.
 - Completar língua, pânico, animações e movimentação original de Yoshi; calibrar
@@ -426,8 +431,9 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   empurrão dos postes inativos de ElectricRail. O
   [adaptador de gravidade inicial](../benchmarks/electric_rail_gravity_20261123.json)
   já importa `Obj_arg4` pelo centro de clipping e mantém as posições iniciais
-  dos postes. A cobertura do novo modo é sintética; ainda faltam comparação
-  de trajetórias no jogo e equivalência exata do comprimento das curvas.
+  dos postes. O centro de clipping agora usa as coordenadas de arco da curva
+  original. A cobertura do modo congelado é sintética. Ainda faltam comparação
+  de trajetórias no jogo e equivalência da curva usada na colisão do fio.
 - Completar semânticas das superfícies, reações a dano, efeitos e atores de missão.
 - Obter implementação ou medições adequadas para atores de Galaxy 2 ausentes no
   checkout incompleto de Garigari; nomes de símbolos não bastam como comportamento.

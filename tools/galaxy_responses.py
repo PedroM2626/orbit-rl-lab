@@ -9,6 +9,8 @@ physics without them, so that each comparison states which responses it turns on
 import copy
 import math
 
+GALAXY_CRAWL_SPEED = 1.56
+
 GROUND_RESPONSE = {
     "start_speed": 0.0,
     "drive": 22.0,

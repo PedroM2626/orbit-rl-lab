@@ -19,6 +19,7 @@ mod ds_spawn;
 mod ds_thrower;
 mod ds_thwomp;
 mod fruit_boat;
+mod galaxy_crawl;
 mod gravity_road;
 mod launch;
 mod lava_boost;
@@ -1715,6 +1716,8 @@ pub struct State {
     #[serde(skip)]
     ground_drive: Option<GroundDrive>,
     #[serde(skip)]
+    galaxy_crawl: galaxy_crawl::Crawl,
+    #[serde(skip)]
     n64_jump_ascent: bool,
     /// The last jump from the floor was a triple jump (Super Mario 64 DS gravity).
     #[serde(skip)]
@@ -2121,6 +2124,7 @@ impl State {
             jump_held: false,
             ground_brake: None,
             ground_drive: None,
+            galaxy_crawl: Default::default(),
             n64_jump_ascent: false,
             ds_triple: false,
             ds_side_flip: false,
@@ -2220,6 +2224,7 @@ impl State {
         self.jump_held = false;
         self.ground_brake = None;
         self.ground_drive = None;
+        self.galaxy_crawl = Default::default();
         self.n64_jump_ascent = false;
         self.spin_held = false;
         self.air_spin_index = None;
@@ -2382,6 +2387,7 @@ impl State {
         self.air_reaction = None;
         self.ground_brake = None;
         self.ground_drive = None;
+        self.galaxy_crawl = Default::default();
         self.n64_jump_ascent = false;
         if self.riding_yoshi {
             self.leave_yoshi();
@@ -4289,6 +4295,7 @@ impl State {
             if measured_ground.is_none() {
                 self.ground_brake = None;
                 self.ground_drive = None;
+                self.galaxy_crawl = Default::default();
             }
             if dive_moves {
                 // The dive's own states have settled the level velocity.
@@ -4370,8 +4377,34 @@ impl State {
                     } else {
                         max_speed * scale
                     };
-                    planar =
-                        self.ground_velocity(response, planar, desired, ground_max, ground_grip);
+                    let crawl = match response.galaxy_crawl_speed {
+                        Some(speed)
+                            if c.level.physics_profile == "galaxy"
+                                && self.avatar.power == crate::avatar::PowerUp::None
+                                && !self.riding_yoshi
+                                && self.ground_spin_left == 0
+                                && !self.landing_hold =>
+                        {
+                            self.galaxy_crawl.control(
+                                crouch,
+                                keeps,
+                                planar,
+                                desired,
+                                speed * self.ground_props.slow,
+                            )
+                        }
+                        _ => {
+                            self.galaxy_crawl = Default::default();
+                            None
+                        }
+                    };
+                    planar = if let Some(velocity) = crawl {
+                        self.ground_brake = None;
+                        self.ground_drive = None;
+                        velocity
+                    } else {
+                        self.ground_velocity(response, planar, desired, ground_max, ground_grip)
+                    };
                 }
                 if desired.length_squared() > 0.001 && !reversing {
                     let turning = self.facing.lerp(desired.normalize(), (DT * 14.0).min(1.0));

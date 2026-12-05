@@ -17,7 +17,8 @@ import re
 import tempfile
 
 from galaxy_formats import FormatError, parse_bcsv, parse_kcl, rarc_files
-from galaxy_responses import add_measured_responses
+from galaxy_rail import clipping_center
+from galaxy_responses import GALAXY_CRAWL_SPEED, add_measured_responses
 
 IDENTITY = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
 ZERO = (0.0, 0.0, 0.0)
@@ -160,17 +161,24 @@ def angular_speed(record):
     return math.radians(raw * 0.01) * 60.0
 
 
-def flatten_rail(points, closed=False, steps=16):
-    """Sample source cubic handles; return native-unit points in zone space."""
+def rail_controls(points, closed=False):
     if len(points) < 2:
         return []
     ordered = sorted(points, key=lambda row: int(row.get("id", 0)))
     pairs = list(zip(ordered, ordered[1:]))
     if closed:
         pairs.append((ordered[-1], ordered[0]))
-    output = [vector(ordered[0], "pnt0")]
-    for first, second in pairs:
-        a, b, c, d = vector(first, "pnt0"), vector(first, "pnt2"), vector(second, "pnt1"), vector(second, "pnt0")
+    return [(vector(first, "pnt0"), vector(first, "pnt2"), vector(second, "pnt1"), vector(second, "pnt0"))
+            for first, second in pairs]
+
+
+def flatten_rail(points, closed=False, steps=16):
+    """Sample source cubic handles; return native-unit points in zone space."""
+    controls = rail_controls(points, closed)
+    if not controls:
+        return []
+    output = [controls[0][0]]
+    for a, b, c, d in controls:
         for step in range(1, steps + 1):
             t = step / steps
             weights = ((1 - t)**3, 3 * (1 - t)**2 * t, 3 * (1 - t) * t * t, t**3)
@@ -182,15 +190,11 @@ def flatten_rail(points, closed=False, steps=16):
 
 def rail_endpoint_directions(points, closed=False):
     """RailPart/BezierRail endpoint derivatives and their 0.01-parameter fallback."""
-    ordered = sorted(points, key=lambda row: int(row.get("id", 0)))
-    if len(ordered) < 2:
+    controls = rail_controls(points, closed)
+    if not controls:
         raise ImportFailure("rail needs at least two points")
-    pairs = list(zip(ordered, ordered[1:]))
-    if closed:
-        pairs.append((ordered[-1], ordered[0]))
-    def endpoint(pair, end):
-        first, last = pair
-        a, b, c, d = vector(first, "pnt0"), vector(first, "pnt2"), vector(last, "pnt1"), vector(last, "pnt0")
+    def endpoint(control, end):
+        a, b, c, d = control
         linear = all(abs(x-y) <= 0.1 for x, y in zip(a, b)) and all(abs(x-y) <= 0.1 for x, y in zip(c, d))
         delta = add(d, mul(a, -1)) if linear else mul(add(d, mul(c, -1)) if end else add(b, mul(a, -1)), 3)
         if not linear and all(abs(x) <= 0.001 for x in delta):
@@ -202,35 +206,9 @@ def rail_endpoint_directions(points, closed=False):
         if length <= 1e-10:
             raise ImportFailure("degenerate rail endpoint direction")
         return mul(delta, 1/length)
-    start = endpoint(pairs[0], False)
+    start = endpoint(controls[0], False)
     # BezierRail normalizes the closed rail's total length back to coordinate zero.
-    return start, start if closed else endpoint(pairs[-1], True)
-
-
-def rail_clipping_center(points, interval):
-    """RailUtil::calcRailClippingInfo on the imported polyline, in world units.
-
-    Endpoints plus one sample every 100 source units; equal padding cancels
-    from the AABB centre. Curved paths retain the importer's spline sampling
-    approximation, rather than claiming the original engine's exact arc length.
-    """
-    if len(points) < 2 or not math.isfinite(interval) or interval <= 0:
-        raise ImportFailure("rail clipping requires a path and positive finite interval")
-    lengths = [math.dist(a, b) for a, b in zip(points, points[1:])]
-    total = sum(lengths)
-    if not math.isfinite(total) or total <= 1e-12:
-        raise ImportFailure("rail clipping requires finite, non-degenerate segments")
-    samples = [points[0], points[-1]]
-    edge = 0
-    traversed = 0.0
-    for index in range(1, int(total / interval)):
-        distance = index * interval
-        while edge < len(lengths) - 1 and traversed + lengths[edge] < distance:
-            traversed += lengths[edge]
-            edge += 1
-        fraction = (distance - traversed) / max(lengths[edge], 1e-12)
-        samples.append(add(points[edge], mul(tuple(b - a for a, b in zip(points[edge], points[edge + 1])), fraction)))
-    return [(min(p[axis] for p in samples) + max(p[axis] for p in samples)) / 2 for axis in range(3)]
+    return start, start if closed else endpoint(controls[-1], True)
 
 
 def project_rail(points, position):
@@ -832,11 +810,16 @@ class GalaxyImporter:
                 hazard = {**base, "kind": "electric_rail", "electric_rail": {
                     "path": curve, "posts": posts, "layers": optional_arg(row, 0, 1), "radius": 30 * self.scale}}
                 if optional_arg(row, 4, 0):
-                    hazard["electric_rail"]["gravity_origin"] = rail_clipping_center(curve, 100 * self.scale)
+                    closed = str(info.get("closed", "OPEN")).upper() in ("CLOSE", "CLOSED")
+
+                    def to_world(point):
+                        return mul(add(obj["zone_translation"], apply(obj["zone_rotation"], point)), self.scale)
+
+                    hazard["electric_rail"]["gravity_origin"] = clipping_center(rail_controls(points, closed), 100, to_world)
                     hazard["source"] = {"class": name, "obj_arg4": optional_arg(row, 4, 0),
-                                        "gravity_origin": "sampled rail clipping-box centre",
+                                        "gravity_origin": "source-coordinate rail clipping-box centre",
                                         "rules": [PETARI_SOURCE + "MapObj/ElectricRail.cpp", PETARI_SOURCE + "Util/RailUtil.cpp"],
-                                        "notice": "Initial native normal-gravity direction is frozen at the clipping centre. Curved arc length is sampled; shadow-only fallback fields and original rendering are not ported."}
+                                        "notice": "Initial native normal-gravity direction is frozen at the clipping centre. The wire collider still uses a sampled curve; shadow-only fallback fields and original rendering are not ported."}
                 electric_rails.append((hazard, int(row.get("SW_SLEEP", -1)), int(row.get("SW_A", -1)), obj["zone"]))
                 continue
             if name in ("PowerStar", "GrandStar", "GreenStar"):
@@ -1202,6 +1185,7 @@ def main(argv=None):
     parser.add_argument("--scale", type=float, default=0.01)
     parser.add_argument("--scenarios", type=int, nargs="+")
     parser.add_argument("--all-scenarios", action="store_true")
+    parser.add_argument("--measured-crawl", action="store_true", help="Use the measured horizontal crouch walk")
     parser.add_argument("--id", dest="level_id")
     parser.add_argument("--force", action="store_true", help="Replace an existing output file")
     args = parser.parse_args(argv)
@@ -1209,6 +1193,8 @@ def main(argv=None):
         if args.output.exists() and not args.force:
             raise ImportFailure(f"Output exists: {args.output}; use --force to replace it")
         imported = GalaxyImporter(args.root, args.galaxy, scale=args.scale, scenarios=args.scenarios, all_scenarios=args.all_scenarios).build(args.level_id)
+        if args.measured_crawl:
+            imported["player_physics"]["ground_response"]["galaxy_crawl_speed"] = GALAXY_CRAWL_SPEED
         write_atomic(args.output, imported, args.force)
         print(json.dumps({"output": str(args.output.resolve()), **imported["import_report"]}, ensure_ascii=True, indent=2))
     except (ImportFailure, FormatError, OSError, ValueError) as exc:
