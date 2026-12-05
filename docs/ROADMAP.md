@@ -1,16 +1,17 @@
 # Pending work and possible additions
 
-Updated on 28 November 2026. All work stays on the sole `main` branch.
+Updated on 5 December 2026. All work stays on the sole `main` branch.
 The user now requests the former optional additions as well, except the original
 Bowser fight. The original course counts below remain a separate evidence scope;
 they do not cover the expanded imports, renderer or editor work.
-The [completion ledger](LEVEL_COMPLETION_PROGRESS.md) records **102 fixed
-course/mission recordings**, each passing 8/8 full-start native replays, plus
-eight independently planned seeds for each of the seven verified objectives on
-the N64 random clock.
-Each of the three DS clocks has eight
-separate Thwomp plans. This is offline simulator
-reachability; robust learned policies and game transfer remain open.
+The [completion ledger](LEVEL_COMPLETION_PROGRESS.md) and [PENDENCIAS](PENDENCIAS.md)
+record **126/126 verified terminal objectives** (`unverified_terminal_objectives: 0`):
+**102 fixed course/mission recordings** passing 8/8 full-start native replays, plus
+**24 seed-plan cohorts** (all 7 N64 random-clock objectives, all 3 DS fixed-clock
+Thwomp objectives, and all 14 DS random-clock objectives, including the 5 final DS
+random-clock Luigi cohorts verified 8/8 on Windows GNU/MSVC on 5 December 2026).
+This is offline simulator reachability; robust learned policies and game transfer
+remain open.
 See [STATUS](STATUS.md) for implemented content and
 [the documentation audit](DOCUMENTATION_AUDIT.md) for evidence and limits.
 The exhaustive known-work list is [PENDENCIAS](PENDENCIAS.md), with each
@@ -21,7 +22,7 @@ they all represent unimplemented gameplay requirements.
 
 ## Priority order
 
-1. Keep origin-to-goal evidence current for the 112 objectives in the core
+1. Keep origin-to-goal evidence current for the 126 objectives in the core
    inventory. Validate added objectives and visits from their original spawn.
    Preserve level, native-build and control fingerprints and distinguish one
    fixed recording from per-seed replanning.
@@ -42,12 +43,12 @@ they all represent unimplemented gameplay requirements.
 
 | Area | Remaining work |
 | --- | --- |
-| Galaxy 1/2 | Center's requested course through the final stairs is verified; the original Bowser fight is outside scope. Bound-launch steering/cameras, exact matrix blending and original animations remain incomplete. Yoshi tongue/panic AI and calibrated movement are missing. Cloud constants are reference assumptions. LavaProminence rails, state sequence, signals and body sensor are implemented; clipping reset, original visuals/damage response and precise sensor/frame ordering remain open. Environment/Triple variants, faithful clone AI and other reported actors remain unported. CollapsePlane local-X/Z shrinking is implemented; star-pointer pause, original animations/effects and exact trigger/frame timing remain open. ElectricRail initial-gravity capture and fixed post placements are implemented; shadow-only fallback, exact curves, original fade/effects and inactive-post pushing remain open. The inspected Galaxy 2 Garigari checkout lacks the relevant actor implementations. |
-| Sunshine | See the [verified Shine visits](LEVEL_COMPLETION_PROGRESS.md) and [open objectives](PENDENCIAS.md). All three collection-only scenes meet the all-active-coins criterion in eight seeds. Lamp traps and other moving actors, arbitrary rail branches/splines, original enemy AI, water reactions, remaining player states, swim strokes and original helmet/head/drowning-animation states remain incomplete. Source-based air consumption/recovery and native drowning termination/respawn are implemented. Nozzle switching, aimed spray, source item mappings, reference dive/wall slide and turbo doors exist. An explicit secondary-nozzle setting exists, but complete save-driven unlock progression, thrown items and door animations are not ported. Nominal red-coin duration is confirmed from the pinned source chain, including the zero-value default; original activation animation/event delays and pickup-immunity timing remain incomplete. |
+| Galaxy 1/2 | Center's requested course through the final stairs is verified (7,231 controls); the original Bowser fight is outside scope. Bound-launch steering/cameras, exact matrix blending and original animations remain incomplete. Yoshi tongue/panic AI and calibrated movement are missing. Cloud constants are reference assumptions. `LavaProminence` source rail coordinates (`--source-lava-rail`), Galaxy 1 strong-fire launch (`--source-lava-fire`, paired 5-branch comparison), `LavaProminenceTriple` 3-arc angular sensor, `ElectricRail` inactive-post push (`--electric-post-push`) + `Shadow`-only gravity fallback, and Dolphin-calibrated crouch-walk turning (`4.55 deg/control`) are implemented; clipping reset, camera-relative full-course traces, original visuals/effects/fade, exact wire curves, faithful clone AI, `CollapsePlane` star-pointer pause/animations and Galaxy 2 actors absent from Garigari remain open. |
+| Sunshine | See the [verified Shine visits](LEVEL_COMPLETION_PROGRESS.md) and [open objectives](PENDENCIAS.md). All three collection-only scenes meet the all-active-coins criterion in eight seeds. Nine main hub/course scenes (`levels/sunshine_*_main.json`) and opt-in `--extra-actors` (`MapObjFloatOnSea`, `HamukuriLauncher`, `SamboHead`, `Yumbo`, `TabePuku`, Puku launch pads) are now imported as reference adapters. Full enemy AI, dynamic spawning, lamp traps, arbitrary rail branches/splines, water-particle physics, remaining player states, swim strokes, helmet/drowning animations and save progression remain incomplete. |
 | Sunshine calibration | The 120 Hz unit conversion is inferred. Nominal nozzle capacity, pressure/trigger times, burst limit and drain/cost come from the disc, with emission assumptions. Water-particle clipping/count, rocket thrust, recoil, refill, jump-chain window, wall-slide timing and dive constants need original-game trajectory comparison. TRollBlock culling/animation and transform calibration are unverified. |
-| TTC DS | All 42 objective/clock combinations have simulator evidence. Thirty-nine use eight-seed fixed recordings, including all 21 100-coin variants. The three Star-ID 4 variants each use eight seed-conditioned inputs. Fast and slow red coins and 100-coin variants complete with bounded feedback on the tested Linux build. Amps, Flame Chomp, Heave-Ho, signs, pole headstands, full cap/block states, remaining CLPS effects, remaining enemy AI and the complete movement machine are missing. The random clock exists (source state machines; seed-specific routes for Get a Hand, red coins and the 100 coins, none yet for the stars 1, 2, 4, 5 and 7). Thwomp has its own collision and nominal untriggered cycle. Egg/Mega/clipping/crush/global RNG and original-game comparison remain open. Source character ratios, reference powers, valid Wario caps, Power Flower/1-up blocks, Wario brick, poles and heart healing exist. |
-| TTC N64 | All 21 fixed objective/clock combinations and all seven eight-seed random-clock cohorts are verified. Roll into the Cage also passes eight fresh seeds using one recording with feedback and bounded wait retries. Remaining work includes single-attempt generalization, RNG actor ordering/culling, original player state and enemy behavior. |
-| Other N64/DS courses | Rainbow Ride has reference platforms/poles/flames/hearts but missing actors and unverified full star routes. Other courses have generic objects rather than complete machinery, doors, warps and AI. Slide movement is approximate; DS Princess's Secret Slide has an inferred spawn and no coins. Generalizing DS overlay/stage decoding and importing Rainbow Cruise moving platforms remain future work. |
+| TTC DS | All 42 fixed-clock and all 14 random-clock objectives (56/56) have simulator evidence on Windows GNU/MSVC (nine random-clock cohorts still diverge on Linux GNU). Amps (`--amps`), Flame Chomp + slope burn (`--flame-chomp`, DeSmuME-verified), Enemy Switch/Spawner (`--enemy-spawners`), Heave-Ho (`--heave-ho-motion`), Sign (`--signs`), `ds_motion` (32,480 recorded controls), low ceiling and moving floor classes are ported as opt-in flags (disabled on the tracked level until routes are re-verified). Pole headstands, full cap/block/Power Flower states, Yoshi/Mega interactions, camera clipping, remaining CLPS effects, remaining enemy AI and single cross-seed random-clock policies remain open. |
+| TTC N64 | All 21 fixed objective/clock combinations and all seven eight-seed random-clock cohorts are verified. Roll into the Cage also passes eight fresh seeds using one recording with feedback and bounded wait retries. Airborne horizontal wind (`check_horizontal_wind`), `n64_hurt_counter` (`0/16` mismatches vs `libsm64`), `n64_flame_burn` (`ACT_BURNING_*`) and `n64_slope_sliding` (`9.1 mm` max diff on 15° `SURFACE_VERY_SLIPPERY`) are implemented. Remaining work includes single-attempt generalization, RNG actor ordering/culling, original player/enemy states and LLL Volcano `star_05` with `--enemies`. |
+| Other N64/DS courses | LLL Volcano `star_05` and `star_06` have verified 8/8 full-start routes (`star_06` also passes with `--enemies`). Rainbow Ride has reference platforms/poles/flames/hearts but missing actors and unverified full star routes. DS Princess's Secret Slide now decodes Overlay 37 (`ARCHIVE/vs3.narc`) with genuine entrance and 50 coins; DS Rainbow Cruise imports 52 ROM dynamic platform meshes/paths; `tools/import_sm64ds_stages.py` discovers all 47 loose ROM stages and imported the 14 remaining main DS courses (`levels/sm64ds_*_static.json`). Stage-specific machinery, doors, warps, enemy AI and slide physics calibration remain open. |
 | Editor | Basic collision-mesh modeling (vertices/faces, extrusion, scale, selection and undo) is implemented. Original models/textures/rigging/animations remain open. Character selection, gravity-facing HUD, browser animation, runtime helpers and recording work. Typed water, clone and reward tools are implemented and checked in Play, alongside JSON editing. |
 
 ## Learning evidence and remaining experiments
