@@ -838,6 +838,11 @@ For example: `{"path": [[0,2,0],[8,2,0]], "unit_scale": 0.01}`.
 Optional `wait_frames` defaults to 180; `speed` defaults to 20 source units per
 60 Hz actor frame; `end_offset` defaults to zero source units. Optional normalized
 `start_direction` / `end_direction` override the path's endpoint directions.
+Optional `rail_frames` contains one world-space position per 60 Hz rail tick.
+The first position follows one advance from the rail origin. The last position
+starts the exit phase. When present this table controls rail motion and the exit
+boundary, while `path` provides the entry and exit endpoints. The importer can
+compute the table from source rail coordinates with `--source-lava-rail`.
 A `signal` must have a ported stage writer.
 
 The [pinned actor source](https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/MapObj/LavaProminence.cpp)
@@ -856,8 +861,8 @@ knockback. `state.lava_prominences` exposes phase, source-frame step, source-uni
 rail coordinate, position, radius and drawing visibility. Native/Python/editor
 views draw a simple visible body; hidden sensors are not rendered. Original
 models, gravity-oriented animation, effects, sounds, clipping resets and exact
-player/sensor frame ordering are not reproduced. Curved arc length remains
-sampled. The [Triple actor](https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/MapObj/LavaProminenceTriple.cpp)
+player/sensor frame ordering remain open. Without `rail_frames`, motion uses
+the sampled polyline. The [Triple actor](https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/MapObj/LavaProminenceTriple.cpp)
 has a separate angular callback sensor and is not covered by this adapter.
 Its Environment branch initializes no HitSensor; its unported presentation and
 effects are visual work, not another source contact-damage mechanism.

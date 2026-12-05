@@ -15,7 +15,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from galaxy_formats import bcsv_hash
-from galaxy_rail import RailPart, clipping_center
+from galaxy_rail import RailPart, clipping_center, prominence_rail_frames
 from import_galaxy import (
     GalaxyImporter, ImportFailure, active_layer, angular_speed, apply, compose,
     euler_xyz, flatten_rail, project_rail, rotation,
@@ -514,11 +514,11 @@ class PurpleCometTests(unittest.TestCase):
 
 
 class LavaProminenceImportTests(unittest.TestCase):
-    def build(self, objects):
+    def build(self, objects, **options):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             write_fixture(root, extra_child={"jmp/Placement/Common/ObjInfo": bcsv(objects)})
-            return GalaxyImporter(root, "TestGalaxy").build()
+            return GalaxyImporter(root, "TestGalaxy", **options).build()
 
     def test_original_arguments_world_rail_and_unscaled_sensor_contract(self):
         level = self.build([stage_row("LavaProminence", CommonPath_ID=7, Obj_arg0=90, Obj_arg1=18, Obj_arg3=80, scale_x=5.0),
@@ -536,6 +536,25 @@ class LavaProminenceImportTests(unittest.TestCase):
         default = hazards[1]["lava_prominence"]
         self.assertEqual((default["wait_frames"],default["speed"],default["end_offset"]),(180,20,0))
         self.assertIn("active even while", hazards[0]["source"]["notice"])
+
+    def test_optional_rail_frames_use_source_units_before_transforming(self):
+        objects = [stage_row("LavaProminence", CommonPath_ID=7, Obj_arg1=18, Obj_arg3=80)]
+        old = self.build(objects)
+        new = self.build(objects, source_lava_rail=True)
+        previous, current = [next(h["lava_prominence"] for h in d["hazards"] if h["kind"] == "lava_prominence")
+                             for d in (old, new)]
+        self.assertNotIn("rail_frames", previous)
+        self.assertEqual(previous["path"], current["path"])
+        frames = current["rail_frames"]
+        self.assertEqual(len(frames), 2)
+        for point, distance in zip(frames, (-.18, -.36)):
+            for got, want in zip(point, (1, 0, distance)):
+                self.assertAlmostEqual(got, want)
+
+    def test_rail_end_clamps_until_the_exit_when_offset_is_negative(self):
+        a, b = (0, 0, 0), (100, 0, 0)
+        frames = prominence_rail_frames([(a, a, b, b)], 30, -25, lambda p: p)
+        self.assertEqual([p[0] for p in frames], [30, 60, 90, 100, 100])
 
     def test_missing_inputs_and_unwritten_switches_are_explicit_diagnostics(self):
         level = self.build([stage_row("LavaProminence"),

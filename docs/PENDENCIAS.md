@@ -411,10 +411,11 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
 - Completar língua, pânico, animações e movimentação original de Yoshi; calibrar
   montar/desmontar e flutter.
 - Calibrar Cloud Mario, seus tempos, plataformas e interações.
-- Calibrar `LavaProminence` no jogo: o adaptador já implementa suas fases,
-  trilhos, sinais e sensor de dano em quatro atores de Center. Faltam recorte,
-  reset por clipping, animações/efeitos e ordem exata dos sensores por quadro;
-  o comprimento curvo ainda é amostrado e o dano usa a reação de referência.
+- Calibrar `LavaProminence` no jogo. A opção `--source-lava-rail` calcula as
+  posições dos quatro corpos de Center pelas coordenadas de arco da fonte, e
+  o replay de Center passa em oito sementes com a opção ativa no MSVC. Faltam
+  medições do ator em jogo, recorte, reset por clipping, animações, efeitos,
+  reação ao fogo e ordem dos sensores por quadro.
 - Portar o sensor angular de `LavaProminenceTriple` e os demais atores ainda sem
   adaptação. O [ramo `LavaProminenceEnvironment`](https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/MapObj/LavaProminenceTriple.cpp)
   não inicializa HitSensor; seus dois objetos de Center representam uma pendência

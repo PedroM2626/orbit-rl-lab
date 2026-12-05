@@ -122,12 +122,37 @@ fn malformed_paths_units_parameters_and_unwritten_signals_are_rejected() {
         json!({"unit_scale":-1}),
         json!({"signal":"missing"}),
         json!({"start_direction":[0,0,0]}),
+        json!({"rail_frames":[]}),
     ] {
         let level: Level = serde_json::from_value(data(extra)).unwrap();
         assert!(CompiledLevel::new(level, "").is_err());
     }
     // Repeated endpoint vertices remain safe and use the nearest nonzero edge.
     compile(data(json!({"path":[[0,2,0],[0,2,0],[2,2,0],[2,2,0]]})));
+}
+
+#[test]
+fn source_rail_frames_drive_position_and_exit_at_sixty_hertz() {
+    let c = compile(data(json!({
+        "rail_frames":[[0.1,2,1],[0.2,2,1.5],[0.3,2,2],[0.4,2,2.5]],
+    })));
+    let mut s = State::new(&c, 0);
+    advance(&mut s, &c, 54);
+    assert_eq!(lava(&s, &c)["phase"], "rail");
+    advance(&mut s, &c, 1);
+    let state = lava(&s, &c);
+    assert_eq!(state["phase"], "rail");
+    assert_eq!(state["step"], 2);
+    assert_eq!(state["coordinate"], 40.0);
+    assert_eq!(state["position"][2], 1.5);
+    let mut copy = s.clone();
+    advance(&mut s, &c, 1);
+    advance(&mut copy, &c, 1);
+    let state = lava(&s, &c);
+    assert_eq!(state["phase"], "exit");
+    assert_eq!(state["coordinate"], 80.0);
+    assert_eq!(state["position"][2], 2.5);
+    assert_eq!(state, lava(&copy, &c));
 }
 
 #[test]

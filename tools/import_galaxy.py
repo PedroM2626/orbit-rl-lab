@@ -17,7 +17,7 @@ import re
 import tempfile
 
 from galaxy_formats import FormatError, parse_bcsv, parse_kcl, rarc_files
-from galaxy_rail import clipping_center
+from galaxy_rail import clipping_center, prominence_rail_frames
 from galaxy_responses import GALAXY_CRAWL_SPEED, add_measured_responses
 
 IDENTITY = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
@@ -231,9 +231,10 @@ def project_rail(points, position):
 
 
 class GalaxyImporter:
-    def __init__(self, root, galaxy, *, scale=0.01, scenarios=None, all_scenarios=False):
+    def __init__(self, root, galaxy, *, scale=0.01, scenarios=None, all_scenarios=False, source_lava_rail=False):
         self.root = Path(root).resolve()
         self.galaxy = galaxy
+        self.source_lava_rail = source_lava_rail
         self.scale = float(scale)
         if not math.isfinite(self.scale) or self.scale <= 0:
             raise ImportFailure("scale must be finite and positive")
@@ -553,6 +554,9 @@ class GalaxyImporter:
                 motion["path_pauses"] = pauses
         return unported
 
+    def _world_rail_point(self, obj, point):
+        return mul(add(obj["zone_translation"], apply(obj["zone_rotation"], point)), self.scale)
+
     def _rail(self, obj):
         path_id = int(obj["record"].get("CommonPath_ID", -1))
         if path_id < 0:
@@ -567,7 +571,7 @@ class GalaxyImporter:
         points = next((table["records"] for table in tables if table["path"].lower().endswith(point_suffix)), [])
         closed = str(info.get("closed", "OPEN")).upper() in ("CLOSE", "CLOSED")
         curve = flatten_rail(points, closed)
-        curve = [mul(add(obj["zone_translation"], apply(obj["zone_rotation"], point)), self.scale) for point in curve]
+        curve = [self._world_rail_point(obj, point) for point in curve]
         return (info, points, curve) if len(curve) >= 2 else None
 
     def _gravity(self, obj):
@@ -783,20 +787,32 @@ class GalaxyImporter:
                     continue
                 info, points, curve = rail
                 speed, wait = optional_arg(row, 1, 20), optional_arg(row, 0, 180)
+                closed = str(info.get("closed", "OPEN")).upper() in ("CLOSE", "CLOSED")
                 if speed <= 0 or wait < 0:
                     self.unsupported[f"{name}:invalid_speed_or_wait"] += 1
                     continue
                 try:
-                    start, end = rail_endpoint_directions(points, str(info.get("closed", "OPEN")).upper() in ("CLOSE", "CLOSED"))
+                    start, end = rail_endpoint_directions(points, closed)
                 except ImportFailure:
                     self.unsupported[f"{name}:degenerate_endpoint"] += 1
                     continue
-                hazard = {**base, "kind": "lava_prominence", "lava_prominence": {
+                spec = {
                     "path": curve, "unit_scale": self.scale, "speed": speed, "wait_frames": wait,
                     "end_offset": optional_arg(row, 3, 0),
-                    "start_direction": apply(obj["zone_rotation"], start), "end_direction": apply(obj["zone_rotation"], end)},
-                    "source": {"class": name, "rules": [PETARI_SOURCE + "MapObj/LavaProminence.cpp", PETARI_SOURCE + "Map/BezierRail.cpp", PETARI_SOURCE + "Map/RailPart.cpp"],
-                               "notice": "60 Hz source state sequence and 120-unit body sensor, active even while the model is hidden. Sampled rail arc length, reference player/fire damage, no clipping reset or original model/effects/sound."}}
+                    "start_direction": apply(obj["zone_rotation"], start), "end_direction": apply(obj["zone_rotation"], end),
+                }
+                rail_description = "Sampled rail arc length"
+                if self.source_lava_rail:
+                    spec["rail_frames"] = prominence_rail_frames(
+                        rail_controls(points, closed), speed, spec["end_offset"],
+                        lambda point: self._world_rail_point(obj, point),
+                    )
+                    rail_description = "Source rail coordinates sampled at each 60 Hz motion update"
+                hazard = {**base, "kind": "lava_prominence", "lava_prominence": spec,
+                          "source": {"class": name, "rules": [PETARI_SOURCE + "MapObj/LavaProminence.cpp",
+                                                               PETARI_SOURCE + "Map/BezierRail.cpp", PETARI_SOURCE + "Map/RailPart.cpp"],
+                                     "notice": "60 Hz source state sequence and 120-unit body sensor, active even while the model is hidden. "
+                                               f"{rail_description}, reference player/fire damage, no clipping reset or original model/effects/sound."}}
                 lava_prominences.append((hazard, int(row.get("SW_A", -1)), obj["zone"]))
                 continue
             if name == "ElectricRail":
@@ -805,17 +821,15 @@ class GalaxyImporter:
                     self.unsupported["ElectricRail:missing_path"] += 1
                     continue
                 info, points, curve = rail
-                posts = [mul(add(obj["zone_translation"], apply(obj["zone_rotation"], vector(p, "pnt0"))), self.scale)
+                posts = [self._world_rail_point(obj, vector(p, "pnt0"))
                          for p in points if int(p.get("point_arg0", -1)) == -1]
                 hazard = {**base, "kind": "electric_rail", "electric_rail": {
                     "path": curve, "posts": posts, "layers": optional_arg(row, 0, 1), "radius": 30 * self.scale}}
                 if optional_arg(row, 4, 0):
                     closed = str(info.get("closed", "OPEN")).upper() in ("CLOSE", "CLOSED")
 
-                    def to_world(point):
-                        return mul(add(obj["zone_translation"], apply(obj["zone_rotation"], point)), self.scale)
-
-                    hazard["electric_rail"]["gravity_origin"] = clipping_center(rail_controls(points, closed), 100, to_world)
+                    hazard["electric_rail"]["gravity_origin"] = clipping_center(
+                        rail_controls(points, closed), 100, lambda point: self._world_rail_point(obj, point))
                     hazard["source"] = {"class": name, "obj_arg4": optional_arg(row, 4, 0),
                                         "gravity_origin": "source-coordinate rail clipping-box centre",
                                         "rules": [PETARI_SOURCE + "MapObj/ElectricRail.cpp", PETARI_SOURCE + "Util/RailUtil.cpp"],
@@ -1186,13 +1200,15 @@ def main(argv=None):
     parser.add_argument("--scenarios", type=int, nargs="+")
     parser.add_argument("--all-scenarios", action="store_true")
     parser.add_argument("--measured-crawl", action="store_true", help="Use the measured horizontal crouch walk")
+    parser.add_argument("--source-lava-rail", action="store_true", help="Use source-coordinate motion on LavaProminence rails")
     parser.add_argument("--id", dest="level_id")
     parser.add_argument("--force", action="store_true", help="Replace an existing output file")
     args = parser.parse_args(argv)
     try:
         if args.output.exists() and not args.force:
             raise ImportFailure(f"Output exists: {args.output}; use --force to replace it")
-        imported = GalaxyImporter(args.root, args.galaxy, scale=args.scale, scenarios=args.scenarios, all_scenarios=args.all_scenarios).build(args.level_id)
+        imported = GalaxyImporter(args.root, args.galaxy, scale=args.scale, scenarios=args.scenarios,
+                                  all_scenarios=args.all_scenarios, source_lava_rail=args.source_lava_rail).build(args.level_id)
         if args.measured_crawl:
             imported["player_physics"]["ground_response"]["galaxy_crawl_speed"] = GALAXY_CRAWL_SPEED
         write_atomic(args.output, imported, args.force)

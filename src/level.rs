@@ -1600,6 +1600,9 @@ pub struct Hazard {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct LavaProminence {
     pub path: Vec<Vec3>,
+    /// Optional positions after each 60 Hz rail tick, ending on the transition to exit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rail_frames: Option<Vec<Vec3>>,
     pub unit_scale: f32,
     #[serde(default = "prominence_wait")]
     pub wait_frames: u32,
@@ -3576,6 +3579,10 @@ impl Level {
                         && 300.0 / lava.speed < i32::MAX as f32
                         && lava.end_offset.is_finite()
                         && (lava.end_offset * lava.unit_scale).is_finite()
+                        && lava.rail_frames.as_ref().is_none_or(|frames| {
+                            (1..=65536).contains(&frames.len())
+                                && frames.iter().all(|point| point.is_finite())
+                        })
                         && [lava.start_direction, lava.end_direction].iter().all(|d| {
                             d.is_none_or(|d| {
                                 d.is_finite() && d.length().is_finite() && d.length() > 1e-6

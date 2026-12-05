@@ -1,5 +1,5 @@
-//! Pinned Petari LavaProminence.cpp state sequence. Curved arc length, clipping,
-//! visuals and the reference player damage response are not original-game ports.
+//! Lava hazards with a 60 Hz state sequence and optional imported source rail
+//! samples. Damage uses the reference response, and visibility lacks camera clipping.
 use super::{CompiledLevel, State, DT};
 use crate::level::{Hazard, LavaProminence};
 use glam::Vec3;
@@ -152,8 +152,15 @@ impl ProminenceState {
                 // Keep the source coordinate in actor units. Accumulating scaled
                 // metres can postpone an exact 100-unit boundary by one frame.
                 self.coordinate += spec.speed;
-                self.position = path.position(spec, self.coordinate * spec.unit_scale);
-                if self.coordinate >= path.length / spec.unit_scale - spec.end_offset {
+                let exiting = if let Some(frames) = &spec.rail_frames {
+                    let index = self.step as usize;
+                    self.position = frames[index];
+                    index + 1 == frames.len()
+                } else {
+                    self.position = path.position(spec, self.coordinate * spec.unit_scale);
+                    self.coordinate >= path.length / spec.unit_scale - spec.end_offset
+                };
+                if exiting {
                     self.transition(Phase::Exit);
                 }
             }
