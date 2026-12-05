@@ -667,6 +667,21 @@ class PowerupAndElectricRailTests(unittest.TestCase):
 
 
 class OptionalLocalDiscTests(unittest.TestCase):
+    @unittest.skipUnless((LOCAL / "smg1/StageData").is_dir(), "user-provided Galaxy 1 extraction is optional")
+    def test_source_lava_rails_match_the_live_center_checkpoints(self):
+        report = json.loads((ROOT / "benchmarks/galaxy_lava_dolphin_20261205.json").read_text(encoding="utf-8"))
+        level = GalaxyImporter(LOCAL / "smg1", "KoopaBattleVs3Galaxy", source_lava_rail=True).build()
+        frames = {h["id"]: h["lava_prominence"]["rail_frames"] for h in level["hazards"] if h["kind"] == "lava_prominence"}
+        self.assertEqual(set(frames), set(report["actors"]))
+        for name, actor in report["actors"].items():
+            with self.subTest(actor=name):
+                self.assertEqual(set(actor["live_frames_per_ride"]), {len(frames[name])})
+                self.assertEqual(len(actor["rail_checkpoints_m"]), 3)
+                for checkpoint in actor["rail_checkpoints_m"]:
+                    observed = checkpoint["position"]
+                    predicted = frames[name][checkpoint["rail_frame"] - 1]
+                    self.assertLess(math.dist(observed, predicted), 0.011)
+
     @unittest.skipUnless((LOCAL / "smg1/StageData").is_dir() and (LOCAL / "smg2/ObjectData").is_dir(), "user-provided disc extractions are optional")
     def test_all_requested_real_galaxies_and_source_scenario_variants(self):
         expected = [

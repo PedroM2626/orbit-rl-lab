@@ -1,0 +1,259 @@
+{
+  "scope": "Read-only actor telemetry during a saved human route prefix",
+  "anchor": "human-anchor-021.state",
+  "anchor_sha256": "5ef7592e5b68768b0a6102cd7c472d201057e21e0b52be8d1f33ef59f1be1cf8",
+  "demo_sha256": "693fbb673e11172cef820c6b7fded6f687408ab5b8586056454f1e46ec6955eb",
+  "dolphin_sha256": "b9f2131c647bdcd82d3846a4a820d978316ca55b517493d51503ea9f4b016fc4",
+  "start_sample": 771,
+  "stop_sample": 2300,
+  "hz": 60,
+  "final_player_position": [
+    19113.865234375,
+    2398.177001953125,
+    127323.875
+  ],
+  "final_player_error_units": 0.0,
+  "actors": {
+    "lavaprominence_3ce042133b41": {
+      "wait": 90,
+      "compared_frames": 708,
+      "source_frames_per_ride": 354,
+      "live_frames_per_ride": [
+        354,
+        354
+      ],
+      "rail_checkpoints_m": [
+        {
+          "rail_frame": 1,
+          "position": [
+            197.3334765625,
+            56.1406689453125,
+            1255.619140625
+          ]
+        },
+        {
+          "rail_frame": 177,
+          "position": [
+            191.25343750000002,
+            80.318076171875,
+            1251.46125
+          ]
+        },
+        {
+          "rail_frame": 354,
+          "position": [
+            186.045078125,
+            60.537392578125,
+            1237.03765625
+          ]
+        }
+      ],
+      "source_error_m": {
+        "median": 0.008451443093319395,
+        "max": 0.009407946790026349
+      },
+      "polyline_error_m": {
+        "median": 0.5772067870465536,
+        "max": 1.072855471550911
+      },
+      "active_sensor_max_error_m": 0.0,
+      "hidden_with_active_sensor_frames": 731,
+      "clipped_with_active_sensor_frames": 0,
+      "clipping_entries": [
+        {
+          "frame": 4555,
+          "coordinate": 0.0,
+          "reset_to_wait": true,
+          "sensor_active": false
+        }
+      ]
+    },
+    "lavaprominence_cf89a14a1a5e": {
+      "wait": 180,
+      "compared_frames": 688,
+      "source_frames_per_ride": 345,
+      "live_frames_per_ride": [
+        345
+      ],
+      "rail_checkpoints_m": [
+        {
+          "rail_frame": 1,
+          "position": [
+            190.93373046875,
+            56.475302734375,
+            1258.340078125
+          ]
+        },
+        {
+          "rail_frame": 172,
+          "position": [
+            185.4064453125,
+            80.21575195312501,
+            1253.016328125
+          ]
+        },
+        {
+          "rail_frame": 345,
+          "position": [
+            181.03796875,
+            60.932094726562504,
+            1239.403046875
+          ]
+        }
+      ],
+      "source_error_m": {
+        "median": 0.008963209415189728,
+        "max": 0.009955931799340999
+      },
+      "polyline_error_m": {
+        "median": 0.6228393263331753,
+        "max": 1.0161604212493185
+      },
+      "active_sensor_max_error_m": 0.0,
+      "hidden_with_active_sensor_frames": 761,
+      "clipped_with_active_sensor_frames": 0,
+      "clipping_entries": [
+        {
+          "frame": 4548,
+          "coordinate": 6174.0,
+          "reset_to_wait": true,
+          "sensor_active": false
+        }
+      ]
+    },
+    "lavaprominence_7e0255247785": {
+      "wait": 360,
+      "compared_frames": 354,
+      "source_frames_per_ride": 354,
+      "live_frames_per_ride": [
+        354
+      ],
+      "rail_checkpoints_m": [
+        {
+          "rail_frame": 1,
+          "position": [
+            197.3334765625,
+            56.1406689453125,
+            1255.619140625
+          ]
+        },
+        {
+          "rail_frame": 177,
+          "position": [
+            191.25343750000002,
+            80.318076171875,
+            1251.46125
+          ]
+        },
+        {
+          "rail_frame": 354,
+          "position": [
+            186.045078125,
+            60.537392578125,
+            1237.03765625
+          ]
+        }
+      ],
+      "source_error_m": {
+        "median": 0.008451443093319395,
+        "max": 0.009407946790026349
+      },
+      "polyline_error_m": {
+        "median": 0.5772067870465536,
+        "max": 1.072855471550911
+      },
+      "active_sensor_max_error_m": 0.0,
+      "hidden_with_active_sensor_frames": 1118,
+      "clipped_with_active_sensor_frames": 0,
+      "clipping_entries": [
+        {
+          "frame": 4555,
+          "coordinate": 0.0,
+          "reset_to_wait": true,
+          "sensor_active": false
+        }
+      ]
+    },
+    "lavaprominence_0e2e1179b5a0": {
+      "wait": 450,
+      "compared_frames": 345,
+      "source_frames_per_ride": 345,
+      "live_frames_per_ride": [
+        345
+      ],
+      "rail_checkpoints_m": [
+        {
+          "rail_frame": 1,
+          "position": [
+            190.93373046875,
+            56.475302734375,
+            1258.340078125
+          ]
+        },
+        {
+          "rail_frame": 172,
+          "position": [
+            185.4064453125,
+            80.21575195312501,
+            1253.016328125
+          ]
+        },
+        {
+          "rail_frame": 345,
+          "position": [
+            181.03796875,
+            60.932094726562504,
+            1239.403046875
+          ]
+        }
+      ],
+      "source_error_m": {
+        "median": 0.008957762601642105,
+        "max": 0.009955931799340999
+      },
+      "polyline_error_m": {
+        "median": 0.6240917906982583,
+        "max": 1.0161604212493185
+      },
+      "active_sensor_max_error_m": 0.0,
+      "hidden_with_active_sensor_frames": 1121,
+      "clipped_with_active_sensor_frames": 0,
+      "clipping_entries": [
+        {
+          "frame": 4548,
+          "coordinate": 0.0,
+          "reset_to_wait": true,
+          "sensor_active": false
+        }
+      ]
+    }
+  },
+  "player_damage_events": [
+    {
+      "frame": 3710,
+      "health_before": 3,
+      "health_after": 2,
+      "status_before": 0,
+      "status_after": 9,
+      "returned_to_previous_status": true,
+      "status_runs": [
+        {
+          "status": 9,
+          "frames": 137
+        },
+        {
+          "status": 10,
+          "frames": 33
+        }
+      ],
+      "nearest_active_lava": "lavaprominence_3ce042133b41",
+      "player_origin_sensor_distance_units": 120.91609846396118
+    }
+  ],
+  "capture_sha256": "1558c400ff1dc3179f328bf06fb484f81e8389c3949310d0d13ebc27ce6494dc",
+  "independent_repeat_capture_sha256": [
+    "c1c7c46acf6df6a65c4da54a84f8beb26785b09babdcdd271e3a519f814914b5",
+    "6eba42d1ac0c7abd9b2c8a14fee4bc59be1f4ec6dbf1298f36ad272f414923cb"
+  ],
+  "independent_repeat_actor_frames_identical": true
+}
