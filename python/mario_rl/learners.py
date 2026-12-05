@@ -806,6 +806,7 @@ def run_benchmark_arm(
                     recurrent=(algorithm == "ppo_gru"),
                 )
                 agent = PolicyAgent(obs_shape, num_actions, pcfg, device=use_device)
+                ppo_rng = np.random.default_rng(config.seed + 3131)
 
                 def _ppo_act_eval(o):
                     return agent.act(o, deterministic=True)
@@ -817,9 +818,8 @@ def run_benchmark_arm(
                     actions = agent.act(task.observation, deterministic=False)
                     s, r, ns, term, trunc, ended = task.step(actions)
                     recent_ended.extend(ended)
-                    info = agent.observe(s, actions, r, ns, term, trunc)
-                    if algorithm == "ppo_gru" and (term | trunc).any():
-                        agent.reset_memory(term | trunc)
+                    agent.observe(s, actions, r, ns, term, trunc)
+                    info = agent.update(ppo_rng)
                     if info is not None:
                         _log_window(task.transitions, {f"learner/{k}": v for k, v in info.items()})
                     if task.transitions >= next_eval:
@@ -829,6 +829,10 @@ def run_benchmark_arm(
                         agent.hidden = saved_h
                         next_eval += eval_every
 
+                if agent.buffer:
+                    info = agent.update(ppo_rng, force=True)
+                    if info is not None:
+                        _log_window(task.transitions, {f"learner/{k}": v for k, v in info.items()})
                 agent.hidden = None
                 final_eval = _run_eval(task.transitions, _ppo_act_eval, _ppo_reset_eval)
 
@@ -846,7 +850,7 @@ def run_benchmark_arm(
                 )
                 capacity = min(100_000, max(20_000, total_transitions))
                 learning_starts = min(2048, max(256, total_transitions // 20))
-                update_every = 2 if algorithm == "bbf_lite" else 4
+                update_every = max(1, (1 if algorithm == "bbf_lite" else 2) if config.num_envs >= 32 else (2 if algorithm == "bbf_lite" else 4))
                 agent = ValueAgent(obs_shape, num_actions, vcfg, device=use_device)
                 replay_dtype = np.uint8 if len(obs_shape) == 3 else np.float32
                 replay = Replay(capacity, obs_shape, dtype=replay_dtype, alpha=0.2)
@@ -901,6 +905,7 @@ def run_benchmark_arm(
                 last_info = None
                 step_idx = 0
 
+                q_update_every = max(1, 2 if config.num_envs >= 32 else qcfg.update_every)
                 while task.transitions < total_transitions:
                     agent.env_steps = task.transitions
                     actions = agent.act(task.observation, deterministic=False)
@@ -910,7 +915,7 @@ def run_benchmark_arm(
                         for trans in nstep.append(i, s[i], actions[i], r[i], ns[i], term[i], trunc[i]):
                             replay.add(trans)
                     step_idx += 1
-                    if replay.size >= qcfg.learning_starts and step_idx % qcfg.update_every == 0:
+                    if replay.size >= qcfg.learning_starts and step_idx % q_update_every == 0:
                         last_info = agent.update(replay, replay_rng)
                     if step_idx % 128 == 0:
                         extra = {f"learner/{k}": v for k, v in (last_info or {}).items()}
@@ -1093,7 +1098,8 @@ def run_benchmark_arm(
                     if dones.any():
                         agent.reset_state(dones)
                     step_idx += 1
-                    if seq_buf.size >= max(seq_len + 4, warmup // 4) and step_idx % 8 == 0:
+                    wm_every = 4 if config.num_envs >= 32 else 8
+                    if seq_buf.size >= max(seq_len + 4, warmup // 4) and step_idx % wm_every == 0:
                         last_info = agent.train_step(
                             seq_buf,
                             batch_size=16,

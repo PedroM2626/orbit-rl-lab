@@ -210,6 +210,9 @@ class AllLearnersIntegrationTest(unittest.TestCase):
                 self.assertGreaterEqual(out["real_transitions"], 512, f"{algo} transitions")
                 self.assertIsNotNone(out["final_eval"], f"{algo} final_eval")
                 self.assertIn("mean_route_progress", out["final_eval"])
+                # Verify learner actually logged at least one training/update metric!
+                run_metrics = (Path(out["run_dir"]) / "metrics.jsonl").read_text(encoding="utf-8")
+                self.assertIn("learner/", run_metrics, f"{algo} never logged a learner update!")
             agg = aggregate_study(db, "smoke_learners")
             self.assertEqual(len(agg), len(ALL_ALGORITHMS))
 

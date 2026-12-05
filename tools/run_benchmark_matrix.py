@@ -116,6 +116,7 @@ def main():
     parser.add_argument("--report-out", type=Path)
     parser.add_argument("--no-tensorboard", action="store_true")
     parser.add_argument("--only-algorithms", nargs="+", choices=ALL_ALGORITHMS)
+    parser.add_argument("--force", action="store_true", help="Re-run cells even if already completed in SQLite")
     args = parser.parse_args()
 
     contract = InvariantRewardContract(
@@ -151,6 +152,13 @@ def main():
     )
 
     db_path = args.root_dir / "experiments.db"
+    from mario_rl.tracking import query_runs
+
+    existing = {}
+    if not args.force and db_path.is_file():
+        for r in query_runs(db_path, study=args.study, status="completed"):
+            k = (r["track"], r["algorithm"], r["reward_mode"], r["spawn_mode"], r["obs_mode"], int(r["seed"]))
+            existing[k] = r
     results = []
     t_all = time.perf_counter()
     total_runs = len(specs) * len(args.seeds)
@@ -160,6 +168,15 @@ def main():
         for spec in specs:
             for seed in args.seeds:
                 run_idx += 1
+                key = (spec["track"], spec["algorithm"], spec["reward_mode"], spec["spawn_mode"], spec["obs_mode"], int(seed))
+                if key in existing:
+                    print(
+                        f"[{run_idx}/{total_runs}] SKIP (completed) {spec['track']} | {spec['algorithm']} | "
+                        f"{spec['reward_mode']} | {spec['spawn_mode']} | seed={seed}",
+                        flush=True,
+                    )
+                    results.append(existing[key]["summary"] or existing[key])
+                    continue
                 cfg = BenchmarkConfig(
                     track=spec["track"],
                     reward_mode=spec["reward_mode"],
