@@ -63,6 +63,8 @@ pub struct SurfaceProps {
     pub slip: Slip,
     /// `SURFACE_BURNING`: lava, and frostbite water.
     pub burning: bool,
+    /// Galaxy 1 PA floor codes that restart an active FireDance.
+    pub galaxy_fire_floor: bool,
     /// Super Mario 64 DS: `CLPS::GetFloorClass`, from the level's `ds_floor_classes`.
     pub ds_class: u8,
 }
@@ -93,6 +95,7 @@ impl Default for SurfaceProps {
             wind: Vec3::ZERO,
             slip: Slip::Ordinary,
             burning: false,
+            galaxy_fire_floor: false,
             ds_class: DS_FLOOR,
         }
     }
@@ -127,6 +130,10 @@ impl SurfaceProps {
             _ => Slip::Ordinary,
         };
         props.burning = has("BURNING");
+        props.galaxy_fire_floor = matches!(
+            name,
+            "SURFACE_BURNING" | "SURFACE_DAMAGE_FIRE_DANCE" | "SURFACE_NEEDLE"
+        );
         if has("VANISH") || has("PHASE") {
             props.ability_mask |= 1;
         }

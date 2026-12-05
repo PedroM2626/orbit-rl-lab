@@ -415,9 +415,14 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   lava de Center observadas no Dolphin, com erro máximo de 1 cm na posição.
   O replay de Center passa em oito sementes com a opção ativa no MSVC. A captura
   também confirmou o reset e a desativação do sensor no clipping e mediu uma
-  ocorrência de `FireDance` seguida de `FireRun`. Faltam portar o clipping pela
-  câmera, a reação ao fogo e os efeitos, e verificar a ordem das colisões por
-  quadro. [Captura ao vivo](../benchmarks/galaxy_lava_dolphin_20261205.json).
+  ocorrência de `FireDance` seguida de `FireRun`. A opção `--source-lava-fire`
+  usa a reação de movimento de Galaxy 1, incluindo o salto na direção oposta à
+  gravidade, novo dano ao cair na lava e recuperação em corrida. Cinco
+  continuações no Dolphin confirmaram que o desfecho depende dos controles.
+  Faltam comparar essas trajetórias com entradas pareadas, portar o clipping
+  pela câmera e os efeitos e verificar sensores e prioridade de colisões por
+  quadro. [Captura dos trilhos](../benchmarks/galaxy_lava_dolphin_20261205.json).
+  [Comparação das reações](IMPORT_GALAXY.md#strong-fire-hit-response).
 - Portar o sensor angular de `LavaProminenceTriple` e os demais atores ainda sem
   adaptação. O [ramo `LavaProminenceEnvironment`](https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/MapObj/LavaProminenceTriple.cpp)
   não inicializa HitSensor; seus dois objetos de Center representam uma pendência

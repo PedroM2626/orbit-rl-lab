@@ -20,6 +20,7 @@ mod ds_thrower;
 mod ds_thwomp;
 mod fruit_boat;
 mod galaxy_crawl;
+mod galaxy_fire;
 mod gravity_road;
 mod launch;
 mod lava_boost;
@@ -1625,6 +1626,8 @@ pub struct State {
     electric_disabled: Vec<bool>,
     #[serde(skip)]
     lava_prominences: Vec<lava_prominence::ProminenceState>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    galaxy_burn: Option<galaxy_fire::Burn>,
     #[serde(skip)]
     toggle_prev: Vec<bool>,
     /// The character's position after every action, for the replay clones.
@@ -1892,6 +1895,7 @@ impl State {
         let ds_throwers = ds_thrower::all(c, &mut ds_rng);
         Self {
             cloud_form: false,
+            galaxy_burn: None,
             gravity_road: None,
             road_speed: 0.0,
             road_ticks: 0,
@@ -2244,6 +2248,7 @@ impl State {
         self.ground_brake = None;
         self.ground_drive = None;
         self.galaxy_crawl = Default::default();
+        self.galaxy_burn = None;
         self.n64_jump_ascent = false;
         self.spin_held = false;
         self.air_spin_index = None;
@@ -2399,6 +2404,9 @@ impl State {
         }
     }
     fn damage(&mut self, direction: Vec3) {
+        if self.galaxy_burn.is_some() {
+            return;
+        }
         if self.invulnerable > 0.0 || self.avatar.invincible() || self.ds_burning() {
             return;
         }
@@ -3444,7 +3452,7 @@ impl State {
             action[3],
             action[4],
         ];
-        if action[4] > 0.5 && !self.spin_held {
+        if action[4] > 0.5 && !self.spin_held && self.galaxy_burn.is_none() {
             self.try_talk_to_thrower(c);
         }
         // Held or flying Mario takes only the stick.
@@ -3479,11 +3487,15 @@ impl State {
         }
         let previous_jump_held = self.jump_held;
         let jump = action[2] > 0.5 && !previous_jump_held;
+        if jump && self.galaxy_burn.is_some_and(|burn| burn.can_jump()) {
+            self.galaxy_burn = None;
+        }
         let spin = action[4] > 0.5
             && !self.spin_held
             && self.spin_cooldown <= 0.0
+            && self.galaxy_burn.is_none()
             && c.level.physics_profile == "galaxy";
-        let spin_edge = action[4] > 0.5 && !self.spin_held;
+        let spin_edge = action[4] > 0.5 && !self.spin_held && self.galaxy_burn.is_none();
         self.jump_held = action[2] > 0.5;
         self.spin_held = action[4] > 0.5;
         if self.gravity_road.is_none() {
@@ -3491,6 +3503,7 @@ impl State {
                 self.ground_brake = None;
                 self.ground_drive = None;
                 self.air_reaction = None;
+                self.galaxy_burn = None;
                 self.n64_jump_ascent = false;
                 return reward;
             }
@@ -3499,6 +3512,7 @@ impl State {
             self.ground_brake = None;
             self.ground_drive = None;
             self.air_reaction = None;
+            self.galaxy_burn = None;
             self.n64_jump_ascent = false;
             return reward;
         }
@@ -3556,6 +3570,7 @@ impl State {
             && !jump
             && self.pole.is_none()
             && !self.source_flight(physics)
+            && self.galaxy_burn.is_none()
         {
             self.ground_pound = true;
             self.long_jump = false;
@@ -3565,6 +3580,7 @@ impl State {
         self.crouch_held = crouch_down;
         let mut ds_drive = None;
         let half_control = SUBSTEPS / 2;
+        let mut galaxy_fire_drive: Option<galaxy_fire::Drive> = None;
         // The ported walk walked off a ledge on an earlier substep of this control.
         let mut walked_off = false;
         // The ground pound hangs still on this control.
@@ -3686,6 +3702,7 @@ impl State {
                 && self.avatar.power != crate::avatar::PowerUp::Ice;
             self.in_water = in_water;
             if in_water {
+                self.galaxy_burn = None;
                 self.ground_pound = false;
                 self.air_reaction = None;
                 self.cloud_form = false;
@@ -3700,6 +3717,9 @@ impl State {
             let launched = self.update_thrower_hold(c, body_radius);
             let (right, forward) = tangent(self.up);
             let mut desired = (right * action[0] + forward * action[1]).clamp_length_max(1.0);
+            if sub % half_control == 0 {
+                galaxy_fire_drive = self.galaxy_fire_drive(desired);
+            }
             if self.squished > 0 && physics.n64_walking {
                 // The responses square the stick, so half of it asks for a quarter.
                 desired *= 0.5;
@@ -3907,6 +3927,7 @@ impl State {
             }
             // The ported movement makes its own jumps.
             jump &= ds_drive.is_none();
+            jump &= self.galaxy_burn.is_none();
             if jump && sub == jump_substep {
                 if in_water && !self.grounded && !c.sunshine {
                     // A swim stroke.
@@ -4808,6 +4829,18 @@ impl State {
             }
             self.ability_motion(&action, desired, &mut planar, &mut vertical, &mut gscale);
             self.thrown_motion(desired, &mut planar, &mut gscale);
+            if let Some(drive) = galaxy_fire_drive.filter(|_| self.galaxy_burn.is_some()) {
+                planar = drive.planar;
+                self.facing = drive.facing;
+                if !self.grounded {
+                    if let Some(rise) = drive.rise {
+                        vertical = self.up * rise;
+                        gscale = 0.0;
+                    }
+                } else {
+                    vertical = Vec3::ZERO;
+                }
+            }
             self.velocity = planar + vertical;
             if walked_off || pound_hangs || ledge_grabbed {
                 // The source skips the rest of the ground step; gravity starts in the air.
@@ -4850,7 +4883,7 @@ impl State {
             }
             self.velocity = self.velocity.clamp_length_max(65.0);
             let falling = self.velocity.dot(self.up);
-            if falling < -physics.terminal_speed {
+            if falling < -physics.terminal_speed && galaxy_fire_drive.is_none() {
                 self.velocity -= self.up * (falling + physics.terminal_speed);
             }
             if let Some(v) = pole_velocity {
@@ -5396,7 +5429,9 @@ impl State {
             self.update_flame_jets(c);
             self.update_lava_prominences(c);
             self.update_electric_rails(c, action[3] > 0.5 && self.grounded);
-            self.try_grab_pole(c);
+            if self.galaxy_burn.is_none() {
+                self.try_grab_pole(c);
+            }
             self.update_sunshine_submersion(c);
             self.update_hearts(c);
             for (index, shape) in c.hazards.iter().enumerate() {

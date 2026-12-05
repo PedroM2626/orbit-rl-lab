@@ -1,0 +1,185 @@
+{
+  "game": "RMGE01",
+  "stage": "KoopaBattleVs3Galaxy",
+  "scope": "Dolphin player telemetry from five controls after a common strong-fire hit",
+  "hz": 60,
+  "impact_frame": 3710,
+  "gravity_at_impact": [
+    0.06664041429758072,
+    -0.8201338648796082,
+    0.5682775974273682
+  ],
+  "impact_displacement_units": [
+    -1.826171875,
+    35.255859375,
+    -19.2890625
+  ],
+  "impact_displacement_along_local_up_units": 39.99776315332565,
+  "dance_initial_vertical_state_units_per_frame": -39.0,
+  "branches": {
+    "recorded": {
+      "controls_after_impact": null,
+      "health_and_status_changes": [
+        {
+          "frame": 3710,
+          "health": 2,
+          "status": 9
+        },
+        {
+          "frame": 3847,
+          "health": 2,
+          "status": 10
+        },
+        {
+          "frame": 3880,
+          "health": 2,
+          "status": 0
+        },
+        {
+          "frame": 3945,
+          "health": 3,
+          "status": 0
+        }
+      ],
+      "safe_bounce_frames": [
+        3802
+      ],
+      "sprint_starts": [
+        {
+          "frame": 3849,
+          "timer": 30
+        }
+      ],
+      "final_position_units": [
+        18840.033203125,
+        7817.30224609375,
+        125512.078125
+      ]
+    },
+    "neutral": {
+      "controls_after_impact": [],
+      "health_and_status_changes": [
+        {
+          "frame": 3710,
+          "health": 2,
+          "status": 9
+        },
+        {
+          "frame": 3811,
+          "health": 1,
+          "status": 9
+        },
+        {
+          "frame": 3898,
+          "health": 0,
+          "status": 9
+        }
+      ],
+      "safe_bounce_frames": [],
+      "sprint_starts": [],
+      "final_position_units": [
+        18786.615234375,
+        7939.2265625,
+        124519.1875
+      ]
+    },
+    "forward": {
+      "controls_after_impact": [
+        "w"
+      ],
+      "health_and_status_changes": [
+        {
+          "frame": 3710,
+          "health": 2,
+          "status": 9
+        },
+        {
+          "frame": 3811,
+          "health": 1,
+          "status": 9
+        },
+        {
+          "frame": 3940,
+          "health": 1,
+          "status": 10
+        }
+      ],
+      "safe_bounce_frames": [
+        3890
+      ],
+      "sprint_starts": [
+        {
+          "frame": 3942,
+          "timer": 30
+        }
+      ],
+      "final_position_units": [
+        19175.580078125,
+        7165.2724609375,
+        125727.0703125
+      ]
+    },
+    "left": {
+      "controls_after_impact": [
+        "a"
+      ],
+      "health_and_status_changes": [
+        {
+          "frame": 3710,
+          "health": 2,
+          "status": 9
+        },
+        {
+          "frame": 3811,
+          "health": 1,
+          "status": 9
+        },
+        {
+          "frame": 3898,
+          "health": 0,
+          "status": 9
+        }
+      ],
+      "safe_bounce_frames": [],
+      "sprint_starts": [],
+      "final_position_units": [
+        20210.072265625,
+        7060.1650390625,
+        124546.703125
+      ]
+    },
+    "right": {
+      "controls_after_impact": [
+        "d"
+      ],
+      "health_and_status_changes": [
+        {
+          "frame": 3710,
+          "health": 2,
+          "status": 9
+        },
+        {
+          "frame": 3862,
+          "health": 1,
+          "status": 9
+        },
+        {
+          "frame": 3949,
+          "health": 0,
+          "status": 9
+        }
+      ],
+      "safe_bounce_frames": [
+        3803
+      ],
+      "sprint_starts": [],
+      "final_position_units": [
+        17220.474609375,
+        7226.56689453125,
+        125445.375
+      ]
+    }
+  },
+  "capture_sha256": "340f581b5fcd4294f3592daf178a532a8afe7a6413b814f97d270f16baf801ee",
+  "reference_capture_sha256": "1558c400ff1dc3179f328bf06fb484f81e8389c3949310d0d13ebc27ce6494dc"
+}

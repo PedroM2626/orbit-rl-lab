@@ -1,5 +1,5 @@
 //! Lava hazards with a 60 Hz state sequence and optional imported source rail
-//! samples. Damage uses the reference response, and visibility lacks camera clipping.
+//! samples. The strong-fire response is opt-in; visibility lacks camera clipping.
 use super::{CompiledLevel, State, DT};
 use crate::level::{Hazard, LavaProminence};
 use glam::Vec3;
@@ -193,7 +193,11 @@ impl State {
             // hideModel changes drawing only; the source does not invalidate body.
             let offset = self.position - state.position;
             if offset.length_squared() < (self.body_radius() + 120.0 * spec.unit_scale).powi(2) {
-                self.damage(offset);
+                if spec.source_fire {
+                    self.start_galaxy_burn(spec.unit_scale);
+                } else {
+                    self.damage(offset);
+                }
             }
         }
     }

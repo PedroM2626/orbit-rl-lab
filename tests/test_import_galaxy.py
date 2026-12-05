@@ -107,7 +107,7 @@ def placed(name, position=(0, 0, 0), **fields):
     return row
 
 
-def write_fixture(root, cyclic=False, extra_child=None):
+def write_fixture(root, cyclic=False, extra_child=None, *, game=2):
     scenario = {
         "ZoneList.bcsv": bcsv([{"ZoneName": "TestGalaxy"}, {"ZoneName": "ChildZone"}]),
         "ScenarioData.bcsv": bcsv([
@@ -137,10 +137,11 @@ def write_fixture(root, cyclic=False, extra_child=None):
     if cyclic:
         child["jmp/Placement/Common/StageObjInfo"] = bcsv([placed("TestGalaxy")])
     child.update(extra_child or {})
+    suffix = "Map.arc" if game == 2 else ".arc"
     output = {
         "StageData/TestGalaxy/TestGalaxyScenario.arc": archive(scenario),
-        "StageData/TestGalaxy/TestGalaxyMap.arc": archive(main),
-        "StageData/ChildZone/ChildZoneMap.arc": archive(child),
+        f"StageData/TestGalaxy/TestGalaxy{suffix}": archive(main),
+        f"StageData/ChildZone/ChildZone{suffix}": archive(child),
         "ObjectData/Block.arc": archive({"Block.kcl": kcl(), "Block.pa": bcsv([{"Floor_code": 1}])}),
     }
     for path, data in output.items():
@@ -514,10 +515,10 @@ class PurpleCometTests(unittest.TestCase):
 
 
 class LavaProminenceImportTests(unittest.TestCase):
-    def build(self, objects, **options):
+    def build(self, objects, *, game=2, **options):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            write_fixture(root, extra_child={"jmp/Placement/Common/ObjInfo": bcsv(objects)})
+            write_fixture(root, extra_child={"jmp/Placement/Common/ObjInfo": bcsv(objects)}, game=game)
             return GalaxyImporter(root, "TestGalaxy", **options).build()
 
     def test_original_arguments_world_rail_and_unscaled_sensor_contract(self):
@@ -550,6 +551,19 @@ class LavaProminenceImportTests(unittest.TestCase):
         for point, distance in zip(frames, (-.18, -.36)):
             for got, want in zip(point, (1, 0, distance)):
                 self.assertAlmostEqual(got, want)
+
+    def test_source_fire_is_opt_in_and_independent_of_rail_sampling(self):
+        objects = [stage_row("LavaProminence", CommonPath_ID=7)]
+        level = self.build(objects, game=1)
+        calibrated = self.build(objects, game=1, source_lava_fire=True)
+        original, updated = (
+            next(h for h in d["hazards"] if h["kind"] == "lava_prominence")
+            for d in (level, calibrated)
+        )
+        self.assertEqual(updated["lava_prominence"], {**original["lava_prominence"], "source_fire": True})
+        self.assertTrue(any(path.endswith("/MarioDamage.cpp") for path in updated["source"]["rules"]))
+        with self.assertRaisesRegex(ImportFailure, "Galaxy 1 extraction"):
+            self.build(objects, source_lava_fire=True)
 
     def test_rail_end_clamps_until_the_exit_when_offset_is_negative(self):
         a, b = (0, 0, 0), (100, 0, 0)

@@ -1603,6 +1603,9 @@ pub struct LavaProminence {
     /// Optional positions after each 60 Hz rail tick, ending on the transition to exit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rail_frames: Option<Vec<Vec3>>,
+    /// Use the Galaxy 1 strong-fire player response on contact.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub source_fire: bool,
     pub unit_scale: f32,
     #[serde(default = "prominence_wait")]
     pub wait_frames: u32,

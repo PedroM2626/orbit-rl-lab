@@ -91,6 +91,65 @@ fn hidden_wait_body_uses_fixed_source_radius_and_reference_damage() {
 }
 
 #[test]
+fn source_fire_uses_local_up_one_health_and_two_safe_landings() {
+    let mut d = data(json!({"source_fire":true,"wait_frames":180}));
+    d["spawn"]["position"] = json!([0, 1.0, 0]);
+    d["hazards"][0]["lava_prominence"]["path"] = json!([[0, 1, 0], [2, 1, 0]]);
+    let c = compile(d);
+    let mut s = State::new(&c, 0);
+    s.velocity = Vec3::X * 8.0;
+    advance(&mut s, &c, 2);
+    assert_eq!(s.health, 7);
+    assert!(!s.grounded);
+    assert!((s.velocity.dot(s.up) - 22.8).abs() < 1e-3);
+    assert!(s.velocity.x > 3.0 && s.velocity.z.abs() < 1e-3);
+    assert_eq!(s.json(&c)["galaxy_burn"]["phase"], "fire_dance");
+    s.position.x += 2.5;
+    let mut bounced = false;
+    let mut ran = false;
+    let mut recovered = false;
+    for _ in 0..200 {
+        advance(&mut s, &c, 1);
+        let burn = &s.json(&c)["galaxy_burn"];
+        bounced |= burn["bounced"] == true;
+        ran |= burn["phase"] == "fire_run";
+        if ran && burn.is_null() {
+            recovered = true;
+            break;
+        }
+    }
+    assert!(bounced && ran && recovered);
+    assert_eq!(s.health, 7);
+}
+
+#[test]
+fn source_fire_floor_reignites_the_burn() {
+    let mut d = data(json!({"source_fire":true,"wait_frames":180}));
+    d["spawn"]["position"] = json!([0, 1.0, 0]);
+    d["hazards"][0]["lava_prominence"]["path"] = json!([[0, 1, 0], [2, 1, 0]]);
+    d["platforms"] = json!([]);
+    d["meshes"] = json!([{
+        "id":"lava_floor", "vertices":[[-80,0,-80],[80,0,-80],[0,0,80]],
+        "triangles":[[0,2,1]], "surfaces":["SURFACE_BURNING"]
+    }]);
+    let c = compile(d);
+    let mut s = State::new(&c, 0);
+    advance(&mut s, &c, 2);
+    assert_eq!(s.health, 7);
+    for _ in 0..100 {
+        advance(&mut s, &c, 1);
+        if s.health == 6 {
+            let burn = &s.json(&c)["galaxy_burn"];
+            assert_eq!(burn["phase"], "fire_dance");
+            assert_eq!(burn["bounced"], false);
+            assert!(s.velocity.dot(s.up) > 20.0);
+            return;
+        }
+    }
+    panic!("FireDance never touched the lava floor");
+}
+
+#[test]
 fn cloned_actor_clock_end_offset_and_endpoint_axes_replay_exactly() {
     let c = compile(data(
         json!({"end_offset":100,"start_direction":[0,1,0],"end_direction":[0,0,1]}),

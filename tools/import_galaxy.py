@@ -231,10 +231,12 @@ def project_rail(points, position):
 
 
 class GalaxyImporter:
-    def __init__(self, root, galaxy, *, scale=0.01, scenarios=None, all_scenarios=False, source_lava_rail=False):
+    def __init__(self, root, galaxy, *, scale=0.01, scenarios=None, all_scenarios=False,
+                 source_lava_rail=False, source_lava_fire=False):
         self.root = Path(root).resolve()
         self.galaxy = galaxy
         self.source_lava_rail = source_lava_rail
+        self.source_lava_fire = source_lava_fire
         self.scale = float(scale)
         if not math.isfinite(self.scale) or self.scale <= 0:
             raise ImportFailure("scale must be finite and positive")
@@ -255,6 +257,8 @@ class GalaxyImporter:
         self.field_extras = {}
         self.asset_cache = {}
         self.game = 2 if self._find(f"{galaxy}Map.arc", "stagedata") else 1
+        if source_lava_fire and self.game != 1:
+            raise ImportFailure("--source-lava-fire currently requires a Galaxy 1 extraction")
         scenario_path = self._find(f"{galaxy}Scenario.arc", "stagedata", required=True)
         archive = self._archive(scenario_path)
         zone_data = self._suffix(archive, "zonelist.bcsv")
@@ -808,11 +812,17 @@ class GalaxyImporter:
                         lambda point: self._world_rail_point(obj, point),
                     )
                     rail_description = "Source rail coordinates sampled at each 60 Hz motion update"
+                rules = [PETARI_SOURCE + "MapObj/LavaProminence.cpp", PETARI_SOURCE + "Map/BezierRail.cpp",
+                         PETARI_SOURCE + "Map/RailPart.cpp"]
+                fire_description = "reference player/fire damage"
+                if self.source_lava_fire:
+                    spec["source_fire"] = True
+                    rules.extend(PETARI_SOURCE + f"Player/{file}" for file in ("MarioDamage.cpp", "MarioConst.cpp"))
+                    fire_description = "Galaxy 1 strong-fire movement with simulator collision"
                 hazard = {**base, "kind": "lava_prominence", "lava_prominence": spec,
-                          "source": {"class": name, "rules": [PETARI_SOURCE + "MapObj/LavaProminence.cpp",
-                                                               PETARI_SOURCE + "Map/BezierRail.cpp", PETARI_SOURCE + "Map/RailPart.cpp"],
+                          "source": {"class": name, "rules": rules,
                                      "notice": "60 Hz source state sequence and 120-unit body sensor, active even while the model is hidden. "
-                                               f"{rail_description}, reference player/fire damage, no clipping reset or original model/effects/sound."}}
+                                               f"{rail_description}, {fire_description}, no clipping reset or original model/effects/sound."}}
                 lava_prominences.append((hazard, int(row.get("SW_A", -1)), obj["zone"]))
                 continue
             if name == "ElectricRail":
@@ -1201,6 +1211,8 @@ def main(argv=None):
     parser.add_argument("--all-scenarios", action="store_true")
     parser.add_argument("--measured-crawl", action="store_true", help="Use the measured horizontal crouch walk")
     parser.add_argument("--source-lava-rail", action="store_true", help="Use source-coordinate motion on LavaProminence rails")
+    parser.add_argument("--source-lava-fire", action="store_true",
+                        help="Use Galaxy 1 FireDance and FireRun movement on LavaProminence contact")
     parser.add_argument("--id", dest="level_id")
     parser.add_argument("--force", action="store_true", help="Replace an existing output file")
     args = parser.parse_args(argv)
@@ -1208,7 +1220,8 @@ def main(argv=None):
         if args.output.exists() and not args.force:
             raise ImportFailure(f"Output exists: {args.output}; use --force to replace it")
         imported = GalaxyImporter(args.root, args.galaxy, scale=args.scale, scenarios=args.scenarios,
-                                  all_scenarios=args.all_scenarios, source_lava_rail=args.source_lava_rail).build(args.level_id)
+                                  all_scenarios=args.all_scenarios, source_lava_rail=args.source_lava_rail,
+                                  source_lava_fire=args.source_lava_fire).build(args.level_id)
         if args.measured_crawl:
             imported["player_physics"]["ground_response"]["galaxy_crawl_speed"] = GALAXY_CRAWL_SPEED
         write_atomic(args.output, imported, args.force)
