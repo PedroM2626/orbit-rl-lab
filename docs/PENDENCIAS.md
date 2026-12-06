@@ -399,6 +399,11 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   em sete capturas a 60 Hz. Um caso recuperou o primeiro contato na mesma
   amostra do Dolphin. O pouso longo com o direcional mantido ainda diverge.
   [Capturas e raios de piso](../benchmarks/sweet_sweet_running_jump_60hz_20261206.json).
+  A opção `--source-sweet-entrance-rail` corrige 20 cm na posição lateral
+  dos seis atores da entrada. Com as fases individuais medidas no Dolphin,
+  o salto longo manteve o apoio no controle 70 em ambos. Ainda falta verificar
+  a fase ao iniciar a missão e o transporte do personagem no retorno do
+  trilho. [Medição dos seis atores](../benchmarks/sweet_sweet_entrance_rail_20261206.json).
   Center atrasou um controle. Com 16 controles de corrida em Sweet Sweet, o
   simulador tocou a borda e voltou a cair.
   [Capturas a 30 Hz](IMPORT_GALAXY.md#walking-and-braking-at-30-hz).

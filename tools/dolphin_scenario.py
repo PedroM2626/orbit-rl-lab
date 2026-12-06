@@ -28,6 +28,46 @@ KEYS = {"w": "w", "a": "a", "s": "s", "d": "d", "jump": "jump", "crouch": "crouc
 # and returns its processed stick amplitude at +0x1c8. Verify the accessor
 # before using the layout; the original harness also checks the game's signature.
 STICK_ACCESSOR = bytes.fromhex("80630004 80630584 c02301c8 4e800020")
+RAIL_MOVE_OBJ_VTABLE_USA = 0x80588980
+
+
+def sweet_entrance_conveyors(memory):
+    """Find the six RailMoveObj actors on Sweet Sweet's first straight rail."""
+    ranges = [(0x80000000, 0x1800000)]
+    if memory.reader.mem2 is not None:
+        ranges.append((0x90000000, 0x4000000))
+    candidates = []
+    vtable = struct.pack(">I", RAIL_MOVE_OBJ_VTABLE_USA)
+    for base, size in ranges:
+        ram = memory.reader.read_bytes(base, size)
+        start = ram.find(vtable)
+        while start != -1:
+            if start % 4 == 0 and start + 0xA4 <= size:
+                x, y, z = struct.unpack_from(">3f", ram, start + 0x0C)
+                if (abs(x + 30) < 0.01 and abs(y + 150) < 0.01
+                        and -9375.1 <= z <= 225.1):
+                    actor = base + start
+                    mover, = struct.unpack_from(">I", ram, start + 0xA0)
+                    if (any(address <= mover <= address + length - 0x38 for address, length in ranges)
+                            and memory.pointer(mover + 0x10) == actor):
+                        coordinate, = struct.unpack(">f", memory.reader.read_bytes(mover + 0x34, 4))
+                        candidates.append((coordinate, actor))
+            start = ram.find(vtable, start + 1)
+    if len(candidates) != 6:
+        raise RuntimeError(f"Expected six live Sweet Sweet entrance conveyors, found {len(candidates)}")
+    candidates.sort()
+    if any(abs(coordinate - i * 1600) > 0.1 for i, (coordinate, _) in enumerate(candidates)):
+        raise RuntimeError("Sweet Sweet conveyors have unexpected start coordinates")
+    return candidates
+
+
+def read_sweet_conveyors(memory, actors):
+    rows = []
+    for coordinate, actor in actors:
+        position = struct.unpack(">3f", memory.reader.read_bytes(actor + 0x0C, 12))
+        clipped = bool(memory.reader.read_bytes(actor + 0x6F, 1)[0])
+        rows.append({"start_coordinate_cm": coordinate, "position_cm": position, "clipped": clipped})
+    return rows
 
 
 def read_stick_amplitude(memory, actor):
@@ -55,6 +95,8 @@ def main():
                         help="Scale the four Nunchuk stick bindings in a temporary input profile")
     parser.add_argument("--read-stick", action="store_true",
                         help="Record the processed stick amplitude from the verified SB4E01 accessor")
+    parser.add_argument("--read-sweet-conveyors", action="store_true",
+                        help="Record the six entrance conveyors in Sweet Sweet on Galaxy 1 USA")
     args = parser.parse_args()
     if not 0.0 <= args.stick_scale <= 1.0:
         parser.error("--stick-scale must be between 0 and 1")
@@ -73,6 +115,8 @@ def main():
     game_id = cfg["game"]["id"]
     if args.read_stick and game_id != "SB4E01":
         parser.error("--read-stick supports only SB4E01 (Galaxy 2 USA)")
+    if args.read_sweet_conveyors and (args.course != "sweet-sweet" or game_id != "RMGE01"):
+        parser.error("--read-sweet-conveyors requires Sweet Sweet on RMGE01 (Galaxy 1 USA)")
     if args.dolphin is None:
         manifest = json.loads(args.manifest.read_text())
         executable = manifest["executable"]
@@ -119,6 +163,9 @@ def main():
         if initial.stage != expected_stage:
             raise RuntimeError(f"Savestate must use {expected_stage}")
         result["initial"] = initial.to_dict()
+        conveyors = sweet_entrance_conveyors(dolphin.memory) if args.read_sweet_conveyors else []
+        if conveyors:
+            result["initial_sweet_conveyors"] = read_sweet_conveyors(dolphin.memory, conveyors)
         start = initial.position
         index = 0
         for decisions, keys in phases:
@@ -130,6 +177,8 @@ def main():
                     "grounded": sample.grounded, "nerve": sample.actor_nerve, "frame": sample.scene_frame}
                 if args.read_stick:
                     row["stick_amplitude"] = read_stick_amplitude(dolphin.memory, sample.actor)
+                if conveyors:
+                    row["sweet_conveyors"] = read_sweet_conveyors(dolphin.memory, conveyors)
                 result["samples"].append(row)
                 index += 1
     except Exception as exc:

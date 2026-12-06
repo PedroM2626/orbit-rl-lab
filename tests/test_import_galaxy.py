@@ -681,6 +681,24 @@ class PowerupAndElectricRailTests(unittest.TestCase):
 
 
 class OptionalLocalDiscTests(unittest.TestCase):
+    @unittest.skipUnless((LOCAL / "smg1/StageData").is_dir(), "user-provided Galaxy 1 extraction is optional")
+    def test_source_sweet_entrance_rail_changes_only_the_six_measured_offsets(self):
+        default = GalaxyImporter(LOCAL / "smg1", "BeltConveyerExGalaxy").build()
+        source = GalaxyImporter(LOCAL / "smg1", "BeltConveyerExGalaxy",
+                                source_sweet_entrance_rail=True).build()
+        offsets = []
+        for before, after in zip(default["meshes"], source["meshes"], strict=True):
+            if before == after:
+                continue
+            motion = after["motion"]
+            self.assertEqual(motion["path_offset"], (0.0, 0.0, 0.0))
+            offsets.append(motion["path_phase"])
+            old_offset = before["motion"]["path_offset"]
+            self.assertAlmostEqual(old_offset[0], -.2)
+            motion["path_offset"] = old_offset
+            self.assertEqual(before, after)
+        self.assertEqual(sorted(offsets), [0, 16, 32, 48, 64, 80])
+
     @unittest.skipUnless((LOCAL / "smg2/ObjectData").is_dir(), "user-provided Galaxy 2 extraction is optional")
     def test_source_cloud_footprint_uses_local_kcl_extent(self):
         root = LOCAL / "smg2"

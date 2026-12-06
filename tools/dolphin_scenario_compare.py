@@ -36,6 +36,30 @@ def align_capture(capture):
     return aligned
 
 
+def match_sweet_conveyor_phase(document, capture, variant):
+    """Initialize the six entrance actors for this paired comparison only."""
+    if capture["course"] != "sweet-sweet" or not capture["samples"]:
+        raise ValueError("Conveyor matching requires a Sweet Sweet capture")
+    measured = capture["samples"][0].get("sweet_conveyors")
+    if not measured or len(measured) != 6 or any(row["clipped"] for row in measured):
+        raise ValueError("Capture the six visible actors with --read-sweet-conveyors")
+    first_z = {round(row["start_coordinate_cm"]): row["position_cm"][2] * .01 for row in measured}
+    time_scale = next((v.get("time_scale", 1.0) for v in document.get("variants", [])
+                       if v["id"] == variant), 1.0)
+    motions = [m["motion"] for m in document.get("meshes", [])
+               if m["id"].startswith("holebeltconveyerparts")
+               and m.get("motion", {}).get("path")
+               and m["motion"]["path"][0] == [-.3, -1.5, -93.75]]
+    if (len(motions) != 6 or {round(m["path_phase"] * 100) for m in motions} != set(first_z)
+            or any(m["path_offset"] != [0, 0, 0] or not m["path_loop"] for m in motions)):
+        raise ValueError("Import the default-scale Sweet Sweet course with --source-sweet-entrance-rail")
+    for motion in motions:
+        initial = round(motion["path_phase"] * 100)
+        length = math.dist(motion["path"][0], motion["path"][-1])
+        first_step = motion["path_speed"] * time_scale / 30
+        motion["path_phase"] = (first_z[initial] - motion["path"][0][2] - first_step) % length
+
+
 def action(keys, heading=HEADING, *, stick_amplitude=1.0):
     x = z = 0.0
     if "d" in keys:
@@ -57,7 +81,7 @@ def action(keys, heading=HEADING, *, stick_amplitude=1.0):
 
 
 def simulate(capture, level=None, variant=None, library=None, physics=None, *, heading=HEADING,
-             stick_amplitude=None):
+             stick_amplitude=None, match_sweet_conveyors=False):
     capture = align_capture(capture)
     if stick_amplitude is None:
         if capture.get("stick_binding_scale", 1.0) != 1.0:
@@ -69,10 +93,13 @@ def simulate(capture, level=None, variant=None, library=None, physics=None, *, h
     level = Path(level) if level else ROOT / "levels" / config[3]
     variant = variant or config[4]
     document = None
-    if physics is not None:
+    if physics is not None or match_sweet_conveyors:
         import tempfile
         document = json.loads(level.read_text(encoding="utf-8-sig"))
-        document["player_physics"] = physics(document.get("player_physics") or {})
+        if physics is not None:
+            document["player_physics"] = physics(document.get("player_physics") or {})
+        if match_sweet_conveyors:
+            match_sweet_conveyor_phase(document, capture, variant)
         directory = tempfile.TemporaryDirectory()
         level = Path(directory.name) / "level.json"
         level.write_text(json.dumps(document), encoding="utf-8")
@@ -99,6 +126,8 @@ def main():
     parser.add_argument("--stick-amplitude", type=float,
                         help="Use this simulator stick amplitude independently of the Dolphin binding multiplier")
     parser.add_argument("--galaxy", action="store_true", help="Merge the figures of tools/galaxy_responses.py")
+    parser.add_argument("--match-sweet-conveyor-phase", action="store_true",
+                        help="Initialize Sweet Sweet's entrance conveyor phase from the capture")
     parser.add_argument("--from", dest="first", type=int, default=0)
     parser.add_argument("--to", dest="last", type=int, default=10 ** 6)
     args = parser.parse_args()
@@ -121,9 +150,13 @@ def main():
     if args.galaxy:
         from galaxy_responses import COURSE_RESPONSES
         extra = {**COURSE_RESPONSES, **(extra or {})}
-    ours = simulate(capture, args.level, args.variant, args.library,
-                    (lambda base: {**base, **extra}) if extra else None, heading=heading,
-                    stick_amplitude=args.stick_amplitude)
+    try:
+        ours = simulate(capture, args.level, args.variant, args.library,
+                        (lambda base: {**base, **extra}) if extra else None, heading=heading,
+                        stick_amplitude=args.stick_amplitude,
+                        match_sweet_conveyors=args.match_sweet_conveyor_phase)
+    except ValueError as exc:
+        parser.error(str(exc))
     # Align both trajectories at the last sample before movement, after the idle settling.
     idle = next((i for i, sample in enumerate(samples) if sample["keys"]), 1)
     game = np.array([sample["position_cm"] for sample in samples])

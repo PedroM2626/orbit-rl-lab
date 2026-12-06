@@ -357,6 +357,36 @@ The existing entrance-to-star replay with feedback finished at 1,789
 controls on all eight MSVC seeds with either response. All runs finished
 at full health with zero deaths.
 
+### Sweet Sweet entrance platforms
+
+`--source-sweet-entrance-rail` places the six platforms of the first
+straight rail at the measured centreline. Their authored positions are at
+X = −0.50 m, while the active actors in both Dolphin landing captures
+and a 1,380-frame idle capture sit at X = −0.30 m. The six actors move
+eight source units per Wii frame and wrap at the rail ends.
+[Rail mover start behavior](https://github.com/SMGCommunity/Petari/blob/master/src/Game/MapObj/MapPartsRailMover.cpp#L66).
+
+Capture with `dolphin_scenario.py --read-sweet-conveyors`, then run
+`dolphin_scenario_compare.py --match-sweet-conveyor-phase` with the
+corrected import. The comparison initializes only the six actors,
+matching their authored start coordinates to the capture. The default
+import differed by 0.20 m laterally and 18.80 m along the wrapped rail
+through the first landing. After centreline correction and phase
+initialization, the position error along the rail stays below 0.1 mm
+through that landing on both traces. The long hold has sustained support
+at control 70 in both runs. The release first touches at 68 in both,
+then regains sustained support at 75 in the simulator and 77 in Dolphin.
+The phase initialized from the savestate is for comparison. Startup and
+rider behavior at the rail wrap still need validation.
+[Actor traces and landing comparisons](../benchmarks/sweet_sweet_entrance_rail_20261206.json).
+
+With both Sweet Sweet options enabled and the normal initial rail phase,
+the existing full route with feedback still reaches the star in 1,789
+controls in all eight MSVC seeds. It incurs damage and finishes with
+six health points in the checked run. The default response previously
+finished the same route with eight. This verification does not use the
+captured phase seed.
+
 ## Measured responses in the imported courses (1 December 2026)
 
 The five imported Galaxy courses and `sweet_sweet_human_route.json`, the Sweet

@@ -1,0 +1,199 @@
+{
+  "scope": "Six actors on the first Sweet Sweet rail in Galaxy 1 USA scenario 1. Positions are actor origins. All game files and captures stay local.",
+  "import_flag": "--source-sweet-entrance-rail",
+  "comparison_flag": "--match-sweet-conveyor-phase",
+  "dolphin_executable_sha256": "b9f2131c647bdcd82d3846a4a820d978316ca55b517493d51503ea9f4b016fc4",
+  "savestate_sha256": "64803de568f274c12927301ef6ef3753cff2afea5cf7954652b22bf43840a0e1",
+  "cycle_capture_sha256": "44c757556298bc9b54bc9e6683acc47c03cb768f554d6f70f08e218814bb3a29",
+  "cycle_wii_frames": 1380,
+  "native_library_sha256": "d8431bcac9b9ce33ab9679984a5d45aea9d8d471a329900bc051b9c76588ff67",
+  "scene_frame_at_capture_initial": 1323,
+  "actors": [
+    {
+      "stage_placement_start_coordinate_cm": 0,
+      "captured_initial_position_cm": [
+        -30.0,
+        -150.0,
+        -7495.0
+      ],
+      "median_positive_speed_cm_per_wii_frame": 8.0,
+      "wrapped": 1,
+      "clipped_samples": 0
+    },
+    {
+      "stage_placement_start_coordinate_cm": 1600,
+      "captured_initial_position_cm": [
+        -30.0,
+        -150.0,
+        -5895.0
+      ],
+      "median_positive_speed_cm_per_wii_frame": 8.0,
+      "wrapped": 1,
+      "clipped_samples": 0
+    },
+    {
+      "stage_placement_start_coordinate_cm": 3200,
+      "captured_initial_position_cm": [
+        -30.0,
+        -150.0,
+        -4295.00048828125
+      ],
+      "median_positive_speed_cm_per_wii_frame": 8.0,
+      "wrapped": 1,
+      "clipped_samples": 0
+    },
+    {
+      "stage_placement_start_coordinate_cm": 4800,
+      "captured_initial_position_cm": [
+        -30.0,
+        -150.0,
+        -2695.0
+      ],
+      "median_positive_speed_cm_per_wii_frame": 8.0,
+      "wrapped": 1,
+      "clipped_samples": 0
+    },
+    {
+      "stage_placement_start_coordinate_cm": 6400,
+      "captured_initial_position_cm": [
+        -30.0,
+        -150.0,
+        -1094.9998779296875
+      ],
+      "median_positive_speed_cm_per_wii_frame": 8.0,
+      "wrapped": 2,
+      "clipped_samples": 0
+    },
+    {
+      "stage_placement_start_coordinate_cm": 8000,
+      "captured_initial_position_cm": [
+        -30.0,
+        -150.0,
+        -9095.0
+      ],
+      "median_positive_speed_cm_per_wii_frame": 8.0,
+      "wrapped": 1,
+      "clipped_samples": 0
+    }
+  ],
+  "landing_comparisons": {
+    "held": {
+      "capture_sha256": "a945dba24969c5180b2e87c5f74fa655a89750c5f7c4dad1a9892e2e974332f5",
+      "dolphin_first_contact": 70,
+      "dolphin_sustained_contact": 70,
+      "cases": {
+        "legacy_offset": {
+          "max_position_x_error_m": 0.2,
+          "max_wrapped_rail_error_through_reference_contact_m": 18.800015,
+          "first_contact": null,
+          "sustained_contact": null
+        },
+        "source_centreline": {
+          "max_position_x_error_m": 0.0,
+          "max_wrapped_rail_error_through_reference_contact_m": 18.800015,
+          "first_contact": null,
+          "sustained_contact": null
+        },
+        "phase_seeded": {
+          "max_position_x_error_m": 0.0,
+          "max_wrapped_rail_error_through_reference_contact_m": 1.9e-05,
+          "first_contact": 70,
+          "sustained_contact": 70
+        }
+      }
+    },
+    "release": {
+      "capture_sha256": "fecfb870a11ce1bf1508978b5224c70b7f90aeb6b978292fa6784cbf3694c3dd",
+      "dolphin_first_contact": 68,
+      "dolphin_sustained_contact": 77,
+      "cases": {
+        "legacy_offset": {
+          "max_position_x_error_m": 0.2,
+          "max_wrapped_rail_error_through_reference_contact_m": 18.800015,
+          "first_contact": 68,
+          "sustained_contact": null
+        },
+        "source_centreline": {
+          "max_position_x_error_m": 0.0,
+          "max_wrapped_rail_error_through_reference_contact_m": 18.800015,
+          "first_contact": 68,
+          "sustained_contact": null
+        },
+        "phase_seeded": {
+          "max_position_x_error_m": 0.0,
+          "max_wrapped_rail_error_through_reference_contact_m": 1.6e-05,
+          "first_contact": 68,
+          "sustained_contact": 75
+        }
+      }
+    }
+  },
+  "feedback_replay": {
+    "recording": "examples/sequences/sweet_sweet_scenario_1.json",
+    "seeds": "0â€“7",
+    "options": [
+      "--source-sweet-entrance-rail",
+      "--measured-sweet-running-jump"
+    ],
+    "capture_phase_used": false,
+    "results": [
+      {
+        "steps": 1789,
+        "success": true,
+        "health": 6,
+        "deaths": 0
+      },
+      {
+        "steps": 1789,
+        "success": true,
+        "health": 6,
+        "deaths": 0
+      },
+      {
+        "steps": 1789,
+        "success": true,
+        "health": 6,
+        "deaths": 0
+      },
+      {
+        "steps": 1789,
+        "success": true,
+        "health": 6,
+        "deaths": 0
+      },
+      {
+        "steps": 1789,
+        "success": true,
+        "health": 6,
+        "deaths": 0
+      },
+      {
+        "steps": 1789,
+        "success": true,
+        "health": 6,
+        "deaths": 0
+      },
+      {
+        "steps": 1789,
+        "success": true,
+        "health": 6,
+        "deaths": 0
+      },
+      {
+        "steps": 1789,
+        "success": true,
+        "health": 6,
+        "deaths": 0
+      }
+    ],
+    "seed_0_first_damage": {
+      "control": 280,
+      "position_m": [
+        7.0499,
+        0.13271,
+        -55.88837
+      ],
+      "health_after": 6
+    }
+  }
+}
