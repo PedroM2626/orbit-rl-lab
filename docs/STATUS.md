@@ -115,6 +115,14 @@ A subsequent RL infrastructure milestone on 5 December 2026 added unified Experi
 ([TWO_TRACK_BENCHMARK](TWO_TRACK_BENCHMARK.md),
 [Track A](../benchmarks/sweet_sweet_track_a_20261205.json),
 [Track B](../benchmarks/sweet_sweet_track_b_20261205.json)).
+A Stage-2 scale-up (`sweet_sweet_finalists_3m_20261205`, 15 finalist arms × `3,000,000` real
+transitions = `45M` total transitions, `seed=0`, saving `best.pt`/`final.pt`) reached **70.1%**
+frozen deterministic greedy route progress (`ppo smg_rl_recipe`, 0 damage, `89.9%` train peak),
+**69.3%** best greedy / **80.3%** max sampled (`ppo_gru smg_rl_recipe`), and **93.6%** canonical
+`full_start` training peak (`13.6 m` from the star, `ppo route_potential`, `56.9%` best greedy),
+while Track B `ppo go_explore_plus_dist3d_plus_novelty` explored **38.3%** (`2,048` archive cells)
+without any human route (`0/16` canonical-start stars at 3M;
+[3M finalists](../benchmarks/sweet_sweet_finalists_3m_20261205.json)).
 [100-coin replays](IMPORT_DS.md#objectives-and-mission-filters) and
 [stopped Thwomp seed plans](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
 The Windows GNU adapter build passed 400 Python tests without skips and 229

@@ -122,7 +122,10 @@ stable death-free behavior across seeds/perturbations remains open.
   Sweet Sweet original benchmark across 8 algorithm families (`ppo`, `ppo_gru`, `btr`, `bbf_lite`,
   `qrdqn`, `ga`, `es`, `world_model`), Track A (Known Route) vs. Track B (Unknown Route), 4 spawn
   regimes, and a strict invariant base reward contract (`death=0`, fixed `damage=-1`, fixed `goal=+50`)
-  is documented in [TWO_TRACK_BENCHMARK](TWO_TRACK_BENCHMARK.md).
+  plus a 15-arm Stage-2 scale-up at `3,000,000` real transitions per arm (`45M` total: `ppo smg_rl_recipe`
+  **70.1%** frozen greedy, `ppo_gru` **69.3%** best greedy / **80.3%** max sampled, `ppo route_potential`
+  **93.6%** `full_start` peak at `13.6 m` from star; Track B `go_explore` **38.3%** archive peak, `0/16`
+  full stars from entrance) are documented in [TWO_TRACK_BENCHMARK](TWO_TRACK_BENCHMARK.md).
 - Larger-budget (`1M–5M+` transitions), recurrent, sensor and full-course pixel training experiments
   remain open. The completed finite comparisons and failed frozen evaluations
   remain separate from exploration-archive statistics and original-game evidence.

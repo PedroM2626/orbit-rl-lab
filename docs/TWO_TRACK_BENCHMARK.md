@@ -107,8 +107,8 @@ Report artifacts: [sweet_sweet_track_b_20261205.json](../benchmarks/sweet_sweet_
 
 ## 6. Key Empirical Findings & Honest Limits
 
-1. **Known Route vs. Unknown Route separation:** Every algorithm progressed substantially further on Track A than on Track B at 120k transitions (`ga` 10.0% vs. 3.7%; `es` 8.7% vs. 5.7%; `ppo` 7.4% vs. 3.2%; `ppo_gru` 5.7% vs. 2.3%; `qrdqn` 4.1% vs. 1.2%).
-2. **Bidirectional route potential vs. discrete/ratcheted waypoints (Track A):** Under `death_penalty = 0`, `ppo` with **`route_potential` (`7.4 ± 0.3%`)** nearly doubled `waypoint_discrete` (`4.1%`), `smg_rl_recipe` (`4.1%`), and `route_continuous_ratchet` (`3.9%`) in frozen greedy evaluation because retreating along the polyline immediately incurs negative shaping without breaking policy invariance (Ng et al., 1999).
+1. **Known and unknown routes:** At 120k transitions, the best tested known-route settings reached higher greedy mean progress for `ga` (10.0% and 3.7% on the respective tracks), `es` (8.7% and 5.7%), `ppo` (7.4% and 3.2%), `ppo_gru` (5.7% and 2.3%) and `qrdqn` (4.1% and 1.2%). BTR and BBF-lite tied to the displayed precision.
+2. **Bidirectional route potential (Track A):** Under `death_penalty = 0`, `ppo` with `route_potential` reached **7.4 ± 0.3%** in frozen greedy evaluation. The same learner reached 4.1% with `waypoint_discrete`, 4.1% with `smg_rl_recipe` and 3.9% with `route_continuous_ratchet`. The `route_potential` reward includes negative progress when the agent retreats along the polyline.
 3. **Opposite effect for 3D Euclidean potential vs. ratchet (Track B):** On Sweet Sweet's curved conveyor-cake topology, straight-line `dist3d_potential` collapsed to `0.0%` greedy (despite reaching `16.8%` stochastically), whereas `dist3d_plus_novelty` (`3.2%`), `go_explore` (`3.1%`), `dist3d_ratchet` (`2.4%`), and `es` (`5.7%`, `278.42 m`) escaped the entrance local minimum.
 4. **Stochastic-to-greedy collapse vs. deterministic evolution:** During training, Track A `ppo` / `ppo_gru` reached **24.4–27.7%** of Sweet Sweet from `full_start`, yet dropped to **3.9–7.4%** under frozen greedy evaluation. In contrast, **`ga` (`10.0%` greedy vs. `10.4%` train)** and **`es` (`8.7%` greedy vs. `8.7%` train on Track A; `5.7%` greedy on Track B)** exhibited almost zero collapse because their fitness directly evaluates deterministic rollouts.
 5. **Self-discovered Go-Explore archive matches known-route exploration depth without demonstrations:** On Track B (zero waypoints), the native snapshot archive discovered **624–770 cells** and reached **21.6–26.7%** of Sweet Sweet (`btr go_explore_plus_dist3d_plus_novelty` 26.7%, `ppo go_explore_plus_dist3d_plus_novelty` 21.6% overall / 12.0% `full_start`), matching Track A's PPO training peak (`26.7%`) without any human trajectory — though distilling archive exploration back into a single deterministic `full_start` policy remains an open challenge at 120k steps.
@@ -116,18 +116,62 @@ Report artifacts: [sweet_sweet_track_b_20261205.json](../benchmarks/sweet_sweet_
 
 ---
 
-## 7. Reproduction Commands
+## 7. How the DS recipe maps to Sweet Sweet
+
+`mario64ds_rl_recipe` is the route reward used by a Sweet Sweet experiment. It pays only for improvements over the agent's best position along the route, with a 3.5 m corridor, 6 m lookahead, 3 m lookbehind and a total route reward of 25. The pilot evaluated this reward with PPO and QR-DQN. The finalist preset uses QR-DQN from the full start for this reward. BTR has separate finalist arms with `smg_rl_recipe` on the known-route track and `go_explore_plus_dist3d_plus_novelty` on the unknown-route track. [Reward implementation](../python/mario_rl/benchmark_suite.py). [Finalist preset](../tools/run_benchmark_matrix.py).
+
+The documented Tick Tock Clock agent in `mario64ds-rl` uses a BTR-style visual policy in DeSmuME. Its TTC training uses four 84 × 84 grayscale frames and a human waypoint route for rewards. The Sweet Sweet finalist uses LiDAR observations, `compact21` actions and the simulator's own route from its saved Sweet Sweet replay. [TTC BTR experiments](https://github.com/PedroM2626/mario64ds-rl#tick-tock-clock-current-btr-experiments).
+
+## 8. Finalist confirmations
+
+The finalist matrix uses 3 million transitions per run, seed 0, LiDAR and 16 frozen entrance evaluations. After the complete matrix is saved, `tools/run_sweet_sweet_followups.py` ranks the configurations by frozen greedy success rate, clean success rate, mean route progress and mean best goal distance. It repeats the top three on seeds 1 and 2 and separately runs BTR with `mario64ds_rl_recipe` on seeds 0, 1 and 2. With `--report` alone the tool prints the plan. It starts training when given `--train` and a new `--output` path. [Follow-up runner](../tools/run_sweet_sweet_followups.py).
+
+## 9. Stage-2 Scale-Up: 3,000,000 Real Transitions per Arm (15 Finalists, 45M Total)
+
+All 15 finalist arms (10 Track A + 5 Track B) completed **3,000,000 real transitions** each (`seed = 0`, `num_envs = 64`, `--obs lidar`, invariant contract `death = 0`, `damage = -1`, `goal = +50`, `step = 0`), evaluated every `250,000` transitions on **16 frozen canonical `full_start` episodes** (`greedy` for all learners + `sampled` for `ppo`/`ppo_gru`), saving both `best.pt` and `final.pt` checkpoints.
+
+Report artifacts: [sweet_sweet_finalists_3m_20261205.json](../benchmarks/sweet_sweet_finalists_3m_20261205.json), [sweet_sweet_finalists_3m_20261205_aggregated.json](../benchmarks/sweet_sweet_finalists_3m_20261205_aggregated.json), and [sweet_sweet_finalists_3m_20261205_sampled.json](../benchmarks/sweet_sweet_finalists_3m_20261205_sampled.json).
+
+| Track | Algorithm | Reward Mode | Spawn Mode | Best Greedy (`best.pt`) | Final Greedy (3.0M) | Best Sampled (mean / max) | Train `full_start` Peak | Train Overall Peak | Assisted Stars / Archive | Wall (s) |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `known_route` | `ppo` | `smg_rl_recipe` | `full_start` | **70.1%** (@3.0M, 107.6 m) | **70.1%** (0 dmg) | 46.5% / 70.6% | 89.9% (27.0 m) | 89.9% | — | 1,412 |
+| `known_route` | `ppo_gru` | `smg_rl_recipe` | `full_start` | **69.3%** (@3.0M, 111.6 m) | **64.1%** | **54.1% / 80.3%** (60.8 m) | 88.4% (32.1 m) | 88.4% | — | 1,844 |
+| `known_route` | `ppo` | `route_potential` | `full_start` | **56.9%** (@2.75M, 148.8 m) | 7.7% | 39.1% / 78.0% (69.5 m) | **93.6% (13.6 m)** | 93.6% | — | 1,321 |
+| `known_route` | `ppo` | `waypoint_discrete` | `full_start` | **50.4%** (@3.0M, 157.8 m) | 36.4% | 46.6% / 78.7% (74.7 m) | 82.0% (54.2 m) | 82.0% | — | 1,350 |
+| `known_route` | `ppo` | `route_continuous_ratchet` | `full_start` | 33.1% (@2.5M, 228.4 m) | 7.2% | 43.5% / 67.0% | 82.4% (52.6 m) | 82.4% | — | 1,396 |
+| `known_route` | `ppo` | `route_potential` | `random_anchor` | 19.3% (@2.5M) | 2.1% | 13.5% / 35.0% | 84.7% (21.3 m) | **100.0%** | **57** / 11,098 stars | 908 |
+| `known_route` | `ga` | `smg_rl_recipe` | `full_start` | 14.7% (@2.27M, 270.5 m) | 14.7% | — | 17.4% | 17.4% | — | 2,298 |
+| `known_route` | `qrdqn` | `mario64ds_rl_recipe` | `full_start` | 11.7% (@2.0M) | 11.1% | — | 33.1% (218.7 m) | 33.1% | — | 1,326 |
+| `known_route` | `ppo` | `route_potential` | `reverse_curriculum` | 4.1% (@2.5M) | 4.1% | 6.0% / 9.8% | 0.0% (0 eps) | **100.0%** | **2,618** / 14,025 stars (`frontier=3/12`) | 737 |
+| `known_route` | `btr` | `smg_rl_recipe` | `full_start` | 2.4% (@250k) | 0.0% | — | 5.5% | 5.5% | — | 2,846 |
+| `unknown_route` | `ppo` | `sparse_only` | `full_start` | **7.6%** (@1.5M) | 1.7% | 3.1% / 6.2% | 12.7% | 12.7% | — | 904 |
+| `unknown_route` | `ppo` | `dist3d_plus_novelty` | `full_start` | **7.5%** (@1.25M) | 4.1% | **5.5% / 11.6%** | **13.5%** | 13.5% | — | 2,003 |
+| `unknown_route` | `es` | `dist3d_ratchet` | `full_start` | 4.5% (@1.76M) | **4.5%** | — | 5.6% | 5.6% | — | 1,632 |
+| `unknown_route` | `ppo` | `go_explore_plus_dist3d_plus_novelty` | `go_explore_archive` | 4.0% (@750k) | 2.3% | 3.1% / 4.4% | 10.2% (197.4 m) | **38.3%** | **2,048 cells (cap)** | 2,861 |
+| `unknown_route` | `btr` | `go_explore_plus_dist3d_plus_novelty` | `go_explore_archive` | 0.2% (@250k) | 0.0% | — | 2.6% | 21.6% | **2,048 cells (cap)** | 5,333 |
+
+### Key Scaling Insights (120k → 3M Transitions)
+
+1. **Controlled ablation of the `smg-rl` recipe (`waypoint_discrete` + 3D voxel novelty):** Adding only `0.02 / visits^0.5` 3D voxel novelty to discrete waypoints raised PPO's frozen deterministic greedy progress from **50.4% best / 36.4% final** (`waypoint_discrete`) to **70.1% best & final** (`smg_rl_recipe`, `+33.7 pp` final greedy, 0 damage), and `ppo_gru` with the same recipe reached **69.3% best greedy** and **54.1% mean / 80.3% max sampled** (`60.8 m` from the star).
+2. **`route_potential` reached closest to the Power Star from the entrance (`93.6%`, `13.6 m`),** with `56.9%` best greedy at 2.75M, before late-training deterministic oscillation (`7.7%` at 3.0M) — confirming the importance of `best.pt` checkpointing and LR/entropy annealing.
+3. **Complete scaling reversal across algorithm families:** Whereas `ga` (`10.0%`) and `es` (`8.7%`) led at 120k, at 3M on-policy gradient RL (`ppo` **70.1%**, `ppo_gru` **69.3%**) outperformed evolutionary search (`ga` **14.7%**, `es` **4.5%**) and value-based learners (`qrdqn` **11.7%** greedy / **33.1%** train; `btr` **2.4%** greedy / **5.5%** train) by **4.7×–29×**. `qrdqn` with ε-greedy exploration beat NoisyNet-only `btr` (`33.1%` vs. `5.5%` train peak) even after adding random warmup to `btr`.
+4. **Spawn regimes at 3M:** Both `random_anchor` (**57** star completions from anchors) and `reverse_curriculum` (**2,618** star completions from the last 3 anchors, unlocking `frontier = 3/12`) solved the end of Sweet Sweet (`100%` route), but because `reverse_curriculum` never unlocked back to the entrance within 3M transitions (`0` `full_start` episodes), `full_start` evaluation remained at `4.1%`.
+5. **Track B (Unknown Route) at 3M:** Without waypoints, every arm plateaued below `8%` frozen greedy (`ppo dist3d_plus_novelty` 7.5% best / 11.6% sampled; `es` 4.5% with zero collapse), while **`ppo go_explore_plus_dist3d_plus_novelty` saturated its 2,048-cell archive and explored `38.3%` of Sweet Sweet** without demonstrations — confirming that Phase-2 policy distillation from the archive back to `full_start` is the key missing piece for unknown-route completion.
+6. **Honest limit:** Full canonical-start star completion (`100%` from entrance) remains `0/16` at 3M transitions (`ppo route_potential` reached `93.6%` / `13.6 m` and `ppo smg_rl_recipe` reached `89.9%` / `27.0 m` from entrance).
+
+## 10. Reproduction Commands
 
 ```powershell
-# Track A (Known Route, 32 runs)
+# Stage-1 Screening: Track A (32 runs) & Track B (36 runs) at 120k transitions
 python tools/run_benchmark_matrix.py --study sweet_sweet_two_track_20261205 --track track_a --level levels/sweet_sweet_original.json --variant scenario_1 --sequence examples/sequences/sweet_sweet_scenario_1.json --obs lidar --seeds 0 1 --transitions 120000 --eval-every 40000 --eval-episodes 8 --num-envs 32 --device cuda --report-out benchmarks/sweet_sweet_track_a_20261205.json
-
-# Track B (Unknown Route, 36 runs)
 python tools/run_benchmark_matrix.py --study sweet_sweet_two_track_20261205 --track track_b --level levels/sweet_sweet_original.json --variant scenario_1 --sequence examples/sequences/sweet_sweet_scenario_1.json --obs lidar --seeds 0 1 --transitions 120000 --eval-every 40000 --eval-episodes 8 --num-envs 32 --device cuda --report-out benchmarks/sweet_sweet_track_b_20261205.json
 
+# Stage-2 Finalists: 15 arms at 3,000,000 transitions (seed 0, best.pt + final.pt)
+python tools/run_benchmark_matrix.py --study sweet_sweet_finalists_3m_20261205 --track finalists --level levels/sweet_sweet_original.json --variant scenario_1 --sequence examples/sequences/sweet_sweet_scenario_1.json --obs lidar --seeds 0 --transitions 3000000 --eval-every 250000 --eval-episodes 16 --num-envs 64 --device cuda --report-out benchmarks/sweet_sweet_finalists_3m_20261205.json
+
 # Query SQLite registry, export Markdown/JSON tables, and plot learning curves
-python tools/query_experiments.py --db runs/experiments.db --study sweet_sweet_two_track_20261205 --json-out benchmarks/sweet_sweet_two_track_20261205_aggregated.json --plot-out runs/sweet_sweet_two_track_20261205/curves.png
+python tools/query_experiments.py --db runs/experiments.db --study sweet_sweet_finalists_3m_20261205 --json-out benchmarks/sweet_sweet_finalists_3m_20261205_aggregated.json --plot-out runs/sweet_sweet_finalists_3m_20261205/curves_greedy.png
 
 # Inspect live TensorBoard curves
-tensorboard --logdir runs/tensorboard/sweet_sweet_two_track_20261205
+tensorboard --logdir runs/tensorboard/sweet_sweet_finalists_3m_20261205
 ```
