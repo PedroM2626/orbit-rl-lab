@@ -113,11 +113,20 @@ bounce timing. The result shows that the mesh phase affects the contact.
 The original actor clocks and the remaining contact error still need calibration.
 [Contact samples](../benchmarks/galaxy_ground_pound_20261206.json).
 
-A rotating mesh now carries a supported rider with the tangential velocity of
-its rotation (evaluated at the rider's position) instead of only the imported
-constant `surface_velocity`. Without it, the spiral `KoopaVs3RotateStepD`
-turns under a standing character and drops him down the step. All existing sim
-tests still pass.
+A supported rider follows the mesh's pose change. The separate surface
+velocity represents flow relative to that pose, such as a conveyor. The
+experimental tangential push applied the rotation twice. The experimental
+contact grace also reported grounded controls after the floor was lost.
+Those experiments produced a surviving replay, but the measured disk phase
+still leaves later contact and damage discrepancies.
+
+In three recorded safe bounces, the original lateral drift fell from about
+10 to 5.47–5.49 source units per Wii frame. At the measured disk phase, the
+native recorded branch reproduces the first bounce in the pair ending at
+3803. Its first sustained ground sample on the disk arrives at 3863,
+16 Wii frames after the original grounded sample. It leaves the disk during
+the run and reaches zero health at 3939, while Dolphin still has two points.
+[Rechecked contacts and drift](../benchmarks/galaxy_center_disk_phase_20261206.json).
 
 Capture the disk itself with `measure_galaxy_fire.py --rotating-disk` on the
 verified Galaxy 1 USA executable. The trace locates `KoopaVs3RotateStepD` by

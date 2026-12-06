@@ -96,17 +96,14 @@ impl Burn {
                 mut drift,
             } => {
                 if grounded && self.rise <= 0.0 {
+                    drift *= 0.5;
                     if burning_floor {
                         self.rise = FIRST_JUMP;
-                        drift *= 0.5;
                     } else if bounced {
                         self.phase = Phase::Windup { frames: 1 };
                         self.rise = 0.0;
-                        drift *= 0.5;
                         return Some(self.drive(Vec3::ZERO, None));
                     } else {
-                        // First bounce: preserve horizontal drift (don't halve)
-                        // to match Dolphin's timing of reaching the disk.
                         bounced = true;
                         self.rise = SECOND_JUMP;
                     }
@@ -241,7 +238,7 @@ impl State {
 
 #[cfg(test)]
 mod tests {
-    use super::Burn;
+    use super::{Burn, Phase};
     use glam::Vec3;
 
     #[test]
@@ -260,6 +257,19 @@ mod tests {
             "{step} vs {measured_step}"
         );
         assert_eq!(burn.rise, 39.0);
+    }
+
+    #[test]
+    fn first_safe_bounce_reduces_drift_before_steering() {
+        let mut burn = Burn::new(Vec3::ZERO, Vec3::Z, Vec3::Y, 0.01);
+        burn.rise = -5.0;
+        burn.phase = Phase::FireDance {
+            bounced: false,
+            drift: Vec3::Z * 10.0,
+        };
+        let drive = burn.update(Vec3::Y, Vec3::Z, true, false).unwrap();
+        assert!((drive.planar.z - 5.5 * 0.6).abs() < 1e-5);
+        assert!(matches!(burn.phase, Phase::FireDance { bounced: true, .. }));
     }
 
     #[test]

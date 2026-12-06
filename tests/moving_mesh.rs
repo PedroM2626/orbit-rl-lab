@@ -33,6 +33,31 @@ fn triangle_mesh_pose_and_motion_carry_a_grounded_character() {
 }
 
 #[test]
+fn walking_off_a_rotating_mesh_loses_ground_contact() {
+    let level: Level = serde_json::from_value(json!({
+        "schema_version":1,"id":"rotating_edge","name":"Rotating edge",
+        "spawn":{"position":[0,0.45,0]},"bounds":{"min":[-20,-10,-20],"max":[20,10,20]},
+        "meshes":[{
+            "id":"floor","vertices":[[-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1]],
+            "triangles":[[0,2,1],[0,3,2]],"motion":{"kind":"rotate","axis":[0,1,0],"speed":0.1}
+        }]
+    }))
+    .unwrap();
+    let course = CompiledLevel::new(level, "").unwrap();
+    let mut state = State::new(&course, 0);
+    state.step(&course, &[0.0; 5]);
+    assert!(state.grounded);
+    for _ in 0..30 {
+        state.step(&course, &[1.0, 0.0, 0.0, 0.0, 0.0]);
+        if state.position.x > 1.5 {
+            assert!(!state.grounded, "ground contact outside the rotating mesh");
+            return;
+        }
+    }
+    panic!("the character did not reach the edge");
+}
+
+#[test]
 fn sampled_rotation_holds_each_angle_and_carries_the_grounded_rider() {
     let level: Level = serde_json::from_value(json!({
         "schema_version":1,"id":"sampled_mesh","name":"Sampled rotation",

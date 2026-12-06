@@ -481,11 +481,11 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   rotação); o campo opcional `Motion.activation` existe como ponto de
   extensão para plataformas futuras. O início da rotação, o clipping e os
   contatos posteriores continuam pendentes.
-  Também foi adicionado o carregamento de superfície das malas giratórias:
-  um cavaleiro suportado recebe a velocidade tangencial da rotação (avaliada
-  na posição do cavaleiro) em vez apenas da `surface_velocity` importada
-  constante, o que evita o disco espiral girar debaixo do personagem e
-  derrubá-lo do degrau.
+  A revisão restaurou a colisão como condição de apoio e removeu o impulso
+  tangencial extra, pois a mudança de pose já transporta o personagem.
+  As três continuações com quique seguro no Dolphin mostram redução da
+  velocidade lateral no primeiro quique. Os contatos e o dano após o quique
+  continuam divergindo.
   [Medição e comparação do disco](../benchmarks/galaxy_center_disk_phase_20261206.json).
   [Comparação das reações](IMPORT_GALAXY.md#strong-fire-hit-response).
 - `LavaProminenceTriple`: em 5 de dezembro de 2026 o sensor angular de três

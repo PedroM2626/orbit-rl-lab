@@ -1828,11 +1828,6 @@ pub struct State {
     wall_normal: Vec3,
     #[serde(skip)]
     coyote: f32,
-    /// Grace seconds for staying grounded on a rotating mesh when contact is
-    /// briefly lost (Galaxy's spiral disk rotates under the character, so
-    /// contact flickers between frames).
-    #[serde(skip)]
-    mesh_contact_grace: f32,
     #[serde(skip)]
     wall_timer: f32,
     #[serde(skip)]
@@ -2289,7 +2284,6 @@ impl State {
             ground_props: SurfaceProps::default(),
             wall_normal: Vec3::ZERO,
             coyote: 0.0,
-            mesh_contact_grace: 0.0,
             wall_timer: 0.0,
             jump_held: false,
             ground_brake: None,
@@ -5460,28 +5454,7 @@ impl State {
             }
             let supported_before_collision = self.grounded;
             let floor_props = self.ground_props;
-            // Grace for rotating meshes: if we were supported by a rotating
-            // mesh and just lost contact, stay grounded for a few frames so
-            // the spinning disk has time to rotate back under us.
-            let rotating_support = self.support.and_then(|s| match s {
-                Support::Mesh(j) => Some(
-                    c.level.meshes[c.moving_meshes[j].mesh]
-                        .motion
-                        .as_ref()
-                        .map_or(false, |m| m.kind == "rotate"),
-                ),
-                _ => None,
-            });
-            if supported_before_collision && rotating_support == Some(true) {
-                self.mesh_contact_grace = 0.12; // ~2 frames at 30 Hz
-            }
-            self.mesh_contact_grace = (self.mesh_contact_grace - DT).max(0.0);
-            if self.mesh_contact_grace > 0.0 {
-                // Keep grounded while grace remains; contact will be
-                // re-established by moving_contacts if the disk rotates back.
-            } else {
-                self.grounded = false;
-            }
+            self.grounded = false;
             self.support = None;
             self.ground_velocity = Vec3::ZERO;
             self.ground_props = SurfaceProps::default();
@@ -6341,7 +6314,7 @@ impl State {
                             world,
                             depth,
                             Some(Support::Mesh(j)),
-                            self.mesh_surface_velocity(c, j, self.position),
+                            self.mesh_surface_velocity(c, j),
                             props,
                         );
                     }
@@ -6422,10 +6395,6 @@ impl State {
             self.support = support;
             self.ground_velocity = surface_velocity;
             self.ground_props = props;
-            // Contact (re-)established with a rotating mesh: clear grace.
-            if matches!(support, Some(Support::Mesh(_))) {
-                self.mesh_contact_grace = 0.0;
-            }
         } else if slope.abs() < 0.25 {
             self.wall_normal = normal;
             self.wall_timer = if props.no_wall_jump {
@@ -6657,54 +6626,20 @@ impl State {
             Vec3::ONE
         }
     }
-    /// The world-space velocity of a moving mesh's surface at `point`, in m/s.
-    /// A rotating platform carries a rider tangentially; a single constant
-    /// `surface_velocity` cannot express that, so the rotation is evaluated at
-    /// the rider's position. Disabled by default because on Galaxy's spiral
-    /// `KoopaVs3RotateStepD` it can push a supported rider off the disk instead
-    /// of carrying them; enable with `GALAXY_FIRE_SURFACE_CARRY=1`.
-    fn mesh_surface_velocity(&self, c: &CompiledLevel, j: usize, point: Vec3) -> Vec3 {
+    /// Surface motion relative to the mesh pose, such as a conveyor belt.
+    /// Rigid rotation and translation already carry the rider through the pose change.
+    fn mesh_surface_velocity(&self, c: &CompiledLevel, j: usize) -> Vec3 {
         let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
         let Some(motion) = mesh.motion.as_ref() else {
             return mesh.surface_velocity;
         };
-        if std::env::var_os("GALAXY_FIRE_SURFACE_CARRY").is_none() {
-            return mesh.surface_velocity;
-        }
         if let Some(spec) = motion.ds_clock.as_ref().filter(|s| s.actor == "belt") {
             return motion.axis * self.mesh_dyn[j].ds_clock.belt_velocity(spec);
         }
         if let Some(spec) = motion.ttc.as_ref().filter(|s| s.actor == "treadmill") {
             return motion.axis * self.mesh_dyn[j].ttc.velocity * spec.scale * 30.0;
         }
-        // Sampled rotations are only known frame by frame; keep their imported
-        // flow rather than inventing an angular velocity between samples.
-        if motion.sampled_rotation.is_some() {
-            return mesh.surface_velocity;
-        }
-        match motion.kind.as_str() {
-            "rotate" | "swing" => {
-                let (position, _) = self.mesh_pose(c, j);
-                let axis = motion.axis.normalize_or_zero();
-                let omega = if motion.kind == "swing" {
-                    let time = self.mesh_dyn[j].clock * c.time_scale;
-                    axis * motion.amplitude
-                        * motion.speed
-                        * (motion.speed * time + motion.phase).cos()
-                        * c.time_scale
-                } else {
-                    axis * motion.speed * c.time_scale
-                };
-                // Weak carry: only a fraction of the tangential velocity, so the
-                // rider stays on the same spiral step without being pushed off.
-                let carry_scale = std::env::var_os("GALAXY_FIRE_SURFACE_CARRY_SCALE")
-                    .and_then(|v| v.into_string().ok())
-                    .and_then(|v| v.parse::<f32>().ok())
-                    .unwrap_or(0.3);
-                omega.cross(point - position) * carry_scale + mesh.surface_velocity
-            }
-            _ => mesh.surface_velocity,
-        }
+        mesh.surface_velocity
     }
     /// Current pose of moving mesh `j`: its motion at the mesh clock, plus the seesaw tilt and the fall.
     fn mesh_pose(&self, c: &CompiledLevel, j: usize) -> (Vec3, Quat) {
