@@ -380,8 +380,9 @@ The Two-Track Benchmark Suite (`python/mario_rl/benchmark_suite.py`, `python/mar
 (`death_penalty = 0.0`, fixed `damage_penalty = 1.0`, fixed `goal_reward = 50.0`, `step_cost = 0.0`)
 while varying only route/exploration shaping across **Track A (Known Route)** and
 **Track B (Unknown Route)** and 8 learner families (`ppo`, `ppo_gru`, `btr`, `bbf_lite`, `qrdqn`,
-`ga`, `es`, `world_model`). Full protocol, 68-run 120k screening, and 15-arm 3M finalist scale-up
-(`45M` real transitions: `ppo smg_rl_recipe` **70.1%** frozen greedy, `ppo_gru smg_rl_recipe`
-**69.3%** best greedy / **80.3%** max sampled, `ppo route_potential` **93.6%** `full_start` peak /
-`13.6 m` from star; Track B `go_explore` **38.3%** archive peak with 2,048 cells; `0/16` full stars
-from entrance at 3M) are documented in [TWO_TRACK_BENCHMARK](TWO_TRACK_BENCHMARK.md).
+`ga`, `es`, `world_model`, plus vendored official `VIPTankz/BTR` MIT as `official_btr`). Full protocol,
+68-run 120k screening, 15-arm 3M finalist scale-up, and 3-seed confirmation (`ppo waypoint_discrete`
+**59.2 ± 6.2%** `best.pt` / **86.4 ± 3.2%** train peak with zero seed collapse; `ppo_gru smg_rl_recipe`
+**53.6 ± 22.4%**; `ppo smg_rl_recipe` **48.0 ± 19.9%**; `btr mario64ds_rl_recipe` **3.0 ± 0.8%**;
+`official_btr smg_rl_recipe` **1.4 ± 0.9%**; `0/48` canonical-start stars at 3M) are documented in
+[TWO_TRACK_BENCHMARK](TWO_TRACK_BENCHMARK.md).

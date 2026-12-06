@@ -123,6 +123,13 @@ frozen deterministic greedy route progress (`ppo smg_rl_recipe`, 0 damage, `89.9
 while Track B `ppo go_explore_plus_dist3d_plus_novelty` explored **38.3%** (`2,048` archive cells)
 without any human route (`0/16` canonical-start stars at 3M;
 [3M finalists](../benchmarks/sweet_sweet_finalists_3m_20261205.json)).
+A 3-seed Stage-3 confirmation on 6 December 2026 (`seeds 0, 1, 2` × 3M, also vendoring
+official `VIPTankz/BTR` MIT in `third_party/btr/` as `official_btr`) showed `ppo waypoint_discrete`
+had the highest 3-seed stability (**59.2 ± 6.2%** `best.pt`, **45.7 ± 12.0%** final, **86.4 ± 3.2%**
+train peak, zero seed collapse), ahead of `ppo_gru smg_rl_recipe` (**53.6 ± 22.4%** `best.pt`),
+`ppo smg_rl_recipe` (**48.0 ± 19.9%**), `btr mario64ds_rl_recipe` (**3.0 ± 0.8%**), and
+`official_btr smg_rl_recipe` (**1.4 ± 0.9%**; `0/48` canonical-start stars across 3 seeds,
+[3-seed confirmations](../benchmarks/sweet_sweet_finalists_3m_replications_20261206.json)).
 [100-coin replays](IMPORT_DS.md#objectives-and-mission-filters) and
 [stopped Thwomp seed plans](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
 The Windows GNU adapter build passed 400 Python tests without skips and 229

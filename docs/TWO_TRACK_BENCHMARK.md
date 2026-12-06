@@ -168,7 +168,27 @@ Report artifacts: [sweet_sweet_finalists_3m_20261205.json](../benchmarks/sweet_s
 5. **Track B (Unknown Route) at 3M:** Without waypoints, every arm plateaued below `8%` frozen greedy (`ppo dist3d_plus_novelty` 7.5% best / 11.6% sampled; `es` 4.5% with zero collapse), while **`ppo go_explore_plus_dist3d_plus_novelty` saturated its 2,048-cell archive and explored `38.3%` of Sweet Sweet** without demonstrations — confirming that Phase-2 policy distillation from the archive back to `full_start` is the key missing piece for unknown-route completion.
 6. **Honest limit:** Full canonical-start star completion (`100%` from entrance) remains `0/16` at 3M transitions (`ppo route_potential` reached `93.6%` / `13.6 m` and `ppo smg_rl_recipe` reached `89.9%` / `27.0 m` from entrance).
 
-## 10. Reproduction Commands
+## 10. Stage-3 Multi-Seed Confirmation & Official BTR Comparison (Seeds 0, 1, 2 × 3M = 45M Total)
+
+To test seed stability and directly compare **Official BTR (`official_btr`, vendored from `VIPTankz/BTR` MIT in `third_party/btr/`, with official hyperparameters `lr=5e-5`, `gamma=0.997`, `linear_size=512`, `reward_clip=[-1, 1]`, `min_sampling_size=20k`, `eps_steps=40k` `1.0 -> 0.01`, `PER beta=0.45`, `target_replace=500`)** against `altBTR` (`btr`) and the top 3 Stage-2 finalists, `tools/run_sweet_sweet_followups.py --include-official-btr --train` ran **12 additional 3M runs** (`seeds 1, 2` for the top 3 finalists + `seeds 0, 1, 2` for `btr mario64ds_rl_recipe` and `official_btr smg_rl_recipe`).
+
+Report artifact: [sweet_sweet_finalists_3m_replications_20261206.json](../benchmarks/sweet_sweet_finalists_3m_replications_20261206.json).
+
+| Algorithm | Reward Mode | Seeds | Best Greedy (`best.pt`, mean ± std) | Final Greedy (3.0M, mean ± std) | Per-Seed `best.pt` Greedy | Train `full_start` Peak (mean ± std) | Mean Wall (s) |
+| --- | --- | ---: | ---: | ---: | --- | ---: | ---: |
+| `ppo` | `waypoint_discrete` | 3 | **59.2 ± 6.2%** | **45.7 ± 12.0%** | `50.4%`, `62.7%`, `64.4%` | **86.4 ± 3.2%** (min `16.0 m`) | 1,298 |
+| `ppo_gru` | `smg_rl_recipe` | 3 | **53.6 ± 22.4%** | 36.5 ± 23.0% | `69.3%`, `69.6%`, `22.0%` | 75.5 ± 17.7% | 1,995 |
+| `ppo` | `smg_rl_recipe` | 3 | 48.0 ± 19.9% | 37.2 ± 23.3% | `70.1%`, `52.0%`, `21.8%` | 70.0 ± 28.1% | 1,336 |
+| `btr` (altBTR) | `mario64ds_rl_recipe` | 3 | 3.0 ± 0.8% | 2.4 ± 1.5% | `2.4%`, `4.1%`, `2.6%` | 14.0 ± 6.9% | 3,343 |
+| `official_btr` | `smg_rl_recipe` | 3 | 1.4 ± 0.9% | 0.1 ± 0.1% | `1.4%`, `2.4%`, `0.2%` | 6.6 ± 0.5% | 2,459 |
+
+### Multi-Seed & Official BTR Conclusions
+
+1. **Multi-seed reversal between `waypoint_discrete` and `smg_rl_recipe`:** While `smg_rl_recipe` achieved the highest single-seed greedy peak (`70.1%` on seed 0), adding 3D voxel novelty caused **seed 2** to stall early in both `ppo` (`21.8%`) and `ppo_gru` (`22.0%`). Pure **`ppo | waypoint_discrete`** had **zero seed collapse**, achieving the highest 3-seed mean (**59.2 ± 6.2%** `best.pt`, **45.7 ± 12.0%** final, **86.4 ± 3.2%** train peak, `16.0 m` closest approach to the star on seed 2) with **3.5× lower variance**.
+2. **Both `altBTR` and `official_btr` stall on 1D LiDAR Sweet Sweet at 3M:** Across all 3 seeds, neither `btr mario64ds_rl_recipe` (`3.0 ± 0.8%` greedy, `14.0 ± 6.9%` train) nor `official_btr smg_rl_recipe` (`1.4 ± 0.9%` greedy, `6.6 ± 0.5%` train) matched on-policy `PPO`/`PPO-GRU` (`48.0–59.2%`), proving the gap is structural to off-policy IQN+Munchausen bootstrapping on moving conveyor traps at 3M LiDAR transitions rather than missing official hyperparameters (`reward_clip`, `gamma=0.997`, `linear_size=512`, `eps_steps=40k`). Note that `official_btr` also supports the unchanged vendored `ImpalaCNNLargeIQN` `Agent.py` directly on `obs_mode="pixels"` for future visual replication.
+3. **Full canonical-start star completion remains `0/48` across all 3 seeds at 3M transitions.**
+
+## 11. Reproduction Commands
 
 ```powershell
 # Stage-1 Screening: Track A (32 runs) & Track B (36 runs) at 120k transitions
