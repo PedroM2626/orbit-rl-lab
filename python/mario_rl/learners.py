@@ -43,6 +43,7 @@ ALL_ALGORITHMS = (
     "ppo",
     "ppo_gru",
     "btr",
+    "official_btr",
     "bbf_lite",
     "qrdqn",
     "ga",
@@ -885,73 +886,219 @@ def run_benchmark_arm(
                 )
                 _save_ckpt("final.pt", {"step": int(task.transitions), "eval": final_eval, **_ppo_ckpt()})
 
-            # ----- BTR / altBTR & BBF-lite -----
-            elif algorithm in ("btr", "bbf_lite"):
-                vcfg = ValueConfig(
-                    hidden=256,
-                    gamma=0.99,
-                    lr=1e-4,
-                    batch_size=64,
-                    target_interval=500,
-                    munchausen=True,
-                    spectral=True,
-                    noisy=True,
-                )
-                capacity = min(250_000, max(20_000, total_transitions))
-                learning_starts = min(4096, max(256, total_transitions // 20))
-                update_every = max(1, (1 if algorithm == "bbf_lite" else 2) if config.num_envs >= 32 else (2 if algorithm == "bbf_lite" else 4))
-                agent = ValueAgent(obs_shape, num_actions, vcfg, device=use_device)
-                replay_dtype = np.uint8 if len(obs_shape) == 3 else np.float32
-                replay = Replay(capacity, obs_shape, dtype=replay_dtype, alpha=0.2)
-                replay_rng = np.random.default_rng(config.seed + 5151)
-                nstep = NStep(config.num_envs, n=3, gamma=vcfg.gamma)
-                updates_per_step = 2 if algorithm == "bbf_lite" else 1
-                reset_interval = max(10_000, total_transitions // (4 * config.num_envs))
-                next_reset = reset_interval
-                last_info = None
-                step_idx = 0
+            # ----- BTR / altBTR, Official BTR (VIPTankz/BTR) & BBF-lite -----
+            elif algorithm in ("btr", "official_btr", "bbf_lite"):
+                is_official = algorithm == "official_btr"
+                # Pixel inputs on official_btr drive the unchanged vendored VIPTankz/BTR Agent directly.
+                if is_official and len(obs_shape) == 3:
+                    import sys as _sys
+                    import types as _types
 
-                def _btr_ckpt():
-                    return {
-                        "algorithm": algorithm,
-                        "obs_shape": list(obs_shape),
-                        "num_actions": num_actions,
-                        "config": asdict(vcfg),
-                        "online": agent.online.state_dict(),
-                        "target": agent.target.state_dict(),
-                    }
-
-                while task.transitions < total_transitions:
-                    if replay.size < learning_starts:
-                        actions = replay_rng.integers(num_actions, size=config.num_envs)
-                    else:
-                        actions = agent.act(task.observation, deterministic=False)
-                    s, r, ns, term, trunc, ended = task.step(actions)
-                    recent_ended.extend(ended)
-                    for i in range(config.num_envs):
-                        for trans in nstep.append(i, s[i], actions[i], r[i], ns[i], term[i], trunc[i]):
-                            replay.add(trans)
-                    step_idx += 1
-                    if replay.size >= learning_starts and step_idx % update_every == 0:
-                        beta = min(1.0, 0.4 + 0.6 * (task.transitions / max(1, total_transitions)))
-                        for _ in range(updates_per_step):
-                            last_info = agent.update(replay, replay_rng, beta=beta)
-                        if algorithm == "bbf_lite" and agent.updates >= next_reset:
-                            shrink_and_perturb_value_agent(agent, alpha=0.5)
-                            next_reset += reset_interval
-                    if step_idx % 128 == 0:
-                        extra = {f"learner/{k}": v for k, v in (last_info or {}).items()}
-                        _log_window(task.transitions, extra)
-                    if task.transitions >= next_eval:
-                        final_eval = _run_eval(
-                            task.transitions, lambda o: agent.act(o, deterministic=True), ckpt_fn=_btr_ckpt
+                    try:
+                        import torchvision.transforms.functional  # noqa: F401
+                    except ImportError:
+                        _r = _types.ModuleType("torchvision")
+                        _tr = _types.ModuleType("torchvision.transforms")
+                        _fn = _types.ModuleType("torchvision.transforms.functional")
+                        _r.transforms, _tr.functional = _tr, _fn
+                        _sys.modules.update(
+                            {
+                                "torchvision": _r,
+                                "torchvision.transforms": _tr,
+                                "torchvision.transforms.functional": _fn,
+                            }
                         )
-                        next_eval += eval_every
+                    vendor_dir = str(Path(__file__).resolve().parents[2] / "third_party" / "btr")
+                    if vendor_dir not in _sys.path:
+                        _sys.path.insert(0, vendor_dir)
+                    import Agent as _official_mod
 
-                final_eval = _run_eval(
-                    task.transitions, lambda o: agent.act(o, deterministic=True), ckpt_fn=_btr_ckpt
-                )
-                _save_ckpt("final.pt", {"step": int(task.transitions), "eval": final_eval, **_btr_ckpt()})
+                    min_samp = min(20_000, max(256, total_transitions // 20))
+                    eps_steps = min(40_000, max(512, total_transitions // 10))
+                    max_mem = min(250_000, max(min_samp * 2, total_transitions))
+                    off_agent = _official_mod.Agent(
+                        n_actions=num_actions,
+                        input_dims=list(obs_shape),
+                        device=torch.device(use_device),
+                        num_envs=config.num_envs,
+                        agent_name="official-btr",
+                        total_frames=total_transitions,
+                        testing=False,
+                        batch_size=16,
+                        rr=1,
+                        lr=5e-5,
+                        maxpool_size=6,
+                        ema=False,
+                        target_replace=500,
+                        noisy=True,
+                        spectral=True,
+                        munch=True,
+                        iqn=True,
+                        double=False,
+                        dueling=True,
+                        impala=True,
+                        discount=0.997,
+                        adamw=False,
+                        per=True,
+                        taus=8,
+                        model_size=2,
+                        linear_size=512,
+                        ncos=64,
+                        maxpool=True,
+                        replay_period=config.num_envs,
+                        framestack=obs_shape[0],
+                        arch="impala",
+                        per_alpha=0.2,
+                        eps_steps=eps_steps,
+                        eps_disable=False,
+                        max_mem_size=max_mem,
+                        n=3,
+                        munch_alpha=0.9,
+                        grad_clip=10,
+                        imagex=obs_shape[1],
+                        imagey=obs_shape[2],
+                    )
+                    off_agent.min_sampling_size = min_samp
+
+                    def _off_act_eval(o):
+                        off_agent.net.eval()
+                        with torch.no_grad():
+                            st = torch.as_tensor(o, dtype=torch.float32, device=use_device)
+                            q = off_agent.net.qvals(st, advantages_only=False)
+                            return q.argmax(dim=1).cpu().numpy()
+
+                    def _off_ckpt():
+                        return {
+                            "algorithm": "official_btr",
+                            "vendored": True,
+                            "obs_shape": list(obs_shape),
+                            "num_actions": num_actions,
+                            "online": off_agent.net.state_dict(),
+                            "target": off_agent.tgt_net.state_dict(),
+                        }
+
+                    step_idx = 0
+                    while task.transitions < total_transitions:
+                        actions = np.asarray(
+                            off_agent.choose_action(task.observation).cpu().numpy(), dtype=np.int64
+                        )
+                        s, r, ns, term, trunc, ended = task.step(actions)
+                        recent_ended.extend(ended)
+                        for i in range(config.num_envs):
+                            rew_clip = float(np.clip(r[i], -1.0, 1.0))
+                            off_agent.store_transition(
+                                s[i], int(actions[i]), rew_clip, ns[i], bool(term[i]), bool(trunc[i]), stream=i
+                            )
+                        off_agent.learn()
+                        step_idx += 1
+                        if step_idx % 128 == 0:
+                            _log_window(
+                                task.transitions,
+                                {
+                                    "learner/grad_steps": float(off_agent.grad_steps),
+                                    "learner/epsilon": float(off_agent.epsilon.eps),
+                                },
+                            )
+                        if task.transitions >= next_eval:
+                            final_eval = _run_eval(task.transitions, _off_act_eval, ckpt_fn=_off_ckpt)
+                            next_eval += eval_every
+
+                    final_eval = _run_eval(task.transitions, _off_act_eval, ckpt_fn=_off_ckpt)
+                    _save_ckpt("final.pt", {"step": int(task.transitions), "eval": final_eval, **_off_ckpt()})
+                else:
+                    # 1D vector/LiDAR official_btr uses exact VIPTankz/BTR hyperparameters & mechanics
+                    # (lr=5e-5, gamma=0.997, linear_size=512, reward_clip=[-1,1], min_sampling_size=20k,
+                    # eps schedule 1.0->0.01 over 40k, Munchausen+IQN+Noisy+Spectral+PER beta=0.45).
+                    vcfg = ValueConfig(
+                        hidden=512 if is_official else 256,
+                        gamma=0.997 if is_official else 0.99,
+                        lr=5e-5 if is_official else 1e-4,
+                        batch_size=64,
+                        target_interval=500,
+                        munchausen=True,
+                        spectral=True,
+                        noisy=True,
+                    )
+                    capacity = min(250_000, max(20_000, total_transitions))
+                    learning_starts = (
+                        min(20_000, max(256, total_transitions // 20))
+                        if is_official
+                        else min(4096, max(256, total_transitions // 20))
+                    )
+                    eps_steps = min(40_000, max(512, total_transitions // 10))
+                    update_every = max(
+                        1,
+                        (1 if algorithm == "bbf_lite" else 2)
+                        if config.num_envs >= 32
+                        else (2 if algorithm == "bbf_lite" else 4),
+                    )
+                    agent = ValueAgent(obs_shape, num_actions, vcfg, device=use_device)
+                    replay_dtype = np.uint8 if len(obs_shape) == 3 else np.float32
+                    replay = Replay(capacity, obs_shape, dtype=replay_dtype, alpha=0.2)
+                    replay_rng = np.random.default_rng(config.seed + (5353 if is_official else 5151))
+                    nstep = NStep(config.num_envs, n=3, gamma=vcfg.gamma)
+                    updates_per_step = 2 if algorithm == "bbf_lite" else 1
+                    reset_interval = max(10_000, total_transitions // (4 * config.num_envs))
+                    next_reset = reset_interval
+                    last_info = None
+                    step_idx = 0
+
+                    def _btr_ckpt():
+                        return {
+                            "algorithm": algorithm,
+                            "obs_shape": list(obs_shape),
+                            "num_actions": num_actions,
+                            "config": asdict(vcfg),
+                            "reward_clip": is_official,
+                            "online": agent.online.state_dict(),
+                            "target": agent.target.state_dict(),
+                        }
+
+                    while task.transitions < total_transitions:
+                        if replay.size < learning_starts:
+                            actions = replay_rng.integers(num_actions, size=config.num_envs)
+                        else:
+                            actions = agent.act(task.observation, deterministic=False)
+                            if is_official:
+                                eps = max(0.01, 1.0 - 0.99 * (task.transitions / max(1, eps_steps)))
+                                mask = replay_rng.random(config.num_envs) < eps
+                                if mask.any():
+                                    actions[mask] = replay_rng.integers(num_actions, size=int(mask.sum()))
+                        s, r, ns, term, trunc, ended = task.step(actions)
+                        recent_ended.extend(ended)
+                        r_store = np.clip(r, -1.0, 1.0) if is_official else r
+                        for i in range(config.num_envs):
+                            for trans in nstep.append(i, s[i], actions[i], r_store[i], ns[i], term[i], trunc[i]):
+                                replay.add(trans)
+                        step_idx += 1
+                        if replay.size >= learning_starts and step_idx % update_every == 0:
+                            beta = (
+                                0.45
+                                if is_official
+                                else min(1.0, 0.4 + 0.6 * (task.transitions / max(1, total_transitions)))
+                            )
+                            for _ in range(updates_per_step):
+                                last_info = agent.update(replay, replay_rng, beta=beta)
+                            if algorithm == "bbf_lite" and agent.updates >= next_reset:
+                                shrink_and_perturb_value_agent(agent, alpha=0.5)
+                                next_reset += reset_interval
+                        if step_idx % 128 == 0:
+                            extra = {f"learner/{k}": v for k, v in (last_info or {}).items()}
+                            if is_official:
+                                extra["learner/epsilon"] = max(
+                                    0.01, 1.0 - 0.99 * (task.transitions / max(1, eps_steps))
+                                )
+                            _log_window(task.transitions, extra)
+                        if task.transitions >= next_eval:
+                            final_eval = _run_eval(
+                                task.transitions, lambda o: agent.act(o, deterministic=True), ckpt_fn=_btr_ckpt
+                            )
+                            next_eval += eval_every
+
+                    final_eval = _run_eval(
+                        task.transitions, lambda o: agent.act(o, deterministic=True), ckpt_fn=_btr_ckpt
+                    )
+                    _save_ckpt("final.pt", {"step": int(task.transitions), "eval": final_eval, **_btr_ckpt()})
 
             # ----- QR-DQN -----
             elif algorithm == "qrdqn":
