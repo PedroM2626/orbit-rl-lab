@@ -275,6 +275,7 @@ mod tests {
     #[test]
     #[ignore = "requires private Dolphin captures and locally imported Center collision"]
     fn center_fire_spatial_probe() {
+        use crate::collision::Aabb;
         use crate::level::Level;
         use crate::sim::{tangent, CompiledLevel, State, Support};
         use serde_json::{json, Value};
@@ -363,7 +364,33 @@ mod tests {
                     &[right.dot(world_pad), forward.dot(world_pad), 0., 0., 0.],
                 );
                 let foot = state.position - state.up * state.body_radius();
-                let pos_error = foot - vector(&samples[1], "position") * 0.01;
+                let dolphin_foot = vector(&samples[1], "position") * 0.01;
+                let pos_error = foot - dolphin_foot;
+                // Sample the imported disk under both paths at the same pose.
+                // Positive clearance is above the disk along local up.
+                let disk_clearance = |foot: Vec3, up: Vec3| {
+                    disk.and_then(|(i, _)| {
+                        let (position, rotation) = state.mesh_pose(&course, i);
+                        let local_up = rotation.conjugate() * up;
+                        let start = rotation.conjugate() * (foot - position) + local_up * 0.5;
+                        let ray = -local_up * 2.5;
+                        let bounds =
+                            Aabb::sphere(start, 1e-4).union(Aabb::sphere(start + ray, 1e-4));
+                        let mut nearest = None;
+                        course.moving_meshes[i].local_bvh.query(bounds, |shape| {
+                            if shape
+                                .face_normal(Vec3::ONE)
+                                .is_some_and(|n| n.dot(local_up) > 0.55)
+                            {
+                                if let Some(t) = super::super::sunshine::ray_hit(shape, start, ray)
+                                {
+                                    nearest = Some(nearest.map_or(t, |d: f32| d.min(t)));
+                                }
+                            }
+                        });
+                        nearest.map(|t| t * 2.5 - 0.5)
+                    })
+                };
                 let support = match state.support {
                     Some(Support::Platform(i)) => Some(&course.level.platforms[i].id),
                     Some(Support::Mesh(i)) => {
@@ -384,6 +411,9 @@ mod tests {
                     "native_ground_burning": state.ground_props.burning,
                     "native_ground_restarts_fire_dance": state.ground_props.galaxy_fire_floor,
                     "native_step_m": state.position.distance(start),
+                    "native_foot_disk_clearance_m": disk_clearance(foot, state.up),
+                    "dolphin_foot_disk_clearance_m": disk_clearance(
+                        dolphin_foot, -vector(&samples[1], "gravity").normalize()),
                     "native_disk_angle_deg": disk.map(|(i, motion)| {
                         (motion.speed * state.mesh_dyn[i].clock * course.time_scale + motion.phase)
                             .to_degrees()

@@ -351,5 +351,83 @@
         "dolphin_health": 0
       }
     ]
+  },
+  "second_landing_disk_clearance": {
+    "method": "Cast downwards along each trajectory's local gravity at the same imported disk pose. Keep disk faces whose upward dot product exceeds 0.55. Positive clearance is a floor below the sampled foot. This is a geometry query; it neither runs the original collision solver nor moves the player.",
+    "branch": "recorded",
+    "samples": [
+      {
+        "frame": 3843,
+        "native_grounded": false,
+        "dolphin_grounded": false,
+        "native_ground_support": null,
+        "native_foot_disk_clearance_m": 0.7347,
+        "dolphin_foot_disk_clearance_m": 0.69852
+      },
+      {
+        "frame": 3845,
+        "native_grounded": false,
+        "dolphin_grounded": false,
+        "native_ground_support": null,
+        "native_foot_disk_clearance_m": 0.40707,
+        "dolphin_foot_disk_clearance_m": 0.35277
+      },
+      {
+        "frame": 3847,
+        "native_grounded": false,
+        "dolphin_grounded": true,
+        "native_ground_support": null,
+        "native_foot_disk_clearance_m": 0.04281,
+        "dolphin_foot_disk_clearance_m": 0.13781
+      },
+      {
+        "frame": 3849,
+        "native_grounded": false,
+        "dolphin_grounded": true,
+        "native_ground_support": null,
+        "native_foot_disk_clearance_m": 0.02035,
+        "dolphin_foot_disk_clearance_m": 0.03752
+      },
+      {
+        "frame": 3853,
+        "native_grounded": false,
+        "dolphin_grounded": true,
+        "native_ground_support": null,
+        "native_foot_disk_clearance_m": 0.01349,
+        "dolphin_foot_disk_clearance_m": 0.0122
+      },
+      {
+        "frame": 3857,
+        "native_grounded": false,
+        "dolphin_grounded": true,
+        "native_ground_support": null,
+        "native_foot_disk_clearance_m": 0.00959,
+        "dolphin_foot_disk_clearance_m": 0.07303
+      },
+      {
+        "frame": 3861,
+        "native_grounded": false,
+        "dolphin_grounded": true,
+        "native_ground_support": null,
+        "native_foot_disk_clearance_m": 0.00647,
+        "dolphin_foot_disk_clearance_m": 0.0384
+      },
+      {
+        "frame": 3863,
+        "native_grounded": true,
+        "dolphin_grounded": true,
+        "native_ground_support": "koopavs3rotatestepd_e3b32d1b9e71_collision_0",
+        "native_foot_disk_clearance_m": 0.00583,
+        "dolphin_foot_disk_clearance_m": 0.0502
+      },
+      {
+        "frame": 3867,
+        "native_grounded": false,
+        "dolphin_grounded": true,
+        "native_ground_support": null,
+        "native_foot_disk_clearance_m": 0.00533,
+        "dolphin_foot_disk_clearance_m": 0.00926
+      }
+    ]
   }
 }

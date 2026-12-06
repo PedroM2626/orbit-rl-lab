@@ -128,6 +128,16 @@ native recorded branch reproduces the first bounce in the pair ending at
 the run and reaches zero health at 3939, while Dolphin still has two points.
 [Rechecked contacts and drift](../benchmarks/galaxy_center_disk_phase_20261206.json).
 
+The seeded probe now casts down from both trajectories against the same
+imported disk pose. At frame 3847 the simulator still reported airborne,
+with a floor face 4.3 cm below its foot along local gravity. The Dolphin
+position was 13.8 cm above the imported floor at that pose and the original
+already reported grounded. At frame 3861 the simulator still reported
+airborne with 6.5 mm of clearance. This geometry query has no effect on
+motion. It narrows the comparison to how the two solvers accept support on
+the disk's steps, including the reference point used for the player's foot.
+[Second landing samples](../benchmarks/galaxy_center_disk_phase_20261206.json).
+
 Capture the disk itself with `measure_galaxy_fire.py --rotating-disk` on the
 verified Galaxy 1 USA executable. The trace locates `KoopaVs3RotateStepD` by
 its class, world position and rotator back-reference. At the pre-impact
