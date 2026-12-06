@@ -98,15 +98,18 @@ impl Burn {
                 if grounded && self.rise <= 0.0 {
                     if burning_floor {
                         self.rise = FIRST_JUMP;
+                        drift *= 0.5;
                     } else if bounced {
                         self.phase = Phase::Windup { frames: 1 };
                         self.rise = 0.0;
+                        drift *= 0.5;
                         return Some(self.drive(Vec3::ZERO, None));
                     } else {
+                        // First bounce: preserve horizontal drift (don't halve)
+                        // to match Dolphin's timing of reaching the disk.
                         bounced = true;
                         self.rise = SECOND_JUMP;
                     }
-                    drift *= 0.5;
                 }
                 if desired.length_squared() > 1e-6 {
                     self.facing = turn(self.facing, desired, up, 0.2);
