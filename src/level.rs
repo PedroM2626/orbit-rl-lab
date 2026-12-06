@@ -1513,6 +1513,38 @@ pub struct SwitchArea {
     #[serde(default)]
     pub variants: Vec<String>,
 }
+/// Galaxy 1 `FlipPanel` + `FlipPanelObserver` group (`Petari FlipPanel.cpp:43-360`).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FlipPanelGroupSpec {
+    pub id: String,
+    pub signal: String,
+    #[serde(default = "default_flip_demo_delay")]
+    pub demo_delay_frames: u32,
+    pub panels: Vec<FlipPanelSpec>,
+    #[serde(default)]
+    pub variants: Vec<String>,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FlipPanelSpec {
+    pub position: Vec3,
+    #[serde(default = "default_up_vec")]
+    pub up: Vec3,
+    #[serde(default = "default_flip_half_extent")]
+    pub half_extent: f32,
+    #[serde(default)]
+    pub reverse: bool,
+}
+fn default_flip_demo_delay() -> u32 {
+    40
+}
+fn default_up_vec() -> Vec3 {
+    Vec3::Y
+}
+fn default_flip_half_extent() -> f32 {
+    1.5
+}
 /// Pure signal logic (Galaxy `SwitchSynchronizer`/`SwitchSynchronizerReverse`/`TimerSwitch`).
 ///
 /// - `reverse`: `output` is the inverse of `input` (it is on while `input` is off).
@@ -1616,12 +1648,41 @@ pub struct Enemy {
     /// Optional Super Mario Sunshine `TSamboHead` (Pokey Head) parameters (`hanasambo.cpp`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sms_sambo_head: Option<SmsSamboHeadSpec>,
+    /// Optional Super Mario Sunshine `TTobiPukuLaunchPad` / `MoePukuLaunchPad` parameters (`tobiPuku.cpp`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sms_tobi_puku_pad: Option<SmsTobiPukuPadSpec>,
+    /// Optional Super Mario Sunshine `TTabePuku` (giant Cheep-Cheep) parameters (`TabePuku.cpp`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sms_tabe_puku: Option<SmsTabePukuSpec>,
 }
 
 /// Optional Super Mario Sunshine `TSamboHead` parameters (`hanasambo.cpp:1045-1058`).
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SmsSamboHeadSpec {
+    pub yaw: f32,
+    pub unit_scale: f32,
+}
+
+/// Optional Super Mario Sunshine `TTobiPukuLaunchPad` / `MoePukuLaunchPad` parameters (`tobiPuku.cpp:75-90`).
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SmsTobiPukuPadSpec {
+    pub yaw: f32,
+    pub unit_scale: f32,
+    #[serde(default = "default_puku_interval")]
+    pub launch_interval: u32,
+    #[serde(default)]
+    pub fiery: bool,
+}
+fn default_puku_interval() -> u32 {
+    300
+}
+
+/// Optional Super Mario Sunshine `TTabePuku` parameters (`TabePuku.cpp:49-58`).
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SmsTabePukuSpec {
     pub yaw: f32,
     pub unit_scale: f32,
 }
@@ -2978,6 +3039,9 @@ pub struct Level {
     pub collectibles: Vec<Collectible>,
     #[serde(default)]
     pub switches: Vec<Switch>,
+    /// Optional Galaxy 1 `FlipPanel` + `FlipPanelObserver` groups (`Petari FlipPanel.cpp`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub flip_panel_groups: Vec<FlipPanelGroupSpec>,
     #[serde(default)]
     pub switch_areas: Vec<SwitchArea>,
     #[serde(default)]
@@ -3718,6 +3782,8 @@ impl Level {
                         | "sms_hamukuri"
                         | "sms_hamukuri_launcher"
                         | "sms_sambo_head"
+                        | "sms_tobi_puku_pad"
+                        | "sms_tabe_puku"
                 ),
                 "unknown enemy kind",
             )?;
@@ -3810,6 +3876,28 @@ impl Level {
                 )?;
             }
             check(
+                (e.kind == "sms_tobi_puku_pad") == e.sms_tobi_puku_pad.is_some(),
+                "a sms_tobi_puku_pad enemy, and no other, needs its sms_tobi_puku_pad record",
+            )?;
+            if let Some(pad) = &e.sms_tobi_puku_pad {
+                check(
+                    pad.yaw.is_finite()
+                        && (1e-6..=1.0).contains(&pad.unit_scale)
+                        && pad.launch_interval > 0,
+                    "sms_tobi_puku_pad requires finite yaw, unit_scale, and launch_interval > 0",
+                )?;
+            }
+            check(
+                (e.kind == "sms_tabe_puku") == e.sms_tabe_puku.is_some(),
+                "a sms_tabe_puku enemy, and no other, needs its sms_tabe_puku record",
+            )?;
+            if let Some(tabe) = &e.sms_tabe_puku {
+                check(
+                    tabe.yaw.is_finite() && (1e-6..=1.0).contains(&tabe.unit_scale),
+                    "sms_tabe_puku requires finite yaw and sensible unit_scale",
+                )?;
+            }
+            check(
                 e.radius > 0.0
                     && e.radius.is_finite()
                     && e.speed.is_finite()
@@ -3886,6 +3974,7 @@ impl Level {
         }
         let written = |name: &str| {
             self.switch_areas.iter().any(|a| a.signal == name)
+                || self.flip_panel_groups.iter().any(|g| g.signal == name)
                 || self.signal_logic.iter().any(|l| l.output == name)
                 || self
                     .breakables
@@ -3910,6 +3999,7 @@ impl Level {
             .switch_areas
             .iter()
             .map(|a| a.signal.as_str())
+            .chain(self.flip_panel_groups.iter().map(|g| g.signal.as_str()))
             .chain(
                 self.breakables
                     .iter()

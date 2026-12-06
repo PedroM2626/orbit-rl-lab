@@ -41,6 +41,22 @@ const SAMBO_HIT_JUMP_SP_RATE_XZ: f32 = 0.3;
 const SAMBO_RADIUS: f32 = 65.0;
 const SAMBO_HEIGHT: f32 = 110.0;
 
+// `TTobiPukuLaunchPad` / `TTobiPuku` (`tobiPuku.cpp:67-90`)
+const PUKU_LAUNCH_VY: f32 = 12.0;
+const PUKU_FLY_SPEED: f32 = 30.0;
+const PUKU_FLY_GRAVITY: f32 = 0.2;
+const PUKU_BOUND_NUM: u32 = 3;
+const PUKU_BOUND_VAL: f32 = 0.8;
+const PUKU_LIFE_TIMER: u32 = 200;
+const PUKU_RADIUS: f32 = 65.0;
+
+// `TTabePukuSaveLoadParams` (`TabePuku.cpp:49-58, 199`)
+const TABE_MARCH_SPEED: f32 = 0.15;
+const TABE_ATTACK_SPEED: f32 = 0.22;
+const TABE_WATER_FRIC: f32 = 0.95;
+const TABE_TERRITORY_RANGE: f32 = 1000.0;
+const TABE_RADIUS: f32 = 130.0;
+
 fn wrap_angle(mut a: f32) -> f32 {
     while a > PI {
         a -= TAU;
@@ -200,6 +216,79 @@ pub(super) fn all_sambo_heads(c: &CompiledLevel) -> Vec<SmsSamboHead> {
                 airborne: false,
                 state: SamboState::Hide,
                 prepare_timer: 0,
+            })
+        })
+        .collect()
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct SmsTobiPukuPad {
+    pub enemy: usize,
+    pub position: Vec3,
+    yaw: f32,
+    unit: f32,
+    interval: u32,
+    cooldown: u32,
+    fiery: bool,
+    pub launched_total: u32,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct SmsTobiPuku {
+    pub position: Vec3,
+    velocity: Vec3,
+    unit: f32,
+    bounces: u32,
+    life: u32,
+    fiery: bool,
+    alive: bool,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct SmsTabePuku {
+    pub enemy: usize,
+    home: Vec3,
+    pub position: Vec3,
+    velocity: Vec3,
+    yaw: f32,
+    unit: f32,
+    chasing: bool,
+}
+
+pub(super) fn all_tobi_puku_pads(c: &CompiledLevel) -> Vec<SmsTobiPukuPad> {
+    c.enemies
+        .iter()
+        .filter_map(|&enemy| {
+            let item = &c.level.enemies[enemy];
+            let spec = item.sms_tobi_puku_pad.as_ref()?;
+            Some(SmsTobiPukuPad {
+                enemy,
+                position: item.position,
+                yaw: spec.yaw,
+                unit: spec.unit_scale,
+                interval: spec.launch_interval,
+                cooldown: spec.launch_interval,
+                fiery: spec.fiery,
+                launched_total: 0,
+            })
+        })
+        .collect()
+}
+
+pub(super) fn all_tabe_pukus(c: &CompiledLevel) -> Vec<SmsTabePuku> {
+    c.enemies
+        .iter()
+        .filter_map(|&enemy| {
+            let item = &c.level.enemies[enemy];
+            let spec = item.sms_tabe_puku.as_ref()?;
+            Some(SmsTabePuku {
+                enemy,
+                home: item.position,
+                position: item.position,
+                velocity: Vec3::ZERO,
+                yaw: spec.yaw,
+                unit: spec.unit_scale,
+                chasing: false,
             })
         })
         .collect()
@@ -601,6 +690,106 @@ impl State {
         }
         self.sms_sambo_heads = sambos;
 
+        // 4. Advance `TTobiPukuLaunchPad` & `TTobiPuku` (`tobiPuku.cpp:75-336`)
+        let mut pads = std::mem::take(&mut self.sms_tobi_puku_pads);
+        let mut pukus = std::mem::take(&mut self.sms_tobi_pukus);
+        for pad in &mut pads {
+            if pad.cooldown > 0 {
+                pad.cooldown -= 1;
+            }
+            if pad.cooldown == 0 {
+                pad.cooldown = pad.interval;
+                let dir = forward_xz(pad.yaw);
+                let vel = Vec3::new(
+                    dir.x * PUKU_FLY_SPEED * 0.25 * pad.unit,
+                    PUKU_LAUNCH_VY * pad.unit,
+                    dir.z * PUKU_FLY_SPEED * 0.25 * pad.unit,
+                );
+                pukus.push(SmsTobiPuku {
+                    position: pad.position,
+                    velocity: vel,
+                    unit: pad.unit,
+                    bounces: 0,
+                    life: PUKU_LIFE_TIMER,
+                    fiery: pad.fiery,
+                    alive: true,
+                });
+                pad.launched_total += 1;
+            }
+        }
+        for p in &mut pukus {
+            if !p.alive {
+                continue;
+            }
+            if p.life == 0 {
+                p.alive = false;
+                continue;
+            }
+            p.life -= 1;
+            p.velocity.y -= PUKU_FLY_GRAVITY * p.unit;
+            p.position += p.velocity;
+            let probe = Vec3::new(p.position.x, p.position.y + 60.0 * p.unit, p.position.z);
+            let reach = 120.0 * p.unit;
+            let floor_d = self.ray_distance(c, probe, Vec3::NEG_Y, reach);
+            if floor_d < reach && p.position.y <= probe.y - floor_d && p.velocity.y < 0.0 {
+                p.position.y = probe.y - floor_d;
+                if p.bounces < PUKU_BOUND_NUM {
+                    p.velocity.y = -p.velocity.y * PUKU_BOUND_VAL;
+                    p.bounces += 1;
+                } else {
+                    p.alive = false;
+                    continue;
+                }
+            }
+            if p.position.y < c.level.bounds.min.y {
+                p.alive = false;
+                continue;
+            }
+            if spraying
+                && ray_hits_cylinder(
+                    spray_origin,
+                    spray_end,
+                    p.position,
+                    PUKU_RADIUS * p.unit * 1.4,
+                    PUKU_RADIUS * p.unit * 2.0,
+                )
+            {
+                p.alive = false;
+                continue;
+            }
+            if (mario_feet - p.position).length() < (PUKU_RADIUS + 40.0) * p.unit {
+                hurt_mario = true;
+                if p.fiery {
+                    p.alive = false;
+                }
+            }
+        }
+        pukus.retain(|p| p.alive);
+        self.sms_tobi_puku_pads = pads;
+        self.sms_tobi_pukus = pukus;
+
+        // 5. Advance `TTabePuku` (`TabePuku.cpp:49-530`)
+        let mut tabes = std::mem::take(&mut self.sms_tabe_pukus);
+        for t in &mut tabes {
+            let to_mario = mario_feet - t.position;
+            let dist_units = to_mario.length() / t.unit;
+            t.chasing = dist_units < TABE_TERRITORY_RANGE;
+            let target = if t.chasing { mario_feet } else { t.home };
+            let dir = (target - t.position).normalize_or(forward_xz(t.yaw));
+            let speed = if t.chasing {
+                TABE_ATTACK_SPEED
+            } else {
+                TABE_MARCH_SPEED
+            };
+            t.velocity = (t.velocity + dir * (speed * 20.0 * t.unit)) * TABE_WATER_FRIC;
+            t.position += t.velocity;
+            t.yaw = dir.x.atan2(dir.z);
+            if (mario_feet - t.position).length() < (TABE_RADIUS + 35.0) * t.unit {
+                hurt_mario = true;
+            }
+        }
+        self.sms_tabe_pukus = tabes;
+
         if bounce_mario {
             self.velocity.y = self.velocity.y.max(8.0);
             self.grounded = false;
@@ -667,6 +856,29 @@ impl State {
                 .collect();
             json["sms_sambo_heads"] = serde_json::json!(list);
         }
+        if !self.sms_tobi_puku_pads.is_empty() {
+            json["sms_tobi_puku_pads"] = serde_json::json!(self
+                .sms_tobi_puku_pads
+                .iter()
+                .map(|p| serde_json::json!({
+                    "id": c.level.enemies[p.enemy].id.as_str(),
+                    "cooldown": p.cooldown,
+                    "launched_total": p.launched_total,
+                    "fiery": p.fiery,
+                }))
+                .collect::<Vec<_>>());
+        }
+        if !self.sms_tabe_pukus.is_empty() {
+            json["sms_tabe_pukus"] = serde_json::json!(self
+                .sms_tabe_pukus
+                .iter()
+                .map(|t| serde_json::json!({
+                    "id": c.level.enemies[t.enemy].id.as_str(),
+                    "position": t.position.to_array(),
+                    "chasing": t.chasing,
+                }))
+                .collect::<Vec<_>>());
+        }
     }
 }
 
@@ -730,5 +942,52 @@ mod tests {
             }
         }
         assert!(died, "SamboHead should die when FLUDD knocks it into a wall");
+    }
+
+    #[test]
+    fn tobi_puku_pad_launches_bouncing_fish_and_tabe_puku_chases_within_territory() {
+        let level: Level = serde_json::from_value(json!({
+            "schema_version": 1,
+            "id": "puku_test",
+            "name": "Puku test",
+            "physics_profile": "sunshine",
+            "spawn": {"position": [0.0, 0.45, 0.0]},
+            "bounds": {"min": [-50, -20, -50], "max": [50, 50, 50]},
+            "platforms": [
+                {"id": "floor", "position": [0, -0.5, 0], "size": [40, 1, 40]}
+            ],
+            "enemies": [
+                {
+                    "id": "pad_1",
+                    "kind": "sms_tobi_puku_pad",
+                    "position": [6.0, 0.0, 0.0],
+                    "radius": 0.9,
+                    "patrol": [],
+                    "speed": 0.0,
+                    "health": 1,
+                    "sms_tobi_puku_pad": {"yaw": 0.0, "unit_scale": 0.01, "launch_interval": 10, "fiery": false}
+                },
+                {
+                    "id": "tabe_1",
+                    "kind": "sms_tabe_puku",
+                    "position": [0.0, 0.5, 6.0],
+                    "radius": 1.3,
+                    "patrol": [],
+                    "speed": 0.0,
+                    "health": 1,
+                    "sms_tabe_puku": {"yaw": 0.0, "unit_scale": 0.01}
+                }
+            ]
+        }))
+        .unwrap();
+        let c = CompiledLevel::new(level, "").unwrap();
+        let mut s = State::new(&c, 0);
+        for _ in 0..15 {
+            s.step(&c, &[0.0; 8]);
+        }
+        assert_eq!(s.sms_tobi_puku_pads[0].launched_total, 1);
+        assert!(!s.sms_tobi_pukus.is_empty(), "pad should have launched a TobiPuku");
+        assert!(s.sms_tabe_pukus[0].chasing, "TabePuku within 10 m territory should chase Mario");
+        assert!(s.sms_tabe_pukus[0].position.z < 5.8, "TabePuku should swim toward Mario");
     }
 }

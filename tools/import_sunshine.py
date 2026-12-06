@@ -742,6 +742,27 @@ def build_level(scene_name, szs_bytes, source_info, *, extra_actors=False, main_
                                        "notice": "30 Hz TSamboHead hide/appear (8 m / 10 m), hop attack (20-frame prepare), FLUDD knockback and wall-crash defeat; flower coin bloom and animations are not ported."}})
             report["extra_actor_enemies"] = report.get("extra_actor_enemies", 0) + 1
             continue
+        if path is None and extra_actors and obj["type"] in ("TobiPukuLaunchPad", "MoePukuLaunchPad"):
+            fiery = obj["type"] == "MoePukuLaunchPad"
+            enemies.append({"id": obj["id"], "kind": "sms_tobi_puku_pad",
+                            "position": scaled(obj["position"]),
+                            "radius": 0.9, "patrol": [], "speed": 0, "health": 1,
+                            "sms_tobi_puku_pad": {"yaw": math.radians(obj["rotation"][1]), "unit_scale": SCALE, "launch_interval": 300, "fiery": fiery},
+                            "source": {"class": obj["type"], "offset": obj["offset"], "classification": "source_adapter",
+                                       "reference": "doldecomp/sms src/Enemy/tobiPuku.cpp",
+                                       "notice": "30 Hz TTobiPukuLaunchPad periodic Cheep-Cheep launch (300 frames, gravity 0.2, 3 bounces at 0.8x, 200-frame life) and FLUDD defeat."}})
+            report["extra_actor_enemies"] = report.get("extra_actor_enemies", 0) + 1
+            continue
+        if path is None and extra_actors and obj["type"] == "TabePuku":
+            enemies.append({"id": obj["id"], "kind": "sms_tabe_puku",
+                            "position": scaled(obj["position"]),
+                            "radius": 1.3, "patrol": [], "speed": 0, "health": 1,
+                            "sms_tabe_puku": {"yaw": math.radians(obj["rotation"][1]), "unit_scale": SCALE},
+                            "source": {"class": obj["type"], "offset": obj["offset"], "classification": "source_adapter",
+                                       "reference": "doldecomp/sms src/Enemy/TabePuku.cpp",
+                                       "notice": "30 Hz TTabePuku territory chase (10 m range, 0.95 water friction, 1.3 m radius); bite-drag animation and graph wander are approximated."}})
+            report["extra_actor_enemies"] = report.get("extra_actor_enemies", 0) + 1
+            continue
         if path is None and extra_actors and obj["type"] in EXTRA_ENEMY_TYPES:
             kind, radius, hp, notice = EXTRA_ENEMY_TYPES[obj["type"]]
             enemies.append({"id": obj["id"], "kind": kind, "position": [v + (radius if i == 1 else 0.0) for i, v in enumerate(scaled(obj["position"]))],

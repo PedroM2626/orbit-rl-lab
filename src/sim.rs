@@ -19,6 +19,7 @@ mod ds_spawn;
 mod ds_switch;
 mod ds_thrower;
 mod ds_thwomp;
+mod flip_panel;
 mod float_on_sea;
 mod fruit_boat;
 mod galaxy_crawl;
@@ -910,6 +911,13 @@ impl CompiledLevel {
                     signal_names.len() - 1
                 })
         };
+        for g in level
+            .flip_panel_groups
+            .iter()
+            .filter(|g| active(&g.variants, &variant))
+        {
+            intern(&g.signal);
+        }
         let gravity_roads = level
             .gravity_roads
             .iter()
@@ -1781,6 +1789,12 @@ pub struct State {
     #[serde(skip)]
     sms_sambo_heads: Vec<sms_enemies::SmsSamboHead>,
     #[serde(skip)]
+    sms_tobi_puku_pads: Vec<sms_enemies::SmsTobiPukuPad>,
+    #[serde(skip)]
+    sms_tobi_pukus: Vec<sms_enemies::SmsTobiPuku>,
+    #[serde(skip)]
+    sms_tabe_pukus: Vec<sms_enemies::SmsTabePuku>,
+    #[serde(skip)]
     ds_shock: u8,
     #[serde(skip)]
     pub collectible_ttl: Vec<u32>,
@@ -1790,6 +1804,8 @@ pub struct State {
     pub activated_switches: Vec<bool>,
     #[serde(skip)]
     ds_switches: Vec<ds_switch::DsSwitch>,
+    #[serde(skip)]
+    flip_panel_groups: Vec<flip_panel::FlipPanelGroupState>,
     #[serde(skip)]
     pub broken_breakables: Vec<bool>,
     /// Per compiled switch area: whether it currently writes its signal.
@@ -2254,6 +2270,9 @@ impl State {
             sms_hamukuris: sms_enemies::all_hamukuris(c),
             sms_launchers: sms_enemies::all_launchers(c),
             sms_sambo_heads: sms_enemies::all_sambo_heads(c),
+            sms_tobi_puku_pads: sms_enemies::all_tobi_puku_pads(c),
+            sms_tobi_pukus: Vec::new(),
+            sms_tabe_pukus: sms_enemies::all_tabe_pukus(c),
             ds_shock: 0,
             ds_silver_stars: c
                 .level
@@ -2269,6 +2288,7 @@ impl State {
             expired_collectibles: vec![false; c.level.collectibles.len()],
             activated_switches: vec![false; c.level.switches.len()],
             ds_switches: ds_switch::all(c),
+            flip_panel_groups: flip_panel::all(c),
             broken_breakables: vec![false; c.level.breakables.len()],
             area_on: vec![false; c.areas.len()],
             spin_switch_left: vec![0.0; c.areas.len()],
@@ -2476,6 +2496,8 @@ impl State {
             hamu.position
         } else if let Some(sambo) = self.sms_sambo_heads.iter().find(|s| s.enemy == i) {
             sambo.position
+        } else if let Some(tabe) = self.sms_tabe_pukus.iter().find(|t| t.enemy == i) {
+            tabe.position
         } else {
             c.level.enemies[i].at(phase)
         }
@@ -6007,6 +6029,8 @@ impl State {
                     || enemy.sms_hamukuri.is_some()
                     || enemy.sms_launcher.is_some()
                     || enemy.sms_sambo_head.is_some()
+                    || enemy.sms_tobi_puku_pad.is_some()
+                    || enemy.sms_tabe_puku.is_some()
                 {
                     continue;
                 }
@@ -6297,7 +6321,9 @@ impl State {
         }
         if (!self.sms_hamukuris.is_empty()
             || !self.sms_launchers.is_empty()
-            || !self.sms_sambo_heads.is_empty())
+            || !self.sms_sambo_heads.is_empty()
+            || !self.sms_tobi_puku_pads.is_empty()
+            || !self.sms_tabe_pukus.is_empty())
             && !self.terminated
         {
             self.advance_sms_enemies(c);
@@ -6307,6 +6333,9 @@ impl State {
         }
         if !self.ds_switches.is_empty() && !self.terminated {
             self.advance_ds_switches(c);
+        }
+        if !self.flip_panel_groups.is_empty() && !self.terminated {
+            self.advance_flip_panels(c);
         }
         if self.terminated && !self.success {
             reward -= 5.0;
@@ -7839,9 +7868,14 @@ impl State {
         if !self.ds_switches.is_empty() {
             self.ds_switches_json(c, &mut json);
         }
+        if !self.flip_panel_groups.is_empty() {
+            self.flip_panels_json(&mut json);
+        }
         if !self.sms_hamukuris.is_empty()
             || !self.sms_launchers.is_empty()
             || !self.sms_sambo_heads.is_empty()
+            || !self.sms_tobi_puku_pads.is_empty()
+            || !self.sms_tabe_pukus.is_empty()
         {
             self.sms_enemies_json(c, &mut json);
         }

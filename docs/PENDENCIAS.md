@@ -540,7 +540,11 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   confirmou que: (i) em `CrossRingZone`, o reversor `SW_B: 50 -> SW_A: 51` está
   em `common`, mas seu escritor (`FlipPanelObserver`, `SW_A: 50`) e seus 12
   consumidores (`SideSpikeMoveStepA`, `SW_B: 51`) só existem nos cenários 2/4/6
-  (ficando inerte no cenário 5, Luigi's Purple Coins); e (ii) em `MechanicKoopaZone`,
+  (ficando inerte no cenário 5, Luigi's Purple Coins) — o runtime de `FlipPanel`
+  + `FlipPanelObserver` (`SMGCommunity/Petari FlipPanel.cpp:43-360`: alternância
+  por contato no topo com normal alinhada, trava até sair no chão, atraso
+  `mDemoDelay = Obj_arg0 + 40` e escrita de `SW_A`) foi portado em
+  `src/sim/flip_panel.rs` e validado em `sim::flip_panel::tests`; e (ii) em `MechanicKoopaZone`,
   os 10 `GlobalPlaneGravityInBox` leem `SW_SLEEP: 61`, cujo escritor
   (`MechaKoopaPartsHead`) só existe no cenário 1 (logo `MechanicKoopaZone:61`
   permanece `false` e os 10 campos ficam corretamente ativos no cenário 5).
@@ -689,7 +693,7 @@ e continuam fora, com a cena e a fonte (`doldecomp/sms`):
 | Ator | Cenas | O que falta |
 | --- | --- | --- |
 | `HamukuriLauncher` e `HamuKuri` / `HaneHamuKuri` | Coro Ex4 (2), Monte Ex0 (4), cursos principais | portado em 5 de dezembro sob `--extra-actors` (`src/sim/sms_enemies.rs`, `doldecomp/sms` `launcher.cpp`/`hamukuri.cpp`: spawn periódico a 180 quadros até 3 ativos, destruição em 5 hits de água, perseguição em 8 m, `Jitabata` por 200 quadros sob FLUDD e derrota por pisão); faltam caminhos em grafo, moedas largadas, animações e calibração no Dolphin |
-| `TobiPukuLaunchPad`, `MoePukuLaunchPad`, `TabePuku` e seus gerenciadores | Dolpic Ex0, Coro Ex6, Mare Ex0 | plataformas de lançamento e IA dos peixes |
+| `TobiPukuLaunchPad`, `MoePukuLaunchPad`, `TabePuku` e seus gerenciadores | Dolpic Ex0, Coro Ex6, Mare Ex0 | `TTobiPukuLaunchPad` / `MoePukuLaunchPad` / `TTobiPuku` e `TTabePuku` portados em 6 de dezembro sob `--extra-actors` (`src/sim/sms_enemies.rs`, `doldecomp/sms` `tobiPuku.cpp:67-336` e `TabePuku.cpp:49-530`: disparo periódico a 300 quadros, gravidade `0,2`, 3 quiques a `0,8×`, vida `200` quadros e derrota por FLUDD; perseguição de `TTabePuku` em território de `10 m` com atrito `0,95` e raio `1,3 m`, validados em `tobi_puku_pad_launches_bouncing_fish_and_tabe_puku_chases_within_territory`); faltam gerenciadores em grafo, animação de mordida/arrasto e calibração no Dolphin |
 | `SamboHead`, `SamboFlowerManager`, `HanaSamboManager` | Dolpic Ex3, Coro Ex0 | `TSamboHead` portado em 6 de dezembro sob `--extra-actors` (`src/sim/sms_enemies.rs`, `doldecomp/sms` `hanasambo.cpp:1045-1545`: `Hide`/`Attack` a `8 m`/`10 m`, preparo de 20 quadros + salto de perseguição, arremesso pelo FLUDD `behaveToWater` e derrota ao colidir contra parede `TNerveSamboHeadHitWall`, validado em `sambo_head_appears_within_8m_hops_and_dies_on_fludd_wall_crash`); faltam flores/moedas (`SamboFlowerManager`), `HanaSamboManager`, animações e calibração no Dolphin |
 | `Yumbo` | Dolpic Ex3 (2) | inimigo |
 | `FishoidA` a `D`, `SurfGeso*` | Dolpic Ex0, Mare Ex0, Rico Ex0 | peixes e lulas de surfe |
