@@ -1828,6 +1828,11 @@ pub struct State {
     wall_normal: Vec3,
     #[serde(skip)]
     coyote: f32,
+    /// Grace seconds for staying grounded on a rotating mesh when contact is
+    /// briefly lost (Galaxy's spiral disk rotates under the character, so
+    /// contact flickers between frames).
+    #[serde(skip)]
+    mesh_contact_grace: f32,
     #[serde(skip)]
     wall_timer: f32,
     #[serde(skip)]
@@ -2284,6 +2289,7 @@ impl State {
             ground_props: SurfaceProps::default(),
             wall_normal: Vec3::ZERO,
             coyote: 0.0,
+            mesh_contact_grace: 0.0,
             wall_timer: 0.0,
             jump_held: false,
             ground_brake: None,
@@ -5454,7 +5460,28 @@ impl State {
             }
             let supported_before_collision = self.grounded;
             let floor_props = self.ground_props;
-            self.grounded = false;
+            // Grace for rotating meshes: if we were supported by a rotating
+            // mesh and just lost contact, stay grounded for a few frames so
+            // the spinning disk has time to rotate back under us.
+            let rotating_support = self.support.and_then(|s| match s {
+                Support::Mesh(j) => Some(
+                    c.level.meshes[c.moving_meshes[j].mesh]
+                        .motion
+                        .as_ref()
+                        .map_or(false, |m| m.kind == "rotate"),
+                ),
+                _ => None,
+            });
+            if supported_before_collision && rotating_support == Some(true) {
+                self.mesh_contact_grace = 0.12; // ~2 frames at 30 Hz
+            }
+            self.mesh_contact_grace = (self.mesh_contact_grace - DT).max(0.0);
+            if self.mesh_contact_grace > 0.0 {
+                // Keep grounded while grace remains; contact will be
+                // re-established by moving_contacts if the disk rotates back.
+            } else {
+                self.grounded = false;
+            }
             self.support = None;
             self.ground_velocity = Vec3::ZERO;
             self.ground_props = SurfaceProps::default();
@@ -6395,6 +6422,10 @@ impl State {
             self.support = support;
             self.ground_velocity = surface_velocity;
             self.ground_props = props;
+            // Contact (re-)established with a rotating mesh: clear grace.
+            if matches!(support, Some(Support::Mesh(_))) {
+                self.mesh_contact_grace = 0.0;
+            }
         } else if slope.abs() < 0.25 {
             self.wall_normal = normal;
             self.wall_timer = if props.no_wall_jump {
@@ -6664,7 +6695,13 @@ impl State {
                 } else {
                     axis * motion.speed * c.time_scale
                 };
-                omega.cross(point - position) + mesh.surface_velocity
+                // Weak carry: only a fraction of the tangential velocity, so the
+                // rider stays on the same spiral step without being pushed off.
+                let carry_scale = std::env::var_os("GALAXY_FIRE_SURFACE_CARRY_SCALE")
+                    .and_then(|v| v.into_string().ok())
+                    .and_then(|v| v.parse::<f32>().ok())
+                    .unwrap_or(0.3);
+                omega.cross(point - position) * carry_scale + mesh.surface_velocity
             }
             _ => mesh.surface_velocity,
         }
