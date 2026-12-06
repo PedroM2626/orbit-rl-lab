@@ -1556,6 +1556,7 @@ struct RunningJumpDrive {
     released_frames: u32,
     /// Half controls since the jump turned downward, once it has.
     since_apex: Option<u32>,
+    flight_frame: u32,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -3596,6 +3597,44 @@ impl State {
         } else {
             0
         };
+        if settings.sweet_sweet_timing {
+            drive.flight_frame += 1;
+            let coast = drive.released_frames;
+            // Early releases retain drive for two frames and coast; releases
+            // after the measured braking transition lose speed on the next frame.
+            let late_release = drive.flight_frame.saturating_sub(coast) >= 17;
+            let applied_stick = if late_release { coast <= 1 } else { coast <= 2 };
+            let mut next = if applied_stick {
+                if drive.flight_frame >= 18 {
+                    let target = if drive.since_apex.is_some() {
+                        4.8
+                    } else {
+                        3.69
+                    };
+                    speed + (target - speed) * 0.02
+                } else {
+                    let gain = (4.68 - 0.12 * (speed - drive.takeoff_speed).max(0.0)).max(0.0);
+                    speed + gain * (CONTROL_DT * 0.5)
+                }
+            } else if late_release && coast == 2 {
+                (speed - 1.1).max(0.0) * 0.98
+            } else if late_release || coast > 10 {
+                speed * 0.98
+            } else {
+                speed
+            };
+            if turning_down && drive.since_apex.is_none() {
+                drive.since_apex = Some(0);
+                if applied_stick {
+                    next += 1.17;
+                }
+            }
+            self.air_reaction = Some(AirReaction::SampledJump {
+                vertical,
+                drive: Some(drive),
+            });
+            return Some(planar + axis * (next - speed));
+        }
         let measured = settings.apex_boost > 0.0 || settings.descent_rate > 0.0;
         let mut boost = 0.0;
         if measured && drive.since_apex.is_none() && turning_down {
@@ -4324,12 +4363,24 @@ impl State {
                             self.ds_triple = self.jump_combo == 3;
                             if let Some((vertical, heading)) = sampled_launch {
                                 jump_speed = vertical.launch_speed;
-                                let drive = heading.map(|heading| RunningJumpDrive {
-                                    heading,
-                                    takeoff_speed: planar.dot(heading)
-                                        * physics.jump_horizontal_factor,
-                                    released_frames: 0,
-                                    since_apex: None,
+                                let drive = heading.map(|heading| {
+                                    let speed = planar.dot(heading);
+                                    if physics
+                                        .running_jump_response
+                                        .is_some_and(|r| r.sweet_sweet_timing)
+                                    {
+                                        // The first airborne Wii frame carries a measured fraction
+                                        // of the takeoff speed plus a small forward impulse.
+                                        planar += heading * (0.27 - 0.10 * speed);
+                                    }
+                                    RunningJumpDrive {
+                                        heading,
+                                        takeoff_speed: planar.dot(heading)
+                                            * physics.jump_horizontal_factor,
+                                        released_frames: 0,
+                                        since_apex: None,
+                                        flight_frame: 1,
+                                    }
                                 });
                                 launched_running = drive.is_some();
                                 self.air_reaction =

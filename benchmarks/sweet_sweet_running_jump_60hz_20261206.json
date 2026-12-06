@@ -1,0 +1,575 @@
+{
+  "scope": "Single Mario forward running jumps from Sweet Sweet US scenario 1, local Dolphin at 60 Hz paired to 30 Hz native controls.",
+  "import_flag": "--measured-sweet-running-jump",
+  "time_origin": "Immediately before the paired jump control. Forward RMSE stops before first original grounded control.",
+  "native_msvc_sha256": "d8431bcac9b9ce33ab9679984a5d45aea9d8d471a329900bc051b9c76588ff67",
+  "cases": {
+    "early-neutral": {
+      "capture_sha256": "236ba072177da096439e4629dba65ef85e06fb0d2f46eed61703b9c406490425",
+      "phases_wii_frames": [
+        [
+          60,
+          []
+        ],
+        [
+          32,
+          [
+            "w"
+          ]
+        ],
+        [
+          8,
+          [
+            "w",
+            "jump"
+          ]
+        ],
+        [
+          8,
+          [
+            "jump"
+          ]
+        ],
+        [
+          100,
+          []
+        ]
+      ],
+      "first_reference_contact": 68,
+      "baseline": {
+        "airborne_forward_rmse_m": 0.18884,
+        "error_last_airborne_m": -0.38984,
+        "native_first_contact": 68,
+        "native_sustained_contact": null
+      },
+      "candidate": {
+        "airborne_forward_rmse_m": 0.00172,
+        "error_last_airborne_m": 0.00272,
+        "native_first_contact": 68,
+        "native_sustained_contact": null
+      }
+    },
+    "held": {
+      "capture_sha256": "9d5bfe3a1c3b4eddc1bdfbdd7f4b9af7da01f6c68defbe83e101fe6c7b4f4dae",
+      "phases_wii_frames": [
+        [
+          60,
+          []
+        ],
+        [
+          32,
+          [
+            "w"
+          ]
+        ],
+        [
+          16,
+          [
+            "w",
+            "jump"
+          ]
+        ],
+        [
+          22,
+          [
+            "w"
+          ]
+        ],
+        [
+          64,
+          []
+        ]
+      ],
+      "first_reference_contact": 70,
+      "baseline": {
+        "airborne_forward_rmse_m": 0.19793,
+        "error_last_airborne_m": -0.49602,
+        "native_first_contact": null,
+        "native_sustained_contact": null
+      },
+      "candidate": {
+        "airborne_forward_rmse_m": 0.00231,
+        "error_last_airborne_m": -0.00511,
+        "native_first_contact": null,
+        "native_sustained_contact": null
+      }
+    },
+    "medium-hold": {
+      "capture_sha256": "6741813fef9de80a4b80dae4e596acda59af7962fffbae7d4907bbf99254f2eb",
+      "phases_wii_frames": [
+        [
+          60,
+          []
+        ],
+        [
+          24,
+          [
+            "w"
+          ]
+        ],
+        [
+          12,
+          [
+            "w",
+            "jump"
+          ]
+        ],
+        [
+          22,
+          [
+            "w"
+          ]
+        ],
+        [
+          70,
+          []
+        ]
+      ],
+      "first_reference_contact": 62,
+      "baseline": {
+        "airborne_forward_rmse_m": 0.04757,
+        "error_last_airborne_m": -0.14847,
+        "native_first_contact": 63,
+        "native_sustained_contact": 63
+      },
+      "candidate": {
+        "airborne_forward_rmse_m": 0.00763,
+        "error_last_airborne_m": 0.0117,
+        "native_first_contact": 63,
+        "native_sustained_contact": 63
+      }
+    },
+    "release": {
+      "capture_sha256": "c83c805e4ae56db96860a5411827a0a062c44af9e092fad8b3c73718a874e562",
+      "phases_wii_frames": [
+        [
+          60,
+          []
+        ],
+        [
+          32,
+          [
+            "w"
+          ]
+        ],
+        [
+          16,
+          [
+            "w",
+            "jump"
+          ]
+        ],
+        [
+          6,
+          [
+            "w"
+          ]
+        ],
+        [
+          80,
+          []
+        ]
+      ],
+      "first_reference_contact": 68,
+      "baseline": {
+        "airborne_forward_rmse_m": 0.44892,
+        "error_last_airborne_m": -1.05505,
+        "native_first_contact": null,
+        "native_sustained_contact": null
+      },
+      "candidate": {
+        "airborne_forward_rmse_m": 0.00123,
+        "error_last_airborne_m": 0.00046,
+        "native_first_contact": 68,
+        "native_sustained_contact": null
+      }
+    },
+    "short-tap": {
+      "capture_sha256": "ad2f222b0f582a90b561c003ee386bc0aac2ae776dcebb899efa64cff26ee3df",
+      "phases_wii_frames": [
+        [
+          60,
+          []
+        ],
+        [
+          12,
+          [
+            "w"
+          ]
+        ],
+        [
+          6,
+          [
+            "w",
+            "jump"
+          ]
+        ],
+        [
+          24,
+          [
+            "w"
+          ]
+        ],
+        [
+          84,
+          []
+        ]
+      ],
+      "first_reference_contact": 54,
+      "baseline": {
+        "airborne_forward_rmse_m": 0.06325,
+        "error_last_airborne_m": 0.05528,
+        "native_first_contact": 54,
+        "native_sustained_contact": 54
+      },
+      "candidate": {
+        "airborne_forward_rmse_m": 0.02792,
+        "error_last_airborne_m": -0.04366,
+        "native_first_contact": 54,
+        "native_sustained_contact": 54
+      }
+    },
+    "short": {
+      "capture_sha256": "105dd75c5616a4186b8594e3ec0fba51a6540a711f27c393acc2c353303c3b20",
+      "phases_wii_frames": [
+        [
+          60,
+          []
+        ],
+        [
+          16,
+          [
+            "w"
+          ]
+        ],
+        [
+          16,
+          [
+            "w",
+            "jump"
+          ]
+        ],
+        [
+          22,
+          [
+            "w"
+          ]
+        ],
+        [
+          80,
+          []
+        ]
+      ],
+      "first_reference_contact": 60,
+      "baseline": {
+        "airborne_forward_rmse_m": 0.02312,
+        "error_last_airborne_m": -0.06377,
+        "native_first_contact": 60,
+        "native_sustained_contact": 60
+      },
+      "candidate": {
+        "airborne_forward_rmse_m": 0.00858,
+        "error_last_airborne_m": -0.01523,
+        "native_first_contact": 60,
+        "native_sustained_contact": 60
+      }
+    },
+    "tap": {
+      "capture_sha256": "96463711e082bdfe05e4760ba348a756941f2edda83a097cd234fb120b4bf663",
+      "phases_wii_frames": [
+        [
+          60,
+          []
+        ],
+        [
+          32,
+          [
+            "w"
+          ]
+        ],
+        [
+          6,
+          [
+            "w",
+            "jump"
+          ]
+        ],
+        [
+          32,
+          [
+            "w"
+          ]
+        ],
+        [
+          80,
+          []
+        ]
+      ],
+      "first_reference_contact": 64,
+      "baseline": {
+        "airborne_forward_rmse_m": 0.04343,
+        "error_last_airborne_m": -0.03154,
+        "native_first_contact": 64,
+        "native_sustained_contact": null
+      },
+      "candidate": {
+        "airborne_forward_rmse_m": 0.00131,
+        "error_last_airborne_m": 7e-05,
+        "native_first_contact": 64,
+        "native_sustained_contact": null
+      }
+    }
+  },
+  "floor_rays": {
+    "method": "World-space down rays at the first original grounded control. Same instant in the candidate simulator. A miss within 4 m is null. Both sides of imported triangles are tested.",
+    "cases": [
+      {
+        "case": "held",
+        "reference_contact_control": 70,
+        "dolphin_world_position_m": [
+          -0.5366299999999999,
+          -0.4969968855590821,
+          -6.867609
+        ],
+        "native_world_position_m": [
+          -0.5,
+          -0.25389963388442993,
+          -6.969898223876953
+        ],
+        "imported_floor_y_below_dolphin_and_native_m": [
+          null,
+          null
+        ]
+      },
+      {
+        "case": "release",
+        "reference_contact_control": 68,
+        "dolphin_world_position_m": [
+          -0.532088,
+          0.703002114440918,
+          -6.078094999999999
+        ],
+        "native_world_position_m": [
+          -0.5,
+          0.8560466170310974,
+          -6.096405029296875
+        ],
+        "imported_floor_y_below_dolphin_and_native_m": [
+          null,
+          null
+        ]
+      },
+      {
+        "case": "early-neutral",
+        "reference_contact_control": 68,
+        "dolphin_world_position_m": [
+          -0.528897,
+          0.450000114440918,
+          -5.523408999999999
+        ],
+        "native_world_position_m": [
+          -0.5004866719245911,
+          0.9000999927520752,
+          -5.635766506195068
+        ],
+        "imported_floor_y_below_dolphin_and_native_m": [
+          0.45,
+          0.45
+        ]
+      },
+      {
+        "case": "medium-hold",
+        "reference_contact_control": 62,
+        "dolphin_world_position_m": [
+          -0.52505,
+          0.6680021144409181,
+          -4.854606
+        ],
+        "native_world_position_m": [
+          -0.5,
+          0.965100109577179,
+          -4.926173210144043
+        ],
+        "imported_floor_y_below_dolphin_and_native_m": [
+          0.45,
+          0.45
+        ]
+      },
+      {
+        "case": "short-tap",
+        "reference_contact_control": 54,
+        "dolphin_world_position_m": [
+          -0.510774,
+          0.450000114440918,
+          -2.373
+        ],
+        "native_world_position_m": [
+          -0.5000000596046448,
+          0.9000999927520752,
+          -2.488546133041382
+        ],
+        "imported_floor_y_below_dolphin_and_native_m": [
+          0.45,
+          0.45
+        ]
+      }
+    ],
+    "phase_sweep": {
+      "method": "Cast from 1.5 m above the fixed Dolphin contact position while the native scene advances with idle inputs. Range 4 m. 251 samples from control 0 to 750 every three controls.",
+      "hits_by_case": {
+        "held": 164,
+        "release": 166
+      }
+    }
+  },
+  "dolphin_executable_sha256": "b9f2131c647bdcd82d3846a4a820d978316ca55b517493d51503ea9f4b016fc4",
+  "state_sha256": "64803de568f274c12927301ef6ef3753cff2afea5cf7954652b22bf43840a0e1",
+  "slot": 1,
+  "scene_prelude_probe": {
+    "method": "Idle in the native scene before the paired inputs. Values are prelude controls, approximately half the Dolphin scene frame at capture start (1323). Reported contacts exclude the prelude.",
+    "contacts": {
+      "held": {
+        "0": {
+          "first_contact": null,
+          "sustained_contact": null
+        },
+        "660": {
+          "first_contact": 70,
+          "sustained_contact": 70
+        },
+        "661": {
+          "first_contact": 70,
+          "sustained_contact": 70
+        },
+        "662": {
+          "first_contact": 70,
+          "sustained_contact": 70
+        }
+      },
+      "release": {
+        "0": {
+          "first_contact": 68,
+          "sustained_contact": null
+        },
+        "660": {
+          "first_contact": 68,
+          "sustained_contact": 75
+        },
+        "661": {
+          "first_contact": 68,
+          "sustained_contact": 75
+        },
+        "662": {
+          "first_contact": 68,
+          "sustained_contact": 75
+        }
+      }
+    }
+  },
+  "feedback_replay": {
+    "recording": "examples/sequences/sweet_sweet_scenario_1.json",
+    "seeds": "0–7",
+    "runs": {
+      "baseline": [
+        {
+          "steps": 1789,
+          "success": true,
+          "health": 8,
+          "deaths": 0
+        },
+        {
+          "steps": 1789,
+          "success": true,
+          "health": 8,
+          "deaths": 0
+        },
+        {
+          "steps": 1789,
+          "success": true,
+          "health": 8,
+          "deaths": 0
+        },
+        {
+          "steps": 1789,
+          "success": true,
+          "health": 8,
+          "deaths": 0
+        },
+        {
+          "steps": 1789,
+          "success": true,
+          "health": 8,
+          "deaths": 0
+        },
+        {
+          "steps": 1789,
+          "success": true,
+          "health": 8,
+          "deaths": 0
+        },
+        {
+          "steps": 1789,
+          "success": true,
+          "health": 8,
+          "deaths": 0
+        },
+        {
+          "steps": 1789,
+          "success": true,
+          "health": 8,
+          "deaths": 0
+        }
+      ],
+      "candidate": [
+        {
+          "steps": 1789,
+          "success": true,
+          "health": 8,
+          "deaths": 0
+        },
+        {
+          "steps": 1789,
+          "success": true,
+          "health": 8,
+          "deaths": 0
+        },
+        {
+          "steps": 1789,
+          "success": true,
+          "health": 8,
+          "deaths": 0
+        },
+        {
+          "steps": 1789,
+          "success": true,
+          "health": 8,
+          "deaths": 0
+        },
+        {
+          "steps": 1789,
+          "success": true,
+          "health": 8,
+          "deaths": 0
+        },
+        {
+          "steps": 1789,
+          "success": true,
+          "health": 8,
+          "deaths": 0
+        },
+        {
+          "steps": 1789,
+          "success": true,
+          "health": 8,
+          "deaths": 0
+        },
+        {
+          "steps": 1789,
+          "success": true,
+          "health": 8,
+          "deaths": 0
+        }
+      ]
+    }
+  }
+}

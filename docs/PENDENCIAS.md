@@ -395,6 +395,10 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   calibrar saltos em sequência, fases do lançador e contatos sob gravidade variável. No salto correndo para
   frente, a opção melhorou o erro horizontal em seis dos sete testes. O
   primeiro contato coincidiu em seis e o apoio sustentado coincidiu em cinco.
+  Em Sweet Sweet, `--measured-sweet-running-jump` reduziu o erro longitudinal
+  em sete capturas a 60 Hz. Um caso recuperou o primeiro contato na mesma
+  amostra do Dolphin. O pouso longo com o direcional mantido ainda diverge.
+  [Capturas e raios de piso](../benchmarks/sweet_sweet_running_jump_60hz_20261206.json).
   Center atrasou um controle. Com 16 controles de corrida em Sweet Sweet, o
   simulador tocou a borda e voltou a cair.
   [Capturas a 30 Hz](IMPORT_GALAXY.md#walking-and-braking-at-30-hz).

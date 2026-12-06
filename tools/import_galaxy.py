@@ -1394,6 +1394,8 @@ def main(argv=None):
                         help="Use the partial-stick standing movement measured on Twisty Trials")
     parser.add_argument("--measured-ground-pound", action="store_true",
                         help="Use ground-pound timing sampled at 60 Hz in Sweet Sweet or Twisty Trials")
+    parser.add_argument("--measured-sweet-running-jump", action="store_true",
+                        help="Use Sweet Sweet's measured 60 Hz running jump")
     parser.add_argument("--measured-long-jump-spin", action="store_true",
                         help="Use the horizontal spin response measured on Twisty Trials")
     parser.add_argument("--measured-directional-long-jump-spin", action="store_true",
@@ -1425,6 +1427,8 @@ def main(argv=None):
         parser.error("Measured spin, cloud timing, Yoshi actions and partial stick require SecretAthleticGalaxy at the default scale")
     if args.measured_ground_pound and (args.scale != 0.01 or args.galaxy not in GALAXY_POUND_TIMING):
         parser.error("Measured ground pound requires BeltConveyerExGalaxy or SecretAthleticGalaxy at the default scale")
+    if args.measured_sweet_running_jump and (args.galaxy != "BeltConveyerExGalaxy" or args.scale != 0.01):
+        parser.error("Measured Sweet Sweet running jump requires BeltConveyerExGalaxy at the default scale")
     try:
         if args.output.exists() and not args.force:
             raise ImportFailure(f"Output exists: {args.output}; use --force to replace it")
@@ -1449,6 +1453,8 @@ def main(argv=None):
             imported["player_physics"]["ground_response"]["partial_walk"] = TWISTY_PARTIAL_WALK
         if args.measured_ground_pound:
             imported["player_physics"]["galaxy_moves"].update(GALAXY_POUND_TIMING[args.galaxy])
+        if args.measured_sweet_running_jump:
+            imported["player_physics"]["running_jump_response"]["sweet_sweet_timing"] = True
         if args.measured_yoshi_flutter or args.measured_yoshi_tongue or args.reference_yoshi_panic:
             if "yoshi" not in imported:
                 raise ImportFailure("Measured Yoshi actions require the Double Time Yoshi placement")

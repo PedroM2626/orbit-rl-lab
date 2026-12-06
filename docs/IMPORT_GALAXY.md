@@ -329,6 +329,34 @@ Repeat the 12-control run-up in the D3D probe with `--frames-per-decision 2
 --steps 88 --ground-response --running-jump-response`. The option applies to
 the probe's temporary level. [Running-jump evidence](../benchmarks/galaxy_running_jump_response_20261129.json).
 
+### Sweet Sweet horizontal running jump (6 December 2026)
+
+Import `BeltConveyerExGalaxy` with `--measured-sweet-running-jump` at the
+default scale to enable the Sweet Sweet response. The fit uses the 60 Hz
+takeoff-speed transfer, a brake starting on Wii frame 18 of the jump, an
+impulse close to the apex, and different coast behavior for early and late
+stick release. The option leaves the regular import's response in place
+unless selected.
+
+In seven digital-forward captures, the forward RMSE from immediately before
+takeoff through the last airborne control fell from 2.3–44.9 cm to
+0.12–2.8 cm. In the 16-control run-up with late stick release, first contact
+returned at control 68, matching Dolphin. With forward held longer, the
+simulator still missed the landing despite 0.23 cm forward RMSE in flight.
+At its original contact control, downward rays at both world positions
+missed the imported geometry within 4 m. Keeping the Dolphin contact point
+fixed while advancing the simulator's scene clock found a floor at that
+point in 164 of 251 samples. The conveyor platform phase and contact solver
+still need comparison through touchdown. As a diagnostic, advancing the
+native scene by 660–662 idle controls, close to the savestate's scene-frame
+stamp, restored sustained contact at control 70 for the longer hold in all
+three trials. This offset was applied only in the diagnostic. [Captures and
+floor rays](../benchmarks/sweet_sweet_running_jump_60hz_20261206.json).
+
+The existing entrance-to-star replay with feedback finished at 1,789
+controls on all eight MSVC seeds with either response. All runs finished
+at full health with zero deaths.
+
 ## Measured responses in the imported courses (1 December 2026)
 
 The five imported Galaxy courses and `sweet_sweet_human_route.json`, the Sweet

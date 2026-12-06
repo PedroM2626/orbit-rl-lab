@@ -2468,6 +2468,9 @@ pub struct RunningJumpResponse {
     /// With the stick let go, the speed falls this much a control once the jump turns downward.
     #[serde(default)]
     pub release_deceleration: f32,
+    /// Use the Sweet Sweet running jump's 60 Hz drive, brake and release timing.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub sweet_sweet_timing: bool,
 }
 impl RunningJumpResponse {
     fn validate(&self) -> bool {
