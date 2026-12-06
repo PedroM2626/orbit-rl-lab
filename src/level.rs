@@ -1590,6 +1590,17 @@ pub struct Enemy {
     /// Optional Super Mario Sunshine `THamuKuriLauncher` / `TLauncher` parameters.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sms_launcher: Option<SmsLauncherSpec>,
+    /// Optional Super Mario Sunshine `TSamboHead` (Pokey Head) parameters (`hanasambo.cpp`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sms_sambo_head: Option<SmsSamboHeadSpec>,
+}
+
+/// Optional Super Mario Sunshine `TSamboHead` parameters (`hanasambo.cpp:1045-1058`).
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SmsSamboHeadSpec {
+    pub yaw: f32,
+    pub unit_scale: f32,
 }
 
 /// Optional Super Mario Sunshine `THamuKuri` / `THaneHamuKuri` actor parameters (`hamukuri.cpp`).
@@ -2998,6 +3009,9 @@ pub struct Level {
     /// a level can turn this off.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sunshine_step_down: Option<bool>,
+    /// Optional `TMario::barWait` / `barClimb` pole climbing rules (`doldecomp/sms MarioSpecial.cpp`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sunshine_pole: Option<bool>,
     /// Super Mario 64 DS: the floor class (0 to 5) of the triangles with each surface label,
     /// which the ported movement slides and slows by. A label left out is class 2.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
@@ -3677,6 +3691,7 @@ impl Level {
                         | "sm64_bouncing_fireball"
                         | "sms_hamukuri"
                         | "sms_hamukuri_launcher"
+                        | "sms_sambo_head"
                 ),
                 "unknown enemy kind",
             )?;
@@ -3756,6 +3771,16 @@ impl Level {
                         && launcher.launch_period > 0
                         && launcher.max_active > 0,
                     "sms_hamukuri_launcher requires finite rotation, unit_scale, launch_period > 0, max_active > 0",
+                )?;
+            }
+            check(
+                (e.kind == "sms_sambo_head") == e.sms_sambo_head.is_some(),
+                "a sms_sambo_head enemy, and no other, needs its sms_sambo_head record",
+            )?;
+            if let Some(sambo) = &e.sms_sambo_head {
+                check(
+                    sambo.yaw.is_finite() && (1e-6..=1.0).contains(&sambo.unit_scale),
+                    "sms_sambo_head requires a finite yaw and sensible unit_scale",
                 )?;
             }
             check(

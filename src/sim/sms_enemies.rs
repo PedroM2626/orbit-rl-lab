@@ -27,6 +27,20 @@ const LAUNCHER_DAMAGE_RADIUS: f32 = 100.0;
 const LAUNCHER_DAMAGE_HEIGHT: f32 = 100.0;
 const LAUNCHER_HIT_COOLDOWN: u32 = 12;
 
+// `TSamboHeadSaveLoadParams` (`hanasambo.cpp:1045-1058`)
+const SAMBO_APPEAR_DIST: f32 = 800.0;
+const SAMBO_HIDE_DIST: f32 = 1000.0;
+const SAMBO_MOVE_DIST: f32 = 100.0;
+const SAMBO_MOVE_GRAVITY: f32 = 0.1;
+const SAMBO_JUMP_SP: f32 = 10.0;
+const SAMBO_JUMP_PREPARE_TIME: u32 = 20;
+const SAMBO_HIT_JUMP_SP_XZ: f32 = 12.0;
+const SAMBO_HIT_JUMP_SP_Y: f32 = 10.0;
+const SAMBO_HIT_JUMP_GRAVITY: f32 = 1.0;
+const SAMBO_HIT_JUMP_SP_RATE_XZ: f32 = 0.3;
+const SAMBO_RADIUS: f32 = 65.0;
+const SAMBO_HEIGHT: f32 = 110.0;
+
 fn wrap_angle(mut a: f32) -> f32 {
     while a > PI {
         a -= TAU;
@@ -149,6 +163,61 @@ pub(super) fn all_launchers(c: &CompiledLevel) -> Vec<SmsLauncher> {
             })
         })
         .collect()
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SamboState {
+    Hide,
+    Attack,
+    HitWater,
+    Dead,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct SmsSamboHead {
+    pub enemy: usize,
+    pub position: Vec3,
+    velocity: Vec3,
+    unit: f32,
+    yaw: f32,
+    airborne: bool,
+    state: SamboState,
+    prepare_timer: u32,
+}
+
+pub(super) fn all_sambo_heads(c: &CompiledLevel) -> Vec<SmsSamboHead> {
+    c.enemies
+        .iter()
+        .filter_map(|&enemy| {
+            let item = &c.level.enemies[enemy];
+            let spec = item.sms_sambo_head.as_ref()?;
+            Some(SmsSamboHead {
+                enemy,
+                position: item.position,
+                velocity: Vec3::ZERO,
+                unit: spec.unit_scale,
+                yaw: spec.yaw,
+                airborne: false,
+                state: SamboState::Hide,
+                prepare_timer: 0,
+            })
+        })
+        .collect()
+}
+
+impl SmsSamboHead {
+    pub fn alive(&self) -> bool {
+        self.state != SamboState::Dead
+    }
+
+    fn state_name(&self) -> &'static str {
+        match self.state {
+            SamboState::Hide => "hide",
+            SamboState::Attack => "attack",
+            SamboState::HitWater => "hit_water",
+            SamboState::Dead => "dead",
+        }
+    }
 }
 
 impl SmsHamuKuri {
@@ -373,6 +442,165 @@ impl State {
         self.sms_launchers = launchers;
         self.sms_hamukuris = hamus;
 
+        // 3. Advance `TSamboHead` (`hanasambo.cpp:1045-1545`)
+        let mut sambos = std::mem::take(&mut self.sms_sambo_heads);
+        for s in &mut sambos {
+            if !s.alive() {
+                continue;
+            }
+            let to_mario = mario_feet - s.position;
+            let dist_xz = to_mario.x.hypot(to_mario.z) / s.unit;
+
+            if s.state == SamboState::Hide {
+                if dist_xz < SAMBO_APPEAR_DIST {
+                    s.state = SamboState::Attack;
+                    s.prepare_timer = 0;
+                    s.airborne = false;
+                }
+                continue;
+            }
+
+            // FLUDD water hit (`TSamboHead::behaveToWater`, `hanasambo.cpp:1145-1174`)
+            if spraying
+                && ray_hits_cylinder(
+                    spray_origin,
+                    spray_end,
+                    s.position,
+                    SAMBO_RADIUS * s.unit * 1.4,
+                    SAMBO_HEIGHT * s.unit,
+                )
+            {
+                let away = Vec3::new(s.position.x - mario_feet.x, 0.0, s.position.z - mario_feet.z)
+                    .normalize_or(forward_xz(s.yaw));
+                let mut jump = away * (SAMBO_HIT_JUMP_SP_XZ * s.unit);
+                jump.y = SAMBO_HIT_JUMP_SP_Y * s.unit;
+                if s.state == SamboState::HitWater {
+                    jump.x += s.velocity.x;
+                    jump.z += s.velocity.z;
+                } else {
+                    s.state = SamboState::HitWater;
+                }
+                s.velocity = jump;
+                s.position.y += 2.0 * s.unit;
+                s.airborne = true;
+            }
+
+            match s.state {
+                SamboState::Attack => {
+                    if !s.airborne {
+                        if dist_xz > SAMBO_HIDE_DIST {
+                            s.state = SamboState::Hide;
+                            s.velocity = Vec3::ZERO;
+                            continue;
+                        }
+                        if s.prepare_timer >= SAMBO_JUMP_PREPARE_TIME {
+                            s.prepare_timer = 0;
+                            let dir = Vec3::new(to_mario.x, 0.0, to_mario.z)
+                                .normalize_or(Vec3::X);
+                            s.yaw = dir.x.atan2(dir.z);
+                            // Flight time for flat hop with vy = SAMBO_JUMP_SP, g = SAMBO_MOVE_GRAVITY:
+                            // t = 2 * vy / g = 200 frames -> v_xz = SAMBO_MOVE_DIST / t.
+                            let flight_frames = (2.0 * SAMBO_JUMP_SP / SAMBO_MOVE_GRAVITY).max(1.0);
+                            let v_xz = (SAMBO_MOVE_DIST / flight_frames) * s.unit;
+                            s.velocity = Vec3::new(dir.x * v_xz, SAMBO_JUMP_SP * s.unit, dir.z * v_xz);
+                            s.position.y += 2.0 * s.unit;
+                            s.airborne = true;
+                        } else {
+                            s.prepare_timer += 1;
+                            s.velocity = Vec3::ZERO;
+                        }
+                    } else {
+                        s.velocity.y -= SAMBO_MOVE_GRAVITY * s.unit;
+                    }
+                }
+                SamboState::HitWater => {
+                    s.velocity.y -= SAMBO_HIT_JUMP_GRAVITY * s.unit;
+                }
+                SamboState::Hide | SamboState::Dead => {}
+            }
+
+            // Integrate motion + wall crash check (`TNerveSamboHeadHitWall`, `hanasambo.cpp:1454-1463`)
+            let prev_pos = s.position;
+            let next_xz = Vec3::new(s.position.x + s.velocity.x, s.position.y, s.position.z + s.velocity.z);
+            let horiz_step = Vec3::new(s.velocity.x, 0.0, s.velocity.z);
+            let mut hit_wall = false;
+            if horiz_step.length_squared() > 1e-10 {
+                let probe_origin = prev_pos + Vec3::Y * (SAMBO_HEIGHT * 0.4 * s.unit);
+                let step_len = horiz_step.length();
+                let dir = horiz_step / step_len;
+                let probe_dist = step_len + SAMBO_RADIUS * s.unit;
+                if self.ray_distance(c, probe_origin, dir, probe_dist) < probe_dist {
+                    hit_wall = true;
+                }
+            }
+            if hit_wall && s.state == SamboState::HitWater {
+                s.state = SamboState::Dead;
+                if s.enemy < self.enemy_health.len() {
+                    self.enemy_health[s.enemy] = 0;
+                }
+                continue;
+            }
+            if !hit_wall {
+                s.position.x = next_xz.x;
+                s.position.z = next_xz.z;
+            } else {
+                s.velocity.x = 0.0;
+                s.velocity.z = 0.0;
+            }
+
+            if s.airborne {
+                let next_y = s.position.y + s.velocity.y;
+                let probe = Vec3::new(s.position.x, s.position.y + 80.0 * s.unit, s.position.z);
+                let reach = 240.0 * s.unit;
+                let floor_dist = self.ray_distance(c, probe, Vec3::NEG_Y, reach);
+                if floor_dist < reach && next_y <= probe.y - floor_dist + 1e-3 && s.velocity.y <= 0.0 {
+                    s.position.y = probe.y - floor_dist;
+                    s.airborne = false;
+                    if s.state == SamboState::HitWater {
+                        s.velocity.x *= SAMBO_HIT_JUMP_SP_RATE_XZ;
+                        s.velocity.z *= SAMBO_HIT_JUMP_SP_RATE_XZ;
+                        s.velocity.y = 0.0;
+                        s.state = SamboState::Attack;
+                        s.prepare_timer = 0;
+                    } else {
+                        s.velocity = Vec3::ZERO;
+                    }
+                } else {
+                    s.position.y = next_y;
+                }
+            }
+
+            if s.position.y < c.level.bounds.min.y {
+                s.state = SamboState::Dead;
+                if s.enemy < self.enemy_health.len() {
+                    self.enemy_health[s.enemy] = 0;
+                }
+                continue;
+            }
+
+            // Mario contact (`TSamboHead::attackToMario`, `hanasambo.cpp:1176-1190`)
+            let rel = (mario_feet - s.position) / s.unit;
+            let horiz = rel.x.hypot(rel.z);
+            if horiz < SAMBO_RADIUS + 40.0 && rel.y < SAMBO_HEIGHT + 25.0 && rel.y > -80.0 {
+                let falling_on_top = rel.y >= SAMBO_HEIGHT * 0.45 && self.velocity.y <= 0.5;
+                if falling_on_top {
+                    s.state = SamboState::Dead;
+                    if s.enemy < self.enemy_health.len() {
+                        self.enemy_health[s.enemy] = 0;
+                    }
+                    bounce_mario = true;
+                } else {
+                    hurt_mario = true;
+                    if s.airborne {
+                        let away = Vec3::new(s.position.x - mario_feet.x, 10.0 * s.unit, s.position.z - mario_feet.z)
+                            .normalize_or(Vec3::Y);
+                        s.velocity = away * (8.0 * s.unit);
+                    }
+                }
+            }
+        }
+        self.sms_sambo_heads = sambos;
+
         if bounce_mario {
             self.velocity.y = self.velocity.y.max(8.0);
             self.grounded = false;
@@ -423,5 +651,84 @@ impl State {
                 .collect();
             json["sms_launchers"] = serde_json::json!(map);
         }
+        if !self.sms_sambo_heads.is_empty() {
+            let list: Vec<_> = self
+                .sms_sambo_heads
+                .iter()
+                .map(|s| {
+                    serde_json::json!({
+                        "id": c.level.enemies[s.enemy].id.as_str(),
+                        "position": s.position.to_array(),
+                        "state": s.state_name(),
+                        "alive": s.alive(),
+                        "airborne": s.airborne,
+                    })
+                })
+                .collect();
+            json["sms_sambo_heads"] = serde_json::json!(list);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::level::Level;
+    use serde_json::json;
+
+    #[test]
+    fn sambo_head_appears_within_8m_hops_and_dies_on_fludd_wall_crash() {
+        let level: Level = serde_json::from_value(json!({
+            "schema_version": 1,
+            "id": "sambo_test",
+            "name": "SamboHead test",
+            "physics_profile": "sunshine",
+            "spawn": {"position": [0.0, 0.45, 0.0]},
+            "bounds": {"min": [-50, -20, -50], "max": [50, 50, 50]},
+            "fludd": {
+                "nozzle": "hover",
+                "water_max": 100.0,
+                "switchable": true,
+                "start_with_spray": true,
+                "nozzles": {"spray": {"drain_fraction_per_second": 0.1}}
+            },
+            "platforms": [
+                {"id": "floor", "position": [0, -0.5, 0], "size": [40, 1, 40]},
+                {"id": "wall", "position": [0, 3.0, 5.0], "size": [10, 8, 1]}
+            ],
+            "enemies": [
+                {
+                    "id": "sambo_1",
+                    "kind": "sms_sambo_head",
+                    "position": [0.0, 0.0, 3.0],
+                    "radius": 0.65,
+                    "patrol": [],
+                    "speed": 0.0,
+                    "health": 1,
+                    "sms_sambo_head": {"yaw": 0.0, "unit_scale": 0.01}
+                }
+            ]
+        }))
+        .unwrap();
+        let c = CompiledLevel::new(level, "").unwrap();
+        let mut state = State::new(&c, 0);
+        // Step 1: Mario is 3 m away (< 8 m mSLAppearDist) -> transitions Hide -> Attack
+        state.step(&c, &[0.0; 8]);
+        assert_eq!(state.sms_sambo_heads[0].state, SamboState::Attack);
+        // Step 22 controls: after mSLJumpPrepareTime (20), SamboHead hops toward Mario
+        for _ in 0..22 {
+            state.step(&c, &[0.0; 8]);
+        }
+        assert!(state.sms_sambo_heads[0].airborne || state.sms_sambo_heads[0].position.z < 3.0);
+        // Spray FLUDD straight at SamboHead (+Z, action[4]=1.0) to knock it into the wall at z = 4.5
+        let mut died = false;
+        for _ in 0..40 {
+            state.step(&c, &[0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]);
+            if !state.sms_sambo_heads[0].alive() {
+                died = true;
+                break;
+            }
+        }
+        assert!(died, "SamboHead should die when FLUDD knocks it into a wall");
     }
 }

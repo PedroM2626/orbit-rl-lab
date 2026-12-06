@@ -529,9 +529,18 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   já está implementado em 218 plataformas, com colisão, raios e renderização.
 - Dos cinco cursos importados, Center tem um reversor sem escritor na zona da
   luta, cujo sinal vem de um `DemoGroup` do cenário do Bowser. Toy Time tinha
-  dois reversores sem escritor. `--source-screw-switches` conecta o de
-  MiniMechanicKoopaZone ao parafuso. O reversor de CrossRingZone e os gatilhos
-  de gravidade de Toy Time ainda precisam de validação. [Sinais e importação](IMPORT_GALAXY.md#wave-3-galaxy-12-ports-and-dolphin-comparisons-5-december-2026).
+  dois reversores sem escritor. `--source-screw-switches` conecta tanto
+  `ScrewSwitch` (`ScrewSwitchOn.bck`, 34 quadros) quanto `ScrewSwitchReverse`
+  (`ScrewSwitchReverseOn.bck`, 75 quadros, 4 atores em `MechanicKoopaZone`).
+  Em 6 de dezembro de 2026 a auditoria direta dos dados de cena de `FactoryGalaxy`
+  confirmou que: (i) em `CrossRingZone`, o reversor `SW_B: 50 -> SW_A: 51` está
+  em `common`, mas seu escritor (`FlipPanelObserver`, `SW_A: 50`) e seus 12
+  consumidores (`SideSpikeMoveStepA`, `SW_B: 51`) só existem nos cenários 2/4/6
+  (ficando inerte no cenário 5, Luigi's Purple Coins); e (ii) em `MechanicKoopaZone`,
+  os 10 `GlobalPlaneGravityInBox` leem `SW_SLEEP: 61`, cujo escritor
+  (`MechaKoopaPartsHead`) só existe no cenário 1 (logo `MechanicKoopaZone:61`
+  permanece `false` e os 10 campos ficam corretamente ativos no cenário 5).
+  [Sinais e importação](IMPORT_GALAXY.md#wave-3-galaxy-12-ports-and-dolphin-comparisons-5-december-2026).
 - `ElectricRail` (5 de dezembro de 2026): portados o empurrão `sendMsgPush` dos
   postes inativos após `SW_A` (opção `--electric-post-push` / `inactive_post_push`,
   passando 8/8 nas quatro rotas canônicas Galaxy em Windows GNU) e o fallback
@@ -623,8 +632,15 @@ ator. As duas gravações também passaram no build MSVC atual.
 - **Rico Ex1: poste importado em 28 de novembro.** O `PoleNormal` em
   (-39, 47, -35) usa a altura de 16 m lida da cena e o raio de 0,1 m da tabela
   de colisão, e a [primeira visita](../benchmarks/sunshine_rico_ex1_pole_20261128.json)
-  foi concluída. Escalada, deslize e salto de saída ainda usam o controlador de
-  referência do simulador. Os estados de poste do `TMario` continuam em aberto.
+  foi concluída. Por padrão, escalada, deslize e salto de saída mantêm o
+  controlador de referência para preservar a rota verificada; em 6 de dezembro
+  de 2026 a opção `--source-sunshine-pole` (`sunshine_pole: true`) portou
+  `TMario::barWait` e `TMario::barClimb` de `doldecomp/sms` (`MarioSpecial.cpp:22-175`,
+  `MarioInit.cpp:708-712`: subida a `mClimbSp=0,035` / `1,344 m/s`, rotação
+  `mRotateSp=3,0`, salto automático no topo `MARIO_STATUS_JUMP`, descida
+  acelerada `mStickV / 512` e soltura a `<= 1 m`, validado em
+  `tests/sunshine_controls.rs`). Falta calibração no Dolphin e regravação de
+  Rico Ex1 com a opção ativa.
 
 ### Demais lacunas
 
@@ -665,7 +681,7 @@ e continuam fora, com a cena e a fonte (`doldecomp/sms`):
 | --- | --- | --- |
 | `HamukuriLauncher` e `HamuKuri` / `HaneHamuKuri` | Coro Ex4 (2), Monte Ex0 (4), cursos principais | portado em 5 de dezembro sob `--extra-actors` (`src/sim/sms_enemies.rs`, `doldecomp/sms` `launcher.cpp`/`hamukuri.cpp`: spawn periódico a 180 quadros até 3 ativos, destruição em 5 hits de água, perseguição em 8 m, `Jitabata` por 200 quadros sob FLUDD e derrota por pisão); faltam caminhos em grafo, moedas largadas, animações e calibração no Dolphin |
 | `TobiPukuLaunchPad`, `MoePukuLaunchPad`, `TabePuku` e seus gerenciadores | Dolpic Ex0, Coro Ex6, Mare Ex0 | plataformas de lançamento e IA dos peixes |
-| `SamboHead`, `SamboFlowerManager`, `HanaSamboManager` | Dolpic Ex3, Coro Ex0 | cabeças e flores de Pokey |
+| `SamboHead`, `SamboFlowerManager`, `HanaSamboManager` | Dolpic Ex3, Coro Ex0 | `TSamboHead` portado em 6 de dezembro sob `--extra-actors` (`src/sim/sms_enemies.rs`, `doldecomp/sms` `hanasambo.cpp:1045-1545`: `Hide`/`Attack` a `8 m`/`10 m`, preparo de 20 quadros + salto de perseguição, arremesso pelo FLUDD `behaveToWater` e derrota ao colidir contra parede `TNerveSamboHeadHitWall`, validado em `sambo_head_appears_within_8m_hops_and_dies_on_fludd_wall_crash`); faltam flores/moedas (`SamboFlowerManager`), `HanaSamboManager`, animações e calibração no Dolphin |
 | `Yumbo` | Dolpic Ex3 (2) | inimigo |
 | `FishoidA` a `D`, `SurfGeso*` | Dolpic Ex0, Mare Ex0, Rico Ex0 | peixes e lulas de surfe |
 | `MapObjFloatOnSea` | Dolpic Ex0, Mare Main (`mare0`) | portado em 5 de dezembro sob `--extra-actors` (`src/sim/float_on_sea.rs`, `doldecomp/sms` `MapObjFloat.cpp`/`MapObjBlock.cpp` `TLeanBlock`/`MapObjWave.cpp`: tabela de 11 modelos `param_table[]`, inclinação por peso fora do centro + retorno elástico, ondas `0,02`/`0,03` rad/quadro e afundamento no pouso); faltam fase inicial aleatória, partículas de onda e calibração no Dolphin |

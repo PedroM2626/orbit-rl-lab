@@ -732,6 +732,16 @@ def build_level(scene_name, szs_bytes, source_info, *, extra_actors=False, main_
                                        "notice": "30 Hz THamuKuriLauncher periodic Strollin' Stu spawning (180 frames, up to 3 active) and 5-hit FLUDD water destruction; animations and HP regen are not ported."}})
             report["extra_actor_enemies"] = report.get("extra_actor_enemies", 0) + 1
             continue
+        if path is None and extra_actors and obj["type"] == "SamboHead":
+            enemies.append({"id": obj["id"], "kind": "sms_sambo_head",
+                            "position": scaled(obj["position"]),
+                            "radius": 0.65, "patrol": [], "speed": 0, "health": 1,
+                            "sms_sambo_head": {"yaw": math.radians(obj["rotation"][1]), "unit_scale": SCALE},
+                            "source": {"class": obj["type"], "offset": obj["offset"], "classification": "source_adapter",
+                                       "reference": "doldecomp/sms src/Enemy/hanasambo.cpp",
+                                       "notice": "30 Hz TSamboHead hide/appear (8 m / 10 m), hop attack (20-frame prepare), FLUDD knockback and wall-crash defeat; flower coin bloom and animations are not ported."}})
+            report["extra_actor_enemies"] = report.get("extra_actor_enemies", 0) + 1
+            continue
         if path is None and extra_actors and obj["type"] in EXTRA_ENEMY_TYPES:
             kind, radius, hp, notice = EXTRA_ENEMY_TYPES[obj["type"]]
             enemies.append({"id": obj["id"], "kind": kind, "position": [v + (radius if i == 1 else 0.0) for i, v in enumerate(scaled(obj["position"]))],
@@ -969,6 +979,7 @@ def main(argv=None):
     parser.add_argument("--all-secret", action="store_true", help="import every *_ex* scene")
     parser.add_argument("--main-courses", action="store_true", help="import the 9 main hub/course worlds (dolpic0, bianco0, ricco0, mamma0, pinnaBeach0, pinnaParco0, sirena0, mare0, monte0)")
     parser.add_argument("--extra-actors", action="store_true", help="include opt-in reference adapters for MapObjFloatOnSea, HamukuriLauncher, SamboHead, Yumbo, TabePuku, and Puku launch pads")
+    parser.add_argument("--source-sunshine-pole", action="store_true", help="enable TMario::barWait/barClimb pole climbing rules from doldecomp/sms MarioSpecial.cpp")
     parser.add_argument("--output", type=Path, help="output file (with --scene)")
     parser.add_argument("--output-dir", type=Path, default=Path("levels"))
     parser.add_argument("--force", action="store_true")
@@ -1007,6 +1018,8 @@ def main(argv=None):
                         "source_file": {"path": path, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}}
                 is_main = args.main_courses or ("_ex" not in name)
                 document = build_level(name, data, info, extra_actors=args.extra_actors or args.main_courses, main_course=is_main)
+                if args.source_sunshine_pole:
+                    document["sunshine_pole"] = True
                 target = args.output if args.output and not (args.all_secret or args.main_courses) else args.output_dir / f"{document['id']}.json"
                 write_atomic(target, document, args.force)
                 print(f"{target}: {len(document['meshes'])} meshes, {len(document['collectibles'])} collectibles, variants {[v['id'] for v in document['variants']]}")

@@ -750,16 +750,18 @@ class GalaxyImporter:
         return area
 
     def _screw_switch(self, obj):
-        row, zone = obj["record"], obj["zone"]
+        name, row, zone = obj["name"], obj["record"], obj["zone"]
         if int(row.get("SW_A", -1)) < 0:
             return None
-        archive = self._archive(self._find("ScrewSwitch.arc", "objectdata", required=True))
-        bck = self._suffix(archive, "ScrewSwitchOn.bck")
+        arc_name = f"{name}.arc"
+        bck_name = f"{name}On.bck"
+        archive = self._archive(self._find(arc_name, "objectdata", required=True))
+        bck = self._suffix(archive, bck_name)
         if len(bck) < 44 or bck[:8] != b"J3D1bck1" or bck[32:36] != b"ANK1":
-            raise ImportFailure("Invalid ScrewSwitchOn animation header")
+            raise ImportFailure(f"Invalid {bck_name} animation header")
         frames = int.from_bytes(bck[42:44], "big")
         if not frames:
-            raise ImportFailure("ScrewSwitchOn animation has no duration")
+            raise ImportFailure(f"{bck_name} animation has no duration")
         spec = {
             "id": obj["id"], "signal": signal_key(zone, row["SW_A"]),
             "position": mul(obj["position"], self.scale), "rotation": euler_xyz(obj["rotation"]),
@@ -1085,11 +1087,11 @@ class GalaxyImporter:
                     fire_bars.append((bar, int(row.get("SW_SLEEP", -1)), obj["zone"]))
                 continue
             collision = self._collision(obj)
-            if name == "ScrewSwitch" and self.game == 1 and self.source_screw_switches:
+            if name in ("ScrewSwitch", "ScrewSwitchReverse") and self.game == 1 and self.source_screw_switches:
                 area = self._screw_switch(obj)
                 if area is not None:
                     switch_areas.append(area)
-                    self.warnings.append(f"{obj['id']}: ScrewSwitch spin trigger and animation-duration signal; "
+                    self.warnings.append(f"{obj['id']}: {name} spin trigger and animation-duration signal; "
                                          "joint binding, camera and rotating collision are approximated")
             if collision:
                 if name in ("CrystalCageOpa", "CrystalCageS", "CrystalCageM"):

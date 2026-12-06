@@ -797,6 +797,17 @@ class OptionalLocalDiscTests(unittest.TestCase):
         self.assertEqual(_evaluate_gravity_fields(shadow, [1.0, 0.0, 0.0]), [1.0, 0.0, 0.0])
         self.assertIsNone(_evaluate_gravity_fields(shadow, [100.0, 0.0, 0.0]))
 
+    def test_toy_time_screw_switch_reverse_and_signal_audit(self):
+        level = GalaxyImporter(LOCAL / "smg1", "FactoryGalaxy", scenarios=[5], source_screw_switches=True).build()
+        areas = level.get("switch_areas", [])
+        rev_screws = [a for a in areas if a["id"].startswith("screwswitchreverse_")]
+        self.assertGreaterEqual(len(rev_screws), 1)
+        # ScrewSwitchReverseOn.bck has 75 frames + 3 adjustment frames = 78 / 60 s.
+        for a in rev_screws:
+            self.assertAlmostEqual(a["spin_delay"], 78 / 60.0, places=6)
+            self.assertEqual(a["mode"], "latch")
+            self.assertTrue(a["ground_only"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1045,3 +1045,43 @@ fn a_sunshine_mario_still_climbs_a_low_step_with_the_step_down_on() {
         s.position
     );
 }
+
+#[test]
+fn sunshine_pole_climbs_at_source_speed_rotates_and_jumps_off_top() {
+    let mut v = document();
+    v["sunshine_pole"] = json!(true);
+    v["poles"] = json!([{"id": "pole_1", "position": [0.0, 0.0, 2.0], "height": 5.0, "radius": 0.25}]);
+    v["spawn"] = json!({"position": [0.0, 2.0, 2.0]});
+    let c = compile(v);
+    let mut s = State::new(&c, 0);
+    s.grounded = false;
+    // Step 1: airborne Mario grabs pole at y = 2.0
+    s.step(&c, &[0.0; 8]);
+    assert!(s.json(&c)["on_pole"].as_bool() == Some(true) || (s.position.y - 2.0).abs() < 0.2);
+    let start_y = s.position.y;
+    let start_facing = s.facing;
+    // Climb up for 30 controls (1 s) while rotating right (stick_h = 1.0, stick_v = 1.0)
+    // mClimbSp = 0.035 -> 128 * 0.035 * 0.01 * 30 = 1.344 m/s
+    for _ in 0..30 {
+        s.step(&c, &[1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
+    }
+    let climbed = s.position.y - start_y;
+    assert!(
+        (climbed - 1.344).abs() < 0.12,
+        "expected ~1.344 m/s climb rate, got {climbed}"
+    );
+    assert!(
+        s.facing.dot(start_facing) < 0.9,
+        "horizontal stick should rotate Mario around the pole"
+    );
+    // Keep climbing until reaching top (height = 5.0) -> auto-jumps off top (`MARIO_STATUS_JUMP`)
+    let mut exited_top = false;
+    for _ in 0..90 {
+        s.step(&c, &[0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
+        if s.position.y >= 5.0 && s.velocity.y > 5.0 {
+            exited_top = true;
+            break;
+        }
+    }
+    assert!(exited_top, "climbing past pole top should jump off in Sunshine");
+}

@@ -90,7 +90,12 @@ reset delay or at recycle counter zero.
 Rico Ex1 places the only `PoleNormal` of the secret courses. Its data table
 sets `MAP_OBJ_FLAG_LOAD_HIT_HEIGHT`, so the scene's trailing float is the hit
 height; the damage radius is 10 units scaled by `max(scale.x, scale.z)`.
-Climbing uses the simulator's reference pole controller.
+Climbing uses the simulator's reference pole controller by default to preserve
+the verified Rico Ex1 replay; `--source-sunshine-pole` (`sunshine_pole: true`)
+enables the ported `TMario::barWait` / `TMario::barClimb` rules from
+`doldecomp/sms` (`MarioSpecial.cpp:22-175`, `MarioInit.cpp:708-712`:
+`mClimbSp=0.035`, `mRotateSp=3.0`, top-of-pole jump exit, `mStickV/512` slide,
+and release below `1.0 m`, tested in `tests/sunshine_controls.rs`).
 
 `BrickBlock` actors (44 in `coro_ex5`, one in `sirena_ex1`) are `head_hit`
 boxes over their collision bounds, matching the head attack that destroys
@@ -388,4 +393,4 @@ with bounded input adjustments on Windows MSVC and Linux GNU.
 ## Main courses and opt-in extra actors (5 December 2026)
 
 - **Main hub and course scenes (`--main-courses`):** `tools/import_sunshine.py` now supports importing the 9 main Sunshine hub/course scenes (`dolpic0`, `bianco0`, `ricco0`, `mamma0`, `pinnaBeach0`, `pinnaParco0`, `sirena0`, `mare0`, `monte0`) to `levels/sunshine_<scene>_main.json` (`3,469–12,013` static map triangles plus placed map-object collision meshes, water volumes, coins, switches, poles, and Shines). All 9 validate via `mario-rl validate` and settle `grounded = true` at full health (8/8) on original disc collision (`tests/test_import_sunshine_main.py`).
-- **Opt-in extra gameplay actors (`--extra-actors`):** now ports 30 Hz source actors from `doldecomp/sms` for `MapObjFloatOnSea` (`src/sim/float_on_sea.rs`: `TLeanBlock` off-center weight tilting + self-righting, `TMapObjWave` vertical waves `0.02`/`0.03` rad/frame, landing buoyancy dip, and the 11-model `param_table[]` from `MapObjFloat.cpp`), `HamuKuri`/`HaneHamuKuri`/`HaneHamuKuri2` (`src/sim/sms_enemies.rs`: patrol, 8 m chase, winged hover, 200-frame FLUDD `Jitabata` flip, and stomp defeat from `hamukuri.cpp`), and `HamukuriLauncher` (`launcher.cpp`: 180-frame periodic Strollin' Stu spawning up to 3 active and 5-hit FLUDD water destruction, tested in `tests/sunshine_actors.rs`), plus simplified reference markers for `SamboHead`, `Yumbo`, `TabePuku`, `TobiPukuLaunchPad`, and `MoePukuLaunchPad`. Disabled by default for secret courses so all 42 verified secret-course replays stay unchanged; enabled by default for `--main-courses`. Dolphin trajectory calibration remains open (no local Sunshine savestates).
+- **Opt-in extra gameplay actors (`--extra-actors`):** now ports 30 Hz source actors from `doldecomp/sms` for `MapObjFloatOnSea` (`src/sim/float_on_sea.rs`: `TLeanBlock` off-center weight tilting + self-righting, `TMapObjWave` vertical waves `0.02`/`0.03` rad/frame, landing buoyancy dip, and the 11-model `param_table[]` from `MapObjFloat.cpp`), `HamuKuri`/`HaneHamuKuri`/`HaneHamuKuri2` (`src/sim/sms_enemies.rs`: patrol, 8 m chase, winged hover, 200-frame FLUDD `Jitabata` flip, and stomp defeat from `hamukuri.cpp`), and `HamukuriLauncher` (`launcher.cpp`: 180-frame periodic Strollin' Stu spawning up to 3 active and 5-hit FLUDD water destruction, tested in `tests/sunshine_actors.rs`), and `SamboHead` (`src/sim/sms_enemies.rs`, `hanasambo.cpp:1045-1545`: 8 m / 10 m hide/appear, 20-frame prepare + hop attack, FLUDD `behaveToWater` knockback and `TNerveSamboHeadHitWall` wall-crash defeat), plus simplified reference markers for `Yumbo`, `TabePuku`, `TobiPukuLaunchPad`, and `MoePukuLaunchPad`. Disabled by default for secret courses so all 42 verified secret-course replays stay unchanged; enabled by default for `--main-courses`. Dolphin trajectory calibration remains open (no local Sunshine savestates).

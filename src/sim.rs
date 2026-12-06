@@ -487,6 +487,8 @@ pub struct CompiledLevel {
     sunshine_dive: bool,
     /// A walking Sunshine Mario stays on floors up to a metre below (`level.sunshine_step_down`).
     sunshine_step_down: bool,
+    /// Optional `TMario::barWait` / `barClimb` pole state machine (`level.sunshine_pole`).
+    sunshine_pole: bool,
     /// Indices of the active FLUDD refills in `level.refills`.
     refills: Vec<usize>,
     water: Vec<WaterTriangle>,
@@ -1148,6 +1150,7 @@ impl CompiledLevel {
         let sunshine_slip = level.sunshine_slip.unwrap_or(true);
         let sunshine_dive = level_sunshine && level.sunshine_dive.unwrap_or(true);
         let sunshine_step_down = level.sunshine_step_down.unwrap_or(true);
+        let sunshine_pole = level_sunshine && level.sunshine_pole.unwrap_or(false);
         let level_refills: Vec<usize> = level
             .refills
             .iter()
@@ -1201,6 +1204,7 @@ impl CompiledLevel {
             sunshine_slip,
             sunshine_dive,
             sunshine_step_down,
+            sunshine_pole,
             refills: level_refills,
             water,
             variant,
@@ -1770,6 +1774,8 @@ pub struct State {
     #[serde(skip)]
     sms_launchers: Vec<sms_enemies::SmsLauncher>,
     #[serde(skip)]
+    sms_sambo_heads: Vec<sms_enemies::SmsSamboHead>,
+    #[serde(skip)]
     ds_shock: u8,
     #[serde(skip)]
     pub collectible_ttl: Vec<u32>,
@@ -2240,6 +2246,7 @@ impl State {
             sm64_coins: Vec::new(),
             sms_hamukuris: sms_enemies::all_hamukuris(c),
             sms_launchers: sms_enemies::all_launchers(c),
+            sms_sambo_heads: sms_enemies::all_sambo_heads(c),
             ds_shock: 0,
             ds_silver_stars: c
                 .level
@@ -2459,6 +2466,8 @@ impl State {
             bully.position
         } else if let Some(hamu) = self.sms_hamukuris.iter().find(|h| h.enemy == Some(i)) {
             hamu.position
+        } else if let Some(sambo) = self.sms_sambo_heads.iter().find(|s| s.enemy == i) {
+            sambo.position
         } else {
             c.level.enemies[i].at(phase)
         }
@@ -5959,6 +5968,7 @@ impl State {
                     || enemy.sm64_bouncing_fireball.is_some()
                     || enemy.sms_hamukuri.is_some()
                     || enemy.sms_launcher.is_some()
+                    || enemy.sms_sambo_head.is_some()
                 {
                     continue;
                 }
@@ -6247,7 +6257,11 @@ impl State {
                 reward -= 5.0;
             }
         }
-        if (!self.sms_hamukuris.is_empty() || !self.sms_launchers.is_empty()) && !self.terminated {
+        if (!self.sms_hamukuris.is_empty()
+            || !self.sms_launchers.is_empty()
+            || !self.sms_sambo_heads.is_empty())
+            && !self.terminated
+        {
             self.advance_sms_enemies(c);
             if self.terminated && self.try_respawn(c) {
                 reward -= 5.0;
@@ -7261,6 +7275,64 @@ impl State {
             return (None, false);
         };
         let pole = &c.level.poles[k];
+        if c.sunshine_pole {
+            // `TMario::barWait` / `TMario::barClimb` (`doldecomp/sms src/Player/MarioSpecial.cpp:22-175`,
+            // `MarioInit.cpp:708-712`): `mClimbSp = 0.035`, `mRotateSp = 3.0`, stick in [-128, 128]
+            // at 30 Hz and 0.01 m/unit.
+            const SMS_STICK: f32 = 128.0;
+            const SMS_UNIT: f32 = 0.01;
+            const SMS_CLIMB_SP: f32 = 0.035;
+            const SMS_ROTATE_SP: f32 = 3.0;
+            if jump {
+                // `mInput & 0x2`: step back 200 u, flip 180 deg, enter wall-jump.
+                self.pole = None;
+                self.pole_block = 0.4;
+                self.position -= self.facing * (200.0 * SMS_UNIT);
+                self.facing = -self.facing;
+                self.velocity = self.facing * 10.0 + self.up * 12.0;
+                self.coyote = 0.0;
+                return (None, true);
+            }
+            if crouch || self.health == 0 || self.pole_pos <= 100.0 * SMS_UNIT {
+                // `mInput & 0x8000` or `mHolderHeightDiff <= 100.0f`: release with -2 u/frame (-0.6 m/s).
+                self.pole = None;
+                self.pole_block = 0.4;
+                self.position -= self.facing * (200.0 * SMS_UNIT);
+                self.velocity = -self.facing * 0.6;
+                return (None, true);
+            }
+            let stick_v = action[1] * SMS_STICK;
+            let stick_h = action[0] * SMS_STICK;
+            if stick_v > 16.0 {
+                // `barClimb`: `mPosition.y += mStickV * mClimbSp` per 30 Hz frame.
+                self.pole_slide = 0.0;
+                self.pole_pos += stick_v * SMS_CLIMB_SP * SMS_UNIT * 30.0 * DT;
+                if self.pole_pos > pole.height {
+                    // Exiting top of pole transitions to `MARIO_STATUS_JUMP` with zero horizontal speed.
+                    self.pole = None;
+                    self.pole_block = 0.4;
+                    self.position = pole.position + Vec3::Y * pole.height;
+                    self.velocity = self.up * 11.0;
+                    self.coyote = 0.0;
+                    return (None, true);
+                }
+            } else if stick_v < -16.0 {
+                // `barWait` slip: `mVel.y += mStickV / 512.0f` per 30 Hz frame.
+                let accel = (-stick_v / 512.0) * SMS_UNIT * 30.0 * 30.0;
+                self.pole_slide = (self.pole_slide + accel * DT).min(4.8);
+                self.pole_pos -= self.pole_slide * DT;
+            } else {
+                self.pole_slide = 0.0;
+            }
+            if stick_h.abs() > 1e-3 {
+                // `mFaceAngle.y += (s16)(mStickH * mRotateSp)` per 30 Hz frame.
+                let d_yaw = (stick_h * SMS_ROTATE_SP) * (std::f32::consts::TAU / 65536.0) * 30.0 * DT;
+                let rot = Quat::from_axis_angle(self.up, d_yaw);
+                self.facing = (rot * self.facing).normalize_or(self.facing);
+            }
+            let target = pole.position + Vec3::Y * self.pole_pos;
+            return (Some((target - self.position) / DT), true);
+        }
         if jump {
             // A wall kick away from the pole (`act_holding_pole`: A press).
             self.pole = None;
@@ -7723,7 +7795,10 @@ impl State {
         if !self.sm64_bullies.is_empty() || !self.sm64_fireball_spawners.is_empty() {
             self.sm64_enemies_json(c, &mut json);
         }
-        if !self.sms_hamukuris.is_empty() || !self.sms_launchers.is_empty() {
+        if !self.sms_hamukuris.is_empty()
+            || !self.sms_launchers.is_empty()
+            || !self.sms_sambo_heads.is_empty()
+        {
             self.sms_enemies_json(c, &mut json);
         }
         if c.level
