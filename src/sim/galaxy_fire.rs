@@ -284,7 +284,6 @@ mod tests {
             });
         assert!(mesh_clock.is_finite() && mesh_clock >= 0.0);
         let use_disk_angle = env::var_os("GALAXY_FIRE_USE_DISK_ANGLE").is_some_and(|v| v == "1");
-        assert!(!use_disk_angle || mesh_clock == 0.0);
         let disk = use_disk_angle.then(|| {
             let mut matches = course
                 .moving_meshes

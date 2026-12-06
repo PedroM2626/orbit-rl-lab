@@ -6629,13 +6629,17 @@ impl State {
     /// The world-space velocity of a moving mesh's surface at `point`, in m/s.
     /// A rotating platform carries a rider tangentially; a single constant
     /// `surface_velocity` cannot express that, so the rotation is evaluated at
-    /// the rider's position (Galaxy's spiral `KoopaVs3RotateStepD` otherwise
-    /// turns under a standing character and drops him down the step).
+    /// the rider's position. Disabled by default because on Galaxy's spiral
+    /// `KoopaVs3RotateStepD` it can push a supported rider off the disk instead
+    /// of carrying them; enable with `GALAXY_FIRE_SURFACE_CARRY=1`.
     fn mesh_surface_velocity(&self, c: &CompiledLevel, j: usize, point: Vec3) -> Vec3 {
         let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
         let Some(motion) = mesh.motion.as_ref() else {
             return mesh.surface_velocity;
         };
+        if std::env::var_os("GALAXY_FIRE_SURFACE_CARRY").is_none() {
+            return mesh.surface_velocity;
+        }
         if let Some(spec) = motion.ds_clock.as_ref().filter(|s| s.actor == "belt") {
             return motion.axis * self.mesh_dyn[j].ds_clock.belt_velocity(spec);
         }
