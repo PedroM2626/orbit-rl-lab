@@ -136,9 +136,14 @@ class InvariantContractAndTracksTest(unittest.TestCase):
             self.assertTrue(saw_term or task.transitions > 0)
 
     def test_reverse_curriculum_unlocks_backward(self):
-        cur = ReverseAnchorCurriculum(num_anchors=3, threshold=0.6, window=4, min_episodes=4, seed=0)
+        cur = ReverseAnchorCurriculum(num_anchors=3, threshold=0.35, window=4, min_episodes=4, base_share=0.25, seed=0)
         self.assertEqual(cur.frontier, 1)
         self.assertEqual(cur.frontier_index, 2)
+        # Verify canonical full_start (-1) is sampled from step 0 (before unlocking all anchors)
+        draws = [cur.sample() for _ in range(400)]
+        full_share = sum(1 for d in draws if d == -1) / len(draws)
+        self.assertGreater(full_share, 0.15)
+        self.assertLess(full_share, 0.35)
         for _ in range(4):
             cur.record(2, True)
         self.assertEqual(cur.frontier, 2)

@@ -333,13 +333,18 @@ def build_reference_route_and_anchors(
 
 
 class ReverseAnchorCurriculum:
-    """Regressive curriculum over exact anchor snapshots (goal-end backward to start)."""
+    """Regressive curriculum over exact anchor snapshots (goal-end backward to start).
+
+    Samples canonical `full_start` (`-1`) with probability `base_share` from step 0 so
+    the policy continually trains on the evaluated start distribution while progressively
+    unlocking anchors backward from the goal once the current frontier reaches `threshold`.
+    """
 
     def __init__(
         self,
         num_anchors: int,
         *,
-        threshold: float = 0.65,
+        threshold: float = 0.35,
         window: int = 24,
         min_episodes: int = 12,
         base_share: float = 0.25,
@@ -368,9 +373,12 @@ class ReverseAnchorCurriculum:
 
     def sample(self) -> int:
         """Return anchor index in [0, num_anchors-1], or -1 for canonical full_start."""
-        if self.frontier > self.num_anchors and self.rng.random() < self.base_share:
+        # Always allocate `base_share` of resets to canonical `full_start` from step 0
+        # to prevent train/eval distribution mismatch while the backward frontier advances.
+        if self.rng.random() < self.base_share:
             return -1
-        # Bias 60% toward the current frontier so it unlocks promptly while retaining replay of later stages
+        # Bias 60% of anchor resets toward the current frontier so it unlocks promptly
+        # while retaining replay of later stages.
         if self.rng.random() < 0.60:
             return self.frontier_index
         return int(self.rng.choice(self.unlocked_indices))

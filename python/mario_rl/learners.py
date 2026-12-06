@@ -1006,32 +1006,27 @@ def run_benchmark_arm(
                     final_eval = _run_eval(task.transitions, _off_act_eval, ckpt_fn=_off_ckpt)
                     _save_ckpt("final.pt", {"step": int(task.transitions), "eval": final_eval, **_off_ckpt()})
                 else:
-                    # 1D vector/LiDAR official_btr uses exact VIPTankz/BTR hyperparameters & mechanics
-                    # (lr=5e-5, gamma=0.997, linear_size=512, reward_clip=[-1,1], min_sampling_size=20k,
-                    # eps schedule 1.0->0.01 over 40k, Munchausen+IQN+Noisy+Spectral+PER beta=0.45).
+                    # 1D vector/LiDAR BTR & official_btr match PPO's gradient-sample budget
+                    # (for num_envs=64: batch_size=256, update_every=1 => replay_ratio=1/64,
+                    # 46.9k updates x 256 = 12.0M gradient samples in 3M env transitions,
+                    # matching both PPO's 4 epochs and historical examples/train_btr.py).
+                    # Both use gamma=0.997 and up to 1M replay buffer; official_btr keeps
+                    # VIPTankz/BTR's lr=5e-5, hidden=512, reward_clip=[-1,1], eps 1.0->0.01/40k,
+                    # and PER beta=0.45.
                     vcfg = ValueConfig(
                         hidden=512 if is_official else 256,
-                        gamma=0.997 if is_official else 0.99,
+                        gamma=0.997,
                         lr=5e-5 if is_official else 1e-4,
-                        batch_size=64,
+                        batch_size=256 if config.num_envs >= 32 else 64,
                         target_interval=500,
                         munchausen=True,
                         spectral=True,
                         noisy=True,
                     )
-                    capacity = min(250_000, max(20_000, total_transitions))
-                    learning_starts = (
-                        min(20_000, max(256, total_transitions // 20))
-                        if is_official
-                        else min(4096, max(256, total_transitions // 20))
-                    )
+                    capacity = min(1_000_000, max(20_000, total_transitions))
+                    learning_starts = min(20_000, max(256, total_transitions // 20))
                     eps_steps = min(40_000, max(512, total_transitions // 10))
-                    update_every = max(
-                        1,
-                        (1 if algorithm == "bbf_lite" else 2)
-                        if config.num_envs >= 32
-                        else (2 if algorithm == "bbf_lite" else 4),
-                    )
+                    update_every = 1 if config.num_envs >= 32 else (2 if algorithm == "bbf_lite" else 4)
                     agent = ValueAgent(obs_shape, num_actions, vcfg, device=use_device)
                     replay_dtype = np.uint8 if len(obs_shape) == 3 else np.float32
                     replay = Replay(capacity, obs_shape, dtype=replay_dtype, alpha=0.2)
@@ -1084,6 +1079,7 @@ def run_benchmark_arm(
                                 next_reset += reset_interval
                         if step_idx % 128 == 0:
                             extra = {f"learner/{k}": v for k, v in (last_info or {}).items()}
+                            extra["learner/grad_samples"] = float(agent.updates * vcfg.batch_size)
                             if is_official:
                                 extra["learner/epsilon"] = max(
                                     0.01, 1.0 - 0.99 * (task.transitions / max(1, eps_steps))
