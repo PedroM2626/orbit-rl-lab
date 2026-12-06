@@ -136,7 +136,7 @@ def main() -> None:
             config=cfg,
             contract=contract,
             route=route,
-            anchors=anchors,
+            route_anchors=anchors,
             goal_pos=goal_pos,
             total_transitions=args.transitions,
             eval_every=args.eval_every,
