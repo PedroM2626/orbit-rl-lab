@@ -980,6 +980,7 @@ def main(argv=None):
     parser.add_argument("--main-courses", action="store_true", help="import the 9 main hub/course worlds (dolpic0, bianco0, ricco0, mamma0, pinnaBeach0, pinnaParco0, sirena0, mare0, monte0)")
     parser.add_argument("--extra-actors", action="store_true", help="include opt-in reference adapters for MapObjFloatOnSea, HamukuriLauncher, SamboHead, Yumbo, TabePuku, and Puku launch pads")
     parser.add_argument("--source-sunshine-pole", action="store_true", help="enable TMario::barWait/barClimb pole climbing rules from doldecomp/sms MarioSpecial.cpp")
+    parser.add_argument("--source-sunshine-swim", action="store_true", help="enable TMario::checkSwimJump/swimPaddleStart swim stroke rules from doldecomp/sms MarioSwim.cpp")
     parser.add_argument("--output", type=Path, help="output file (with --scene)")
     parser.add_argument("--output-dir", type=Path, default=Path("levels"))
     parser.add_argument("--force", action="store_true")
@@ -1020,6 +1021,8 @@ def main(argv=None):
                 document = build_level(name, data, info, extra_actors=args.extra_actors or args.main_courses, main_course=is_main)
                 if args.source_sunshine_pole:
                     document["sunshine_pole"] = True
+                if args.source_sunshine_swim:
+                    document["sunshine_swim"] = True
                 target = args.output if args.output and not (args.all_secret or args.main_courses) else args.output_dir / f"{document['id']}.json"
                 write_atomic(target, document, args.force)
                 print(f"{target}: {len(document['meshes'])} meshes, {len(document['collectibles'])} collectibles, variants {[v['id'] for v in document['variants']]}")

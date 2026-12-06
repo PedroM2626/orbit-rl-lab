@@ -131,11 +131,15 @@ com retomada e exploração de fronteiras. Os prefixos locais foram preservados
 em `runs/verification/`; não são gravações aceitas de missão concluída.
 Essas tentativas de 22 de novembro são históricas. As primeiras provas da
 estrela 2 DS também eram de uma referência sem prazo e foram preservadas como
-[histórico](../benchmarks/ttc_ds_star2_clocks_20261124.json). A
-[continuação com prazo nominal](../benchmarks/ds_star_switch_deadline_20261124.json)
-aplica 300 controles e verifica caminhos novos nos três relógios fixos. O sensor,
-o debounce, a animação de ativação/liberação, as máscaras de pausa, o reset por
-clipping e o rearme ainda não reproduzem o ator original completo.
+[histórico](../benchmarks/ttc_ds_star2_clocks_20261124.json). A [continuação com prazo nominal](../benchmarks/ds_star_switch_deadline_20261124.json)
+aplica 300 controles e verifica caminhos novos nos três relógios fixos. Em 6 de
+dezembro de 2026 a máquina de cinco estados de `daObjSwitch_c`
+(`sm64ds_source/src/game/actors/d_a_obj_switch.cpp:117-461`: debounce de 5
+quadros, animação de pressão/liberação de 3 quadros, raio `0x98` / 152 unidades
+DS, bloqueio subaquático para não-Metal, `mTimeLimit` e rearme automático) foi
+portada em `src/sim/ds_switch.rs` sob `Switch.ds_switch` (opt-in para preservar
+as rotas existentes; validada em `sim::ds_switch::tests`). Máscaras de pausa,
+reset por clipping de área e áudio continuam fora.
 
 As [tentativas posteriores de nuvens/TTC](../benchmarks/cloud_ttc_pending_probes_20261122.json)
 também terminaram sem o objetivo solicitado. A retomada da estrela 2 N64 chegou
@@ -659,7 +663,12 @@ ator. As duas gravações também passaram no build MSVC atual.
   calibrar a profundidade da cabeça e a temporização com o jogo original.
   O [adaptador de ar](../benchmarks/sunshine_air_20261123.json) já implementa
   consumo/recuperação, dano/coleta submersos e morte/respawn, usando o topo da
-  esfera de colisão e os controles nativos de 30 Hz.
+  esfera de colisão e os controles nativos de 30 Hz. Em 6 de dezembro de 2026 a
+  opção `--source-sunshine-swim` (`sunshine_swim: true`) portou `TMario::checkSwimJump`,
+  `swimPaddleStart` (`mPaddleSpeedUp=0,3`, `mPaddleJumpUp=1,0`) e `swimUp`
+  (`mFloatUp=2,0`) de `doldecomp/sms` (`MarioSwim.cpp:95-282`), validados em
+  `tests/sunshine_controls.rs`. Faltam modos de capacete, animação de afogamento
+  e calibração no Dolphin.
 - Reproduzir o gerenciador/partículas de água: emissão, quantidade de emissores,
   recorte, colisão e integração com os atores.
 - Calibrar a conversão para 120 Hz, rocket, impulso/recuo, recarga, sequência de

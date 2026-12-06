@@ -1455,6 +1455,29 @@ pub struct Switch {
     pub radius: f32,
     #[serde(default)]
     pub variants: Vec<String>,
+    /// Optional SM64 DS `daObjSwitch_c` (`d_a_obj_switch.cpp`) state machine parameters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ds_switch: Option<DsSwitchSpec>,
+}
+
+/// Optional SM64 DS `daObjSwitch_c` parameters (`d_a_obj_switch.cpp:142-183`).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DsSwitchSpec {
+    /// 0 = permanent latch, 1 = hold while standing, 2 = timed (`STAR_SWITCH`).
+    #[serde(default = "default_ds_switch_type")]
+    pub switch_type: u8,
+    /// Raw `param1 >> 8` byte: `0` or `0xff` means 400 frames at 30 Hz, else `raw * 10`.
+    #[serde(default)]
+    pub time_limit_raw: u8,
+    #[serde(default = "default_ds_switch_unit")]
+    pub unit_scale: f32,
+}
+fn default_ds_switch_type() -> u8 {
+    2
+}
+fn default_ds_switch_unit() -> f32 {
+    0.01
 }
 /// Galaxy `SwitchArea`: writes the named stage signal from the player's position.
 ///
@@ -3012,6 +3035,9 @@ pub struct Level {
     /// Optional `TMario::barWait` / `barClimb` pole climbing rules (`doldecomp/sms MarioSpecial.cpp`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sunshine_pole: Option<bool>,
+    /// Optional `TMario::checkSwimJump` / `swimPaddleStart` / `swimUp` rules (`doldecomp/sms MarioSwim.cpp`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sunshine_swim: Option<bool>,
     /// Super Mario 64 DS: the floor class (0 to 5) of the triangles with each surface label,
     /// which the ported movement slides and slows by. A label left out is class 2.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]

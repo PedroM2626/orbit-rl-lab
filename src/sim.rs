@@ -16,6 +16,7 @@ mod ds_flame;
 mod ds_motion;
 mod ds_silver_star;
 mod ds_spawn;
+mod ds_switch;
 mod ds_thrower;
 mod ds_thwomp;
 mod float_on_sea;
@@ -489,6 +490,8 @@ pub struct CompiledLevel {
     sunshine_step_down: bool,
     /// Optional `TMario::barWait` / `barClimb` pole state machine (`level.sunshine_pole`).
     sunshine_pole: bool,
+    /// Optional `TMario::checkSwimJump` / `swimPaddleStart` swim strokes (`level.sunshine_swim`).
+    sunshine_swim: bool,
     /// Indices of the active FLUDD refills in `level.refills`.
     refills: Vec<usize>,
     water: Vec<WaterTriangle>,
@@ -1151,6 +1154,7 @@ impl CompiledLevel {
         let sunshine_dive = level_sunshine && level.sunshine_dive.unwrap_or(true);
         let sunshine_step_down = level.sunshine_step_down.unwrap_or(true);
         let sunshine_pole = level_sunshine && level.sunshine_pole.unwrap_or(false);
+        let sunshine_swim = level_sunshine && level.sunshine_swim.unwrap_or(false);
         let level_refills: Vec<usize> = level
             .refills
             .iter()
@@ -1205,6 +1209,7 @@ impl CompiledLevel {
             sunshine_dive,
             sunshine_step_down,
             sunshine_pole,
+            sunshine_swim,
             refills: level_refills,
             water,
             variant,
@@ -1784,6 +1789,8 @@ pub struct State {
     #[serde(skip)]
     pub activated_switches: Vec<bool>,
     #[serde(skip)]
+    ds_switches: Vec<ds_switch::DsSwitch>,
+    #[serde(skip)]
     pub broken_breakables: Vec<bool>,
     /// Per compiled switch area: whether it currently writes its signal.
     #[serde(skip)]
@@ -2261,6 +2268,7 @@ impl State {
                 .collect(),
             expired_collectibles: vec![false; c.level.collectibles.len()],
             activated_switches: vec![false; c.level.switches.len()],
+            ds_switches: ds_switch::all(c),
             broken_breakables: vec![false; c.level.breakables.len()],
             area_on: vec![false; c.areas.len()],
             spin_switch_left: vec![0.0; c.areas.len()],
@@ -2703,7 +2711,13 @@ impl State {
         }
     }
     fn interact_switches(&mut self, c: &CompiledLevel, pounding: bool) {
+        if pounding && !self.ds_switches.is_empty() {
+            self.ground_pound_ds_switches(c);
+        }
         for &i in &c.switches {
+            if c.level.switches[i].ds_switch.is_some() {
+                continue;
+            }
             if self.activated_switches[i] || (!pounding && c.level.switches[i].kind != "step") {
                 continue;
             }
@@ -5083,6 +5097,7 @@ impl State {
                     vertical -= self.up * (WATER_DIVE * DT);
                 }
             }
+            let mut swim_jumped = false;
             if let (true, Some(surface)) = (c.sunshine, water_surface) {
                 // doSwimming: swim gravity, then buoyancy that grows with depth up to mFloatHeight, then the
                 // vertical brake, then the jump gravity that fallProcess adds. Holding jump swims up, crouching sinks.
@@ -5095,13 +5110,36 @@ impl State {
                 };
                 let mut vy = vertical.dot(self.up) - SUN_SWIM_GRAVITY;
                 vy += ((surface - feet) / SUN_SWIM_FLOAT).clamp(0.0, 1.0) * buoyancy * SUN_UNIT;
-                if self.jump_held {
+                if c.sunshine_swim && sub == 0 && jump && !previous_jump_held {
+                    // `TMario::checkSwimJump` / `swimPaddleStart` / `swimUp` (`MarioSwim.cpp:95-125, 191-282`)
+                    // `mPaddleSpeedUp = 0.3`, `mPaddleJumpUp = 1.0`, `mFloatUp = 2.0`.
+                    let depth = surface - feet;
+                    if depth <= SUN_SWIM_FLOAT + 0.15 && still {
+                        // Surface jump out of water (`MARIO_STATUS_JUMP`): leaves swimming state
+                        // so `swimMain`'s surface clamp does not zero the upward launch.
+                        swim_jumped = true;
+                        self.position += self.up * (surface + 0.05 - self.position.dot(self.up)).max(0.0);
+                        vy = 12.0;
+                    } else if still {
+                        // `swimUp`: `mVel.y += mFloatUp` (2.0 u/frame * 30 * 0.01 = 0.6 m/s)
+                        vy += 2.0 * 30.0 * 0.01;
+                    } else {
+                        // `swimPaddleStart`: forward stroke boost + upward lift
+                        let dir = desired.normalize_or(self.facing);
+                        planar += dir * (0.3 * 30.0 * 0.01);
+                        vy += 1.0 * 30.0 * 0.01;
+                    }
+                } else if self.jump_held {
                     vy += SUN_SWIM_UP;
                 }
                 if crouch {
                     vy -= SUN_SWIM_SINK;
                 }
-                vy = vy * SUN_SWIM_VERTICAL_BRAKE - SUN_JUMP_GRAVITY;
+                vy = if swim_jumped {
+                    vy
+                } else {
+                    vy * SUN_SWIM_VERTICAL_BRAKE - SUN_JUMP_GRAVITY
+                };
                 vertical = self.up * vy;
                 gscale = 0.0;
             }
@@ -5383,7 +5421,7 @@ impl State {
             } else {
                 self.position += self.velocity * DT;
             }
-            if let (true, Some(surface)) = (c.sunshine, water_surface) {
+            if let (true, Some(surface)) = (c.sunshine && !swim_jumped, water_surface) {
                 // swimMain: the feet are held at least mFloatHeight below the surface.
                 let limit = surface - SUN_SWIM_FLOAT + body_radius;
                 let height = self.position.dot(self.up);
@@ -6266,6 +6304,9 @@ impl State {
             if self.terminated && self.try_respawn(c) {
                 reward -= 5.0;
             }
+        }
+        if !self.ds_switches.is_empty() && !self.terminated {
+            self.advance_ds_switches(c);
         }
         if self.terminated && !self.success {
             reward -= 5.0;
@@ -7794,6 +7835,9 @@ impl State {
         }
         if !self.sm64_bullies.is_empty() || !self.sm64_fireball_spawners.is_empty() {
             self.sm64_enemies_json(c, &mut json);
+        }
+        if !self.ds_switches.is_empty() {
+            self.ds_switches_json(c, &mut json);
         }
         if !self.sms_hamukuris.is_empty()
             || !self.sms_launchers.is_empty()

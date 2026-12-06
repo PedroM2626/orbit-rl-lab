@@ -1085,3 +1085,34 @@ fn sunshine_pole_climbs_at_source_speed_rotates_and_jumps_off_top() {
     }
     assert!(exited_top, "climbing past pole top should jump off in Sunshine");
 }
+
+#[test]
+fn sunshine_swim_paddle_stroke_and_surface_jump_follow_source() {
+    let mut v = document();
+    v["sunshine_swim"] = json!(true);
+    v["water"] = json!([{
+        "id": "pool",
+        "depth": 20.0,
+        "vertices": [[-30, 5, -30], [30, 5, -30], [30, 5, 30], [-30, 5, 30]],
+        "triangles": [[0, 2, 1], [0, 3, 2]]
+    }]);
+    // Start 2.5 m below the surface (y = 2.5, surface = 5.0)
+    v["spawn"] = json!({"position": [0.0, 2.5, 0.0]});
+    let c = compile(v);
+    let mut s = State::new(&c, 0);
+    s.step(&c, &[0.0; 8]);
+    assert!(s.in_water);
+    // Underwater paddle stroke (stick forward + A edge) adds forward boost and lift
+    let before_z = s.position.z;
+    let before_vy = s.velocity.y;
+    s.step(&c, &[0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
+    assert!(s.position.z > before_z, "paddle stroke should propel forward");
+    assert!(s.velocity.y > before_vy, "paddle stroke should add upward lift");
+
+    // Near the surface (< 1.0 m depth) with neutral stick, pressing A jumps out of water
+    s.position = Vec3::new(0.0, 4.9, 0.0);
+    s.velocity = Vec3::ZERO;
+    s.step(&c, &[0.0; 8]); // release jump first
+    s.step(&c, &[0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
+    assert!(s.velocity.y > 8.0, "neutral A near surface should jump out of water, got vy={}", s.velocity.y);
+}
