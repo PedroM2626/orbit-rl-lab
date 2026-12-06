@@ -57,7 +57,7 @@ impl State {
             };
             self.velocity = (self.position - previous) / DT;
             self.time += DT;
-            self.update_switch_areas(c);
+            self.update_switch_areas(c, false);
             self.update_signal_logic(c);
             self.update_gravity_fields(c);
             self.update_mesh_dynamics(c);

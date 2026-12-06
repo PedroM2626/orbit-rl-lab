@@ -258,4 +258,67 @@ mod tests {
         );
         assert_eq!(burn.rise, 39.0);
     }
+
+    #[test]
+    #[ignore = "requires private Dolphin captures and locally imported Center collision"]
+    fn center_fire_spatial_probe() {
+        use crate::level::Level;
+        use crate::sim::{tangent, CompiledLevel, State};
+        use serde_json::{json, Value};
+        use std::{env, fs};
+
+        let path = |key| env::var_os(key).unwrap_or_else(|| panic!("Set {key}"));
+        let level: Level =
+            serde_json::from_slice(&fs::read(path("GALAXY_CENTER_LEVEL")).unwrap()).unwrap();
+        let course = CompiledLevel::new(level, "course_before_bowser").unwrap();
+        let branches: Value =
+            serde_json::from_slice(&fs::read(path("GALAXY_FIRE_CAPTURE")).unwrap()).unwrap();
+        let vector =
+            |row: &Value, field: &str| serde_json::from_value::<Vec3>(row[field].clone()).unwrap();
+        let mut result = serde_json::Map::new();
+        for (name, rows) in branches.as_object().unwrap() {
+            let rows = rows.as_array().unwrap();
+            let before = &rows[0];
+            let hit = &rows[1];
+            let mut state = State::new(&course, 0);
+            state.up = -vector(hit, "gravity").normalize();
+            state.position = vector(before, "position") * 0.01 + state.up * state.body_radius();
+            state.facing = vector(hit, "front");
+            state.velocity = vector(before, "jump") * 0.6;
+            state.health = 3;
+            state.start_galaxy_burn(0.01);
+            let mut records = Vec::new();
+            for samples in rows[1..].chunks_exact(2) {
+                let (right, forward) = tangent(state.up);
+                let world_pad = vector(&samples[0], "pad");
+                state.step(
+                    &course,
+                    &[right.dot(world_pad), forward.dot(world_pad), 0., 0., 0.],
+                );
+                let foot = state.position - state.up * state.body_radius();
+                let pos_error = foot - vector(&samples[1], "position") * 0.01;
+                records.push(json!({
+                    "frame": samples[1]["frame"],
+                    "position_error_m": pos_error.to_array(),
+                    "up_error": state.up.distance(-vector(&samples[1], "gravity")),
+                    "native_burn": state.json(&course).get("galaxy_burn"),
+                    "native_grounded": state.grounded,
+                    "native_health": state.health,
+                    "dolphin_health": samples[1]["health"],
+                    "dolphin_grounded": samples[1]["grounded"],
+                }));
+                if state.done() {
+                    break;
+                }
+            }
+            result.insert(name.clone(), json!(records));
+        }
+        use std::fs::OpenOptions;
+        let output = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(path("GALAXY_FIRE_SPATIAL_OUTPUT"))
+            .unwrap();
+        serde_json::to_writer_pretty(output, &result).unwrap();
+    }
 }

@@ -18,7 +18,7 @@ from mario_rl import BatchEnv  # noqa: E402
 HEADING = np.array([0.0, -1.0])
 
 
-def action(keys, heading=HEADING):
+def action(keys, heading=HEADING, *, stick_amplitude=1.0):
     x = z = 0.0
     if "d" in keys:
         x += 1
@@ -28,13 +28,24 @@ def action(keys, heading=HEADING):
         z += 1
     if "w" in keys:
         z -= 1
+    if stick_amplitude != 1.0:
+        scale = stick_amplitude / max(1.0, math.hypot(x, z))
+        x *= scale
+        z *= scale
     forward_x, forward_z = heading
     world_x = -forward_z * x - forward_x * z
     world_z = forward_x * x - forward_z * z
     return np.array([world_x, world_z, float("jump" in keys), float("crouch" in keys), float("spin" in keys)], np.float32)
 
 
-def simulate(capture, level=None, variant=None, library=None, physics=None, *, heading=HEADING):
+def simulate(capture, level=None, variant=None, library=None, physics=None, *, heading=HEADING,
+             stick_amplitude=None):
+    if stick_amplitude is None:
+        if capture.get("stick_binding_scale", 1.0) != 1.0:
+            raise ValueError("A partial-stick capture requires an explicit simulator stick amplitude")
+        stick_amplitude = 1.0
+    if not 0.0 <= stick_amplitude <= 1.0:
+        raise ValueError("Simulator stick amplitude must be between 0 and 1")
     config = COURSES[capture["course"]]
     level = Path(level) if level else ROOT / "levels" / config[3]
     variant = variant or config[4]
@@ -51,7 +62,7 @@ def simulate(capture, level=None, variant=None, library=None, physics=None, *, h
         env.reset(0)
         start = np.array(env.state()["position"]) * 100
         for sample in capture["samples"]:
-            env.step(action(sample["keys"], heading)[None])
+            env.step(action(sample["keys"], heading, stick_amplitude=stick_amplitude)[None])
             state = env.state()
             rows.append(np.array(state["position"]) * 100 - start)
     return np.array(rows)
@@ -66,6 +77,8 @@ def main():
     parser.add_argument("--physics", help="JSON merged into the level's player_physics")
     parser.add_argument("--world-heading", type=float, nargs=2, default=HEADING, metavar=("X", "Z"),
                         help="World X/Z direction of forward in the recorded camera view (default: 0 -1)")
+    parser.add_argument("--stick-amplitude", type=float,
+                        help="Use this simulator stick amplitude independently of the Dolphin binding multiplier")
     parser.add_argument("--galaxy", action="store_true", help="Merge the figures of tools/galaxy_responses.py")
     parser.add_argument("--from", dest="first", type=int, default=0)
     parser.add_argument("--to", dest="last", type=int, default=10 ** 6)
@@ -78,12 +91,17 @@ def main():
     samples = capture["samples"]
     if not samples:
         parser.error("Capture has no movement samples")
+    if args.stick_amplitude is None and capture.get("stick_binding_scale", 1.0) != 1.0:
+        parser.error("--stick-amplitude is required for a partial-stick capture")
+    if args.stick_amplitude is not None and not 0.0 <= args.stick_amplitude <= 1.0:
+        parser.error("--stick-amplitude must be between 0 and 1")
     extra = json.loads(args.physics) if args.physics else None
     if args.galaxy:
         from galaxy_responses import COURSE_RESPONSES
         extra = {**COURSE_RESPONSES, **(extra or {})}
     ours = simulate(capture, args.level, args.variant, args.library,
-                    (lambda base: {**base, **extra}) if extra else None, heading=heading)
+                    (lambda base: {**base, **extra}) if extra else None, heading=heading,
+                    stick_amplitude=args.stick_amplitude)
     # Align both trajectories at the last sample before movement, after the idle settling.
     idle = next((i for i, sample in enumerate(samples) if sample["keys"]), 1)
     game = np.array([sample["position_cm"] for sample in samples])

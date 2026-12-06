@@ -3,6 +3,7 @@ Backflip, Long Jump + mid-air Spin, and Triple Jump combo."""
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -28,31 +29,50 @@ def sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def spin_transition(samples, game, simulator):
+    press = next(i for i, sample in enumerate(samples) if "spin" in sample["keys"])
+    controls = []
+    for index in range(press - 1, press + 6):
+        measured = game[index] - game[index - 1]
+        predicted = simulator[index] - simulator[index - 1]
+        controls.append({
+            "control": samples[index]["decision"],
+            "since_press": index - press,
+            "game_planar_cm": round(float(np.hypot(measured[0], measured[2])), 3),
+            "sim_planar_cm": round(float(np.hypot(predicted[0], predicted[2])), 3),
+            "game_vertical_cm": round(float(measured[1]), 3),
+            "sim_vertical_cm": round(float(predicted[1]), 3),
+        })
+    return controls
+
+
 def main():
-    library = _find_library(None)
-    twisty_level = ROOT / "levels/twisty_trials_original.json"
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--library", type=Path)
+    parser.add_argument("--level", type=Path, help="Twisty Trials simulator level")
+    parser.add_argument("--output", type=Path, help="Write to a fresh path")
+    parser.add_argument("--require-spin-match", action="store_true",
+                        help="Fail when the long-jump spin diverges in its first five active controls")
+    args = parser.parse_args()
+    library = _find_library(args.library)
+    twisty_level = args.level or ROOT / "levels/twisty_trials_original.json"
+    if args.level is not None and not twisty_level.is_file():
+        parser.error(f"Missing requested Twisty Trials level: {twisty_level}")
     if not twisty_level.is_file():
         twisty_level = ROOT / "runs/dolphin_scn/twisty_tmp.json"
     if not twisty_level.is_file():
         raise SystemExit("Import Twisty Trials first (levels/twisty_trials_original.json or runs/dolphin_scn/twisty_tmp.json)")
 
-    # Override level path for dolphin_scenario_compare if using local runs/ import
-    dsc.COURSES = {
-        **dsc.COURSES,
-        "twisty": (
-            "motor8-smg2.yaml",
-            1,
-            "SecretAthleticGalaxy",
-            str(twisty_level),
-            "spinning_spinning",
-        ),
-    }
+    out = args.output or ROOT / "benchmarks/galaxy_acrobatics_dolphin_20261205.json"
+    if args.output is not None and out.exists():
+        parser.error("Select a fresh output path")
 
     report = {
         "date": "2026-12-05",
         "kind": "galaxy2_acrobatics_dolphin_comparison",
         "native_target": native_build_target(library),
         "native_library_sha256": sha256_file(library),
+        "level_sha256": sha256_file(twisty_level),
         "control_rate_hz": 30,
         "captures": {},
     }
@@ -63,7 +83,7 @@ def main():
         idle = next((i for i, s in enumerate(samples) if s["keys"]), 1)
         game = np.array([s["position_cm"] for s in samples], dtype=np.float64)
         game = game - game[idle - 1]
-        ours = dsc.simulate(cap, library=library, heading=dsc.HEADING)
+        ours = dsc.simulate(cap, level=twisty_level, variant="spinning_spinning", library=library)
         ours = ours - ours[idle - 1]
 
         errs = np.linalg.norm(ours - game, axis=1)
@@ -93,12 +113,24 @@ def main():
             "mean_3d_err_cm": round(float(errs[idle:].mean()), 2),
             "final_3d_err_cm": round(float(errs[-1]), 2),
         }
+        if label == "twisty_longjump_spin":
+            controls = spin_transition(samples, game, ours)
+            report["captures"][label]["spin_transition"] = controls
         print(f"{label}: {json.dumps(report['captures'][label])}", flush=True)
 
-    out = ROOT / "benchmarks/galaxy_acrobatics_dolphin_20261205.json"
-    out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    with out.open("x" if args.output is not None else "w", encoding="utf-8") as stream:
+        json.dump(report, stream, indent=2, allow_nan=False)
+        stream.write("\n")
     print(f"Wrote {out}")
+    if args.require_spin_match:
+        for row in controls:
+            if row["since_press"] < 1:
+                continue
+            if (abs(row["sim_planar_cm"] - row["game_planar_cm"]) > 1.0
+                    or abs(row["sim_vertical_cm"] - row["game_vertical_cm"]) > 0.5):
+                parser.exit(1, f"Spin regression at control {row['control']}: {row}\n")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

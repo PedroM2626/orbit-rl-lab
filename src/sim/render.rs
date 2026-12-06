@@ -514,7 +514,7 @@ fn dynamic(c: &CompiledLevel, scene: &RenderScene, s: &State, view: &mut View) {
         }
     }
     for cloud in &s.cloud_platforms {
-        if view.sees(cloud.position, cloud.size.length() * 0.5) {
+        if cloud.cloud_visible() && view.sees(cloud.position, cloud.size.length() * 0.5) {
             for t in box_tris(cloud.size * 0.5) {
                 view.push_shaded(&t.map(|v| cloud.position + cloud.rotation * v), CLOUD);
             }

@@ -24,13 +24,23 @@ impl Crawl {
         keep_run: bool,
         velocity: Vec3,
         stick: Vec3,
-        speed: f32,
+        speed_range: [f32; 2],
         up: Vec3,
     ) -> Option<Vec3> {
+        let magnitude = stick.length().min(1.0);
         let pushed = stick.length_squared() > 0.001;
+        let [min_speed, full_speed] = speed_range;
+        let speed = min_speed + (full_speed - min_speed) * magnitude;
         let (next, motion) = match (*self, crouch, pushed) {
             (_, true, _) if keep_run => (Self::Idle, None),
-            (Self::Starting, true, true) => (Self::Moving, Some(stick * (speed * 0.75))),
+            (Self::Starting, true, true) => {
+                let launch = if min_speed == 0.0 {
+                    stick * (full_speed * 0.75)
+                } else {
+                    stick.normalize_or_zero() * (speed * 0.75)
+                };
+                (Self::Moving, Some(launch))
+            }
             (Self::Moving, true, true) => {
                 let target = stick.normalize_or_zero();
                 let dir = if let Some(current) = velocity.try_normalize() {
@@ -45,7 +55,7 @@ impl Crawl {
                 } else {
                     target
                 };
-                (Self::Moving, Some(dir * (speed * stick.length().min(1.0))))
+                (Self::Moving, Some(dir * speed))
             }
             (_, true, true) => (Self::Starting, Some(Vec3::ZERO)),
             (Self::Moving, true, false) => (Self::CoastingFirst, Some(velocity)),
@@ -65,5 +75,25 @@ impl Crawl {
                 v
             }
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Crawl;
+    use glam::Vec3;
+
+    #[test]
+    fn partial_stick_uses_the_measured_crawl_speed_range() {
+        for (magnitude, expected) in [(0.267857, 0.988929), (0.616071, 1.260535), (1.0, 1.56)] {
+            let mut crawl = Crawl::Moving;
+            let stick = Vec3::Z * magnitude;
+            let motion = crawl.control(true, false, Vec3::Z, stick, [0.78, 1.56], Vec3::Y);
+            assert!((motion.unwrap().z - expected).abs() < 0.00001);
+
+            let mut legacy = Crawl::Moving;
+            let motion = legacy.control(true, false, Vec3::Z, stick, [0.0, 1.56], Vec3::Y);
+            assert!((motion.unwrap().z - 1.56 * magnitude).abs() < 0.00001);
+        }
     }
 }

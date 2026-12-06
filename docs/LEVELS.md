@@ -518,6 +518,13 @@ previous stick for `release_controls` controls before speed decays with
 `release_drag` in inverse seconds. The measured Galaxy probe uses these fields.
 [Galaxy measurements](IMPORT_GALAXY.md#walking-and-braking-at-30-hz).
 
+The optional `ground_response.partial_walk` uses seven standing speed bands
+ordered by `enter_at`. It also uses `release_below` to keep a band when input
+eases, and supports a `slow_start_delay` below `slow_start_below`. Each band
+defines its own `drive`, `drag`, `delay`, `rise_time` and `speed_fraction`.
+`galaxy_crawl_min_speed` sets the lower endpoint of the active crawl range,
+with `galaxy_crawl_speed` as the full-stick endpoint. [Twisty measurements](IMPORT_GALAXY.md#partial-stick-crawl-in-twisty-trials).
+
 `player_physics.stationary_jump_response` is optional with the `galaxy`
 profile. It applies to a single jump from rest with unpowered Mario, a neutral
 stick, and no mount. `launch_speed` is in m/s. `gravity_scale` multiplies the
@@ -824,11 +831,11 @@ A Galaxy collectible with `kind: "cloud_flower"` grants the configured number of
 
 An airborne spin press creates one stationary cloud aligned to local gravity, consumes one charge and stops vertical velocity. Holding spin does not repeatedly create platforms. Only Cloud Mario can stand on their upper surfaces; they expire after `lifetime`. Damage or water removes the transformation, and checkpoint respawn clears its platforms. Recollecting the flower refills charges. `respawn_steps: 0` (the default) makes it a one-time item; positive values are supported only for directly placed Cloud Flowers. The nearby collectible type is 0.6, distinct from stars; the 64-float vector has no charge counter, so use `StateFeatures(include_cloud=True)` or pixels for power-up experiments.
 
-Three charges, airborne spins, temporary clouds and damage/water cancellation follow the [Nintendo manual](https://m1.nintendo.net/docvc/RVL/USA/SB4E/SB4E_E.pdf). Platform dimensions, 10-second lifetime, 20-second flower respawn and gravity scaling are configurable reference assumptions, not decompiled matching values.
+Three charges, airborne spins, temporary clouds and damage or water cancellation follow the Nintendo manual. `measured_spawn` enables a timed appearance and support window. `fade_seconds` sets the final shrink interval, `stationary_jump` gives the power-up its own stationary launch and rise, and `fall_gravity_scale` overrides gravity during descent. The optional Twisty import settings populate these fields from measurements. [Nintendo manual](https://m1.nintendo.net/docvc/RVL/USA/SB4E/SB4E_E.pdf). [Twisty measurements](IMPORT_GALAXY.md#cloud-flower-and-electric-rails).
 
 `hazards` accepts `kind: "electric_rail"` with `electric_rail: {"path": [[x,y,z],...], "posts": [[x,y,z],...], "layers": 1, "radius": 0.3}`. Paths and posts use world coordinates. Each wire layer is one metre above the preceding one, following current local gravity. An optional `up` fixes an explicit upward axis; alternatively, `gravity_origin: [x,y,z]` samples the initial native gravity at that world point and freezes the resulting axis. Specifying both is rejected. Post layers keep their initial placements, including when the wire layers follow changing gravity. Wires damage unless the player is grounded and crouching; posts have a separate 0.35 m sensor and still damage while crouching. A `sleep_signal` gates the actor; `electric_rail.disable_signal` permanently disables it after that stage bit turns on.
 
-The Galaxy importer samples original cubic path handles, preserves the post-suppression point flag and height layers, and imports all six Sweet Sweet rails. For `Obj_arg4`, it imports the rail clipping-box centre as `gravity_origin`, using endpoints and 100-source-unit arc samples on the imported polyline. The [source-based verification](../benchmarks/electric_rail_gravity_20261123.json) checks frozen axes and fixed post placements. Switches without ported writers remain unsupported. Geometry/curved arc length are sampled; shadow-only gravity fallback, the game's effects, 20-frame visual fade and inactive-post pushing are not simulated. With no usable native gravity, the reference fallback is upward +Y. Electric attacks use generic damage/knockback. Active wires, fire bars and flame jets are exposed in `state.hazard_segments` for consistent rendering.
+The Galaxy importer samples original cubic path handles, preserves the post-suppression point flag and height layers, and imports all six Sweet Sweet rails. For `Obj_arg4`, it imports the rail clipping-box centre as `gravity_origin`, using endpoints and 100-source-unit arc samples on the imported polyline. The importer checks `Shadow` gravity fields when the clipping centre lies outside `Normal` fields. With no usable gravity, the reference fallback is upward +Y. The optional `inactive_post_push` setting keeps the posts solid after switch A disables the wire. Visual fade, effects and exact wire contact remain pending. Electric attacks use generic damage and knockback. Active wires, fire bars and flame jets are exposed in `state.hazard_segments`. [Gravity verification](../benchmarks/electric_rail_gravity_20261123.json).
 
 ## Rail-moving lava bodies
 
@@ -874,7 +881,10 @@ effects are visual work, not another source contact-damage mechanism.
   original mesh via `block_signal`. Contents use the existing breakable spawn rule.
 - `yoshi`: Galaxy reference `flutter_seconds` and `flutter_speed` for a
   `yoshi_egg` collectible. Spin mounts, held jump flutters once per jump,
-  crouch+jump dismounts and damage removes the mount. Tongue/panic AI is absent.
+  crouch+jump dismounts and damage removes the mount. `measured_flutter` enables
+  the Twisty vertical response. `measured_tongue` times the untargeted mounted
+  action and exposes `yoshi_tongue_phase`. Optional `panic` uses its `speed`
+  and `seconds` for the reference escape and return to the egg after damage.
 - `launchers`: `id`, `position`, `radius`, sampled `path`, `flight_seconds`,
   `charge_seconds`, `uniform_parameter` and variant masks. Spin binds the player
   to the sampled flight. Uniform parameter sampling preserves imported parabola

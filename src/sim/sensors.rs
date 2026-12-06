@@ -227,6 +227,9 @@ impl State {
         });
         if self.cloud_form {
             for cloud in &self.cloud_platforms {
+                if !cloud.cloud_solid() {
+                    continue;
+                }
                 test(
                     &Shape::Box {
                         center: cloud.position,

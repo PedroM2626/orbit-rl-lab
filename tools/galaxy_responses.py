@@ -11,6 +11,27 @@ import math
 
 GALAXY_CRAWL_SPEED = 1.56
 
+# SB4E01 standing walk thresholds and speed fractions, verified against the
+# Dolphin tables at 0x806C3480. Drive and onset parameters use the flat-ground
+# Twisty Trials traces.
+TWISTY_PARTIAL_WALK = {
+    "slow_start_below": 0.75,
+    "slow_start_delay": 10 / 60,
+    "bands": [
+        dict(enter_at=enter, release_below=release, drive=drive, drag=drag,
+             delay=delay, rise_time=rise, speed_fraction=cap)
+        for enter, release, drive, drag, delay, rise, cap in (
+            (0.15, 0.02, 4.421179, 3.79358, 0.043524, 0.217513, 0.15),
+            (0.3, 0.2, 7.371989, 3.748842, 0.049512, 0.204463, 0.25),
+            (0.45, 0.4, 12.267142, 3.877403, 0.04423, 0.217487, 0.4),
+            (0.6, 0.5, 16.054749, 4.081562, 0.057841, 0.2007, 0.5),
+            (0.7, 0.65, 19.877617, 4.212636, 0.060531, 0.199443, 0.6),
+            (0.85, 0.75, 17.353099, 2.602513, 0.063286, 0.167638, 0.8),
+            (0.99, 0.98, 22, 2.6, 0.061, 0.17, 1),
+        )
+    ],
+}
+
 GROUND_RESPONSE = {
     "start_speed": 0.0,
     "drive": 22.0,
@@ -78,6 +99,14 @@ AIR_SPIN_RESPONSE = {
 POUND_FALL_CM = [12.0, 59.3, 100.9, 136.1]
 for _ in range(8):
     POUND_FALL_CM.append(POUND_FALL_CM[-1] + (POUND_FALL_CM[-1] - POUND_FALL_CM[-2]) * 0.85)
+TWISTY_LONG_JUMP_SPIN = {
+    "initial_speed": 1.575,
+    "acceleration_per_control": 0.2147,
+    "max_speed": 3.6,
+    "tail_acceleration_per_control": 0.46,
+    "coast_multiplier": 0.995,
+}
+
 GALAXY_MOVES = {
     "backflip_delay": 1,
     "backflip_hold": 8,

@@ -331,9 +331,9 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   longo, o pisão (queda de 18,4 cm no aperto, sete controles parado e a tabela de
   queda) e a curva em corrida, que gira o rumo sem perder velocidade; o que se
   chamava salto lateral é um pulo comum. As quatro rotas foram refeitas de novo
-  (Center: 7.231 controles). As rotas Galaxy novas repetem no Linux GNU. Faltam
-  o andar agachado, o analógico parcial (o harness só tem teclas) e a segunda
-  variante do pisão (do ápice de um giro).
+  (Center: 7.231 controles). As rotas Galaxy novas repetem no Linux GNU. A
+  segunda variante do pisão, do ápice de um giro, segue pendente. As medições
+  de agachamento e analógico parcial estão abaixo.
   [Dolphin](IMPORT_GALAXY.md#moves-measured-in-dolphin-2-december-2026).
   Galaxy: em 1º de dezembro as cinco fases importadas e a fase de busca da Sweet
   Sweet passaram a vir com os três ajustes medidos no Dolphin (andar e frear,
@@ -391,8 +391,8 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   0,111 m nos testes de arrancada e soltura de Galaxy 2. O replay do Center
   passou perto de 270 dos 274 marcos ordenados da
   rota original, usando um raio de 5 m. Faltam comparar o percurso com entradas
-  pareadas, validar curvas e analógico parcial e calibrar saltos em sequência,
-  fases do lançador e contatos sob gravidade variável. No salto correndo para
+  pareadas, validar curvas e movimentos com analógico parcial em rampas e
+  calibrar saltos em sequência, fases do lançador e contatos sob gravidade variável. No salto correndo para
   frente, a opção melhorou o erro horizontal em seis dos sete testes. O
   primeiro contato coincidiu em seis e o apoio sustentado coincidiu em cinco.
   Center atrasou um controle. Com 16 controles de corrida em Sweet Sweet, o
@@ -410,15 +410,31 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   e a transição ao soltar o agachamento andando (`twisty_crawl_release`: erro 3D
   máximo de `206,01 cm` para `39,08 cm`; em `center_crawl_release` o erro planar
   durante o agachamento caiu de `19,47 cm` para `0,14 cm`, mas a subida posterior
-  da escadaria com rumo fixo diverge). Faltam rampas, analógico parcial, o dip
-  exato de levantar ao soltar o agachamento e atualizar as rotas de Double Time e
-  Center com a opção ativa.
-  [Medições](IMPORT_GALAXY.md#horizontal-crouch-walk-5-december-2026).
+  da escadaria com rumo fixo diverge). `--measured-partial-crawl` calibra a
+  velocidade horizontal sustentada em piso plano em Twisty Trials para cinco
+  amplitudes parciais. Faltam as rampas, a arrancada com analógico parcial,
+  o movimento vertical ao soltar o agachamento e atualizar as rotas de Double
+  Time e Center com a opção `--measured-crawl` ativa. Em pé, a opção
+  `--measured-partial-walk` reproduz as faixas de velocidade de Twisty Trials
+  em piso plano, com erro planar médio de até 0,26 cm em oito amplitudes.
+  [Medições](IMPORT_GALAXY.md#partial-stick-crawl-in-twisty-trials).
 - Completar direção durante o lançamento, câmera/animação originais e mistura
   exata de matrizes/transformações.
-- Completar língua, pânico, animações e movimentação original de Yoshi; calibrar
-  montar/desmontar e flutter.
-- Calibrar Cloud Mario, seus tempos, plataformas e interações.
+- Em Double Time, `--measured-yoshi-flutter` calibra o salto montado e
+  `--measured-yoshi-tongue` reproduz as três fases da ação sem alvo, no chão
+  e no ar. A captura confirmou o ovo abrindo após o salto e registrou a
+  desmontagem. `--reference-yoshi-panic` implementa a fuga após dano no
+  simulador com duração e velocidade de referência. Faltam calibrar a fuga,
+  os tempos de montar e desmontar, a trajetória horizontal e a mira e os
+  efeitos da língua sobre alvos. [Capturas](../benchmarks/galaxy_offline_calibration_20261205.json).
+- Comparar a transição para o apoio na nuvem e outras interações de Cloud Mario. A opção
+  `--source-cloud-footprint` extrai a extensão da colisão original para a
+  caixa do simulador. As duas rotas de Twisty Trials passaram 8/8 com a opção
+  ativa. `--measured-cloud-timing` usa os 394 quadros até desaparecer, a
+  transformação de 30 quadros e a subida de 1,6 m medidas no Dolphin.
+  O salto parado medido a partir da nuvem teve ápice de 3,321 m, com
+  32,4 m/s² na subida e 16,2 m/s² na descida. O sensor da flor ficou ativo
+  durante o retorno. Ainda falta verificar a primeira coleta possível. [Medições e replay](../benchmarks/galaxy_offline_calibration_20261205.json).
 - A opção `--source-lava-rail` reproduz a duração das quatro travessias de
   lava de Center observadas no Dolphin, com erro máximo de 1 cm na posição.
   O replay de Center passa em oito sementes com a opção ativa no MSVC. A captura
@@ -430,10 +446,15 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   Em 5 de dezembro de 2026 uma [comparação pareada de entradas](../benchmarks/galaxy_fire_paired_20261205.json)
   no plano inclinado da gravidade de impacto conferiu as cinco ramificações
   (`neutral` com erro vertical médio de `0,0901 m` nos 40 controles iniciais e
-  reincidência em lava; `recorded` e `forward` percorrendo `fire_dance -> windup -> fire_run -> recovery`;
-  `right` evidenciando a divergência entre o plano local e a curvatura real do
-  planeta em Center). Faltam a comparação sobre a geometria completa com câmera
-  dinâmica, portar o clipping pela câmera e os efeitos e verificar sensores e
+  reincidência em lava). `recorded` e `forward` voltaram ao movimento normal
+  depois de `fire_run`, e `recorded` também passou pelo estado `recovery`.
+  A ramificação `right` mostrou divergência entre o ensaio no plano local e o
+  trajeto no planeta de Center. O erro planar cruza 10 cm no quadro 3714
+  nas cinco ramificações com as duas convenções de entrada testadas. Com
+  a velocidade de aproximação medida e a geometria importada, o erro inicial
+  ficou abaixo de 1 mm e só cruzou 10 cm nos quadros 3783 a 3803. Faltam
+  o alinhamento dos relógios dos atores, o clipping pela câmera, os efeitos,
+  a câmera dinâmica e a verificação de sensores e
   prioridade de colisões por quadro. [Captura dos trilhos](../benchmarks/galaxy_lava_dolphin_20261205.json).
   [Comparação das reações](IMPORT_GALAXY.md#strong-fire-hit-response).
 - `LavaProminenceTriple`: em 5 de dezembro de 2026 o sensor angular de três
@@ -450,7 +471,11 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   colapso; calibrar disparo e fronteiras de quadros no jogo. O
   [encolhimento nos eixos locais X/Z](../benchmarks/collapse_shrink_20261124.json)
   já está implementado em 218 plataformas, com colisão, raios e renderização.
-- Completar casos de sinais sem escritor implementado.
+- Dos cinco cursos importados, Center tem um reversor sem escritor na zona da
+  luta, cujo sinal vem de um `DemoGroup` do cenário do Bowser. Toy Time tinha
+  dois reversores sem escritor. `--source-screw-switches` conecta o de
+  MiniMechanicKoopaZone ao parafuso. O reversor de CrossRingZone e os gatilhos
+  de gravidade de Toy Time ainda precisam de validação. [Sinais e importação](IMPORT_GALAXY.md#wave-3-galaxy-12-ports-and-dolphin-comparisons-5-december-2026).
 - `ElectricRail` (5 de dezembro de 2026): portados o empurrão `sendMsgPush` dos
   postes inativos após `SW_A` (opção `--electric-post-push` / `inactive_post_push`,
   passando 8/8 nas quatro rotas canônicas Galaxy em Windows GNU) e o fallback
@@ -462,6 +487,15 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   comparação de trajetórias no jogo e equivalência da curva usada na colisão do fio.
 - **Comparação de acrobacias de Galaxy 2 no Dolphin (5 de dezembro de 2026, [galaxy_acrobatics_dolphin_20261205.json](../benchmarks/galaxy_acrobatics_dolphin_20261205.json)):** três novas capturas vivas em Twisty Trials (`SB4E01.s01`): (i) **Backflip** bate de perto (`585,0 cm` vs. `576,9 cm` de altura de pico, erro médio 3D de `6,77 cm`, final `10,19 cm`); (ii) **Long Jump + Spin** bate no pico vertical (`450,7 cm` vs. `446,7 cm`), mas expõe uma lacuna real de física: no jogo o spin aéreo cancela a velocidade horizontal preservada do salto longo (`932 cm` no Dolphin vs. `2.058 cm` no simulador); (iii) **Triple Jump** bate exatamente o primeiro pico (`307,7 cm`, erro `0,0 cm`) e diverge na janela de combo/contato com a borda da plataforma (`z = -1930,9 cm`). Também foi testado um ajuste de queda de velocidade ao soltar o agachamento (`StandUpRun`), mas ele piorou o erro em Twisty de `39,1 cm` para `70,8 cm` e foi descartado.
 - Completar semânticas das superfícies, reações a dano, efeitos e atores de missão.
+- As duas novas rotas de Twisty Trials com `--measured-long-jump-spin` passaram
+  nas oito sementes testadas, em 1.865 e 2.828 controles. A opção calibra a
+  perda de momento horizontal no início do giro. A opção direcional reduziu
+  a divergência nas seis capturas, inclusive com a entrada diagonal. Os
+  maiores erros planares finais foram 1,12 m à frente e 1,35 m na diagonal.
+  Faltam calibrar o contato com bordas e os primeiros passos depois do pouso.
+  O ensaio de salto triplo diverge primeiro
+  no apoio do segundo salto, nos controles 70 a 71.
+  [Comparação do spin](../benchmarks/galaxy_offline_calibration_20261205.json).
 - Obter implementação ou medições adequadas para atores de Galaxy 2 ausentes no
   checkout incompleto de Garigari; nomes de símbolos não bastam como comportamento.
 

@@ -54,6 +54,32 @@ fn with_latch_at_spawn(mut value: Value) -> Value {
     value
 }
 
+#[test]
+fn grounded_spin_arms_a_screw_switch_and_the_signal_latches_after_its_delay() {
+    let mut level = with_latch_at_spawn(fixture());
+    level["switch_areas"][0]["ground_only"] = json!(true);
+    level["switch_areas"][0]["spin_delay"] = json!(37.0 / 60.0);
+    let compiled = compile(level);
+    let mut state = State::new(&compiled, 0);
+    for _ in 0..25 {
+        state.step(&compiled, &IDLE);
+        assert_eq!(state.signals, vec![false]);
+    }
+    let mut spin = IDLE;
+    spin[4] = 1.0;
+    state.step(&compiled, &spin);
+    assert_eq!(state.signals, vec![false]);
+    for _ in 0..17 {
+        state.step(&compiled, &IDLE);
+        assert_eq!(state.signals, vec![false]);
+    }
+    state.step(&compiled, &IDLE);
+    assert_eq!(state.signals, vec![true]);
+    put(&mut state, Vec3::new(10.0, 0.45, 0.0));
+    state.step(&compiled, &IDLE);
+    assert_eq!(state.signals, vec![true]);
+}
+
 fn put(state: &mut State, position: Vec3) {
     state.position = position;
     state.velocity = Vec3::ZERO;

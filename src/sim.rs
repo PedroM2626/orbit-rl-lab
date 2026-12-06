@@ -22,6 +22,8 @@ mod float_on_sea;
 mod fruit_boat;
 mod galaxy_crawl;
 mod galaxy_fire;
+mod galaxy_spin;
+mod galaxy_yoshi;
 mod gravity_road;
 mod launch;
 mod lava_boost;
@@ -1425,6 +1427,53 @@ pub struct CloudPlatform {
     pub rotation: Quat,
     pub size: Vec3,
     pub seconds_left: f32,
+    #[serde(skip)]
+    spawn_age: Option<f32>,
+}
+
+impl CloudPlatform {
+    const SPAWN_DELAY: f32 = 6.0 / 60.0;
+    const TRANSFORM: f32 = 30.0 / 60.0;
+    const SUPPORT_DELAY: f32 = 28.0 / 60.0;
+
+    fn follow_launch(&mut self, feet: Vec3) {
+        let Some(age) = self.spawn_age else {
+            return;
+        };
+        let up = self.rotation * Vec3::Y;
+        let next = age + DT;
+        if age < Self::SPAWN_DELAY {
+            self.position = feet - up * (self.size.y * 0.5);
+        } else if age < Self::SPAWN_DELAY + Self::TRANSFORM {
+            let offset = feet - self.position;
+            let rise = |a: f32| ((a - Self::SPAWN_DELAY) * 6.0).clamp(0.0, 1.6);
+            self.position += offset - up * offset.dot(up) + up * (rise(next) - rise(age));
+        }
+        self.spawn_age = (next < Self::SPAWN_DELAY + Self::TRANSFORM).then_some(next);
+    }
+
+    fn cloud_visible(&self) -> bool {
+        self.spawn_age.is_none_or(|age| age >= Self::SPAWN_DELAY)
+    }
+
+    fn cloud_solid(&self) -> bool {
+        self.spawn_age.is_none_or(|age| age >= Self::SPAWN_DELAY + Self::SUPPORT_DELAY)
+    }
+
+    fn advance(&mut self, settings: Option<crate::level::CloudConfig>) {
+        self.seconds_left -= CONTROL_DT;
+        let Some((size, fade)) =
+            settings.and_then(|cloud| cloud.fade_seconds.map(|fade| (cloud.size, fade)))
+        else {
+            return;
+        };
+        let phase = ((fade - self.seconds_left - 1.0 / 60.0) / (fade - 2.0 / 60.0)).clamp(0.0, 1.0);
+        let scale = 0.1 + 0.9 * (phase * std::f32::consts::FRAC_PI_2).cos();
+        let updated_size = size * scale;
+        // Keep the collision top fixed as its box shrinks around the actor origin.
+        self.position += self.rotation * Vec3::Y * ((self.size.y - updated_size.y) * 0.5);
+        self.size = updated_size;
+    }
 }
 
 /// The floor under the centre on a substep where the ported walk stands on it: whether
@@ -1503,6 +1552,8 @@ struct GroundDrive {
     seconds: f32,
     stick: Vec3,
     release_left: u32,
+    walk_band: usize,
+    slow_start: f32,
 }
 
 #[derive(Clone, Serialize)]
@@ -1553,6 +1604,12 @@ pub struct State {
     yoshi_egg: Option<usize>,
     #[serde(skip)]
     yoshi_flutter_used: bool,
+    #[serde(skip)]
+    yoshi_flight: Option<galaxy_yoshi::Flight>,
+    #[serde(skip)]
+    yoshi_tongue: Option<galaxy_yoshi::Tongue>,
+    #[serde(skip)]
+    yoshi_panic: Option<galaxy_yoshi::Panic>,
     #[serde(skip)]
     yoshi_remount_delay: f32,
     pub cloud_platforms: Vec<CloudPlatform>,
@@ -1713,6 +1770,8 @@ pub struct State {
     /// Per compiled switch area: whether it currently writes its signal.
     #[serde(skip)]
     area_on: Vec<bool>,
+    #[serde(skip)]
+    spin_switch_left: Vec<f32>,
     /// Stage signals (Galaxy zone/global switch bits), indexed like `signal_names`.
     #[serde(skip)]
     pub signals: Vec<bool>,
@@ -1816,6 +1875,10 @@ pub struct State {
     /// The flight's spin was spent.
     air_spin_done: bool,
     air_spin_pending: bool,
+    #[serde(skip)]
+    air_spin_from_long_jump: bool,
+    #[serde(skip)]
+    directional_spin: Option<galaxy_spin::DirectionalSpin>,
     /// Controls left of a spin on the ground, which holds or slows the walk.
     ground_spin_left: u32,
     /// The walking velocity a landing resumes with on the next control (Galaxy keeps still for the rest of the landing control).
@@ -1973,6 +2036,9 @@ impl State {
             enemy_wet: vec![0.0; c.level.enemies.len()],
             yoshi_egg: None,
             yoshi_flutter_used: false,
+            yoshi_flight: None,
+            yoshi_tongue: None,
+            yoshi_panic: None,
             yoshi_remount_delay: 0.0,
             cloud_platforms: Vec::new(),
             route_progress,
@@ -2176,6 +2242,7 @@ impl State {
             activated_switches: vec![false; c.level.switches.len()],
             broken_breakables: vec![false; c.level.breakables.len()],
             area_on: vec![false; c.areas.len()],
+            spin_switch_left: vec![0.0; c.areas.len()],
             signals: vec![false; c.signal_names.len()],
             field_active: c.field_active0.clone(),
             field_offset: c.field_offset0.clone(),
@@ -2230,6 +2297,8 @@ impl State {
             air_spin_index: None,
             air_spin_done: false,
             air_spin_pending: false,
+            air_spin_from_long_jump: false,
+            directional_spin: None,
             ground_spin_left: 0,
             landing_resume: None,
             landing_hold: false,
@@ -2292,6 +2361,11 @@ impl State {
         if self.riding_yoshi {
             self.leave_yoshi();
         }
+        if self.yoshi_panic.take().is_some() && c.level.yoshi.is_some_and(|yoshi| yoshi.panic.is_some()) {
+            if let Some(egg) = self.yoshi_egg {
+                self.collectible_positions[egg] = c.level.collectibles[egg].position;
+            }
+        }
         self.cloud_form = false;
         self.cloud_charges = 0;
         self.cloud_platforms.clear();
@@ -2318,6 +2392,8 @@ impl State {
         self.air_spin_index = None;
         self.air_spin_done = false;
         self.air_spin_pending = false;
+        self.air_spin_from_long_jump = false;
+        self.directional_spin = None;
         self.ground_spin_left = 0;
         self.landing_resume = None;
         self.landing_hold = false;
@@ -2458,12 +2534,43 @@ impl State {
     }
     fn leave_yoshi(&mut self) {
         self.riding_yoshi = false;
+        self.yoshi_flight = None;
+        self.yoshi_tongue = None;
+        self.yoshi_panic = None;
         self.yoshi_flutter_left = 0.0;
         self.yoshi_remount_delay = 0.5;
         if let Some(i) = self.yoshi_egg {
             self.collected[i] = false;
             self.collectible_positions[i] = self.position;
         }
+    }
+    fn update_yoshi_panic(&mut self, c: &CompiledLevel) {
+        let (Some(mut panic), Some(egg), Some(settings)) = (
+            self.yoshi_panic.take(),
+            self.yoshi_egg,
+            c.level.yoshi.and_then(|yoshi| yoshi.panic),
+        ) else {
+            return;
+        };
+        panic.elapsed += CONTROL_DT;
+        if panic.elapsed >= settings.seconds {
+            self.collectible_positions[egg] = c.level.collectibles[egg].position;
+            return;
+        }
+        let heading = (panic.heading - self.up * panic.heading.dot(self.up)).normalize_or(self.facing);
+        let current = self.collectible_positions[egg];
+        let travel = settings.speed * CONTROL_DT;
+        let next = current + heading * travel;
+        let origin = next + self.up * BODY_RADIUS;
+        let floor = self.source_floor_distance(c, origin, 1.8);
+        let wall_reach = travel + BODY_RADIUS;
+        if (0.05..1.8).contains(&floor) && self.ray_distance(c, current, heading, wall_reach) >= wall_reach {
+            self.collectible_positions[egg] = origin + self.up * (BODY_RADIUS - floor);
+            panic.heading = heading;
+        } else {
+            panic.heading = self.up.cross(heading);
+        }
+        self.yoshi_panic = Some(panic);
     }
     fn recover_hp(&mut self, amount: u32) {
         if let Some(air) = self.sunshine_air.as_mut().filter(|air| air.underwater) {
@@ -2489,6 +2596,7 @@ impl State {
         self.n64_jump_ascent = false;
         if self.riding_yoshi {
             self.leave_yoshi();
+            self.yoshi_panic = Some(galaxy_yoshi::Panic { elapsed: 0.0, heading: direction });
         } else if let Some(air) = self.sunshine_air.as_mut().filter(|air| air.underwater) {
             air.damage(2);
         } else {
@@ -2669,6 +2777,7 @@ impl State {
                 self.avatar.clear_power();
                 self.riding_yoshi = true;
                 self.yoshi_egg = Some(i);
+                self.yoshi_panic = None;
                 self.yoshi_flutter_used = false;
                 self.yoshi_flutter_left = 0.0;
                 self.cloud_form = false;
@@ -2738,18 +2847,26 @@ impl State {
     /// Galaxy `SwitchArea` update, run every substep with the player's feet position.
     /// A `latch` area is evaluated only while off and then stays on; a `hold` area
     /// follows the player. Several areas may write one signal: it is their OR.
-    fn update_switch_areas(&mut self, c: &CompiledLevel) {
+    fn update_switch_areas(&mut self, c: &CompiledLevel, spin: bool) {
         let feet = self.position - self.up * BODY_RADIUS;
         for (k, area) in c.areas.iter().enumerate() {
             let spec = &c.level.switch_areas[area.index];
-            if spec.ground_only && !self.grounded {
-                continue;
-            }
             if area.latch && self.area_on[k] {
                 continue;
             }
+            let enabled = area.enable.is_none_or(|s| self.signals[s]);
+            if self.spin_switch_left[k] > 0.0 {
+                if enabled {
+                    self.spin_switch_left[k] -= DT * c.time_scale;
+                    self.area_on[k] = self.spin_switch_left[k] <= 1e-6;
+                }
+                continue;
+            }
+            if spec.ground_only && !self.grounded {
+                continue;
+            }
             let inside = feet.distance_squared(area.centre) <= area.reach_squared
-                && area.enable.is_none_or(|s| self.signals[s])
+                && enabled
                 && {
                     let local = area.inverse * (feet - spec.position);
                     match area.shape {
@@ -2770,7 +2887,13 @@ impl State {
                         }
                     }
                 };
-            self.area_on[k] = inside;
+            if let Some(delay) = spec.spin_delay {
+                if spin && inside {
+                    self.spin_switch_left[k] = delay;
+                }
+            } else {
+                self.area_on[k] = inside;
+            }
         }
         self.signals.fill(false);
         for &i in &c.breakables {
@@ -2978,8 +3101,24 @@ impl State {
     ) -> Vec3 {
         let speed = planar.length();
         let mut gain = 1.0;
+        let mut partial = None;
         if let Some(settings) = response.activation {
             let mut drive = self.ground_drive.unwrap_or_default();
+            if let Some(bands) = &response.partial_walk {
+                let amplitude = desired.length();
+                let band = bands.select(amplitude, drive.walk_band);
+                if band == 0 {
+                    desired = Vec3::ZERO;
+                } else {
+                    drive.walk_band = band;
+                    if amplitude >= bands.slow_start_below {
+                        drive.slow_start = 0.0;
+                    } else if drive.seconds == 0.0 {
+                        drive.slow_start = bands.slow_start_delay;
+                    }
+                }
+                partial = drive.walk_band.checked_sub(1).map(|index| bands.bands[index]);
+            }
             if desired.length_squared() > 0.001 {
                 drive.stick = desired;
                 drive.release_left = settings.release_controls;
@@ -2995,10 +3134,12 @@ impl State {
                     planar * remaining
                 };
             }
-            drive.seconds = (drive.seconds + CONTROL_DT).min(settings.delay + settings.rise_time);
-            gain = ((drive.seconds - settings.delay) / settings.rise_time)
-                .clamp(0.0, 1.0)
-                .powi(2);
+            let (delay, rise) = partial.map_or((settings.delay, settings.rise_time), |point| {
+                (point.delay, point.rise_time)
+            });
+            let delay = delay + drive.slow_start;
+            drive.seconds = (drive.seconds + CONTROL_DT).min(delay + rise);
+            gain = ((drive.seconds - delay) / rise).clamp(0.0, 1.0).powi(2);
             self.ground_drive = Some(drive);
         } else if response.start_delay_controls > 0 || response.release_delay_controls > 0 {
             // Super Mario 64 DS: the walk begins and ends a few controls after the stick.
@@ -3062,13 +3203,14 @@ impl State {
                 * (speed - deceleration * grip * CONTROL_DT).max(0.0);
         }
         self.ground_brake = None;
-        let target_speed = max_speed * intensity;
+        let target_speed = max_speed * partial.map_or(intensity, |point| point.speed_fraction);
+        let (drive_rate, drag) = partial.map_or((response.drive, response.drag), |point| (point.drive, point.drag));
+        let acceleration = |speed: f32| (drive_rate - drag * speed).max(0.0);
         let direction = desired.normalize();
         let dt = grip * CONTROL_DT;
         if speed < 0.0001 {
             let start = (response.start_speed * gain).min(target_speed);
-            let drive = (response.drive - response.drag * start).max(0.0);
-            return direction * (start + drive * dt * gain).min(target_speed);
+            return direction * (start + acceleration(start) * dt * gain).min(target_speed);
         }
         let heading = planar / speed;
         let alignment = heading.dot(direction);
@@ -3090,12 +3232,10 @@ impl State {
                     };
                     heading * step.cos() + side * step.sin()
                 };
-                let target_speed = max_speed * intensity;
                 let kept = if speed > target_speed {
                     (speed - response.coast_deceleration * dt).max(target_speed)
                 } else {
-                    let drive = (response.drive - response.drag * speed).max(0.0);
-                    (speed + drive * dt * gain).min(target_speed)
+                    (speed + acceleration(speed) * dt * gain).min(target_speed)
                 };
                 self.facing = swung;
                 return swung * kept;
@@ -3119,8 +3259,7 @@ impl State {
         let speed = if speed > target_speed {
             (speed - response.coast_deceleration * dt).max(target_speed)
         } else {
-            let drive = (response.drive - response.drag * speed).max(0.0);
-            (speed + drive * dt * gain).min(target_speed)
+            (speed + acceleration(speed) * dt * gain).min(target_speed)
         };
         heading * speed
     }
@@ -3486,6 +3625,9 @@ impl State {
         if self.done() {
             return 0.0;
         }
+        if self.yoshi_panic.is_some() {
+            self.update_yoshi_panic(c);
+        }
         self.advance_ds_silver_stars(c);
         if !self.ds_amps.is_empty() {
             self.ds_amp_contacts();
@@ -3559,12 +3701,22 @@ impl State {
         if jump && self.galaxy_burn.is_some_and(|burn| burn.can_jump()) {
             self.galaxy_burn = None;
         }
+        let tongue = self.riding_yoshi && c.level.yoshi.is_some_and(|spec| spec.measured_tongue);
+        let action_edge = action[4] > 0.5 && !self.spin_held && self.galaxy_burn.is_none();
+        if tongue {
+            self.yoshi_tongue = match self.yoshi_tongue {
+                Some(move_state) => move_state.advance(),
+                None if action_edge => Some(galaxy_yoshi::Tongue::START),
+                None => None,
+            };
+        }
         let spin = action[4] > 0.5
             && !self.spin_held
             && self.spin_cooldown <= 0.0
             && self.galaxy_burn.is_none()
-            && c.level.physics_profile == "galaxy";
-        let spin_edge = action[4] > 0.5 && !self.spin_held && self.galaxy_burn.is_none();
+            && c.level.physics_profile == "galaxy"
+            && !tongue;
+        let spin_edge = action_edge && !tongue;
         self.jump_held = action[2] > 0.5;
         self.spin_held = action[4] > 0.5;
         if self.gravity_road.is_none() {
@@ -3612,16 +3764,20 @@ impl State {
                 if self.cloud_platforms.len() >= cfg.charges as usize {
                     self.cloud_platforms.remove(0);
                 }
+                let delay = if cfg.measured_spawn { CloudPlatform::SPAWN_DELAY } else { 0.0 };
                 self.cloud_platforms.push(CloudPlatform {
                     position: self.position - self.up * (body_radius + cfg.size.y * 0.5 - 0.0001),
                     rotation: Quat::from_rotation_arc(Vec3::Y, self.up),
                     size: cfg.size,
-                    seconds_left: cfg.lifetime,
+                    seconds_left: cfg.lifetime + delay,
+                    spawn_age: cfg.measured_spawn.then_some(0.0),
                 });
-                self.velocity -= self.up * self.velocity.dot(self.up);
-                self.grounded = true;
-                self.support = None;
-                self.coyote = 0.1;
+                if !cfg.measured_spawn {
+                    self.velocity -= self.up * self.velocity.dot(self.up);
+                    self.grounded = true;
+                    self.support = None;
+                    self.coyote = 0.1;
+                }
             } else if !self.grounded && !self.air_spin_measured(c, physics) {
                 self.velocity += self.up * 2.0;
             }
@@ -3649,6 +3805,10 @@ impl State {
         self.crouch_held = crouch_down;
         let mut ds_drive = None;
         let half_control = SUBSTEPS / 2;
+        let measured_yoshi = self.riding_yoshi && c.level.yoshi.is_some_and(|spec| spec.measured_flutter);
+        let mut yoshi_rise = None;
+        let mut long_spin_planar = Vec3::ZERO;
+        let mut directional_spin_y = None;
         let mut galaxy_fire_drive: Option<galaxy_fire::Drive> = None;
         // The ported walk walked off a ledge on an earlier substep of this control.
         let mut walked_off = false;
@@ -3666,7 +3826,14 @@ impl State {
         // Walls the ported walk and its flights met on this control.
         let mut walk_wall = None;
         let mut flight_wall = None;
-        let sampled_launch = if (physics.stationary_jump_response.is_some()
+        let cloud_jump = c.level.cloud.filter(|_| self.cloud_form)
+            .and_then(|cloud| cloud.stationary_jump.map(|mut jump| {
+                // The Cloud form applies its configured gravity factor later in the step.
+                jump.gravity_scale /= cloud.gravity_scale;
+                jump
+            }));
+        let stationary_jump = cloud_jump.or(physics.stationary_jump_response);
+        let sampled_launch = if (stationary_jump.is_some()
             || physics.running_jump_response.is_some())
             && jump
             && !crouch
@@ -3676,7 +3843,7 @@ impl State {
             && self.pole.is_none()
             && self.jump_scale(physics) == 1.0
             && self.avatar.character == crate::avatar::Character::Mario
-            && self.avatar.power == crate::avatar::PowerUp::None
+            && (self.avatar.power == crate::avatar::PowerUp::None || cloud_jump.is_some())
             && !self.riding_yoshi
         {
             let since = if physics.combo_from_landing {
@@ -3689,10 +3856,13 @@ impl State {
             let single = self.time - since >= physics.combo_seconds
                 || (physics.combo_min_speed > 0.0 && speed <= physics.combo_min_speed);
             // After a jump a quick landing and press make the double jump; the next one is ordinary again.
-            let double =
-                !single && physics.double_jump_response.is_some() && self.jump_combo % 2 == 1;
+            let double = !self.cloud_form
+                && !single
+                && physics.double_jump_response.is_some()
+                && self.jump_combo % 2 == 1;
             // With the double jump measured, a press right after a double jump is an ordinary jump.
-            let ordinary = single || (physics.double_jump_response.is_some() && !double);
+            let ordinary = single
+                || (!self.cloud_form && physics.double_jump_response.is_some() && !double);
             let strength = action[0] * action[0] + action[1] * action[1];
             if (ordinary || double) && speed <= 0.1 && strength <= 0.001 {
                 if double {
@@ -3700,11 +3870,9 @@ impl State {
                         .double_jump_response
                         .map(|vertical| (vertical, None))
                 } else {
-                    physics
-                        .stationary_jump_response
-                        .map(|vertical| (vertical, None))
+                    stationary_jump.map(|vertical| (vertical, None))
                 }
-            } else if (ordinary || double) && speed > 0.1 && strength >= 0.9 {
+            } else if !self.cloud_form && (ordinary || double) && speed > 0.1 && strength >= 0.9 {
                 let (right, forward) = tangent(self.up);
                 let stick = (right * action[0] + forward * action[1]).normalize_or_zero();
                 // A run that is still swinging round to the stick jumps along the run (Galaxy).
@@ -3774,6 +3942,7 @@ impl State {
                 && self.avatar.power != crate::avatar::PowerUp::Ice;
             self.in_water = in_water;
             if in_water {
+                self.yoshi_flight = None;
                 self.galaxy_burn = None;
                 self.ground_pound = false;
                 self.air_reaction = None;
@@ -3789,6 +3958,24 @@ impl State {
             let launched = self.update_thrower_hold(c, body_radius);
             let (right, forward) = tangent(self.up);
             let mut desired = (right * action[0] + forward * action[1]).clamp_length_max(1.0);
+            if sub % half_control == 0 && measured_yoshi && !in_water {
+                if self.yoshi_flight.is_some_and(|flight| flight.landed(self.grounded)) {
+                    self.yoshi_flight = None;
+                    self.yoshi_flutter_left = 0.0;
+                }
+                if sub == 0 && jump && self.grounded {
+                    self.yoshi_flight = Some(Default::default());
+                }
+                yoshi_rise = self.yoshi_flight.as_mut().map(|flight| flight.advance(self.jump_held));
+                if yoshi_rise.is_some_and(|rise| rise > 0.0) {
+                    self.grounded = false;
+                    self.support = None;
+                    self.coyote = 0.0;
+                }
+                if let Some(flight) = self.yoshi_flight {
+                    self.yoshi_flutter_left = flight.remaining_seconds();
+                }
+            }
             if sub % half_control == 0 {
                 galaxy_fire_drive = self.galaxy_fire_drive(desired);
             }
@@ -4006,7 +4193,7 @@ impl State {
             }
             // The ported movement makes its own jumps.
             jump &= ds_drive.is_none();
-            jump &= self.galaxy_burn.is_none();
+            jump &= self.galaxy_burn.is_none() && self.yoshi_flight.is_none();
             if jump && sub == jump_substep {
                 if in_water && !self.grounded && !c.sunshine {
                     // A swim stroke.
@@ -4543,7 +4730,8 @@ impl State {
                                 keeps,
                                 planar,
                                 desired,
-                                speed * self.ground_props.slow,
+                                [response.galaxy_crawl_min_speed.unwrap_or(0.0), speed]
+                                    .map(|speed| speed * self.ground_props.slow),
                                 self.up,
                             )
                         }
@@ -4783,7 +4971,12 @@ impl State {
                 gscale = 0.0;
             }
             if self.cloud_form {
-                gscale *= c.level.cloud.unwrap_or_default().gravity_scale;
+                let cloud = c.level.cloud.unwrap_or_default();
+                if !self.grounded && !in_water && vertical.dot(self.up) <= 0.0 {
+                    gscale = cloud.fall_gravity_scale.unwrap_or(gscale * cloud.gravity_scale);
+                } else {
+                    gscale *= cloud.gravity_scale;
+                }
             }
             if c.sunshine
                 && !self.grounded
@@ -4809,7 +5002,7 @@ impl State {
                 self.wall_sliding = false;
                 self.wall_slide_time = 0.0;
             }
-            if self.riding_yoshi {
+            if self.riding_yoshi && !measured_yoshi {
                 if self.grounded {
                     self.yoshi_flutter_used = false;
                     self.yoshi_flutter_left = 0.0;
@@ -4861,11 +5054,19 @@ impl State {
                     self.air_spin_done = false;
                     self.air_spin_index = None;
                     self.air_spin_pending = false;
+                    self.air_spin_from_long_jump = false;
+                    self.directional_spin = None;
                 } else if sub == 0 {
                     if self.air_spin_pending {
                         // The press control fell as usual; the lift starts on this one.
                         self.air_spin_pending = false;
                         self.air_spin_index = Some(0);
+                        self.air_spin_from_long_jump =
+                            self.long_jump && response.long_jump_drive.is_some();
+                        if self.air_spin_from_long_jump {
+                            self.long_jump = false;
+                            self.launch_lag = 0.0;
+                        }
                     } else if let Some(index) = self.air_spin_index {
                         if response.speed(index + 1).is_some() {
                             self.air_spin_index = Some(index + 1);
@@ -4884,11 +5085,56 @@ impl State {
                     {
                         self.air_spin_done = true;
                         self.air_spin_pending = true;
+                        if self.long_jump
+                            && response.long_jump_drive.is_some_and(|drive| drive.measured_directions)
+                        {
+                            let carried = self.velocity - self.up * self.velocity.dot(self.up);
+                            self.directional_spin = Some(galaxy_spin::DirectionalSpin::new(
+                                carried.normalize_or(self.facing),
+                            ));
+                        }
                     }
                 }
                 if let Some(speed) = self.air_spin_index.and_then(|index| response.speed(index)) {
                     vertical = self.up * speed;
                     gscale = 0.0;
+                }
+                if let Some(drive) = response.long_jump_drive.filter(|_| self.air_spin_from_long_jump)
+                {
+                    if sub == 0 {
+                        let carried = self.velocity - self.up * self.velocity.dot(self.up);
+                        if drive.measured_directions
+                            && self.air_spin_index == Some(0)
+                            && self.directional_spin.is_none()
+                        {
+                            self.directional_spin = Some(galaxy_spin::DirectionalSpin::new(
+                                carried.normalize_or(self.facing),
+                            ));
+                        }
+                        if let Some((motion, vertical_speed)) = self.directional_spin
+                            .as_mut()
+                            .and_then(|spin| spin.advance(self.up, desired, carried))
+                        {
+                            long_spin_planar = motion;
+                            directional_spin_y = Some(vertical_speed);
+                        } else {
+                            long_spin_planar = match self.air_spin_index {
+                                Some(0) => carried.normalize_or(self.facing) * drive.initial_speed,
+                                Some(index) if index < response.lift_controls => {
+                                    (carried + desired * drive.acceleration_per_control)
+                                        .clamp_length_max(drive.max_speed)
+                                }
+                                Some(index) if index == response.lift_controls => carried,
+                                Some(_) => carried + desired * drive.tail_acceleration_per_control,
+                                None => carried * drive.coast_multiplier,
+                            };
+                        }
+                    }
+                    planar = long_spin_planar;
+                    if let Some(lift) = directional_spin_y {
+                        vertical = self.up * lift;
+                        gscale = 0.0;
+                    }
                 }
             }
             if let Some(moves) = physics.galaxy_moves {
@@ -4918,6 +5164,10 @@ impl State {
             }
             self.ability_motion(&action, desired, &mut planar, &mut vertical, &mut gscale);
             self.thrown_motion(desired, &mut planar, &mut gscale);
+            if let Some(rise) = yoshi_rise.filter(|_| self.yoshi_flight.is_some()) {
+                vertical = self.up * rise;
+                gscale = 0.0;
+            }
             if let Some(drive) = galaxy_fire_drive.filter(|_| self.galaxy_burn.is_some()) {
                 planar = drive.planar;
                 self.facing = drive.facing;
@@ -5182,6 +5432,10 @@ impl State {
                 // A flight can return to its takeoff height exactly, within the contact skin.
                 self.position -= self.up * (2.0 * COLLISION_SKIN);
             }
+            let feet = self.position - self.up * body_radius;
+            for cloud in &mut self.cloud_platforms {
+                cloud.follow_launch(feet);
+            }
             // Every flight lands where the source finds the floor under its centre
             // point, even where the sphere would slide off an edge. With no floor there,
             // the sphere passes whatever is beside it, which the wall tests keep it
@@ -5221,6 +5475,9 @@ impl State {
                 if self.cloud_form {
                     for i in 0..self.cloud_platforms.len() {
                         let cloud = &self.cloud_platforms[i];
+                        if !cloud.cloud_solid() {
+                            continue;
+                        }
                         let shape = Shape::Box {
                             center: cloud.position,
                             half: cloud.size * 0.5,
@@ -5476,7 +5733,11 @@ impl State {
                         self.velocity =
                             self.facing * forward + self.up * self.velocity.dot(self.up);
                     }
-                    if let Some([scale, offset]) =
+                    if self.air_spin_from_long_jump && self.directional_spin.take().is_some() {
+                        self.velocity = self.up * self.velocity.dot(self.up);
+                        self.landing_resume = None;
+                        self.ground_drive = None;
+                    } else if let Some([scale, offset]) =
                         physics.ground_response.and_then(|g| g.landing_map)
                     {
                         if c.level.physics_profile == "galaxy"
@@ -5498,6 +5759,7 @@ impl State {
                                         seconds: activation.delay + activation.rise_time,
                                         stick: planar / speed,
                                         release_left: activation.release_controls,
+                                        ..GroundDrive::default()
                                     });
                                 }
                             }
@@ -5527,7 +5789,7 @@ impl State {
             self.invulnerable = (self.invulnerable - DT).max(0.0);
             self.spin_cooldown = (self.spin_cooldown - DT).max(0.0);
             self.time += DT;
-            self.update_switch_areas(c);
+            self.update_switch_areas(c, spin && sub == 0);
             self.update_signal_logic(c);
             self.update_fire_bars(c);
             self.update_flame_jets(c);
@@ -5752,7 +6014,7 @@ impl State {
         self.steps += 1;
         self.spray_water(c);
         for cloud in &mut self.cloud_platforms {
-            cloud.seconds_left -= CONTROL_DT;
+            cloud.advance(c.level.cloud);
         }
         self.cloud_platforms
             .retain(|cloud| cloud.seconds_left > 0.0);
@@ -7160,6 +7422,12 @@ impl State {
     }
     pub fn json(&self, c: &CompiledLevel) -> serde_json::Value {
         let mut json = serde_json::to_value(self).unwrap();
+        if c.level.yoshi.is_some_and(|spec| spec.measured_tongue) {
+            json["yoshi_tongue_phase"] = serde_json::json!(self.yoshi_tongue.map(|tongue| tongue.phase()));
+        }
+        if c.level.yoshi.is_some_and(|spec| spec.panic.is_some()) {
+            json["yoshi_fleeing"] = serde_json::json!(self.yoshi_panic.is_some());
+        }
         if let Some(air) = &self.sunshine_air {
             json["air"] = serde_json::json!({
                 "remaining": air.remaining, "capacity": air.capacity,

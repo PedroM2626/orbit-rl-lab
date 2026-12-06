@@ -74,7 +74,7 @@ def compare_crawl_captures(library: Path):
     return results
 
 
-def compare_fire_branches(library: Path, capture_path: Path):
+def compare_fire_branches(library: Path, capture_path: Path, *, local_stick=False):
     """Compare simulator FireDance/FireRun against all 5 Dolphin strong-fire branches.
 
     Constructs a local tilted-gravity test stage using the exact gravity vector measured at
@@ -92,6 +92,11 @@ def compare_fire_branches(library: Path, capture_path: Path):
     t1 = np.cross(up, ref_axis)
     t1 /= np.linalg.norm(t1)
     t2 = np.cross(up, t1)
+    # State::step interprets its first two actions in the tangent(up) basis.
+    reference = np.array([1.0, 0.0, 0.0] if abs(up[0]) < 0.95 else [0.0, 0.0, 1.0])
+    right = reference - up * np.dot(reference, up)
+    right /= np.linalg.norm(right)
+    forward = np.cross(right, up)
 
     p0_ref = np.array(ref_b0["position"], dtype=np.float64) * 0.01  # meters
     # Measure exact impact plane height from Dolphin's neutral branch first bounce/re-hit
@@ -101,7 +106,6 @@ def compare_fire_branches(library: Path, capture_path: Path):
             # Dolphin is 60 Hz; 1 native control = 2 Wii frames.
             # Extract per-control world `pad` vector (projected onto local tangent plane)
             # and measure flight along local up vs horizontal drift.
-            p_impact = np.array(rows[1]["position"], dtype=np.float64) * 0.01
             # Build a large safe floor at the minimum height reached in this branch along `up`
             # (or lava floor if Dolphin re-hit lava at frame 3811/3862 with health drop).
             rel_up = [float(np.dot(np.array(r["position"]) * 0.01 - p0_ref, up)) for r in rows]
@@ -149,6 +153,7 @@ def compare_fire_branches(library: Path, capture_path: Path):
             lvl_path.write_text(json.dumps(level), encoding="utf-8")
 
             sim_up_trace = []
+            sim_positions = []
             sim_phases = []
             sim_health = []
             with BatchEnv(lvl_path, num_envs=1, seed=0, library=library) as env:
@@ -158,15 +163,18 @@ def compare_fire_branches(library: Path, capture_path: Path):
                 for c in range(n_controls):
                     r = rows[1 + 2 * c]
                     pad = np.array(r.get("pad", [0.0, 0.0, 0.0]), dtype=np.float64)
-                    # Convert world pad vector to action (x, z)
                     act = np.zeros((1, 5), dtype=np.float32)
-                    pnorm = math.hypot(pad[0], pad[2])
-                    if pnorm > 1e-4:
-                        act[0, 0] = float(np.clip(pad[0] / pnorm, -1.0, 1.0))
-                        act[0, 1] = float(np.clip(pad[2] / pnorm, -1.0, 1.0))
+                    if local_stick:
+                        stick = np.array([np.dot(pad, right), np.dot(pad, forward)])
+                        act[0, :2] = stick / max(1.0, float(np.linalg.norm(stick)))
+                    else:
+                        pnorm = math.hypot(pad[0], pad[2])
+                        if pnorm > 1e-4:
+                            act[0, :2] = pad[[0, 2]] / pnorm
                     env.step(act)
                     st = env.state(0)
                     sim_pos = np.array(st["position"], dtype=np.float64)
+                    sim_positions.append(sim_pos)
                     sim_up_trace.append(float(np.dot(sim_pos - p0_ref, up)))
                     burn = st.get("galaxy_burn")
                     sim_phases.append(burn["phase"] if isinstance(burn, dict) else None)
@@ -178,6 +186,15 @@ def compare_fire_branches(library: Path, capture_path: Path):
             sim_up_aligned = [v - sim_up_trace[0] + ref_up_30hz[0] for v in sim_up_trace[:len(ref_up_30hz)]]
             up_diffs = [abs(a - b) for a, b in zip(sim_up_aligned, ref_up_30hz)]
             dol_status_seq = sorted({r["status"] for r in rows[1:]})
+            paired = rows[1:1 + 2 * len(sim_positions):2]
+            game_positions = np.array([row["position"] for row in paired]) * 0.01
+            deltas = np.array(sim_positions) - sim_positions[0] - (game_positions - game_positions[0])
+            vertical_error = deltas @ up
+            planar_errors = np.linalg.norm(deltas - np.outer(vertical_error, up), axis=1)
+            errors = {
+                "vertical": np.abs(vertical_error),
+                "planar": planar_errors,
+            }
             results[name] = {
                 "dolphin_controls": (len(rows) - 1) // 2,
                 "floor_surface_model": floor_surf,
@@ -189,6 +206,18 @@ def compare_fire_branches(library: Path, capture_path: Path):
                 "sim_final_health": sim_health[-1] if sim_health else 8,
                 "sim_phases_seen": sorted({p for p in sim_phases if p is not None}),
                 "sim_recovered_to_normal": (sim_phases[-1] is None and any(p == "fire_run" for p in sim_phases)),
+                "first_paired_frame_over_10_cm": {
+                    axis: next((row["frame"] for row, delta in zip(paired, values) if delta > 0.10), None)
+                    for axis, values in errors.items()
+                },
+                "dolphin_rehit_frames": [
+                    row["frame"] for before, row in zip(rows[1:], rows[2:])
+                    if row["health"] < before["health"]
+                ],
+                "sim_rehit_controls": [
+                    control for control, (before, after) in enumerate(zip(sim_health, sim_health[1:]), 1)
+                    if after < before
+                ],
             }
     return results
 
@@ -196,6 +225,9 @@ def compare_fire_branches(library: Path, capture_path: Path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--native-library", type=Path)
+    parser.add_argument("--fire-only", action="store_true")
+    parser.add_argument("--local-stick", action="store_true",
+                        help="Project the recorded stick onto the simulator's local gravity basis")
     parser.add_argument("--crawl-output", type=Path, default=ROOT / "benchmarks/galaxy_crawl_transitions_dolphin_20261205.json")
     parser.add_argument("--fire-output", type=Path, default=ROOT / "benchmarks/galaxy_fire_paired_20261205.json")
     args = parser.parse_args()
@@ -207,23 +239,25 @@ def main():
         "native_library_sha256": sha256_file(library),
         "control_rate_hz": 30,
     }
-    crawl = compare_crawl_captures(library)
-    crawl_report = {
-        **common,
-        "kind": "galaxy_crawl_transitions_and_turn_dolphin_comparison",
-        "note": "Compares default Galaxy controller vs --measured-crawl (including 4.55 deg/control crouch turn rate fitted to Twisty Trials) against fresh Dolphin captures on Galaxy 1 (Center) and Galaxy 2 (Twisty Trials).",
-        "captures": crawl,
-    }
-    args.crawl_output.write_text(json.dumps(crawl_report, indent=2) + "\n", encoding="utf-8")
-    print("Wrote", args.crawl_output)
-    print(json.dumps(crawl, indent=2))
+    if not args.fire_only:
+        crawl = compare_crawl_captures(library)
+        crawl_report = {
+            **common,
+            "kind": "galaxy_crawl_transitions_and_turn_dolphin_comparison",
+            "note": "Compares default Galaxy controller vs --measured-crawl (including 4.55 deg/control crouch turn rate fitted to Twisty Trials) against fresh Dolphin captures on Galaxy 1 (Center) and Galaxy 2 (Twisty Trials).",
+            "captures": crawl,
+        }
+        args.crawl_output.write_text(json.dumps(crawl_report, indent=2) + "\n", encoding="utf-8")
+        print("Wrote", args.crawl_output)
+        print(json.dumps(crawl, indent=2))
 
     fire_cap = ROOT / "runs/verification/galaxy-fire-dolphin-20261205.json"
-    fire = compare_fire_branches(library, fire_cap)
+    fire = compare_fire_branches(library, fire_cap, local_stick=args.local_stick)
     fire_report = {
         **common,
         "kind": "galaxy_fire_paired_input_comparison",
         "capture_sha256": sha256_file(fire_cap),
+        "stick_basis": "local_gravity_tangent" if args.local_stick else "world_xz",
         "note": "Paired 30 Hz world-pad comparison on tilted impact gravity plane against all five Dolphin strong-fire continuations from benchmarks/galaxy_fire_dolphin_20261205.json. Isolates FireDance vertical arc, re-hit on lava floor, and FireRun recovery; exact Center planet geometry / camera-relative steering divergence remains open.",
         "branches": fire,
     }

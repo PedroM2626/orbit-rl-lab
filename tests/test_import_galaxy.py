@@ -681,6 +681,18 @@ class PowerupAndElectricRailTests(unittest.TestCase):
 
 
 class OptionalLocalDiscTests(unittest.TestCase):
+    @unittest.skipUnless((LOCAL / "smg2/ObjectData").is_dir(), "user-provided Galaxy 2 extraction is optional")
+    def test_source_cloud_footprint_uses_local_kcl_extent(self):
+        root = LOCAL / "smg2"
+        default = GalaxyImporter(root, "SecretAthleticGalaxy").build()
+        imported = GalaxyImporter(root, "SecretAthleticGalaxy", source_cloud_footprint=True).build()
+        self.assertNotIn("cloud", default)
+        self.assertEqual(set(imported["cloud"]), {"size"})
+        for measured, expected in zip(imported["cloud"]["size"], (5.0, 1.8, 5.0)):
+            self.assertAlmostEqual(measured, expected, places=4)
+        self.assertEqual(imported["import_report"]["cloud_platform_size_m"], imported["cloud"]["size"])
+        self.assertTrue(any(item["path"].endswith("SpinCloudBlock.arc") for item in imported["source_archives"]))
+
     @unittest.skipUnless((LOCAL / "smg1/StageData").is_dir(), "user-provided Galaxy 1 extraction is optional")
     def test_source_lava_rails_match_the_live_center_checkpoints(self):
         report = json.loads((ROOT / "benchmarks/galaxy_lava_dolphin_20261205.json").read_text(encoding="utf-8"))

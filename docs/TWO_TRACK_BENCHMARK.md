@@ -126,6 +126,15 @@ The documented Tick Tock Clock agent in `mario64ds-rl` uses a BTR-style visual p
 
 The finalist matrix uses 3 million transitions per run, seed 0, LiDAR and 16 frozen entrance evaluations. After the complete matrix is saved, `tools/run_sweet_sweet_followups.py` ranks the configurations by frozen greedy success rate, clean success rate, mean route progress and mean best goal distance. It repeats the top three on seeds 1 and 2 and separately runs BTR with `mario64ds_rl_recipe` on seeds 0, 1 and 2. With `--report` alone the tool prints the plan. It starts training when given `--train` and a new `--output` path. [Follow-up runner](../tools/run_sweet_sweet_followups.py).
 
+The 15 finalist runs and all nine follow-up runs finished. Each frozen greedy evaluation had zero stars in 16 episodes from the entrance. The seed 0 PPO result of 70.10% mean route progress with `smg_rl_recipe` had no close repeat. The waypoint reward had the highest three-seed mean among the configurations selected for replication. [Finalist runs](../benchmarks/sweet_sweet_finalists_3m_20261205.json). [Follow-up runs](../benchmarks/sweet_sweet_finalist_replication_20261206.json).
+
+| Configuration | Greedy route progress, seeds 0 / 1 / 2 |
+| --- | ---: |
+| PPO with `waypoint_discrete` | 36.42% / 62.70% / 37.98% |
+| PPO with `smg_rl_recipe` | 70.10% / 19.95% / 21.63% |
+| PPO-GRU with `smg_rl_recipe` | 64.06% / 37.72% / 7.71% |
+| BTR with `mario64ds_rl_recipe` | 0.42% / 4.12% / 2.55% |
+
 ## 9. Stage-2 Scale-Up: 3,000,000 Real Transitions per Arm (15 Finalists, 45M Total)
 
 All 15 finalist arms (10 Track A + 5 Track B) completed **3,000,000 real transitions** each (`seed = 0`, `num_envs = 64`, `--obs lidar`, invariant contract `death = 0`, `damage = -1`, `goal = +50`, `step = 0`), evaluated every `250,000` transitions on **16 frozen canonical `full_start` episodes** (`greedy` for all learners + `sampled` for `ppo`/`ppo_gru`), saving both `best.pt` and `final.pt` checkpoints.

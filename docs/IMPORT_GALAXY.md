@@ -91,7 +91,13 @@ Restore the same USA Center of the Universe state before frame 3710 and vary the
 
 `--source-lava-fire` enables the strong-fire response from each `LavaProminence` in a Galaxy 1 import and can be combined with `--source-lava-rail`. The simulator applies one point of damage in its own health scale, launches along local up and carries part of the pre-hit lateral velocity. The burn has its own 60 Hz gravity and steering. A safe landing causes the smaller bounce and the next safe landing starts the run. Landing on fire or needles during the dance costs another point and restarts the jump. The run has windup, sprint and recovery phases. Synthetic checks cover progression and floor damage, and a native unit test matches the captured impact displacement within 2 mm with the measured incoming velocity and gravity. [Movement rules](https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/Player/MarioDamage.cpp#L726). [Constants](https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/Player/MarioConst.cpp#L85).
 
-The adapted response uses simulator geometry, sensor overlap, world-relative controls and health. The five original trajectories after impact still need a paired comparison in the simulator. Wall damage, airborne run contacts and priority among simultaneous damage sources still need validation. Other fire sources keep their existing behavior. The saved Center route completed with both options active in seeds 0–7 on Windows MSVC at 7,231 controls with full health and no deaths, so that replay exercises compatibility. The fire tests exercise the response to a hit. Reproduce the original experiment with [the capture tool](../tools/measure_galaxy_fire.py), the same demonstration and anchor bank as the rail capture, and its raw capture as `--reference`.
+All five continuations were compared using paired world-space stick directions at 30 Hz on a flat floor aligned to the impact gravity. Over the first 40 controls, the mean vertical error ranged from 0.090 m (neutral) to 0.374 m (forward). The simulator reached normal movement after the run in the recorded and forward branches. The recorded branch passed through the explicit recovery phase, and forward exited the run directly. Neutral and left incurred repeated floor damage in the test. In the right branch, the simulator recovered while Mario ran out of health in Dolphin. This setup isolates the fire response using a selected floor material per branch. Trajectories over Center's curved geometry with its dynamic camera, wall damage, airborne run contacts and priority among simultaneous damage sources still need validation. [Paired comparison](../benchmarks/galaxy_fire_paired_20261205.json).
+
+The saved Center route completed with both lava options active in seeds 0–7 on Windows MSVC at 7,231 controls with full health and no deaths. The route check covers compatibility and the fire tests cover the response to a hit. Use the same demonstration and anchor bank as the rail capture and pass its raw capture as `--reference` to rerun the Dolphin experiment. [Capture tool](../tools/measure_galaxy_fire.py).
+
+The first planar separation above 10 cm occurs at Dolphin frame 3714 in all five branches of the local-plane test. The test starts with zero velocity, while the Dolphin impact carries lateral drift from the approach. In a second test using the recorded incoming motion, imported Center geometry and its gravity fields, the first paired positions are within 1 mm and the 10 cm position threshold is first exceeded at frames 3783–3803. Damage timing still differs. This test starts after forcing the impact and leaves the moving actors at their simulator reset phase. Sensor dispatch, actor clocks and dynamic camera remain open. [Measured differences](../benchmarks/galaxy_offline_calibration_20261205.json).
+
+For the seeded stage probe, set `GALAXY_CENTER_LEVEL` to a local Center import, `GALAXY_FIRE_CAPTURE` to the raw fire capture and `GALAXY_FIRE_SPATIAL_OUTPUT` to a new report path. Run `cargo test --lib center_fire_spatial_probe -- --ignored`.
 
 ## Preserved information and limits
 
@@ -300,8 +306,11 @@ Five more moves are in the simulator now (`galaxy_moves` and `ground_response.tu
 | Turn at speed | Reversing the stick at a run swings the heading in growing steps and does not slow the run: 90 degrees take 9 controls, 180 degrees 13, in both courses. The jump during the swing is the ordinary running jump, with the run's heading (what the "side flip" capture really shows). | `ground_response.turn`: steps of 6, 10, 10, 11, 12, 14, 15, 16, 17, 17, 18, 18 degrees; a side flip needs the facing within 0.9 of opposite |
 | Side flip | The capture named `side_flip` (a jump three controls after the stick is reversed) is the ordinary jump: the same 22, 41.3, 35 cm rise as `jump` and `rj12`. It was only the old braking that made it a side flip. | no separate figures |
 
-A stick pushed part of the way still needs calibration. The capture harness
-uses digital directions.
+`tools/dolphin_scenario.py --stick-scale` can scale the Nunchuk bindings in
+a temporary Dolphin profile for partial-stick captures. `--read-stick` also
+records the processed stick amplitude on the verified Galaxy 2 USA executable.
+The binding multiplier and the in-game amplitude are separate measurements.
+Pass the matched simulator input with `dolphin_scenario_compare.py --stick-amplitude`.
 
 ### Horizontal crouch walk (5 December 2026)
 
@@ -315,13 +324,37 @@ above the existing crouch-to-long-jump threshold uses the run response.
 The earlier move table did not include a crouch-walk response.
 [Dolphin samples](../benchmarks/galaxy_crawl_20261205.json).
 
-The new measurements cover horizontal motion on flat ground with digital
-input. The crouch animation's vertical motion, slopes, turns while crouched,
-partial stick and the exact return to walking with the stick held need further
-checks. The default import continues to replay all four existing course
+The initial measurements cover horizontal motion on flat ground with full-stick
+input. Later checks measured a 90° crouched turn and the transition on releasing
+crouch in Twisty Trials and Center. The crouch animation's vertical motion,
+slopes, partial-stick calibration and the full return to walking still need
+comparison. The default import continues to replay all four existing course
 recordings. With the option enabled, Sweet Sweet and Spinning and Spinning
 passed eight seeds each on Windows MSVC. Double Time and Center need new
 recordings for that setting.
+
+### Partial-stick crawl in Twisty Trials
+
+`--measured-partial-crawl` enables the measured crouch response for Twisty
+Trials at the default scale. Five flat-ground pushes with processed amplitudes
+from 0.268 to 0.964 gave steady crouched speeds from 0.989 to 1.532 m/s. The
+simulator interpolates between 0.78 m/s at the lower end of the active stick
+range and 1.56 m/s at full input. Releasing the stick still uses the existing
+crawl slowdown. The isolated MSVC build matched all five measured steady
+speeds within 0.001 m/s. The startup and transition into a crouch remain
+pending.
+[Dolphin measurements](../benchmarks/galaxy_offline_calibration_20261205.json).
+
+`--measured-partial-walk` adds the standing response for the same course and
+scale. The original uses discrete speed bands with separate thresholds for
+entering and leaving each band. The thresholds and speed fractions were read
+from the verified SB4E01 executable in Dolphin. Flat-ground captures supply
+the fitted acceleration and onset parameters for each band. Across the eight
+tested partial amplitudes, the mean planar error during each 35-control push
+was at most 0.26 cm in the isolated MSVC build. At amplitude 0.777 the original
+covered 3.73 m and the previous response covered 4.23 m. The speed thresholds
+are verified. Running turns, ramps and changes of amplitude while moving
+still need paired captures. [Standing movement data](../benchmarks/galaxy_offline_calibration_20261205.json).
 
 ### Routes after the December movement changes
 
@@ -364,9 +397,41 @@ python tools/import_galaxy.py --root local_assets/smg2 --galaxy MarioOnMarioGala
 
 ### Cloud Flower and electric rails
 
-`SpinCloudItem` is imported at its original position and scenario mask as `cloud_flower`; the first Twisty Trials mission has one, Double Time has none. Its three-charge airborne-spin mechanic, expiring platforms and damage/water cancellation follow the official manual. Gravity scaling, cloud dimensions/lifetime and item regeneration are declared reference assumptions; Petari does not provide a matching Galaxy 2 actor.
+`SpinCloudItem` is imported at its original position and scenario mask as `cloud_flower`. The first Twisty Trials mission has one. Its three-charge airborne-spin mechanic, expiring platforms and damage/water cancellation follow the official manual. `--source-cloud-footprint` sizes the simulator's box from the local `SpinCloudBlock.kcl` extent, approximately 5 × 1.8 × 5 m at the default scale. The imported extent is the model before any actor scaling or animation. In Windows MSVC, the saved routes for both Twisty Trials missions passed 8/8 with the footprint option. [Collision dimensions and replay](../benchmarks/galaxy_offline_calibration_20261205.json).
 
-Electric rails use the original cubic paths, post-suppression flags and height layers, grounded squat protection, sleep signals and switch A disabling. Every Sweet Sweet rail is imported. Cubic sampling, generic electric damage and omitted visual fade/push behavior remain fidelity limits. See [LEVELS](LEVELS.md#cloud-flower-and-electric-rails).
+`--measured-cloud-timing` uses the 394 frames from transformation to disappearance in the 60 Hz Spinning and Spinning and Spinning capture, including 62 frames of shrink. The cloud appeared six frames after the measured spin, rose 1.6 m while following Mario horizontally and entered its wait phase after 30 transform frames. The simulator keeps the collision top fixed during the final shrink. The measured held jump from a cloud rose 24 cm on its first active Wii frame and peaked at 3.321 m. A two-frame press peaked at 1.953 m. The model uses 32.4 m/s² during held ascent, 64.8 m/s² after release while rising, and 16.2 m/s² on descent. The flower returned to its idle state 234 frames after collection, which sets the simulated respawn. Its collision sensor stayed enabled through the return. A successful pickup during the appearance animation remains unverified. The original support animation also still needs comparison. [Live actor timing](../benchmarks/galaxy_offline_calibration_20261205.json).
+
+`--measured-yoshi-flutter` applies the vertical response measured after mounting Yoshi in Double Time. At the tested spot, tapping jump peaked at 1.56 m, holding it at 5.93 m and pressing it again midair at 3.62 m. The optional model uses the measured flutter curves and keeps the simulator's horizontal controller. A jump into the revealed egg hatched it in the live recording. Dismount, remount timing and horizontal motion still need a simulator comparison. [Mounted and egg measurements](../benchmarks/galaxy_offline_calibration_20261205.json).
+
+`--measured-yoshi-tongue` maps the mounted spin input to the untargeted tongue action. Ground and air captures showed two Wii frames before extension, six frames extending and twelve retracting. Holding B or pressing it again during the shot left that timing intact. The simulator exposes the phase as `yoshi_tongue_phase`. Pointer targeting and hit interactions remain pending. [Tongue measurement](../benchmarks/galaxy_offline_calibration_20261205.json).
+
+`--reference-yoshi-panic` makes Yoshi flee over nearby floor after a damaging hit dismounts the rider. Mario can catch and remount him with the simulator's action. Yoshi returns to the egg placement when the timer expires. Nintendo's manual confirms the dismount and escape. The simulator uses reference values of 4 seconds and 3.2 m/s. The 480-frame Double Time capture contained no damage, so escape duration, speed and trajectory still need a live comparison. [Original controls](https://csassets.nintendo.com/noaext/image/private/t_KA_PDF/Wii_Super_Mario_Galaxy2_Eng?_a=DATAg1AAZAA0#page=10).
+
+The live actor captures use the saved human prefix to reach the flower or egg and fork the inputs from the same state. Run the capture tool with the matching local recording and savestate. Yoshi's captures also require the Double Time anchor bank. Use `--mounted` for the four jump and dismount continuations or `--tongue` to map B to the bridge's right-plus-spin chord in the temporary profile and trace the tongue actor. [Capture tool](../tools/measure_galaxy2_items.py). [USA actor layout and symbols](https://github.com/SMGCommunity/Garigari/tree/001c1548b2f6816509997f18996510e957d355b2/config/SB4E01).
+
+`--measured-long-jump-spin` enables the optional horizontal response measured in Twisty Trials. On the control after the spin press, it cancels long-jump momentum and then advances through the spin and coast phases. In the captured forward-stick case the first five spin controls match within 1 mm horizontally. Mean 3D error over the trace fell from 3.51 m to 0.27 m, with 0.94 m of remaining final reach error and visible divergence around landing. Later left, reverse and neutral captures keep the same vertical launch, but show final planar errors of 1.66 m, 2.10 m and 1.57 m respectively. The replacement recordings with the option active pass from the entrance in all eight tested seeds. Spinning and Spinning and Spinning takes 1,865 controls, and Double Time takes 2,828. Each reaches one star without deaths. [Paired comparison](../benchmarks/galaxy_offline_calibration_20261205.json). [Spinning and Spinning and Spinning recording](../examples/sequences/optional_galaxy/twisty_spinning_spinning_long_jump_spin.json). [Double Time recording](../examples/sequences/optional_galaxy/twisty_double_time_long_jump_spin.json).
+
+`--measured-directional-long-jump-spin` uses the recorded forward, reverse,
+neutral and strafe responses while airborne, and resets the horizontal drive
+on the first landing. It improved the six paired traces, including right
+strafe and diagonal holdout inputs. The largest remaining final planar errors
+were 1.12 m forward and 1.35 m diagonally. These captures leave edge contacts
+and the first steps after landing open to further calibration. The directional
+recordings pass 8/8 from the entrance in 1,872 and 3,130 controls respectively.
+Generate their local level with `--measured-directional-long-jump-spin --output
+runs/verification/twisty_trials_directional_spin_20261206.json` using the same
+source and scenarios as above. [Directional comparison](../benchmarks/galaxy_offline_calibration_20261205.json).
+[Directional Spinning and Spinning and Spinning recording](../examples/sequences/optional_galaxy/twisty_spinning_spinning_directional_long_jump_spin.json).
+[Directional Double Time recording](../examples/sequences/optional_galaxy/twisty_double_time_directional_long_jump_spin.json).
+
+To replay these recordings, generate their local level with the matching option.
+
+```powershell
+python tools/import_galaxy.py --root local_assets/smg2 --galaxy SecretAthleticGalaxy --scenarios 1 2 --measured-long-jump-spin --output runs/verification/twisty_trials_long_jump_spin.json
+python tools/verify_sequences.py examples/sequences/optional_galaxy/twisty_spinning_spinning_long_jump_spin.json examples/sequences/optional_galaxy/twisty_double_time_long_jump_spin.json --episodes 8 --library PATH_TO_MSVC_DLL --report runs/verification/twisty_measured_spin_replays.json
+```
+
+Electric rails use the original cubic paths, post-suppression flags and height layers, grounded squat protection, sleep signals and switch A disabling. Every Sweet Sweet rail is imported. The optional `--electric-post-push` adds the inactive post push after switch A disables the wire. Cubic sampling, generic electric damage and visual fade remain fidelity limits. [Electric rails](LEVELS.md#cloud-flower-and-electric-rails).
 
 ## Center course without the fight
 
@@ -440,5 +505,6 @@ contents. The original cage animation/release delay is not simulated.
 - **`LavaProminenceTriple` angular sensor:** ported directly from Petari `LavaProminenceTriple.cpp` (`src/sim/lava_prominence.rs`, `tools/import_galaxy.py`) with `sNoSensorTable` 3-arc angular clamping, `1900 * scale_y` ring radius, `80 * scale_y` hit sphere, 60 Hz `mRotateVel / 100` rotation, `appear_time` countdown, `SW_APPEAR`, and optional `source_fire` launch. Verified against all 3 real placements in `HellProminenceGalaxy` scenario 3 (`tests/test_import_galaxy.py`) and unit tests (`tests/lava_prominence.rs`); `LavaProminenceEnvironment` stays non-damaging.
 - **`ElectricRail` inactive post push and `Shadow`-only gravity fallback:** `ElectricRailPoint::attackSensor` `sendMsgPush` separation after `SW_A` disables the wire is available via `--electric-post-push` (`inactive_post_push: true`), passing 8/8 on all four canonical Galaxy routes on Windows GNU (`sweet_sweet`, `twisty_trials` Spinning/Double Time, and `center_of_the_universe` `course_before_bowser`, which also passes 8/8 with `--source-lava-rail --source-lava-fire --electric-post-push`). `tools/import_galaxy.py` also evaluates `Gravity_type == "Shadow"` fields as fallback when `Obj_arg4 != 0` lies outside `Normal` gravity fields.
 - **Crouch turn and release transitions in Dolphin ([galaxy_crawl_transitions_dolphin_20261205.json](../benchmarks/galaxy_crawl_transitions_dolphin_20261205.json)):** three fresh Dolphin captures (`twisty` 90° crouch turn, `twisty` crouch-release-to-walk, `center` crouch-release-to-walk) measured a constant `4.55 deg/control` turn rate while crawling. Adding this turn cap to `src/sim/galaxy_crawl.rs` reduced `twisty_crawl_turn_90deg` max 3D error from `158.27 cm` to **`4.88 cm`** (`1.09 cm` final) and `twisty_crawl_release` max 3D error from `206.01 cm` to `39.08 cm`. Slopes, partial stick, the brief stand-up speed dip, and re-recorded `double_time`/`center` routes for `--measured-crawl` remain open.
-- **Paired strong-fire comparison ([galaxy_fire_paired_20261205.json](../benchmarks/galaxy_fire_paired_20261205.json)):** compares all five Dolphin strong-fire continuations (`recorded`, `neutral`, `forward`, `left`, `right`) using paired 30 Hz world `pad` steering on the impact gravity plane (`neutral` 40-control mean vertical error `0.0901 m` with repeated lava hits; `recorded` and `forward` reproduce `fire_dance -> windup -> fire_run -> recovery`; `right` transparently shows divergence between a flat local plane and Center's curved planet geometry).
-- **Live Dolphin Galaxy 2 acrobatics comparison ([galaxy_acrobatics_dolphin_20261205.json](../benchmarks/galaxy_acrobatics_dolphin_20261205.json)):** three fresh captures on Twisty Trials (`SB4E01.s01`): Backflip matches closely (`585.0` vs. `576.9 cm` peak, `6.77 cm` mean 3D error, `10.19 cm` final error); Long Jump + mid-air Spin matches vertical peak (`450.7` vs. `446.7 cm`) while exposing a genuine horizontal-velocity gap (Dolphin cancels preserved long-jump speed on spin: `932 cm` vs. `2,058 cm` in simulator); Triple Jump matches Jump 1 peak exactly (`307.7` vs. `307.7 cm`, `0.0 cm` diff) before diverging on combo timing/ledge wall contact (`z = -1930.9 cm`). A candidate crouch-release stand-up dip (`StandUpRun`) was tested and reverted after increasing Twisty crawl-release error from `39.1 cm` to `70.8 cm`.
+- The five paired fire continuations and the limits of the local-plane model are documented under [Strong-fire hit response](#strong-fire-hit-response).
+- In Toy Time's purple-coin mission, `--source-screw-switches` connects the MiniMechanicKoopaZone screw to the switch that reads its output. A grounded spin in its trigger volume starts a countdown of three adjustment frames plus the 34 frames read from the original animation header. The switch latches at the end of the countdown. The trigger approximates the original moving joint sensor. Binding Mario, animated collision and camera cues remain open. [ScrewSwitch rules](https://github.com/SMGCommunity/Petari/blob/b135d455de9bb5ed32ceaa80ee49dfcbed0526c0/src/Game/MapObj/ScrewSwitch.cpp#L35).
+- Three acrobatics captures on Twisty Trials use `SB4E01.s01`. Backflip had a 6.77 cm mean 3D error and 10.19 cm final error. The long-jump spin's original horizontal discrepancy is addressed by the option above. In the three-jump sequence the first two takeoffs align and the first ground-flag mismatch is at control 70, two controls before the original lands. The third jump's vertical displacement still agrees to rounding for controls 77–90, after the takeoff. The remaining errors include the positions at contact and the later path along the platform. Twisty's attempted stand-up dip (`StandUpRun`) raised crawl-release error from 39.1 cm to 70.8 cm and was reverted. [Acrobatics captures](../benchmarks/galaxy_acrobatics_dolphin_20261205.json).

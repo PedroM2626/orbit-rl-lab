@@ -637,6 +637,22 @@ evaluation. Its best training distance to the finish was 569.78 m
 from the entrance and 537.35 m across all starts.
 [Training and frozen evaluations](../benchmarks/center_exact_curriculum_20261128.json).
 
+The later 7,231-control Center route supplied 16 verified grounded starts.
+Restoring each exact state and replaying the recorded suffix reached the
+pre-fight boundary with zero stars. The next curriculum added two verified
+grounded starts 30 and 60 controls before that boundary. PPO-GRU trained for
+6 million transitions and finished 5,221 of 28,525 training episodes that
+started at curriculum anchors. Its frozen entrance evaluations finished 0/16
+both greedily and with sampling, with mean route progress of 0.09% and 0.37%
+respectively. Run the tool without `--train` to check the local level and build
+the snapshots. [Completed curriculum run](../benchmarks/center_full_start_curriculum_20261206.json).
+
+That run inherited a 2,200-control entrance horizon. The runner now defaults
+to the verified route duration plus 10%, which gives 7,955 controls for this
+route. `--max-episode-steps 2200` reproduces the recorded horizon.
+[Route verification](../benchmarks/galaxy_offline_calibration_20261205.json).
+[Curriculum runner](../tools/run_center_curriculum.py).
+
 The same exact-reset protocol was tested with recurrent PPO in Sweet Sweet
 and Twisty Trials, with 524,288 additional transitions per course. Both
 policies finished 16/16 greedily from their last anchor, taken 12 controls

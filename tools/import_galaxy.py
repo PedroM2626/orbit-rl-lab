@@ -18,7 +18,7 @@ import tempfile
 
 from galaxy_formats import FormatError, parse_bcsv, parse_kcl, rarc_files
 from galaxy_rail import clipping_center, prominence_rail_frames
-from galaxy_responses import GALAXY_CRAWL_SPEED, add_measured_responses
+from galaxy_responses import GALAXY_CRAWL_SPEED, TWISTY_LONG_JUMP_SPIN, TWISTY_PARTIAL_WALK, add_measured_responses
 
 IDENTITY = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
 ZERO = (0.0, 0.0, 0.0)
@@ -291,12 +291,16 @@ def _evaluate_gravity_fields(fields, point):
 
 class GalaxyImporter:
     def __init__(self, root, galaxy, *, scale=0.01, scenarios=None, all_scenarios=False,
-                 source_lava_rail=False, source_lava_fire=False, electric_post_push=False):
+                 source_lava_rail=False, source_lava_fire=False, electric_post_push=False,
+                 source_cloud_footprint=False, source_screw_switches=False, measured_cloud_timing=False):
         self.root = Path(root).resolve()
         self.galaxy = galaxy
         self.source_lava_rail = source_lava_rail
         self.source_lava_fire = source_lava_fire
         self.electric_post_push = electric_post_push
+        self.source_cloud_footprint = source_cloud_footprint
+        self.source_screw_switches = source_screw_switches
+        self.measured_cloud_timing = measured_cloud_timing
         self.shadow_gravity_fields = []
         self.scale = float(scale)
         if not math.isfinite(self.scale) or self.scale <= 0:
@@ -733,6 +737,28 @@ class GalaxyImporter:
             area.update(shape="sphere", radius=scale[0] * 500 * self.scale)
         return area
 
+    def _screw_switch(self, obj):
+        row, zone = obj["record"], obj["zone"]
+        if int(row.get("SW_A", -1)) < 0:
+            return None
+        archive = self._archive(self._find("ScrewSwitch.arc", "objectdata", required=True))
+        bck = self._suffix(archive, "ScrewSwitchOn.bck")
+        if len(bck) < 44 or bck[:8] != b"J3D1bck1" or bck[32:36] != b"ANK1":
+            raise ImportFailure("Invalid ScrewSwitchOn animation header")
+        frames = int.from_bytes(bck[42:44], "big")
+        if not frames:
+            raise ImportFailure("ScrewSwitchOn animation has no duration")
+        spec = {
+            "id": obj["id"], "signal": signal_key(zone, row["SW_A"]),
+            "position": mul(obj["position"], self.scale), "rotation": euler_xyz(obj["rotation"]),
+            "mode": "latch", "ground_only": True, "variants": obj["variants"],
+            "shape": "cylinder", "radius": 150 * self.scale, "size": [1.0, 300 * self.scale, 1.0],
+            "spin_delay": (3 + frames) / 60.0,
+        }
+        if int(row.get("SW_SLEEP", -1)) >= 0:
+            spec["enable_signal"] = signal_key(zone, row["SW_SLEEP"])
+        return spec
+
     def _signal_logic(self, obj):
         """Map SwitchSynchronizerReverse (A = not B) and TimerSwitch (B on -> A on after Obj_arg0 frames)."""
         name, row, zone = obj["name"], obj["record"], obj["zone"]
@@ -820,9 +846,15 @@ class GalaxyImporter:
                 mapped["coins"] += 1
                 continue
             if name == "SpinCloudItem":
-                collectibles.append({**base,"kind":"cloud_flower","radius":0.75,"value":1,"respawn_steps":600})
+                respawn_steps = 117 if self.measured_cloud_timing else 600
+                collectibles.append({**base,"kind":"cloud_flower","radius":0.75,"value":1,"respawn_steps":respawn_steps})
                 mapped["cloud_flowers"]+=1
-                self.warnings.append(f"{obj['id']}: Cloud Flower uses official three-charge/spin/damage-water rules; dimensions, 10s lifetime, 20s item regeneration and gravity scale are reference parameters, not a matching actor port")
+                footprint = "source collision bounds as a box" if self.source_cloud_footprint else "reference box dimensions"
+                timing = ("measured Twisty cloud lifetime and return to item_wait"
+                          if self.measured_cloud_timing else "reference 10s lifetime and 20s item regeneration")
+                gravity = ("measured stationary jump and descent" if self.measured_cloud_timing
+                           else "a reference gravity scale")
+                self.warnings.append(f"{obj['id']}: Cloud Flower uses {footprint}, {timing} and {gravity}")
                 continue
             if name == "YoshiEgg":
                 yoshi_eggs.append((obj, base))
@@ -1041,6 +1073,12 @@ class GalaxyImporter:
                     fire_bars.append((bar, int(row.get("SW_SLEEP", -1)), obj["zone"]))
                 continue
             collision = self._collision(obj)
+            if name == "ScrewSwitch" and self.game == 1 and self.source_screw_switches:
+                area = self._screw_switch(obj)
+                if area is not None:
+                    switch_areas.append(area)
+                    self.warnings.append(f"{obj['id']}: ScrewSwitch spin trigger and animation-duration signal; "
+                                         "joint binding, camera and rotating collision are approximated")
             if collision:
                 if name in ("CrystalCageOpa", "CrystalCageS", "CrystalCageM"):
                     # Petari CrystalCage receives player attacks and invalidates collision.
@@ -1072,7 +1110,7 @@ class GalaxyImporter:
                 egg["spawn"] = {"trigger": "breakable", "source": source["id"], "at": "authored"}
             collectibles.append(egg)
             mapped["yoshi_eggs"] += 1
-            self.warnings.append(f"{obj['id']}: reference Yoshi mount/head-shake/flutter/dismount; configurable flutter timings, stationary dismounted egg, no tongue or panic AI; not the original actor")
+            self.warnings.append(f"{obj['id']}: Yoshi uses a simulator mount, dismount and movement proxy")
         # Resolve the signal graph: keep only what can be simulated faithfully. Nodes are ordered so each input
         # is written by an area or an earlier node; anything fed by a signal nobody ported to write is reported.
         while True:
@@ -1234,6 +1272,19 @@ class GalaxyImporter:
         source_objects = []
         for obj in self.instances.values():
             source_objects.append({k: value for k, value in obj.items() if k != "zone_rotation" and k != "zone_translation"})
+        cloud = {}
+        if self.source_cloud_footprint and mapped.get("cloud_flowers"):
+            archive = self._archive(self._find("SpinCloudBlock.arc", "objectdata", required=True))
+            mesh = parse_kcl(self._suffix(archive, "SpinCloudBlock.kcl"))
+            extent = [(max(axis) - min(axis)) * self.scale for axis in zip(*mesh["vertices"])]
+            if len(extent) != 3 or not all(math.isfinite(axis) and axis > 0.0 for axis in extent):
+                raise ImportFailure("SpinCloudBlock.kcl has no valid platform extent")
+            cloud = {"size": extent}
+        if self.measured_cloud_timing and mapped.get("cloud_flowers"):
+            cloud.update(lifetime=394 / 60, fade_seconds=62 / 60, measured_spawn=True,
+                         fall_gravity_scale=16.2 / 28.0,
+                         stationary_jump={"launch_speed": 14.4, "gravity_scale": 32.4 / 28.0,
+                                          "release_multiplier": 2.0})
         report = {"galaxy": self.galaxy, "game": self.game, "selected_scenarios": [int(r["ScenarioNo"]) for r in self.selected],
                   "mapped": dict(mapped), "meshes": len(meshes), "triangles": sum(len(m["triangles"]) for m in meshes),
                   "moving_meshes": sum("motion" in m for m in meshes), "unmapped_actor_counts": dict(sorted(self.unsupported.items())),
@@ -1259,6 +1310,10 @@ class GalaxyImporter:
             document["clones"] = clones
         if breakables:
             document["breakables"] = breakables
+        if cloud:
+            document["cloud"] = cloud
+            if "size" in cloud:
+                report["cloud_platform_size_m"] = cloud["size"]
         if mapped.get("yoshi_eggs"):
             document["yoshi"] = {"flutter_seconds": 0.8, "flutter_speed": 1.5,
                                  "source": "Reference parameters; controls follow the Nintendo manual, not a matching actor port."}
@@ -1330,6 +1385,26 @@ def main(argv=None):
     parser.add_argument("--scenarios", type=int, nargs="+")
     parser.add_argument("--all-scenarios", action="store_true")
     parser.add_argument("--measured-crawl", action="store_true", help="Use the measured horizontal crouch walk")
+    parser.add_argument("--measured-partial-crawl", action="store_true",
+                        help="Use the horizontal crouch walk with the partial-stick response measured on Twisty Trials")
+    parser.add_argument("--measured-partial-walk", action="store_true",
+                        help="Use the partial-stick standing movement measured on Twisty Trials")
+    parser.add_argument("--measured-long-jump-spin", action="store_true",
+                        help="Use the horizontal spin response measured on Twisty Trials")
+    parser.add_argument("--measured-directional-long-jump-spin", action="store_true",
+                        help="Use the measured neutral, forward, reverse and strafe long-jump spin response")
+    parser.add_argument("--source-cloud-footprint", action="store_true",
+                        help="Size the simulator cloud collision proxy from the local SpinCloudBlock KCL")
+    parser.add_argument("--measured-cloud-timing", action="store_true",
+                        help="Use the cloud lifetime, fade and flower return timing measured in Twisty Trials")
+    parser.add_argument("--measured-yoshi-flutter", action="store_true",
+                        help="Use the mounted jump and flutter vertical response measured in Double Time")
+    parser.add_argument("--measured-yoshi-tongue", action="store_true",
+                        help="Use the measured untargeted tongue phases on the mounted action input")
+    parser.add_argument("--reference-yoshi-panic", action="store_true",
+                        help="Use reference escape and egg return after Yoshi takes a hit")
+    parser.add_argument("--source-screw-switches", action="store_true",
+                        help="Enable Galaxy 1 ScrewSwitch signals from the spin trigger and animation duration")
     parser.add_argument("--source-lava-rail", action="store_true", help="Use source-coordinate motion on LavaProminence rails")
     parser.add_argument("--source-lava-fire", action="store_true",
                         help="Use Galaxy 1 FireDance and FireRun movement on LavaProminence contact")
@@ -1338,15 +1413,45 @@ def main(argv=None):
     parser.add_argument("--id", dest="level_id")
     parser.add_argument("--force", action="store_true", help="Replace an existing output file")
     args = parser.parse_args(argv)
+    measured_twisty = (args.measured_long_jump_spin or args.measured_directional_long_jump_spin or args.measured_cloud_timing
+                       or args.measured_yoshi_flutter or args.measured_yoshi_tongue or args.reference_yoshi_panic
+                       or args.measured_partial_crawl or args.measured_partial_walk)
+    if measured_twisty and (args.galaxy != "SecretAthleticGalaxy" or args.scale != 0.01):
+        parser.error("Measured spin, cloud timing, Yoshi actions and partial stick require SecretAthleticGalaxy at the default scale")
     try:
         if args.output.exists() and not args.force:
             raise ImportFailure(f"Output exists: {args.output}; use --force to replace it")
         imported = GalaxyImporter(args.root, args.galaxy, scale=args.scale, scenarios=args.scenarios,
                                   all_scenarios=args.all_scenarios, source_lava_rail=args.source_lava_rail,
                                   source_lava_fire=args.source_lava_fire,
-                                  electric_post_push=args.electric_post_push).build(args.level_id)
-        if args.measured_crawl:
-            imported["player_physics"]["ground_response"]["galaxy_crawl_speed"] = GALAXY_CRAWL_SPEED
+                                  electric_post_push=args.electric_post_push,
+                                  source_cloud_footprint=args.source_cloud_footprint,
+                                  source_screw_switches=args.source_screw_switches,
+                                  measured_cloud_timing=args.measured_cloud_timing).build(args.level_id)
+        if args.measured_crawl or args.measured_partial_crawl:
+            ground = imported["player_physics"]["ground_response"]
+            ground["galaxy_crawl_speed"] = GALAXY_CRAWL_SPEED
+            if args.measured_partial_crawl:
+                ground["galaxy_crawl_min_speed"] = GALAXY_CRAWL_SPEED * 0.5
+        if args.measured_long_jump_spin or args.measured_directional_long_jump_spin:
+            spin_drive = {**TWISTY_LONG_JUMP_SPIN}
+            if args.measured_directional_long_jump_spin:
+                spin_drive["measured_directions"] = True
+            imported["player_physics"]["air_spin_response"]["long_jump_drive"] = spin_drive
+        if args.measured_partial_walk:
+            imported["player_physics"]["ground_response"]["partial_walk"] = TWISTY_PARTIAL_WALK
+        if args.measured_yoshi_flutter or args.measured_yoshi_tongue or args.reference_yoshi_panic:
+            if "yoshi" not in imported:
+                raise ImportFailure("Measured Yoshi actions require the Double Time Yoshi placement")
+            yoshi = imported["yoshi"]
+            if args.measured_yoshi_flutter:
+                yoshi.update(flutter_seconds=1.0, measured_flutter=True)
+            if args.measured_yoshi_tongue:
+                yoshi["measured_tongue"] = True
+            if args.reference_yoshi_panic:
+                yoshi["panic"] = {"seconds": 4.0, "speed": 3.2}
+            if args.measured_yoshi_flutter or args.measured_yoshi_tongue:
+                yoshi["source"] = "Mounted responses measured in Double Time Dolphin captures."
         write_atomic(args.output, imported, args.force)
         print(json.dumps({"output": str(args.output.resolve()), **imported["import_report"]}, ensure_ascii=True, indent=2))
     except (ImportFailure, FormatError, OSError, ValueError) as exc:

@@ -1371,6 +1371,16 @@ pub struct CloudConfig {
     pub lifetime: f32,
     pub size: Vec3,
     pub gravity_scale: f32,
+    /// Optional gravity multiplier during descent in Cloud form.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fall_gravity_scale: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stationary_jump: Option<StationaryJumpResponse>,
+    /// Duration of the final cosine shrink, while the cloud still supports Mario.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fade_seconds: Option<f32>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub measured_spawn: bool,
 }
 impl Default for CloudConfig {
     fn default() -> Self {
@@ -1379,6 +1389,10 @@ impl Default for CloudConfig {
             lifetime: 10.0,
             size: Vec3::new(3.0, 0.25, 2.0),
             gravity_scale: 0.65,
+            fall_gravity_scale: None,
+            stationary_jump: None,
+            fade_seconds: None,
+            measured_spawn: false,
         }
     }
 }
@@ -1388,14 +1402,30 @@ impl Default for CloudConfig {
 pub struct YoshiConfig {
     pub flutter_seconds: f32,
     pub flutter_speed: f32,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub measured_flutter: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub measured_tongue: bool,
+    /// Optional reference movement after a damaging hit dismounts the rider.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub panic: Option<YoshiPanicConfig>,
 }
 impl Default for YoshiConfig {
     fn default() -> Self {
         Self {
             flutter_seconds: 0.8,
             flutter_speed: 1.5,
+            measured_flutter: false,
+            measured_tongue: false,
+            panic: None,
         }
     }
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct YoshiPanicConfig {
+    pub seconds: f32,
+    pub speed: f32,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Switch {
@@ -1435,6 +1465,9 @@ pub struct SwitchArea {
     /// The area is inert until this signal is on (`SW_B` in Galaxy).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enable_signal: Option<String>,
+    /// Optional time between a spin inside a latched area and its signal.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spin_delay: Option<f32>,
     #[serde(default)]
     pub variants: Vec<String>,
 }
@@ -2335,7 +2368,21 @@ pub struct AirSpinResponse {
     pub tail_controls: u32,
     /// The vertical speed gravity takes over from once the table ends.
     pub release_speed: f32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub long_jump_drive: Option<AirSpinLongJumpDrive>,
 }
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct AirSpinLongJumpDrive {
+    pub initial_speed: f32,
+    pub acceleration_per_control: f32,
+    pub max_speed: f32,
+    pub tail_acceleration_per_control: f32,
+    pub coast_multiplier: f32,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub measured_directions: bool,
+}
+
 impl AirSpinResponse {
     fn validate(&self) -> bool {
         self.lift_speed.is_finite()
@@ -2346,6 +2393,19 @@ impl AirSpinResponse {
             && self.tail_controls <= 4
             && self.release_speed.is_finite()
             && self.tail.iter().all(|speed| speed.is_finite())
+            && self.long_jump_drive.is_none_or(|drive| {
+                [
+                    drive.initial_speed,
+                    drive.acceleration_per_control,
+                    drive.max_speed,
+                    drive.tail_acceleration_per_control,
+                    drive.coast_multiplier,
+                ]
+                .into_iter()
+                .all(|speed| speed.is_finite() && speed >= 0.0)
+                    && drive.initial_speed <= drive.max_speed
+                    && drive.coast_multiplier <= 1.0
+            })
     }
     /// The vertical speed of the `index`th control after the press, or none once the response is over.
     pub fn speed(&self, index: u32) -> Option<f32> {
@@ -2414,6 +2474,9 @@ pub struct GroundResponse {
     pub turn_speed: f32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub activation: Option<GroundActivation>,
+    /// Optional standing walk bands with separate thresholds for speeding up and slowing down.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub partial_walk: Option<GroundWalkBands>,
     /// Releasing the stick at or above `brake_threshold` first drops the speed to this
     /// (Super Mario 64 DS), then slows at `brake_deceleration`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2453,6 +2516,9 @@ pub struct GroundResponse {
     /// Full-stick crawl speed in m/s, with the optional measured Galaxy crawl response.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub galaxy_crawl_speed: Option<f32>,
+    /// Crouched speed at the lower end of the active stick range, in m/s.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub galaxy_crawl_min_speed: Option<f32>,
 }
 fn is_zero(value: &u32) -> bool {
     *value == 0
@@ -2498,6 +2564,10 @@ impl GroundResponse {
                 .chain(self.crouch_keeps_run_above)
                 .chain(self.galaxy_crawl_speed)
                 .all(|v| v.is_finite() && v > 0.0)
+            && self.galaxy_crawl_min_speed.is_none_or(|minimum| {
+                minimum.is_finite() && minimum >= 0.0
+                    && self.galaxy_crawl_speed.is_some_and(|full| minimum <= full)
+            })
             && self.landing.is_none_or(|landing| landing.validate())
             && self.spin.is_none_or(|spin| spin.validate())
             && self.turn.is_none_or(|turn| turn.validate())
@@ -2507,7 +2577,61 @@ impl GroundResponse {
             && self
                 .activation
                 .is_none_or(|activation| activation.validate())
+            && self.partial_walk.is_none_or(|bands| self.activation.is_some() && bands.validate())
     }
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct GroundWalkBands {
+    pub bands: [GroundWalkBand; 7],
+    pub slow_start_below: f32,
+    pub slow_start_delay: f32,
+}
+
+impl GroundWalkBands {
+    fn validate(&self) -> bool {
+        (0.0..=1.0).contains(&self.slow_start_below)
+            && self.slow_start_delay.is_finite()
+            && self.slow_start_delay >= 0.0
+            && self.bands.iter().all(GroundWalkBand::validate)
+            && self.bands.windows(2).all(|pair| {
+                pair[0].enter_at < pair[1].enter_at && pair[0].release_below < pair[1].release_below
+            })
+    }
+
+    pub(crate) fn select(&self, amplitude: f32, current: usize) -> usize {
+        let next = self.bands.partition_point(|band| amplitude >= band.enter_at);
+        if next < current && amplitude >= self.bands[current - 1].release_below {
+            current
+        } else {
+            next
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct GroundWalkBand {
+    pub enter_at: f32,
+    pub release_below: f32,
+    pub drive: f32,
+    pub drag: f32,
+    pub delay: f32,
+    pub rise_time: f32,
+    pub speed_fraction: f32,
+}
+
+impl GroundWalkBand {
+    fn validate(&self) -> bool {
+        (0.0..=1.0).contains(&self.enter_at)
+            && (0.0..=self.enter_at).contains(&self.release_below)
+            && self.drive.is_finite() && self.drive > 0.0
+            && self.drag.is_finite() && self.drag >= 0.0
+            && self.delay.is_finite() && self.delay >= 0.0
+            && self.rise_time.is_finite() && self.rise_time > 0.0
+            && (self.delay + self.rise_time).is_finite()
+            && (0.0..=1.0).contains(&self.speed_fraction)
+    }
+
 }
 /// A stick turned away from the heading of a run at `min_speed` or more swings the heading by
 /// `steps` radians a control (the last one for good), keeping the speed (Super Mario Galaxy).
@@ -3074,6 +3198,12 @@ impl Level {
         check(self.max_steps > 0, "max_steps must be positive")?;
         if let Some(y) = self.yoshi {
             check(
+                y.panic.is_none_or(|panic| {
+                    panic.seconds.is_finite() && panic.seconds > 0.0 && panic.speed.is_finite() && panic.speed > 0.0
+                }),
+                "invalid yoshi panic movement",
+            )?;
+            check(
                 y.flutter_seconds.is_finite()
                     && y.flutter_seconds > 0.0
                     && y.flutter_speed.is_finite()
@@ -3086,9 +3216,16 @@ impl Level {
                 (1..=16).contains(&cloud.charges)
                     && cloud.lifetime.is_finite()
                     && cloud.lifetime > 0.0
+                    && cloud.fade_seconds.is_none_or(|fade| {
+                        fade.is_finite() && fade > 2.0 / 60.0 && fade <= cloud.lifetime
+                    })
                     && cloud.size.is_finite()
                     && cloud.size.min_element() > 0.0
                     && cloud.gravity_scale.is_finite()
+                    && cloud.fall_gravity_scale.is_none_or(|scale| scale.is_finite() && scale > 0.0)
+                    && cloud.stationary_jump.is_none_or(|jump| {
+                        jump.validate() && (jump.gravity_scale / cloud.gravity_scale).is_finite()
+                    })
                     && cloud.gravity_scale > 0.0
                     && cloud.gravity_scale <= 2.0,
                 "invalid cloud configuration",
@@ -3620,6 +3757,10 @@ impl Level {
             check(
                 matches!(a.mode.as_str(), "hold" | "latch"),
                 "switch area mode must be hold/latch",
+            )?;
+            check(
+                a.spin_delay.is_none_or(|delay| a.mode == "latch" && delay.is_finite() && delay > 0.0),
+                "a spin switch needs latch mode and a positive finite delay",
             )?;
             check(
                 matches!(a.shape.as_str(), "box" | "cylinder" | "sphere")

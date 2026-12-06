@@ -1,0 +1,1523 @@
+{
+  "date": "2026-12-05",
+  "kind": "galaxy_offline_calibration",
+  "twisty_long_jump_spin": {
+    "baseline": {
+      "native_target": "x86_64-pc-windows-gnu",
+      "native_library_sha256": "377311370a3c30ad30b86fb8b6e861dd330a05ad2786d23930a5dce8985f739c",
+      "level_sha256": "182331f6601e92f2196ccf7b9d799f8903914273bbfe477ab18c141515f39e64",
+      "control_rate_hz": 30,
+      "long_jump_spin": {
+        "course": "twisty",
+        "capture_sha256": "b6452854e82299bdd98bc4ef7697e855accea25b1b258ca0554ac4ec3f2097a2",
+        "state_sha256": "c96dff1c6aca43154ec737a1d4ad469a87cdf0882131f650eb09212735e9e347",
+        "phases": [
+          [
+            10,
+            []
+          ],
+          [
+            12,
+            [
+              "w"
+            ]
+          ],
+          [
+            2,
+            [
+              "w",
+              "crouch"
+            ]
+          ],
+          [
+            4,
+            [
+              "w",
+              "crouch",
+              "jump"
+            ]
+          ],
+          [
+            8,
+            [
+              "w"
+            ]
+          ],
+          [
+            3,
+            [
+              "w",
+              "spin"
+            ]
+          ],
+          [
+            36,
+            [
+              "w"
+            ]
+          ]
+        ],
+        "samples": 75,
+        "game_peak_height_cm": 450.7,
+        "sim_peak_height_cm": 446.73,
+        "peak_height_diff_cm": -3.97,
+        "game_final_planar_cm": 932.13,
+        "sim_final_planar_cm": 2058.15,
+        "final_planar_diff_cm": 1126.02,
+        "max_y_err_cm": 144.55,
+        "max_planar_err_cm": 1126.29,
+        "max_3d_err_cm": 1126.4,
+        "mean_3d_err_cm": 351.28,
+        "final_3d_err_cm": 1126.4,
+        "spin_transition": [
+          {
+            "control": 35,
+            "since_press": -1,
+            "game_planar_cm": 37.473,
+            "sim_planar_cm": 37.953,
+            "game_vertical_cm": 9.575,
+            "sim_vertical_cm": 9.579
+          },
+          {
+            "control": 36,
+            "since_press": 0,
+            "game_planar_cm": 37.873,
+            "sim_planar_cm": 38.373,
+            "game_vertical_cm": 7.675,
+            "sim_vertical_cm": 7.679
+          },
+          {
+            "control": 37,
+            "since_press": 1,
+            "game_planar_cm": 5.25,
+            "sim_planar_cm": 38.793,
+            "game_vertical_cm": 23.5,
+            "sim_vertical_cm": 23.5
+          },
+          {
+            "control": 38,
+            "since_press": 2,
+            "game_planar_cm": 5.966,
+            "sim_planar_cm": 39.213,
+            "game_vertical_cm": 22.5,
+            "sim_vertical_cm": 22.5
+          },
+          {
+            "control": 39,
+            "since_press": 3,
+            "game_planar_cm": 6.682,
+            "sim_planar_cm": 39.633,
+            "game_vertical_cm": 21.5,
+            "sim_vertical_cm": 21.5
+          },
+          {
+            "control": 40,
+            "since_press": 4,
+            "game_planar_cm": 7.397,
+            "sim_planar_cm": 40.053,
+            "game_vertical_cm": 20.5,
+            "sim_vertical_cm": 20.5
+          },
+          {
+            "control": 41,
+            "since_press": 5,
+            "game_planar_cm": 8.113,
+            "sim_planar_cm": 40.473,
+            "game_vertical_cm": 19.5,
+            "sim_vertical_cm": 19.5
+          }
+        ]
+      }
+    },
+    "candidate": {
+      "native_target": "x86_64-pc-windows-msvc",
+      "native_library_sha256": "cdce577a2faf7ea3a7a904d8da1a8d7304652d23d67e135026db9ebe442056ce",
+      "level_sha256": "9ed8e23baa2e16a0855be680053ea8308ede0da073e1f6abc5c8f5f9776db4e9",
+      "control_rate_hz": 30,
+      "long_jump_spin": {
+        "course": "twisty",
+        "capture_sha256": "b6452854e82299bdd98bc4ef7697e855accea25b1b258ca0554ac4ec3f2097a2",
+        "state_sha256": "c96dff1c6aca43154ec737a1d4ad469a87cdf0882131f650eb09212735e9e347",
+        "phases": [
+          [
+            10,
+            []
+          ],
+          [
+            12,
+            [
+              "w"
+            ]
+          ],
+          [
+            2,
+            [
+              "w",
+              "crouch"
+            ]
+          ],
+          [
+            4,
+            [
+              "w",
+              "crouch",
+              "jump"
+            ]
+          ],
+          [
+            8,
+            [
+              "w"
+            ]
+          ],
+          [
+            3,
+            [
+              "w",
+              "spin"
+            ]
+          ],
+          [
+            36,
+            [
+              "w"
+            ]
+          ]
+        ],
+        "samples": 75,
+        "game_peak_height_cm": 450.7,
+        "sim_peak_height_cm": 446.73,
+        "peak_height_diff_cm": -3.97,
+        "game_final_planar_cm": 932.13,
+        "sim_final_planar_cm": 1026.32,
+        "final_planar_diff_cm": 94.18,
+        "max_y_err_cm": 38.32,
+        "max_planar_err_cm": 174.08,
+        "max_3d_err_cm": 176.84,
+        "mean_3d_err_cm": 26.96,
+        "final_3d_err_cm": 174.83,
+        "spin_transition": [
+          {
+            "control": 35,
+            "since_press": -1,
+            "game_planar_cm": 37.473,
+            "sim_planar_cm": 37.953,
+            "game_vertical_cm": 9.575,
+            "sim_vertical_cm": 9.579
+          },
+          {
+            "control": 36,
+            "since_press": 0,
+            "game_planar_cm": 37.873,
+            "sim_planar_cm": 38.373,
+            "game_vertical_cm": 7.675,
+            "sim_vertical_cm": 7.679
+          },
+          {
+            "control": 37,
+            "since_press": 1,
+            "game_planar_cm": 5.25,
+            "sim_planar_cm": 5.25,
+            "game_vertical_cm": 23.5,
+            "sim_vertical_cm": 23.5
+          },
+          {
+            "control": 38,
+            "since_press": 2,
+            "game_planar_cm": 5.966,
+            "sim_planar_cm": 5.966,
+            "game_vertical_cm": 22.5,
+            "sim_vertical_cm": 22.5
+          },
+          {
+            "control": 39,
+            "since_press": 3,
+            "game_planar_cm": 6.682,
+            "sim_planar_cm": 6.681,
+            "game_vertical_cm": 21.5,
+            "sim_vertical_cm": 21.5
+          },
+          {
+            "control": 40,
+            "since_press": 4,
+            "game_planar_cm": 7.397,
+            "sim_planar_cm": 7.397,
+            "game_vertical_cm": 20.5,
+            "sim_vertical_cm": 20.5
+          },
+          {
+            "control": 41,
+            "since_press": 5,
+            "game_planar_cm": 8.113,
+            "sim_planar_cm": 8.113,
+            "game_vertical_cm": 19.5,
+            "sim_vertical_cm": 19.5
+          }
+        ]
+      }
+    },
+    "route_regressions": {
+      "episodes_per_variant": 8,
+      "candidate_variant_with_source_cloud_footprint_only": {
+        "spinning_spinning": 1814,
+        "double_time": 2626
+      },
+      "candidate_variant_with_measured_long_jump_spin_only_first_terminal_control": {
+        "spinning_spinning": 1059,
+        "double_time": 563
+      }
+    },
+    "other_directions": {
+      "galaxy2-long-jump-spin-back-20261206.json": {
+        "capture_sha256": "28139b96d042d820eaf2fc2ad4f49c61e7e333afe236d2d1d74664bd172cce76",
+        "first_five_steps_original_cm": [
+          [
+            0.003,
+            23.5,
+            -4.177
+          ],
+          [
+            0.003,
+            22.5,
+            -3.461
+          ],
+          [
+            0.002,
+            21.5,
+            -2.746
+          ],
+          [
+            0.002,
+            20.5,
+            -2.03
+          ],
+          [
+            0.001,
+            19.5,
+            -1.315
+          ]
+        ],
+        "first_five_steps_native_cm": [
+          [
+            -0.0,
+            23.5,
+            -5.25
+          ],
+          [
+            -0.0,
+            22.5,
+            -4.534
+          ],
+          [
+            -0.0,
+            21.5,
+            -3.819
+          ],
+          [
+            -0.0,
+            20.5,
+            -3.103
+          ],
+          [
+            -0.0,
+            19.5,
+            -2.387
+          ]
+        ],
+        "first_five_max_planar_control_error_cm": 1.073,
+        "post_spin_mean_position_error_cm": 110.536,
+        "post_spin_final_position_error_cm": 209.512
+      },
+      "galaxy2-long-jump-spin-left-20261206.json": {
+        "capture_sha256": "8eab7d6641559d4a7b0c347c1f93cb250fdb4a7e9c192e1bb7bfa3802b205edc",
+        "first_five_steps_original_cm": [
+          [
+            -0.646,
+            23.5,
+            -4.714
+          ],
+          [
+            -1.513,
+            22.5,
+            -4.715
+          ],
+          [
+            -2.38,
+            21.5,
+            -4.716
+          ],
+          [
+            -3.246,
+            20.5,
+            -4.716
+          ],
+          [
+            -4.113,
+            19.5,
+            -4.717
+          ]
+        ],
+        "first_five_steps_native_cm": [
+          [
+            -0.213,
+            23.5,
+            -5.246
+          ],
+          [
+            -0.929,
+            22.5,
+            -5.246
+          ],
+          [
+            -1.645,
+            21.5,
+            -5.246
+          ],
+          [
+            -2.36,
+            20.5,
+            -5.246
+          ],
+          [
+            -3.076,
+            19.5,
+            -5.246
+          ]
+        ],
+        "first_five_max_planar_control_error_cm": 1.164,
+        "post_spin_mean_position_error_cm": 79.399,
+        "post_spin_final_position_error_cm": 166.371
+      },
+      "galaxy2-long-jump-spin-neutral-20261206.json": {
+        "capture_sha256": "0399eaf9fbe005ec34c31e209f9ccf5120e861ee471ce3423f9c49e1342b5128",
+        "first_five_steps_original_cm": [
+          [
+            0.004,
+            23.5,
+            -4.714
+          ],
+          [
+            0.004,
+            22.5,
+            -4.714
+          ],
+          [
+            0.004,
+            21.5,
+            -4.714
+          ],
+          [
+            0.004,
+            20.5,
+            -4.714
+          ],
+          [
+            0.004,
+            19.5,
+            -4.714
+          ]
+        ],
+        "first_five_steps_native_cm": [
+          [
+            -0.0,
+            23.5,
+            -5.25
+          ],
+          [
+            -0.0,
+            22.5,
+            -5.25
+          ],
+          [
+            -0.0,
+            21.5,
+            -5.25
+          ],
+          [
+            -0.0,
+            20.5,
+            -5.25
+          ],
+          [
+            -0.0,
+            19.5,
+            -5.25
+          ]
+        ],
+        "first_five_max_planar_control_error_cm": 0.536,
+        "post_spin_mean_position_error_cm": 35.613,
+        "post_spin_final_position_error_cm": 157.436
+      }
+    },
+    "replays_on_option": [
+      {
+        "file": "examples/sequences/optional_galaxy/twisty_double_time_long_jump_spin.json",
+        "sha256": "d7551d432917796fd9e782156e0182aabac52c1ddebddd2ca4feb77d0b8fa2f0",
+        "variant": "double_time",
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "successes": 8,
+        "steps": 2828,
+        "stars": 1,
+        "deaths": 0,
+        "native_sha256": "f00ca67d9ab13ee40cdbcbecab691732d4e54d181515ad273e2f966e6c55caba",
+        "level_sha256": "85c1f52b9968a8d85d371f2fd07626278a5792a304190e8cd2167b7f15af7bc5"
+      },
+      {
+        "file": "examples/sequences/optional_galaxy/twisty_spinning_spinning_long_jump_spin.json",
+        "sha256": "f93515e1b952990ebc0a4faeede6d17ada6519cae04bdee699a9555010c80d89",
+        "variant": "spinning_spinning",
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "successes": 8,
+        "steps": 1865,
+        "stars": 1,
+        "deaths": 0,
+        "native_sha256": "f00ca67d9ab13ee40cdbcbecab691732d4e54d181515ad273e2f966e6c55caba",
+        "level_sha256": "85c1f52b9968a8d85d371f2fd07626278a5792a304190e8cd2167b7f15af7bc5"
+      }
+    ],
+    "directional_landing_comparison": {
+      "native_sha256": "c963c7518bb293ca793ae88b2f1800888ae084ab88afac585325b2c927a28926",
+      "cases": {
+        "forward": {
+          "capture_sha256": "b6452854e82299bdd98bc4ef7697e855accea25b1b258ca0554ac4ec3f2097a2",
+          "previous": {
+            "mean_airborne_3d_error_cm": 5.59,
+            "final_planar_error_cm": 167.755,
+            "original_first_grounded_control": 65
+          },
+          "directional": {
+            "mean_airborne_3d_error_cm": 0.757,
+            "final_planar_error_cm": 111.703,
+            "original_first_grounded_control": 65
+          }
+        },
+        "back": {
+          "capture_sha256": "28139b96d042d820eaf2fc2ad4f49c61e7e333afe236d2d1d74664bd172cce76",
+          "previous": {
+            "mean_airborne_3d_error_cm": 69.526,
+            "final_planar_error_cm": 209.512,
+            "original_first_grounded_control": 65
+          },
+          "directional": {
+            "mean_airborne_3d_error_cm": 0.064,
+            "final_planar_error_cm": 10.611,
+            "original_first_grounded_control": 65
+          }
+        },
+        "left": {
+          "capture_sha256": "8eab7d6641559d4a7b0c347c1f93cb250fdb4a7e9c192e1bb7bfa3802b205edc",
+          "previous": {
+            "mean_airborne_3d_error_cm": 47.27,
+            "final_planar_error_cm": 166.371,
+            "original_first_grounded_control": 65
+          },
+          "directional": {
+            "mean_airborne_3d_error_cm": 5.019,
+            "final_planar_error_cm": 24.828,
+            "original_first_grounded_control": 65
+          }
+        },
+        "neutral": {
+          "capture_sha256": "0399eaf9fbe005ec34c31e209f9ccf5120e861ee471ce3423f9c49e1342b5128",
+          "previous": {
+            "mean_airborne_3d_error_cm": 13.446,
+            "final_planar_error_cm": 157.436,
+            "original_first_grounded_control": 65
+          },
+          "directional": {
+            "mean_airborne_3d_error_cm": 0.049,
+            "final_planar_error_cm": 8.287,
+            "original_first_grounded_control": 65
+          }
+        },
+        "right": {
+          "capture_sha256": "e1f93e607282ae2bc1574f683bf283ca7793de83acb8535521f36b9ba649ce47",
+          "previous": {
+            "mean_airborne_3d_error_cm": 41.265,
+            "final_planar_error_cm": 72.479,
+            "original_first_grounded_control": 64
+          },
+          "directional": {
+            "mean_airborne_3d_error_cm": 4.245,
+            "final_planar_error_cm": 17.111,
+            "original_first_grounded_control": 64
+          }
+        },
+        "diagonal": {
+          "capture_sha256": "0e55d9d085a3971d17183e59e2777363f0442cfa43db53eb30f20fdcd592939d",
+          "previous": {
+            "mean_airborne_3d_error_cm": 20.469,
+            "final_planar_error_cm": 218.095,
+            "original_first_grounded_control": 64
+          },
+          "directional": {
+            "mean_airborne_3d_error_cm": 9.156,
+            "final_planar_error_cm": 135.365,
+            "original_first_grounded_control": 64
+          }
+        }
+      }
+    },
+    "replays_on_directional_option": [
+      {
+        "file": "examples/sequences/optional_galaxy/twisty_double_time_directional_long_jump_spin.json",
+        "sha256": "231ea0918416a008c8655877bc436bd8edbda2bb179e03a7939ce082de207f9a",
+        "variant": "double_time",
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "successes": 8,
+        "steps": 3130,
+        "stars": 1,
+        "deaths": 0,
+        "native_sha256": "c963c7518bb293ca793ae88b2f1800888ae084ab88afac585325b2c927a28926",
+        "level_sha256": "7265789b33d71eacfcad37e0087911e8005c27aed849fde0801970285bdfed87"
+      },
+      {
+        "file": "examples/sequences/optional_galaxy/twisty_spinning_spinning_directional_long_jump_spin.json",
+        "sha256": "2ea26796e5ae935af1086452f54f5ad1d49e5672cac97c38df74edfce3110000",
+        "variant": "spinning_spinning",
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "successes": 8,
+        "steps": 1872,
+        "stars": 1,
+        "deaths": 0,
+        "native_sha256": "c963c7518bb293ca793ae88b2f1800888ae084ab88afac585325b2c927a28926",
+        "level_sha256": "7265789b33d71eacfcad37e0087911e8005c27aed849fde0801970285bdfed87"
+      }
+    ]
+  },
+  "center_fire": {
+    "capture_sha256": "340f581b5fcd4294f3592daf178a532a8afe7a6413b814f97d270f16baf801ee",
+    "projection_comparison": {
+      "world_xz": {
+        "recorded": {
+          "first_40_controls_vertical_mean_err_m": 0.3124,
+          "first_paired_frame_over_10_cm": {
+            "vertical": 3736,
+            "planar": 3714
+          },
+          "dolphin_rehit_frames": [],
+          "sim_rehit_controls": []
+        },
+        "neutral": {
+          "first_40_controls_vertical_mean_err_m": 0.0901,
+          "first_paired_frame_over_10_cm": {
+            "vertical": 3756,
+            "planar": 3714
+          },
+          "dolphin_rehit_frames": [
+            3811,
+            3898
+          ],
+          "sim_rehit_controls": [
+            52,
+            96
+          ]
+        },
+        "forward": {
+          "first_40_controls_vertical_mean_err_m": 0.3742,
+          "first_paired_frame_over_10_cm": {
+            "vertical": 3734,
+            "planar": 3714
+          },
+          "dolphin_rehit_frames": [
+            3811
+          ],
+          "sim_rehit_controls": []
+        },
+        "left": {
+          "first_40_controls_vertical_mean_err_m": 0.3004,
+          "first_paired_frame_over_10_cm": {
+            "vertical": 3736,
+            "planar": 3714
+          },
+          "dolphin_rehit_frames": [
+            3811,
+            3898
+          ],
+          "sim_rehit_controls": [
+            56,
+            100
+          ]
+        },
+        "right": {
+          "first_40_controls_vertical_mean_err_m": 0.2943,
+          "first_paired_frame_over_10_cm": {
+            "vertical": 3736,
+            "planar": 3714
+          },
+          "dolphin_rehit_frames": [
+            3862,
+            3949
+          ],
+          "sim_rehit_controls": []
+        }
+      },
+      "local_tangent": {
+        "recorded": {
+          "first_40_controls_vertical_mean_err_m": 0.3129,
+          "first_paired_frame_over_10_cm": {
+            "vertical": 3736,
+            "planar": 3714
+          },
+          "dolphin_rehit_frames": [],
+          "sim_rehit_controls": []
+        },
+        "neutral": {
+          "first_40_controls_vertical_mean_err_m": 0.0901,
+          "first_paired_frame_over_10_cm": {
+            "vertical": 3756,
+            "planar": 3714
+          },
+          "dolphin_rehit_frames": [
+            3811,
+            3898
+          ],
+          "sim_rehit_controls": [
+            52,
+            96
+          ]
+        },
+        "forward": {
+          "first_40_controls_vertical_mean_err_m": 0.3742,
+          "first_paired_frame_over_10_cm": {
+            "vertical": 3734,
+            "planar": 3714
+          },
+          "dolphin_rehit_frames": [
+            3811
+          ],
+          "sim_rehit_controls": []
+        },
+        "left": {
+          "first_40_controls_vertical_mean_err_m": 0.3,
+          "first_paired_frame_over_10_cm": {
+            "vertical": 3736,
+            "planar": 3714
+          },
+          "dolphin_rehit_frames": [
+            3811,
+            3898
+          ],
+          "sim_rehit_controls": [
+            56,
+            100
+          ]
+        },
+        "right": {
+          "first_40_controls_vertical_mean_err_m": 0.2947,
+          "first_paired_frame_over_10_cm": {
+            "vertical": 3736,
+            "planar": 3714
+          },
+          "dolphin_rehit_frames": [
+            3862,
+            3949
+          ],
+          "sim_rehit_controls": []
+        }
+      }
+    },
+    "seeded_course_comparison": {
+      "scope": "Stage collision and gravity from recorded impact pose and incoming velocity. Camera, actor clocks and initial fire sensor dispatch are outside this fixture.",
+      "level_sha256": "ed8e48943fdd479982fdfd41c621ffd316fb22dba92967f5e0315cd4c00e41c8",
+      "raw_comparison_sha256": "b1557e13ee9e6a730caf49b750cc5d406e2d8eaeee3e60fb5d2d9d3ab0067666",
+      "branches": {
+        "forward": {
+          "controls": 95,
+          "initial_position_error_m": 0.000752,
+          "first_position_error_over_10_cm_frame": 3783,
+          "first_health_mismatch_frame": 3811
+        },
+        "left": {
+          "controls": 95,
+          "initial_position_error_m": 0.000752,
+          "first_position_error_over_10_cm_frame": 3783,
+          "first_health_mismatch_frame": 3811
+        },
+        "neutral": {
+          "controls": 130,
+          "initial_position_error_m": 0.000752,
+          "first_position_error_over_10_cm_frame": 3803,
+          "first_health_mismatch_frame": 3811
+        },
+        "recorded": {
+          "controls": 130,
+          "initial_position_error_m": 0.000752,
+          "first_position_error_over_10_cm_frame": 3785,
+          "first_health_mismatch_frame": 3813
+        },
+        "right": {
+          "controls": 127,
+          "initial_position_error_m": 0.000752,
+          "first_position_error_over_10_cm_frame": 3785,
+          "first_health_mismatch_frame": 3863
+        }
+      }
+    }
+  },
+  "center_curriculum_reference": {
+    "route_length_m": 1516.7982149412258,
+    "goal": [
+      604.079959564209,
+      354.2779550170899,
+      1299.518277080059
+    ],
+    "expected_finish_control": 7231,
+    "anchors": [
+      {
+        "start_control": 0,
+        "end_control": 7231,
+        "success": true,
+        "stars": 0
+      },
+      {
+        "start_control": 863,
+        "end_control": 7231,
+        "success": true,
+        "stars": 0
+      },
+      {
+        "start_control": 1378,
+        "end_control": 7231,
+        "success": true,
+        "stars": 0
+      },
+      {
+        "start_control": 1642,
+        "end_control": 7231,
+        "success": true,
+        "stars": 0
+      },
+      {
+        "start_control": 1943,
+        "end_control": 7231,
+        "success": true,
+        "stars": 0
+      },
+      {
+        "start_control": 2510,
+        "end_control": 7231,
+        "success": true,
+        "stars": 0
+      },
+      {
+        "start_control": 2654,
+        "end_control": 7231,
+        "success": true,
+        "stars": 0
+      },
+      {
+        "start_control": 3087,
+        "end_control": 7231,
+        "success": true,
+        "stars": 0
+      },
+      {
+        "start_control": 3386,
+        "end_control": 7231,
+        "success": true,
+        "stars": 0
+      },
+      {
+        "start_control": 3762,
+        "end_control": 7231,
+        "success": true,
+        "stars": 0
+      },
+      {
+        "start_control": 4479,
+        "end_control": 7231,
+        "success": true,
+        "stars": 0
+      },
+      {
+        "start_control": 4820,
+        "end_control": 7231,
+        "success": true,
+        "stars": 0
+      },
+      {
+        "start_control": 5217,
+        "end_control": 7231,
+        "success": true,
+        "stars": 0
+      },
+      {
+        "start_control": 5517,
+        "end_control": 7231,
+        "success": true,
+        "stars": 0
+      },
+      {
+        "start_control": 5830,
+        "end_control": 7231,
+        "success": true,
+        "stars": 0
+      },
+      {
+        "start_control": 6330,
+        "end_control": 7231,
+        "success": true,
+        "stars": 0
+      },
+      {
+        "start_control": 6429,
+        "end_control": 7231,
+        "success": true,
+        "stars": 0
+      },
+      {
+        "start_control": 7171,
+        "end_control": 7231,
+        "success": true,
+        "stars": 0
+      },
+      {
+        "start_control": 7201,
+        "end_control": 7231,
+        "success": true,
+        "stars": 0
+      }
+    ]
+  },
+  "twisty_partial_stick": {
+    "date": "2026-12-06",
+    "game": "SB4E01",
+    "control_rate_hz": 30,
+    "walk_controls": 35,
+    "crawl_min_speed_mps": 0.78,
+    "crawl_full_speed_mps": 1.56,
+    "walk_distance_definition": "Horizontal distance from rest during the 35-control push.",
+    "crawl_speed_definition": "Last control of the crouched push after the previous walk came to a stop.",
+    "native_steady_crawl": {
+      "target": "x86_64-pc-windows-msvc",
+      "library_sha256": "f00ca67d9ab13ee40cdbcbecab691732d4e54d181515ad273e2f966e6c55caba",
+      "setup": "Enter crouch from rest and hold the same processed stick amplitude for 35 controls.",
+      "columns": [
+        "amplitude",
+        "original_mps",
+        "previous_mps",
+        "candidate_mps"
+      ],
+      "rows": [
+        [
+          0.267857,
+          0.98892,
+          0.41788,
+          0.98894
+        ],
+        [
+          0.455357,
+          1.1352,
+          0.71033,
+          1.13517
+        ],
+        [
+          0.616071,
+          1.26054,
+          0.96107,
+          1.26054
+        ],
+        [
+          0.776786,
+          1.38591,
+          1.21179,
+          1.38588
+        ],
+        [
+          0.964286,
+          1.53211,
+          1.5043,
+          1.53214
+        ]
+      ],
+      "max_abs_speed_error_mps": 3e-05
+    },
+    "measurements": [
+      {
+        "binding_scale": 0.1,
+        "amplitude": 0.0,
+        "walk_distance_cm": 0.0,
+        "crawl_speed_mps": 0.0
+      },
+      {
+        "binding_scale": 0.2,
+        "amplitude": 0.267857,
+        "walk_distance_cm": 71.048,
+        "crawl_speed_mps": 0.98892
+      },
+      {
+        "binding_scale": 0.25,
+        "amplitude": 0.455357,
+        "walk_distance_cm": 193.997,
+        "crawl_speed_mps": 1.1352
+      },
+      {
+        "binding_scale": 0.3,
+        "amplitude": 0.616071,
+        "walk_distance_cm": 244.59,
+        "crawl_speed_mps": 1.26054
+      },
+      {
+        "binding_scale": 0.35,
+        "amplitude": 0.776786,
+        "walk_distance_cm": 373.073,
+        "crawl_speed_mps": 1.38591
+      },
+      {
+        "binding_scale": 0.4,
+        "amplitude": 0.964286,
+        "walk_distance_cm": 453.96,
+        "crawl_speed_mps": 1.53211
+      },
+      {
+        "binding_scale": 0.45,
+        "amplitude": 1.0,
+        "walk_distance_cm": 571.316
+      },
+      {
+        "binding_scale": 0.5,
+        "amplitude": 1.0,
+        "walk_distance_cm": 571.316
+      },
+      {
+        "binding_scale": 1.0,
+        "amplitude": 1.0,
+        "walk_distance_cm": 571.316
+      }
+    ],
+    "capture_sha256_by_binding_scale": {
+      "0.1": "4b44b526524d7a60fa2283efdd15dbfea4c56780ed4962fa7b6204c4fcf3a96d",
+      "0.2": "807c20e287ad3610d14913b5e2e5b7bc0043c05d2363599c63480aa1eac80519",
+      "0.25": "7cceaf7d9c0284fb8cf3a3c122b9415647b1fc95143791a87bc5b2c114200dd7",
+      "0.3": "01bc00ff42d1f4999e94a21b9009056fc86fdbc8de114475049295c03e863d01",
+      "0.35": "878aa69b44e3b6ad0e999d2259e3b9a4fe547c2b20e809f0f37c2088333f230f",
+      "0.4": "28ef82f063f384386666fd4417906676bb15a0f8f206d7a113ea7c3585aeb48f",
+      "0.45": "724acb7f278b4570547b6626942f742e57aae9db95f38c9d8dd8f2554cc97201",
+      "0.5": "db24c0bae7ee992f539228783086e010b5151213f4df6bc59b569414b3ab6c99",
+      "1.0": "c778f2c11605cde5f9be88895c63de8880cd317e7bd1bdb8db082157c6c2a61c"
+    },
+    "native_standing_walk_bands": {
+      "native_sha256": "d615019a1f979c0f077658ae97c4051318d5f3adf919e8067e88a4e12f9c3ad5",
+      "rows": [
+        {
+          "group": "frontier",
+          "binding_scale": 0.1,
+          "amplitude": 0.0,
+          "original_cm": 0.0,
+          "capture_sha256": "4b44b526524d7a60fa2283efdd15dbfea4c56780ed4962fa7b6204c4fcf3a96d",
+          "previous": {
+            "mean_error_cm": 0.0,
+            "final_distance_cm": 0.0
+          },
+          "candidate": {
+            "mean_error_cm": 0.0,
+            "final_distance_cm": 0.0
+          }
+        },
+        {
+          "group": "frontier",
+          "binding_scale": 0.2,
+          "amplitude": 0.267857,
+          "original_cm": 71.05,
+          "capture_sha256": "807c20e287ad3610d14913b5e2e5b7bc0043c05d2363599c63480aa1eac80519",
+          "previous": {
+            "mean_error_cm": 7.65,
+            "final_distance_cm": 58.4
+          },
+          "candidate": {
+            "mean_error_cm": 0.11,
+            "final_distance_cm": 71.9
+          }
+        },
+        {
+          "group": "frontier",
+          "binding_scale": 0.25,
+          "amplitude": 0.455357,
+          "original_cm": 194.0,
+          "capture_sha256": "7cceaf7d9c0284fb8cf3a3c122b9415647b1fc95143791a87bc5b2c114200dd7",
+          "previous": {
+            "mean_error_cm": 18.58,
+            "final_distance_cm": 161.55
+          },
+          "candidate": {
+            "mean_error_cm": 0.16,
+            "final_distance_cm": 194.55
+          }
+        },
+        {
+          "group": "frontier",
+          "binding_scale": 0.3,
+          "amplitude": 0.616071,
+          "original_cm": 244.59,
+          "capture_sha256": "01bc00ff42d1f4999e94a21b9009056fc86fdbc8de114475049295c03e863d01",
+          "previous": {
+            "mean_error_cm": 44.45,
+            "final_distance_cm": 283.32
+          },
+          "candidate": {
+            "mean_error_cm": 0.24,
+            "final_distance_cm": 245.15
+          }
+        },
+        {
+          "group": "frontier",
+          "binding_scale": 0.35,
+          "amplitude": 0.776786,
+          "original_cm": 373.07,
+          "capture_sha256": "878aa69b44e3b6ad0e999d2259e3b9a4fe547c2b20e809f0f37c2088333f230f",
+          "previous": {
+            "mean_error_cm": 29.66,
+            "final_distance_cm": 423.28
+          },
+          "candidate": {
+            "mean_error_cm": 0.24,
+            "final_distance_cm": 373.49
+          }
+        },
+        {
+          "group": "frontier",
+          "binding_scale": 0.4,
+          "amplitude": 0.964286,
+          "original_cm": 453.96,
+          "capture_sha256": "28ef82f063f384386666fd4417906676bb15a0f8f206d7a113ea7c3585aeb48f",
+          "previous": {
+            "mean_error_cm": 43.39,
+            "final_distance_cm": 565.17
+          },
+          "candidate": {
+            "mean_error_cm": 0.26,
+            "final_distance_cm": 454.83
+          }
+        },
+        {
+          "group": "frontier",
+          "binding_scale": 0.45,
+          "amplitude": 1.0,
+          "original_cm": 571.32,
+          "capture_sha256": "724acb7f278b4570547b6626942f742e57aae9db95f38c9d8dd8f2554cc97201",
+          "previous": {
+            "mean_error_cm": 2.46,
+            "final_distance_cm": 576.69
+          },
+          "candidate": {
+            "mean_error_cm": 2.46,
+            "final_distance_cm": 576.69
+          }
+        },
+        {
+          "group": "frontier",
+          "binding_scale": 0.5,
+          "amplitude": 1.0,
+          "original_cm": 571.32,
+          "capture_sha256": "db24c0bae7ee992f539228783086e010b5151213f4df6bc59b569414b3ab6c99",
+          "previous": {
+            "mean_error_cm": 2.46,
+            "final_distance_cm": 576.69
+          },
+          "candidate": {
+            "mean_error_cm": 2.46,
+            "final_distance_cm": 576.69
+          }
+        },
+        {
+          "group": "frontier",
+          "binding_scale": 1,
+          "amplitude": 1.0,
+          "original_cm": 571.32,
+          "capture_sha256": "c778f2c11605cde5f9be88895c63de8880cd317e7bd1bdb8db082157c6c2a61c",
+          "previous": {
+            "mean_error_cm": 2.46,
+            "final_distance_cm": 576.69
+          },
+          "candidate": {
+            "mean_error_cm": 2.46,
+            "final_distance_cm": 576.69
+          }
+        },
+        {
+          "group": "holdout",
+          "binding_scale": 0.23,
+          "amplitude": 0.375,
+          "original_cm": 119.59,
+          "capture_sha256": "ed97b5c4b21ba7f6d8279cd2469b7de6364d2c296d77ff026ec1ca24982b19cc",
+          "previous": {
+            "mean_error_cm": 13.95,
+            "final_distance_cm": 111.47
+          },
+          "candidate": {
+            "mean_error_cm": 0.15,
+            "final_distance_cm": 120.23
+          }
+        },
+        {
+          "group": "holdout",
+          "binding_scale": 0.32,
+          "amplitude": 0.696428,
+          "original_cm": 244.59,
+          "capture_sha256": "f3165a74dc925bb1b27f4b821f3feb1ef40c144e179a4d783929c3be6e5835f7",
+          "previous": {
+            "mean_error_cm": 70.25,
+            "final_distance_cm": 352.31
+          },
+          "candidate": {
+            "mean_error_cm": 0.24,
+            "final_distance_cm": 245.15
+          }
+        },
+        {
+          "group": "holdout",
+          "binding_scale": 0.37,
+          "amplitude": 0.857143,
+          "original_cm": 453.96,
+          "capture_sha256": "696171e5fb3dff6d1ee92c152b74a41c5beb7eb0f1710ef69df58b392e452476",
+          "previous": {
+            "mean_error_cm": 26.82,
+            "final_distance_cm": 492.08
+          },
+          "candidate": {
+            "mean_error_cm": 0.26,
+            "final_distance_cm": 454.83
+          }
+        },
+        {
+          "group": "holdout",
+          "binding_scale": 0.42,
+          "amplitude": 1.0,
+          "original_cm": 571.32,
+          "capture_sha256": "e6aebd9706c11c9c650a6ae220c5baadbbdf0dcfaf72394fdbcd8170623177cf",
+          "previous": {
+            "mean_error_cm": 2.46,
+            "final_distance_cm": 576.69
+          },
+          "candidate": {
+            "mean_error_cm": 2.46,
+            "final_distance_cm": 576.69
+          }
+        }
+      ]
+    },
+    "sb4e01_standing_band_table": {
+      "address": "0x806C3480",
+      "enter_at": [
+        0.15,
+        0.3,
+        0.45,
+        0.6,
+        0.7,
+        0.85,
+        0.99
+      ],
+      "release_below": [
+        0.02,
+        0.2,
+        0.4,
+        0.5,
+        0.65,
+        0.75,
+        0.98
+      ],
+      "speed_fractions": [
+        0,
+        0.15,
+        0.25,
+        0.4,
+        0.5,
+        0.6,
+        0.8,
+        1
+      ]
+    }
+  },
+  "cloud_and_yoshi_route_smoke": {
+    "date": "2026-12-06",
+    "native_target": "x86_64-pc-windows-msvc",
+    "native_library_sha256": "96373972de911875fec91d7bcfc65810e48cd12fe8178283ff948dabf89b2d9a",
+    "seed": 0,
+    "feedback_replays": [
+      {
+        "option": "cloud_timing",
+        "variant": "spinning_spinning",
+        "steps": 1814,
+        "stars": 1,
+        "feedback_corrections": 0
+      },
+      {
+        "option": "cloud_timing",
+        "variant": "double_time",
+        "steps": 2626,
+        "stars": 1,
+        "feedback_corrections": 95
+      },
+      {
+        "option": "yoshi_flutter",
+        "variant": "double_time",
+        "steps": 2626,
+        "stars": 1,
+        "feedback_corrections": 95
+      }
+    ]
+  },
+  "cloud_collision": {
+    "archive": "SpinCloudBlock.arc",
+    "sha256": "acfdbf7f5f9164b1234683583e395093cdfed539a290c945334dd483ba6fb02b",
+    "member": "SpinCloudBlock.kcl",
+    "triangles": 10,
+    "extent_m": [
+      5.000006194153634,
+      1.8,
+      5.000006194153634
+    ],
+    "live_timing": {
+      "game": "SB4E01",
+      "capture_sha256": "74fe9e8f7969e4529f76ca5b4b8d11da1e171a0546b559ecd89f79f1e0f674a6",
+      "hz": 60,
+      "created_cloud_scene_frames": {
+        "transform": 1132,
+        "wait": 1162,
+        "disperse": 1464,
+        "dead": 1526
+      },
+      "flower_scene_frames": {
+        "appear": 1304,
+        "item_wait": 1356,
+        "item_get": 1122
+      },
+      "frames_from_transform_to_dead": 394,
+      "dispersal_frames": 62,
+      "frames_from_pickup_to_item_wait": 234,
+      "measured_fall": {
+        "branch": "repeat_spins",
+        "first_scene_frame": 1176,
+        "last_scene_frame": 1191,
+        "held_jump": true,
+        "acceleration_cm_per_frame_squared": -0.45,
+        "acceleration_mps2": -16.2
+      },
+      "scale_at_wait": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "scale_before_death": [
+        0.10000002384185791,
+        0.10000002384185791,
+        0.10000002384185791
+      ],
+      "held_jump_from_cloud": {
+        "capture_sha256": "ddd7d02968579e44ecbbfdddb53c05ca56c58ec8a551faff1e8cc0e766089224",
+        "press_scene_frame": 1278,
+        "launch_scene_frame": 1279,
+        "peak_scene_frame": 1305,
+        "first_grounded_scene_frame": 1343,
+        "first_rise_cm": 24.0,
+        "peak_height_m": 3.321,
+        "rise_acceleration_mps2": -32.4,
+        "descent_acceleration_mps2": -16.2
+      },
+      "flower_sensor": {
+        "capture_sha256": "4937bd37578e1de680b28dca4ac4ad85eeac7f5ba934022ae24fdba2fac95ff6",
+        "type": 64,
+        "radius_source_cm": 75.0,
+        "host_enabled_through_return": true,
+        "system_enabled_through_return": true,
+        "states": [
+          "item_get",
+          "appear",
+          "item_wait"
+        ]
+      },
+      "tap_jump_from_cloud": {
+        "capture_sha256": "fba2aad02f86e78bf230e4d83f64f27ae9085915af2cc609a0afc1bd68bad696",
+        "input_frames": 2,
+        "press_scene_frame": 1278,
+        "launch_scene_frame": 1279,
+        "peak_scene_frame": 1293,
+        "first_grounded_scene_frame": 1320,
+        "peak_height_m": 1.953,
+        "released_rise_acceleration_mps2": -64.8
+      }
+    }
+  },
+  "double_time_yoshi": {
+    "game": "SB4E01",
+    "untargeted_tongue": {
+      "capture_sha256": "36422746c836d6b2d52db0bd70238fe163a9680c7f00530b1e0809d44d979621",
+      "control_rate_hz": 60,
+      "first_press_scene_frame": 1867,
+      "first_extension_scene_frame": 1869,
+      "first_retraction_scene_frame": 1875,
+      "first_idle_scene_frame": 1887,
+      "air_extension_scene_frame": 1881,
+      "air_retraction_scene_frame": 1887,
+      "air_idle_scene_frame": 1899,
+      "hold_or_repeat_while_active_retriggers": false,
+      "wait_for_damage_frames": 480,
+      "dismounted_during_wait": false
+    },
+    "mounted_capture_sha256": "f69eb2d55f09cf7cd2d821ea03c569b7b447ca2fe0141c79028a3c80b618068f",
+    "egg_capture_sha256": "80b3f52aa3035ab6ee29fc55684e1cdd422c6590d119b87e2740a7debed4c6c7",
+    "control_hz": 60,
+    "mounted_program_starts_at_scene_frame": 1866,
+    "egg_appearance_scene_frame": 1710,
+    "egg_wait_scene_frame": 1743,
+    "yoshi_hatch_scene_frame": 1806,
+    "mount_scene_frame": 1845,
+    "programs": {
+      "tap": {
+        "peak_height_cm": 156.4,
+        "first_grounded_frame_offset": 32
+      },
+      "hold": {
+        "peak_height_cm": 593.46,
+        "first_grounded_frame_offset": 138
+      },
+      "repress": {
+        "peak_height_cm": 362.397,
+        "first_grounded_frame_offset": 114
+      },
+      "dismount": {
+        "peak_height_cm": 460.796,
+        "first_grounded_frame_offset": 77
+      }
+    }
+  },
+  "msvc_release_20261206": {
+    "native_sha256": "0f712a0022af8bd91e2f214016298400d5f2629ab0e1ac9e6cab71c7a3969fca",
+    "native_target": "x86_64-pc-windows-msvc",
+    "open_loop_twisty_replays": [
+      {
+        "sequence": "examples/sequences/optional_galaxy/twisty_double_time_directional_long_jump_spin.json",
+        "sha256": "231ea0918416a008c8655877bc436bd8edbda2bb179e03a7939ce082de207f9a",
+        "variant": "double_time",
+        "level_sha256": "7265789b33d71eacfcad37e0087911e8005c27aed849fde0801970285bdfed87",
+        "successes": 8,
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "steps": 3130
+      },
+      {
+        "sequence": "examples/sequences/optional_galaxy/twisty_double_time_long_jump_spin.json",
+        "sha256": "d7551d432917796fd9e782156e0182aabac52c1ddebddd2ca4feb77d0b8fa2f0",
+        "variant": "double_time",
+        "level_sha256": "85c1f52b9968a8d85d371f2fd07626278a5792a304190e8cd2167b7f15af7bc5",
+        "successes": 8,
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "steps": 2828
+      },
+      {
+        "sequence": "examples/sequences/optional_galaxy/twisty_spinning_spinning_directional_long_jump_spin.json",
+        "sha256": "2ea26796e5ae935af1086452f54f5ad1d49e5672cac97c38df74edfce3110000",
+        "variant": "spinning_spinning",
+        "level_sha256": "7265789b33d71eacfcad37e0087911e8005c27aed849fde0801970285bdfed87",
+        "successes": 8,
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "steps": 1872
+      },
+      {
+        "sequence": "examples/sequences/optional_galaxy/twisty_spinning_spinning_long_jump_spin.json",
+        "sha256": "f93515e1b952990ebc0a4faeede6d17ada6519cae04bdee699a9555010c80d89",
+        "variant": "spinning_spinning",
+        "level_sha256": "85c1f52b9968a8d85d371f2fd07626278a5792a304190e8cd2167b7f15af7bc5",
+        "successes": 8,
+        "seeds": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "steps": 1865
+      }
+    ],
+    "cloud_yoshi_combined_feedback": {
+      "library_sha256": "0f712a0022af8bd91e2f214016298400d5f2629ab0e1ac9e6cab71c7a3969fca",
+      "level_sha256": "fe74fac4a9a7b6ad64f7448f4e63b637177c93797d7937dbdb30109e148e6a5d",
+      "results": [
+        {
+          "variant": "spinning_spinning",
+          "success": true,
+          "steps": 1814,
+          "stars": 1,
+          "deaths": 0,
+          "feedback": 0
+        },
+        {
+          "variant": "double_time",
+          "success": true,
+          "steps": 2626,
+          "stars": 1,
+          "deaths": 0,
+          "feedback": 95
+        }
+      ]
+    },
+    "center_verified_finish_control": 7231,
+    "center_grounded_anchor_count": 18
+  }
+}
