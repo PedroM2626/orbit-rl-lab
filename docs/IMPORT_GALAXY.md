@@ -121,11 +121,11 @@ Those experiments produced a surviving replay, but the measured disk phase
 still leaves later contact and damage discrepancies.
 
 In three recorded safe bounces, the original lateral drift fell from about
-10 to 5.47–5.49 source units per Wii frame. At the measured disk phase, the
-native recorded branch reproduces the first bounce in the pair ending at
-3803. Its first sustained ground sample on the disk arrives at 3863,
-16 Wii frames after the original grounded sample. It leaves the disk during
-the run and reaches zero health at 3939, while Dolphin still has two points.
+10 to 5.47–5.49 source units per Wii frame. Before the floor query described
+below, the measured disk phase reproduced the first bounce in the pair
+ending at 3803, but sustained ground contact arrived at 3863, 16 Wii frames
+after the original. In that baseline the simulator reached zero health at
+3939, while Dolphin still had two points.
 [Rechecked contacts and drift](../benchmarks/galaxy_center_disk_phase_20261206.json).
 
 The seeded probe now casts down from both trajectories against the same
@@ -137,6 +137,24 @@ airborne with 6.5 mm of clearance. This geometry query has no effect on
 motion. It narrows the comparison to how the two solvers accept support on
 the disk's steps, including the reference point used for the player's foot.
 [Second landing samples](../benchmarks/galaxy_center_disk_phase_20261206.json).
+
+For the opt-in strong-fire response, ordinary collision still runs first.
+After the first bounce, a descending character can also acquire a rotating
+floor from an upward-facing triangle directly below the foot. The additional
+reach is 0.15 m, fitted to the measured second landing. The character follows
+the contacted mesh pose and loses this support when the query finds no floor
+within reach. The safe second landing starts the FireRun windup.
+
+With freshly captured controls and the measured disk phase, the recorded
+branch acquires support at pair 3847 and starts the sprint at pair 3849, the
+same sampled times as Dolphin. The native FireRun ends in the pair that
+contains the original exit at frame 3880. Position error is 0.308 m at the
+end of that pair and both characters have two health points there. The native
+replay survives through frame 3969. The original gains one health point after
+FireRun and that later trajectory still differs. The phase seed remains
+specific to this probe. The independent route from the entrance reaches the
+pre-Bowser goal in 7,231 controls on all eight MSVC seeds, at full health and
+with zero deaths. [Results](../benchmarks/galaxy_center_disk_phase_20261206.json).
 
 Capture the disk itself with `measure_galaxy_fire.py --rotating-disk` on the
 verified Galaxy 1 USA executable. The trace locates `KoopaVs3RotateStepD` by

@@ -429,5 +429,222 @@
         "dolphin_foot_disk_clearance_m": 0.00926
       }
     ]
+  },
+  "floor_contact_fix": {
+    "capture_sha256": "8d0e03388f05d12f49ff4cca9133968eeb2115006bc71bd116e468d2b29202b1",
+    "method": "Seeded impact and measured disk phase. Native controls use the first Wii sample in each 30 Hz pair: world pad direction and jump, crouch and spin buttons when captured.",
+    "floor_reach_m": 0.15,
+    "branches": {
+      "forward": {
+        "first_native_grounded_pair_end": null,
+        "first_native_sprint_pair_end": null,
+        "first_dolphin_sprint_frame": 3942,
+        "native_health_changes_after_impact": [
+          [
+            3819,
+            1
+          ]
+        ],
+        "dolphin_health_changes_after_impact": [
+          [
+            3811,
+            1
+          ]
+        ],
+        "final_pair": {
+          "frame": 3969,
+          "native_health": 1,
+          "dolphin_health": 1
+        }
+      },
+      "left": {
+        "first_native_grounded_pair_end": 3811,
+        "first_native_sprint_pair_end": null,
+        "first_dolphin_sprint_frame": null,
+        "native_health_changes_after_impact": [
+          [
+            3813,
+            1
+          ],
+          [
+            3899,
+            0
+          ]
+        ],
+        "dolphin_health_changes_after_impact": [
+          [
+            3811,
+            1
+          ],
+          [
+            3898,
+            0
+          ]
+        ],
+        "final_pair": {
+          "frame": 3899,
+          "native_health": 0,
+          "dolphin_health": 0
+        }
+      },
+      "neutral": {
+        "first_native_grounded_pair_end": 3811,
+        "first_native_sprint_pair_end": null,
+        "first_dolphin_sprint_frame": null,
+        "native_health_changes_after_impact": [
+          [
+            3813,
+            1
+          ],
+          [
+            3901,
+            0
+          ]
+        ],
+        "dolphin_health_changes_after_impact": [
+          [
+            3811,
+            1
+          ],
+          [
+            3898,
+            0
+          ]
+        ],
+        "final_pair": {
+          "frame": 3901,
+          "native_health": 0,
+          "dolphin_health": 0
+        }
+      },
+      "recorded": {
+        "first_native_grounded_pair_end": 3847,
+        "first_native_sprint_pair_end": 3849,
+        "first_dolphin_sprint_frame": 3849,
+        "native_health_changes_after_impact": [],
+        "dolphin_health_changes_after_impact": [
+          [
+            3945,
+            3
+          ]
+        ],
+        "final_pair": {
+          "frame": 3969,
+          "native_health": 2,
+          "dolphin_health": 3
+        }
+      },
+      "right": {
+        "first_native_grounded_pair_end": 3803,
+        "first_native_sprint_pair_end": null,
+        "first_dolphin_sprint_frame": null,
+        "native_health_changes_after_impact": [
+          [
+            3865,
+            1
+          ],
+          [
+            3951,
+            0
+          ]
+        ],
+        "dolphin_health_changes_after_impact": [
+          [
+            3862,
+            1
+          ],
+          [
+            3949,
+            0
+          ]
+        ],
+        "final_pair": {
+          "frame": 3951,
+          "native_health": 0,
+          "dolphin_health": 0
+        }
+      }
+    },
+    "full_route": {
+      "variant": "course_before_bowser",
+      "source_lava_rail": true,
+      "source_lava_fire": true,
+      "windows_msvc_seeds_0_through_7": [
+        {
+          "steps": 7231,
+          "success": true,
+          "health": 8,
+          "deaths": 0
+        },
+        {
+          "steps": 7231,
+          "success": true,
+          "health": 8,
+          "deaths": 0
+        },
+        {
+          "steps": 7231,
+          "success": true,
+          "health": 8,
+          "deaths": 0
+        },
+        {
+          "steps": 7231,
+          "success": true,
+          "health": 8,
+          "deaths": 0
+        },
+        {
+          "steps": 7231,
+          "success": true,
+          "health": 8,
+          "deaths": 0
+        },
+        {
+          "steps": 7231,
+          "success": true,
+          "health": 8,
+          "deaths": 0
+        },
+        {
+          "steps": 7231,
+          "success": true,
+          "health": 8,
+          "deaths": 0
+        },
+        {
+          "steps": 7231,
+          "success": true,
+          "health": 8,
+          "deaths": 0
+        }
+      ]
+    },
+    "recorded_disk_segment": [
+      {
+        "frame": 3847,
+        "grounded": true,
+        "phase": "windup",
+        "position_error_m": 0.18164
+      },
+      {
+        "frame": 3849,
+        "grounded": true,
+        "phase": "fire_run",
+        "position_error_m": 0.1512
+      },
+      {
+        "frame": 3879,
+        "grounded": true,
+        "phase": "recovery",
+        "position_error_m": 0.21272
+      },
+      {
+        "frame": 3881,
+        "grounded": false,
+        "phase": null,
+        "position_error_m": 0.30784
+      }
+    ]
   }
 }

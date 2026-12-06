@@ -137,8 +137,9 @@ def capture(harness, demo, bank_path, reference, *, rotating_disk=False):
                     raise RuntimeError("Restoring the pre-impact state changed the measured player")
                 rows = [before]
                 for frame in range(BEFORE + 1, END + 1):
-                    backend.advance(recorded(frame) if controls is None or frame == BEFORE + 1 else controls)
-                    rows.append(read_player(backend.memory, frame, disk))
+                    keys = recorded(frame) if controls is None or frame == BEFORE + 1 else controls
+                    backend.advance(keys)
+                    rows.append({**read_player(backend.memory, frame, disk), "keys": keys})
                 if rows[1]["status"] != 9 or rows[1]["health"] != before["health"] - 1:
                     raise RuntimeError(f"{name}: did not reproduce the initial strong-fire impact")
                 if controls is None:

@@ -485,7 +485,11 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   tangencial extra, pois a mudança de pose já transporta o personagem.
   As três continuações com quique seguro no Dolphin mostram redução da
   velocidade lateral no primeiro quique. Os contatos e o dano após o quique
-  continuam divergindo.
+  divergiam antes da busca de piso sob o pé. Com essa busca, limitada a
+  uma face real de plataforma giratória e alcance de 15 cm, o replay
+  gravado recuperou o apoio em 3847 e a corrida em 3849. O personagem
+  sobrevive ao trecho e a rota completa até Bowser continua em 8/8.
+  O recorte por câmera e a trajetória após a corrida mantêm diferenças.
   [Medição e comparação do disco](../benchmarks/galaxy_center_disk_phase_20261206.json).
   [Comparação das reações](IMPORT_GALAXY.md#strong-fire-hit-response).
 - `LavaProminenceTriple`: em 5 de dezembro de 2026 o sensor angular de três

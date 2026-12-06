@@ -5617,6 +5617,9 @@ impl State {
             }
             self.passing_ledge = false;
             self.walk_floor = None;
+            if !self.grounded && incoming <= 0.0 && self.galaxy_burn.is_some() {
+                self.find_galaxy_fire_floor(c, previous_position, body_radius);
+            }
             let walking_on = self.air_reaction.is_none();
             self.stepped_from = self
                 .stepped_from

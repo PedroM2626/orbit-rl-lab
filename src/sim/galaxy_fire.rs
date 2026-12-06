@@ -1,6 +1,9 @@
 //! Player motion after a strong fire hit in Galaxy 1.
-use super::{tangent, State};
-use crate::{avatar::PowerUp, collision::SurfaceProps};
+use super::{sunshine::ray_hit, tangent, CompiledLevel, State, Support, COLLISION_SKIN};
+use crate::{
+    avatar::PowerUp,
+    collision::{Aabb, Shape, SurfaceProps},
+};
 use glam::{Quat, Vec3};
 use serde::Serialize;
 
@@ -10,6 +13,108 @@ const DANCE_SPEED: f32 = 10.0;
 const RUN_SPEED: f32 = 16.0;
 const RUN_FRAMES: u16 = 30;
 const RECOVERY_FRAMES: u16 = 15;
+
+impl State {
+    /// Find an upward-facing triangle directly below the character's centre
+    /// on a rotating mesh. Distances are signed relative to the foot.
+    fn fire_mesh_floor(
+        &self,
+        c: &CompiledLevel,
+        j: usize,
+        foot: Vec3,
+        up: Vec3,
+        reach_up: f32,
+        reach_down: f32,
+    ) -> Option<(f32, Vec3, SurfaceProps)> {
+        let moving = &c.moving_meshes[j];
+        let (position, rotation) = self.mesh_pose(c, j);
+        let scale = self.mesh_scale(c, j);
+        let local_start = rotation.conjugate() * (foot + up * reach_up - position) / scale;
+        let ray_length = reach_up + reach_down;
+        let local_ray = rotation.conjugate() * (-up * ray_length) / scale;
+        let bounds = Aabb::sphere(local_start, COLLISION_SKIN)
+            .union(Aabb::sphere(local_start + local_ray, COLLISION_SKIN));
+        let mut floor = None;
+        moving.local_bvh.query(bounds, |shape| {
+            let Shape::Triangle { props, lethal, .. } = shape else {
+                return;
+            };
+            if *lethal || self.ability_passes_surface(*props) {
+                return;
+            }
+            let Some(normal) = shape.face_normal(scale).map(|n| rotation * n) else {
+                return;
+            };
+            if normal.dot(up) <= 0.55 {
+                return;
+            }
+            if let Some(t) = ray_hit(shape, local_start, local_ray) {
+                let distance = t * ray_length - reach_up;
+                if floor.is_none_or(|(nearest, _, _)| distance < nearest) {
+                    floor = Some((distance, normal, *props));
+                }
+            }
+        });
+        floor
+    }
+
+    pub(super) fn find_galaxy_fire_floor(
+        &mut self,
+        c: &CompiledLevel,
+        previous: Vec3,
+        radius: f32,
+    ) {
+        if !self
+            .galaxy_burn
+            .is_some_and(|burn| !matches!(burn.phase, Phase::FireDance { bounced: false, .. }))
+        {
+            return;
+        }
+        // Use the foot sweep and the short reach observed on Center's disk.
+        // Each match requires a live floor triangle beneath the current foot.
+        let foot = self.position - self.up * radius;
+        let reach_up = (previous - self.position).dot(self.up).max(0.05);
+        let reach_down = 0.15;
+        let mut closest = None;
+        c.near_moving.near(
+            Aabb::sphere(self.position, radius + reach_up + reach_down),
+            |j| {
+                let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
+                if !mesh.motion.as_ref().is_some_and(|m| m.kind == "rotate")
+                    || !self.mesh_solid(c, j)
+                {
+                    return;
+                }
+                if let Some((distance, normal, props)) =
+                    self.fire_mesh_floor(c, j, foot, self.up, reach_up, reach_down)
+                {
+                    if closest.is_none_or(|(nearest, _, _, _)| distance < nearest) {
+                        closest = Some((distance, j, normal, props));
+                    }
+                }
+            },
+        );
+        if let Some((distance, j, normal, props)) = closest {
+            self.position -= self.up * (distance - COLLISION_SKIN);
+            self.velocity -= self.up * self.velocity.dot(self.up).min(0.0);
+            self.grounded = true;
+            self.floor_normal = normal;
+            self.support = Some(Support::Mesh(j));
+            self.ground_velocity = self.mesh_surface_velocity(c, j);
+            self.ground_props = props;
+            if let Some(burn) = self.galaxy_burn.as_mut() {
+                if !props.galaxy_fire_floor
+                    && matches!(burn.phase, Phase::FireDance { bounced: true, .. })
+                {
+                    // The second safe landing starts the windup in the same
+                    // Wii frame; the next drive update consumes its timer.
+                    burn.phase = Phase::Windup { frames: 1 };
+                    burn.rise = 0.0;
+                }
+            }
+        }
+    }
+}
 
 #[derive(Clone, Copy, Serialize)]
 #[serde(tag = "phase", rename_all = "snake_case")]
@@ -273,6 +378,46 @@ mod tests {
     }
 
     #[test]
+    fn second_safe_landing_requires_a_face_below_the_foot() {
+        use crate::{
+            level::Level,
+            sim::{CompiledLevel, State},
+        };
+        let level: Level = serde_json::from_value(serde_json::json!({
+            "schema_version": 1, "id": "burn_disk", "name": "Burn disk",
+            "spawn": {"position": [0, 0.8, 0]},
+            "bounds": {"min": [-8, -8, -8], "max": [8, 8, 8]},
+            "meshes": [{
+                "id": "disk", "vertices": [[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1]],
+                "triangles": [[0, 2, 1], [0, 3, 2]],
+                "motion": {"kind": "rotate", "axis": [0, 1, 0], "speed": 0.2}
+            }]
+        }))
+        .unwrap();
+        let course = CompiledLevel::new(level, "").unwrap();
+        let mut state = State::new(&course, 0);
+        let radius = state.body_radius();
+        state.position = Vec3::Y * (radius + 0.1);
+        state.start_galaxy_burn(0.01);
+        state.find_galaxy_fire_floor(&course, state.position, radius);
+        assert!(!state.grounded);
+        state.galaxy_burn.as_mut().unwrap().phase = Phase::FireDance {
+            bounced: true,
+            drift: Vec3::ZERO,
+        };
+        state.position.x = 1.2;
+        state.find_galaxy_fire_floor(&course, state.position, radius);
+        assert!(!state.grounded);
+        state.position.x = 0.0;
+        state.find_galaxy_fire_floor(&course, state.position, radius);
+        assert!(state.grounded && (state.position.y - radius).abs() < 0.001);
+        assert!(matches!(
+            state.galaxy_burn.unwrap().phase,
+            Phase::Windup { frames: 1 }
+        ));
+    }
+
+    #[test]
     #[ignore = "requires private Dolphin captures and locally imported Center collision"]
     fn center_fire_spatial_probe() {
         use crate::collision::Aabb;
@@ -358,10 +503,21 @@ mod tests {
             for samples in rows[1..].chunks_exact(2) {
                 let (right, forward) = tangent(state.up);
                 let world_pad = vector(&samples[0], "pad");
+                let keys = |key: &str| {
+                    samples[0]["keys"]
+                        .as_array()
+                        .is_some_and(|keys| keys.iter().any(|k| k == key))
+                };
                 let start = state.position;
                 state.step(
                     &course,
-                    &[right.dot(world_pad), forward.dot(world_pad), 0., 0., 0.],
+                    &[
+                        right.dot(world_pad),
+                        forward.dot(world_pad),
+                        f32::from(u8::from(keys("jump"))),
+                        f32::from(u8::from(keys("crouch"))),
+                        f32::from(u8::from(keys("spin"))),
+                    ],
                 );
                 let foot = state.position - state.up * state.body_radius();
                 let dolphin_foot = vector(&samples[1], "position") * 0.01;
