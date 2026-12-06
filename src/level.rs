@@ -530,6 +530,17 @@ impl SampledRotation {
         angle.rem_euclid(std::f64::consts::TAU) as f32
     }
 }
+/// When a rotating mesh's motion clock starts running. `Always` (the default)
+/// free-runs from stage entry. `Distance` starts once the player comes within
+/// `meters` of the mesh's position; once triggered it stays active for good,
+/// matching an actor that unclips and never re-clips.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum MeshActivation {
+    #[default]
+    Always,
+    Distance { meters: f32 },
+}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Motion {
     pub kind: String,
@@ -570,6 +581,14 @@ pub struct Motion {
     /// Gravity (m/s^2) that makes a triggered mesh fall when its path ends (SM64's carpets).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fall_gravity: Option<f32>,
+    /// When a rotating mesh starts moving. Absent (`Always`) means the clock runs
+    /// from stage entry, which matches most imported platforms. Galaxy's
+    /// camera-clipped actors (e.g. Center's `KoopaVs3RotateStepD`) stay frozen
+    /// until they enter the view frustum, which the harness cannot observe, so
+    /// Center's disk is left camera-dependent and deferred rather than given a
+    /// route-specific phase injection.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub activation: Option<MeshActivation>,
     /// `kind: "seesaw"`: game units per meter, to convert distances to the original's units.
     #[serde(default = "seesaw_units")]
     pub unit_scale: f32,

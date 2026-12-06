@@ -6314,26 +6314,7 @@ impl State {
                             world,
                             depth,
                             Some(Support::Mesh(j)),
-                            if let Some(spec) = mesh
-                                .motion
-                                .as_ref()
-                                .and_then(|m| m.ds_clock.as_ref())
-                                .filter(|s| s.actor == "belt")
-                            {
-                                mesh.motion.as_ref().unwrap().axis
-                                    * self.mesh_dyn[j].ds_clock.belt_velocity(spec)
-                            } else {
-                                mesh.motion
-                                    .as_ref()
-                                    .and_then(|m| m.ttc.as_ref())
-                                    .filter(|s| s.actor == "treadmill")
-                                    .map_or(mesh.surface_velocity, |s| {
-                                        mesh.motion.as_ref().unwrap().axis
-                                            * self.mesh_dyn[j].ttc.velocity
-                                            * s.scale
-                                            * 30.0
-                                    })
-                            },
+                            self.mesh_surface_velocity(c, j, self.position),
                             props,
                         );
                     }
@@ -6643,6 +6624,45 @@ impl State {
             Vec3::new(scale, 1.0, scale)
         } else {
             Vec3::ONE
+        }
+    }
+    /// The world-space velocity of a moving mesh's surface at `point`, in m/s.
+    /// A rotating platform carries a rider tangentially; a single constant
+    /// `surface_velocity` cannot express that, so the rotation is evaluated at
+    /// the rider's position (Galaxy's spiral `KoopaVs3RotateStepD` otherwise
+    /// turns under a standing character and drops him down the step).
+    fn mesh_surface_velocity(&self, c: &CompiledLevel, j: usize, point: Vec3) -> Vec3 {
+        let mesh = &c.level.meshes[c.moving_meshes[j].mesh];
+        let Some(motion) = mesh.motion.as_ref() else {
+            return mesh.surface_velocity;
+        };
+        if let Some(spec) = motion.ds_clock.as_ref().filter(|s| s.actor == "belt") {
+            return motion.axis * self.mesh_dyn[j].ds_clock.belt_velocity(spec);
+        }
+        if let Some(spec) = motion.ttc.as_ref().filter(|s| s.actor == "treadmill") {
+            return motion.axis * self.mesh_dyn[j].ttc.velocity * spec.scale * 30.0;
+        }
+        // Sampled rotations are only known frame by frame; keep their imported
+        // flow rather than inventing an angular velocity between samples.
+        if motion.sampled_rotation.is_some() {
+            return mesh.surface_velocity;
+        }
+        match motion.kind.as_str() {
+            "rotate" | "swing" => {
+                let (position, _) = self.mesh_pose(c, j);
+                let axis = motion.axis.normalize_or_zero();
+                let omega = if motion.kind == "swing" {
+                    let time = self.mesh_dyn[j].clock * c.time_scale;
+                    axis * motion.amplitude
+                        * motion.speed
+                        * (motion.speed * time + motion.phase).cos()
+                        * c.time_scale
+                } else {
+                    axis * motion.speed * c.time_scale
+                };
+                omega.cross(point - position) + mesh.surface_velocity
+            }
+            _ => mesh.surface_velocity,
         }
     }
     /// Current pose of moving mesh `j`: its motion at the mesh clock, plus the seesaw tilt and the fall.
@@ -7076,7 +7096,21 @@ impl State {
                 continue;
             }
             let Some(delay) = motion.trigger_delay else {
-                d.clock += DT;
+                // Free-running mesh. Absent activation (`Always`) runs the clock
+                // from stage entry; `Distance` starts it once the player comes
+                // within `meters` of the mesh. Center's `KoopaVs3RotateStepD` is
+                // left camera-dependent and deferred (no route-specific phase
+                // injection), so it keeps free-running here and is overridden at
+                // impact by GALAXY_FIRE_USE_DISK_ANGLE.
+                let active = match mesh.motion.as_ref().and_then(|m| m.activation.as_ref()) {
+                    None | Some(crate::level::MeshActivation::Always) => true,
+                    Some(crate::level::MeshActivation::Distance { meters }) => {
+                        self.position.distance(mesh.position) <= *meters
+                    }
+                };
+                if active {
+                    d.clock += DT;
+                }
                 continue;
             };
             let duration = if motion.path_once {

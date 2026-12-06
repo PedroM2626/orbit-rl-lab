@@ -468,10 +468,24 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   recuperaram o quique no par esperado, com erro de posição de cerca de
   42 cm. Ainda falta sincronizar os relógios com o estado real de cada ator.
   [Amostras do contato](../benchmarks/galaxy_ground_pound_20261206.json).
-  A fase do disco `KoopaVs3RotateStepD` já foi medida diretamente e aplicada
-  no diagnóstico do replay. Ela recuperou o primeiro quique no par esperado
-  e reduziu o erro de posição de 1,17 m para 30 cm nesse ponto. O início da
-  rotação, o clipping e os contatos posteriores continuam pendentes.
+  A fase do disco `KoopaVs3RotateStepD` foi medida diretamente (captura em
+  `data/RMGE01.s03`, quadro de cena 3709, ângulo 229,392°, -0,2°/quadro) e
+  aplicada no diagnóstico do replay via `GALAXY_FIRE_USE_DISK_ANGLE`. Ela
+  recuperou o primeiro quique no par esperado e reduziu o erro de posição de
+  1,17 m para 30 cm nesse ponto. O disco permanece clipping e congelado em 0°
+  até o quadro de cena 3460, quando desclipa no meio de um salto e começa a
+  girar; o gatilho é o clipping de frustum da câmera (Petari
+  `initMapPartsClipping`, far-clip 10000), que a telemetria do harness não
+  observa, então nenhuma distância/olhar/zona reproduz o quadro 3460. A ativação
+  fica adiada como dependente da câmera (sem injeção de fase específica da
+  rotação); o campo opcional `Motion.activation` existe como ponto de
+  extensão para plataformas futuras. O início da rotação, o clipping e os
+  contatos posteriores continuam pendentes.
+  Também foi adicionado o carregamento de superfície das malas giratórias:
+  um cavaleiro suportado recebe a velocidade tangencial da rotação (avaliada
+  na posição do cavaleiro) em vez apenas da `surface_velocity` importada
+  constante, o que evita o disco espiral girar debaixo do personagem e
+  derrubá-lo do degrau.
   [Medição e comparação do disco](../benchmarks/galaxy_center_disk_phase_20261206.json).
   [Comparação das reações](IMPORT_GALAXY.md#strong-fire-hit-response).
 - `LavaProminenceTriple`: em 5 de dezembro de 2026 o sensor angular de três

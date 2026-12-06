@@ -113,6 +113,12 @@ bounce timing. The result shows that the mesh phase affects the contact.
 The original actor clocks and the remaining contact error still need calibration.
 [Contact samples](../benchmarks/galaxy_ground_pound_20261206.json).
 
+A rotating mesh now carries a supported rider with the tangential velocity of
+its rotation (evaluated at the rider's position) instead of only the imported
+constant `surface_velocity`. Without it, the spiral `KoopaVs3RotateStepD`
+turns under a standing character and drops him down the step. All existing sim
+tests still pass.
+
 Capture the disk itself with `measure_galaxy_fire.py --rotating-disk` on the
 verified Galaxy 1 USA executable. The trace locates `KoopaVs3RotateStepD` by
 its class, world position and rotator back-reference. At the pre-impact
@@ -131,7 +137,17 @@ ending at 3817 to the one ending at 3805, two Wii frames after the original
 bounce. The forward bounce remained late, and subsequent contacts and
 damage still differed. The measured phase applies to this replay anchor.
 Stage entry, offscreen rotation and the other moving actors still need
-validation. [Measured phase and five comparisons](../benchmarks/galaxy_center_disk_phase_20261206.json).
+validation. The disk stays clipped and frozen at 0° until scene frame 3460,
+when it unclips mid-jump and starts rotating at −0.2°/frame; that trigger is
+camera-frustum clipping (Petari `initMapPartsClipping`, far-clip 10000), which
+the harness telemetry cannot observe, so no distance/facing/zone threshold
+reproduces frame 3460. Disk activation is therefore deferred as
+camera-dependent rather than given a route-specific phase injection; the
+optional `Motion.activation` field (`Always` by default, or `Distance { meters }`)
+is available as the general extension point, and `State::update_mesh_dynamics`
+gates a free-running mesh's clock on it. The replay probe overrides the disk
+phase at impact via `GALAXY_FIRE_USE_DISK_ANGLE`.
+[Measured phase and five comparisons](../benchmarks/galaxy_center_disk_phase_20261206.json).
 
 ## Preserved information and limits
 

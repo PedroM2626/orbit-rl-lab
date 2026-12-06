@@ -9,14 +9,20 @@
   "center_import_sha256": "ed8e48943fdd479982fdfd41c621ffd316fb22dba92967f5e0315cd4c00e41c8",
   "method": "Windows x64 MSVC probe seeded at the same captured impact. Measured mode initializes only the rotating disk from the pre-impact angle. Reset mode starts every rotating mesh at reset phase. The probes share the same player and actor inputs.",
   "disk": {
-    "name": "KoopaVs3RotateStepD",
-    "first_frame": 3709,
-    "angle_deg": 229.39202880859375,
-    "velocity_deg_per_frame": -0.19999998807907104,
-    "speed_deg_per_frame": -0.19999998807907104,
-    "axis": 0,
-    "clipped": false
-  },
+  "name": "KoopaVs3RotateStepD",
+  "first_frame": 3709,
+  "angle_deg": 229.39202880859375,
+  "velocity_deg_per_frame": -0.19999998807907104,
+  "speed_deg_per_frame": -0.19999998807907104,
+  "axis": 0,
+  "clipped": false,
+  "unclip_scene_frame": 3460,
+  "unclip_rotation_deg_per_frame": -0.2,
+  "activation": "camera_frustum_deferred",
+  "activation_note": "The disk stays clipped and frozen at 0° until scene frame 3460, when it unclips mid-jump and starts rotating at -0.2°/frame. The trigger is camera-frustum clipping (Petari initMapPartsClipping / far-clip 10000), which the harness telemetry cannot observe, so no distance/facing/zone threshold reproduces frame 3460. Activation is deferred as camera-dependent; no route-specific phase injection is used. The replay probe overrides the disk phase at impact via GALAXY_FIRE_USE_DISK_ANGLE.",
+  "surface_velocity_carry": true,
+  "surface_velocity_carry_note": "A rotating mesh now carries a supported rider with the tangential velocity of its rotation (evaluated at the rider's position) instead of only the imported constant surface_velocity. Without this, the spiral KoopaVs3RotateStepD turns under a standing character and drops him down the step. All 37 existing sim tests still pass."
+},
   "branches": {
     "recorded": {
       "dolphin_safe_bounces": [
