@@ -283,6 +283,30 @@ mod tests {
                 value.parse::<f32>().expect("mesh clock in seconds")
             });
         assert!(mesh_clock.is_finite() && mesh_clock >= 0.0);
+        let use_disk_angle = env::var_os("GALAXY_FIRE_USE_DISK_ANGLE").is_some_and(|v| v == "1");
+        assert!(!use_disk_angle || mesh_clock == 0.0);
+        let disk = use_disk_angle.then(|| {
+            let mut matches = course
+                .moving_meshes
+                .iter()
+                .enumerate()
+                .filter_map(|(i, part)| {
+                    let mesh = &course.level.meshes[part.mesh];
+                    mesh.id
+                        .starts_with("koopavs3rotatestepd_")
+                        .then_some((i, mesh))
+                });
+            let (i, mesh) = matches.next().expect("Center rotating disk");
+            assert!(matches.next().is_none(), "Expected one rotating disk");
+            let motion = mesh.motion.as_ref().expect("disk rotation");
+            assert_eq!(motion.kind, "rotate");
+            assert!(
+                motion.speed.abs() > 0.0
+                    && motion.trigger_delay.is_none()
+                    && motion.path.is_empty()
+            );
+            (i, motion)
+        });
         let mut result = serde_json::Map::new();
         for (name, rows) in branches.as_object().unwrap() {
             let rows = rows.as_array().unwrap();
@@ -298,6 +322,18 @@ mod tests {
                 {
                     running.clock = mesh_clock;
                 }
+            }
+            if let Some((i, motion)) = disk {
+                let angle = before["rotating_disk"]["angle_deg"]
+                    .as_f64()
+                    .expect("captured disk angle") as f32;
+                let speed = before["rotating_disk"]["speed_deg_per_frame"]
+                    .as_f64()
+                    .expect("captured disk speed") as f32;
+                assert!((motion.speed.to_degrees() - speed * 60.0).abs() < 0.001);
+                let period = std::f32::consts::TAU / motion.speed.abs();
+                let elapsed = (angle.to_radians() - motion.phase) / motion.speed;
+                state.mesh_dyn[i].clock = elapsed.rem_euclid(period) / course.time_scale;
             }
             state.up = -vector(hit, "gravity").normalize();
             state.position = vector(before, "position") * 0.01 + state.up * state.body_radius();
@@ -336,6 +372,11 @@ mod tests {
                     "native_ground_burning": state.ground_props.burning,
                     "native_ground_restarts_fire_dance": state.ground_props.galaxy_fire_floor,
                     "native_step_m": state.position.distance(start),
+                    "native_disk_angle_deg": disk.map(|(i, motion)| {
+                        (motion.speed * state.mesh_dyn[i].clock * course.time_scale + motion.phase)
+                            .to_degrees()
+                    }),
+                    "dolphin_disk_angle_deg": samples[1]["rotating_disk"]["angle_deg"],
                     "native_health": state.health,
                     "dolphin_health": samples[1]["health"],
                     "dolphin_grounded": samples[1]["grounded"],

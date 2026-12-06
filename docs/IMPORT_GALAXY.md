@@ -113,6 +113,26 @@ bounce timing. The result shows that the mesh phase affects the contact.
 The original actor clocks and the remaining contact error still need calibration.
 [Contact samples](../benchmarks/galaxy_ground_pound_20261206.json).
 
+Capture the disk itself with `measure_galaxy_fire.py --rotating-disk` on the
+verified Galaxy 1 USA executable. The trace locates `KoopaVs3RotateStepD` by
+its class, world position and rotator back-reference. At the pre-impact
+frame 3709, the disk was at 229.392° and rotating at −0.2° per Wii frame.
+Both independent captures reproduced the five branches and the same disk
+angle on every frame. The disk was unclipped throughout that window.
+[Actor layout](https://github.com/SMGCommunity/Petari/blob/master/include/Game/MapObj/MapObjActor.hpp).
+[Rotator layout](https://github.com/SMGCommunity/Petari/blob/master/include/Game/MapObj/MapPartsRotator.hpp).
+
+Set `GALAXY_FIRE_USE_DISK_ANGLE=1` in the seeded stage probe to initialize
+only this disk from the capture. With recorded inputs, the first safe
+bounce returned to the 30 Hz pair ending at frame 3803, which includes the
+Dolphin bounce at 3802. Position error at the end of that pair fell from
+1.168 m to 0.301 m. With right held, the native bounce moved from the pair
+ending at 3817 to the one ending at 3805, two Wii frames after the original
+bounce. The forward bounce remained late, and subsequent contacts and
+damage still differed. The measured phase applies to this replay anchor.
+Stage entry, offscreen rotation and the other moving actors still need
+validation. [Measured phase and five comparisons](../benchmarks/galaxy_center_disk_phase_20261206.json).
+
 ## Preserved information and limits
 
 Each file includes:

@@ -1,0 +1,291 @@
+{
+  "game": "RMGE01",
+  "stage": "KoopaBattleVs3Galaxy",
+  "capture_hz": 60,
+  "simulator_control_hz": 30,
+  "capture_sha256": "04f168aeacace41c26b6e091405dea28f2fe0de7248f488f23333f945ab046a3",
+  "initial_capture_sha256": "04f168aeacace41c26b6e091405dea28f2fe0de7248f488f23333f945ab046a3",
+  "captures_identical": true,
+  "center_import_sha256": "ed8e48943fdd479982fdfd41c621ffd316fb22dba92967f5e0315cd4c00e41c8",
+  "method": "Windows x64 MSVC probe seeded at the same captured impact. Measured mode initializes only the rotating disk from the pre-impact angle. Reset mode starts every rotating mesh at reset phase. The probes share the same player and actor inputs.",
+  "disk": {
+    "name": "KoopaVs3RotateStepD",
+    "first_frame": 3709,
+    "angle_deg": 229.39202880859375,
+    "velocity_deg_per_frame": -0.19999998807907104,
+    "speed_deg_per_frame": -0.19999998807907104,
+    "axis": 0,
+    "clipped": false
+  },
+  "branches": {
+    "recorded": {
+      "dolphin_safe_bounces": [
+        {
+          "frame": 3802,
+          "angle_deg": 210.7908935546875
+        }
+      ],
+      "dolphin_health_and_status_changes": [
+        {
+          "frame": 3710,
+          "health": 2,
+          "status": 9
+        },
+        {
+          "frame": 3847,
+          "health": 2,
+          "status": 10
+        },
+        {
+          "frame": 3880,
+          "health": 2,
+          "status": 0
+        },
+        {
+          "frame": 3945,
+          "health": 3,
+          "status": 0
+        }
+      ],
+      "dolphin_clipped_frames": 0,
+      "reset": {
+        "first_safe_bounce_pair_end": 3889,
+        "first_grounded_pair_end": 3811,
+        "first_grounded_support": null,
+        "position_error_m_at_3803": 1.1676,
+        "native_health_changes": [
+          [
+            3813,
+            1
+          ],
+          [
+            3923,
+            2
+          ]
+        ]
+      },
+      "measured": {
+        "first_safe_bounce_pair_end": 3803,
+        "first_grounded_pair_end": 3863,
+        "first_grounded_support": "koopavs3rotatestepd_e3b32d1b9e71_collision_0",
+        "position_error_m_at_3803": 0.30142,
+        "native_health_changes": [
+          [
+            3939,
+            0
+          ]
+        ]
+      },
+      "measured_disk_max_angle_error_deg": 0.20351
+    },
+    "neutral": {
+      "dolphin_safe_bounces": [],
+      "dolphin_health_and_status_changes": [
+        {
+          "frame": 3710,
+          "health": 2,
+          "status": 9
+        },
+        {
+          "frame": 3811,
+          "health": 1,
+          "status": 9
+        },
+        {
+          "frame": 3898,
+          "health": 0,
+          "status": 9
+        }
+      ],
+      "dolphin_clipped_frames": 0,
+      "reset": {
+        "first_safe_bounce_pair_end": 3803,
+        "first_grounded_pair_end": 3847,
+        "first_grounded_support": "koopavs3rotatestepd_e3b32d1b9e71_collision_0",
+        "position_error_m_at_3803": 0.62457,
+        "native_health_changes": []
+      },
+      "measured": {
+        "first_safe_bounce_pair_end": null,
+        "first_grounded_pair_end": 3811,
+        "first_grounded_support": null,
+        "position_error_m_at_3803": 0.06779,
+        "native_health_changes": [
+          [
+            3813,
+            1
+          ],
+          [
+            3901,
+            0
+          ]
+        ]
+      },
+      "measured_disk_max_angle_error_deg": 0.30292
+    },
+    "forward": {
+      "dolphin_safe_bounces": [
+        {
+          "frame": 3890,
+          "angle_deg": 193.1898193359375
+        }
+      ],
+      "dolphin_health_and_status_changes": [
+        {
+          "frame": 3710,
+          "health": 2,
+          "status": 9
+        },
+        {
+          "frame": 3811,
+          "health": 1,
+          "status": 9
+        },
+        {
+          "frame": 3940,
+          "health": 1,
+          "status": 10
+        }
+      ],
+      "dolphin_clipped_frames": 0,
+      "reset": {
+        "first_safe_bounce_pair_end": 3803,
+        "first_grounded_pair_end": 3849,
+        "first_grounded_support": "koopavs3rotatestepd_e3b32d1b9e71_collision_0",
+        "position_error_m_at_3803": 0.75881,
+        "native_health_changes": [
+          [
+            3899,
+            0
+          ]
+        ]
+      },
+      "measured": {
+        "first_safe_bounce_pair_end": 3939,
+        "first_grounded_pair_end": null,
+        "first_grounded_support": null,
+        "position_error_m_at_3803": 0.14799,
+        "native_health_changes": [
+          [
+            3819,
+            1
+          ]
+        ]
+      },
+      "measured_disk_max_angle_error_deg": 0.00397
+    },
+    "left": {
+      "dolphin_safe_bounces": [],
+      "dolphin_health_and_status_changes": [
+        {
+          "frame": 3710,
+          "health": 2,
+          "status": 9
+        },
+        {
+          "frame": 3811,
+          "health": 1,
+          "status": 9
+        },
+        {
+          "frame": 3898,
+          "health": 0,
+          "status": 9
+        }
+      ],
+      "dolphin_clipped_frames": 0,
+      "reset": {
+        "first_safe_bounce_pair_end": null,
+        "first_grounded_pair_end": 3811,
+        "first_grounded_support": null,
+        "position_error_m_at_3803": 0.1473,
+        "native_health_changes": [
+          [
+            3813,
+            1
+          ],
+          [
+            3899,
+            0
+          ]
+        ]
+      },
+      "measured": {
+        "first_safe_bounce_pair_end": null,
+        "first_grounded_pair_end": 3811,
+        "first_grounded_support": null,
+        "position_error_m_at_3803": 0.1473,
+        "native_health_changes": [
+          [
+            3813,
+            1
+          ],
+          [
+            3899,
+            0
+          ]
+        ]
+      },
+      "measured_disk_max_angle_error_deg": 0.10289
+    },
+    "right": {
+      "dolphin_safe_bounces": [
+        {
+          "frame": 3803,
+          "angle_deg": 210.59088134765625
+        }
+      ],
+      "dolphin_health_and_status_changes": [
+        {
+          "frame": 3710,
+          "health": 2,
+          "status": 9
+        },
+        {
+          "frame": 3862,
+          "health": 1,
+          "status": 9
+        },
+        {
+          "frame": 3949,
+          "health": 0,
+          "status": 9
+        }
+      ],
+      "dolphin_clipped_frames": 0,
+      "reset": {
+        "first_safe_bounce_pair_end": 3817,
+        "first_grounded_pair_end": 3961,
+        "first_grounded_support": null,
+        "position_error_m_at_3803": 0.32216,
+        "native_health_changes": [
+          [
+            3875,
+            1
+          ],
+          [
+            3963,
+            0
+          ]
+        ]
+      },
+      "measured": {
+        "first_safe_bounce_pair_end": 3805,
+        "first_grounded_pair_end": 3803,
+        "first_grounded_support": "koopavs3rotatestepd_e3b32d1b9e71_collision_0",
+        "position_error_m_at_3803": 0.318,
+        "native_health_changes": [
+          [
+            3865,
+            1
+          ],
+          [
+            3951,
+            0
+          ]
+        ]
+      },
+      "measured_disk_max_angle_error_deg": 0.1037
+    }
+  }
+}

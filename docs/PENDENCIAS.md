@@ -468,6 +468,11 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   recuperaram o quique no par esperado, com erro de posição de cerca de
   42 cm. Ainda falta sincronizar os relógios com o estado real de cada ator.
   [Amostras do contato](../benchmarks/galaxy_ground_pound_20261206.json).
+  A fase do disco `KoopaVs3RotateStepD` já foi medida diretamente e aplicada
+  no diagnóstico do replay. Ela recuperou o primeiro quique no par esperado
+  e reduziu o erro de posição de 1,17 m para 30 cm nesse ponto. O início da
+  rotação, o clipping e os contatos posteriores continuam pendentes.
+  [Medição e comparação do disco](../benchmarks/galaxy_center_disk_phase_20261206.json).
   [Comparação das reações](IMPORT_GALAXY.md#strong-fire-hit-response).
 - `LavaProminenceTriple`: em 5 de dezembro de 2026 o sensor angular de três
   arcos (`sNoSensorTable`, raio `1900 * scale_y`, esfera `80 * scale_y`, rotação
