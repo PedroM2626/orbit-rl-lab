@@ -18,7 +18,10 @@ import tempfile
 
 from galaxy_formats import FormatError, parse_bcsv, parse_kcl, rarc_files
 from galaxy_rail import clipping_center, prominence_rail_frames
-from galaxy_responses import GALAXY_CRAWL_SPEED, TWISTY_LONG_JUMP_SPIN, TWISTY_PARTIAL_WALK, add_measured_responses
+from galaxy_responses import (
+    GALAXY_CRAWL_SPEED, GALAXY_POUND_TIMING, TWISTY_LONG_JUMP_SPIN, TWISTY_PARTIAL_WALK,
+    add_measured_responses,
+)
 
 IDENTITY = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
 ZERO = (0.0, 0.0, 0.0)
@@ -1389,6 +1392,8 @@ def main(argv=None):
                         help="Use the horizontal crouch walk with the partial-stick response measured on Twisty Trials")
     parser.add_argument("--measured-partial-walk", action="store_true",
                         help="Use the partial-stick standing movement measured on Twisty Trials")
+    parser.add_argument("--measured-ground-pound", action="store_true",
+                        help="Use ground-pound timing sampled at 60 Hz in Sweet Sweet or Twisty Trials")
     parser.add_argument("--measured-long-jump-spin", action="store_true",
                         help="Use the horizontal spin response measured on Twisty Trials")
     parser.add_argument("--measured-directional-long-jump-spin", action="store_true",
@@ -1418,6 +1423,8 @@ def main(argv=None):
                        or args.measured_partial_crawl or args.measured_partial_walk)
     if measured_twisty and (args.galaxy != "SecretAthleticGalaxy" or args.scale != 0.01):
         parser.error("Measured spin, cloud timing, Yoshi actions and partial stick require SecretAthleticGalaxy at the default scale")
+    if args.measured_ground_pound and (args.scale != 0.01 or args.galaxy not in GALAXY_POUND_TIMING):
+        parser.error("Measured ground pound requires BeltConveyerExGalaxy or SecretAthleticGalaxy at the default scale")
     try:
         if args.output.exists() and not args.force:
             raise ImportFailure(f"Output exists: {args.output}; use --force to replace it")
@@ -1440,6 +1447,8 @@ def main(argv=None):
             imported["player_physics"]["air_spin_response"]["long_jump_drive"] = spin_drive
         if args.measured_partial_walk:
             imported["player_physics"]["ground_response"]["partial_walk"] = TWISTY_PARTIAL_WALK
+        if args.measured_ground_pound:
+            imported["player_physics"]["galaxy_moves"].update(GALAXY_POUND_TIMING[args.galaxy])
         if args.measured_yoshi_flutter or args.measured_yoshi_tongue or args.reference_yoshi_panic:
             if "yoshi" not in imported:
                 raise ImportFailure("Measured Yoshi actions require the Double Time Yoshi placement")

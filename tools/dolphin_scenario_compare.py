@@ -3,6 +3,7 @@
   python tools/dolphin_scenario_compare.py CAPTURE.json [--library LIB] [--world-heading X Z] [--from N --to M]
 """
 import argparse
+from itertools import groupby
 import json
 import math
 from pathlib import Path
@@ -16,6 +17,23 @@ from compare_dolphin import COURSES  # noqa: E402
 from mario_rl import BatchEnv  # noqa: E402
 
 HEADING = np.array([0.0, -1.0])
+
+
+def align_capture(capture):
+    """Keep every second Wii frame when each input lasts a whole native control."""
+    frames = capture.get("frames_per_decision", 2)
+    if frames == 2:
+        return capture
+    if frames != 1:
+        raise ValueError(f"Unsupported Dolphin frames_per_decision: {frames}")
+    samples = capture["samples"]
+    if len(samples) % 2 or any(a["keys"] != b["keys"] for a, b in zip(samples[::2], samples[1::2])):
+        raise ValueError("A 60 Hz capture must hold the same inputs across each pair of Wii frames")
+    aligned = {**capture, "frames_per_decision": 2, "samples": samples[1::2]}
+    if "phases" in capture:
+        aligned["phases"] = [[sum(1 for _ in group), keys]
+                             for keys, group in groupby(aligned["samples"], key=lambda row: row["keys"])]
+    return aligned
 
 
 def action(keys, heading=HEADING, *, stick_amplitude=1.0):
@@ -40,6 +58,7 @@ def action(keys, heading=HEADING, *, stick_amplitude=1.0):
 
 def simulate(capture, level=None, variant=None, library=None, physics=None, *, heading=HEADING,
              stick_amplitude=None):
+    capture = align_capture(capture)
     if stick_amplitude is None:
         if capture.get("stick_binding_scale", 1.0) != 1.0:
             raise ValueError("A partial-stick capture requires an explicit simulator stick amplitude")
@@ -87,7 +106,10 @@ def main():
     if not math.isfinite(magnitude) or magnitude == 0:
         parser.error("World heading must be finite and nonzero")
     heading = np.asarray(args.world_heading) / magnitude
-    capture = json.loads(args.capture.read_text(encoding="utf-8"))
+    try:
+        capture = align_capture(json.loads(args.capture.read_text(encoding="utf-8")))
+    except ValueError as exc:
+        parser.error(str(exc))
     samples = capture["samples"]
     if not samples:
         parser.error("Capture has no movement samples")

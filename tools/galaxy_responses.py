@@ -120,6 +120,12 @@ GALAXY_MOVES = {
     "pound_fall": [round(cm * 0.3, 4) for cm in POUND_FALL_CM],
 }
 
+# First falling Wii frame, relative to the frame where Z is first pressed.
+GALAXY_POUND_TIMING = {
+    "BeltConveyerExGalaxy": {"pound_fall_frame": 17},
+    "SecretAthleticGalaxy": {"pound_fall_frame": 18, "pound_spin_fall_frame": 43},
+}
+
 COURSE_RESPONSES = {
     "ground_response": GROUND_RESPONSE,
     "galaxy_moves": GALAXY_MOVES,

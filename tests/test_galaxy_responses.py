@@ -9,14 +9,21 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from galaxy_responses import COURSE_RESPONSES, GALAXY_CRAWL_SPEED, GALAXY_MOVES, GROUND_RESPONSE, add_measured_responses, without_responses
+from galaxy_responses import COURSE_RESPONSES, GALAXY_CRAWL_SPEED, GALAXY_MOVES, GALAXY_POUND_TIMING, GROUND_RESPONSE, add_measured_responses, without_responses
 from galaxy_apply_responses import LEVELS
-from dolphin_scenario_compare import action
+from dolphin_scenario_compare import action, align_capture
 from mario_rl import BatchEnv
 from mario_rl.env import _find_library
 
 
 class GalaxyResponses(unittest.TestCase):
+    def test_single_frame_capture_requires_inputs_aligned_to_native_controls(self):
+        idle, pound = {"keys": []}, {"keys": ["crouch"]}
+        aligned = align_capture({"frames_per_decision": 1, "samples": [idle, idle, pound, pound]})
+        self.assertEqual(aligned, {"frames_per_decision": 2, "samples": [idle, pound]})
+        with self.assertRaisesRegex(ValueError, "each pair"):
+            align_capture({"frames_per_decision": 1, "samples": [idle, pound]})
+
     def test_camera_heading_rotates_stick_but_leaves_buttons_unchanged(self):
         self.assertEqual(action(["w", "jump"]).tolist(), [0, -1, 1, 0, 0])
         self.assertEqual(action(["w", "d", "spin"], heading=(1, 0)).tolist(), [1, 1, 0, 0, 1])
@@ -49,6 +56,38 @@ class GalaxyResponses(unittest.TestCase):
                             self.assertEqual(state["grounded"], sample["grounded"])
                             self.assertAlmostEqual(100 * np.linalg.norm(current - last), sample["distance_cm"], delta=0.025)
                         last = current
+
+    @unittest.skipUnless(_find_library(None).is_file(), "needs a built native library")
+    def test_ground_pound_interrupting_spin_matches_the_measured_airborne_steps(self):
+        level = add_measured_responses({
+            "schema_version": 1, "id": "pound", "name": "Ground pound after spin", "physics_profile": "galaxy",
+            "spawn": {"position": [0, 0.45, 0], "yaw": 0},
+            "bounds": {"min": [-50, -50, -50], "max": [50, 50, 50]},
+            "gravity": {"mode": "uniform", "vector": [0, -28, 0]},
+            "platforms": [{"id": "floor", "shape": "box", "position": [0, -0.5, 0], "size": [40, 1, 40]}],
+        })
+        level["player_physics"]["galaxy_moves"].update(GALAXY_POUND_TIMING["SecretAthleticGalaxy"])
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "pound.json"
+            path.write_text(json.dumps(level), encoding="utf-8")
+            with BatchEnv(path, num_envs=1) as env:
+                env.reset(0)
+                for count, keys in [(10, []), (3, ["crouch"]), (1, ["crouch", "jump"]),
+                                    (17, []), (4, ["spin"]), (3, [])]:
+                    for _ in range(count):
+                        env.step(action(keys)[None])
+                previous = env.state()["position"][1]
+                # Press, 42 more suspended Wii frames, then the first fall
+                # on the second half of control 21.
+                expected = [8.875] + [0.0] * 20 + [-12.0, -59.28, -100.8624]
+                for i, dy in enumerate(expected):
+                    env.step(action(["crouch"] if i < 2 else [])[None])
+                    state = env.state()
+                    current = state["position"][1]
+                    with self.subTest(control=i):
+                        self.assertFalse(state["grounded"])
+                        self.assertAlmostEqual(100 * (current - previous), dy, delta=0.003)
+                    previous = current
 
     def test_every_course_has_the_figures_of_the_tool(self):
         for name in LEVELS:

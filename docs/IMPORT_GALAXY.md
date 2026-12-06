@@ -99,6 +99,20 @@ The first planar separation above 10 cm occurs at Dolphin frame 3714 in all five
 
 For the seeded stage probe, set `GALAXY_CENTER_LEVEL` to a local Center import, `GALAXY_FIRE_CAPTURE` to the raw fire capture and `GALAXY_FIRE_SPATIAL_OUTPUT` to a new report path. Run `cargo test --lib center_fire_spatial_probe -- --ignored`.
 
+The probe also reports end-of-control ground material and native displacement.
+With recorded inputs, the position error was 0.137 m just before Dolphin's
+safe-floor bounce at frame 3802. In the pair ending at 3803, the simulator
+was still airborne and the error reached 1.168 m. It reached fire floor in
+the pair ending at 3811 and lost one health point by the pair ending at 3813.
+The optional probe variable `GALAXY_FIRE_MESH_CLOCK_SECONDS` offsets only
+continuous rotating meshes. Offsets of 67.53 and 69.53 seconds brought the
+first safe bounce into the pair ending at frame 3803 and reduced the position
+error there to about 0.42 m. The next ground support in both probes was the
+rotating `KoopaVs3RotateStepD`. Other offsets still missed the original
+bounce timing. The result shows that the mesh phase affects the contact.
+The original actor clocks and the remaining contact error still need calibration.
+[Contact samples](../benchmarks/galaxy_ground_pound_20261206.json).
+
 ## Preserved information and limits
 
 Each file includes:
@@ -302,7 +316,7 @@ Five more moves are in the simulator now (`galaxy_moves` and `ground_response.tu
 | --- | --- | --- |
 | Backflip | The press control does nothing, the jump leaves one control later with the same 63 cm first rise; the 3 m/s back is kept for 8 controls and then falls by 3.9% a control. Height error 75 cm -> 16 cm. | `backflip_delay` 1, `backflip_hold` 8, `backflip_decay` 0.961 |
 | Long jump | The launch control rises 11 cm instead of 30.5 and runs 25.1 cm instead of 33.3, as if it began part-way into the control; the rest of the rise is the table's own. With the stick held the run gains 0.126 m/s a control going up and loses 0.108 going down. Holding crouch at a run (18.5 cm a control) does not slow it. | `long_jump_lag` 0.195 m, `long_jump_lag_forward` 0.082 m, `long_jump_rise_gain`, `long_jump_fall_loss`, `crouch_keeps_run_above` 4 m/s, `long_jump_preserve_speed` |
-| Ground pound | The press control falls 18.4 cm (not a whole step), seven controls hang, then the fall is 12, 59.3, 100.9 and 136.1 cm a control, each gain 85% of the one before. A pound from the apex of a spin hangs one control longer and starts at 36 cm, which a control-by-control model cannot hold with the other. | `pound_press_speed`, `pound_hang_controls` 7, `pound_fall` (twelve entries, the last for good) |
+| Ground pound | The original fit used the high backflip capture and estimated the fall in 30 Hz controls. The optional Wii-frame response below also covers rising inputs, short jumps and air spins. | `pound_press_speed`, `pound_hang_controls` and `pound_fall` in the default import |
 | Turn at speed | Reversing the stick at a run swings the heading in growing steps and does not slow the run: 90 degrees take 9 controls, 180 degrees 13, in both courses. The jump during the swing is the ordinary running jump, with the run's heading (what the "side flip" capture really shows). | `ground_response.turn`: steps of 6, 10, 10, 11, 12, 14, 15, 16, 17, 17, 18, 18 degrees; a side flip needs the facing within 0.9 of opposite |
 | Side flip | The capture named `side_flip` (a jump three controls after the stick is reversed) is the ordinary jump: the same 22, 41.3, 35 cm rise as `jump` and `rj12`. It was only the old braking that made it a side flip. | no separate figures |
 
@@ -311,6 +325,28 @@ a temporary Dolphin profile for partial-stick captures. `--read-stick` also
 records the processed stick amplitude on the verified Galaxy 2 USA executable.
 The binding multiplier and the in-game amplitude are separate measurements.
 Pass the matched simulator input with `dolphin_scenario_compare.py --stick-amplitude`.
+
+### Ground pound at Wii frame timing (6 December 2026)
+
+Import Sweet Sweet (`BeltConveyerExGalaxy`) or Twisty Trials
+(`SecretAthleticGalaxy`) at the default scale with `--measured-ground-pound`.
+The option models two Wii frames per 30 Hz control. The press carries one
+frame of vertical motion, which can still be upward. The first downward
+frame of the plunge was 17 frames after the press in Sweet Sweet and 18 in
+the ordinary Twisty captures. Interrupting the early lift of an air spin in
+the measured Twisty trace delayed the plunge to frame 43. The plunge starts
+at 12, 24, 35.28 and 45.6576 cm per Wii frame. From the third falling frame,
+each step retains 92% of the gap to the fitted asymptote, subject to the
+simulator's speed cap.
+
+Across eight paired captures, maximum vertical error was at most 0.976 cm
+over the compared airborne intervals, measured from each run's height
+immediately before the press. The comparison covers the approach to the
+floor and leaves touchdown, long plunges and the exact spin timing boundary
+open. Use `dolphin_scenario.py --frames-per-decision 1` for a fresh capture.
+The comparison tool can pair the capture when inputs are constant in each
+two-frame group. The opt-in keeps existing level files and replay physics
+compatible. [Inputs and errors](../benchmarks/galaxy_ground_pound_20261206.json).
 
 ### Horizontal crouch walk (5 December 2026)
 

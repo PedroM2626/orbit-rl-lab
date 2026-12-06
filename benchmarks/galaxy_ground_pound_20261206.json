@@ -1,0 +1,534 @@
+{
+  "platform": "Windows x64, isolated MSVC debug build, Rust 1.100.0",
+  "library_sha256": "2f7e66675bb5490a66c5b5893168c23e6d710e83c939db2d0a31bd94917e495c",
+  "capture_hz": 60,
+  "native_control_hz": 30,
+  "vertical_error_reference": "Relative to each run's height immediately before pressing Z. The window ends before original touchdown (or before the configured cutoff). No claim about absolute trajectory or contact.",
+  "dolphin_executable_sha256": "b9f2131c647bdcd82d3846a4a820d978316ca55b517493d51503ea9f4b016fc4",
+  "optional_import_flag": "--measured-ground-pound",
+  "ground_pound_runs": {
+    "sweet-ordinary": {
+      "course": "sweet-sweet",
+      "slot": 1,
+      "state_sha256": "64803de568f274c12927301ef6ef3753cff2afea5cf7954652b22bf43840a0e1",
+      "phases_in_wii_frames": [
+        [
+          20,
+          []
+        ],
+        [
+          12,
+          [
+            "jump"
+          ]
+        ],
+        [
+          16,
+          []
+        ],
+        [
+          4,
+          [
+            "crouch"
+          ]
+        ],
+        [
+          120,
+          []
+        ]
+      ],
+      "local_capture_sha256": "3a6084d49e66f9fc9f7124bb378e0bff8ecd1a6d197514d28e5bcffacbf7c54a",
+      "compared_controls": 8,
+      "baseline": {
+        "press_error_cm": 9.8,
+        "airborne_rmse_cm": 9.8,
+        "airborne_max_cm": 9.8
+      },
+      "candidate": {
+        "press_error_cm": 0.0,
+        "airborne_rmse_cm": 0.0,
+        "airborne_max_cm": 0.0
+      }
+    },
+    "twisty-ordinary": {
+      "course": "twisty",
+      "slot": 1,
+      "state_sha256": "c96dff1c6aca43154ec737a1d4ad469a87cdf0882131f650eb09212735e9e347",
+      "phases_in_wii_frames": [
+        [
+          20,
+          []
+        ],
+        [
+          12,
+          [
+            "jump"
+          ]
+        ],
+        [
+          16,
+          []
+        ],
+        [
+          4,
+          [
+            "crouch"
+          ]
+        ],
+        [
+          120,
+          []
+        ]
+      ],
+      "local_capture_sha256": "baf3ff75f78fe418133037723395d6496ae08e7f09ae80c573b0af40196fa403",
+      "compared_controls": 8,
+      "baseline": {
+        "press_error_cm": 9.7998,
+        "airborne_rmse_cm": 9.7998,
+        "airborne_max_cm": 9.7998
+      },
+      "candidate": {
+        "press_error_cm": 0.0,
+        "airborne_rmse_cm": 0.0,
+        "airborne_max_cm": 0.0
+      }
+    },
+    "twisty-apex": {
+      "course": "twisty",
+      "slot": 1,
+      "state_sha256": "c96dff1c6aca43154ec737a1d4ad469a87cdf0882131f650eb09212735e9e347",
+      "phases_in_wii_frames": [
+        [
+          20,
+          []
+        ],
+        [
+          6,
+          [
+            "crouch"
+          ]
+        ],
+        [
+          2,
+          [
+            "crouch",
+            "jump"
+          ]
+        ],
+        [
+          34,
+          []
+        ],
+        [
+          8,
+          [
+            "spin"
+          ]
+        ],
+        [
+          32,
+          []
+        ],
+        [
+          4,
+          [
+            "crouch"
+          ]
+        ],
+        [
+          88,
+          []
+        ]
+      ],
+      "local_capture_sha256": "d250ba7738c9fb80e60d45276c4d26b90078d190af43bb2a28194a54575bb6ca",
+      "compared_controls": 14,
+      "baseline": {
+        "press_error_cm": 6.775,
+        "airborne_rmse_cm": 48.1809,
+        "airborne_max_cm": 105.8629
+      },
+      "candidate": {
+        "press_error_cm": 0.975,
+        "airborne_rmse_cm": 0.975,
+        "airborne_max_cm": 0.9751
+      }
+    },
+    "twisty-during-spin": {
+      "course": "twisty",
+      "slot": 1,
+      "state_sha256": "c96dff1c6aca43154ec737a1d4ad469a87cdf0882131f650eb09212735e9e347",
+      "phases_in_wii_frames": [
+        [
+          20,
+          []
+        ],
+        [
+          6,
+          [
+            "crouch"
+          ]
+        ],
+        [
+          2,
+          [
+            "crouch",
+            "jump"
+          ]
+        ],
+        [
+          34,
+          []
+        ],
+        [
+          8,
+          [
+            "spin"
+          ]
+        ],
+        [
+          6,
+          []
+        ],
+        [
+          4,
+          [
+            "crouch"
+          ]
+        ],
+        [
+          114,
+          []
+        ]
+      ],
+      "local_capture_sha256": "41ee6af69008772a37e03483e1eb9c4b3bc75f82e65e972426ca2dce1ea84f41",
+      "compared_controls": 27,
+      "baseline": {
+        "press_error_cm": 8.625,
+        "airborne_rmse_cm": 453.2634,
+        "airborne_max_cm": 711.7743
+      },
+      "candidate": {
+        "press_error_cm": 0.0,
+        "airborne_rmse_cm": 0.0,
+        "airborne_max_cm": 0.0001
+      }
+    },
+    "twisty-backflip-rising": {
+      "course": "twisty",
+      "slot": 1,
+      "state_sha256": "c96dff1c6aca43154ec737a1d4ad469a87cdf0882131f650eb09212735e9e347",
+      "phases_in_wii_frames": [
+        [
+          20,
+          []
+        ],
+        [
+          6,
+          [
+            "crouch"
+          ]
+        ],
+        [
+          2,
+          [
+            "crouch",
+            "jump"
+          ]
+        ],
+        [
+          20,
+          []
+        ],
+        [
+          4,
+          [
+            "crouch"
+          ]
+        ],
+        [
+          90,
+          []
+        ]
+      ],
+      "local_capture_sha256": "1fb8a8dd5cd996ab05d9259ab6c4f96058a4af96e8e2ef6e1b8fef27f162e5df",
+      "compared_controls": 13,
+      "baseline": {
+        "press_error_cm": 32.4,
+        "airborne_rmse_cm": 56.7151,
+        "airborne_max_cm": 104.5689
+      },
+      "candidate": {
+        "press_error_cm": 0.45,
+        "airborne_rmse_cm": 0.45,
+        "airborne_max_cm": 0.4502
+      }
+    },
+    "twisty-backflip-falling": {
+      "course": "twisty",
+      "slot": 1,
+      "state_sha256": "c96dff1c6aca43154ec737a1d4ad469a87cdf0882131f650eb09212735e9e347",
+      "phases_in_wii_frames": [
+        [
+          20,
+          []
+        ],
+        [
+          6,
+          [
+            "crouch"
+          ]
+        ],
+        [
+          2,
+          [
+            "crouch",
+            "jump"
+          ]
+        ],
+        [
+          52,
+          []
+        ],
+        [
+          4,
+          [
+            "crouch"
+          ]
+        ],
+        [
+          90,
+          []
+        ]
+      ],
+      "local_capture_sha256": "e1b5898442704f3499ccf69b805277e5e16aa4de216da2eed0dbd0b19e9f51b1",
+      "compared_controls": 13,
+      "baseline": {
+        "press_error_cm": 3.6,
+        "airborne_rmse_cm": 33.1039,
+        "airborne_max_cm": 75.769
+      },
+      "candidate": {
+        "press_error_cm": 0.45,
+        "airborne_rmse_cm": 0.45,
+        "airborne_max_cm": 0.4502
+      }
+    },
+    "twisty-rising": {
+      "course": "twisty",
+      "slot": 1,
+      "state_sha256": "c96dff1c6aca43154ec737a1d4ad469a87cdf0882131f650eb09212735e9e347",
+      "phases_in_wii_frames": [
+        [
+          20,
+          []
+        ],
+        [
+          12,
+          [
+            "jump"
+          ]
+        ],
+        [
+          2,
+          []
+        ],
+        [
+          4,
+          [
+            "crouch"
+          ]
+        ],
+        [
+          90,
+          []
+        ]
+      ],
+      "local_capture_sha256": "fff07d693618d899b2d9ca36df1732aff303ea9c9f47c75743b36267ce2b7755",
+      "compared_controls": 10,
+      "baseline": {
+        "press_error_cm": 27.7998,
+        "airborne_rmse_cm": 34.2757,
+        "airborne_max_cm": 63.0996
+      },
+      "candidate": {
+        "press_error_cm": 0.0,
+        "airborne_rmse_cm": 0.0,
+        "airborne_max_cm": 0.0001
+      }
+    },
+    "twisty-spin-tail": {
+      "course": "twisty",
+      "slot": 1,
+      "state_sha256": "c96dff1c6aca43154ec737a1d4ad469a87cdf0882131f650eb09212735e9e347",
+      "phases_in_wii_frames": [
+        [
+          20,
+          []
+        ],
+        [
+          6,
+          [
+            "crouch"
+          ]
+        ],
+        [
+          2,
+          [
+            "crouch",
+            "jump"
+          ]
+        ],
+        [
+          34,
+          []
+        ],
+        [
+          8,
+          [
+            "spin"
+          ]
+        ],
+        [
+          18,
+          []
+        ],
+        [
+          4,
+          [
+            "crouch"
+          ]
+        ],
+        [
+          90,
+          []
+        ]
+      ],
+      "local_capture_sha256": "cb9c4c43f16490fdabbbcc03012bed29f9c28a73117c2f72431ee1668a79b2d7",
+      "compared_controls": 15,
+      "baseline": {
+        "press_error_cm": 1.025,
+        "airborne_rmse_cm": 44.5895,
+        "airborne_max_cm": 102.0126
+      },
+      "candidate": {
+        "press_error_cm": 0.875,
+        "airborne_rmse_cm": 0.875,
+        "airborne_max_cm": 0.875
+      }
+    }
+  },
+  "center_recorded_branch": {
+    "method": "Existing impact seed on the locally imported Center with source lava rail and fire enabled. Moving actors begin at simulator reset phase.",
+    "dolphin_safe_bounce_frame": 3802,
+    "contact_samples": [
+      {
+        "frame": 3801,
+        "position_error_m": 0.1369,
+        "native_grounded": false,
+        "native_ground_support": null,
+        "native_ground_restarts_fire_dance": false,
+        "native_health": 2,
+        "dolphin_health": 2
+      },
+      {
+        "frame": 3803,
+        "position_error_m": 1.1676,
+        "native_grounded": false,
+        "native_ground_support": null,
+        "native_ground_restarts_fire_dance": false,
+        "native_health": 2,
+        "dolphin_health": 2
+      },
+      {
+        "frame": 3805,
+        "position_error_m": 2.3349,
+        "native_grounded": false,
+        "native_ground_support": null,
+        "native_ground_restarts_fire_dance": false,
+        "native_health": 2,
+        "dolphin_health": 2
+      },
+      {
+        "frame": 3807,
+        "position_error_m": 3.4943,
+        "native_grounded": false,
+        "native_ground_support": null,
+        "native_ground_restarts_fire_dance": false,
+        "native_health": 2,
+        "dolphin_health": 2
+      },
+      {
+        "frame": 3809,
+        "position_error_m": 4.6442,
+        "native_grounded": false,
+        "native_ground_support": null,
+        "native_ground_restarts_fire_dance": false,
+        "native_health": 2,
+        "dolphin_health": 2
+      },
+      {
+        "frame": 3811,
+        "position_error_m": 5.5698,
+        "native_grounded": true,
+        "native_ground_support": null,
+        "native_ground_restarts_fire_dance": true,
+        "native_health": 2,
+        "dolphin_health": 2
+      },
+      {
+        "frame": 3813,
+        "position_error_m": 4.9707,
+        "native_grounded": false,
+        "native_ground_support": null,
+        "native_ground_restarts_fire_dance": false,
+        "native_health": 1,
+        "dolphin_health": 2
+      }
+    ],
+    "clock_experiment": {
+      "method": "Offset continuous rotating mesh clocks only. Lava actor, trigger and player state are not synchronized. Offsets are diagnostic hypotheses, not fit parameters.",
+      "recorded_branch": [
+        {
+          "mesh_clock_offset_seconds": 0.0,
+          "first_native_grounded_pair": 3811,
+          "first_native_grounded_support": null,
+          "first_native_grounded_is_burning": true,
+          "first_native_safe_bounce_pair": 3889,
+          "position_error_at_frame_3803_m": 1.1676
+        },
+        {
+          "mesh_clock_offset_seconds": 61.8166667,
+          "first_native_grounded_pair": 3811,
+          "first_native_grounded_support": null,
+          "first_native_grounded_is_burning": true,
+          "first_native_safe_bounce_pair": null,
+          "position_error_at_frame_3803_m": 1.1676
+        },
+        {
+          "mesh_clock_offset_seconds": 67.5333333,
+          "first_native_grounded_pair": 3847,
+          "first_native_grounded_support": "koopavs3rotatestepd_e3b32d1b9e71_collision_0",
+          "first_native_grounded_is_burning": false,
+          "first_native_safe_bounce_pair": 3803,
+          "position_error_at_frame_3803_m": 0.4158
+        },
+        {
+          "mesh_clock_offset_seconds": 68.5333333,
+          "first_native_grounded_pair": 3815,
+          "first_native_grounded_support": "koopavs3rotatestepd_e3b32d1b9e71_collision_0",
+          "first_native_grounded_is_burning": false,
+          "first_native_safe_bounce_pair": 3817,
+          "position_error_at_frame_3803_m": 0.5205
+        },
+        {
+          "mesh_clock_offset_seconds": 69.5333333,
+          "first_native_grounded_pair": 3847,
+          "first_native_grounded_support": "koopavs3rotatestepd_e3b32d1b9e71_collision_0",
+          "first_native_grounded_is_burning": false,
+          "first_native_safe_bounce_pair": 3803,
+          "position_error_at_frame_3803_m": 0.4169
+        }
+      ]
+    }
+  }
+}

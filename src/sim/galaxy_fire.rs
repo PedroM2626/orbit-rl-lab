@@ -263,7 +263,7 @@ mod tests {
     #[ignore = "requires private Dolphin captures and locally imported Center collision"]
     fn center_fire_spatial_probe() {
         use crate::level::Level;
-        use crate::sim::{tangent, CompiledLevel, State};
+        use crate::sim::{tangent, CompiledLevel, State, Support};
         use serde_json::{json, Value};
         use std::{env, fs};
 
@@ -275,12 +275,30 @@ mod tests {
             serde_json::from_slice(&fs::read(path("GALAXY_FIRE_CAPTURE")).unwrap()).unwrap();
         let vector =
             |row: &Value, field: &str| serde_json::from_value::<Vec3>(row[field].clone()).unwrap();
+        // Experimental offset for continuous mesh motion. A scene frame does not
+        // establish when each actor was activated, so the default remains zero.
+        let mesh_clock = env::var("GALAXY_FIRE_MESH_CLOCK_SECONDS")
+            .ok()
+            .map_or(0.0, |value| {
+                value.parse::<f32>().expect("mesh clock in seconds")
+            });
+        assert!(mesh_clock.is_finite() && mesh_clock >= 0.0);
         let mut result = serde_json::Map::new();
         for (name, rows) in branches.as_object().unwrap() {
             let rows = rows.as_array().unwrap();
             let before = &rows[0];
             let hit = &rows[1];
             let mut state = State::new(&course, 0);
+            for (i, running) in state.mesh_dyn.iter_mut().enumerate() {
+                let mesh = &course.level.meshes[course.moving_meshes[i].mesh];
+                if mesh
+                    .motion
+                    .as_ref()
+                    .is_some_and(|motion| motion.kind == "rotate" && motion.trigger_delay.is_none())
+                {
+                    running.clock = mesh_clock;
+                }
+            }
             state.up = -vector(hit, "gravity").normalize();
             state.position = vector(before, "position") * 0.01 + state.up * state.body_radius();
             state.facing = vector(hit, "front");
@@ -291,18 +309,33 @@ mod tests {
             for samples in rows[1..].chunks_exact(2) {
                 let (right, forward) = tangent(state.up);
                 let world_pad = vector(&samples[0], "pad");
+                let start = state.position;
                 state.step(
                     &course,
                     &[right.dot(world_pad), forward.dot(world_pad), 0., 0., 0.],
                 );
                 let foot = state.position - state.up * state.body_radius();
                 let pos_error = foot - vector(&samples[1], "position") * 0.01;
+                let support = match state.support {
+                    Some(Support::Platform(i)) => Some(&course.level.platforms[i].id),
+                    Some(Support::Mesh(i)) => {
+                        Some(&course.level.meshes[course.moving_meshes[i].mesh].id)
+                    }
+                    Some(Support::Collapse(i)) => {
+                        Some(&course.level.meshes[course.collapse_meshes[i].mesh].id)
+                    }
+                    None => None,
+                };
                 records.push(json!({
                     "frame": samples[1]["frame"],
                     "position_error_m": pos_error.to_array(),
                     "up_error": state.up.distance(-vector(&samples[1], "gravity")),
                     "native_burn": state.json(&course).get("galaxy_burn"),
                     "native_grounded": state.grounded,
+                    "native_ground_support": support,
+                    "native_ground_burning": state.ground_props.burning,
+                    "native_ground_restarts_fire_dance": state.ground_props.galaxy_fire_floor,
+                    "native_step_m": state.position.distance(start),
                     "native_health": state.health,
                     "dolphin_health": samples[1]["health"],
                     "dolphin_grounded": samples[1]["grounded"],

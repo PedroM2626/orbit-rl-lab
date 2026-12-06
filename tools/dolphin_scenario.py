@@ -1,8 +1,9 @@
-"""Record Mario's movement in Dolphin for a scripted sequence of inputs, one sample per native control.
+"""Record Mario's movement in Dolphin for a scripted sequence of inputs.
 
 Requires the author's smg-rl checkout and its native Dolphin build (see compare_dolphin.py).
-A scenario is a list of phases `[decisions, [keys...]]`; one decision is two Wii frames, one native
-control at 30 Hz. Keys are those of compare_dolphin.controls: w a s d jump crouch spin. The Wii inputs
+A scenario is a list of phases `[decisions, [keys...]]`. A decision defaults to two Wii frames,
+one native control at 30 Hz. Pass `--frames-per-decision 1` to sample every Wii frame.
+Keys are those of compare_dolphin.controls: w a s d jump crouch spin. The Wii inputs
 are camera-relative, so `w` is the course's forward heading.
 
   python tools/dolphin_scenario.py --course sweet-sweet --scenario '[[10,[]],[20,["w"]],[1,["w","jump"]],[40,[]]]' --output out.json
@@ -48,6 +49,7 @@ def main():
     parser.add_argument("--slot", type=int)
     parser.add_argument("--graphics", choices=("D3D", "Vulkan"), default="D3D")
     parser.add_argument("--scenario", required=True, help="JSON list of [decisions, [keys]] or a file holding it")
+    parser.add_argument("--frames-per-decision", type=int, choices=(1, 2), default=2)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--stick-scale", type=float, default=1.0,
                         help="Scale the four Nunchuk stick bindings in a temporary input profile")
@@ -84,11 +86,11 @@ def main():
                         assets=str(args.states.resolve()),
                         user=str(ROOT / "local_assets/dolphin_probe" / state_hash[:16] / "template"),
                         runs=str(args.output.resolve().parent))
-    cfg["parallel"].update(hidden=True, quiet_ui=True, frame_skip=2, graphics_backend=args.graphics,
+    cfg["parallel"].update(hidden=True, quiet_ui=True, frame_skip=args.frames_per_decision, graphics_backend=args.graphics,
                            startup_timeout=35, timeout=30)
     cfg["variations"][0]["start_slot"] = slot
     result = {"course": args.course, "slot": slot, "state_sha256": state_hash, "phases": phases,
-              **native_identity, "frames_per_decision": 2, "samples": []}
+              **native_identity, "frames_per_decision": args.frames_per_decision, "samples": []}
     dolphin = None
     temporary = None
     original_worker = background.prepare_worker

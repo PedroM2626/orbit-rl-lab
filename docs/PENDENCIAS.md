@@ -435,6 +435,11 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   O salto parado medido a partir da nuvem teve ápice de 3,321 m, com
   32,4 m/s² na subida e 16,2 m/s² na descida. O sensor da flor ficou ativo
   durante o retorno. Ainda falta verificar a primeira coleta possível. [Medições e replay](../benchmarks/galaxy_offline_calibration_20261205.json).
+- A opção `--measured-ground-pound` usa os tempos de 60 Hz medidos em Sweet
+  Sweet e Twisty Trials. Nos oito replays pareados, o erro vertical máximo
+  ficou abaixo de 1 cm no trecho aéreo, a partir da altura imediatamente
+  anterior ao comando. Ainda faltam medições da colisão no pouso, das quedas
+  longas e do limite exato da suspensão durante o giro. [Capturas e comparação](../benchmarks/galaxy_ground_pound_20261206.json).
 - A opção `--source-lava-rail` reproduz a duração das quatro travessias de
   lava de Center observadas no Dolphin, com erro máximo de 1 cm na posição.
   O replay de Center passa em oito sementes com a opção ativa no MSVC. A captura
@@ -456,6 +461,13 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   o alinhamento dos relógios dos atores, o clipping pela câmera, os efeitos,
   a câmera dinâmica e a verificação de sensores e
   prioridade de colisões por quadro. [Captura dos trilhos](../benchmarks/galaxy_lava_dolphin_20261205.json).
+  A telemetria de contato localizou a primeira divergência ampla de `recorded`:
+  o quique original ocorre em piso seguro no quadro 3802 e o simulador
+  permanece no ar até alcançar piso de fogo no par encerrado em 3811.
+  Dois deslocamentos experimentais dos relógios das plataformas giratórias
+  recuperaram o quique no par esperado, com erro de posição de cerca de
+  42 cm. Ainda falta sincronizar os relógios com o estado real de cada ator.
+  [Amostras do contato](../benchmarks/galaxy_ground_pound_20261206.json).
   [Comparação das reações](IMPORT_GALAXY.md#strong-fire-hit-response).
 - `LavaProminenceTriple`: em 5 de dezembro de 2026 o sensor angular de três
   arcos (`sNoSensorTable`, raio `1900 * scale_y`, esfera `80 * scale_y`, rotação

@@ -1495,6 +1495,17 @@ struct StepEdge {
     fresh: bool,
 }
 
+fn galaxy_pound_fall_speed(frame: u32) -> f32 {
+    // Downward displacement in cm/Wii frame. After the first two frames,
+    // displacement approaches 165 cm, retaining 92% of the gap per frame.
+    let cm = if frame == 0 {
+        12.0
+    } else {
+        165.0 - 141.0 * 0.92_f32.powi((frame - 1).min(200) as i32)
+    };
+    cm * 0.6
+}
+
 #[derive(Clone, Copy)]
 enum AirReaction {
     Backflip,
@@ -1897,8 +1908,10 @@ pub struct State {
     launch_lag: f32,
     /// Metres of the launch control's run it has not made yet.
     launch_lag_forward: f32,
-    /// Controls since a Galaxy ground pound began.
+    /// Elapsed controls (legacy) or Wii frames.
     galaxy_pound_index: Option<u32>,
+    #[serde(skip)]
+    galaxy_pound_release: u32,
     /// Controls a Galaxy turn has swung the heading.
     turn_index: u32,
     #[serde(skip)]
@@ -2309,6 +2322,7 @@ impl State {
             launch_lag: 0.0,
             launch_lag_forward: 0.0,
             galaxy_pound_index: None,
+            galaxy_pound_release: 0,
             turn_index: 0,
             crouch_held: false,
             ground_pound: false,
@@ -3789,6 +3803,8 @@ impl State {
         if self.riding_yoshi && crouch && jump {
             self.leave_yoshi();
         }
+        let pre_pound_reaction = self.air_reaction;
+        let pre_pound_long_jump = self.long_jump;
         if crouch
             && !self.crouch_held
             && !self.grounded
@@ -4869,23 +4885,65 @@ impl State {
                         vertical = -self.up * pound.fall_speed;
                     }
                 } else if let Some(moves) = physics.galaxy_moves {
-                    // The Galaxy pound: the press control falls a little, the character hangs, then the
-                    // fall speeds up control by control (measured in Dolphin).
-                    if sub == 0 {
-                        self.galaxy_pound_index =
-                            Some(self.galaxy_pound_index.map_or(0, |index| index + 1));
-                    }
-                    let index = self.galaxy_pound_index.unwrap_or(0);
                     planar = Vec3::ZERO;
                     pound_holds = true;
-                    vertical = if index == 0 {
-                        -self.up * moves.pound_press_speed
-                    } else if index <= moves.pound_hang_controls {
-                        Vec3::ZERO
+                    if let Some(first_fall_frame) = moves.pound_fall_frame {
+                        if sub == 0 || sub == half_control {
+                            if let Some(frame) = &mut self.galaxy_pound_index {
+                                *frame += 1;
+                            } else {
+                                let next_spin = self.air_spin_index.map(|i| i + 1);
+                                let spin = physics.air_spin_response.zip(next_spin);
+                                let spin_lift = spin.is_some_and(|(r, i)| i < r.lift_controls);
+                                self.galaxy_pound_release = moves
+                                    .pound_spin_fall_frame
+                                    .filter(|_| spin_lift)
+                                    .unwrap_or(first_fall_frame);
+                                self.galaxy_pound_index = Some(0);
+                                if let Some((response, i)) = spin {
+                                    let speed = response.speed(i).unwrap_or(response.release_speed);
+                                    let within_frame =
+                                        if spin_lift { response.step * 0.25 } else { 0.0 };
+                                    vertical = self.up * (speed + within_frame);
+                                } else if !matches!(
+                                    pre_pound_reaction,
+                                    Some(AirReaction::SampledJump { .. })
+                                ) {
+                                    let scale = if pre_pound_long_jump {
+                                        physics.long_jump_gravity_scale
+                                    } else {
+                                        physics.air_gravity_scale
+                                    };
+                                    vertical +=
+                                        self.up * gravity.dot(self.up) * (CONTROL_DT * 0.5 * scale);
+                                }
+                                self.air_spin_pending = false;
+                                self.air_spin_index = None;
+                                self.air_spin_from_long_jump = false;
+                                self.directional_spin = None;
+                            }
+                        }
+                        let frame = self.galaxy_pound_index.unwrap_or(0);
+                        if let Some(fall) = frame.checked_sub(self.galaxy_pound_release) {
+                            vertical = -self.up * galaxy_pound_fall_speed(fall);
+                        } else if frame != 0 {
+                            vertical = Vec3::ZERO;
+                        }
                     } else {
-                        let step = (index - moves.pound_hang_controls - 1) as usize;
-                        -self.up * moves.pound_fall[step.min(moves.pound_fall.len() - 1)]
-                    };
+                        if sub == 0 {
+                            self.galaxy_pound_index =
+                                Some(self.galaxy_pound_index.map_or(0, |index| index + 1));
+                        }
+                        let index = self.galaxy_pound_index.unwrap_or(0);
+                        vertical = if index == 0 {
+                            -self.up * moves.pound_press_speed
+                        } else if index <= moves.pound_hang_controls {
+                            Vec3::ZERO
+                        } else {
+                            let step = (index - moves.pound_hang_controls - 1) as usize;
+                            -self.up * moves.pound_fall[step.min(moves.pound_fall.len() - 1)]
+                        };
+                    }
                 } else {
                     vertical = -self.up * 24.0;
                 }

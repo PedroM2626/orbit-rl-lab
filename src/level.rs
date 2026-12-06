@@ -2334,12 +2334,23 @@ pub struct GalaxyMoves {
     pub pound_press_speed: f32,
     pub pound_hang_controls: u32,
     pub pound_fall: [f32; 12],
+    /// First falling frame after the press, counted at 60 Hz.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pound_fall_frame: Option<u32>,
+    /// First falling frame when a pound interrupts the lift of an air spin.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pound_spin_fall_frame: Option<u32>,
 }
 impl GalaxyMoves {
     fn validate(&self) -> bool {
         self.backflip_delay <= 8
             && self.backflip_hold <= 120
             && self.pound_hang_controls <= 60
+            && self.pound_fall_frame.is_none_or(|n| (2..=120).contains(&n))
+            && self.pound_spin_fall_frame.is_none_or(|n| {
+                self.pound_fall_frame
+                    .is_some_and(|ordinary| (ordinary..=120).contains(&n))
+            })
             && [
                 self.backflip_decay,
                 self.long_jump_lag,
