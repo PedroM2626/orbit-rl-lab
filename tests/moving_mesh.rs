@@ -132,6 +132,53 @@ fn conveyor_floor_transports_without_changing_its_geometry() {
 }
 
 #[test]
+fn open_loop_rail_wrap_does_not_teleport_rider() {
+    let level: Level = serde_json::from_value(json!({
+        "schema_version": 1,
+        "id": "rail_wrap",
+        "name": "Open loop rail wrap",
+        "spawn": {"position": [0, 0.45, -0.5]},
+        "bounds": {"min": [-120, -30, -120], "max": [120, 50, 120]},
+        "meshes": [
+            {
+                "id": "conveyor",
+                "position": [0, 0, 0],
+                "vertices": [[-4, 0, -4], [4, 0, -4], [4, 0, 4], [-4, 0, 4]],
+                "triangles": [[0, 2, 1], [0, 3, 2]],
+                "motion": {
+                    "kind": "ping_pong",
+                    "axis": [0, 0, 1],
+                    "speed": 0,
+                    "amplitude": 0,
+                    "path": [[0, 0, -96], [0, 0, 0]],
+                    "path_speed": 4.8,
+                    "path_phase": 95.5,
+                    "path_loop": true
+                }
+            }
+        ]
+    }))
+    .unwrap();
+    let compiled = CompiledLevel::new(level, "").unwrap();
+    let mut state = State::new(&compiled, 0);
+    // Step across the end-of-rail wrap (~0.104 s = ~3 controls at 4.8 m/s).
+    let mut carried_before_wrap = false;
+    for _ in 0..10 {
+        state.step(&compiled, &[0.0; 5]);
+        if state.grounded && state.position.z > -0.45 {
+            carried_before_wrap = true;
+        }
+        assert!(
+            state.position.z > -5.0,
+            "rider was teleported across open path_loop wrap to z={}",
+            state.position.z
+        );
+    }
+    assert!(carried_before_wrap, "rider should be carried before the rail wraps");
+    assert!(!state.grounded, "rider should lose support once the sole platform wraps away");
+}
+
+#[test]
 fn same_priority_gravity_blends_inverse_square_weights() {
     let level:Level=serde_json::from_value(json!({
         "schema_version":1,"id":"blend","name":"Gravity blend",

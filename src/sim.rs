@@ -4077,18 +4077,35 @@ impl State {
                     Support::Mesh(i) => self.mesh_pose(c, i),
                     Support::Collapse(_) => (Vec3::ZERO, Quat::IDENTITY),
                 };
-                let contact = self.carry_offset(c, Some(support));
-                let local = oldq.conjugate() * (self.position - contact - oldp);
-                let new_scale = match support {
-                    Support::Mesh(j) => self.mesh_scale(c, j),
-                    _ => Vec3::ONE,
-                };
-                self.position = contact
-                    + if old_scale == Vec3::ONE && new_scale == Vec3::ONE {
-                        newp + newq * local
-                    } else {
-                        newp + newq * (local / old_scale * new_scale)
+                // An open `path_loop` rail (such as Sweet Sweet's entrance conveyors) wraps
+                // discontinuously from the end of the rail back to its start. Never teleport
+                // a grounded rider across that wrap; release support so collision resolves
+                // against whatever floor remains beneath the player.
+                let wrapped = matches!(support, Support::Mesh(i) if {
+                    let mesh = &c.level.meshes[c.moving_meshes[i].mesh];
+                    mesh.motion.as_ref().is_some_and(|m| {
+                        m.path_loop
+                            && m.path.len() >= 2
+                            && newp.distance(oldp)
+                                > m.path_speed.abs() * DT * c.time_scale.abs() * 4.0 + 0.5
+                    })
+                });
+                if wrapped {
+                    self.support = None;
+                } else {
+                    let contact = self.carry_offset(c, Some(support));
+                    let local = oldq.conjugate() * (self.position - contact - oldp);
+                    let new_scale = match support {
+                        Support::Mesh(j) => self.mesh_scale(c, j),
+                        _ => Vec3::ONE,
                     };
+                    self.position = contact
+                        + if old_scale == Vec3::ONE && new_scale == Vec3::ONE {
+                            newp + newq * local
+                        } else {
+                            newp + newq * (local / old_scale * new_scale)
+                        };
+                }
             }
             if self.grounded || self.in_water || self.pole.is_some() {
                 self.hover_target = f32::NAN;

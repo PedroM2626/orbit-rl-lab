@@ -401,9 +401,18 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   [Capturas e raios de piso](../benchmarks/sweet_sweet_running_jump_60hz_20261206.json).
   A opção `--source-sweet-entrance-rail` corrige 20 cm na posição lateral
   dos seis atores da entrada. Com as fases individuais medidas no Dolphin,
-  o salto longo manteve o apoio no controle 70 em ambos. Ainda falta verificar
-  a fase ao iniciar a missão e o transporte do personagem no retorno do
-  trilho. [Medição dos seis atores](../benchmarks/sweet_sweet_entrance_rail_20261206.json).
+  o salto longo manteve o apoio no controle 70 em ambos e caiu no buraco no
+  mesmo controle 89 (erro vertical de 0,1 cm; erro 3D de 3,8–13,2 cm nos
+  controles 65–75). Em 6 de dezembro de 2026, `src/sim.rs` passou a soltar o
+  apoio no retorno descontínuo de trilhos abertos com `path_loop` em vez de
+  teleportar o personagem pelo comprimento do trilho
+  (`tests/moving_mesh.rs::open_loop_rail_wrap_does_not_teleport_rider`), e a
+  gravação opcional open-loop com `--source-sweet-entrance-rail` e
+  `--measured-sweet-running-jump` (`examples/sequences/optional_galaxy/sweet_sweet_entrance_rail_running_jump.json`)
+  passou em 8/8 sementes com vida cheia (8/8 HP) e zero mortes em 1.789 controles.
+  Ainda falta verificar a fase inicial ao entrar na missão sem injeção da captura.
+  [Medição dos seis atores](../benchmarks/sweet_sweet_entrance_rail_20261206.json).
+  [Retorno de trilho e rotas opcionais](../benchmarks/galaxy_fidelity_wrap_and_routes_20261206.json).
   Center atrasou um controle. Com 16 controles de corrida em Sweet Sweet, o
   simulador tocou a borda e voltou a cair.
   [Capturas a 30 Hz](IMPORT_GALAXY.md#walking-and-braking-at-30-hz).
@@ -421,9 +430,12 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   durante o agachamento caiu de `19,47 cm` para `0,14 cm`, mas a subida posterior
   da escadaria com rumo fixo diverge). `--measured-partial-crawl` calibra a
   velocidade horizontal sustentada em piso plano em Twisty Trials para cinco
-  amplitudes parciais. Faltam as rampas, a arrancada com analógico parcial,
-  o movimento vertical ao soltar o agachamento e atualizar as rotas de Double
-  Time e Center com a opção `--measured-crawl` ativa. Em pé, a opção
+  amplitudes parciais. Em 6 de dezembro de 2026 foram gravadas e verificadas em
+  8/8 sementes open-loop as rotas opcionais com `--measured-crawl` para Double Time
+  (`2.626` controles, `8/8 HP`, `0` mortes) e Center (`7.231` controles, `3/8 HP`,
+  `0` mortes) ([evidência](../benchmarks/galaxy_fidelity_wrap_and_routes_20261206.json)).
+  Faltam as rampas, a arrancada com analógico parcial e o movimento vertical ao
+  soltar o agachamento. Em pé, a opção
   `--measured-partial-walk` reproduz as faixas de velocidade de Twisty Trials
   em piso plano, com erro planar médio de até 0,26 cm em oito amplitudes.
   [Medições](IMPORT_GALAXY.md#partial-stick-crawl-in-twisty-trials).

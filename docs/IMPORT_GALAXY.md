@@ -497,8 +497,11 @@ crouch in Twisty Trials and Center. The crouch animation's vertical motion,
 slopes, partial-stick calibration and the full return to walking still need
 comparison. The default import continues to replay all four existing course
 recordings. With the option enabled, Sweet Sweet and Spinning and Spinning
-passed eight seeds each on Windows MSVC. Double Time and Center need new
-recordings for that setting.
+passed eight seeds each on Windows MSVC, and on 6 December 2026 open-loop
+recordings for Double Time (`examples/sequences/optional_galaxy/twisty_double_time_measured_crawl.json`,
+2,626 controls, 8/8 HP, 0 deaths) and Center (`examples/sequences/optional_galaxy/center_course_before_bowser_measured_crawl.json`,
+7,231 controls, 3/8 HP, 0 deaths) passed 8/8 seeds on Windows GNU.
+[Optional crawl and rail recordings](../benchmarks/galaxy_fidelity_wrap_and_routes_20261206.json).
 
 ### Partial-stick crawl in Twisty Trials
 

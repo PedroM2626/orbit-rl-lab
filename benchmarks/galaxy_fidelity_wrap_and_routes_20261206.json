@@ -1,0 +1,67 @@
+{
+  "date": "2026-12-06",
+  "kind": "galaxy_fidelity_open_loop_wrap_and_optional_routes",
+  "native_target": "x86_64-pc-windows-gnu",
+  "native_library_sha256": "c20aa743c14c446c63a7650f4acf72f272889f3874902f833c66abdb2bf3c333",
+  "open_loop_rail_wrap_fix": {
+    "source": "src/sim.rs",
+    "unit_test": "tests/moving_mesh.rs::open_loop_rail_wrap_does_not_teleport_rider",
+    "behavior": "When a moving mesh with path_loop=true wraps discontinuously from the end of an open rail back to its start, grounded support is released instead of teleporting the rider across the rail length.",
+    "dolphin_support_capture_held": {
+      "capture": "runs/verification/sweet-conveyor-support-held.json",
+      "options": ["--source-sweet-entrance-rail", "--measured-sweet-running-jump", "--match-sweet-conveyor-phase"],
+      "landing_control_dolphin": 70,
+      "landing_control_sim": 70,
+      "fall_control_dolphin": 89,
+      "fall_control_sim": 89,
+      "error_3d_controls_65_to_75_cm": [4.0, 4.2, 4.3, 4.4, 4.5, 4.4, 3.8, 5.4, 9.1, 13.2, 3.9],
+      "vertical_error_at_fall_control_89_cm": 0.1
+    }
+  },
+  "optional_open_loop_recordings_8_seeds": [
+    {
+      "sequence": "examples/sequences/optional_galaxy/sweet_sweet_entrance_rail_running_jump.json",
+      "options": ["--source-sweet-entrance-rail", "--measured-sweet-running-jump"],
+      "variant": "scenario_1",
+      "seeds": "0-7",
+      "successes": 8,
+      "episodes": 8,
+      "steps": 1789,
+      "expected_stars": 1,
+      "min_health": 8,
+      "max_deaths": 0
+    },
+    {
+      "sequence": "examples/sequences/optional_galaxy/twisty_double_time_measured_crawl.json",
+      "options": ["--measured-crawl"],
+      "variant": "double_time",
+      "seeds": "0-7",
+      "successes": 8,
+      "episodes": 8,
+      "steps": 2626,
+      "expected_stars": 1,
+      "min_health": 8,
+      "max_deaths": 0
+    },
+    {
+      "sequence": "examples/sequences/optional_galaxy/center_course_before_bowser_measured_crawl.json",
+      "options": ["--measured-crawl"],
+      "variant": "course_before_bowser",
+      "seeds": "0-7",
+      "successes": 8,
+      "episodes": 8,
+      "steps": 7231,
+      "expected_stars": 0,
+      "min_health": 3,
+      "max_deaths": 0
+    }
+  ],
+  "canonical_regression_check": {
+    "sequence": "examples/sequences/sweet_sweet_scenario_1.json",
+    "variant": "scenario_1",
+    "seeds": "0-7",
+    "successes": 8,
+    "episodes": 8,
+    "steps": 1789
+  }
+}

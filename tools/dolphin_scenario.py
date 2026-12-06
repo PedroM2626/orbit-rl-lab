@@ -70,6 +70,19 @@ def read_sweet_conveyors(memory, actors):
     return rows
 
 
+def sweet_conveyor_support(memory, mario_actor, conveyors):
+    """Return the captured rail coordinate of the actor owning the ground triangle."""
+    mario = memory.pointer(mario_actor + memory.profile.mario_offset)
+    triangle = memory.u32(mario + 0x464)
+    if not triangle:
+        return None
+    parts = memory.u32(triangle)
+    if not parts:
+        return None
+    return next((coordinate for coordinate, actor in conveyors
+                 if memory.pointer(actor + 0x78) == parts), None)
+
+
 def read_stick_amplitude(memory, actor):
     stick = memory.pointer(actor + 0x584) + 0x1C8
     amplitude, = struct.unpack(">f", memory.reader.read_bytes(stick, 4))
@@ -179,6 +192,10 @@ def main():
                     row["stick_amplitude"] = read_stick_amplitude(dolphin.memory, sample.actor)
                 if conveyors:
                     row["sweet_conveyors"] = read_sweet_conveyors(dolphin.memory, conveyors)
+                    row["sweet_conveyor_support_cm"] = (
+                        sweet_conveyor_support(dolphin.memory, sample.actor, conveyors)
+                        if sample.grounded else None
+                    )
                 result["samples"].append(row)
                 index += 1
     except Exception as exc:
