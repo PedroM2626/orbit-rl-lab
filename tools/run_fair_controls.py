@@ -49,7 +49,7 @@ def _already_completed(db_path: Path, study: str, track: str, algo: str, reward:
             """
             SELECT run_id, run_dir, summary_json FROM runs
             WHERE study=? AND track=? AND algorithm=? AND reward_mode=? AND spawn_mode=? AND seed=? AND status='completed'
-            ORDER BY finished_at DESC LIMIT 1
+            ORDER BY rowid DESC LIMIT 1
             """,
             (study, track, algo, reward, spawn, seed),
         ).fetchone()
