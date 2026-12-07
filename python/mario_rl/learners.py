@@ -1020,6 +1020,7 @@ def run_benchmark_arm(
                     min_samp = min(20_000, max(256, total_transitions // 20))
                     eps_steps = min(40_000, max(512, total_transitions // 10))
                     max_mem = min(250_000, max(min_samp * 2, total_transitions))
+                    pixel_batch = 256 if config.num_envs >= 32 else 16
                     off_agent = _official_mod.Agent(
                         n_actions=num_actions,
                         input_dims=list(obs_shape),
@@ -1028,7 +1029,7 @@ def run_benchmark_arm(
                         agent_name="official-btr",
                         total_frames=total_transitions,
                         testing=False,
-                        batch_size=16,
+                        batch_size=pixel_batch,
                         rr=1,
                         lr=5e-5,
                         maxpool_size=6,
@@ -1100,6 +1101,7 @@ def run_benchmark_arm(
                                 task.transitions,
                                 {
                                     "learner/grad_steps": float(off_agent.grad_steps),
+                                    "learner/grad_samples": float(off_agent.grad_steps * pixel_batch),
                                     "learner/epsilon": float(off_agent.epsilon.eps),
                                 },
                             )
