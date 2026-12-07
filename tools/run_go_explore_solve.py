@@ -83,6 +83,108 @@ def _verify_and_collect_discovered(
     }
 
 
+def _frontier_burst(
+    task: BenchmarkTask,
+    rng: np.random.Generator,
+    num_actions: int,
+    burst_steps: int = 180,
+    rounds: int = 4,
+    *,
+    vertical_priority: bool = False,
+) -> bool:
+    """Focused 256-env parallel frontier burst from the top-16 closest/highest archive cells.
+
+    Explores varied initial wait delays (for moving platforms/clock hands) and finer
+    sticky action holds (`k in [2, 8]`) while offering archive snapshots every 3 steps.
+    Returns True if `task.discovered_solution` is found during the burst.
+    """
+    if not task.archive:
+        return False
+    c = task.config
+    n = c.num_envs
+    # Identify jumping/acrobatic action indices (jump=col2 or crouch+jump or spin)
+    jump_actions = np.flatnonzero((task.table[:, 2] > 0.5) | (task.table[:, 4] > 0.5))
+    if len(jump_actions) == 0:
+        jump_actions = np.arange(num_actions)
+
+    for rd in range(rounds):
+        entries = list(task.archive.values())
+        dists = np.array([e["dist"] for e in entries], dtype=np.float64)
+        ys = np.array([e.get("y", -999.0) for e in entries], dtype=np.float64)
+        k_dist = min(8, len(entries))
+        k_y = min(8, len(entries))
+        top_d = np.argpartition(dists, k_dist - 1)[:k_dist]
+        top_y = np.argpartition(-ys, k_y - 1)[:k_y]
+        pool = (
+            np.concatenate([top_y, top_y, top_d])
+            if vertical_priority
+            else np.concatenate([top_d, top_d, top_y])
+        )
+        # Restore all `n` envs to the frontier pool
+        for i in range(n):
+            entry = entries[int(pool[i % len(pool)])]
+            mask = np.arange(n) == i
+            task.env.restore(entry["snapshot"], mask)
+            entry["chosen"] += 1
+            task.env_anchor_idx[i] = -1
+            task.from_archive[i] = True
+            task.env_root_seed[i] = int(entry["root_seed"])
+            task.env_prefix_actions[i] = entry["actions"]
+            task.env_seg_actions[i] = []
+            pos = task.env.observations[i, :3].astype(np.float64) * 50.0
+            d0 = float(np.linalg.norm(pos - task.goal))
+            task.prev_dist[i] = d0
+            task.best_dist[i] = d0
+            s0 = task.route.locate(pos)
+            task.route_best_s[i] = s0 if s0 is not None else 0.0
+            task.route_last_s[i] = task.route_best_s[i]
+            task.prev_health[i] = float(task.env.observations[i, 13])
+            task.lengths[i] = 0
+            task.idle_steps[i] = 0
+            task.ep_returns[i] = 0.0
+            task.ep_goal_r[i] = 0.0
+            task.ep_damage_r[i] = 0.0
+            task.ep_route_r[i] = 0.0
+            task.ep_explore_r[i] = 0.0
+            task.ep_damage_count[i] = 0
+            task.ep_novelty_paid[i] = 0.0
+            task.voxel_visits[i].clear()
+        task.observation = task._vector_obs()
+
+        # 30% of envs wait 0..45 frames first (to board moving hands/elevators/platforms)
+        wait_left = np.where(rng.random(n) < 0.30, rng.integers(5, 45, size=n), 0)
+        cur_actions = np.zeros(n, dtype=np.int64)
+        hold_left = np.zeros(n, dtype=np.int64)
+        for step_i in range(burst_steps):
+            waiting = wait_left > 0
+            need_new = (~waiting) & (hold_left <= 0)
+            if need_new.any():
+                m = int(need_new.sum())
+                # 65% acrobatic/jump actions, 35% full preset
+                use_jump = rng.random(m) < 0.65
+                picked = np.where(
+                    use_jump,
+                    rng.choice(jump_actions, size=m),
+                    rng.integers(0, num_actions, size=m),
+                )
+                cur_actions[need_new] = picked
+                hold_left[need_new] = rng.integers(2, 9, size=m)
+            actions = np.where(waiting, 0, cur_actions)
+            wait_left = np.maximum(0, wait_left - 1)
+            hold_left = np.where(waiting, hold_left, hold_left - 1)
+            _, _, _, term, trunc, _ = task.step(actions)
+            # Finer archive offering every 3 steps during burst
+            if step_i % 3 == 0:
+                alive = ~(term | trunc)
+                pos = task.env.observations[:, :3].astype(np.float64) * 50.0
+                d_now = np.linalg.norm(pos - task.goal, axis=1)
+                for idx in np.flatnonzero(alive):
+                    task._offer_archive(int(idx), pos[idx], float(d_now[idx]))
+            if task.discovered_solution is not None:
+                return True
+    return False
+
+
 def run_phase1_discover(
     level_path: Path,
     variant: str,
@@ -91,7 +193,7 @@ def run_phase1_discover(
     *,
     obs_mode: str = "lidar",
     action_preset: str = "platformer54",
-    explorer: str = "sticky_random",
+    explorer: str = "hybrid",
     num_envs: int = 128,
     max_transitions: int = 8_000_000,
     go_explore_limit: int = 8192,
@@ -100,11 +202,12 @@ def run_phase1_discover(
     device: str = "cuda",
 ) -> tuple[dict | None, dict]:
     """Phase 1: Pure Track-B Go-Explore archive discovery until first star or budget."""
+    use_sticky = explorer in ("sticky_random", "hybrid")
     cfg = BenchmarkConfig(
         track="unknown_route",
         reward_mode="go_explore_plus_dist3d_plus_novelty",
         spawn_mode="go_explore_archive",
-        obs_mode="vector" if explorer == "sticky_random" else obs_mode,
+        obs_mode="vector" if use_sticky else obs_mode,
         action_preset=action_preset,
         variant=variant,
         num_envs=num_envs,
@@ -112,7 +215,7 @@ def run_phase1_discover(
         go_explore_limit=go_explore_limit,
         go_explore_start_fraction=go_explore_start_fraction,
         go_explore_interval=5,
-        go_explore_segment_steps=240 if explorer == "sticky_random" else 600,
+        go_explore_segment_steps=240 if use_sticky else 600,
         seed=seed,
     )
     verify_cfg = BenchmarkConfig(
@@ -131,6 +234,8 @@ def run_phase1_discover(
     with BenchmarkTask(level_path, cfg, contract, route=route, goal_pos=goal_pos) as task:
         obs_shape = tuple(task.observation.shape[1:])
         num_actions = len(task.table)
+        spawn_y = float(task.env.observations[0, 1] * 50.0)
+        vertical_priority = (float(goal_pos[1]) - spawn_y) > 30.0
         agent = None
         if explorer == "ppo":
             pcfg = PolicyConfig(rollout=64, epochs=4, minibatch=512 if num_envs >= 128 else 256, entropy=0.04)
@@ -138,6 +243,10 @@ def run_phase1_discover(
         cur_actions = rng.integers(0, num_actions, size=num_envs, dtype=np.int64)
         hold_left = rng.integers(4, 15, size=num_envs, dtype=np.int64)
         next_log = 500_000
+        best_seen_d = 9999.0
+        best_seen_y = -9999.0
+        last_improve_t = 0
+        bursts = 0
         while task.transitions < max_transitions:
             if agent is not None:
                 actions = agent.act(task.observation, deterministic=False)
@@ -166,7 +275,7 @@ def run_phase1_discover(
                     dt = time.perf_counter() - t0
                     print(
                         f"[Phase 1] STAR DISCOVERED & VERIFIED at {task.transitions:,} trans ({dt:.1f}s, {task.transitions/dt:.0f} sps) | "
-                        f"steps={ver['steps']} | cells={len(task.archive)} | kind={sol['kind']}",
+                        f"steps={ver['steps']} | cells={len(task.archive)} | bursts={bursts} | kind={sol['kind']}",
                         flush=True,
                     )
                     return {**sol, "verified": ver}, {
@@ -176,6 +285,7 @@ def run_phase1_discover(
                         "wall_seconds": round(dt, 2),
                         "sps": round(task.transitions / max(dt, 1e-6), 1),
                         "archive_cells": int(len(task.archive)),
+                        "frontier_bursts": bursts,
                         "overall_best_route_frac": float(task.stats["overall_best_route_frac"]),
                         "full_start_best_route_frac": float(task.stats["full_start_best_route_frac"]),
                         "assisted_successes": int(task.stats["assisted_successes"]),
@@ -185,13 +295,50 @@ def run_phase1_discover(
                 dt = time.perf_counter() - t0
                 best_d = min((e["dist"] for e in task.archive.values()), default=999.0)
                 max_y = max((e.get("y", -999.0) for e in task.archive.values()), default=-999.0)
+                if best_d < best_seen_d - 0.5 or max_y > best_seen_y + 0.8:
+                    best_seen_d = min(best_seen_d, best_d)
+                    best_seen_y = max(best_seen_y, max_y)
+                    last_improve_t = task.transitions
                 print(
                     f"[Phase 1] {task.transitions:,}/{max_transitions:,} ({dt:.1f}s, {task.transitions/dt:.0f} sps) | "
                     f"cells={len(task.archive)} | route={task.stats['overall_best_route_frac']*100:.1f}% | "
-                    f"min_dist={best_d:.1f}m | max_y={max_y:.1f}m | stars={task.stats['assisted_successes']}",
+                    f"min_dist={best_d:.1f}m | max_y={max_y:.1f}m | bursts={bursts} | stars={task.stats['assisted_successes']}",
                     flush=True,
                 )
                 next_log += 500_000
+                # Trigger a focused Frontier Burst whenever stalled for >= 450k transitions
+                if explorer == "hybrid" and (task.transitions - last_improve_t) >= 450_000:
+                    bursts += 1
+                    _frontier_burst(
+                        task, rng, num_actions, burst_steps=180, rounds=4, vertical_priority=vertical_priority
+                    )
+                    last_improve_t = task.transitions
+                    # Re-check immediately after burst
+                    if task.discovered_solution is not None:
+                        sol = task.discovered_solution
+                        ver = _verify_and_collect_discovered(
+                            level_path, variant, sol["root_seed"], sol["actions"], verify_cfg
+                        )
+                        if ver["verified_success"]:
+                            dt = time.perf_counter() - t0
+                            print(
+                                f"[Phase 1] STAR DISCOVERED IN FRONTIER BURST #{bursts} at {task.transitions:,} trans ({dt:.1f}s) | "
+                                f"steps={ver['steps']} | cells={len(task.archive)}",
+                                flush=True,
+                            )
+                            return {**sol, "verified": ver}, {
+                                "explorer": explorer,
+                                "action_preset": action_preset,
+                                "transitions": int(task.transitions),
+                                "wall_seconds": round(dt, 2),
+                                "sps": round(task.transitions / max(dt, 1e-6), 1),
+                                "archive_cells": int(len(task.archive)),
+                                "frontier_bursts": bursts,
+                                "overall_best_route_frac": float(task.stats["overall_best_route_frac"]),
+                                "full_start_best_route_frac": float(task.stats["full_start_best_route_frac"]),
+                                "assisted_successes": int(task.stats["assisted_successes"]),
+                                "full_start_successes": int(task.stats["full_start_successes"]),
+                            }
         dt = time.perf_counter() - t0
         best_d = min((e["dist"] for e in task.archive.values()), default=999.0)
         max_y = max((e.get("y", -999.0) for e in task.archive.values()), default=-999.0)
@@ -202,6 +349,7 @@ def run_phase1_discover(
             "wall_seconds": round(dt, 2),
             "sps": round(task.transitions / max(dt, 1e-6), 1),
             "archive_cells": int(len(task.archive)),
+            "frontier_bursts": bursts,
             "overall_best_route_frac": float(task.stats["overall_best_route_frac"]),
             "full_start_best_route_frac": float(task.stats["full_start_best_route_frac"]),
             "min_archive_dist_m": float(best_d),
@@ -486,7 +634,7 @@ def main() -> None:
     parser.add_argument("--study", required=True)
     parser.add_argument("--obs", default="lidar", choices=("vector", "lidar"))
     parser.add_argument("--action-preset", default="platformer54")
-    parser.add_argument("--explorer", default="sticky_random", choices=("sticky_random", "ppo"))
+    parser.add_argument("--explorer", default="hybrid", choices=("hybrid", "sticky_random", "ppo"))
     parser.add_argument("--num-envs", type=int, default=128)
     parser.add_argument("--phase1-transitions", type=int, default=8_000_000)
     parser.add_argument("--go-explore-limit", type=int, default=8192)
