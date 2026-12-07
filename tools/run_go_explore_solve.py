@@ -90,6 +90,8 @@ def run_phase1_discover(
     goal_pos: np.ndarray,
     *,
     obs_mode: str = "lidar",
+    action_preset: str = "platformer54",
+    explorer: str = "sticky_random",
     num_envs: int = 128,
     max_transitions: int = 8_000_000,
     go_explore_limit: int = 8192,
@@ -102,13 +104,25 @@ def run_phase1_discover(
         track="unknown_route",
         reward_mode="go_explore_plus_dist3d_plus_novelty",
         spawn_mode="go_explore_archive",
-        obs_mode=obs_mode,
+        obs_mode="vector" if explorer == "sticky_random" else obs_mode,
+        action_preset=action_preset,
         variant=variant,
         num_envs=num_envs,
+        go_explore_cell_m=2.0,
         go_explore_limit=go_explore_limit,
         go_explore_start_fraction=go_explore_start_fraction,
-        go_explore_interval=10,
-        go_explore_segment_steps=600,
+        go_explore_interval=5,
+        go_explore_segment_steps=240 if explorer == "sticky_random" else 600,
+        seed=seed,
+    )
+    verify_cfg = BenchmarkConfig(
+        track="unknown_route",
+        reward_mode="go_explore_plus_dist3d_plus_novelty",
+        spawn_mode="full_start",
+        obs_mode=obs_mode,
+        action_preset=action_preset,
+        variant=variant,
+        num_envs=1,
         seed=seed,
     )
     contract = InvariantRewardContract(goal_reward=50.0, damage_penalty=1.0, death_penalty=0.0)
@@ -117,27 +131,47 @@ def run_phase1_discover(
     with BenchmarkTask(level_path, cfg, contract, route=route, goal_pos=goal_pos) as task:
         obs_shape = tuple(task.observation.shape[1:])
         num_actions = len(task.table)
-        pcfg = PolicyConfig(rollout=64, epochs=4, minibatch=512 if num_envs >= 128 else 256)
-        agent = PolicyAgent(obs_shape, num_actions, pcfg, device=device)
-        next_log = 250_000
+        agent = None
+        if explorer == "ppo":
+            pcfg = PolicyConfig(rollout=64, epochs=4, minibatch=512 if num_envs >= 128 else 256, entropy=0.04)
+            agent = PolicyAgent(obs_shape, num_actions, pcfg, device=device)
+        cur_actions = rng.integers(0, num_actions, size=num_envs, dtype=np.int64)
+        hold_left = rng.integers(4, 15, size=num_envs, dtype=np.int64)
+        next_log = 500_000
         while task.transitions < max_transitions:
-            actions = agent.act(task.observation, deterministic=False)
+            if agent is not None:
+                actions = agent.act(task.observation, deterministic=False)
+            else:
+                expired = hold_left <= 0
+                if expired.any():
+                    n_exp = int(expired.sum())
+                    cur_actions[expired] = rng.integers(0, num_actions, size=n_exp, dtype=np.int64)
+                    hold_left[expired] = rng.integers(4, 15, size=n_exp, dtype=np.int64)
+                actions = cur_actions
+                hold_left -= 1
             s, r, ns, term, trunc, _ = task.step(actions)
-            agent.observe(s, actions, r, ns, term, trunc)
-            agent.update(rng)
+            if agent is not None:
+                agent.observe(s, actions, r, ns, term, trunc)
+                agent.update(rng)
+            else:
+                done = term | trunc
+                if done.any():
+                    hold_left[done] = 0
             if task.discovered_solution is not None:
                 sol = task.discovered_solution
                 ver = _verify_and_collect_discovered(
-                    level_path, variant, sol["root_seed"], sol["actions"], cfg
+                    level_path, variant, sol["root_seed"], sol["actions"], verify_cfg
                 )
                 if ver["verified_success"]:
                     dt = time.perf_counter() - t0
                     print(
-                        f"[Phase 1] STAR DISCOVERED & VERIFIED at {task.transitions:,} trans ({dt:.1f}s) | "
+                        f"[Phase 1] STAR DISCOVERED & VERIFIED at {task.transitions:,} trans ({dt:.1f}s, {task.transitions/dt:.0f} sps) | "
                         f"steps={ver['steps']} | cells={len(task.archive)} | kind={sol['kind']}",
                         flush=True,
                     )
                     return {**sol, "verified": ver}, {
+                        "explorer": explorer,
+                        "action_preset": action_preset,
                         "transitions": int(task.transitions),
                         "wall_seconds": round(dt, 2),
                         "sps": round(task.transitions / max(dt, 1e-6), 1),
@@ -150,16 +184,20 @@ def run_phase1_discover(
             if task.transitions >= next_log:
                 dt = time.perf_counter() - t0
                 best_d = min((e["dist"] for e in task.archive.values()), default=999.0)
+                max_y = max((e.get("y", -999.0) for e in task.archive.values()), default=-999.0)
                 print(
                     f"[Phase 1] {task.transitions:,}/{max_transitions:,} ({dt:.1f}s, {task.transitions/dt:.0f} sps) | "
-                    f"cells={len(task.archive)} | overall_route={task.stats['overall_best_route_frac']*100:.1f}% | "
-                    f"min_archive_dist={best_d:.1f}m | assisted_stars={task.stats['assisted_successes']}",
+                    f"cells={len(task.archive)} | route={task.stats['overall_best_route_frac']*100:.1f}% | "
+                    f"min_dist={best_d:.1f}m | max_y={max_y:.1f}m | stars={task.stats['assisted_successes']}",
                     flush=True,
                 )
-                next_log += 250_000
+                next_log += 500_000
         dt = time.perf_counter() - t0
         best_d = min((e["dist"] for e in task.archive.values()), default=999.0)
+        max_y = max((e.get("y", -999.0) for e in task.archive.values()), default=-999.0)
         return None, {
+            "explorer": explorer,
+            "action_preset": action_preset,
             "transitions": int(task.transitions),
             "wall_seconds": round(dt, 2),
             "sps": round(task.transitions / max(dt, 1e-6), 1),
@@ -167,6 +205,7 @@ def run_phase1_discover(
             "overall_best_route_frac": float(task.stats["overall_best_route_frac"]),
             "full_start_best_route_frac": float(task.stats["full_start_best_route_frac"]),
             "min_archive_dist_m": float(best_d),
+            "max_archive_y_m": float(max_y),
             "assisted_successes": int(task.stats["assisted_successes"]),
             "full_start_successes": int(task.stats["full_start_successes"]),
         }
@@ -181,6 +220,7 @@ def run_phase2_robustify(
     out_dir: Path,
     *,
     obs_mode: str = "lidar",
+    action_preset: str = "platformer54",
     num_envs: int = 128,
     bc_epochs: int = 120,
     ppo_transitions: int = 1_500_000,
@@ -205,6 +245,7 @@ def run_phase2_robustify(
         reward_mode="waypoint_discrete",
         spawn_mode="full_start",
         obs_mode=obs_mode,
+        action_preset=action_preset,
         variant=variant,
         num_envs=num_envs,
         seed=seed,
@@ -361,6 +402,7 @@ def evaluate_transfer(
     target_sequence: Path | None,
     *,
     obs_mode: str = "lidar",
+    action_preset: str = "platformer54",
     episodes: int = 16,
     device: str = "cuda",
 ) -> dict:
@@ -382,6 +424,7 @@ def evaluate_transfer(
         reward_mode="waypoint_discrete",
         spawn_mode="full_start",
         obs_mode=obs_mode,
+        action_preset=action_preset,
         variant=target_variant,
         num_envs=1,
     )
@@ -442,6 +485,8 @@ def main() -> None:
     parser.add_argument("--sequence", type=Path, default=None, help="Read-only reference route for evaluation ruler only")
     parser.add_argument("--study", required=True)
     parser.add_argument("--obs", default="lidar", choices=("vector", "lidar"))
+    parser.add_argument("--action-preset", default="platformer54")
+    parser.add_argument("--explorer", default="sticky_random", choices=("sticky_random", "ppo"))
     parser.add_argument("--num-envs", type=int, default=128)
     parser.add_argument("--phase1-transitions", type=int, default=8_000_000)
     parser.add_argument("--go-explore-limit", type=int, default=8192)
@@ -473,6 +518,8 @@ def main() -> None:
         route,
         goal_pos,
         obs_mode=args.obs,
+        action_preset=args.action_preset,
+        explorer=args.explorer,
         num_envs=args.num_envs,
         max_transitions=args.phase1_transitions,
         go_explore_limit=args.go_explore_limit,
@@ -517,6 +564,7 @@ def main() -> None:
             discovered,
             out_dir,
             obs_mode=args.obs,
+            action_preset=args.action_preset,
             num_envs=args.num_envs,
             bc_epochs=args.bc_epochs,
             ppo_transitions=args.phase2_transitions,
@@ -534,6 +582,7 @@ def main() -> None:
                 args.transfer_variant,
                 args.transfer_sequence,
                 obs_mode=args.obs,
+                action_preset=args.action_preset,
                 episodes=args.eval_episodes,
                 device=args.device,
             )

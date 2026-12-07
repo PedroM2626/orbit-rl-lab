@@ -258,6 +258,19 @@ Three targeted engineering upgrades (`0c6329d`) were benchmarked and tested on S
 - **Track A `ppo_sil` (`n=128`):** ran **`2.43×` faster** (`534 s` vs `1,298 s`) and reduced late deterministic forgetting (`-6.5 pp` vs `-14.0 pp` for Stage-2 `ppo` s0), while `sampled` was still climbing at `3.0M` (`57.6%` max); however, because `num_envs=128` halves the number of PPO updates (`366` vs `732` at `n=64`) within `3M` transitions, its 3M peak (`38.0%` greedy / `67.7%` train) stayed below Stage-2 `ppo` s0 at `n=64` (`50.4%` / `82.0%`).
 - **Track B Go-Explore (`limit=8192`):** removing the `2,048`-cell cap unlocked **zero-demonstration exploration from `38.3%` to `93.4%` of Sweet Sweet** (`6,472` archive cells, matching Track A's best known-route `93.6%` peak with **zero waypoints or human demonstrations**) in just **`569 s`** (**`5.03×` faster** than Stage-2's `2,861 s`), while raising `full_start` frozen greedy from `2.3%` to `5.6%` (`0/16` stars; reaching the final `6.6%` to the Power Star and distilling archive trajectories into a `full_start` policy remain the next step).
 
+### 12.4 Two-Phase Go-Explore Solver (`platformer54` + Sticky-Random Phase 1) on Sweet Sweet & TTC N64 (7 December 2026)
+
+Implemented self-contained `full_start -> cell` action-sequence capture (`root_seed` + `actions`) in `BenchmarkTask` and the Two-Phase Go-Explore + cross-game transfer runner [run_go_explore_solve.py](../tools/run_go_explore_solve.py) (validated end-to-end on `levels/tutorial.json`, where Phase 1 discovered the star in `16,160` transitions / `6.0 s` and Phase 2 reached `4/4` `100%` frozen `full_start` greedy completions in `25k` transitions). Switching Phase 1 from PPO + `compact21` (which lacked Backflip, Long Jump, and moving Jump+Spin) to **`platformer54` + `sticky_random`** (`k ∈ [4, 14]` frame action hold, `cell=2.0 m`, `interval=5`, multi-frontier selection: `45%` closest `dist3d`, `25%` highest altitude `y`, `30%` least-visited) was evaluated on **Sweet Sweet Galaxy (`scenario_1`)** and **Tick Tock Clock N64 (`star_04_slow`, top star at `y = +73.0 m`)** with zero human waypoints:
+
+| Stage / Variant | Explorer / Action Preset | Transitions | Archive Cells | Overall Route Peak | Min Goal Dist / Max Altitude `y` | Stars Discovered | Wall (s) / SPS |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `sweet_sweet_original` (`scenario_1`) | `sticky_random` / `platformer54` | `5.0M` | `12,000` (cap) | **97.7%** | **`9.6 m`** / `11.5 m` | `0` | `780` (`6,407 sps`) |
+| `tick_tock_clock_original` (`star_04_slow`) | `sticky_random` / `platformer54` | `20.0M` | **`14,848`** | **46.8%** | **`76.7 m`** / **`+7.7 m`** (`+55.4 m` climb) | `0` | `1,305` (**`15,331 sps`**) |
+
+Report artifacts: [sweet_sweet_go_explore_solve_20261207.json](../benchmarks/sweet_sweet_go_explore_solve_20261207.json) and [ttc_n64_star04_go_explore_solve_20261207.json](../benchmarks/ttc_n64_star04_go_explore_solve_20261207.json).
+
+- **Honest limit & next step:** `sticky_random` + `platformer54` pushed zero-demonstration reach to **`97.7%` (`9.6 m`)** on Sweet Sweet and **`46.8%` (`+55.4 m` vertical climb, `14,848` cells at `15.3k–33.9k sps`)** on TTC N64 (vs. `4.1%` / `640` cells with PPO + `compact21`), but uniform 1-of-54 random exploration did not complete the final directed `9.6 m` gap on Sweet Sweet or the synchronized clock-hand/elevator climb above `y = +7.7 m` on TTC N64 (`0` stars). Consequently, Phase 2 closed-loop robustification and the wired N64 → TTC DS (`star_4_slow`, N64 vs. native DS controller) transfer evaluation remain ready to run once Phase 1 discovers a star (e.g., via hybrid Go-Explore combining `sticky_random` archive seeding with PPO/CEM local policy search from top-16 frontier cells).
+
 ## 13. Reproduction Commands
 
 ```powershell

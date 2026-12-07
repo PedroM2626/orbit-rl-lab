@@ -1,0 +1,22 @@
+{
+  "study": "sweet_sweet_go_explore_p54",
+  "level": "sweet_sweet_original.json",
+  "variant": "scenario_1",
+  "obs_mode": "lidar",
+  "seed": 0,
+  "phase1": {
+    "explorer": "sticky_random",
+    "action_preset": "platformer54",
+    "transitions": 5000192,
+    "wall_seconds": 780.38,
+    "sps": 6407.4,
+    "archive_cells": 12000,
+    "overall_best_route_frac": 0.97746087481492,
+    "full_start_best_route_frac": 0.12037042376510693,
+    "min_archive_dist_m": 9.618298398673076,
+    "max_archive_y_m": 11.51633933186531,
+    "assisted_successes": 0,
+    "full_start_successes": 0
+  },
+  "discovered_star": false
+}

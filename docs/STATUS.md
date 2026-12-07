@@ -159,7 +159,16 @@ train peak, [ppo_sil Track A](../benchmarks/sweet_sweet_ppo_sil_track_a_3m_20261
 raised the Track B Go-Explore archive limit to `8,192` cells with frontier eviction, reaching
 **`93.4%` of Sweet Sweet (`6,472` cells) without any human route** in `569 s` (`5,275 sps`,
 `5.6%` `full_start` greedy, `0/16` stars,
-[Go-Explore 8192](../benchmarks/sweet_sweet_go_explore_8192_3m_20261207.json)).
+[Go-Explore 8192](../benchmarks/sweet_sweet_go_explore_8192_3m_20261207.json)). A Two-Phase
+Go-Explore solver (`tools/run_go_explore_solve.py`, `platformer54` + `sticky_random` Phase 1
+with multi-frontier selection and cross-game N64→DS transfer harness) solved `tutorial.json`
+to `4/4` `full_start` greedy and pushed zero-demonstration Phase-1 reach to **`97.7%` (`9.6 m`)**
+on Sweet Sweet (`5M` steps, `6,407 sps`, `0` stars,
+[Sweet Sweet Go-Explore](../benchmarks/sweet_sweet_go_explore_solve_20261207.json)) and
+**`46.8%` (`+55.4 m` vertical climb to `y = +7.7 m`, `14,848` cells)** on TTC N64 `star_04_slow`
+(`20M` steps, `15,331 sps`, `0` stars,
+[TTC N64 Go-Explore](../benchmarks/ttc_n64_star04_go_explore_solve_20261207.json)); Phase-2
+closed-loop training and N64→DS transfer remain pending a Phase-1 star discovery.
 [100-coin replays](IMPORT_DS.md#objectives-and-mission-filters) and
 [stopped Thwomp seed plans](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
 The Windows GNU adapter build passed 400 Python tests without skips and 229

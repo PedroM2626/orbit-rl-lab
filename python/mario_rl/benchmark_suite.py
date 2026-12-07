@@ -712,8 +712,14 @@ class BenchmarkTask:
         old = self.archive.get(key)
         hp = float(self.env.observations[i, 13])
         elapsed = float(self.env.observations[i, 17])
-        if old is not None and (hp < old["hp"] or (hp == old["hp"] and elapsed >= old["elapsed"])):
-            return
+        if old is not None:
+            if "dist3d" in c.reward_mode:
+                if dist >= old["dist"] - 0.15 and (hp < old["hp"] or (hp == old["hp"] and elapsed >= old["elapsed"])):
+                    return
+                if dist > old["dist"] + 0.25:
+                    return
+            elif hp < old["hp"] or (hp == old["hp"] and elapsed >= old["elapsed"]):
+                return
         if old is None and len(self.archive) >= c.go_explore_limit:
             if "dist3d" in c.reward_mode:
                 worst_key = max(self.archive, key=lambda k: self.archive[k]["dist"])
@@ -734,6 +740,7 @@ class BenchmarkTask:
         self.archive[key] = {
             "snapshot": snap,
             "dist": float(dist),
+            "y": float(pos[1]),
             "hp": hp,
             "elapsed": elapsed,
             "chosen": chosen,
@@ -769,14 +776,26 @@ class BenchmarkTask:
             if use_arc:
                 entries = list(self.archive.values())
                 chosen_counts = np.array([e["chosen"] for e in entries], dtype=np.float64)
-                # Under-visited cells get higher selection weight (pure Go-Explore without route bias)
+                # Mix frontier-focused (closest to goal & highest altitude) with pure under-visited
+                # exploration so Go-Explore escapes both horizontal gaps and spiral vertical walls.
                 if "dist3d" in c.reward_mode:
-                    dists = np.array([e["dist"] for e in entries], dtype=np.float64)
-                    rank = dists.argsort().argsort() / max(1, len(entries) - 1)
-                    weights = (1.0 + 3.0 * (1.0 - rank) ** 3) / np.sqrt(1.0 + chosen_counts)
+                    u = self.rng.random()
+                    if len(entries) > 64 and u < 0.45:
+                        dists = np.array([e["dist"] for e in entries], dtype=np.float64)
+                        top_idx = np.argpartition(dists, 63)[:64]
+                        w = 1.0 / np.sqrt(1.0 + chosen_counts[top_idx])
+                        entry = entries[int(top_idx[int(self.rng.choice(len(top_idx), p=w / w.sum()))])]
+                    elif len(entries) > 64 and u < 0.70:
+                        ys = np.array([e.get("y", 0.0) for e in entries], dtype=np.float64)
+                        top_idx = np.argpartition(-ys, 63)[:64]
+                        w = 1.0 / np.sqrt(1.0 + chosen_counts[top_idx])
+                        entry = entries[int(top_idx[int(self.rng.choice(len(top_idx), p=w / w.sum()))])]
+                    else:
+                        weights = 1.0 / (1.0 + chosen_counts)
+                        entry = entries[int(self.rng.choice(len(entries), p=weights / weights.sum()))]
                 else:
                     weights = 1.0 / np.sqrt(1.0 + chosen_counts)
-                entry = entries[int(self.rng.choice(len(entries), p=weights / weights.sum()))]
+                    entry = entries[int(self.rng.choice(len(entries), p=weights / weights.sum()))]
                 self.env.restore(entry["snapshot"], mask)
                 entry["chosen"] += 1
                 used_archive = True
