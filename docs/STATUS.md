@@ -151,7 +151,15 @@ train peak, `~927 sps`) versus `official_btr` Impala-CNN at **4.2 ± 0.1%** `bes
 evaluated `ppo_sil` on Track B (`unknown_route`, `dist3d_plus_novelty`, `full_start`, `3M`,
 `seed=0`, `--obs lidar`) at **`3,537 sps`** (`848 s`, `2.36×` faster post-`cc642f7`), reaching
 `7.2%` `best.pt` greedy (`@750k`), `2.2%` final greedy, and `9.8%` train peak (`0/16` stars,
-[ppo_sil Track B](../benchmarks/sweet_sweet_ppo_sil_track_b_3m_20261207.json)).
+[ppo_sil Track B](../benchmarks/sweet_sweet_ppo_sil_track_b_3m_20261207.json)). A same-day
+follow-up (`0c6329d`) accelerated IMPALA-ResNet pixel updates by `+45%` (`channels_last` NHWC +
+fused CUDA Adam + direct `bfloat16`, `1,503–1,733 sps`), evaluated top-K `ppo_sil` on Track A
+`waypoint_discrete` (`num_envs=128`, `5,617 sps`, `38.0%` `best.pt` / `31.5%` final / `67.7%`
+train peak, [ppo_sil Track A](../benchmarks/sweet_sweet_ppo_sil_track_a_3m_20261207.json)), and
+raised the Track B Go-Explore archive limit to `8,192` cells with frontier eviction, reaching
+**`93.4%` of Sweet Sweet (`6,472` cells) without any human route** in `569 s` (`5,275 sps`,
+`5.6%` `full_start` greedy, `0/16` stars,
+[Go-Explore 8192](../benchmarks/sweet_sweet_go_explore_8192_3m_20261207.json)).
 [100-coin replays](IMPORT_DS.md#objectives-and-mission-filters) and
 [stopped Thwomp seed plans](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
 The Windows GNU adapter build passed 400 Python tests without skips and 229

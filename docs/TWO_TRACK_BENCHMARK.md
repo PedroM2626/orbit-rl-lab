@@ -243,6 +243,21 @@ Report artifact: [sweet_sweet_ppo_sil_track_b_3m_20261207.json](../benchmarks/sw
 - **Throughput:** Even with 4 extra SIL off-policy minibatches per update, `cc642f7` raised end-to-end CUDA throughput on `lidar` (`num_envs=64`) to **`3,537 sps`** (`848.2 s` for 3M transitions — **2.36× faster** than pre-`cc642f7` `ppo` at `2,003 s`).
 - **Honest scientific result:** On `dist3d_plus_novelty` without waypoints (`seed=0`), `ppo_sil` matched `ppo`'s early `best.pt` greedy peak (`7.2%` @750k vs `7.5%` @1.25M) but did **not** escape the entrance local minimum (`2.2%` final greedy, `9.8%` train peak, `0/16` stars): because `dist3d_plus_novelty` returns are dominated by local voxel-novelty farming near the entrance (`reward/explore_mean ≈ 11.4`), self-imitating high-return episodes reinforced early novelty loops rather than deeper forward traversal.
 
+### 12.3 Follow-Up: CNN NHWC/Fused-Adam Speedup, Track A `ppo_sil` (`top-K`), and 8,192-Cell Go-Explore (7 December 2026)
+
+Three targeted engineering upgrades (`0c6329d`) were benchmarked and tested on Sweet Sweet (`obs=lidar`, `num_envs=128`, `3,000,000` transitions, `seed=0`, RTX 4070 CUDA):
+1. **CNN throughput (`python/mario_rl/policy_baseline.py`):** enabling `channels_last` (NHWC), `torch.optim.Adam(..., fused=True)`, direct `uint8 -> bfloat16` scaling under AMP, and TF32 (`high`) accelerated the 15-layer IMPALA-ResNet `update()` by **`+45%`** (`1,935 ms → 1,338 ms` per 4 epochs) and raised end-to-end PPO `4×64×64` pixel throughput from `1,245 sps` to **`1,503 sps`** (`n=64`) / **`1,733 sps`** (`n=128`) with 100% checkpoint compatibility.
+2. **Track A `ppo_sil | waypoint_discrete | full_start` (`SILBuffer` top-K retention):** [sweet_sweet_ppo_sil_track_a_3m_20261207.json](../benchmarks/sweet_sweet_ppo_sil_track_a_3m_20261207.json).
+3. **Track B Go-Explore without archive saturation (`--go-explore-limit 8192` + farthest-cell eviction):** [sweet_sweet_go_explore_8192_3m_20261207.json](../benchmarks/sweet_sweet_go_explore_8192_3m_20261207.json).
+
+| Track | Algorithm | Reward / Spawn | `num_envs` | Best Greedy (`best.pt`) | Final Greedy (3.0M) | Final Sampled (mean / max) | Train `full_start` Peak | Train Overall Peak / Archive | Wall (s) / SPS |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `known_route` | `ppo_sil` (`top-K`) | `waypoint_discrete` / `full_start` | 128 | 38.0% (@2.75M, `199.0 m`) | 31.5% (`243.4 m`) | **36.7%** / **57.6%** (`142.5 m`) | 67.7% (`98.5 m`) | 67.7% / — | **534** (**`5,617 sps`**) |
+| `unknown_route` | `ppo` (Go-Explore `8192`) | `go_explore_plus_dist3d_plus_novelty` / `go_explore_archive` | 128 | **5.6%** (@2.25M, `279.6 m`) | **5.6%** (`279.6 m`) | 4.4% / 6.4% | **12.9%** (`196.7 m`) | **93.4%** / **6,472 cells** (`0` stars) | **569** (**`5,275 sps`**, `5.0×`) |
+
+- **Track A `ppo_sil` (`n=128`):** ran **`2.43×` faster** (`534 s` vs `1,298 s`) and reduced late deterministic forgetting (`-6.5 pp` vs `-14.0 pp` for Stage-2 `ppo` s0), while `sampled` was still climbing at `3.0M` (`57.6%` max); however, because `num_envs=128` halves the number of PPO updates (`366` vs `732` at `n=64`) within `3M` transitions, its 3M peak (`38.0%` greedy / `67.7%` train) stayed below Stage-2 `ppo` s0 at `n=64` (`50.4%` / `82.0%`).
+- **Track B Go-Explore (`limit=8192`):** removing the `2,048`-cell cap unlocked **zero-demonstration exploration from `38.3%` to `93.4%` of Sweet Sweet** (`6,472` archive cells, matching Track A's best known-route `93.6%` peak with **zero waypoints or human demonstrations**) in just **`569 s`** (**`5.03×` faster** than Stage-2's `2,861 s`), while raising `full_start` frozen greedy from `2.3%` to `5.6%` (`0/16` stars; reaching the final `6.6%` to the Power Star and distilling archive trajectories into a `full_start` policy remain the next step).
+
 ## 13. Reproduction Commands
 
 ```powershell
@@ -261,6 +276,10 @@ python tools/run_pixel_benchmark.py --device cuda
 
 # Stage-5 Track B unknown_route ppo_sil (full_start, 3M steps, seed 0)
 python tools/run_benchmark_matrix.py --study sweet_sweet_ppo_sil_track_b_3m --track track_b --only-algorithms ppo_sil --obs lidar --seeds 0 --transitions 3000000 --eval-every 250000 --eval-episodes 16 --num-envs 64 --device cuda --report-out benchmarks/sweet_sweet_ppo_sil_track_b_3m_20261207.json
+
+# Stage-5.3 Track A ppo_sil (top-K SILBuffer, waypoint_discrete, n=128) & Track B Go-Explore (8192 cells, n=128)
+python tools/run_benchmark_matrix.py --study sweet_sweet_ppo_sil_track_a_3m --track track_a --only-algorithms ppo_sil --only-rewards waypoint_discrete --obs lidar --seeds 0 --transitions 3000000 --eval-every 250000 --eval-episodes 16 --num-envs 128 --device cuda --report-out benchmarks/sweet_sweet_ppo_sil_track_a_3m_20261207.json
+python tools/run_benchmark_matrix.py --study sweet_sweet_go_explore_8192_3m --track track_b --only-algorithms ppo --only-rewards go_explore_plus_dist3d_plus_novelty --obs lidar --seeds 0 --transitions 3000000 --eval-every 250000 --eval-episodes 16 --num-envs 128 --go-explore-limit 8192 --device cuda --report-out benchmarks/sweet_sweet_go_explore_8192_3m_20261207.json
 
 # Query SQLite registry, export Markdown/JSON tables, and plot learning curves
 python tools/query_experiments.py --db runs/experiments.db --study sweet_sweet_finalists_3m_20261205 --json-out benchmarks/sweet_sweet_finalists_3m_20261205_aggregated.json --plot-out runs/sweet_sweet_finalists_3m_20261205/curves_greedy.png

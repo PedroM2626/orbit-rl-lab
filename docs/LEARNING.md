@@ -392,5 +392,8 @@ with 25% `full_start` from step 0 **5.5 ± 1.9%**), plus Stage-5 matched `4×64�
 comparisons (`ppo` CNN **19.5 ± 3.5%** `best.pt` / **41.9 ± 10.7%** train peak at `~927 sps` vs
 vendored `official_btr` Impala-CNN **4.2 ± 0.1%** / **13.2 ± 6.3%** at `~383 sps` with `batch=256`
 gradient parity) and Track B `ppo_sil` (`dist3d_plus_novelty`, `full_start`, 3M: `7.2%` `best.pt`,
-`2.2%` final greedy, `9.8%` train peak at **`3,537 sps`** post-`cc642f7`), are documented in
-[TWO_TRACK_BENCHMARK](TWO_TRACK_BENCHMARK.md).
+`2.2%` final greedy, `9.8%` train peak at **`3,537 sps`** post-`cc642f7`), followed by NHWC/fused-Adam
+CNN acceleration (`+45%` update speedup, `1,503–1,733 sps`), Track A top-K `ppo_sil` (`38.0%`
+`best.pt` / `67.7%` train at `5,617 sps`), and 8,192-cell Track B Go-Explore (**`93.4%`** route
+exploration across `6,472` cells with zero human waypoints in `569 s` / `5,275 sps`, `0/16` stars),
+are documented in [TWO_TRACK_BENCHMARK](TWO_TRACK_BENCHMARK.md).
