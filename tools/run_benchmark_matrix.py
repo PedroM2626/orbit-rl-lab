@@ -45,6 +45,7 @@ def track_a_specs(obs_mode: str = "lidar") -> list[dict]:
     specs = [
         # 1. Reward formulation comparison (fixed PPO, full_start)
         {"track": "known_route", "algorithm": "ppo", "reward_mode": "waypoint_discrete", "spawn_mode": "full_start"},
+        {"track": "known_route", "algorithm": "ppo_sil", "reward_mode": "waypoint_discrete", "spawn_mode": "full_start"},
         {"track": "known_route", "algorithm": "ppo", "reward_mode": "route_continuous_ratchet", "spawn_mode": "full_start"},
         {"track": "known_route", "algorithm": "ppo", "reward_mode": "route_potential", "spawn_mode": "full_start"},
         {"track": "known_route", "algorithm": "ppo", "reward_mode": "smg_rl_recipe", "spawn_mode": "full_start"},
@@ -138,6 +139,7 @@ def main():
     parser.add_argument("--eval-every", type=int, default=40_000)
     parser.add_argument("--eval-episodes", type=int, default=8)
     parser.add_argument("--num-envs", type=int, default=16)
+    parser.add_argument("--go-explore-limit", type=int, default=2048)
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--root-dir", type=Path, default=Path("runs"))
     parser.add_argument("--report-out", type=Path)
@@ -217,6 +219,7 @@ def main():
                     obs_mode=spec["obs_mode"],
                     variant=args.variant,
                     num_envs=args.num_envs,
+                    go_explore_limit=args.go_explore_limit,
                     seed=seed,
                 )
                 t0 = time.perf_counter()

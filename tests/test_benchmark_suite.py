@@ -234,6 +234,12 @@ class AllLearnersIntegrationTest(unittest.TestCase):
         self.assertEqual(s_o.shape, (3, 4))
         self.assertEqual(s_a.shape, (3,))
         self.assertEqual(s_r.shape, (3,))
+        # Verify top-K retention: filling buffer with lower-return episodes never evicts high returns
+        for _ in range(10):
+            buf.add_episode(obs, [0, 0, 0], [0.1, 0.1, 0.1])
+        self.assertEqual(buf.size, 16)
+        self.assertGreaterEqual(float(buf.returns[: buf.size].max()), 4.0)
+        self.assertEqual(int(np.sum(buf.returns[: buf.size] >= 3.0)), 3)
 
     def test_polyline_progress_batch_matches_scalar(self):
         rng = np.random.default_rng(42)

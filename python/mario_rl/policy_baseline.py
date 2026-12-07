@@ -41,8 +41,15 @@ class ActorCritic(nn.Module):
         return self.actor(features), self.critic(features).squeeze(-1)
 
     def encode(self, observation):
-        x = observation.float()
-        x = x / 255 if len(self.shape) == 3 else x.clamp(-20, 20)
+        if len(self.shape) == 3:
+            if observation.is_cuda and torch.is_autocast_enabled():
+                x = observation.to(dtype=torch.bfloat16, memory_format=torch.channels_last) * (1.0 / 255.0)
+            else:
+                x = observation.float() * (1.0 / 255.0)
+                if observation.is_cuda:
+                    x = x.to(memory_format=torch.channels_last)
+        else:
+            x = observation.float().clamp(-20, 20)
         return self.encoder(x)
 
 
@@ -105,11 +112,16 @@ class PolicyAgent:
         self.device, self.updates = torch.device(device), 0
         self.shape = tuple(shape)
         self._use_amp = self.device.type == "cuda" and len(self.shape) == 3
+        if self.device.type == "cuda":
+            torch.set_float32_matmul_precision("high")
         model = RecurrentActorCritic if self.config.recurrent else ActorCritic
         self.model = model(shape, actions, self.config.hidden).to(self.device)
-        self.optimizer = torch.optim.Adam(
-            self.model.parameters(), lr=self.config.lr, eps=1e-5
-        )
+        if self.device.type == "cuda" and len(self.shape) == 3:
+            self.model = self.model.to(memory_format=torch.channels_last)
+        adam_kwargs = {"lr": self.config.lr, "eps": 1e-5}
+        if self.device.type == "cuda":
+            adam_kwargs["fused"] = True
+        self.optimizer = torch.optim.Adam(self.model.parameters(), **adam_kwargs)
         self.buffer = []
         self.hidden = None
 

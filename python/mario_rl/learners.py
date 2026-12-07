@@ -76,14 +76,38 @@ class SILBuffer:
         for t in range(n - 1, -1, -1):
             g = float(rew_list[t]) + self.gamma * g
             rets[t] = g
-        for t in range(n):
-            self.obs[self.cursor] = obs_list[t]
-            self.actions[self.cursor] = int(act_list[t])
-            self.returns[self.cursor] = rets[t]
-            # Higher priority for positive-return transitions while keeping all episodes sampleable
-            self.priorities[self.cursor] = max(0.0, float(rets[t])) + 0.05
-            self.cursor = (self.cursor + 1) % self.capacity
-            self.size = min(self.size + 1, self.capacity)
+        obs_arr = np.asarray(obs_list, dtype=self.obs.dtype)
+        act_arr = np.asarray(act_list, dtype=np.int64)
+        prios = np.maximum(0.0, rets.astype(np.float64)) + 0.05
+        if self.size < self.capacity:
+            space = self.capacity - self.size
+            take = min(n, space)
+            end = self.size + take
+            self.obs[self.size : end] = obs_arr[:take]
+            self.actions[self.size : end] = act_arr[:take]
+            self.returns[self.size : end] = rets[:take]
+            self.priorities[self.size : end] = prios[:take]
+            self.size = end
+            self.cursor = self.size % self.capacity
+            if take == n:
+                return
+            obs_arr, act_arr, rets, prios = obs_arr[take:], act_arr[take:], rets[take:], prios[take:]
+            n = len(rets)
+        # Buffer is full: retain high-return transitions by replacing the lowest-return slots
+        # only when incoming transitions strictly improve upon them.
+        k = min(n, self.capacity)
+        worst_idx = np.argpartition(self.returns[: self.size], k - 1)[:k]
+        # Match highest incoming returns against lowest stored returns
+        in_order = np.argsort(rets)[-k:]
+        worst_order = worst_idx[np.argsort(self.returns[worst_idx])]
+        keep = rets[in_order] > self.returns[worst_order]
+        if np.any(keep):
+            dst = worst_order[keep]
+            src = in_order[keep]
+            self.obs[dst] = obs_arr[src]
+            self.actions[dst] = act_arr[src]
+            self.returns[dst] = rets[src]
+            self.priorities[dst] = prios[src]
 
     def sample(self, batch_size: int, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         p = self.priorities[: self.size]

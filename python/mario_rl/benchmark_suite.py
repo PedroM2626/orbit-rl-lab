@@ -709,7 +709,13 @@ class BenchmarkTask:
         if old is not None and (hp < old["hp"] or (hp == old["hp"] and elapsed <= old["elapsed"])):
             return
         if old is None and len(self.archive) >= c.go_explore_limit:
-            return
+            if "dist3d" in c.reward_mode:
+                worst_key = max(self.archive, key=lambda k: self.archive[k]["dist"])
+                if dist >= self.archive[worst_key]["dist"]:
+                    return
+                self.archive.pop(worst_key)["snapshot"].close()
+            else:
+                return
         snap = self.env.snapshot(i)
         chosen = old["chosen"] if old else 0
         if old is not None:
@@ -1105,7 +1111,8 @@ def evaluate_policy_full_start(
 
             if stack is not None:
                 frames = env.render(config.pixel_size, config.pixel_size, 1, out=frames)
-                stack = np.concatenate([stack[:, 1:], frames.transpose(0, 3, 1, 2)], axis=1)
+                stack[:, :-1] = stack[:, 1:]
+                stack[:, -1:] = frames.transpose(0, 3, 1, 2)
 
             for i in np.flatnonzero(active):
                 idx = int(i)
