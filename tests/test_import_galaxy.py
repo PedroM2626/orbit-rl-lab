@@ -808,6 +808,15 @@ class OptionalLocalDiscTests(unittest.TestCase):
             self.assertEqual(a["mode"], "latch")
             self.assertTrue(a["ground_only"])
 
+    def test_toy_time_flip_panels_wire_cross_ring_observer(self):
+        level = GalaxyImporter(LOCAL / "smg1", "FactoryGalaxy", scenarios=[2], source_flip_panels=True).build()
+        groups = level.get("flip_panel_groups", [])
+        self.assertEqual(len(groups), 1)
+        self.assertEqual(groups[0]["signal"], "CrossRingZone:50")
+        self.assertEqual(groups[0]["demo_delay_frames"], 40)
+        self.assertEqual(len(groups[0]["panels"]), 15)
+        self.assertTrue(any(n["input"] == "CrossRingZone:50" and n["output"] == "CrossRingZone:51" for n in level.get("signal_logic", [])))
+
 
 if __name__ == "__main__":
     unittest.main()

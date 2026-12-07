@@ -1795,6 +1795,8 @@ pub struct State {
     #[serde(skip)]
     sms_tabe_pukus: Vec<sms_enemies::SmsTabePuku>,
     #[serde(skip)]
+    sms_hana_sambos: Vec<sms_enemies::SmsHanaSambo>,
+    #[serde(skip)]
     ds_shock: u8,
     #[serde(skip)]
     pub collectible_ttl: Vec<u32>,
@@ -2273,6 +2275,7 @@ impl State {
             sms_tobi_puku_pads: sms_enemies::all_tobi_puku_pads(c),
             sms_tobi_pukus: Vec::new(),
             sms_tabe_pukus: sms_enemies::all_tabe_pukus(c),
+            sms_hana_sambos: sms_enemies::all_hana_sambos(c),
             ds_shock: 0,
             ds_silver_stars: c
                 .level
@@ -2498,6 +2501,8 @@ impl State {
             sambo.position
         } else if let Some(tabe) = self.sms_tabe_pukus.iter().find(|t| t.enemy == i) {
             tabe.position
+        } else if let Some(hana) = self.sms_hana_sambos.iter().find(|h| h.enemy == i) {
+            hana.position
         } else {
             c.level.enemies[i].at(phase)
         }
@@ -6031,6 +6036,7 @@ impl State {
                     || enemy.sms_sambo_head.is_some()
                     || enemy.sms_tobi_puku_pad.is_some()
                     || enemy.sms_tabe_puku.is_some()
+                    || enemy.sms_hana_sambo.is_some()
                 {
                     continue;
                 }
@@ -6323,7 +6329,8 @@ impl State {
             || !self.sms_launchers.is_empty()
             || !self.sms_sambo_heads.is_empty()
             || !self.sms_tobi_puku_pads.is_empty()
-            || !self.sms_tabe_pukus.is_empty())
+            || !self.sms_tabe_pukus.is_empty()
+            || !self.sms_hana_sambos.is_empty())
             && !self.terminated
         {
             self.advance_sms_enemies(c);
@@ -7876,6 +7883,7 @@ impl State {
             || !self.sms_sambo_heads.is_empty()
             || !self.sms_tobi_puku_pads.is_empty()
             || !self.sms_tabe_pukus.is_empty()
+            || !self.sms_hana_sambos.is_empty()
         {
             self.sms_enemies_json(c, &mut json);
         }

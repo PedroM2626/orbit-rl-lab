@@ -763,6 +763,16 @@ def build_level(scene_name, szs_bytes, source_info, *, extra_actors=False, main_
                                        "notice": "30 Hz TTabePuku territory chase (10 m range, 0.95 water friction, 1.3 m radius); bite-drag animation and graph wander are approximated."}})
             report["extra_actor_enemies"] = report.get("extra_actor_enemies", 0) + 1
             continue
+        if path is None and extra_actors and obj["type"] == "HanaSambo":
+            enemies.append({"id": obj["id"], "kind": "sms_hana_sambo",
+                            "position": scaled(obj["position"]),
+                            "radius": 0.8, "patrol": [], "speed": 0, "health": 1,
+                            "sms_hana_sambo": {"yaw": math.radians(obj["rotation"][1]), "unit_scale": SCALE},
+                            "source": {"class": obj["type"], "offset": obj["offset"], "classification": "source_adapter",
+                                       "reference": "doldecomp/sms src/Enemy/hanasambo.cpp",
+                                       "notice": "30 Hz THanaSambo hide/appear (8 m / 10 m), 2 m lunge attack (30 frames / 200-frame interval), FLUDD freeze and stomp defeat."}})
+            report["extra_actor_enemies"] = report.get("extra_actor_enemies", 0) + 1
+            continue
         if path is None and extra_actors and obj["type"] in EXTRA_ENEMY_TYPES:
             kind, radius, hp, notice = EXTRA_ENEMY_TYPES[obj["type"]]
             enemies.append({"id": obj["id"], "kind": kind, "position": [v + (radius if i == 1 else 0.0) for i, v in enumerate(scaled(obj["position"]))],

@@ -137,8 +137,9 @@ dezembro de 2026 a máquina de cinco estados de `daObjSwitch_c`
 (`sm64ds_source/src/game/actors/d_a_obj_switch.cpp:117-461`: debounce de 5
 quadros, animação de pressão/liberação de 3 quadros, raio `0x98` / 152 unidades
 DS, bloqueio subaquático para não-Metal, `mTimeLimit` e rearme automático) foi
-portada em `src/sim/ds_switch.rs` sob `Switch.ds_switch` (opt-in para preservar
-as rotas existentes; validada em `sim::ds_switch::tests`). Máscaras de pausa,
+portada em `src/sim/ds_switch.rs` sob `Switch.ds_switch` (opt-in via
+`tools/import_sm64ds.py --source-switches` para preservar as rotas existentes;
+validada em `sim::ds_switch::tests` e na ROM real de TTC DS). Máscaras de pausa,
 reset por clipping de área e áudio continuam fora.
 
 As [tentativas posteriores de nuvens/TTC](../benchmarks/cloud_ttc_pending_probes_20261122.json)
@@ -544,7 +545,8 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   + `FlipPanelObserver` (`SMGCommunity/Petari FlipPanel.cpp:43-360`: alternância
   por contato no topo com normal alinhada, trava até sair no chão, atraso
   `mDemoDelay = Obj_arg0 + 40` e escrita de `SW_A`) foi portado em
-  `src/sim/flip_panel.rs` e validado em `sim::flip_panel::tests`; e (ii) em `MechanicKoopaZone`,
+  `src/sim/flip_panel.rs`, conectado em `tools/import_galaxy.py --source-flip-panels`
+  e validado em `sim::flip_panel::tests` e `test_toy_time_flip_panels_wire_cross_ring_observer`; e (ii) em `MechanicKoopaZone`,
   os 10 `GlobalPlaneGravityInBox` leem `SW_SLEEP: 61`, cujo escritor
   (`MechaKoopaPartsHead`) só existe no cenário 1 (logo `MechanicKoopaZone:61`
   permanece `false` e os 10 campos ficam corretamente ativos no cenário 5).
@@ -694,7 +696,7 @@ e continuam fora, com a cena e a fonte (`doldecomp/sms`):
 | --- | --- | --- |
 | `HamukuriLauncher` e `HamuKuri` / `HaneHamuKuri` | Coro Ex4 (2), Monte Ex0 (4), cursos principais | portado em 5 de dezembro sob `--extra-actors` (`src/sim/sms_enemies.rs`, `doldecomp/sms` `launcher.cpp`/`hamukuri.cpp`: spawn periódico a 180 quadros até 3 ativos, destruição em 5 hits de água, perseguição em 8 m, `Jitabata` por 200 quadros sob FLUDD e derrota por pisão); faltam caminhos em grafo, moedas largadas, animações e calibração no Dolphin |
 | `TobiPukuLaunchPad`, `MoePukuLaunchPad`, `TabePuku` e seus gerenciadores | Dolpic Ex0, Coro Ex6, Mare Ex0 | `TTobiPukuLaunchPad` / `MoePukuLaunchPad` / `TTobiPuku` e `TTabePuku` portados em 6 de dezembro sob `--extra-actors` (`src/sim/sms_enemies.rs`, `doldecomp/sms` `tobiPuku.cpp:67-336` e `TabePuku.cpp:49-530`: disparo periódico a 300 quadros, gravidade `0,2`, 3 quiques a `0,8×`, vida `200` quadros e derrota por FLUDD; perseguição de `TTabePuku` em território de `10 m` com atrito `0,95` e raio `1,3 m`, validados em `tobi_puku_pad_launches_bouncing_fish_and_tabe_puku_chases_within_territory`); faltam gerenciadores em grafo, animação de mordida/arrasto e calibração no Dolphin |
-| `SamboHead`, `SamboFlowerManager`, `HanaSamboManager` | Dolpic Ex3, Coro Ex0 | `TSamboHead` portado em 6 de dezembro sob `--extra-actors` (`src/sim/sms_enemies.rs`, `doldecomp/sms` `hanasambo.cpp:1045-1545`: `Hide`/`Attack` a `8 m`/`10 m`, preparo de 20 quadros + salto de perseguição, arremesso pelo FLUDD `behaveToWater` e derrota ao colidir contra parede `TNerveSamboHeadHitWall`, validado em `sambo_head_appears_within_8m_hops_and_dies_on_fludd_wall_crash`); faltam flores/moedas (`SamboFlowerManager`), `HanaSamboManager`, animações e calibração no Dolphin |
+| `SamboHead`, `SamboFlowerManager`, `HanaSamboManager` | Dolpic Ex3, Coro Ex0 | `TSamboHead` e `THanaSambo` portados em 6 de dezembro sob `--extra-actors` (`src/sim/sms_enemies.rs`, `doldecomp/sms` `hanasambo.cpp:542-1545`: `Hide`/`Attack` a `8 m`/`10 m`, preparo de 20 quadros + salto de perseguição, investida de `THanaSambo` a `2 m` / 30 quadros + congelamento por FLUDD, arremesso `behaveToWater` e derrota ao colidir contra parede `TNerveSamboHeadHitWall`, validados em `sim::sms_enemies::tests`); faltam flores/moedas (`SamboFlowerManager`), animações e calibração no Dolphin |
 | `Yumbo` | Dolpic Ex3 (2) | inimigo |
 | `FishoidA` a `D`, `SurfGeso*` | Dolpic Ex0, Mare Ex0, Rico Ex0 | peixes e lulas de surfe |
 | `MapObjFloatOnSea` | Dolpic Ex0, Mare Main (`mare0`) | portado em 5 de dezembro sob `--extra-actors` (`src/sim/float_on_sea.rs`, `doldecomp/sms` `MapObjFloat.cpp`/`MapObjBlock.cpp` `TLeanBlock`/`MapObjWave.cpp`: tabela de 11 modelos `param_table[]`, inclinação por peso fora do centro + retorno elástico, ondas `0,02`/`0,03` rad/quadro e afundamento no pouso); faltam fase inicial aleatória, partículas de onda e calibração no Dolphin |

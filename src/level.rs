@@ -1654,6 +1654,17 @@ pub struct Enemy {
     /// Optional Super Mario Sunshine `TTabePuku` (giant Cheep-Cheep) parameters (`TabePuku.cpp`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sms_tabe_puku: Option<SmsTabePukuSpec>,
+    /// Optional Super Mario Sunshine `THanaSambo` (tall Pokey) parameters (`hanasambo.cpp:542-980`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sms_hana_sambo: Option<SmsHanaSamboSpec>,
+}
+
+/// Optional Super Mario Sunshine `THanaSambo` parameters (`hanasambo.cpp:542-550`).
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SmsHanaSamboSpec {
+    pub yaw: f32,
+    pub unit_scale: f32,
 }
 
 /// Optional Super Mario Sunshine `TSamboHead` parameters (`hanasambo.cpp:1045-1058`).
@@ -3784,6 +3795,7 @@ impl Level {
                         | "sms_sambo_head"
                         | "sms_tobi_puku_pad"
                         | "sms_tabe_puku"
+                        | "sms_hana_sambo"
                 ),
                 "unknown enemy kind",
             )?;
@@ -3895,6 +3907,16 @@ impl Level {
                 check(
                     tabe.yaw.is_finite() && (1e-6..=1.0).contains(&tabe.unit_scale),
                     "sms_tabe_puku requires finite yaw and sensible unit_scale",
+                )?;
+            }
+            check(
+                (e.kind == "sms_hana_sambo") == e.sms_hana_sambo.is_some(),
+                "a sms_hana_sambo enemy, and no other, needs its sms_hana_sambo record",
+            )?;
+            if let Some(hana) = &e.sms_hana_sambo {
+                check(
+                    hana.yaw.is_finite() && (1e-6..=1.0).contains(&hana.unit_scale),
+                    "sms_hana_sambo requires finite yaw and sensible unit_scale",
                 )?;
             }
             check(

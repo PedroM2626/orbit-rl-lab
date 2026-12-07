@@ -296,7 +296,7 @@ class GalaxyImporter:
     def __init__(self, root, galaxy, *, scale=0.01, scenarios=None, all_scenarios=False,
                  source_lava_rail=False, source_lava_fire=False, electric_post_push=False,
                  source_cloud_footprint=False, source_screw_switches=False, measured_cloud_timing=False,
-                 source_sweet_entrance_rail=False):
+                 source_sweet_entrance_rail=False, source_flip_panels=False):
         self.root = Path(root).resolve()
         self.galaxy = galaxy
         self.source_lava_rail = source_lava_rail
@@ -306,6 +306,7 @@ class GalaxyImporter:
         self.source_screw_switches = source_screw_switches
         self.measured_cloud_timing = measured_cloud_timing
         self.source_sweet_entrance_rail = source_sweet_entrance_rail
+        self.source_flip_panels = source_flip_panels
         self.shadow_gravity_fields = []
         self.scale = float(scale)
         if not math.isfinite(self.scale) or self.scale <= 0:
@@ -1127,8 +1128,53 @@ class GalaxyImporter:
             self.warnings.append(f"{obj['id']}: Yoshi uses a simulator mount, dismount and movement proxy")
         # Resolve the signal graph: keep only what can be simulated faithfully. Nodes are ordered so each input
         # is written by an area or an earlier node; anything fed by a signal nobody ported to write is reported.
+        flip_panel_groups = []
+        if self.game == 1 and self.source_flip_panels:
+            panels_by_group = {}
+            for obj in self.instances.values():
+                if obj["name"] in ("FlipPanel", "FlipPanelReverse"):
+                    gid = int(obj["record"].get("GroupId", -1))
+                    if gid >= 0:
+                        panels_by_group.setdefault((obj["zone"], gid), []).append(obj)
+            for obj in self.instances.values():
+                if obj["name"] != "FlipPanelObserver":
+                    continue
+                row = obj["record"]
+                gid = int(row.get("GroupId", -1))
+                sw_a = int(row.get("SW_A", -1))
+                if gid < 0 or sw_a < 0:
+                    continue
+                obs_vars = set(obj["variants"])
+                members = [
+                    p for p in panels_by_group.get((obj["zone"], gid), [])
+                    if obs_vars & set(p["variants"])
+                ]
+                if not members:
+                    continue
+                arg0 = optional_arg(row, 0, 0)
+                demo_delay = max(0, arg0) + 40  # `FlipPanelObserver::init`: mDemoDelay += 0x28
+                flip_panel_groups.append({
+                    "id": obj["id"],
+                    "signal": signal_key(obj["zone"], sw_a),
+                    "demo_delay_frames": demo_delay,
+                    "variants": obj["variants"],
+                    "panels": [
+                        {
+                            "position": mul(p["position"], self.scale),
+                            "up": [p["rotation"][0][1], p["rotation"][1][1], p["rotation"][2][1]],
+                            "half_extent": 150.0 * self.scale,
+                            "reverse": p["name"] == "FlipPanelReverse",
+                        }
+                        for p in members
+                    ],
+                })
+                mapped["flip_panel_groups"] += 1
         while True:
-            defined = {area["signal"] for area in switch_areas} | {b["break_signal"] for b in breakables}
+            defined = (
+                {area["signal"] for area in switch_areas}
+                | {g["signal"] for g in flip_panel_groups}
+                | {b["break_signal"] for b in breakables}
+            )
             ordered, pending, progressed = [], list(logic_nodes), True
             while progressed:
                 progressed = False
@@ -1320,6 +1366,8 @@ class GalaxyImporter:
             "source_tables": self.zone_tables, "source_objects": source_objects, "source_meshes": self.mesh_sources,
             "source_archives": list(self.archive_manifest.values()),
         }
+        if flip_panel_groups:
+            document["flip_panel_groups"] = flip_panel_groups
         if clones:
             document["clones"] = clones
         if breakables:
@@ -1425,6 +1473,8 @@ def main(argv=None):
                         help="Use reference escape and egg return after Yoshi takes a hit")
     parser.add_argument("--source-screw-switches", action="store_true",
                         help="Enable Galaxy 1 ScrewSwitch signals from the spin trigger and animation duration")
+    parser.add_argument("--source-flip-panels", action="store_true",
+                        help="Enable Galaxy 1 FlipPanel + FlipPanelObserver groups from Petari FlipPanel.cpp")
     parser.add_argument("--source-lava-rail", action="store_true", help="Use source-coordinate motion on LavaProminence rails")
     parser.add_argument("--source-lava-fire", action="store_true",
                         help="Use Galaxy 1 FireDance and FireRun movement on LavaProminence contact")
@@ -1454,7 +1504,8 @@ def main(argv=None):
                                   source_cloud_footprint=args.source_cloud_footprint,
                                   source_screw_switches=args.source_screw_switches,
                                   measured_cloud_timing=args.measured_cloud_timing,
-                                  source_sweet_entrance_rail=args.source_sweet_entrance_rail).build(args.level_id)
+                                  source_sweet_entrance_rail=args.source_sweet_entrance_rail,
+                                  source_flip_panels=args.source_flip_panels).build(args.level_id)
         if args.measured_crawl or args.measured_partial_crawl:
             ground = imported["player_physics"]["ground_response"]
             ground["galaxy_crawl_speed"] = GALAXY_CRAWL_SPEED

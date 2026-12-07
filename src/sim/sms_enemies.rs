@@ -57,6 +57,15 @@ const TABE_WATER_FRIC: f32 = 0.95;
 const TABE_TERRITORY_RANGE: f32 = 1000.0;
 const TABE_RADIUS: f32 = 130.0;
 
+// `THanaSamboSaveLoadParams` (`hanasambo.cpp:542-550`)
+const HANA_ATTACK_DIST: f32 = 200.0;
+const HANA_ATTACK_INTERVAL: u32 = 200;
+const HANA_APPEAR_DIST: f32 = 800.0;
+const HANA_HIDE_DIST: f32 = 1000.0;
+const HANA_ATTACKING_TIME: u32 = 30;
+const HANA_HEAD_DAMAGE_RADIUS: f32 = 80.0;
+const HANA_FREEZE_FRAMES: u32 = 60;
+
 fn wrap_angle(mut a: f32) -> f32 {
     while a > PI {
         a -= TAU;
@@ -292,6 +301,60 @@ pub(super) fn all_tabe_pukus(c: &CompiledLevel) -> Vec<SmsTabePuku> {
             })
         })
         .collect()
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum HanaState {
+    Hide,
+    Wait,
+    Attack,
+    Freeze,
+    Dead,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct SmsHanaSambo {
+    pub enemy: usize,
+    pub position: Vec3,
+    yaw: f32,
+    unit: f32,
+    state: HanaState,
+    timer: u32,
+    cooldown: u32,
+}
+
+pub(super) fn all_hana_sambos(c: &CompiledLevel) -> Vec<SmsHanaSambo> {
+    c.enemies
+        .iter()
+        .filter_map(|&enemy| {
+            let item = &c.level.enemies[enemy];
+            let spec = item.sms_hana_sambo.as_ref()?;
+            Some(SmsHanaSambo {
+                enemy,
+                position: item.position,
+                yaw: spec.yaw,
+                unit: spec.unit_scale,
+                state: HanaState::Hide,
+                timer: 0,
+                cooldown: 0,
+            })
+        })
+        .collect()
+}
+
+impl SmsHanaSambo {
+    pub fn alive(&self) -> bool {
+        self.state != HanaState::Dead
+    }
+    fn state_name(&self) -> &'static str {
+        match self.state {
+            HanaState::Hide => "hide",
+            HanaState::Wait => "wait",
+            HanaState::Attack => "attack",
+            HanaState::Freeze => "freeze",
+            HanaState::Dead => "dead",
+        }
+    }
 }
 
 impl SmsSamboHead {
@@ -790,6 +853,91 @@ impl State {
         }
         self.sms_tabe_pukus = tabes;
 
+        // 6. Advance `THanaSambo` (`hanasambo.cpp:542-980`)
+        let mut hanas = std::mem::take(&mut self.sms_hana_sambos);
+        for h in &mut hanas {
+            if !h.alive() {
+                continue;
+            }
+            let to_mario = mario_feet - h.position;
+            let dist_xz = to_mario.x.hypot(to_mario.z) / h.unit;
+            if h.cooldown > 0 {
+                h.cooldown -= 1;
+            }
+            if h.state != HanaState::Hide
+                && spraying
+                && ray_hits_cylinder(
+                    spray_origin,
+                    spray_end,
+                    h.position,
+                    HANA_HEAD_DAMAGE_RADIUS * h.unit * 1.4,
+                    300.0 * h.unit,
+                )
+            {
+                h.state = HanaState::Freeze;
+                h.timer = HANA_FREEZE_FRAMES;
+            }
+            match h.state {
+                HanaState::Hide => {
+                    if dist_xz < HANA_APPEAR_DIST {
+                        h.state = HanaState::Wait;
+                        h.timer = 0;
+                    }
+                    continue;
+                }
+                HanaState::Wait => {
+                    h.yaw = to_mario.x.atan2(to_mario.z);
+                    if dist_xz > HANA_HIDE_DIST {
+                        h.state = HanaState::Hide;
+                        continue;
+                    }
+                    if dist_xz < HANA_ATTACK_DIST && h.cooldown == 0 {
+                        h.state = HanaState::Attack;
+                        h.timer = HANA_ATTACKING_TIME;
+                        h.cooldown = HANA_ATTACK_INTERVAL;
+                    }
+                }
+                HanaState::Attack => {
+                    if h.timer > 0 {
+                        h.timer -= 1;
+                    } else {
+                        h.state = HanaState::Wait;
+                    }
+                }
+                HanaState::Freeze => {
+                    if h.timer > 0 {
+                        h.timer -= 1;
+                    } else {
+                        h.state = HanaState::Wait;
+                    }
+                }
+                HanaState::Dead => continue,
+            }
+            // Head slam / contact check
+            let hit_center = if h.state == HanaState::Attack {
+                h.position + forward_xz(h.yaw) * (HANA_ATTACK_DIST * 0.6 * h.unit)
+            } else {
+                h.position
+            };
+            let rel = (mario_feet - hit_center) / h.unit;
+            let horiz = rel.x.hypot(rel.z);
+            if horiz < HANA_HEAD_DAMAGE_RADIUS + 35.0 && rel.y < 260.0 && rel.y > -60.0 {
+                let stomp = (h.state == HanaState::Attack || h.state == HanaState::Freeze)
+                    && self.velocity.y <= 0.5
+                    && rel.y > 20.0;
+                if stomp {
+                    h.state = HanaState::Dead;
+                    if h.enemy < self.enemy_health.len() {
+                        self.enemy_health[h.enemy] = 0;
+                    }
+                    bounce_mario = true;
+                } else if h.state != HanaState::Freeze {
+                    hurt_mario = true;
+                }
+            }
+        }
+        self.sms_hana_sambos = hanas;
+
         if bounce_mario {
             self.velocity.y = self.velocity.y.max(8.0);
             self.grounded = false;
@@ -876,6 +1024,18 @@ impl State {
                     "id": c.level.enemies[t.enemy].id.as_str(),
                     "position": t.position.to_array(),
                     "chasing": t.chasing,
+                }))
+                .collect::<Vec<_>>());
+        }
+        if !self.sms_hana_sambos.is_empty() {
+            json["sms_hana_sambos"] = serde_json::json!(self
+                .sms_hana_sambos
+                .iter()
+                .map(|h| serde_json::json!({
+                    "id": c.level.enemies[h.enemy].id.as_str(),
+                    "position": h.position.to_array(),
+                    "state": h.state_name(),
+                    "alive": h.alive(),
                 }))
                 .collect::<Vec<_>>());
         }
@@ -989,5 +1149,50 @@ mod tests {
         assert!(!s.sms_tobi_pukus.is_empty(), "pad should have launched a TobiPuku");
         assert!(s.sms_tabe_pukus[0].chasing, "TabePuku within 10 m territory should chase Mario");
         assert!(s.sms_tabe_pukus[0].position.z < 5.8, "TabePuku should swim toward Mario");
+    }
+
+    #[test]
+    fn hana_sambo_appears_attacks_within_2m_and_freezes_under_fludd() {
+        let level: Level = serde_json::from_value(json!({
+            "schema_version": 1,
+            "id": "hana_test",
+            "name": "HanaSambo test",
+            "physics_profile": "sunshine",
+            "spawn": {"position": [0.0, 0.45, 0.0]},
+            "bounds": {"min": [-50, -20, -50], "max": [50, 50, 50]},
+            "fludd": {
+                "nozzle": "hover",
+                "water_max": 100.0,
+                "switchable": true,
+                "start_with_spray": true,
+                "nozzles": {"spray": {"drain_fraction_per_second": 0.1}}
+            },
+            "platforms": [
+                {"id": "floor", "position": [0, -0.5, 0], "size": [40, 1, 40]}
+            ],
+            "enemies": [
+                {
+                    "id": "hana_1",
+                    "kind": "sms_hana_sambo",
+                    "position": [0.0, 0.0, 1.8],
+                    "radius": 0.8,
+                    "patrol": [],
+                    "speed": 0.0,
+                    "health": 1,
+                    "sms_hana_sambo": {"yaw": 0.0, "unit_scale": 0.01}
+                }
+            ]
+        }))
+        .unwrap();
+        let c = CompiledLevel::new(level, "").unwrap();
+        let mut s = State::new(&c, 0);
+        // Step 1: within 8 m -> Wait; Step 2: within 2 m -> Attack
+        s.step(&c, &[0.0; 8]);
+        assert_eq!(s.sms_hana_sambos[0].state, HanaState::Wait);
+        s.step(&c, &[0.0; 8]);
+        assert_eq!(s.sms_hana_sambos[0].state, HanaState::Attack);
+        // Spray FLUDD -> freezes THanaSambo
+        s.step(&c, &[0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]);
+        assert_eq!(s.sms_hana_sambos[0].state, HanaState::Freeze);
     }
 }

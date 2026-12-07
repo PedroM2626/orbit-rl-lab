@@ -587,7 +587,7 @@ def _allowed(sub, extra=None):
 
 
 def build_playable_entities(parsed, scale, *, amps=False, signs=False, heave_ho_throw=False, heave_ho_motion=False,
-                            flame_chomp=False, enemy_spawners=False):
+                            flame_chomp=False, enemy_spawners=False, source_switches=False):
     """Framework entities for the original records, each tagged exact/approximate in the import report."""
     out = {"collectibles": [], "switches": [], "breakables": [], "enemies": [], "poles": [], "hearts": [], "spawn": None, "goals": {},
            "mapped": [], "unsupported": []}
@@ -608,8 +608,9 @@ def build_playable_entities(parsed, scale, *, amps=False, signs=False, heave_ho_
             switch_id = _entity_id("blue_coin_switch", record, table, sub)
             out["switches"].append({"id": switch_id, "kind": "step", "position": pos(record),
                                     "radius": STAND_ON_RADIUS, "variants": _variants_for(_allowed(sub)),
-                                    "source": {**_source(record, sub), "fidelity": "reference_approximation",
-                                               "notice": "Standing on or ground-pounding the reference sensor activates the switch. Original switch collision and animation are not ported."}})
+                                    **({"ds_switch": {"switch_type": 2, "time_limit_raw": fields["time_seed"], "unit_scale": scale / 1000}} if source_switches else {}),
+                                    "source": {**_source(record, sub), "fidelity": "source_state_machine" if source_switches else "reference_approximation",
+                                               "notice": "daObjSwitch_c 5-state machine (5-frame debounce, 3-frame press/release, underwater Metal gate, re-arming)." if source_switches else "Standing on or ground-pounding the reference sensor activates the switch. Original switch collision and animation are not ported."}})
             bc_switch[fields["match_event"]] = (switch_id, fields["coin_frames"], base, sub)  # 30 FPS logic == framework step
             mapped(base, switch_id, "Blue-coin switch (event bit = param & 15).", "reference_approximation")
     star_switch = {}
@@ -620,8 +621,9 @@ def build_playable_entities(parsed, scale, *, amps=False, signs=False, heave_ho_
             frames = star_switch_frames(fields["time_limit_raw"])
             out["switches"].append({"id": switch_id, "kind": "step", "position": pos(record),
                                     "radius": STAND_ON_RADIUS, "variants": _variants_for(_allowed(sub, {fields["star_id"]})),
-                                    "source": {**_source(record, sub), "fidelity": "reference_approximation",
-                                               "notice": "Standing on or ground-pounding the reference sensor activates the switch. Original switch collision and animation are not ported."}})
+                                    **({"ds_switch": {"switch_type": 2, "time_limit_raw": fields["time_limit_raw"], "unit_scale": scale / 1000}} if source_switches else {}),
+                                    "source": {**_source(record, sub), "fidelity": "source_state_machine" if source_switches else "reference_approximation",
+                                               "notice": "daObjSwitch_c 5-state machine (5-frame debounce, 3-frame press/release, underwater Metal gate, re-arming)." if source_switches else "Standing on or ground-pounding the reference sensor activates the switch. Original switch collision and animation are not ported."}})
             out["switches"][-1]["source"]["nominal_lifetime_frames"] = frames
             out["switches"][-1]["source"]["timer_source"] = STAR_SWITCH_TIMING_SOURCE
             star_switch[fields["star_id"]] = (switch_id, frames)
@@ -1054,7 +1056,7 @@ def apply_clps_runtime(mesh, clps, prefix="SM64DS", indices=None):
 
 def import_original_rom(rom_path, *, scale=10.0, sampled_hand=False, random_clock=False, source_actors=False,
                         amps=False, signs=False, heave_ho_throw=False, heave_ho_motion=False, flame_chomp=False,
-                        enemy_spawners=False, floor_classes=False):
+                        enemy_spawners=False, floor_classes=False, source_switches=False):
     """Static KCL + original entrances/objects/CLPS/mechanisms from the user's local SM64DS ROM.
 
     ``random_clock`` adds the random clock setting (variants ``star_N_random``) and ``source_actors`` drives
@@ -1073,13 +1075,14 @@ def import_original_rom(rom_path, *, scale=10.0, sampled_hand=False, random_cloc
         return _import_original_rom(rom_path, scale=scale, sampled_hand=sampled_hand,
                                     source_actors=source_actors, amps=amps, signs=signs,
                                     heave_ho_throw=heave_ho_throw, heave_ho_motion=heave_ho_motion,
-                                    flame_chomp=flame_chomp, enemy_spawners=enemy_spawners, floor_classes=floor_classes)
+                                    flame_chomp=flame_chomp, enemy_spawners=enemy_spawners,
+                                    floor_classes=floor_classes, source_switches=source_switches)
     finally:
         CLOCKS = previous
 
 
 def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors, amps, signs, heave_ho_throw, heave_ho_motion,
-                         flame_chomp, enemy_spawners, floor_classes):
+                         flame_chomp, enemy_spawners, floor_classes, source_switches):
     rom_path = Path(rom_path)
     rom = rom_path.read_bytes()
     if rom[:12] != b"S.MARIO64DS\0":
@@ -1116,7 +1119,8 @@ def _import_original_rom(rom_path, *, scale, sampled_hand, source_actors, amps, 
     actor_clps = {b["actor"]: b for b in clps_blocks if b["actor"]}
     built = build_playable_entities(parsed, scale, amps=amps, signs=signs,
                                     heave_ho_throw=heave_ho_throw, heave_ho_motion=heave_ho_motion,
-                                    flame_chomp=flame_chomp, enemy_spawners=enemy_spawners)
+                                    flame_chomp=flame_chomp, enemy_spawners=enemy_spawners,
+                                    source_switches=source_switches)
     thwomp_meshes, thwomp_assets = build_thwomp_meshes(parsed, files, rom, ttc, scale, mesh)
     sign_meshes, sign_mapped = build_sign_meshes(parsed, files, rom, ttc, scale, mesh) if signs else ([], [])
     spawners, spawner_mapped = build_enemy_spawners(parsed, scale) if enemy_spawners else ([], [])
@@ -1360,6 +1364,8 @@ def main(argv=None):
                         help="Add reusable enemy tags and their Bob-omb spawners (original mode)")
     parser.add_argument("--floor-classes", action="store_true",
                         help="Use decoded floor classes and enable DS movement (original mode)")
+    parser.add_argument("--source-switches", action="store_true",
+                        help="Enable daObjSwitch_c 5-state debounce/rearming rules on switches (original mode)")
     parser.add_argument("--source-actors", nargs="?", const="all", choices=("all", "approximated"),
                         help="Drive the fixed clocks' mechanisms by their source state machines (original mode): "
                              "all of them, or only the ones a mean rate or a sine stood in for")
@@ -1380,11 +1386,13 @@ def main(argv=None):
                 args.rom, scale=args.scale, sampled_hand=args.sampled_hand,
                 random_clock=args.random_clock, source_actors=args.source_actors, amps=args.amps, signs=args.signs,
                 heave_ho_throw=args.heave_ho_throw, heave_ho_motion=args.heave_ho_motion, flame_chomp=args.flame_chomp,
-                enemy_spawners=args.enemy_spawners, floor_classes=args.floor_classes
+                enemy_spawners=args.enemy_spawners, floor_classes=args.floor_classes,
+                source_switches=args.source_switches
             )
         else:
             if any((args.sampled_hand, args.random_clock, args.source_actors, args.amps, args.signs,
-                    args.heave_ho_throw, args.heave_ho_motion, args.flame_chomp, args.enemy_spawners, args.floor_classes)):
+                    args.heave_ho_throw, args.heave_ho_motion, args.flame_chomp, args.enemy_spawners,
+                    args.floor_classes, args.source_switches)):
                 raise FormatError("Clock, actor and floor-class options require original mode")
             level, rom, files = import_rom(args.rom, scale=args.scale, spawn=args.spawn)
         if args.extract_dir:
