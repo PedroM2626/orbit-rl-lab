@@ -1,0 +1,23 @@
+{
+  "study": "ttc_n64_star04_thwomp_burst",
+  "level": "tick_tock_clock_original.json",
+  "variant": "star_04_slow",
+  "obs_mode": "lidar",
+  "seed": 1,
+  "phase1": {
+    "explorer": "hybrid",
+    "action_preset": "platformer54",
+    "transitions": 25000192,
+    "wall_seconds": 4399.34,
+    "sps": 5682.7,
+    "archive_cells": 27421,
+    "frontier_bursts": 18,
+    "overall_best_route_frac": 0.5441073463104922,
+    "full_start_best_route_frac": 0.06312919306572422,
+    "min_archive_dist_m": 60.792156092393924,
+    "max_archive_y_m": 32.93009698390961,
+    "assisted_successes": 0,
+    "full_start_successes": 0
+  },
+  "discovered_star": false
+}

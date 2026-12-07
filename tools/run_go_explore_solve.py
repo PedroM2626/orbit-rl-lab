@@ -88,14 +88,16 @@ def _frontier_burst(
     rng: np.random.Generator,
     num_actions: int,
     burst_steps: int = 180,
-    rounds: int = 4,
+    rounds: int = 6,
     *,
     vertical_priority: bool = False,
 ) -> bool:
-    """Focused 256-env parallel frontier burst from the top-16 closest/highest archive cells.
+    """Focused 256-env evolutionary frontier beam from the top-16/32 closest/highest archive cells.
 
-    Explores varied initial wait delays (for moving platforms/clock hands) and finer
-    sticky action holds (`k in [2, 8]`) while offering archive snapshots every 3 steps.
+    Each round starts from the current best frontier snapshots, explores varied initial wait
+    delays (for moving platforms/clock hands) and acrobatic `platformer54` holds (`k in [2, 8]`),
+    snapshots progress every 3 steps, AND chains the next round from newly discovered higher/closer
+    frontier cells (multi-generation vertical/goal climbing with zero human waypoints).
     Returns True if `task.discovered_solution` is found during the burst.
     """
     if not task.archive:
@@ -155,8 +157,8 @@ def _frontier_burst(
             task.voxel_visits[i].clear()
         task.observation = task._vector_obs()
 
-        # 30% of envs wait 0..45 frames first (to board moving hands/elevators/platforms)
-        wait_left = np.where(rng.random(n) < 0.30, rng.integers(5, 45, size=n), 0)
+        # 35% of envs wait 15..120 frames first (to ride moving clock hands/elevators/Thwomp)
+        wait_left = np.where(rng.random(n) < 0.35, rng.integers(15, 120, size=n), 0)
         cur_actions = np.zeros(n, dtype=np.int64)
         hold_left = np.zeros(n, dtype=np.int64)
         for step_i in range(burst_steps):
@@ -314,7 +316,12 @@ def run_phase1_discover(
                 if explorer == "hybrid" and (task.transitions - last_improve_t) >= 450_000:
                     bursts += 1
                     _frontier_burst(
-                        task, rng, num_actions, burst_steps=180, rounds=4, vertical_priority=vertical_priority
+                        task,
+                        rng,
+                        num_actions,
+                        burst_steps=280 if vertical_priority else 180,
+                        rounds=6,
+                        vertical_priority=vertical_priority,
                     )
                     last_improve_t = task.transitions
                     # Re-check immediately after burst
@@ -424,26 +431,52 @@ def run_phase2_robustify(
     t0 = time.perf_counter()
     obs_t = torch.as_tensor(demo_obs, dtype=torch.float32, device=device)
     act_t = torch.as_tensor(demo_act, dtype=torch.long, device=device)
-    bc_opt = torch.optim.Adam(agent.model.parameters(), lr=2e-3 if recurrent else 1e-3, eps=1e-5)
-    bc_sched = torch.optim.lr_scheduler.CosineAnnealingLR(bc_opt, T_max=max(1, bc_epochs), eta_min=5e-5)
+    bc_opt = torch.optim.Adam(agent.model.parameters(), lr=3e-3 if recurrent else 1e-3, eps=1e-5, fused=(device == "cuda"))
+    bc_sched = torch.optim.lr_scheduler.CosineAnnealingLR(bc_opt, T_max=max(1, bc_epochs), eta_min=1e-4)
     n_demo = len(demo_act)
     rng = np.random.default_rng(seed + 999)
+    acc = 0.0
     if recurrent:
-        # Full-sequence / truncated-BPTT training over the ordered trajectory with zero-reset at t=0
-        seq_obs = obs_t.unsqueeze(1)  # (T, 1, D)
-        reset_mask = torch.zeros((n_demo, 1), dtype=torch.bool, device=device)
+        # Step 1: fast parallel chunked pre-training (32 chunks in parallel) for 60% of epochs,
+        # then full-sequence ordered BPTT fine-tuning until exact 0 errors on t=0..T-1!
         chunk = 128
-        for ep in range(bc_epochs):
+        starts = list(range(0, n_demo, chunk))
+        padded_len = len(starts) * chunk
+        pad_obs = torch.zeros((padded_len, obs_t.shape[1]), dtype=torch.float32, device=device)
+        pad_act = torch.full((padded_len,), -100, dtype=torch.long, device=device)
+        pad_obs[:n_demo] = obs_t
+        pad_act[:n_demo] = act_t
+        batched_obs = pad_obs.view(len(starts), chunk, -1).transpose(0, 1).contiguous()  # (chunk, B, D)
+        batched_act = pad_act.view(len(starts), chunk).transpose(0, 1).contiguous()  # (chunk, B)
+
+        pre_epochs = max(1, int(bc_epochs * 0.6))
+        for ep in range(pre_epochs):
+            h_cur = torch.zeros((len(starts), hidden), device=device)
+            feats = agent.model.encode(batched_obs.reshape(-1, obs_t.shape[1])).view(chunk, len(starts), -1)
+            mems = []
+            for t_i in range(chunk):
+                h_cur = agent.model.memory(feats[t_i], h_cur)
+                mems.append(h_cur)
+            logits = agent.model.actor(torch.stack(mems, dim=0))  # (chunk, B, A)
+            loss = F.cross_entropy(logits.reshape(-1, num_actions), batched_act.reshape(-1), ignore_index=-100)
+            bc_opt.zero_grad(set_to_none=True)
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(agent.model.parameters(), 1.0)
+            bc_opt.step()
+            bc_sched.step()
+
+        # Step 2: ordered sequential BPTT carrying exact hidden state across chunks until 0 errors
+        for ep in range(pre_epochs, bc_epochs):
             h = torch.zeros((1, hidden), device=device)
+            feats_all = agent.model.encode(obs_t)
             for st in range(0, n_demo, chunk):
                 en = min(n_demo, st + chunk)
-                h_in = h.detach()
-                # Step chunk via model.sequence and advance h
-                feats = agent.model.encode(obs_t[st:en])
+                h_cur = h.detach()
                 mems = []
-                h_cur = h_in
+                # Re-encode chunk inside graph for gradient flow through encoder
+                feats_c = agent.model.encode(obs_t[st:en])
                 for t_i in range(en - st):
-                    h_cur = agent.model.memory(feats[t_i : t_i + 1], h_cur)
+                    h_cur = agent.model.memory(feats_c[t_i : t_i + 1], h_cur)
                     mems.append(h_cur)
                 h = h_cur
                 logits = agent.model.actor(torch.cat(mems, dim=0))
@@ -453,14 +486,19 @@ def run_phase2_robustify(
                 torch.nn.utils.clip_grad_norm_(agent.model.parameters(), 1.0)
                 bc_opt.step()
             bc_sched.step()
-        with torch.no_grad():
-            h_cur = torch.zeros((1, hidden), device=device)
-            feats = agent.model.encode(obs_t)
-            preds = []
-            for t_i in range(n_demo):
-                h_cur = agent.model.memory(feats[t_i : t_i + 1], h_cur)
-                preds.append(agent.model.actor(h_cur).argmax(dim=-1))
-            acc = float((torch.cat(preds) == act_t).float().mean().item())
+            if (ep - pre_epochs) % 10 == 9 or ep == bc_epochs - 1:
+                with torch.no_grad():
+                    h_cur = torch.zeros((1, hidden), device=device)
+                    feats = agent.model.encode(obs_t)
+                    preds = []
+                    for t_i in range(n_demo):
+                        h_cur = agent.model.memory(feats[t_i : t_i + 1], h_cur)
+                        preds.append(agent.model.actor(h_cur).argmax(dim=-1))
+                    n_err = int((torch.cat(preds) != act_t).sum().item())
+                    acc = 1.0 - n_err / max(1, n_demo)
+                if n_err == 0:
+                    print(f"[Phase 2a BC] EXACT 0/{n_demo} errors reached at epoch {ep + 1}!", flush=True)
+                    break
     else:
         for ep in range(bc_epochs):
             perm = torch.as_tensor(rng.permutation(n_demo), dtype=torch.long, device=device)
