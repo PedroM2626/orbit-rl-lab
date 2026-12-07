@@ -130,6 +130,17 @@ train peak, zero seed collapse), ahead of `ppo_gru smg_rl_recipe` (**53.6 ± 22.
 `ppo smg_rl_recipe` (**48.0 ± 19.9%**), `btr mario64ds_rl_recipe` (**3.0 ± 0.8%**), and
 `official_btr smg_rl_recipe` (**1.4 ± 0.9%**; `0/48` canonical-start stars across 3 seeds,
 [3-seed confirmations](../benchmarks/sweet_sweet_finalists_3m_replications_20261206.json)).
+A Stage-4 fair-control study on 6 December 2026 (`12` runs × 3M = `36M` transitions on
+`waypoint_discrete`) equalized 1D `btr`/`official_btr` gradient samples with PPO
+(`batch=256`, `replay_ratio=1/64` => `11.91M` gradient samples, `gamma=0.997`, `buffer=1M`)
+and fixed `ReverseAnchorCurriculum` (`25%` `full_start` from step 0, `threshold=0.35`):
+`ppo random_anchor` reached **29.8 ± 14.1%** `best.pt` greedy (`80.5 ± 0.6%` train peak),
+`btr` reached **6.2 ± 6.5%** (`13.7%` s1), `ppo reverse_curriculum` **5.5 ± 1.9%**
+(`frontier=3/12`, `3.5k–3.8k` `full_start` eps), and `official_btr` **4.4 ± 3.2%**
+(`29.4%` train peak s2) — confirming `ppo waypoint_discrete full_start` (**59.2 ± 6.2%**)
+still leads by ~2× over `random_anchor` and ~10× over gradient-matched BTR at 3M LiDAR
+transitions (`0/48` canonical-start stars,
+[fair controls](../benchmarks/sweet_sweet_fair_controls_3m_20261206.json)).
 [100-coin replays](IMPORT_DS.md#objectives-and-mission-filters) and
 [stopped Thwomp seed plans](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
 The Windows GNU adapter build passed 400 Python tests without skips and 229

@@ -384,5 +384,9 @@ while varying only route/exploration shaping across **Track A (Known Route)** an
 68-run 120k screening, 15-arm 3M finalist scale-up, and 3-seed confirmation (`ppo waypoint_discrete`
 **59.2 ± 6.2%** `best.pt` / **86.4 ± 3.2%** train peak with zero seed collapse; `ppo_gru smg_rl_recipe`
 **53.6 ± 22.4%**; `ppo smg_rl_recipe` **48.0 ± 19.9%**; `btr mario64ds_rl_recipe` **3.0 ± 0.8%**;
-`official_btr smg_rl_recipe` **1.4 ± 0.9%**; `0/48` canonical-start stars at 3M) are documented in
+`official_btr smg_rl_recipe` **1.4 ± 0.9%**; `0/48` canonical-start stars at 3M), plus Stage-4
+3-seed fair controls on `waypoint_discrete` with BTR gradient-sample parity (`11.91M` vs `12.0M`
+PPO, `batch=256`, `replay_ratio=1/64`, `gamma=0.997`: `btr` **6.2 ± 6.5%**, `official_btr`
+**4.4 ± 3.2%**) and fixed spawn regimes (`random_anchor` **29.8 ± 14.1%**, `reverse_curriculum`
+with 25% `full_start` from step 0 **5.5 ± 1.9%**), are documented in
 [TWO_TRACK_BENCHMARK](TWO_TRACK_BENCHMARK.md).

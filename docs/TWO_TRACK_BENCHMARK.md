@@ -188,7 +188,33 @@ Report artifact: [sweet_sweet_finalists_3m_replications_20261206.json](../benchm
 2. **Both `altBTR` and `official_btr` stall on 1D LiDAR Sweet Sweet at 3M:** Across all 3 seeds, neither `btr mario64ds_rl_recipe` (`3.0 ± 0.8%` greedy, `14.0 ± 6.9%` train) nor `official_btr smg_rl_recipe` (`1.4 ± 0.9%` greedy, `6.6 ± 0.5%` train) matched on-policy `PPO`/`PPO-GRU` (`48.0–59.2%`), proving the gap is structural to off-policy IQN+Munchausen bootstrapping on moving conveyor traps at 3M LiDAR transitions rather than missing official hyperparameters (`reward_clip`, `gamma=0.997`, `linear_size=512`, `eps_steps=40k`). Note that `official_btr` also supports the unchanged vendored `ImpalaCNNLargeIQN` `Agent.py` directly on `obs_mode="pixels"` for future visual replication.
 3. **Full canonical-start star completion remains `0/48` across all 3 seeds at 3M transitions.**
 
-## 11. Reproduction Commands
+## 11. Stage-4 Fair Controls: BTR Gradient-Budget Parity & Fixed Spawn Regimes (12 Runs × 3M = 36M Total)
+
+A critical audit of Stages 2–3 identified two protocol flaws that could confound the conclusions:
+1. **8× gradient-sample deficit on 1D BTR / `official_btr`:** With `batch_size=64` and `update_every=2` at `num_envs=64`, Stages 2–3 gave `btr` and `official_btr` only `1.5M` gradient samples in `3M` transitions (`~23.4k × 64`), versus **`12.0M`** for PPO (`4` epochs) and **`12.4M`** for historical `examples/train_btr.py` (`batch=256`, `replay_ratio=1/64`).
+2. **Spawn regime confounds:** Stages 2–3 tested `random_anchor` and `reverse_curriculum` only on the weakest Track A reward (`route_potential`, 1 seed), and `ReverseAnchorCurriculum` gated canonical `full_start` behind unlocking all 12 anchors (`frontier > 12`), yielding **0 `full_start` episodes** during training.
+
+Both flaws were fixed in `python/mario_rl/learners.py` (`batch_size=256`, `update_every=1`, `replay_ratio=1/64` => **`11.91M` logged gradient samples**, `gamma=0.997`, `capacity=1_000_000`, `learning_starts=20_000`) and `python/mario_rl/benchmark_suite.py` (`ReverseAnchorCurriculum` now samples `base_share=0.25` canonical `full_start` from step 0 with `threshold=0.35`), and re-evaluated over **3 seeds (`0, 1, 2`) × 3M transitions** on the 3-seed #1 reward (`waypoint_discrete`) via `tools/run_fair_controls.py`.
+
+Report artifact: [sweet_sweet_fair_controls_3m_20261206.json](../benchmarks/sweet_sweet_fair_controls_3m_20261206.json).
+
+| Algorithm | Reward Mode | Spawn Mode | Grad Samples | Best Greedy (`best.pt`, mean ± std) | Per-Seed `best.pt` Greedy | Final Greedy (3.0M) | Best / Final Sampled | `full_start` Episodes | Train `full_start` Peak |
+| --- | --- | --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| `ppo` *(baseline #1, Stage-3)* | `waypoint_discrete` | `full_start` | `12.0M` | **59.2 ± 6.2%** | `50.4%`, `62.7%`, `64.4%` | **45.7 ± 12.0%** | — | `~7.0k–8.0k` | **86.4 ± 3.2%** |
+| `ppo` | `waypoint_discrete` | `random_anchor` | `12.0M` | 29.8 ± 14.1% | `13.6%`, `38.0%`, `38.0%` | 10.2 ± 2.7% | `20.3 ± 7.0%` / `13.1 ± 5.1%` | `923–1,047` | 80.5 ± 0.6% (`21.3 m`) |
+| `btr` (altBTR, 12M grad) | `waypoint_discrete` | `full_start` | **`11.91M`** | 6.2 ± 6.5% | `2.7%`, `13.7%`, `2.2%` | 3.8 ± 3.4% | — | `12.8k–21.4k` | 11.5 ± 9.2% (`22.1%` s1) |
+| `ppo` | `waypoint_discrete` | `reverse_curriculum` *(25% full_start, θ=0.35)* | `12.0M` | 5.5 ± 1.9% | `4.5%`, `4.4%`, `7.7%` | 3.6 ± 1.0% | `7.5 ± 0.9%` / `5.8 ± 2.4%` | `3,541–3,781` | 21.3 ± 5.1% (`frontier=3/12`) |
+| `official_btr` (12M grad) | `waypoint_discrete` | `full_start` | **`11.91M`** | 4.4 ± 3.2% | `2.8%`, `2.4%`, `8.2%` | 4.0 ± 2.6% | — | `19.8k–23.1k` | 18.2 ± 9.7% (`29.4%` s2, `215.5 m`) |
+
+### Fair Control Conclusions
+
+1. **Equalizing BTR's gradient budget (`1.5M → 11.91M`, `gamma=0.997`, `buffer=1M`) lifts both BTR variants, but PPO still leads by ~10× at 3M:** `btr` improved to **6.2 ± 6.5%** greedy (`13.7%` seed 1, `22.1%` train peak) and `official_btr` improved to **4.4 ± 3.2%** greedy (`8.2%` seed 2, **`29.4%`** train peak / `215.5 m` from star), yet both remain an order of magnitude below `ppo | waypoint_discrete` (**59.2 ± 6.2%**) at 3M LiDAR `full_start` transitions. This confirms that under dense waypoints and pure `full_start` at 3M transitions, on-policy PPO genuinely outperforms off-policy IQN+Munchausen even at matched gradient-sample parity.
+2. **With dense waypoints (`waypoint_discrete`), `full_start` decisively outperforms both `random_anchor` and fixed `reverse_curriculum`:**
+   - Moving `random_anchor` from `route_potential` to `waypoint_discrete` raised `best.pt` greedy to **29.8 ± 14.1%** (`38.0%` on seeds 1–2; `80.5 ± 0.6%` train `full_start` peak; `42–185` anchor star completions), but spending 92% of episodes on anchors still halved `best.pt` greedy and caused late forgetting (`10.2 ± 2.7%` final greedy).
+   - Even with `25%` canonical `full_start` from step 0 (`3,541–3,781` `full_start` episodes) and `threshold=0.35`, `reverse_curriculum` still stalled at `frontier=3/12` on all 3 seeds (`1,054–1,420` anchor stars) and dropped to **5.5 ± 1.9%** `best.pt` greedy, showing strong gradient/distribution interference from concentrating 75% of PPO updates on the final 3 anchors.
+3. **Full canonical-start star completion remains `0/48` across all fair control arms at 3M transitions.**
+
+## 12. Reproduction Commands
 
 ```powershell
 # Stage-1 Screening: Track A (32 runs) & Track B (36 runs) at 120k transitions
@@ -197,6 +223,9 @@ python tools/run_benchmark_matrix.py --study sweet_sweet_two_track_20261205 --tr
 
 # Stage-2 Finalists: 15 arms at 3,000,000 transitions (seed 0, best.pt + final.pt)
 python tools/run_benchmark_matrix.py --study sweet_sweet_finalists_3m_20261205 --track finalists --level levels/sweet_sweet_original.json --variant scenario_1 --sequence examples/sequences/sweet_sweet_scenario_1.json --obs lidar --seeds 0 --transitions 3000000 --eval-every 250000 --eval-episodes 16 --num-envs 64 --device cuda --report-out benchmarks/sweet_sweet_finalists_3m_20261205.json
+
+# Stage-4 Fair Controls: BTR 12M gradient parity + fixed ReverseAnchorCurriculum on waypoint_discrete (12 runs x 3M)
+python tools/run_fair_controls.py --device cuda --transitions 3000000 --num-envs 64 --obs lidar
 
 # Query SQLite registry, export Markdown/JSON tables, and plot learning curves
 python tools/query_experiments.py --db runs/experiments.db --study sweet_sweet_finalists_3m_20261205 --json-out benchmarks/sweet_sweet_finalists_3m_20261205_aggregated.json --plot-out runs/sweet_sweet_finalists_3m_20261205/curves_greedy.png
