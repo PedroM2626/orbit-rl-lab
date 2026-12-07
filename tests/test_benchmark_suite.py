@@ -23,7 +23,7 @@ from mario_rl.benchmark_suite import (
     UNKNOWN_ROUTE_REWARDS,
     build_reference_route_and_anchors,
 )
-from mario_rl.learners import ALL_ALGORITHMS, run_benchmark_arm
+from mario_rl.learners import ALL_ALGORITHMS, SILBuffer, run_benchmark_arm
 from mario_rl.tracking import (
     ExperimentTracker,
     aggregate_study,
@@ -222,6 +222,18 @@ class AllLearnersIntegrationTest(unittest.TestCase):
                 self.assertTrue((Path(out["run_dir"]) / "best.pt").is_file(), f"{algo} missing best.pt")
             agg = aggregate_study(db, "smoke_learners")
             self.assertEqual(len(agg), len(ALL_ALGORITHMS))
+
+    def test_sil_buffer_computes_exact_discounted_returns(self):
+        buf = SILBuffer((4,), capacity=16, gamma=0.5)
+        obs = [np.full(4, float(t), dtype=np.float32) for t in range(3)]
+        buf.add_episode(obs, [0, 1, 2], [1.0, 2.0, 4.0])
+        self.assertEqual(buf.size, 3)
+        # R_2 = 4.0, R_1 = 2.0 + 0.5*4.0 = 4.0, R_0 = 1.0 + 0.5*4.0 = 3.0
+        np.testing.assert_allclose(buf.returns[:3], [3.0, 4.0, 4.0])
+        s_o, s_a, s_r = buf.sample(8, np.random.default_rng(0))
+        self.assertEqual(s_o.shape, (3, 4))
+        self.assertEqual(s_a.shape, (3,))
+        self.assertEqual(s_r.shape, (3,))
 
 
 if __name__ == "__main__":

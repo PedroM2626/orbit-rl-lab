@@ -42,6 +42,7 @@ from .value_learning import NStep, Replay, ValueAgent, ValueConfig, encoder
 ALL_ALGORITHMS = (
     "ppo",
     "ppo_gru",
+    "ppo_sil",
     "btr",
     "official_btr",
     "bbf_lite",
@@ -50,6 +51,45 @@ ALL_ALGORITHMS = (
     "es",
     "world_model",
 )
+
+
+class SILBuffer:
+    """Episodic good-experience replay for Self-Imitation Learning (Oh et al., ICML 2018)."""
+
+    def __init__(self, obs_shape, capacity: int = 100_000, gamma: float = 0.997):
+        self.capacity = int(capacity)
+        self.gamma = float(gamma)
+        dtype = np.uint8 if len(obs_shape) == 3 else np.float32
+        self.obs = np.empty((self.capacity, *obs_shape), dtype=dtype)
+        self.actions = np.empty(self.capacity, dtype=np.int64)
+        self.returns = np.empty(self.capacity, dtype=np.float32)
+        self.priorities = np.empty(self.capacity, dtype=np.float64)
+        self.size = 0
+        self.cursor = 0
+
+    def add_episode(self, obs_list, act_list, rew_list) -> None:
+        if not rew_list:
+            return
+        g = 0.0
+        n = len(rew_list)
+        rets = np.empty(n, dtype=np.float32)
+        for t in range(n - 1, -1, -1):
+            g = float(rew_list[t]) + self.gamma * g
+            rets[t] = g
+        for t in range(n):
+            self.obs[self.cursor] = obs_list[t]
+            self.actions[self.cursor] = int(act_list[t])
+            self.returns[self.cursor] = rets[t]
+            # Higher priority for positive-return transitions while keeping all episodes sampleable
+            self.priorities[self.cursor] = max(0.0, float(rets[t])) + 0.05
+            self.cursor = (self.cursor + 1) % self.capacity
+            self.size = min(self.size + 1, self.capacity)
+
+    def sample(self, batch_size: int, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        p = self.priorities[: self.size]
+        probs = p / p.sum()
+        idx = rng.choice(self.size, size=min(batch_size, self.size), replace=True, p=probs)
+        return self.obs[idx], self.actions[idx], self.returns[idx]
 
 
 # ---------------------------------------------------------------------------
@@ -819,11 +859,12 @@ def run_benchmark_arm(
             final_eval = None
             final_sampled_eval = None
 
-            # ----- PPO & Recurrent PPO (GRU) -----
-            if algorithm in ("ppo", "ppo_gru"):
+            # ----- PPO, Recurrent PPO (GRU) & PPO + Self-Imitation Learning (SIL) -----
+            if algorithm in ("ppo", "ppo_gru", "ppo_sil"):
+                is_sil = algorithm == "ppo_sil"
                 pcfg = PolicyConfig(
                     hidden=256,
-                    gamma=0.99,
+                    gamma=0.997 if is_sil else 0.99,
                     lr=3e-4,
                     rollout=128,
                     epochs=4,
@@ -831,7 +872,48 @@ def run_benchmark_arm(
                     recurrent=(algorithm == "ppo_gru"),
                 )
                 agent = PolicyAgent(obs_shape, num_actions, pcfg, device=use_device)
-                ppo_rng = np.random.default_rng(config.seed + 3131)
+                ppo_rng = np.random.default_rng(config.seed + (3199 if is_sil else 3131))
+                sil_buf = (
+                    SILBuffer(
+                        obs_shape,
+                        capacity=min(200_000, max(4096, total_transitions // 4)),
+                        gamma=pcfg.gamma,
+                    )
+                    if is_sil
+                    else None
+                )
+                ep_obs = [[] for _ in range(config.num_envs)] if is_sil else None
+                ep_act = [[] for _ in range(config.num_envs)] if is_sil else None
+                ep_rew = [[] for _ in range(config.num_envs)] if is_sil else None
+                sil_batch = 256 if config.num_envs >= 64 else 64
+
+                def _sil_update() -> dict:
+                    if sil_buf is None or sil_buf.size < sil_batch:
+                        return {}
+                    losses, valids = [], []
+                    for _ in range(4):
+                        b_obs, b_act, b_ret = sil_buf.sample(sil_batch, ppo_rng)
+                        obs_t = torch.as_tensor(b_obs, device=use_device)
+                        act_t = torch.as_tensor(b_act, dtype=torch.long, device=use_device)
+                        ret_t = torch.as_tensor(b_ret, dtype=torch.float32, device=use_device)
+                        logits, vals = agent.model(obs_t)
+                        logp = Categorical(logits=logits).log_prob(act_t)
+                        adv = (ret_t - vals).clamp_min(0.0)
+                        valid = (adv > 0.0).float()
+                        pol_loss = -(logp * adv.detach()).mean()
+                        val_loss = 0.5 * (adv.pow(2)).mean()
+                        loss = pol_loss + 0.01 * val_loss
+                        agent.optimizer.zero_grad()
+                        loss.backward()
+                        nn.utils.clip_grad_norm_(agent.model.parameters(), 0.5)
+                        agent.optimizer.step()
+                        losses.append(float(loss.detach()))
+                        valids.append(float(valid.mean().detach()))
+                    return {
+                        "sil_loss": float(np.mean(losses)),
+                        "sil_valid_frac": float(np.mean(valids)),
+                        "sil_buf_size": float(sil_buf.size),
+                    }
 
                 def _ppo_act_greedy(o):
                     return agent.act(o, deterministic=True)
@@ -852,12 +934,31 @@ def run_benchmark_arm(
                     }
 
                 while task.transitions < total_transitions:
+                    if is_sil:
+                        frac = min(1.0, task.transitions / max(1, total_transitions))
+                        cur_lr = pcfg.lr * (1.0 - 0.9 * frac)
+                        for pg in agent.optimizer.param_groups:
+                            pg["lr"] = cur_lr
                     actions = agent.act(task.observation, deterministic=False)
                     s, r, ns, term, trunc, ended = task.step(actions)
                     recent_ended.extend(ended)
+                    if is_sil:
+                        dones = term | trunc
+                        for i in range(config.num_envs):
+                            ep_obs[i].append(s[i].copy())
+                            ep_act[i].append(int(actions[i]))
+                            ep_rew[i].append(float(r[i]))
+                            if dones[i]:
+                                sil_buf.add_episode(ep_obs[i], ep_act[i], ep_rew[i])
+                                ep_obs[i].clear()
+                                ep_act[i].clear()
+                                ep_rew[i].clear()
                     agent.observe(s, actions, r, ns, term, trunc)
                     info = agent.update(ppo_rng)
                     if info is not None:
+                        if is_sil:
+                            info.update(_sil_update())
+                            info["lr"] = float(agent.optimizer.param_groups[0]["lr"])
                         _log_window(task.transitions, {f"learner/{k}": v for k, v in info.items()})
                     if task.transitions >= next_eval:
                         saved_h = agent.hidden.clone() if agent.hidden is not None else None
