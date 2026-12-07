@@ -868,7 +868,7 @@ def run_benchmark_arm(
                     lr=3e-4,
                     rollout=128,
                     epochs=4,
-                    minibatch=256 if config.num_envs >= 64 else 128,
+                    minibatch=512 if config.num_envs >= 128 else (256 if config.num_envs >= 64 else 128),
                     recurrent=(algorithm == "ppo_gru"),
                 )
                 agent = PolicyAgent(obs_shape, num_actions, pcfg, device=use_device)
@@ -890,28 +890,31 @@ def run_benchmark_arm(
                 def _sil_update() -> dict:
                     if sil_buf is None or sil_buf.size < sil_batch:
                         return {}
-                    losses, valids = [], []
+                    loss_sum = torch.zeros((), device=use_device)
+                    valid_sum = torch.zeros((), device=use_device)
                     for _ in range(4):
                         b_obs, b_act, b_ret = sil_buf.sample(sil_batch, ppo_rng)
                         obs_t = torch.as_tensor(b_obs, device=use_device)
                         act_t = torch.as_tensor(b_act, dtype=torch.long, device=use_device)
                         ret_t = torch.as_tensor(b_ret, dtype=torch.float32, device=use_device)
-                        logits, vals = agent.model(obs_t)
+                        with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=agent._use_amp):
+                            logits, vals = agent.model(obs_t)
+                        logits, vals = logits.float(), vals.float()
                         logp = Categorical(logits=logits).log_prob(act_t)
                         adv = (ret_t - vals).clamp_min(0.0)
                         valid = (adv > 0.0).float()
                         pol_loss = -(logp * adv.detach()).mean()
                         val_loss = 0.5 * (adv.pow(2)).mean()
                         loss = pol_loss + 0.01 * val_loss
-                        agent.optimizer.zero_grad()
+                        agent.optimizer.zero_grad(set_to_none=True)
                         loss.backward()
                         nn.utils.clip_grad_norm_(agent.model.parameters(), 0.5)
                         agent.optimizer.step()
-                        losses.append(float(loss.detach()))
-                        valids.append(float(valid.mean().detach()))
+                        loss_sum = loss_sum + loss.detach()
+                        valid_sum = valid_sum + valid.mean().detach()
                     return {
-                        "sil_loss": float(np.mean(losses)),
-                        "sil_valid_frac": float(np.mean(valids)),
+                        "sil_loss": float((loss_sum / 4.0).item()),
+                        "sil_valid_frac": float((valid_sum / 4.0).item()),
                         "sil_buf_size": float(sil_buf.size),
                     }
 

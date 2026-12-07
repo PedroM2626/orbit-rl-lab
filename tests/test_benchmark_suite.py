@@ -235,6 +235,26 @@ class AllLearnersIntegrationTest(unittest.TestCase):
         self.assertEqual(s_a.shape, (3,))
         self.assertEqual(s_r.shape, (3,))
 
+    def test_polyline_progress_batch_matches_scalar(self):
+        rng = np.random.default_rng(42)
+        t = np.linspace(0.0, 12.0, 40)
+        pts = np.stack([t * 3.0, np.sin(t) * 2.0, np.cos(t) * 4.0], axis=1)
+        route = PolylineRoute(pts, corridor_radius=5.0, lookahead=10.0, lookbehind=3.0)
+        ref_s = rng.uniform(0.0, route.length, size=64)
+        # Mix points near the route and points far outside the corridor
+        idx = np.clip(np.searchsorted(route.cum, ref_s), 0, len(pts) - 1)
+        noise = rng.normal(0.0, 3.0, size=(64, 3))
+        noise[:10] *= 4.0
+        pos = pts[idx] + noise
+        s_batch, valid_batch = route.progress_batch(pos, ref_s)
+        for i in range(len(pos)):
+            s_scalar = route.progress(pos[i], float(ref_s[i]))
+            if s_scalar is None:
+                self.assertFalse(bool(valid_batch[i]), f"row {i} expected invalid")
+            else:
+                self.assertTrue(bool(valid_batch[i]), f"row {i} expected valid")
+                self.assertAlmostEqual(float(s_batch[i]), s_scalar, places=10)
+
 
 if __name__ == "__main__":
     unittest.main()

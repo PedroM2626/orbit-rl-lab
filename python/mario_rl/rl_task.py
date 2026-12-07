@@ -336,53 +336,59 @@ class RLTask:
             self.archive_best_distance, float(distance.min())
         )
         if self.stack is not None:
-            self.stack = np.concatenate([self.stack[:, 1:], self._render()], axis=1)
+            self.stack[:, :-1] = self.stack[:, 1:]
+            self.stack[:, -1:] = self._render()
         successor = self.stack.copy() if self.stack is not None else successor_vector
         if c.observation in ("features", "avatar", "lidar") or self.previous_controls is not None:
             successor = self._vector_observation()
+        done_mask = term | trunc
+        any_done = bool(done_mask.any())
         ended = []
-        for i in np.flatnonzero(term | trunc):
-            kind = "archive" if self.from_archive[i] else "full_start"
-            self.stats[f"{kind}_episodes"] += 1
-            self.stats[f"{kind}_successes"] += int(success[i])
-            ended.append(
-                {
-                    "kind": kind,
-                    "success": bool(success[i]),
-                    "steps": int(self.lengths[i]),
-                    "return": float(self.returns[i]),
-                }
-            )
-            mask = np.arange(c.num_envs) == i
-            use_archive = bool(self.archive) and self.rng.random() >= c.start_fraction
-            if use_archive:
-                entries = list(self.archive.values())
-                distances = np.array([e["distance"] for e in entries])
-                rank = distances.argsort().argsort() / max(1, len(entries) - 1)
-                weight = (1 + 3 * (1 - rank) ** 4) / np.sqrt(
-                    1 + np.array([e["chosen"] for e in entries])
+        if any_done:
+            for i in np.flatnonzero(done_mask):
+                kind = "archive" if self.from_archive[i] else "full_start"
+                self.stats[f"{kind}_episodes"] += 1
+                self.stats[f"{kind}_successes"] += int(success[i])
+                ended.append(
+                    {
+                        "kind": kind,
+                        "success": bool(success[i]),
+                        "steps": int(self.lengths[i]),
+                        "return": float(self.returns[i]),
+                    }
                 )
-                entry = entries[self.rng.choice(len(entries), p=weight / weight.sum())]
-                self.env.restore(entry["snapshot"], mask)
-                if self.previous_controls is not None:
-                    self.previous_controls[i] = entry["previous_controls"]
-                entry["chosen"] += 1
+                mask = np.arange(c.num_envs) == i
+                use_archive = bool(self.archive) and self.rng.random() >= c.start_fraction
+                if use_archive:
+                    entries = list(self.archive.values())
+                    distances = np.array([e["distance"] for e in entries])
+                    rank = distances.argsort().argsort() / max(1, len(entries) - 1)
+                    weight = (1 + 3 * (1 - rank) ** 4) / np.sqrt(
+                        1 + np.array([e["chosen"] for e in entries])
+                    )
+                    entry = entries[self.rng.choice(len(entries), p=weight / weight.sum())]
+                    self.env.restore(entry["snapshot"], mask)
+                    if self.previous_controls is not None:
+                        self.previous_controls[i] = entry["previous_controls"]
+                    entry["chosen"] += 1
+                else:
+                    self.env.reset_done(mask, seed=int(self.rng.integers(2**63)))
+                    if self.previous_controls is not None:
+                        self.previous_controls[i] = 0
+                self.from_archive[i] = use_archive
+                self.lengths[i], self.returns[i] = 0, 0
+                self.best[i] = np.linalg.norm(self.env.observations[i, :3] * 50 - self.goal)
+                self.health[i] = self.env.observations[i, 13]
+            if self.stack is not None:
+                if self.pixel_randomizer:
+                    self.pixel_randomizer.reset(done_mask)
+                images = self._render()
+                self.stack[done_mask] = np.repeat(images[done_mask], c.stack, axis=1)
+                self.observation = self.stack.copy()
             else:
-                self.env.reset_done(mask, seed=int(self.rng.integers(2**63)))
-                if self.previous_controls is not None:
-                    self.previous_controls[i] = 0
-            self.from_archive[i] = use_archive
-            self.lengths[i], self.returns[i] = 0, 0
-            self.best[i] = np.linalg.norm(self.env.observations[i, :3] * 50 - self.goal)
-            self.health[i] = self.env.observations[i, 13]
-        if self.stack is not None and (term | trunc).any():
-            if self.pixel_randomizer:
-                self.pixel_randomizer.reset(term | trunc)
-            images = self._render()
-            self.stack[term | trunc] = np.repeat(images[term | trunc], c.stack, axis=1)
-        self.observation = (
-            self.stack.copy() if self.stack is not None else self._vector_observation()
-        )
+                self.observation = self._vector_observation()
+        else:
+            self.observation = successor
         return state, reward, successor, term, trunc, ended
 
     def metrics(self):

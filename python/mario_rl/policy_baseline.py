@@ -103,6 +103,8 @@ class PolicyAgent:
         ):
             raise ValueError("PPO sizes must be positive")
         self.device, self.updates = torch.device(device), 0
+        self.shape = tuple(shape)
+        self._use_amp = self.device.type == "cuda" and len(self.shape) == 3
         model = RecurrentActorCritic if self.config.recurrent else ActorCritic
         self.model = model(shape, actions, self.config.hidden).to(self.device)
         self.optimizer = torch.optim.Adam(
@@ -128,12 +130,17 @@ class PolicyAgent:
                     (len(inputs), self.config.hidden), device=self.device
                 )
             initial_hidden = self.hidden.cpu().numpy().copy()
-            logits, value, self.hidden = self.model(inputs, self.hidden)
+            with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=self._use_amp):
+                logits, value, self.hidden = self.model(inputs, self.hidden)
+            logits, value = logits.float(), value.float()
         else:
-            logits, value = self.model(inputs)
+            with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=self._use_amp):
+                logits, value = self.model(inputs)
+            logits, value = logits.float(), value.float()
         dist = torch.distributions.Categorical(logits=logits)
         action = logits.argmax(-1) if deterministic else dist.sample()
-        self.last = dist.log_prob(action).cpu().numpy(), value.cpu().numpy()
+        logp = dist.log_prob(action)
+        self.last = logp.cpu().numpy(), value.cpu().numpy()
         if self.config.recurrent:
             self.last += (initial_hidden,)
         return action.cpu().numpy()
@@ -183,23 +190,31 @@ class PolicyAgent:
             values,
         ) = [np.stack(x) for x in zip(*self.buffer)]
         shape = states.shape[2:]
-        flat_next = successors.reshape(-1, *shape)
-        with torch.no_grad():
-            next_values = (
-                torch.cat(
-                    [
-                        self.model(
-                            torch.as_tensor(
-                                flat_next[i : i + c.minibatch], device=self.device
-                            )
-                        )[1]
-                        for i in range(0, len(flat_next), c.minibatch)
-                    ]
-                )
-                .cpu()
-                .numpy()
-                .reshape(values.shape)
-            )
+        # Reuse values[t + 1] for continuing transitions; only run the critic on
+        # the final step and any truncated pre-reset successors (~98% fewer passes).
+        next_values = np.zeros_like(values)
+        if len(values) > 1:
+            next_values[:-1] = values[1:]
+        need_boot = np.zeros_like(truncated, dtype=bool)
+        need_boot[-1] = ~terminated[-1]
+        if len(values) > 1:
+            need_boot[:-1] = truncated[:-1] & ~terminated[:-1]
+        if need_boot.any():
+            boot_obs = successors[need_boot]
+            boot_chunk = max(c.minibatch, 512)
+            with torch.no_grad():
+                with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=self._use_amp):
+                    boot_vals = torch.cat(
+                        [
+                            self.model(
+                                torch.as_tensor(
+                                    boot_obs[i : i + boot_chunk], device=self.device
+                                )
+                            )[1].float()
+                            for i in range(0, len(boot_obs), boot_chunk)
+                        ]
+                    )
+            next_values[need_boot] = boot_vals.cpu().numpy()
         adv = advantages(
             rewards, values, next_values, terminated, truncated, c.gamma, c.lam
         )
@@ -208,42 +223,64 @@ class PolicyAgent:
         advantage = (advantage - advantage.mean()) / (
             advantage.std(unbiased=False) + 1e-8
         )
-        states = states.reshape(-1, *shape)
+        states_flat = states.reshape(-1, *shape)
+        preload_states = states_flat.nbytes <= 256 * 1024 * 1024
+        states_t = (
+            torch.as_tensor(states_flat, device=self.device) if preload_states else None
+        )
         actions = torch.as_tensor(actions.reshape(-1), device=self.device)
         old_logp = torch.as_tensor(old_logp.reshape(-1), device=self.device)
-        losses, kls = [], []
+        loss_sum = torch.zeros((), device=self.device)
+        kl_sum = torch.zeros((), device=self.device)
+        num_batches = 0
+        n_total = len(states_flat)
         for _ in range(c.epochs):
-            permutation = rng.permutation(len(states))
-            for start in range(0, len(states), c.minibatch):
-                index = permutation[start : start + c.minibatch]
-                logits, value = self.model(
-                    torch.as_tensor(states[index], device=self.device)
+            perm_np = rng.permutation(n_total)
+            perm_t = torch.as_tensor(perm_np, dtype=torch.long, device=self.device)
+            for start in range(0, n_total, c.minibatch):
+                end = start + c.minibatch
+                idx_t = perm_t[start:end]
+                batch_obs = (
+                    states_t[idx_t]
+                    if preload_states
+                    else torch.as_tensor(
+                        states_flat[perm_np[start:end]], device=self.device
+                    )
                 )
+                with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=self._use_amp):
+                    logits, value = self.model(batch_obs)
+                logits, value = logits.float(), value.float()
                 dist = torch.distributions.Categorical(logits=logits)
-                logp = dist.log_prob(actions[index])
-                ratio = (logp - old_logp[index]).exp()
+                logp = dist.log_prob(actions[idx_t])
+                ratio = (logp - old_logp[idx_t]).exp()
+                adv_b = advantage[idx_t]
                 actor = torch.maximum(
-                    -advantage[index] * ratio,
-                    -advantage[index] * ratio.clamp(1 - c.clip, 1 + c.clip),
+                    -adv_b * ratio,
+                    -adv_b * ratio.clamp(1 - c.clip, 1 + c.clip),
                 ).mean()
                 loss = (
                     actor
-                    + 0.5 * (value - returns[index]).square().mean()
+                    + 0.5 * (value - returns[idx_t]).square().mean()
                     - c.entropy * dist.entropy().mean()
                 )
-                if not torch.isfinite(loss):
-                    raise RuntimeError("Non-finite PPO loss")
-                self.optimizer.zero_grad()
+                self.optimizer.zero_grad(set_to_none=True)
                 loss.backward()
                 nn.utils.clip_grad_norm_(
                     self.model.parameters(), 0.5, error_if_nonfinite=True
                 )
                 self.optimizer.step()
                 self.updates += 1
-                losses.append(float(loss.detach()))
-                kls.append(float((old_logp[index] - logp.detach()).mean()))
+                loss_sum = loss_sum + loss.detach()
+                kl_sum = kl_sum + (old_logp[idx_t] - logp.detach()).mean()
+                num_batches += 1
+        if not torch.isfinite(loss_sum):
+            raise RuntimeError("Non-finite PPO loss")
         self.buffer.clear()
-        return {"loss": float(np.mean(losses)), "approx_kl": float(np.mean(kls))}
+        denom = max(1, num_batches)
+        return {
+            "loss": float((loss_sum / denom).item()),
+            "approx_kl": float((kl_sum / denom).item()),
+        }
 
     def _update_recurrent(self, rng):
         c = self.config

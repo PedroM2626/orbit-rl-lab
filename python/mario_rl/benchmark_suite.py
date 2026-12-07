@@ -176,17 +176,19 @@ class PolylineRoute:
         self.seg_len = np.linalg.norm(self.seg, axis=1)
         if np.any(self.seg_len <= 0):
             raise ValueError("Consecutive waypoints must be distinct")
+        self.seg_len2 = self.seg_len ** 2
         self.cum = np.concatenate([[0.0], np.cumsum(self.seg_len)])
         self.length = float(self.cum[-1])
         self.num_waypoints = len(self.waypoints) - 1
         self.corridor_radius = float(corridor_radius)
+        self.corridor_radius2 = self.corridor_radius * self.corridor_radius
         self.lookahead = float(lookahead)
         self.lookbehind = float(lookbehind)
 
     def _project(self, pos: np.ndarray, lo: int, hi: int) -> tuple[float, float]:
         a = self.waypoints[lo:hi]
         d = self.seg[lo:hi]
-        n2 = self.seg_len[lo:hi] ** 2
+        n2 = self.seg_len2[lo:hi]
         t = np.clip(np.einsum("ij,ij->i", pos - a, d) / n2, 0.0, 1.0)
         closest = a + t[:, None] * d
         dist = np.linalg.norm(closest - pos, axis=1)
@@ -205,6 +207,31 @@ class PolylineRoute:
         if dist > self.corridor_radius or s > ref_s + self.lookahead:
             return None
         return s
+
+    def progress_batch(self, positions: np.ndarray, ref_s: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Vectorized equivalent of calling `progress(positions[i], ref_s[i])` for all envs."""
+        n = len(positions)
+        lo = np.maximum(np.searchsorted(self.cum, ref_s - self.lookbehind, side="right") - 1, 0)
+        hi = np.minimum(
+            np.maximum(np.searchsorted(self.cum, ref_s + self.lookahead, side="left"), lo + 1),
+            len(self.seg),
+        )
+        max_w = int((hi - lo).max())
+        offsets = np.arange(max_w, dtype=np.intp)
+        seg_idx = np.minimum(lo[:, None] + offsets[None, :], hi[:, None] - 1)
+        a = self.waypoints[seg_idx]
+        d = self.seg[seg_idx]
+        n2 = self.seg_len2[seg_idx]
+        diff = positions[:, None, :] - a
+        t = np.clip(np.einsum("nwk,nwk->nw", diff, d) / n2, 0.0, 1.0)
+        rem = diff - t[:, :, None] * d
+        dist2 = np.einsum("nwk,nwk->nw", rem, rem)
+        best = np.argmin(dist2, axis=1)
+        rows = np.arange(n, dtype=np.intp)
+        best_seg = seg_idx[rows, best]
+        s = self.cum[best_seg] + t[rows, best] * self.seg_len[best_seg]
+        valid = (dist2[rows, best] <= self.corridor_radius2) & (s <= ref_s + self.lookahead)
+        return s, valid
 
     def passed_waypoints(self, old_s: float, new_s: float) -> int:
         if new_s <= old_s:
@@ -817,104 +844,118 @@ class BenchmarkTask:
 
         mode = c.reward_mode
         wp_bonus = k.route_total_budget / max(1, self.route.num_waypoints)
-        for i in range(c.num_envs):
-            alive = not (term[i] or trunc[i])
-            progressed = False
+        alive_arr = ~(term | trunc)
 
-            # Always update read-only diagnostic route progress for apples-to-apples reporting
-            s_cur = self.route.progress(pos[i], self.route_best_s[i])
-            old_best_s = self.route_best_s[i]
-            old_last_s = self.route_last_s[i]
-            if s_cur is not None and alive:
-                if s_cur > old_best_s:
-                    self.route_best_s[i] = s_cur
-                    progressed = True
-                self.route_last_s[i] = s_cur
+        # Vectorized read-only diagnostic route progress for all envs at once
+        s_cur_all, s_valid_all = self.route.progress_batch(pos, self.route_best_s)
+        old_best_s_all = self.route_best_s.copy()
+        old_last_s_all = self.route_last_s.copy()
+        valid_alive = s_valid_all & alive_arr
+        improved_s = valid_alive & (s_cur_all > old_best_s_all)
+        self.route_best_s = np.where(improved_s, s_cur_all, self.route_best_s)
+        self.route_last_s = np.where(valid_alive, s_cur_all, self.route_last_s)
+        progressed_arr = improved_s.copy()
 
-            # Track A — Known Route rewards
-            if mode == "waypoint_discrete":
-                if s_cur is not None and alive and s_cur > old_best_s:
-                    passed = self.route.passed_waypoints(old_best_s, s_cur)
-                    r_route[i] = passed * wp_bonus
-            elif mode in ("route_continuous_ratchet", "mario64ds_rl_recipe"):
-                if s_cur is not None and alive and s_cur > old_best_s:
-                    r_route[i] = k.route_total_budget * (s_cur - old_best_s) / self.route.length
-            elif mode == "route_potential":
-                if s_cur is not None and alive:
-                    r_route[i] = k.route_total_budget * (s_cur - old_last_s) / self.route.length
-            elif mode == "smg_rl_recipe":
-                if s_cur is not None and alive and s_cur > old_best_s:
-                    passed = self.route.passed_waypoints(old_best_s, s_cur)
-                    r_route[i] = passed * wp_bonus
-                if alive:
-                    r_explore[i] = self._voxel_novelty(
-                        i, pos[i], bool(grounded[i]), c.smg_novelty_bonus, c.novelty_budget
+        # Vectorized Track A / Track B reward shaping
+        if mode == "waypoint_discrete":
+            if improved_s.any():
+                idx_imp = np.flatnonzero(improved_s)
+                passed = np.searchsorted(self.route.cum, s_cur_all[idx_imp], side="right") - np.searchsorted(
+                    self.route.cum, old_best_s_all[idx_imp], side="right"
+                )
+                r_route[idx_imp] = passed * wp_bonus
+        elif mode in ("route_continuous_ratchet", "mario64ds_rl_recipe"):
+            if improved_s.any():
+                r_route[improved_s] = (
+                    k.route_total_budget * (s_cur_all[improved_s] - old_best_s_all[improved_s]) / self.route.length
+                )
+        elif mode == "route_potential":
+            if valid_alive.any():
+                r_route[valid_alive] = (
+                    k.route_total_budget * (s_cur_all[valid_alive] - old_last_s_all[valid_alive]) / self.route.length
+                )
+        elif mode == "smg_rl_recipe":
+            if improved_s.any():
+                idx_imp = np.flatnonzero(improved_s)
+                passed = np.searchsorted(self.route.cum, s_cur_all[idx_imp], side="right") - np.searchsorted(
+                    self.route.cum, old_best_s_all[idx_imp], side="right"
+                )
+                r_route[idx_imp] = passed * wp_bonus
+            for i in np.flatnonzero(alive_arr & grounded):
+                idx = int(i)
+                r_explore[idx] = self._voxel_novelty(
+                    idx, pos[idx], True, c.smg_novelty_bonus, c.novelty_budget
+                )
+        elif mode in ("dist3d_ratchet", "dist3d_plus_novelty", "go_explore_plus_dist3d_plus_novelty"):
+            dist_imp = alive_arr & grounded & (dist < self.best_dist)
+            if dist_imp.any():
+                gain = self.best_dist[dist_imp] - dist[dist_imp]
+                r_explore[dist_imp] += k.route_total_budget * gain / self.initial_goal_dist
+                self.best_dist[dist_imp] = dist[dist_imp]
+                progressed_arr |= dist_imp
+            if "novelty" in mode:
+                for i in np.flatnonzero(alive_arr & grounded):
+                    idx = int(i)
+                    r_explore[idx] += self._voxel_novelty(
+                        idx, pos[idx], True, c.novelty_bonus, c.novelty_budget
                     )
-            # Track B — Unknown Route rewards
-            elif mode in ("dist3d_ratchet", "dist3d_plus_novelty", "go_explore_plus_dist3d_plus_novelty"):
-                if alive and grounded[i] and dist[i] < self.best_dist[i]:
-                    gain = self.best_dist[i] - dist[i]
-                    r_explore[i] += k.route_total_budget * gain / self.initial_goal_dist
-                    self.best_dist[i] = dist[i]
-                    progressed = True
-                if alive and "novelty" in mode:
-                    r_explore[i] += self._voxel_novelty(
-                        i, pos[i], bool(grounded[i]), c.novelty_bonus, c.novelty_budget
-                    )
-            elif mode == "dist3d_potential":
-                if alive:
-                    delta = np.clip(self.prev_dist[i] - dist[i], -4.0, 4.0)
-                    r_explore[i] = k.route_total_budget * delta / self.initial_goal_dist
-                    if grounded[i] and dist[i] < self.best_dist[i]:
-                        self.best_dist[i] = dist[i]
-                        progressed = True
-            elif mode in ("novelty_count", "go_explore_plus_novelty"):
-                if alive:
-                    val = self._voxel_novelty(
-                        i, pos[i], bool(grounded[i]), c.novelty_bonus, c.novelty_budget
-                    )
-                    r_explore[i] = val
-                    if val > 0:
-                        progressed = True
-            elif mode == "novelty_rnd_ngu":
-                if alive and rnd_raw is not None:
-                    rem = max(0.0, c.rnd_budget - self.ep_novelty_paid[i])
-                    paid = min(float(rnd_raw[i]) * c.rnd_scale, rem)
-                    self.ep_novelty_paid[i] += paid
-                    r_explore[i] = paid
-            elif mode in ("sparse_only", "go_explore"):
-                pass
+        elif mode == "dist3d_potential":
+            if alive_arr.any():
+                delta = np.clip(self.prev_dist[alive_arr] - dist[alive_arr], -4.0, 4.0)
+                r_explore[alive_arr] = k.route_total_budget * delta / self.initial_goal_dist
+                dist_imp = alive_arr & grounded & (dist < self.best_dist)
+                if dist_imp.any():
+                    self.best_dist[dist_imp] = dist[dist_imp]
+                    progressed_arr |= dist_imp
+        elif mode in ("novelty_count", "go_explore_plus_novelty"):
+            for i in np.flatnonzero(alive_arr & grounded):
+                idx = int(i)
+                val = self._voxel_novelty(idx, pos[idx], True, c.novelty_bonus, c.novelty_budget)
+                r_explore[idx] = val
+                if val > 0:
+                    progressed_arr[idx] = True
+        elif mode == "novelty_rnd_ngu":
+            if rnd_raw is not None:
+                rem = np.maximum(0.0, c.rnd_budget - self.ep_novelty_paid)
+                paid = np.where(alive_arr, np.minimum(rnd_raw * c.rnd_scale, rem), 0.0)
+                self.ep_novelty_paid += paid
+                r_explore += paid
+        elif mode in ("sparse_only", "go_explore"):
+            pass
 
-            if alive and grounded[i] and dist[i] < self.best_dist[i]:
-                self.best_dist[i] = dist[i]
-                if c.track == "unknown_route":
-                    progressed = True
+        dist_imp_extra = alive_arr & grounded & (dist < self.best_dist)
+        if dist_imp_extra.any():
+            self.best_dist[dist_imp_extra] = dist[dist_imp_extra]
+            if c.track == "unknown_route":
+                progressed_arr |= dist_imp_extra
 
-            self.prev_dist[i] = dist[i]
-            self.lengths[i] += 1
-            if progressed:
-                self.idle_steps[i] = 0
-            else:
-                self.idle_steps[i] += 1
+        self.prev_dist[:] = dist
+        self.lengths += 1
+        self.idle_steps = np.where(progressed_arr, 0, self.idle_steps + 1)
 
-            assisted = self.env_anchor_idx[i] >= 0 or self.from_archive[i]
-            seg_limit = (
-                c.go_explore_segment_steps
-                if self.from_archive[i]
-                else (c.anchor_segment_steps if self.env_anchor_idx[i] >= 0 else c.max_episode_steps)
-            )
-            if not term[i]:
-                if self.lengths[i] >= seg_limit or (c.idle_limit > 0 and self.idle_steps[i] >= c.idle_limit):
-                    trunc[i] = True
+        assisted_arr = (self.env_anchor_idx >= 0) | self.from_archive
+        seg_limit = np.where(
+            self.from_archive,
+            c.go_explore_segment_steps,
+            np.where(self.env_anchor_idx >= 0, c.anchor_segment_steps, c.max_episode_steps),
+        )
+        trunc_cond = self.lengths >= seg_limit
+        if c.idle_limit > 0:
+            trunc_cond |= self.idle_steps >= c.idle_limit
+        trunc |= (~term) & trunc_cond
 
-            frac = self.route_best_s[i] / self.route.length
-            if frac > self.stats["overall_best_route_frac"]:
-                self.stats["overall_best_route_frac"] = float(frac)
-            if not assisted:
-                if frac > self.stats["full_start_best_route_frac"]:
-                    self.stats["full_start_best_route_frac"] = float(frac)
-                if dist[i] < self.stats["full_start_best_goal_dist_m"]:
-                    self.stats["full_start_best_goal_dist_m"] = float(dist[i])
+        fracs = self.route_best_s / self.route.length
+        max_frac = float(fracs.max())
+        if max_frac > self.stats["overall_best_route_frac"]:
+            self.stats["overall_best_route_frac"] = max_frac
+        full_mask = ~assisted_arr
+        if full_mask.any():
+            max_full_frac = float(fracs[full_mask].max())
+            if max_full_frac > self.stats["full_start_best_route_frac"]:
+                self.stats["full_start_best_route_frac"] = max_full_frac
+            min_full_dist = float(dist[full_mask].min())
+            if min_full_dist < self.stats["full_start_best_goal_dist_m"]:
+                self.stats["full_start_best_goal_dist_m"] = min_full_dist
 
         reward = (r_goal + r_damage + r_route + r_explore).astype(np.float32)
         self.ep_returns += reward
@@ -931,45 +972,51 @@ class BenchmarkTask:
                 self._offer_archive(int(i), pos[i], float(dist[i]))
 
         if self.stack is not None:
-            self.stack = np.concatenate([self.stack[:, 1:], self._render()], axis=1)
+            self.stack[:, :-1] = self.stack[:, 1:]
+            self.stack[:, -1:] = self._render()
         successor = self.stack.copy() if self.stack is not None else self._vector_obs()
 
         done_mask = term | trunc
+        any_done = bool(done_mask.any())
         ended = []
-        for i in np.flatnonzero(done_mask):
-            idx = int(i)
-            assisted = bool(self.env_anchor_idx[idx] >= 0 or self.from_archive[idx])
-            kind = "assisted" if assisted else "full_start"
-            self.stats[f"{kind}_episodes"] += 1
-            self.stats[f"{kind}_successes"] += int(success[idx])
-            if self.curriculum is not None:
-                self.curriculum.record(int(self.env_anchor_idx[idx]), bool(success[idx]))
-            ended.append(
-                {
-                    "kind": kind,
-                    "anchor_idx": int(self.env_anchor_idx[idx]),
-                    "success": bool(success[idx]),
-                    "steps": int(self.lengths[idx]),
-                    "return": float(self.ep_returns[idx]),
-                    "goal_reward": float(self.ep_goal_r[idx]),
-                    "damage_reward": float(self.ep_damage_r[idx]),
-                    "route_reward": float(self.ep_route_r[idx]),
-                    "explore_reward": float(self.ep_explore_r[idx]),
-                    "damage_count": int(self.ep_damage_count[idx]),
-                    "route_progress": float(self.route_best_s[idx] / self.route.length),
-                    "best_goal_dist_m": float(self.best_dist[idx]),
-                }
-            )
-            self._reset_env_slot(idx)
+        if any_done:
+            for i in np.flatnonzero(done_mask):
+                idx = int(i)
+                assisted = bool(self.env_anchor_idx[idx] >= 0 or self.from_archive[idx])
+                kind = "assisted" if assisted else "full_start"
+                self.stats[f"{kind}_episodes"] += 1
+                self.stats[f"{kind}_successes"] += int(success[idx])
+                if self.curriculum is not None:
+                    self.curriculum.record(int(self.env_anchor_idx[idx]), bool(success[idx]))
+                ended.append(
+                    {
+                        "kind": kind,
+                        "anchor_idx": int(self.env_anchor_idx[idx]),
+                        "success": bool(success[idx]),
+                        "steps": int(self.lengths[idx]),
+                        "return": float(self.ep_returns[idx]),
+                        "goal_reward": float(self.ep_goal_r[idx]),
+                        "damage_reward": float(self.ep_damage_r[idx]),
+                        "route_reward": float(self.ep_route_r[idx]),
+                        "explore_reward": float(self.ep_explore_r[idx]),
+                        "damage_count": int(self.ep_damage_count[idx]),
+                        "route_progress": float(self.route_best_s[idx] / self.route.length),
+                        "best_goal_dist_m": float(self.best_dist[idx]),
+                    }
+                )
+                self._reset_env_slot(idx)
 
-        if self.rnd_ngu is not None and done_mask.any():
-            self.rnd_ngu.reset(done_mask)
-        if self.stack is not None and done_mask.any():
-            images = self._render()
-            self.stack[done_mask] = np.repeat(images[done_mask], c.pixel_stack, axis=1)
-        self.observation = (
-            self.stack.copy() if self.stack is not None else self._vector_obs()
-        )
+            if self.rnd_ngu is not None:
+                self.rnd_ngu.reset(done_mask)
+            if self.stack is not None:
+                images = self._render()
+                self.stack[done_mask] = np.repeat(images[done_mask], c.pixel_stack, axis=1)
+                self.observation = self.stack.copy()
+            else:
+                self.observation = self._vector_obs()
+        else:
+            # No env reset occurred: successor is already the exact current observation.
+            self.observation = successor
         return state, reward, successor, term, trunc, ended
 
     def metrics(self) -> dict:
