@@ -630,6 +630,7 @@ class BenchmarkTask:
         # Per-env episode trackers
         pos0 = self.env.observations[:, :3].astype(np.float64) * 50.0
         self.initial_goal_dist = float(max(1.0, np.linalg.norm(pos0[0] - self.goal)))
+        self.vertical_tower = bool((float(self.goal[1]) - float(pos0[0, 1])) > 30.0)
         self.prev_dist = np.linalg.norm(pos0 - self.goal, axis=1)
         self.best_dist = self.prev_dist.copy()
         self.route_best_s = np.array(
@@ -780,7 +781,16 @@ class BenchmarkTask:
                 # exploration so Go-Explore escapes both horizontal gaps and spiral vertical walls.
                 if "dist3d" in c.reward_mode:
                     u = self.rng.random()
-                    if len(entries) > 64 and u < 0.45:
+                    if self.vertical_tower and len(entries) > 64:
+                        if u < 0.70:
+                            ys = np.array([e.get("y", -999.0) for e in entries], dtype=np.float64)
+                            top_idx = np.argpartition(-ys, 63)[:64]
+                            w = 1.0 / (1.0 + chosen_counts[top_idx])
+                            entry = entries[int(top_idx[int(self.rng.choice(len(top_idx), p=w / w.sum()))])]
+                        else:
+                            weights = 1.0 / (1.0 + chosen_counts)
+                            entry = entries[int(self.rng.choice(len(entries), p=weights / weights.sum()))]
+                    elif len(entries) > 64 and u < 0.45:
                         dists = np.array([e["dist"] for e in entries], dtype=np.float64)
                         top_idx = np.argpartition(dists, 63)[:64]
                         w = 1.0 / np.sqrt(1.0 + chosen_counts[top_idx])

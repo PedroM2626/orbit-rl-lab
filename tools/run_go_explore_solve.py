@@ -111,15 +111,19 @@ def _frontier_burst(
         entries = list(task.archive.values())
         dists = np.array([e["dist"] for e in entries], dtype=np.float64)
         ys = np.array([e.get("y", -999.0) for e in entries], dtype=np.float64)
-        k_dist = min(8, len(entries))
-        k_y = min(8, len(entries))
-        top_d = np.argpartition(dists, k_dist - 1)[:k_dist]
-        top_y = np.argpartition(-ys, k_y - 1)[:k_y]
-        pool = (
-            np.concatenate([top_y, top_y, top_d])
-            if vertical_priority
-            else np.concatenate([top_d, top_d, top_y])
-        )
+        chosen = np.array([e["chosen"] for e in entries], dtype=np.float64)
+        if vertical_priority:
+            k_y = min(32, len(entries))
+            top_y = np.argpartition(-ys, k_y - 1)[:k_y]
+            # Sort top-32 highest-y cells by least chosen so bursts explore all ledges around the spiral
+            order = np.argsort(chosen[top_y])
+            pool = top_y[order[: min(16, len(order))]]
+        else:
+            k_dist = min(8, len(entries))
+            k_y = min(8, len(entries))
+            top_d = np.argpartition(dists, k_dist - 1)[:k_dist]
+            top_y = np.argpartition(-ys, k_y - 1)[:k_y]
+            pool = np.concatenate([top_d, top_d, top_y])
         # Restore all `n` envs to the frontier pool
         for i in range(n):
             entry = entries[int(pool[i % len(pool)])]
@@ -369,8 +373,10 @@ def run_phase2_robustify(
     *,
     obs_mode: str = "lidar",
     action_preset: str = "platformer54",
+    recurrent: bool = True,
+    hidden: int = 256,
     num_envs: int = 128,
-    bc_epochs: int = 120,
+    bc_epochs: int = 300,
     ppo_transitions: int = 1_500_000,
     eval_every: int = 250_000,
     eval_episodes: int = 16,
@@ -396,36 +402,83 @@ def run_phase2_robustify(
         action_preset=action_preset,
         variant=variant,
         num_envs=num_envs,
+        max_episode_steps=max(2400, len(demo_act) + 200),
+        idle_limit=0,
         seed=seed,
     )
     contract = InvariantRewardContract(goal_reward=50.0, damage_penalty=1.0, death_penalty=0.0)
     obs_shape = tuple(demo_obs.shape[1:])
     num_actions = len(action_table(cfg.action_preset))
-    pcfg = PolicyConfig(rollout=64, epochs=4, minibatch=512 if num_envs >= 128 else 256, lr=3e-4, gamma=0.997)
+    pcfg = PolicyConfig(
+        hidden=hidden,
+        rollout=64,
+        epochs=4,
+        minibatch=512 if num_envs >= 128 else 256,
+        lr=3e-4,
+        gamma=0.997,
+        recurrent=recurrent,
+    )
     agent = PolicyAgent(obs_shape, num_actions, pcfg, device=device)
 
     # Stage 2a: Supervised Self-Imitation (BC) on the agent's OWN discovered trajectory
     t0 = time.perf_counter()
     obs_t = torch.as_tensor(demo_obs, dtype=torch.float32, device=device)
     act_t = torch.as_tensor(demo_act, dtype=torch.long, device=device)
-    bc_opt = torch.optim.Adam(agent.model.parameters(), lr=1e-3, eps=1e-5)
+    bc_opt = torch.optim.Adam(agent.model.parameters(), lr=2e-3 if recurrent else 1e-3, eps=1e-5)
+    bc_sched = torch.optim.lr_scheduler.CosineAnnealingLR(bc_opt, T_max=max(1, bc_epochs), eta_min=5e-5)
     n_demo = len(demo_act)
     rng = np.random.default_rng(seed + 999)
-    for ep in range(bc_epochs):
-        perm = torch.as_tensor(rng.permutation(n_demo), dtype=torch.long, device=device)
-        for st in range(0, n_demo, 256):
-            idx = perm[st : st + 256]
-            logits, _ = agent.model(obs_t[idx])
-            loss = F.cross_entropy(logits, act_t[idx])
-            bc_opt.zero_grad(set_to_none=True)
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(agent.model.parameters(), 1.0)
-            bc_opt.step()
-    with torch.no_grad():
-        acc = float((agent.model(obs_t)[0].argmax(dim=-1) == act_t).float().mean().item())
+    if recurrent:
+        # Full-sequence / truncated-BPTT training over the ordered trajectory with zero-reset at t=0
+        seq_obs = obs_t.unsqueeze(1)  # (T, 1, D)
+        reset_mask = torch.zeros((n_demo, 1), dtype=torch.bool, device=device)
+        chunk = 128
+        for ep in range(bc_epochs):
+            h = torch.zeros((1, hidden), device=device)
+            for st in range(0, n_demo, chunk):
+                en = min(n_demo, st + chunk)
+                h_in = h.detach()
+                # Step chunk via model.sequence and advance h
+                feats = agent.model.encode(obs_t[st:en])
+                mems = []
+                h_cur = h_in
+                for t_i in range(en - st):
+                    h_cur = agent.model.memory(feats[t_i : t_i + 1], h_cur)
+                    mems.append(h_cur)
+                h = h_cur
+                logits = agent.model.actor(torch.cat(mems, dim=0))
+                loss = F.cross_entropy(logits, act_t[st:en])
+                bc_opt.zero_grad(set_to_none=True)
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_(agent.model.parameters(), 1.0)
+                bc_opt.step()
+            bc_sched.step()
+        with torch.no_grad():
+            h_cur = torch.zeros((1, hidden), device=device)
+            feats = agent.model.encode(obs_t)
+            preds = []
+            for t_i in range(n_demo):
+                h_cur = agent.model.memory(feats[t_i : t_i + 1], h_cur)
+                preds.append(agent.model.actor(h_cur).argmax(dim=-1))
+            acc = float((torch.cat(preds) == act_t).float().mean().item())
+    else:
+        for ep in range(bc_epochs):
+            perm = torch.as_tensor(rng.permutation(n_demo), dtype=torch.long, device=device)
+            for st in range(0, n_demo, 256):
+                idx = perm[st : st + 256]
+                logits, _ = agent.model(obs_t[idx])
+                loss = F.cross_entropy(logits, act_t[idx])
+                bc_opt.zero_grad(set_to_none=True)
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_(agent.model.parameters(), 1.0)
+                bc_opt.step()
+            bc_sched.step()
+        with torch.no_grad():
+            acc = float((agent.model(obs_t)[0].argmax(dim=-1) == act_t).float().mean().item())
     bc_dt = time.perf_counter() - t0
 
     def _eval_now(step_tag: int) -> tuple[dict, dict]:
+        agent.hidden = None
         g = evaluate_policy_full_start(
             lambda o: agent.act(o, deterministic=True),
             level_path,
@@ -436,7 +489,9 @@ def run_phase2_robustify(
             contract,
             episodes=eval_episodes,
             eval_seed=1000,
+            reset_fn=agent.reset_memory,
         )
+        agent.hidden = None
         sp = evaluate_policy_full_start(
             lambda o: agent.act(o, deterministic=False),
             level_path,
@@ -447,7 +502,9 @@ def run_phase2_robustify(
             contract,
             episodes=eval_episodes,
             eval_seed=1000,
+            reset_fn=agent.reset_memory,
         )
+        agent.hidden = None
         print(
             f"[Phase 2 @{step_tag:,}] greedy={g['successes']}/{g['episodes']} ({g['mean_route_progress']*100:.1f}%) | "
             f"sampled={sp['successes']}/{sp['episodes']} ({sp['mean_route_progress']*100:.1f}%)",
@@ -492,7 +549,7 @@ def run_phase2_robustify(
                 s, r, ns, term, trunc, _ = task.step(actions)
                 agent.observe(s, actions, r, ns, term, trunc)
                 info = agent.update(rng)
-                if info is not None:
+                if info is not None and not recurrent:
                     # 2 lightweight self-imitation anchor steps on agent's own discovered trajectory
                     for _ in range(2):
                         idx = torch.as_tensor(rng.integers(0, n_demo, size=min(256, n_demo)), dtype=torch.long, device=device)
@@ -579,6 +636,7 @@ def evaluate_transfer(
     contract = InvariantRewardContract(goal_reward=50.0, damage_penalty=1.0, death_penalty=0.0)
 
     def _run_eval_on(lvl: Path) -> dict:
+        agent.hidden = None
         g = evaluate_policy_full_start(
             lambda o: agent.act(o, deterministic=True),
             lvl,
@@ -589,7 +647,9 @@ def evaluate_transfer(
             contract,
             episodes=episodes,
             eval_seed=1000,
+            reset_fn=agent.reset_memory,
         )
+        agent.hidden = None
         sp = evaluate_policy_full_start(
             lambda o: agent.act(o, deterministic=False),
             lvl,
@@ -600,7 +660,9 @@ def evaluate_transfer(
             contract,
             episodes=episodes,
             eval_seed=1000,
+            reset_fn=agent.reset_memory,
         )
+        agent.hidden = None
         return {"greedy": g, "sampled": sp}
 
     # 1. Target geometry + SOURCE (N64) controller
@@ -640,7 +702,9 @@ def main() -> None:
     parser.add_argument("--go-explore-limit", type=int, default=8192)
     parser.add_argument("--go-explore-start-fraction", type=float, default=0.05)
     parser.add_argument("--phase2-transitions", type=int, default=1_500_000)
-    parser.add_argument("--bc-epochs", type=int, default=120)
+    parser.add_argument("--bc-epochs", type=int, default=300)
+    parser.add_argument("--phase2-mlp", action="store_true", help="Use feed-forward MLP instead of GRU in Phase 2")
+    parser.add_argument("--load-trajectory", type=Path, default=None, help="Skip Phase 1 and load a previously self-discovered trajectory JSON")
     parser.add_argument("--eval-every", type=int, default=250_000)
     parser.add_argument("--eval-episodes", type=int, default=16)
     parser.add_argument("--seed", type=int, default=0)
@@ -660,21 +724,53 @@ def main() -> None:
     out_dir = ROOT / "runs" / args.study
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    discovered, p1_stats = run_phase1_discover(
-        args.level,
-        args.variant,
-        route,
-        goal_pos,
-        obs_mode=args.obs,
-        action_preset=args.action_preset,
-        explorer=args.explorer,
-        num_envs=args.num_envs,
-        max_transitions=args.phase1_transitions,
-        go_explore_limit=args.go_explore_limit,
-        go_explore_start_fraction=args.go_explore_start_fraction,
-        seed=args.seed,
-        device=args.device,
-    )
+    if args.load_trajectory is not None and args.load_trajectory.is_file():
+        tdoc = json.loads(args.load_trajectory.read_text(encoding="utf-8-sig"))
+        verify_cfg = BenchmarkConfig(
+            track="unknown_route",
+            reward_mode="go_explore_plus_dist3d_plus_novelty",
+            spawn_mode="full_start",
+            obs_mode=args.obs,
+            action_preset=args.action_preset,
+            variant=args.variant,
+            num_envs=1,
+            seed=args.seed,
+        )
+        acts = np.asarray(tdoc["actions"], dtype=np.uint8)
+        ver = _verify_and_collect_discovered(
+            args.level, args.variant, int(tdoc["root_seed"]), acts, verify_cfg
+        )
+        if not ver["verified_success"]:
+            raise RuntimeError(f"Loaded trajectory {args.load_trajectory} failed verification")
+        discovered = {
+            "root_seed": int(tdoc["root_seed"]),
+            "actions": acts,
+            "steps": int(ver["steps"]),
+            "transitions_at_discovery": int(tdoc.get("transitions_at_discovery", 0)),
+            "verified": ver,
+        }
+        p1_stats = {
+            "loaded_from": str(args.load_trajectory),
+            "transitions": int(tdoc.get("transitions_at_discovery", 0)),
+            "verified_steps": int(ver["steps"]),
+        }
+        print(f"[Phase 1] Loaded verified self-discovered trajectory ({ver['steps']} steps) from {args.load_trajectory}", flush=True)
+    else:
+        discovered, p1_stats = run_phase1_discover(
+            args.level,
+            args.variant,
+            route,
+            goal_pos,
+            obs_mode=args.obs,
+            action_preset=args.action_preset,
+            explorer=args.explorer,
+            num_envs=args.num_envs,
+            max_transitions=args.phase1_transitions,
+            go_explore_limit=args.go_explore_limit,
+            go_explore_start_fraction=args.go_explore_start_fraction,
+            seed=args.seed,
+            device=args.device,
+        )
 
     payload: dict = {
         "study": args.study,
@@ -713,6 +809,7 @@ def main() -> None:
             out_dir,
             obs_mode=args.obs,
             action_preset=args.action_preset,
+            recurrent=not args.phase2_mlp,
             num_envs=args.num_envs,
             bc_epochs=args.bc_epochs,
             ppo_transitions=args.phase2_transitions,
