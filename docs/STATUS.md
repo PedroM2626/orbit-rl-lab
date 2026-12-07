@@ -161,17 +161,18 @@ raised the Track B Go-Explore archive limit to `8,192` cells with frontier evict
 `5.6%` `full_start` greedy, `0/16` stars,
 [Go-Explore 8192](../benchmarks/sweet_sweet_go_explore_8192_3m_20261207.json)). A Two-Phase
 Go-Explore solver (`tools/run_go_explore_solve.py`, `platformer54` + `hybrid` Frontier-Burst Phase 1
-with multi-frontier selection and cross-game N64→DS transfer harness) solved `tutorial.json`
-to `4/4` `full_start` greedy, achieved the **first zero-human-route Power Star discovery on
-Sweet Sweet Galaxy** (`5.08M` steps, `879 s`, `3,349` steps verified deterministically from
-`full_start`; Phase 2 closed-loop `full_start` policy `0/16` / `7.5%` greedy due to covariate shift,
-[Sweet Sweet Go-Explore](../benchmarks/sweet_sweet_go_explore_solve_20261207.json)), and
+with cuDNN `nn.GRU` Phase-2 distillation and cross-game N64→DS transfer harness) solved `tutorial.json`
+to `4/4` `full_start` greedy, achieved the **first zero-human-route `16/16` (`100%` clean, `0` damage)
+frozen canonical `full_start` greedy Power Star completion on Sweet Sweet Galaxy** (`5.08M` steps / `879 s`
+Phase 1 -> `3,349` steps verified; `70.5 s` / `350` epochs cuDNN GRU Phase 2 -> `0/3,349` errors,
+`16/16` greedy / `0/16` sampled,
+[Sweet Sweet Go-Explore](../benchmarks/sweet_sweet_go_explore_solve_20261207.json),
+[Phase-2 GRU 16/16](../benchmarks/sweet_sweet_go_explore_phase2_gru_20261207.json)), and
 climbed **`74.1%` (`+84.8 m` vertical climb to `y = +37.1 m`, `20,966` cells)** on TTC N64
-`star_04_slow` (`25M` steps, `10,896 sps`, `0` stars,
-[TTC N64 Go-Explore](../benchmarks/ttc_n64_star04_go_explore_solve_20261207.json)); Phase-2
-closed-loop full-course robustification (`9.8%` greedy with GRU on Sweet Sweet,
-[Phase-2 GRU](../benchmarks/sweet_sweet_go_explore_phase2_gru_20261207.json)) and N64→DS
-transfer remain open.
+`star_04_slow` (`25M` steps, `10,896 sps`, `0` stars across 3 multi-million runs,
+[TTC N64 Go-Explore](../benchmarks/ttc_n64_star04_go_explore_solve_20261207.json)); completing
+the upper `35.9 m` of TTC N64 (`star_04_slow`), stochastic/perturbation robustness on Sweet Sweet,
+and N64→DS transfer remain open.
 [100-coin replays](IMPORT_DS.md#objectives-and-mission-filters) and
 [stopped Thwomp seed plans](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
 The Windows GNU adapter build passed 400 Python tests without skips and 229

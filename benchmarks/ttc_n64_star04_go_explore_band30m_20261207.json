@@ -1,0 +1,23 @@
+{
+  "study": "ttc_n64_star04_band_climb",
+  "level": "tick_tock_clock_original.json",
+  "variant": "star_04_slow",
+  "obs_mode": "lidar",
+  "seed": 0,
+  "phase1": {
+    "explorer": "hybrid",
+    "action_preset": "platformer54",
+    "transitions": 30081536,
+    "wall_seconds": 4048.71,
+    "sps": 7429.9,
+    "archive_cells": 23444,
+    "frontier_bursts": 20,
+    "overall_best_route_frac": 0.5435760140352375,
+    "full_start_best_route_frac": 0.05152061010205553,
+    "min_archive_dist_m": 58.42792054985007,
+    "max_archive_y_m": 27.630236744880676,
+    "assisted_successes": 0,
+    "full_start_successes": 0
+  },
+  "discovered_star": false
+}

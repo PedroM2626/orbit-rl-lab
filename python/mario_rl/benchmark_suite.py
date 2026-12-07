@@ -782,13 +782,16 @@ class BenchmarkTask:
                 if "dist3d" in c.reward_mode:
                     u = self.rng.random()
                     if self.vertical_tower and len(entries) > 64:
-                        if u < 0.70:
+                        if u < 0.75:
                             ys = np.array([e.get("y", -999.0) for e in entries], dtype=np.float64)
-                            top_idx = np.argpartition(-ys, 63)[:64]
-                            w = 1.0 / (1.0 + chosen_counts[top_idx])
-                            entry = entries[int(top_idx[int(self.rng.choice(len(top_idx), p=w / w.sum()))])]
+                            band = np.flatnonzero(ys >= float(ys.max()) - 20.0)
+                            if len(band) == 0:
+                                band = np.arange(len(entries))
+                            # Strong 1/(1+chosen)^2 anti-revisit escapes dead-end alcoves at max_y
+                            w = 1.0 / np.square(1.0 + chosen_counts[band])
+                            entry = entries[int(band[int(self.rng.choice(len(band), p=w / w.sum()))])]
                         else:
-                            weights = 1.0 / (1.0 + chosen_counts)
+                            weights = 1.0 / np.square(1.0 + chosen_counts)
                             entry = entries[int(self.rng.choice(len(entries), p=weights / weights.sum()))]
                     elif len(entries) > 64 and u < 0.45:
                         dists = np.array([e["dist"] for e in entries], dtype=np.float64)

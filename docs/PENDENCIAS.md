@@ -951,13 +951,14 @@ de hardware ou demonstração de superioridade de um algoritmo.
 - Obter políticas de RL puro que concluam os cursos completos desde o spawn;
   os resultados históricos de exploração não estabelecem isso.
 - Sweet Sweet: resolver a conclusão desde o início por uma política robusta.
-  Os experimentos históricos de RL puro relatados tiveram 0/64 conclusões desde
-  o spawn, e a matriz controlada Two-Track (Stages 1–5 em
-  [TWO_TRACK_BENCHMARK](TWO_TRACK_BENCHMARK.md)) alcançou `59.2 ± 6.2%` *greedy*
-  (`86.4 ± 3.2%` pico de treino em `lidar` a 3M) e `19.5 ± 3.5%` *greedy*
-  (`41.9 ± 10.7%` treino em `pixels` 4×64×64 a 1M), ainda com `0/48` estrelas
-  desde `full_start`; encontrar a estrela a partir do arquivo de exploração é outro
-  critério. Veja também o [histórico de aprendizado](SWEET_SWEET_AGENT.md).
+  Em 7 de dezembro de 2026, o solver Go-Explore em duas fases sem nenhuma rota humana
+  ([TWO_TRACK_BENCHMARK](TWO_TRACK_BENCHMARK.md#124-two-phase-go-explore-solver-platformer54--sticky-random-phase-1-on-sweet-sweet--ttc-n64-7-december-2026),
+  [Phase-2 GRU](../benchmarks/sweet_sweet_go_explore_phase2_gru_20261207.json)) atingiu a
+  **primeira conclusão nominal `16/16` (`100%`, `0` dano) *greedy* desde `full_start`** em
+  malha fechada (`RecurrentActorCritic` GRU, `obs=lidar`, `platformer54`, `3.349` passos),
+  mas com **`0/16` no modo amostrado (*sampled*)** — robustez sob perturbações/estocasticidade
+  e conclusão por RL *on-policy* puro sem arquivo seguem abertas. Veja também o
+  [histórico de aprendizado](SWEET_SWEET_AGENT.md).
 - Obter conclusões do tutorial sem mortes de forma estável entre treinos e sob
   perturbações. O [novo piloto de RL puro](../benchmarks/tutorial_pure_rl_20261123.json)
   conclui `main` em 16/16 avaliações gulosas nominais sem mortes; `coin_route`
