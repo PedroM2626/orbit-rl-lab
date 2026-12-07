@@ -620,6 +620,12 @@ class BenchmarkTask:
         self.archive: dict[tuple, dict] = {}
         self.env_anchor_idx = np.full(c.num_envs, -1, dtype=np.int64)
         self.from_archive = np.zeros(c.num_envs, dtype=bool)
+        self.env_root_seed = np.full(c.num_envs, int(c.seed), dtype=np.int64)
+        self.env_prefix_actions: list[np.ndarray] = [
+            np.empty(0, dtype=np.uint8) for _ in range(c.num_envs)
+        ]
+        self.env_seg_actions: list[list[int]] = [[] for _ in range(c.num_envs)]
+        self.discovered_solution: dict | None = None
 
         # Per-env episode trackers
         pos0 = self.env.observations[:, :3].astype(np.float64) * 50.0
@@ -663,7 +669,7 @@ class BenchmarkTask:
         )
 
         # Initialize spawns for non-full_start regimes on env reset
-        if c.spawn_mode in ("random_anchor", "reverse_curriculum"):
+        if c.spawn_mode in ("random_anchor", "reverse_curriculum") or self.go_explore_enabled:
             for i in range(c.num_envs):
                 self._reset_env_slot(i)
             self.observation = (
@@ -706,7 +712,7 @@ class BenchmarkTask:
         old = self.archive.get(key)
         hp = float(self.env.observations[i, 13])
         elapsed = float(self.env.observations[i, 17])
-        if old is not None and (hp < old["hp"] or (hp == old["hp"] and elapsed <= old["elapsed"])):
+        if old is not None and (hp < old["hp"] or (hp == old["hp"] and elapsed >= old["elapsed"])):
             return
         if old is None and len(self.archive) >= c.go_explore_limit:
             if "dist3d" in c.reward_mode:
@@ -720,12 +726,19 @@ class BenchmarkTask:
         chosen = old["chosen"] if old else 0
         if old is not None:
             old["snapshot"].close()
+        full_acts = (
+            np.concatenate([self.env_prefix_actions[i], np.asarray(self.env_seg_actions[i], dtype=np.uint8)])
+            if self.env_seg_actions[i]
+            else self.env_prefix_actions[i].copy()
+        )
         self.archive[key] = {
             "snapshot": snap,
             "dist": float(dist),
             "hp": hp,
             "elapsed": elapsed,
             "chosen": chosen,
+            "root_seed": int(self.env_root_seed[i]),
+            "actions": full_acts,
         }
 
     def _reset_env_slot(self, i: int) -> None:
@@ -767,10 +780,21 @@ class BenchmarkTask:
                 self.env.restore(entry["snapshot"], mask)
                 entry["chosen"] += 1
                 used_archive = True
+                self.env_root_seed[i] = int(entry["root_seed"])
+                self.env_prefix_actions[i] = entry["actions"]
+                self.env_seg_actions[i] = []
             else:
-                self.env.reset_done(mask, seed=int(self.rng.integers(2**63)))
+                rseed = int(self.rng.integers(2**31))
+                self.env.reset_done(mask, seed=rseed)
+                self.env_root_seed[i] = rseed
+                self.env_prefix_actions[i] = np.empty(0, dtype=np.uint8)
+                self.env_seg_actions[i] = []
         else:
-            self.env.reset_done(mask, seed=int(self.rng.integers(2**63)))
+            rseed = int(self.rng.integers(2**31))
+            self.env.reset_done(mask, seed=rseed)
+            self.env_root_seed[i] = rseed
+            self.env_prefix_actions[i] = np.empty(0, dtype=np.uint8)
+            self.env_seg_actions[i] = []
 
         self.env_anchor_idx[i] = anchor_idx
         self.from_archive[i] = used_archive
@@ -816,6 +840,9 @@ class BenchmarkTask:
         c = self.config
         k = self.contract
         state = self.observation.copy()
+        if self.go_explore_enabled:
+            for i in range(c.num_envs):
+                self.env_seg_actions[i].append(int(labels[i]))
         _, _, term, trunc, _ = self.env.step(self.table[labels])
         term = term.copy()
         trunc = trunc.copy()
@@ -992,6 +1019,23 @@ class BenchmarkTask:
                 kind = "assisted" if assisted else "full_start"
                 self.stats[f"{kind}_episodes"] += 1
                 self.stats[f"{kind}_successes"] += int(success[idx])
+                if self.go_explore_enabled and bool(success[idx]):
+                    full_acts = (
+                        np.concatenate(
+                            [self.env_prefix_actions[idx], np.asarray(self.env_seg_actions[idx], dtype=np.uint8)]
+                        )
+                        if self.env_seg_actions[idx]
+                        else self.env_prefix_actions[idx].copy()
+                    )
+                    if self.discovered_solution is None or len(full_acts) < int(self.discovered_solution["steps"]):
+                        self.discovered_solution = {
+                            "root_seed": int(self.env_root_seed[idx]),
+                            "actions": full_acts.copy(),
+                            "steps": int(len(full_acts)),
+                            "kind": kind,
+                            "transitions_at_discovery": int(self.transitions),
+                            "archive_cells": int(len(self.archive)),
+                        }
                 if self.curriculum is not None:
                     self.curriculum.record(int(self.env_anchor_idx[idx]), bool(success[idx]))
                 ended.append(
