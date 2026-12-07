@@ -952,8 +952,12 @@ de hardware ou demonstração de superioridade de um algoritmo.
   os resultados históricos de exploração não estabelecem isso.
 - Sweet Sweet: resolver a conclusão desde o início por uma política robusta.
   Os experimentos históricos de RL puro relatados tiveram 0/64 conclusões desde
-  o spawn; encontrar a estrela a partir do arquivo de exploração é outro critério.
-  Veja o [histórico de aprendizado](SWEET_SWEET_AGENT.md).
+  o spawn, e a matriz controlada Two-Track (Stages 1–5 em
+  [TWO_TRACK_BENCHMARK](TWO_TRACK_BENCHMARK.md)) alcançou `59.2 ± 6.2%` *greedy*
+  (`86.4 ± 3.2%` pico de treino em `lidar` a 3M) e `19.5 ± 3.5%` *greedy*
+  (`41.9 ± 10.7%` treino em `pixels` 4×64×64 a 1M), ainda com `0/48` estrelas
+  desde `full_start`; encontrar a estrela a partir do arquivo de exploração é outro
+  critério. Veja também o [histórico de aprendizado](SWEET_SWEET_AGENT.md).
 - Obter conclusões do tutorial sem mortes de forma estável entre treinos e sob
   perturbações. O [novo piloto de RL puro](../benchmarks/tutorial_pure_rl_20261123.json)
   conclui `main` em 16/16 avaliações gulosas nominais sem mortes; `coin_route`

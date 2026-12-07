@@ -1,6 +1,6 @@
 # Two-Track Controlled RL Benchmark & Experiment Tracking (5 December 2026)
 
-This document specifies the **Experiment Tracking** infrastructure, the **mathematically invariant reward contract**, the **eight-algorithm learner suite**, and the first full **68-run controlled benchmark** on **Super Mario Galaxy — Sweet Sweet Galaxy (`levels/sweet_sweet_original.json`, `scenario_1`)**, split strictly into **Track A (Known Route)** and **Track B (Unknown Route)**.
+This document specifies the **Experiment Tracking** infrastructure, the **mathematically invariant reward contract**, the **ten-algorithm learner suite** (eight baseline learners from Stage 1 plus `official_btr` added in Stage 3 and `ppo_sil` added in Stage 5), and the controlled benchmarks on **Super Mario Galaxy — Sweet Sweet Galaxy (`levels/sweet_sweet_original.json`, `scenario_1`)**, split strictly into **Track A (Known Route)** and **Track B (Unknown Route)**.
 
 ---
 
@@ -31,7 +31,7 @@ $$R_t = R_{\text{goal}}(s_{t+1}) + R_{\text{damage}}(s_t, s_{t+1}) + R_{\text{ro
 
 ---
 
-## 3. Experimental Design: Two Tracks, Spawn Regimes & Eight Learners
+## 3. Experimental Design: Two Tracks, Spawn Regimes & Learner Suite
 
 The matrix unifies the planned comparisons from `smg-rl` (`benchmark-6h-plan.md`, `rewards.py`, `route.py`, `curiosity.py`, `goal_distance.py`) and `mario64ds-rl` (`REWARD_SYSTEM_AND_RAM.md`, `route.py`, `env.py`):
 
@@ -41,7 +41,7 @@ The matrix unifies the planned comparisons from `smg-rl` (`benchmark-6h-plan.md`
   - On **Track B (`unknown_route`)**, the polyline is **strictly prohibited from training rewards and spawns** — it is used solely as a read-only diagnostic ruler during evaluation so Track A and Track B share an identical progress scale (`0–100%`).
 - **Observation & Action space:** `--obs lidar` (`120` features = base vector + state + avatar + 12 body-frame raycasts), `compact21` discrete actions, `32` parallel native environments, RTX 4070 CUDA.
 - **Budget & Evaluation:** `120,000` real simulator transitions per run (`2` seeds: `0, 1`), evaluated every `40,000` transitions with **8 frozen deterministic (`greedy`) episodes strictly from the canonical entrance (`full_start`)** (`16` evaluation episodes per aggregated cell; `544` frozen evaluation episodes across `68` runs = `8,160,000` real transitions total).
-- **Eight Learners (`python/mario_rl/learners.py`):**
+- **Stage-1 Eight Baseline Learners (`python/mario_rl/learners.py`; extended to 10 in `ALL_ALGORITHMS` with `official_btr` in §10 and `ppo_sil` in §12):**
   1. `ppo` — On-policy PPO (MLP).
   2. `ppo_gru` — Recurrent PPO with GRU hidden state reset on episode boundaries.
   3. `btr` — BTR / altBTR (IQN + Munchausen + PER + Noisy Dueling + Spectral Norm).

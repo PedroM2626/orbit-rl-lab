@@ -163,8 +163,12 @@ Recurrent PPO (GRU), seeded frozen-policy perturbation evaluation and per-episod
 pixel randomization have implementation/integration tests. Their full-course
 learning and transfer results remain unverified; see [learner controls](LEARNER_COMPARISON.md).
 The completed three-seed Twisty Trials PPO/BTR comparison used six million transitions without
-full-start completions. Native body-frame range sensors are available as
-`--obs lidar` (120 values); their full-course learning benefit remains unmeasured.
+full-start completions. Native body-frame range sensors (`--obs lidar`, 120 values) were evaluated
+against `vector` in a 3-seed `sms_rico_ex0_original` ablation
+([lidar ablation](../benchmarks/lidar_ablation_20261205.json): `0/48` vs `16/48` greedy, `27/48` vs
+`29/48` sampled) and served as the primary observation across Stages 1–5 of the Sweet Sweet
+Two-Track Benchmark ([TWO_TRACK_BENCHMARK](TWO_TRACK_BENCHMARK.md)); a direct matched
+`vector` vs `lidar` ablation on long courses remains unmeasured.
 
 ## Fidelity to the original games
 
