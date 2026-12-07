@@ -141,6 +141,17 @@ and fixed `ReverseAnchorCurriculum` (`25%` `full_start` from step 0, `threshold=
 still leads by ~2× over `random_anchor` and ~10× over gradient-matched BTR at 3M LiDAR
 transitions (`0/48` canonical-start stars,
 [fair controls](../benchmarks/sweet_sweet_fair_controls_3m_20261206.json)).
+A Stage-5 visual and Track-B follow-up on 7 December 2026 ran a 3-seed matched `4×64×64` pixel
+benchmark (`tools/run_pixel_benchmark.py`, `6` runs × 1M, `waypoint_discrete`, `full_start`,
+exact `4×` gradient-sample parity `batch=256` on vendored `official_btr` Impala-CNN) where
+`ppo` CNN reached **19.5 ± 3.5%** `best.pt` greedy (`11.4 ± 5.2%` final, **41.9 ± 10.7%**
+train peak, `~927 sps`) versus `official_btr` Impala-CNN at **4.2 ± 0.1%** `best.pt` greedy
+(`13.2 ± 6.3%` train peak, `~383 sps`, `0/48` stars,
+[pixel benchmark](../benchmarks/sweet_sweet_pixels_ppo_vs_official_btr_20261207.json)), and
+evaluated `ppo_sil` on Track B (`unknown_route`, `dist3d_plus_novelty`, `full_start`, `3M`,
+`seed=0`, `--obs lidar`) at **`3,537 sps`** (`848 s`, `2.36×` faster post-`cc642f7`), reaching
+`7.2%` `best.pt` greedy (`@750k`), `2.2%` final greedy, and `9.8%` train peak (`0/16` stars,
+[ppo_sil Track B](../benchmarks/sweet_sweet_ppo_sil_track_b_3m_20261207.json)).
 [100-coin replays](IMPORT_DS.md#objectives-and-mission-filters) and
 [stopped Thwomp seed plans](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
 The Windows GNU adapter build passed 400 Python tests without skips and 229

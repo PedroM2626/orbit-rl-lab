@@ -214,7 +214,36 @@ Report artifact: [sweet_sweet_fair_controls_3m_20261206.json](../benchmarks/swee
    - Even with `25%` canonical `full_start` from step 0 (`3,541–3,781` `full_start` episodes) and `threshold=0.35`, `reverse_curriculum` still stalled at `frontier=3/12` on all 3 seeds (`1,054–1,420` anchor stars) and dropped to **5.5 ± 1.9%** `best.pt` greedy, showing strong gradient/distribution interference from concentrating 75% of PPO updates on the final 3 anchors.
 3. **Full canonical-start star completion remains `0/48` across all fair control arms at 3M transitions.**
 
-## 12. Reproduction Commands
+## 12. Stage-5 Matched 64×64 Pixel Benchmark & Track B `ppo_sil` Scale-Up (7 December 2026)
+
+### 12.1 Native 4×64×64 Pixels: `ppo` (CNN) vs `official_btr` (Vendored `VIPTankz/BTR` Impala-CNN)
+
+To test whether the on-policy vs. off-policy gap persists on visual inputs where `official_btr` drives the unchanged vendored `ImpalaCNNLargeIQN` `Agent.py` (`third_party/btr/`), `tools/run_pixel_benchmark.py` ran **6 runs × 1,000,000 transitions** (`seeds 0, 1, 2`, `obs_mode="pixels"`, `4×64×64` grayscale native rendering, `waypoint_discrete`, `full_start`, `num_envs=64`, invariant reward contract) with **exact gradient-sample parity** (`batch_size=256`, `rr=1`, `replay_period=64` => `4×` env transitions, matching PPO's `4` epochs) and the `cc642f7` throughput optimizations (vectorized `BenchmarkTask`/`PolylineRoute`, in-place `pixel_stack` shift, single rollout transfer, and AMP `bfloat16`).
+
+Report artifact: [sweet_sweet_pixels_ppo_vs_official_btr_20261207.json](../benchmarks/sweet_sweet_pixels_ppo_vs_official_btr_20261207.json).
+
+| Algorithm (`obs=pixels`, 4×64×64, 1M) | Seeds | Best Greedy (`best.pt`, mean ± std) | Per-Seed `best.pt` Greedy | Final Greedy (1.0M) | Final Sampled (mean / max) | Train `full_start` Peak | Mean Wall (s) / SPS |
+| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| **`ppo` (CNN)** | 3 | **19.5 ± 3.5%** | `16.7%`, `17.4%`, `24.5%` | **11.4 ± 5.2%** | **19.0 ± 3.3%** (max `36.0%`) | **41.9 ± 10.7%** (max `56.6%`, `138.0 m`) | **1,079** (`~927 sps`) |
+| `official_btr` (Impala-CNN, `batch=256`) | 3 | 4.2 ± 0.1% | `4.1%`, `4.1%`, `4.4%` | 4.1 ± 0.0% | — | 13.2 ± 6.3% (max `22.0%`, `259.2 m`) | 2,608 (`~383 sps`) |
+
+- Even on raw `4×64×64` pixels with exact `4×` gradient-sample parity, `ppo` CNN outperformed vendored `official_btr` Impala-CNN by **4.6× on `best.pt` greedy (`19.5%` vs `4.2%`)** and **3.2× on training peak (`41.9%` vs `13.2%`)** in **2.4× less wall-clock time** (`0/48` canonical-start stars at 1M transitions).
+
+### 12.2 Track B (`unknown_route`, `full_start`, 3M) — `ppo_sil` (PPO + Self-Imitation Learning)
+
+Evaluated `ppo_sil` (Oh et al., ICML 2018; `SILBuffer` prioritized by discounted return, `gamma=0.997`, linear LR annealing `3e-4 -> 3e-5`, 4 SIL minibatches per update) on Track B (`unknown_route`, `dist3d_plus_novelty`, `full_start`, `obs=lidar`, `num_envs=64`, `seed=0`, `3,000,000` transitions) with the `cc642f7` vectorization/AMP optimizations.
+
+Report artifact: [sweet_sweet_ppo_sil_track_b_3m_20261207.json](../benchmarks/sweet_sweet_ppo_sil_track_b_3m_20261207.json).
+
+| Track | Algorithm | Reward Mode | Spawn Mode | Best Greedy (`best.pt`) | Final Greedy (3.0M) | Best / Final Sampled | Train `full_start` Peak | Wall (s) / SPS |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `unknown_route` | `ppo` *(Stage-2 baseline, pre-`cc642f7`)* | `dist3d_plus_novelty` | `full_start` | **7.5%** (@1.25M) | **4.1%** | **5.5%** / — (max `11.6%`) | **13.5%** | 2,003 (`1,498 sps`) |
+| `unknown_route` | `ppo_sil` *(post-`cc642f7`)* | `dist3d_plus_novelty` | `full_start` | 7.2% (@750k, `278.25 m`) | 2.2% (`284.60 m`) | 2.4% / 2.1% (max `2.7%`) | 9.8% (`250.42 m`, `6,301` eps) | **848** (**`3,537 sps`**, `2.36×`) |
+
+- **Throughput:** Even with 4 extra SIL off-policy minibatches per update, `cc642f7` raised end-to-end CUDA throughput on `lidar` (`num_envs=64`) to **`3,537 sps`** (`848.2 s` for 3M transitions — **2.36× faster** than pre-`cc642f7` `ppo` at `2,003 s`).
+- **Honest scientific result:** On `dist3d_plus_novelty` without waypoints (`seed=0`), `ppo_sil` matched `ppo`'s early `best.pt` greedy peak (`7.2%` @750k vs `7.5%` @1.25M) but did **not** escape the entrance local minimum (`2.2%` final greedy, `9.8%` train peak, `0/16` stars): because `dist3d_plus_novelty` returns are dominated by local voxel-novelty farming near the entrance (`reward/explore_mean ≈ 11.4`), self-imitating high-return episodes reinforced early novelty loops rather than deeper forward traversal.
+
+## 13. Reproduction Commands
 
 ```powershell
 # Stage-1 Screening: Track A (32 runs) & Track B (36 runs) at 120k transitions
@@ -226,6 +255,12 @@ python tools/run_benchmark_matrix.py --study sweet_sweet_finalists_3m_20261205 -
 
 # Stage-4 Fair Controls: BTR 12M gradient parity + fixed ReverseAnchorCurriculum on waypoint_discrete (12 runs x 3M)
 python tools/run_fair_controls.py --device cuda --transitions 3000000 --num-envs 64 --obs lidar
+
+# Stage-5 Matched 64x64 Pixel Benchmark: PPO (CNN) vs Official BTR (Impala-CNN, batch=256) (6 runs x 1M)
+python tools/run_pixel_benchmark.py --device cuda
+
+# Stage-5 Track B unknown_route ppo_sil (full_start, 3M steps, seed 0)
+python tools/run_benchmark_matrix.py --study sweet_sweet_ppo_sil_track_b_3m --track track_b --only-algorithms ppo_sil --obs lidar --seeds 0 --transitions 3000000 --eval-every 250000 --eval-episodes 16 --num-envs 64 --device cuda --report-out benchmarks/sweet_sweet_ppo_sil_track_b_3m_20261207.json
 
 # Query SQLite registry, export Markdown/JSON tables, and plot learning curves
 python tools/query_experiments.py --db runs/experiments.db --study sweet_sweet_finalists_3m_20261205 --json-out benchmarks/sweet_sweet_finalists_3m_20261205_aggregated.json --plot-out runs/sweet_sweet_finalists_3m_20261205/curves_greedy.png

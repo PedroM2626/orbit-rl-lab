@@ -388,5 +388,9 @@ while varying only route/exploration shaping across **Track A (Known Route)** an
 3-seed fair controls on `waypoint_discrete` with BTR gradient-sample parity (`11.91M` vs `12.0M`
 PPO, `batch=256`, `replay_ratio=1/64`, `gamma=0.997`: `btr` **6.2 ± 6.5%**, `official_btr`
 **4.4 ± 3.2%**) and fixed spawn regimes (`random_anchor` **29.8 ± 14.1%**, `reverse_curriculum`
-with 25% `full_start` from step 0 **5.5 ± 1.9%**), are documented in
+with 25% `full_start` from step 0 **5.5 ± 1.9%**), plus Stage-5 matched `4×64×64` pixel
+comparisons (`ppo` CNN **19.5 ± 3.5%** `best.pt` / **41.9 ± 10.7%** train peak at `~927 sps` vs
+vendored `official_btr` Impala-CNN **4.2 ± 0.1%** / **13.2 ± 6.3%** at `~383 sps` with `batch=256`
+gradient parity) and Track B `ppo_sil` (`dist3d_plus_novelty`, `full_start`, 3M: `7.2%` `best.pt`,
+`2.2%` final greedy, `9.8%` train peak at **`3,537 sps`** post-`cc642f7`), are documented in
 [TWO_TRACK_BENCHMARK](TWO_TRACK_BENCHMARK.md).

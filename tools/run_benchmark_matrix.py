@@ -83,6 +83,7 @@ def track_b_specs(obs_mode: str = "lidar") -> list[dict]:
         {"track": "unknown_route", "algorithm": "ppo", "reward_mode": "go_explore_plus_novelty", "spawn_mode": "go_explore_archive"},
         {"track": "unknown_route", "algorithm": "ppo", "reward_mode": "go_explore_plus_dist3d_plus_novelty", "spawn_mode": "go_explore_archive"},
         # 2. Cross-learner comparison on unknown route (dist3d_plus_novelty & go_explore_plus_dist3d_plus_novelty)
+        {"track": "unknown_route", "algorithm": "ppo_sil", "reward_mode": "dist3d_plus_novelty", "spawn_mode": "full_start"},
         {"track": "unknown_route", "algorithm": "ppo_gru", "reward_mode": "dist3d_plus_novelty", "spawn_mode": "full_start"},
         {"track": "unknown_route", "algorithm": "btr", "reward_mode": "dist3d_ratchet", "spawn_mode": "full_start"},
         {"track": "unknown_route", "algorithm": "btr", "reward_mode": "dist3d_plus_novelty", "spawn_mode": "full_start"},
@@ -142,6 +143,7 @@ def main():
     parser.add_argument("--report-out", type=Path)
     parser.add_argument("--no-tensorboard", action="store_true")
     parser.add_argument("--only-algorithms", nargs="+", choices=ALL_ALGORITHMS)
+    parser.add_argument("--only-rewards", nargs="+")
     parser.add_argument("--force", action="store_true", help="Re-run cells even if already completed in SQLite")
     args = parser.parse_args()
 
@@ -159,6 +161,9 @@ def main():
     if args.only_algorithms:
         wanted = set(args.only_algorithms)
         specs = [s for s in specs if s["algorithm"] in wanted]
+    if args.only_rewards:
+        wanted_r = set(args.only_rewards)
+        specs = [s for s in specs if s["reward_mode"] in wanted_r]
 
     # Build reference route and exact moving-platform anchor snapshots ONCE and share across arms
     need_anchors = any(s["spawn_mode"] in ("random_anchor", "reverse_curriculum") for s in specs)
