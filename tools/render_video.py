@@ -360,6 +360,7 @@ def render_native_rollout(
     policy_checkpoint: Path | None = None,
     action_preset: str = "platformer54",
     obs_mode: str = "lidar",
+    start_step: int = 0,
     max_steps: int | None = None,
     stride: int = 1,
     fps: int = 30,
@@ -423,12 +424,16 @@ def render_native_rollout(
     best_frame: np.ndarray | None = None
     final_frame: np.ndarray | None = None
     buf = None
+    prev_pos: np.ndarray | None = None
+    max_step_dp = 0.0
+    jump_events = 0
 
     with BatchEnv(str(level_path), variant=variant, num_envs=1, seed=root_seed) as env:
         env.reset(seed=root_seed)
+        prev_pos = env.observations[0, :3].astype(np.float64) * 50.0
         if agent is not None:
             from mario_rl.benchmark_suite import native_vector_observation
-            obs = native_vector_observation(env, obs_mode, sensor_range=25.0)
+            obs = native_vector_observation(env, obs_mode, sensor_range=20.0)
         for step in range(total_steps):
             if actions_seq is not None:
                 act_vec = table[np.array([int(actions_seq[step])], dtype=np.int64)]
@@ -436,8 +441,15 @@ def render_native_rollout(
                 a_idx = agent.act(obs, deterministic=True)
                 act_vec = table[np.asarray(a_idx, dtype=np.int64)]
             _, _, term, trunc, _ = env.step(act_vec)
+            pos = env.observations[0, :3].astype(np.float64) * 50.0
+            step_dp = float(np.linalg.norm(pos - prev_pos)) if prev_pos is not None else 0.0
+            if step_dp > max_step_dp:
+                max_step_dp = step_dp
+            if step_dp > 3.0:
+                jump_events += 1
+            prev_pos = pos.copy()
             if agent is not None:
-                obs = native_vector_observation(env, obs_mode, sensor_range=25.0)
+                obs = native_vector_observation(env, obs_mode, sensor_range=20.0)
             done = bool(term[0] or trunc[0])
             is_success = False
             if bool(term[0]):
@@ -447,11 +459,13 @@ def render_native_rollout(
             if is_success:
                 completed = True
 
-            need_frame = (step % stride == 0) or done or is_success or (step == total_steps - 1)
+            in_window = step >= int(start_step)
+            need_frame = in_window and (
+                ((step - int(start_step)) % stride == 0) or done or is_success or (step == total_steps - 1)
+            )
             if need_frame:
                 buf = env.render(w, h, 3, fov=fov, distance=distance, lift=lift, far=far, out=buf)
                 frame = buf[0].copy()
-                pos = env.observations[0, :3].astype(np.float64) * 50.0
                 grounded = bool(env.observations[0, 12] > 0.5)
                 hp = float(env.observations[0, 13]) * 8.0
                 gdist = float(np.linalg.norm(pos - goal_pos)) if goal_pos is not None else None
@@ -493,6 +507,8 @@ def render_native_rollout(
         "frames_written": frames_written,
         "completed": completed,
         "best_goal_dist_m": None if not math.isfinite(best_dist) else round(best_dist, 2),
+        "max_step_dp_m": round(max_step_dp, 2),
+        "jump_events_gt_3m": jump_events,
         "snapshot": str(snapshot_path) if snapshot_path else None,
     }
 
@@ -616,6 +632,7 @@ def main(argv=None):
     parser.add_argument("--height", type=int, default=360)
     parser.add_argument("--fps", type=int, default=30)
     parser.add_argument("--stride", type=int, default=1, help="Record every Nth simulation step")
+    parser.add_argument("--start-step", type=int, default=0, help="First simulation step to record (for smooth highlight clips)")
     parser.add_argument("--fov", type=float, default=75.0)
     parser.add_argument("--distance", type=float, default=6.5)
     parser.add_argument("--lift", type=float, default=2.8)
@@ -666,6 +683,7 @@ def main(argv=None):
             policy_checkpoint=args.policy_checkpoint,
             action_preset=args.action_preset,
             obs_mode=args.obs,
+            start_step=args.start_step,
             max_steps=None if args.trajectory else max(1, int(args.seconds * 30)),
             stride=args.stride,
             fps=args.fps,

@@ -183,10 +183,10 @@ The five actions are `[move_x, move_z, jump, crouch, spin]`. Buttons activate ab
 
 All figures and media below are generated directly from real simulator rollouts and benchmark JSONs (`tools/generate_doc_figures.py` and `tools/render_video.py` — no synthetic data):
 
-* **Zero-route Go-Explore + GRU completions (native Rust renderer + HUD):**
-  * [Sweet Sweet Galaxy (`scenario_1`, 0-route, `16/16` clean `full_start` greedy) — GIF](docs/media/sweet_sweet_go_explore.gif) | [MP4](docs/media/sweet_sweet_go_explore.mp4) | [Star Snapshot](docs/screenshots/sweet_sweet_go_explore_star.png)
-  * [Tick Tock Clock N64 (`star_04_slow`, `y = +73.0 m`, 0-route, `16/16` `full_start` greedy) — GIF](docs/media/ttc_n64_star04_rrt.gif) | [MP4](docs/media/ttc_n64_star04_rrt.mp4) | [Star Snapshot](docs/screenshots/ttc_n64_star04_rrt_star.png)
-  * [Tick Tock Clock DS (`star_4_slow`, DS Mario, `y = +71.45 m`, 0-route verified `5,152` steps) — GIF](docs/media/ttc_ds_star04_ds_mario_rrt.gif) | [MP4](docs/media/ttc_ds_star04_ds_mario_rrt.mp4) | [Star Snapshot](docs/screenshots/ttc_ds_star04_ds_mario_star.png)
+* **Zero-route Go-Explore + GRU completions (native Rust renderer + HUD, continuous 30 fps MP4 + fluid highlight GIF):**
+  * [Sweet Sweet Galaxy (`scenario_1`, 0-route, `16/16` clean `full_start` greedy; **note:** continuity audit detected a `95.84 m` 1-frame simulator conveyor-wrap rider teleport at step 300) — GIF](docs/media/sweet_sweet_go_explore.gif) | [MP4](docs/media/sweet_sweet_go_explore.mp4) | [Star Snapshot](docs/screenshots/sweet_sweet_go_explore_star.png)
+  * [Tick Tock Clock N64 (`star_04_slow`, `y = +73.0 m`, 0-route, `16/16` `full_start` greedy, `max_step_dp = 2.02 m`, `0` teleports) — GIF](docs/media/ttc_n64_star04_rrt.gif) | [MP4](docs/media/ttc_n64_star04_rrt.mp4) | [Star Snapshot](docs/screenshots/ttc_n64_star04_rrt_star.png)
+  * [Tick Tock Clock DS (`star_4_slow`, DS Mario, `y = +71.45 m`, 0-route verified `5,152` steps, `max_step_dp = 0.82 m`, `0` teleports) — GIF](docs/media/ttc_ds_star04_ds_mario_rrt.gif) | [MP4](docs/media/ttc_ds_star04_ds_mario_rrt.mp4) | [Star Snapshot](docs/screenshots/ttc_ds_star04_ds_mario_star.png)
 
 ![Sweet Sweet Track A vs Track B & Pixel Benchmark](docs/media/fig_sweet_sweet_benchmark.png)
 

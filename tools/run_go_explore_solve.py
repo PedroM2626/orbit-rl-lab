@@ -619,15 +619,18 @@ def run_phase1_rrt_climb(
 
         rrt_archive: dict[tuple, dict] = {}
         large_course = bool((not task.vertical_tower) and task.initial_goal_dist > 200.0)
-        rrt_cell_m = 3.0 if large_course else 2.0
-        eff_segment_steps = max(segment_steps, 80) if large_course else segment_steps
-        offer_every = 20 if large_course else 10
+        rrt_cell_m = 2.5 if large_course else 2.0
+        eff_segment_steps = max(segment_steps, 50) if large_course else segment_steps
+        offer_every = 10
 
         def _evict_batch():
             """O(1)-amortized batch eviction: drop the worst 15% of cells in one sweep."""
             drop_n = max(1, int(max_cells * 0.15))
             if task.vertical_tower:
                 ordered = sorted(rrt_archive.items(), key=lambda kv: kv[1]["y"])
+            elif large_course:
+                # Evict heavily-visited cells that are neither near min_dist nor near max_y
+                ordered = sorted(rrt_archive.items(), key=lambda kv: (-kv[1]["chosen"], -kv[1]["dist"]))
             else:
                 ordered = sorted(rrt_archive.items(), key=lambda kv: -kv[1]["dist"])
             for k, _ in ordered[:drop_n]:
@@ -637,7 +640,7 @@ def run_phase1_rrt_climb(
             # Reject only right at the level's max_steps ceiling so frontier cells retain climb budget
             if len(full_acts) >= rrt_step_cap:
                 return
-            phase_bin = (len(full_acts) // 25) % 8 if task.vertical_tower else (len(full_acts) // 30) % 4
+            phase_bin = 0 if large_course else ((len(full_acts) // 25) % 8 if task.vertical_tower else (len(full_acts) // 30) % 4)
             key = (
                 int(np.floor(pos[0] / rrt_cell_m)),
                 int(np.floor(pos[1] / rrt_cell_m)),
@@ -751,15 +754,34 @@ def run_phase1_rrt_climb(
                     picked_b = band[rng.choice(len(band), size=n_band, p=w_band / w_band.sum())]
                     picked_a = rng.choice(len(entries), size=num_envs - n_band, p=w_all / w_all.sum())
                     picked = np.concatenate([picked_b, picked_a])
+                elif large_course and not use_dist_finish:
+                    # Dual-Frontier + Novelty: 40% upper-altitude band (climbs spiral stairs/ramps),
+                    # 40% closest-to-goal 3D band (crosses planets), 20% global least-visited novelty.
+                    ys = np.array([e["y"] for e in entries], dtype=np.float64)
+                    y_band = np.flatnonzero(ys >= float(ys.max()) - 12.0)
+                    if len(y_band) == 0:
+                        y_band = np.arange(len(entries))
+                    d_band = np.flatnonzero(dists <= float(dists.min()) + 25.0)
+                    if len(d_band) == 0:
+                        d_band = np.arange(len(entries))
+                    w_y = 1.0 / np.square(1.0 + chosen[y_band])
+                    w_d = 1.0 / np.square(1.0 + chosen[d_band])
+                    w_all = 1.0 / np.power(1.0 + chosen, 3.0)
+                    n_y = int(num_envs * 0.40)
+                    n_d = int(num_envs * 0.40)
+                    n_a = num_envs - n_y - n_d
+                    picked_y = y_band[rng.choice(len(y_band), size=n_y, p=w_y / w_y.sum())]
+                    picked_d = d_band[rng.choice(len(d_band), size=n_d, p=w_d / w_d.sum())]
+                    picked_a = rng.choice(len(entries), size=n_a, p=w_all / w_all.sum())
+                    picked = np.concatenate([picked_y, picked_d, picked_a])
                 else:
-                    band_r = 8.0 if use_dist_finish else (35.0 if task.initial_goal_dist > 200.0 else 25.0)
+                    band_r = 8.0 if use_dist_finish else 25.0
                     band = np.flatnonzero(dists <= float(dists.min()) + band_r)
                     if len(band) == 0:
                         band = np.arange(len(entries))
                     w_band = 1.0 / np.square(1.0 + chosen[band])
                     w_all = 1.0 / np.square(1.0 + chosen)
-                    band_frac = 0.85 if (use_dist_finish or task.initial_goal_dist <= 200.0) else 0.55
-                    n_band = int(num_envs * band_frac)
+                    n_band = int(num_envs * 0.85)
                     picked_b = band[rng.choice(len(band), size=n_band, p=w_band / w_band.sum())]
                     picked_a = rng.choice(len(entries), size=num_envs - n_band, p=w_all / w_all.sum())
                     picked = np.concatenate([picked_b, picked_a])
@@ -791,7 +813,7 @@ def run_phase1_rrt_climb(
                         cur_actions[need] = np.where(
                             use_j, rng.choice(jump_actions, size=m), rng.integers(0, num_actions, size=m)
                         )
-                        hold_left[need] = rng.integers(3, 11, size=m)
+                        hold_left[need] = rng.integers(4, 15, size=m) if large_course else rng.integers(3, 11, size=m)
                     acts = np.where(waiting, 0, cur_actions)
                     wait_left = np.maximum(0, wait_left - 1)
                     hold_left = np.where(waiting, hold_left, hold_left - 1)
