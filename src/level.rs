@@ -1657,7 +1657,32 @@ pub struct Enemy {
     /// Optional Super Mario Sunshine `THanaSambo` (tall Pokey) parameters (`hanasambo.cpp:542-980`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sms_hana_sambo: Option<SmsHanaSamboSpec>,
+    /// Optional active Galaxy enemy AI (`HomingKiller`, `MagnumKiller`, `Telesa`, `Karon`, `PunchingKinoko`, `Kameck`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub galaxy_ai: Option<GalaxyEnemySpec>,
 }
+
+/// Active AI parameters for imported Super Mario Galaxy enemies (`--active-enemies`).
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct GalaxyEnemySpec {
+    pub behavior: String,
+    #[serde(default = "default_galaxy_enemy_speed")]
+    pub speed: f32,
+    #[serde(default = "default_galaxy_detect_radius")]
+    pub detect_radius: f32,
+    #[serde(default = "default_galaxy_patrol_radius")]
+    pub patrol_radius: f32,
+    #[serde(default = "default_galaxy_turn_rate")]
+    pub turn_rate: f32,
+    #[serde(default = "default_true")]
+    pub stompable: bool,
+}
+fn default_galaxy_enemy_speed() -> f32 { 4.0 }
+fn default_galaxy_detect_radius() -> f32 { 16.0 }
+fn default_galaxy_patrol_radius() -> f32 { 2.5 }
+fn default_galaxy_turn_rate() -> f32 { 1.8 }
+fn default_true() -> bool { true }
 
 /// Optional Super Mario Sunshine `THanaSambo` parameters (`hanasambo.cpp:542-550`).
 #[derive(Clone, Debug, Deserialize, Serialize)]

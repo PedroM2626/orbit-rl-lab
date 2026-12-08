@@ -1,0 +1,13 @@
+{
+  "archive_cells": 20950,
+  "discovered_star": true,
+  "discovered_steps": 5532,
+  "level": "center_of_the_universe_active_enemies.json",
+  "max_signals": 23,
+  "max_y_m": 357.5,
+  "min_dist_m": 5.019999980926514,
+  "sps": 116778.2,
+  "transitions": 10513603,
+  "variant": "course_before_bowser",
+  "wall_seconds": 90.03
+}

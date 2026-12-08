@@ -1,0 +1,13 @@
+{
+  "archive_cells": 21945,
+  "discovered_star": true,
+  "discovered_steps": 2936,
+  "level": "ttc_ds_optin_actors.json",
+  "max_signals": 0,
+  "max_y_m": 86.05000305175781,
+  "min_dist_m": 3.2799999713897705,
+  "sps": 372549.7,
+  "transitions": 2944980,
+  "variant": "star_4_slow",
+  "wall_seconds": 7.9
+}

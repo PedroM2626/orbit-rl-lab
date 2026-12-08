@@ -23,6 +23,7 @@ mod flip_panel;
 mod float_on_sea;
 mod fruit_boat;
 mod galaxy_crawl;
+mod galaxy_enemies;
 mod galaxy_fire;
 mod galaxy_spin;
 mod galaxy_yoshi;
@@ -1785,6 +1786,8 @@ pub struct State {
     #[serde(skip)]
     sms_hamukuris: Vec<sms_enemies::SmsHamuKuri>,
     #[serde(skip)]
+    galaxy_enemies: Vec<galaxy_enemies::GalaxyEnemy>,
+    #[serde(skip)]
     sms_launchers: Vec<sms_enemies::SmsLauncher>,
     #[serde(skip)]
     sms_sambo_heads: Vec<sms_enemies::SmsSamboHead>,
@@ -2270,6 +2273,7 @@ impl State {
             sm64_fireballs: Vec::new(),
             sm64_coins: Vec::new(),
             sms_hamukuris: sms_enemies::all_hamukuris(c),
+            galaxy_enemies: galaxy_enemies::all(c),
             sms_launchers: sms_enemies::all_launchers(c),
             sms_sambo_heads: sms_enemies::all_sambo_heads(c),
             sms_tobi_puku_pads: sms_enemies::all_tobi_puku_pads(c),
@@ -2503,6 +2507,8 @@ impl State {
             tabe.position
         } else if let Some(hana) = self.sms_hana_sambos.iter().find(|h| h.enemy == i) {
             hana.position
+        } else if let Some(gal) = self.galaxy_enemies.iter().find(|g| g.enemy == i) {
+            gal.position
         } else {
             c.level.enemies[i].at(phase)
         }
@@ -6038,6 +6044,7 @@ impl State {
                     || enemy.sms_tobi_puku_pad.is_some()
                     || enemy.sms_tabe_puku.is_some()
                     || enemy.sms_hana_sambo.is_some()
+                    || enemy.galaxy_ai.is_some()
                 {
                     continue;
                 }
@@ -6084,6 +6091,9 @@ impl State {
                         self.damage(offset);
                     }
                 }
+            }
+            if !self.galaxy_enemies.is_empty() {
+                reward += galaxy_enemies::step_all(self, c, spin, crouch, sub);
             }
             if self.terminated {
                 if self.try_respawn(c) {

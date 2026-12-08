@@ -296,7 +296,7 @@ class GalaxyImporter:
     def __init__(self, root, galaxy, *, scale=0.01, scenarios=None, all_scenarios=False,
                  source_lava_rail=False, source_lava_fire=False, electric_post_push=False,
                  source_cloud_footprint=False, source_screw_switches=False, measured_cloud_timing=False,
-                 source_sweet_entrance_rail=False, source_flip_panels=False):
+                 source_sweet_entrance_rail=False, source_flip_panels=False, active_enemies=False):
         self.root = Path(root).resolve()
         self.galaxy = galaxy
         self.source_lava_rail = source_lava_rail
@@ -307,6 +307,7 @@ class GalaxyImporter:
         self.measured_cloud_timing = measured_cloud_timing
         self.source_sweet_entrance_rail = source_sweet_entrance_rail
         self.source_flip_panels = source_flip_panels
+        self.active_enemies = active_enemies
         self.shadow_gravity_fields = []
         self.scale = float(scale)
         if not math.isfinite(self.scale) or self.scale <= 0:
@@ -1047,9 +1048,23 @@ class GalaxyImporter:
                 mapped["lava_geysers"] += 1
                 continue
             if name in ("PunchingKinoko", "Karon", "HomingKiller", "MagnumKiller", "Kameck", "Telesa"):
-                enemies.append({**base, "kind": "goomba", "position": add(position, mul(up, 0.65)), "radius": 0.65, "health": 1,
-                                "source": {"class": name, "classification": "simplified_marker",
-                                           "notice": "A stationary stompable marker; the real behavior is not simulated."}})
+                if getattr(self, "active_enemies", False):
+                    ai_map = {
+                        "HomingKiller": {"behavior": "homing_killer", "speed": 7.5, "detect_radius": 22.0, "patrol_radius": 0.0, "turn_rate": 1.6, "stompable": False},
+                        "MagnumKiller": {"behavior": "magnum_killer", "speed": 6.5, "detect_radius": 28.0, "patrol_radius": 0.0, "turn_rate": 1.1, "stompable": False},
+                        "Telesa": {"behavior": "telesa", "speed": 4.2, "detect_radius": 18.0, "patrol_radius": 0.0, "turn_rate": 2.0, "stompable": False},
+                        "Karon": {"behavior": "karon", "speed": 3.8, "detect_radius": 11.0, "patrol_radius": 2.5, "turn_rate": 2.0, "stompable": True},
+                        "PunchingKinoko": {"behavior": "punching_kinoko", "speed": 3.2, "detect_radius": 10.0, "patrol_radius": 2.0, "turn_rate": 2.0, "stompable": True},
+                        "Kameck": {"behavior": "kameck", "speed": 2.6, "detect_radius": 20.0, "patrol_radius": 2.2, "turn_rate": 2.0, "stompable": True},
+                    }
+                    enemies.append({**base, "kind": "goomba", "position": add(position, mul(up, 0.65)), "radius": 0.65, "health": 1,
+                                    "galaxy_ai": ai_map[name],
+                                    "source": {"class": name, "classification": "active_ai_reference",
+                                               "notice": "Active mobile/projectile AI enabled via --active-enemies."}})
+                else:
+                    enemies.append({**base, "kind": "goomba", "position": add(position, mul(up, 0.65)), "radius": 0.65, "health": 1,
+                                    "source": {"class": name, "classification": "simplified_marker",
+                                               "notice": "A stationary stompable marker; the real behavior is not simulated."}})
                 mapped["enemy_markers"] += 1
                 continue
             enemy_type = {"Kuribo": "goomba", "KuriboMini": "goomba", "BomHei": "bobomb", "Dossun": "thwomp", "DossunBig": "thwomp", "KoopaVs3": "boss"}.get(name)
@@ -1480,6 +1495,8 @@ def main(argv=None):
                         help="Use Galaxy 1 FireDance and FireRun movement on LavaProminence contact")
     parser.add_argument("--electric-post-push", action="store_true",
                         help="Keep disabled ElectricRail endpoint posts solid with sendMsgPush separation")
+    parser.add_argument("--active-enemies", action="store_true",
+                        help="Enable active mobile/projectile AI for HomingKiller, MagnumKiller, Telesa, Karon, PunchingKinoko, and Kameck")
     parser.add_argument("--id", dest="level_id")
     parser.add_argument("--force", action="store_true", help="Replace an existing output file")
     args = parser.parse_args(argv)
@@ -1505,7 +1522,8 @@ def main(argv=None):
                                   source_screw_switches=args.source_screw_switches,
                                   measured_cloud_timing=args.measured_cloud_timing,
                                   source_sweet_entrance_rail=args.source_sweet_entrance_rail,
-                                  source_flip_panels=args.source_flip_panels).build(args.level_id)
+                                  source_flip_panels=args.source_flip_panels,
+                                  active_enemies=args.active_enemies).build(args.level_id)
         if args.measured_crawl or args.measured_partial_crawl:
             ground = imported["player_physics"]["ground_response"]
             ground["galaxy_crawl_speed"] = GALAXY_CRAWL_SPEED

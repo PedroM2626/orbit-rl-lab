@@ -1,0 +1,129 @@
+{
+  "study": "sweet_sweet_clean_robust_lownoise_ppo",
+  "level": "sweet_sweet_original.json",
+  "variant": "scenario_1",
+  "obs_mode": "lidar",
+  "action_preset": "platformer54",
+  "transitions": 606208,
+  "wall_seconds": 469.24,
+  "train_stars": 0,
+  "train_noise": 0.002,
+  "train_max_delay": 3,
+  "bc_coef": 4.0,
+  "checkpoint_before": "runs\\sweet_sweet_clean_rrt_gru\\best.pt",
+  "checkpoint_after": "runs\\sweet_sweet_clean_robust_lownoise_ppo\\robust_best.pt",
+  "before": {
+    "nominal_greedy": {
+      "episodes": 16,
+      "successes": 16,
+      "success_rate": 1.0,
+      "clean_successes": 0,
+      "mean_steps": 1846.0,
+      "mean_best_goal_dist_m": 1.19,
+      "min_best_goal_dist_m": 1.19,
+      "mean_hp": 2.0
+    },
+    "nominal_sampled": {
+      "episodes": 16,
+      "successes": 0,
+      "success_rate": 0.0,
+      "clean_successes": 0,
+      "mean_steps": 463.9,
+      "mean_best_goal_dist_m": 256.92,
+      "min_best_goal_dist_m": 114.67,
+      "mean_hp": 6.25
+    },
+    "action_noise_1pct_greedy": {
+      "episodes": 16,
+      "successes": 0,
+      "success_rate": 0.0,
+      "clean_successes": 0,
+      "mean_steps": 300.8,
+      "mean_best_goal_dist_m": 274.07,
+      "min_best_goal_dist_m": 266.17,
+      "mean_hp": 7.25
+    },
+    "action_noise_2pct_greedy": {
+      "episodes": 16,
+      "successes": 0,
+      "success_rate": 0.0,
+      "clean_successes": 0,
+      "mean_steps": 222.1,
+      "mean_best_goal_dist_m": 278.86,
+      "min_best_goal_dist_m": 264.79,
+      "mean_hp": 7.75
+    },
+    "start_delay_1_5_greedy": {
+      "episodes": 16,
+      "successes": 5,
+      "success_rate": 0.3125,
+      "clean_successes": 0,
+      "mean_steps": 761.1,
+      "mean_best_goal_dist_m": 191.84,
+      "min_best_goal_dist_m": 1.19,
+      "mean_hp": 5.75
+    },
+    "aggregate": {
+      "total_episodes": 80,
+      "total_successes": 21,
+      "overall_success_rate": 0.2625
+    }
+  },
+  "after": {
+    "nominal_greedy": {
+      "episodes": 16,
+      "successes": 16,
+      "success_rate": 1.0,
+      "clean_successes": 0,
+      "mean_steps": 1846.0,
+      "mean_best_goal_dist_m": 1.19,
+      "min_best_goal_dist_m": 1.19,
+      "mean_hp": 2.0
+    },
+    "nominal_sampled": {
+      "episodes": 16,
+      "successes": 0,
+      "success_rate": 0.0,
+      "clean_successes": 0,
+      "mean_steps": 327.9,
+      "mean_best_goal_dist_m": 269.23,
+      "min_best_goal_dist_m": 241.02,
+      "mean_hp": 7.5
+    },
+    "action_noise_1pct_greedy": {
+      "episodes": 16,
+      "successes": 0,
+      "success_rate": 0.0,
+      "clean_successes": 0,
+      "mean_steps": 248.0,
+      "mean_best_goal_dist_m": 270.2,
+      "min_best_goal_dist_m": 162.26,
+      "mean_hp": 7.25
+    },
+    "action_noise_2pct_greedy": {
+      "episodes": 16,
+      "successes": 0,
+      "success_rate": 0.0,
+      "clean_successes": 0,
+      "mean_steps": 207.0,
+      "mean_best_goal_dist_m": 279.02,
+      "min_best_goal_dist_m": 269.66,
+      "mean_hp": 7.88
+    },
+    "start_delay_1_5_greedy": {
+      "episodes": 16,
+      "successes": 5,
+      "success_rate": 0.3125,
+      "clean_successes": 0,
+      "mean_steps": 722.0,
+      "mean_best_goal_dist_m": 192.48,
+      "min_best_goal_dist_m": 1.19,
+      "mean_hp": 6.12
+    },
+    "aggregate": {
+      "total_episodes": 80,
+      "total_successes": 21,
+      "overall_success_rate": 0.2625
+    }
+  }
+}
