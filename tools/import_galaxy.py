@@ -296,7 +296,8 @@ class GalaxyImporter:
     def __init__(self, root, galaxy, *, scale=0.01, scenarios=None, all_scenarios=False,
                  source_lava_rail=False, source_lava_fire=False, electric_post_push=False,
                  source_cloud_footprint=False, source_screw_switches=False, measured_cloud_timing=False,
-                 source_sweet_entrance_rail=False, source_flip_panels=False, active_enemies=False):
+                 source_sweet_entrance_rail=False, source_flip_panels=False, active_enemies=False,
+                 instant_inferno=False):
         self.root = Path(root).resolve()
         self.galaxy = galaxy
         self.source_lava_rail = source_lava_rail
@@ -308,6 +309,7 @@ class GalaxyImporter:
         self.source_sweet_entrance_rail = source_sweet_entrance_rail
         self.source_flip_panels = source_flip_panels
         self.active_enemies = active_enemies
+        self.instant_inferno = instant_inferno
         self.shadow_gravity_fields = []
         self.scale = float(scale)
         if not math.isfinite(self.scale) or self.scale <= 0:
@@ -1074,7 +1076,30 @@ class GalaxyImporter:
                 mapped["enemies"] += 1
                 self.warnings.append(f"{obj['id']}: {name} uses simplified native {enemy_type} behavior")
                 continue
-            if name == "GhostAttackGhost":
+            if name == "InstantInferno" and getattr(self, "instant_inferno", False):
+                # SMG2 Cosmic Clone spawner (InfernoMarioGenerator): Obj_arg1 is the max clone cap (10 in MarioOnMarioGalaxy).
+                # Spawns clones progressively at staggered path delays (3s, 5s, 7s, ..., up to the cap).
+                cap = optional_arg(row, 1, 8)
+                if cap < 1:
+                    cap = 8
+                for k in range(cap):
+                    delay_s = 3.0 + k * 2.0
+                    clones.append({
+                        "id": f"{obj['id']}_clone_{k:02d}",
+                        "delay_seconds": delay_s,
+                        "radius": 0.5,
+                        "kind": "damage",
+                        "variants": obj["variants"],
+                        "source": {
+                            "class": name,
+                            "obj_arg1": cap,
+                            "clone_index": k,
+                            "notice": "SMG2 InstantInferno staggered Cosmic Clone chain (Obj_arg1 cap read from disc; 3s + 2s*k stagger approximation).",
+                        },
+                    })
+                    mapped["clones"] += 1
+                continue
+            if name == "GhostAttackGhost" and not getattr(self, "instant_inferno", False):
                 # Cosmic-clone-like chaser: no decompiled source exists, so this is an approximation by name and wiki description.
                 clones.append({"id": obj["id"], "delay_seconds": CLONE_DELAY_SECONDS, "radius": 0.5, "kind": "damage", "variants": obj["variants"],
                                "source": {"class": name, "notice": "Approximation: replays the player's path with a fixed delay; the original behavior is not decompiled."}})
@@ -1497,6 +1522,8 @@ def main(argv=None):
                         help="Keep disabled ElectricRail endpoint posts solid with sendMsgPush separation")
     parser.add_argument("--active-enemies", action="store_true",
                         help="Enable active mobile/projectile AI for HomingKiller, MagnumKiller, Telesa, Karon, PunchingKinoko, and Kameck")
+    parser.add_argument("--instant-inferno", action="store_true",
+                        help="Map SMG2 InstantInferno (Obj_arg1 cap) to staggered progressive Cosmic Clones")
     parser.add_argument("--id", dest="level_id")
     parser.add_argument("--force", action="store_true", help="Replace an existing output file")
     args = parser.parse_args(argv)
@@ -1523,7 +1550,8 @@ def main(argv=None):
                                   measured_cloud_timing=args.measured_cloud_timing,
                                   source_sweet_entrance_rail=args.source_sweet_entrance_rail,
                                   source_flip_panels=args.source_flip_panels,
-                                  active_enemies=args.active_enemies).build(args.level_id)
+                                  active_enemies=args.active_enemies,
+                                  instant_inferno=args.instant_inferno).build(args.level_id)
         if args.measured_crawl or args.measured_partial_crawl:
             ground = imported["player_physics"]["ground_response"]
             ground["galaxy_crawl_speed"] = GALAXY_CRAWL_SPEED
