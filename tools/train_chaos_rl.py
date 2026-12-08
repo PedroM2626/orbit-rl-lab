@@ -300,6 +300,8 @@ def main() -> None:
     ap.add_argument("--coin-bonus", type=float, default=3.0)
     ap.add_argument("--death-penalty", type=float, default=3.0)
     ap.add_argument("--eval-every", type=int, default=50)
+    ap.add_argument("--resume", default=None, help="Optional checkpoint .pt to resume weights from")
+    ap.add_argument("--early-stop-stars", type=int, default=16, help="Stop early if greedy eval reaches this many stars")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--run-dir", default="runs/chaos_egocentric_ppo")
@@ -328,6 +330,10 @@ def main() -> None:
     obs_dim = ego.shape[1]
 
     agent = EgocentricMLPAgent(obs_dim, num_actions, hidden_dim=args.hidden_dim).to(device)
+    if args.resume:
+        r_ckpt = torch.load(args.resume, map_location=device, weights_only=True)
+        agent.load_state_dict(r_ckpt["state_dict"])
+        print(f"[Chaos Egocentric PPO] Resumed weights from {args.resume} (prev upd={r_ckpt.get('update')}, prev sim_steps={r_ckpt.get('sim_steps')})", flush=True)
     optimizer = torch.optim.Adam(agent.parameters(), lr=args.lr, eps=1e-5)
 
     ep_coins_est = np.zeros(n_envs, dtype=np.int32)
@@ -534,7 +540,22 @@ def main() -> None:
                     },
                     run_dir / "best.pt",
                 )
+            if args.early_stop_stars > 0 and ev_g["successes"] >= args.early_stop_stars:
+                print(f"  >>> EARLY STOP: reached {ev_g['successes']}/16 greedy stars at upd={upd}!", flush=True)
+                break
 
+    torch.save(
+        {
+            "state_dict": agent.state_dict(),
+            "obs_dim": obs_dim,
+            "num_actions": num_actions,
+            "hidden_dim": args.hidden_dim,
+            "action_repeat": rep_n,
+            "update": upd,
+            "sim_steps": total_sim_steps,
+        },
+        run_dir / "final.pt",
+    )
     env.close()
 
     ckpt = torch.load(run_dir / "best.pt", map_location=device, weights_only=True)
