@@ -1,0 +1,13 @@
+{
+  "archive_cells": 21817,
+  "discovered_star": false,
+  "discovered_steps": null,
+  "level": "sm64_rainbow_ride_original.json",
+  "max_signals": 0,
+  "max_y_m": 45.27000045776367,
+  "min_dist_m": 63.119998931884766,
+  "sps": 605503.9,
+  "transitions": 20003918,
+  "variant": "star_02",
+  "wall_seconds": 33.04
+}

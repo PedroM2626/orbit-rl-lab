@@ -1,0 +1,13 @@
+{
+  "archive_cells": 21834,
+  "discovered_star": true,
+  "discovered_steps": 1630,
+  "level": "sm64_ttm_slide_original.json",
+  "max_signals": 0,
+  "max_y_m": -84.7300033569336,
+  "min_dist_m": 3.4200000762939453,
+  "sps": 905971.8,
+  "transitions": 2819298,
+  "variant": "slide",
+  "wall_seconds": 3.11
+}

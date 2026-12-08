@@ -141,6 +141,7 @@ pub fn run_native_explore(
     let init_state = batch.states[0].clone();
     let init_dist = init_state.position.distance(goal);
     let init_y = init_state.position.y;
+    let descending = goal.y < init_y - 10.0;
 
     let mut archive: HashMap<CellKey, Cell> = HashMap::new();
     let key0: CellKey = (
@@ -191,15 +192,15 @@ pub fn run_native_explore(
         let keys: Vec<CellKey> = archive.keys().copied().collect();
         let n_cells = keys.len();
         let mut min_d = f32::INFINITY;
-        let mut max_y = f32::NEG_INFINITY;
+        let mut best_y = if descending { f32::INFINITY } else { f32::NEG_INFINITY };
         let mut max_sig = 0u32;
         for k in &keys {
             let c = &archive[k];
             if c.dist < min_d {
                 min_d = c.dist;
             }
-            if c.y > max_y {
-                max_y = c.y;
+            if (descending && c.y < best_y) || (!descending && c.y > best_y) {
+                best_y = c.y;
             }
             if c.signals > max_sig {
                 max_sig = c.signals;
@@ -226,7 +227,7 @@ pub fn run_native_explore(
                 sig_band.push(i);
                 sig_w.push(w2);
             }
-            if c.y >= max_y - 12.0 {
+            if (descending && c.y <= best_y + 12.0) || (!descending && c.y >= best_y - 12.0) {
                 y_band.push(i);
                 y_w.push(w2);
             }
@@ -241,7 +242,7 @@ pub fn run_native_explore(
         let n_y = (num_envs * 30) / 100;
         let n_d = (num_envs * 25) / 100;
         for slot in 0..num_envs {
-            let idx = if min_d < 25.0 && slot < (num_envs * 85) / 100 {
+            let idx = if min_d < 10.0 && slot < (num_envs * 70) / 100 {
                 pick_weighted(&mut rng, &d_band, &d_w)
             } else if slot < n_sig {
                 pick_weighted(&mut rng, &sig_band, &sig_w)
@@ -357,15 +358,37 @@ pub fn run_native_explore(
                     None => {
                         if archive.len() >= max_cells {
                             let drop_n = (max_cells * 15) / 100;
-                            let mut by_chosen: Vec<(CellKey, u32, f32)> = archive
+                            let mut cur_min_d = f32::INFINITY;
+                            let mut cur_best_y = if descending { f32::INFINITY } else { f32::NEG_INFINITY };
+                            let mut cur_max_sig = 0u32;
+                            for ac in archive.values() {
+                                if ac.dist < cur_min_d {
+                                    cur_min_d = ac.dist;
+                                }
+                                if (descending && ac.y < cur_best_y) || (!descending && ac.y > cur_best_y) {
+                                    cur_best_y = ac.y;
+                                }
+                                if ac.signals > cur_max_sig {
+                                    cur_max_sig = ac.signals;
+                                }
+                            }
+                            let mut candidates: Vec<(CellKey, u32, f32)> = archive
                                 .iter()
+                                .filter(|(_, ac)| {
+                                    let near_d = ac.dist <= cur_min_d + 15.0;
+                                    let near_y = (descending && ac.y <= cur_best_y + 10.0)
+                                        || (!descending && ac.y >= cur_best_y - 10.0);
+                                    let top_sig = cur_max_sig > 0 && ac.signals >= cur_max_sig;
+                                    !(near_d || near_y || top_sig)
+                                })
                                 .map(|(&ak, ac)| (ak, ac.chosen, ac.dist))
                                 .collect();
-                            by_chosen.sort_by(|a, b| {
-                                b.1.cmp(&a.1)
-                                    .then_with(|| b.2.partial_cmp(&a.2).unwrap_or(std::cmp::Ordering::Equal))
+                            candidates.sort_by(|a, b| {
+                                b.2.partial_cmp(&a.2)
+                                    .unwrap_or(std::cmp::Ordering::Equal)
+                                    .then_with(|| b.1.cmp(&a.1))
                             });
-                            for (dk, _, _) in by_chosen.into_iter().take(drop_n.max(1)) {
+                            for (dk, _, _) in candidates.into_iter().take(drop_n.max(1)) {
                                 archive.remove(&dk);
                             }
                         }

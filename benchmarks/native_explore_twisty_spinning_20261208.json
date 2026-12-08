@@ -1,0 +1,13 @@
+{
+  "archive_cells": 23793,
+  "discovered_star": true,
+  "discovered_steps": 1709,
+  "level": "twisty_trials_original.json",
+  "max_signals": 0,
+  "max_y_m": 7.960000038146973,
+  "min_dist_m": 1.340000033378601,
+  "sps": 455175.8,
+  "transitions": 1260811,
+  "variant": "spinning_spinning",
+  "wall_seconds": 2.77
+}

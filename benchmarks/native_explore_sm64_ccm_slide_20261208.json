@@ -1,0 +1,13 @@
+{
+  "archive_cells": 20403,
+  "discovered_star": true,
+  "discovered_steps": 1050,
+  "level": "sm64_ccm_slide_original.json",
+  "max_signals": 0,
+  "max_y_m": 18.020000457763672,
+  "min_dist_m": 2.7200000286102295,
+  "sps": 814498.5,
+  "transitions": 3985776,
+  "variant": "slide",
+  "wall_seconds": 4.89
+}

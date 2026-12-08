@@ -1,0 +1,13 @@
+{
+  "archive_cells": 17988,
+  "discovered_star": true,
+  "discovered_steps": 887,
+  "level": "sm64_princess_secret_slide_original.json",
+  "max_signals": 0,
+  "max_y_m": 69.56999969482422,
+  "min_dist_m": 9.25,
+  "sps": 1210936.2,
+  "transitions": 2116248,
+  "variant": "slide",
+  "wall_seconds": 1.75
+}

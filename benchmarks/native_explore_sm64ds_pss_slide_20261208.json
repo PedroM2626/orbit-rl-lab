@@ -1,0 +1,13 @@
+{
+  "archive_cells": 22683,
+  "discovered_star": true,
+  "discovered_steps": 1914,
+  "level": "sm64ds_pss_slide_original.json",
+  "max_signals": 0,
+  "max_y_m": -3.740000009536743,
+  "min_dist_m": 13.90999984741211,
+  "sps": 1155907.2,
+  "transitions": 9478474,
+  "variant": "slide",
+  "wall_seconds": 8.2
+}
