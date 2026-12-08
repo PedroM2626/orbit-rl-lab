@@ -482,6 +482,7 @@ def main() -> None:
     ap.add_argument("--coin-bonus", type=float, default=3.0)
     ap.add_argument("--death-penalty", type=float, default=3.0)
     ap.add_argument("--eval-every", type=int, default=100)
+    ap.add_argument("--resume", default=None, help="Optional checkpoint .pt to resume weights from")
     ap.add_argument("--early-stop-stars", type=int, default=16)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
@@ -514,6 +515,10 @@ def main() -> None:
     vec_dim = vec.shape[1]
 
     agent = HybridSpatialEgocentricAgent(vec_dim, num_actions, grid_size=g_sz).to(device)
+    if args.resume:
+        r_ckpt = torch.load(args.resume, map_location=device, weights_only=True)
+        agent.load_state_dict(r_ckpt["state_dict"])
+        print(f"[Chaos Spatial-CNN PPO] Resumed weights from {args.resume} (prev upd={r_ckpt.get('update')}, prev sim_steps={r_ckpt.get('sim_steps')})", flush=True)
     optimizer = torch.optim.Adam(agent.parameters(), lr=args.lr, eps=1e-5)
 
     ep_coins_est = np.zeros(n_envs, dtype=np.int32)
