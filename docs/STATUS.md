@@ -169,8 +169,11 @@ Phase 1 -> `3,349` steps verified; `70.5 s` / `350` epochs cuDNN GRU Phase 2 -> 
 [Sweet Sweet Go-Explore](../benchmarks/sweet_sweet_go_explore_solve_20261207.json),
 [Phase-2 GRU 16/16](../benchmarks/sweet_sweet_go_explore_phase2_gru_20261207.json)), and
 climbed **`74.1%` (`+84.8 m` vertical climb to `y = +37.1 m`, `20,966` cells)** on TTC N64
-`star_04_slow` (`25M` steps, `10,896 sps`, `0` stars across 3 multi-million runs,
-[TTC N64 Go-Explore](../benchmarks/ttc_n64_star04_go_explore_solve_20261207.json)); completing
+`star_04_slow` (`25M` steps, `10,896 sps`, `0` stars across 4 multi-million runs including a
+Stage-1B `12M` closed-loop PPO `y_ratchet` continuation from a persisted 128-cell `+33.7 m`
+frontier archive,
+[TTC N64 Go-Explore](../benchmarks/ttc_n64_star04_go_explore_solve_20261207.json),
+[TTC N64 hybrid_ppo](../benchmarks/ttc_n64_star04_hybrid_ppo_20261207.json)); completing
 the upper `35.9 m` of TTC N64 (`star_04_slow`), stochastic/perturbation robustness on Sweet Sweet,
 and N64→DS transfer remain open.
 [100-coin replays](IMPORT_DS.md#objectives-and-mission-filters) and

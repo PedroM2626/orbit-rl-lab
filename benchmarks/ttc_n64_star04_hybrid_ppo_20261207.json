@@ -1,0 +1,35 @@
+{
+  "study": "ttc_n64_star04_hybrid_ppo",
+  "level": "tick_tock_clock_original.json",
+  "variant": "star_04_slow",
+  "obs_mode": "lidar",
+  "seed": 0,
+  "phase1": {
+    "stage1a": {
+      "explorer": "hybrid",
+      "action_preset": "platformer54",
+      "transitions": 6000128,
+      "wall_seconds": 366.87,
+      "sps": 16355.0,
+      "archive_cells": 16063,
+      "frontier_bursts": 2,
+      "overall_best_route_frac": 0.5453465490064819,
+      "full_start_best_route_frac": 0.04688164661554259,
+      "min_archive_dist_m": 56.92648490542956,
+      "max_archive_y_m": 33.69009792804718,
+      "assisted_successes": 0,
+      "full_start_successes": 0
+    },
+    "stage1b": {
+      "stage1b_transitions": 12000000,
+      "stage1b_wall_seconds": 2149.71,
+      "stage1b_sps": 5582.2,
+      "archive_cells": 7199,
+      "overall_best_route_frac": 0.5453465490064819,
+      "min_archive_dist_m": 56.86206799946907,
+      "max_archive_y_m": 33.69009792804718,
+      "assisted_successes": 0
+    }
+  },
+  "discovered_star": false
+}

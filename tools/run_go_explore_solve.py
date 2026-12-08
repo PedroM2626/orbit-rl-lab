@@ -349,6 +349,211 @@ def _frontier_burst(
     return False
 
 
+def _save_frontier_archive(task: BenchmarkTask, path: Path, top_k: int = 128) -> int:
+    """Save the top-K highest-altitude (or closest-to-goal) archive action chains to JSON."""
+    if not task.archive:
+        return 0
+    entries = list(task.archive.values())
+    if task.vertical_tower:
+        entries.sort(key=lambda e: (-e.get("y", -999.0), e["dist"]))
+    else:
+        entries.sort(key=lambda e: (e["dist"], -e.get("y", -999.0)))
+    kept = entries[:top_k]
+    payload = [
+        {
+            "root_seed": int(e["root_seed"]),
+            "y": float(e.get("y", 0.0)),
+            "dist": float(e["dist"]),
+            "actions": [int(a) for a in e["actions"]],
+        }
+        for e in kept
+    ]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    return len(payload)
+
+
+def _seed_archive_from_file(task: BenchmarkTask, path: Path) -> int:
+    """Replay saved frontier action chains into `task.archive` so Stage 1B resumes at high altitude."""
+    if not path.is_file():
+        return 0
+    items = json.loads(path.read_text(encoding="utf-8-sig"))
+    c = task.config
+    table = task.table
+    loaded = 0
+    with BatchEnv(task.level_path, variant=c.variant, num_envs=1, seed=0) as env:
+        for item in items:
+            rseed = int(item["root_seed"])
+            acts = np.asarray(item["actions"], dtype=np.uint8)
+            env.reset_done(np.array([True]), seed=rseed)
+            ok = True
+            for a in acts:
+                _, _, term, trunc, _ = env.step(table[np.array([int(a)], dtype=np.int64)])
+                if term[0] or trunc[0]:
+                    ok = False
+                    break
+            if not ok:
+                continue
+            pos = env.observations[0, :3].astype(np.float64) * 50.0
+            dist = float(np.linalg.norm(pos - task.goal))
+            key = (
+                int(np.floor(pos[0] / c.go_explore_cell_m)),
+                int(np.floor(pos[1] / c.go_explore_cell_m)),
+                int(np.floor(pos[2] / c.go_explore_cell_m)),
+                bool(env.observations[0, 12] > 0.5),
+            )
+            snap = env.snapshot(0)
+            old = task.archive.get(key)
+            if old is not None:
+                old["snapshot"].close()
+            task.archive[key] = {
+                "snapshot": snap,
+                "dist": dist,
+                "y": float(pos[1]),
+                "hp": float(env.observations[0, 13]),
+                "elapsed": float(env.observations[0, 17]),
+                "chosen": 0,
+                "root_seed": rseed,
+                "actions": acts,
+            }
+            loaded += 1
+    return loaded
+
+
+def run_phase1b_ppo_climb(
+    level_path: Path,
+    variant: str,
+    route: PolylineRoute,
+    goal_pos: np.ndarray,
+    archive_path: Path,
+    *,
+    obs_mode: str = "lidar",
+    action_preset: str = "platformer54",
+    num_envs: int = 256,
+    max_transitions: int = 12_000_000,
+    go_explore_limit: int = 16384,
+    seed: int = 0,
+    device: str = "cuda",
+) -> tuple[dict | None, dict]:
+    """Stage 1B: Closed-loop PPO (`obs=lidar`) climbing from saved high-altitude archive with pure `y_ratchet`."""
+    cfg = BenchmarkConfig(
+        track="unknown_route",
+        reward_mode="go_explore_plus_dist3d_plus_novelty",
+        spawn_mode="go_explore_archive",
+        obs_mode=obs_mode,
+        action_preset=action_preset,
+        variant=variant,
+        num_envs=num_envs,
+        go_explore_cell_m=2.0,
+        go_explore_limit=go_explore_limit,
+        go_explore_start_fraction=0.02,
+        go_explore_interval=5,
+        go_explore_segment_steps=400,
+        seed=seed,
+    )
+    verify_cfg = BenchmarkConfig(
+        track="unknown_route",
+        reward_mode="go_explore_plus_dist3d_plus_novelty",
+        spawn_mode="full_start",
+        obs_mode=obs_mode,
+        action_preset=action_preset,
+        variant=variant,
+        num_envs=1,
+        seed=seed,
+    )
+    contract = InvariantRewardContract(goal_reward=50.0, damage_penalty=1.0, death_penalty=0.0)
+    rng = np.random.default_rng(seed + 1337)
+    t0 = time.perf_counter()
+    with BenchmarkTask(level_path, cfg, contract, route=route, goal_pos=goal_pos) as task:
+        n_loaded = _seed_archive_from_file(task, archive_path)
+        for i in range(num_envs):
+            task._reset_env_slot(i)
+        task.observation = task._vector_obs()
+        obs_shape = tuple(task.observation.shape[1:])
+        num_actions = len(task.table)
+        pcfg = PolicyConfig(
+            hidden=256,
+            rollout=64,
+            epochs=4,
+            minibatch=1024 if num_envs >= 256 else 512,
+            lr=3e-4,
+            gamma=0.997,
+            entropy=0.03,
+        )
+        agent = PolicyAgent(obs_shape, num_actions, pcfg, device=device)
+        best_y_ep = task.env.observations[:, 1].astype(np.float64) * 50.0
+        init_max_y = max((e.get("y", -999.0) for e in task.archive.values()), default=-999.0)
+        print(
+            f"[Stage 1B PPO y_ratchet] Seeded {n_loaded} frontier snapshots (max_y={init_max_y:.1f}m) | "
+            f"obs={obs_mode} | n={num_envs} | budget={max_transitions:,}",
+            flush=True,
+        )
+        next_log = 500_000
+        while task.transitions < max_transitions:
+            actions = agent.act(task.observation, deterministic=False)
+            s, r_base, ns, term, trunc, _ = task.step(actions)
+            # Replace horizontal dist3d shaping with pure grounded altitude `y_ratchet` (+ goal/damage/novelty)
+            # Zero human waypoints: uses only Mario's vertical coordinate `y` and grounded flag!
+            y_now = task.env.observations[:, 1].astype(np.float64) * 50.0
+            grd = task.env.observations[:, 12] > 0.5
+            alive = ~(term | trunc)
+            y_gain = np.where(alive & grd & (y_now > best_y_ep), y_now - best_y_ep, 0.0)
+            best_y_ep = np.where(alive & grd, np.maximum(best_y_ep, y_now), best_y_ep)
+            # Keep goal (+50) / damage from r_base, add altitude ratchet
+            r_y = (0.5 * y_gain + np.clip(r_base, -2.0, 50.0) * 0.15 + np.where(r_base > 25.0, 50.0, 0.0)).astype(np.float32)
+            done = term | trunc
+            if done.any():
+                best_y_ep[done] = task.env.observations[done, 1].astype(np.float64) * 50.0
+            agent.observe(s, actions, r_y, ns, term, trunc)
+            agent.update(rng)
+            if task.discovered_solution is not None:
+                sol = task.discovered_solution
+                ver = _verify_and_collect_discovered(
+                    level_path, variant, sol["root_seed"], sol["actions"], verify_cfg
+                )
+                if ver["verified_success"]:
+                    dt = time.perf_counter() - t0
+                    print(
+                        f"[Stage 1B PPO] STAR DISCOVERED & VERIFIED at {task.transitions:,} trans ({dt:.1f}s, {task.transitions/dt:.0f} sps) | "
+                        f"steps={ver['steps']} | cells={len(task.archive)}",
+                        flush=True,
+                    )
+                    return {**sol, "verified": ver}, {
+                        "stage1b_transitions": int(task.transitions),
+                        "stage1b_wall_seconds": round(dt, 2),
+                        "stage1b_sps": round(task.transitions / max(dt, 1e-6), 1),
+                        "archive_cells": int(len(task.archive)),
+                        "overall_best_route_frac": float(task.stats["overall_best_route_frac"]),
+                        "max_archive_y_m": float(max((e.get("y", -999.0) for e in task.archive.values()), default=-999.0)),
+                    }
+            if task.transitions >= next_log:
+                dt = time.perf_counter() - t0
+                best_d = min((e["dist"] for e in task.archive.values()), default=999.0)
+                max_y = max((e.get("y", -999.0) for e in task.archive.values()), default=-999.0)
+                print(
+                    f"[Stage 1B PPO] {task.transitions:,}/{max_transitions:,} ({dt:.1f}s, {task.transitions/dt:.0f} sps) | "
+                    f"cells={len(task.archive)} | route={task.stats['overall_best_route_frac']*100:.1f}% | "
+                    f"min_dist={best_d:.1f}m | max_y={max_y:.1f}m | stars={task.stats['assisted_successes']}",
+                    flush=True,
+                )
+                next_log += 500_000
+                _save_frontier_archive(task, archive_path, top_k=128)
+        dt = time.perf_counter() - t0
+        best_d = min((e["dist"] for e in task.archive.values()), default=999.0)
+        max_y = max((e.get("y", -999.0) for e in task.archive.values()), default=-999.0)
+        _save_frontier_archive(task, archive_path, top_k=128)
+        return None, {
+            "stage1b_transitions": int(task.transitions),
+            "stage1b_wall_seconds": round(dt, 2),
+            "stage1b_sps": round(task.transitions / max(dt, 1e-6), 1),
+            "archive_cells": int(len(task.archive)),
+            "overall_best_route_frac": float(task.stats["overall_best_route_frac"]),
+            "min_archive_dist_m": float(best_d),
+            "max_archive_y_m": float(max_y),
+            "assisted_successes": int(task.stats["assisted_successes"]),
+        }
+
+
 def run_phase1_discover(
     level_path: Path,
     variant: str,
@@ -362,6 +567,7 @@ def run_phase1_discover(
     max_transitions: int = 8_000_000,
     go_explore_limit: int = 8192,
     go_explore_start_fraction: float = 0.05,
+    save_archive_path: Path | None = None,
     seed: int = 0,
     device: str = "cuda",
 ) -> tuple[dict | None, dict]:
@@ -523,6 +729,9 @@ def run_phase1_discover(
         dt = time.perf_counter() - t0
         best_d = min((e["dist"] for e in task.archive.values()), default=999.0)
         max_y = max((e.get("y", -999.0) for e in task.archive.values()), default=-999.0)
+        if save_archive_path is not None:
+            saved_n = _save_frontier_archive(task, save_archive_path, top_k=128)
+            print(f"[Phase 1A] Saved {saved_n} top frontier cells (max_y={max_y:.1f}m) to {save_archive_path}", flush=True)
         return None, {
             "explorer": explorer,
             "action_preset": action_preset,
@@ -876,9 +1085,11 @@ def main() -> None:
     parser.add_argument("--study", required=True)
     parser.add_argument("--obs", default="lidar", choices=("vector", "lidar"))
     parser.add_argument("--action-preset", default="platformer54")
-    parser.add_argument("--explorer", default="hybrid", choices=("hybrid", "sticky_random", "ppo"))
+    parser.add_argument("--explorer", default="hybrid", choices=("hybrid", "hybrid_ppo", "sticky_random", "ppo"))
     parser.add_argument("--num-envs", type=int, default=128)
     parser.add_argument("--phase1-transitions", type=int, default=8_000_000)
+    parser.add_argument("--stage1b-transitions", type=int, default=12_000_000)
+    parser.add_argument("--frontier-archive", type=Path, default=None, help="Path to save/load persistent frontier archive JSON")
     parser.add_argument("--go-explore-limit", type=int, default=8192)
     parser.add_argument("--go-explore-start-fraction", type=float, default=0.05)
     parser.add_argument("--phase2-transitions", type=int, default=1_500_000)
@@ -936,21 +1147,43 @@ def main() -> None:
         }
         print(f"[Phase 1] Loaded verified self-discovered trajectory ({ver['steps']} steps) from {args.load_trajectory}", flush=True)
     else:
-        discovered, p1_stats = run_phase1_discover(
-            args.level,
-            args.variant,
-            route,
-            goal_pos,
-            obs_mode=args.obs,
-            action_preset=args.action_preset,
-            explorer=args.explorer,
-            num_envs=args.num_envs,
-            max_transitions=args.phase1_transitions,
-            go_explore_limit=args.go_explore_limit,
-            go_explore_start_fraction=args.go_explore_start_fraction,
-            seed=args.seed,
-            device=args.device,
-        )
+        arc_path = args.frontier_archive or (out_dir / "frontier_archive.json")
+        if args.explorer == "hybrid_ppo" and args.frontier_archive is not None and args.frontier_archive.is_file():
+            discovered = None
+            p1_stats = {"skipped_stage1a": True, "loaded_archive": str(arc_path)}
+        else:
+            discovered, p1_stats = run_phase1_discover(
+                args.level,
+                args.variant,
+                route,
+                goal_pos,
+                obs_mode=args.obs,
+                action_preset=args.action_preset,
+                explorer="hybrid" if args.explorer == "hybrid_ppo" else args.explorer,
+                num_envs=args.num_envs,
+                max_transitions=args.phase1_transitions,
+                go_explore_limit=args.go_explore_limit,
+                go_explore_start_fraction=args.go_explore_start_fraction,
+                save_archive_path=arc_path,
+                seed=args.seed,
+                device=args.device,
+            )
+        if discovered is None and args.explorer == "hybrid_ppo" and arc_path.is_file():
+            discovered, p1b_stats = run_phase1b_ppo_climb(
+                args.level,
+                args.variant,
+                route,
+                goal_pos,
+                arc_path,
+                obs_mode=args.obs,
+                action_preset=args.action_preset,
+                num_envs=args.num_envs,
+                max_transitions=args.stage1b_transitions,
+                go_explore_limit=args.go_explore_limit,
+                seed=args.seed,
+                device=args.device,
+            )
+            p1_stats = {"stage1a": p1_stats, "stage1b": p1b_stats}
 
     payload: dict = {
         "study": args.study,
