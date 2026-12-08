@@ -179,15 +179,47 @@ There is no autoreset. After an episode ends, `step` keeps the state and returns
 
 The five actions are `[move_x, move_z, jump, crouch, spin]`. Buttons activate above 0.5; jumping depends on the rising edge. With local gravity, the movement axes are projected onto the tangent plane. Simplified running, air control, consecutive jumps, long jump, backflip, side flip, wall jump, ground pound and the Galaxy spin are included. See [the simulation contract](docs/SIMULATION.md) and [the Python interface](python/README.md).
 
+## Visual Results & Academic Figures
+
+All figures and media below are generated directly from real simulator rollouts and benchmark JSONs (`tools/generate_doc_figures.py` and `tools/render_video.py` — no synthetic data):
+
+* **Zero-route Go-Explore + GRU completions (native Rust renderer + HUD):**
+  * [Sweet Sweet Galaxy (`scenario_1`, 0-route, `16/16` clean `full_start` greedy) — GIF](docs/media/sweet_sweet_go_explore.gif) | [MP4](docs/media/sweet_sweet_go_explore.mp4) | [Star Snapshot](docs/screenshots/sweet_sweet_go_explore_star.png)
+  * [Tick Tock Clock N64 (`star_04_slow`, `y = +73.0 m`, 0-route, `16/16` `full_start` greedy) — GIF](docs/media/ttc_n64_star04_rrt.gif) | [MP4](docs/media/ttc_n64_star04_rrt.mp4) | [Star Snapshot](docs/screenshots/ttc_n64_star04_rrt_star.png)
+  * [Tick Tock Clock DS (`star_4_slow`, DS Mario, `y = +71.45 m`, 0-route verified `5,152` steps) — GIF](docs/media/ttc_ds_star04_ds_mario_rrt.gif) | [MP4](docs/media/ttc_ds_star04_ds_mario_rrt.mp4) | [Star Snapshot](docs/screenshots/ttc_ds_star04_ds_mario_star.png)
+
+![Sweet Sweet Track A vs Track B & Pixel Benchmark](docs/media/fig_sweet_sweet_benchmark.png)
+
+![Tick Tock Clock Climb Profile & N64 to DS Transfer](docs/media/fig_ttc_climb_and_transfer.png)
+
+![3D Zero-Route Trajectories](docs/media/fig_3d_trajectories.png)
+
+![Measured Throughput Comparison](docs/media/fig_throughput_comparison.png)
+
 ## Video
 
-`tools/render_video.py` runs a level in the real simulator and renders it with matplotlib and ffmpeg (no GPU): a chase camera follows the character (red, with a yellow dot for its heading) while rotating meshes move. A demo controller patrols, jumps and spins:
+`tools/render_video.py` runs any level in the real Rust simulator and exports **MP4** (`libx264`, `yuv420p`), compact palette-quantized **GIF**, and **PNG/JPG snapshots** (`--snapshot`). It supports two backends:
+
+* **Native Rust z-buffer RGB renderer (`--trajectory` / `--policy-checkpoint`):** renders directly via `BatchEnv.render(..., channels=3)` with real depth buffering, moving meshes, hazards, coins, stars, and a Pillow telemetry HUD (step, altitude `Y`, 3D distance to star, HP, progress bar, and `STAR COLLECTED!` banner), plus `--stride N` temporal subsampling and configurable indoor/outdoor chase camera (`--distance`, `--lift`, `--fov`).
+* **3D Matplotlib chase camera (demo / `--idle` / `--spawn`):** includes exponential camera smoothing (EMA), recent trajectory trail, analytic platforms, and goal-star rendering.
 
 ```powershell
+# Replay a Go-Explore / RRT zero-route trajectory as GIF + highlight snapshot:
+python tools/render_video.py --level levels/sweet_sweet_original.json --variant scenario_1 `
+    --trajectory runs/sweet_sweet_go_explore_phase2_gru/discovered_trajectory.json `
+    --stride 10 --fps 20 --output docs/media/sweet_sweet_go_explore.gif `
+    --snapshot docs/screenshots/sweet_sweet_go_explore_star.png
+
+# Roll out a trained PolicyAgent (GRU/MLP) checkpoint deterministically:
+python tools/render_video.py --level levels/tick_tock_clock_original.json --variant star_04_slow `
+    --policy-checkpoint runs/ttc_n64_star04_rrt_star/best.pt --stride 5 --distance 2.8 --lift 1.2 `
+    --output docs/media/ttc_n64_star04_rrt.mp4
+
+# Legacy 3D matplotlib demo patrol:
 python tools/render_video.py --level levels/twisty_trials_original.json --variant spinning_spinning --seconds 10 --azimuth 0 --elevation 28 --output docs/media/twisty_trials_demo.mp4
 ```
 
-`docs/media/twisty_trials_demo.mp4` is the result for Twisty Trials. Moving meshes are drawn at the poses the simulator reports (`mesh_poses`), so triggered, tilting and falling platforms look right; `--idle` sends no input and `--spawn x y z` starts elsewhere: `docs/media/rainbow_ride_carpet.mp4` stands on Rainbow Ride's first flying carpet and rides it (`--level levels/sm64_rainbow_ride_original.json --variant static --seconds 14 --idle --spawn 45 -17.5 20.5 --azimuth -60 --elevation 25`). It needs NumPy, matplotlib, imageio and imageio-ffmpeg, and the compiled library.
+`docs/media/twisty_trials_demo.mp4` and `docs/media/rainbow_ride_carpet.mp4` remain as legacy 3D matplotlib demos. It needs NumPy, Pillow, matplotlib, imageio, imageio-ffmpeg, and the compiled Rust library.
 
 ## Terminal and performance
 

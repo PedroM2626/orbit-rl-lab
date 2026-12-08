@@ -1,0 +1,20 @@
+{
+  "study": "center_original_course_rrt",
+  "level": "center_of_the_universe_original.json",
+  "variant": "course_before_bowser",
+  "obs_mode": "lidar",
+  "seed": 0,
+  "phase1": {
+    "explorer": "rrt",
+    "action_preset": "platformer54",
+    "transitions": 5017600,
+    "wall_seconds": 1075.25,
+    "sps": 4666.5,
+    "archive_cells": 15844,
+    "overall_best_route_frac": 0.0434411470249394,
+    "min_archive_dist_m": 538.4588213770119,
+    "max_archive_y_m": 5.410530045628548,
+    "assisted_successes": 0
+  },
+  "discovered_star": false
+}

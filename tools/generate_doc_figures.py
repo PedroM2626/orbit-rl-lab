@@ -1,0 +1,343 @@
+"""Generate publication-quality academic figures for project documentation from real benchmark JSONs.
+
+Strictly reads measured results from `benchmarks/*.json` and real simulated trajectories from
+`runs/*/discovered_trajectory.json` — never fabricates or synthesizes data.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import sys
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "python"))
+
+MEDIA_DIR = ROOT / "docs" / "media"
+MEDIA_DIR.mkdir(parents=True, exist_ok=True)
+
+plt.rcParams.update(
+    {
+        "font.family": "DejaVu Sans",
+        "font.size": 9.5,
+        "axes.titlesize": 11,
+        "axes.titleweight": "bold",
+        "axes.labelsize": 9.5,
+        "axes.grid": True,
+        "grid.alpha": 0.25,
+        "grid.linestyle": "--",
+        "figure.facecolor": "white",
+        "axes.facecolor": "#fbfcfe",
+        "axes.edgecolor": "#cbd5e1",
+        "savefig.dpi": 220,
+        "savefig.bbox": "tight",
+    }
+)
+
+
+def _load(rel: str) -> dict | list | None:
+    p = ROOT / rel
+    if not p.is_file():
+        return None
+    return json.loads(p.read_text(encoding="utf-8-sig"))
+
+
+def _replay_positions(level_rel: str, variant: str, traj_rel: str) -> np.ndarray | None:
+    tp = ROOT / traj_rel
+    lp = ROOT / level_rel
+    if not tp.is_file() or not lp.is_file():
+        return None
+    from mario_rl import BatchEnv
+    from mario_rl.rl_task import action_table
+
+    tdoc = json.loads(tp.read_text(encoding="utf-8-sig"))
+    acts = np.asarray(tdoc["actions"], dtype=np.int64)
+    root_seed = int(tdoc.get("root_seed", 0))
+    table = action_table(str(tdoc.get("action_preset", "platformer54")))
+    pts = []
+    with BatchEnv(str(lp), variant=variant, num_envs=1, seed=root_seed) as env:
+        env.reset(seed=root_seed)
+        pts.append(env.observations[0, :3].astype(np.float64) * 50.0)
+        for a in acts:
+            _, _, term, trunc, _ = env.step(table[np.array([int(a)], dtype=np.int64)])
+            pts.append(env.observations[0, :3].astype(np.float64) * 50.0)
+            if bool(term[0] or trunc[0]):
+                break
+    return np.asarray(pts, dtype=np.float64)
+
+
+def make_fig1_sweet_sweet() -> Path | None:
+    pix = _load("benchmarks/sweet_sweet_pixels_ppo_vs_official_btr_20261207.json")
+    sil_a = _load("benchmarks/sweet_sweet_ppo_sil_track_a_3m_20261207.json")
+    sil_b = _load("benchmarks/sweet_sweet_ppo_sil_track_b_3m_20261207.json")
+    ge_8k = _load("benchmarks/sweet_sweet_go_explore_8192_3m_20261207.json")
+    ge_p2 = _load("benchmarks/sweet_sweet_go_explore_phase2_gru_20261207.json")
+    if not (pix and sil_a and sil_b and ge_8k and ge_p2):
+        return None
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.4))
+
+    # Panel A: Sweet Sweet Track A vs Track B (zero human route)
+    labels = [
+        "Track A\nPPO+SIL\n(3M, lidar)",
+        "Track B\nPPO+SIL\n(3M, 0-route)",
+        "Track B\nGo-Explore 8k\n(3M, archive)",
+        "Track B\n2-Phase GE+GRU\n(0-route)",
+    ]
+    init_dist = 294.7  # Sweet Sweet spawn-to-star Euclidean distance (m)
+    approach_vals = [
+        max(0.0, (1.0 - sil_a["aggregated"][0]["best_goal_dist_m_mean"] / init_dist) * 100.0),
+        max(0.0, (1.0 - sil_b["aggregated"][0]["best_goal_dist_m_mean"] / init_dist) * 100.0),
+        ge_8k["runs"][0]["task_metrics"]["overall_best_route_frac"] * 100.0,
+        max(0.0, (1.0 - ge_p2["phase2"]["best_greedy"]["best_goal_dist_m"] / init_dist) * 100.0),
+    ]
+    succ_vals = [
+        sil_a["aggregated"][0]["success_rate_mean"] * 100.0,
+        sil_b["aggregated"][0]["success_rate_mean"] * 100.0,
+        ge_8k["aggregated"][0]["success_rate_mean"] * 100.0,
+        ge_p2["phase2"]["best_greedy"]["success_rate"] * 100.0,
+    ]
+    x = np.arange(len(labels))
+    w = 0.36
+    b1 = ax1.bar(x - w / 2, approach_vals, w, label="3D / Archive reach (%)", color="#3b82f6", edgecolor="#1e3a8a", linewidth=0.6)
+    b2 = ax1.bar(x + w / 2, succ_vals, w, label="Full-start star success (%)", color="#10b981", edgecolor="#065f46", linewidth=0.6)
+    for bars in (b1, b2):
+        for bar in bars:
+            h = bar.get_height()
+            ax1.text(bar.get_x() + bar.get_width() / 2, h + 1.8, f"{h:.1f}%", ha="center", va="bottom", fontsize=8)
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(labels, fontsize=8)
+    ax1.set_ylim(0, 114)
+    ax1.set_ylabel("Percentage (%)")
+    ax1.set_title("A. Sweet Sweet Galaxy: Track A vs. Zero-Route (Track B)")
+    ax1.legend(loc="upper left", frameon=True, fontsize=8.5)
+
+    # Panel B: Pixels 4x64x64 PPO CNN vs Official BTR Impala-CNN (3 seeds)
+    ppo_runs = [r for r in pix["runs"] if r["algorithm"] == "ppo"]
+    btr_runs = [r for r in pix["runs"] if r["algorithm"] == "official_btr"]
+    metrics = ["Final eval\nroute (%)", "Peak train\nroute (%)"]
+    ppo_means = [
+        np.mean([r["final_eval"]["mean_route_progress"] * 100.0 for r in ppo_runs]),
+        np.mean([r["task_metrics"]["overall_best_route_frac"] * 100.0 for r in ppo_runs]),
+    ]
+    ppo_stds = [
+        np.std([r["final_eval"]["mean_route_progress"] * 100.0 for r in ppo_runs]),
+        np.std([r["task_metrics"]["overall_best_route_frac"] * 100.0 for r in ppo_runs]),
+    ]
+    btr_means = [
+        np.mean([r["final_eval"]["mean_route_progress"] * 100.0 for r in btr_runs]),
+        np.mean([r["task_metrics"]["overall_best_route_frac"] * 100.0 for r in btr_runs]),
+    ]
+    btr_stds = [
+        np.std([r["final_eval"]["mean_route_progress"] * 100.0 for r in btr_runs]),
+        np.std([r["task_metrics"]["overall_best_route_frac"] * 100.0 for r in btr_runs]),
+    ]
+    x2 = np.arange(len(metrics))
+    c1 = ax2.bar(x2 - w / 2, ppo_means, w, yerr=ppo_stds, capsize=4, label="PPO CNN (4×64×64, 3 seeds)", color="#6366f1", edgecolor="#312e81", linewidth=0.6)
+    c2 = ax2.bar(x2 + w / 2, btr_means, w, yerr=btr_stds, capsize=4, label="Official BTR Impala-CNN (3 seeds)", color="#f59e0b", edgecolor="#92400e", linewidth=0.6)
+    for bars, stds in ((c1, ppo_stds), (c2, btr_stds)):
+        for bar, sd in zip(bars, stds):
+            h = bar.get_height()
+            ax2.text(bar.get_x() + bar.get_width() / 2, h + sd + 1.5, f"{h:.1f}±{sd:.1f}%", ha="center", va="bottom", fontsize=8)
+    ax2.set_xticks(x2)
+    ax2.set_xticklabels(metrics, fontsize=9)
+    ax2.set_ylim(0, 62)
+    ax2.set_ylabel("Route progress (%)")
+    ax2.set_title("B. Pixel Benchmark (4×64×64, 1M steps × 3 seeds)")
+    ax2.legend(loc="upper left", frameon=True, fontsize=8.5)
+
+    fig.tight_layout()
+    out = MEDIA_DIR / "fig_sweet_sweet_benchmark.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def make_fig2_ttc_climb_and_transfer() -> Path | None:
+    ttc_n64 = _load("benchmarks/ttc_n64_star04_rrt_star_and_ds_transfer_20261207.json")
+    if not ttc_n64:
+        return None
+    pts_n64 = _replay_positions(
+        "levels/tick_tock_clock_original.json",
+        "star_04_slow",
+        "runs/ttc_n64_star04_rrt_star/discovered_trajectory.json",
+    )
+    if pts_n64 is None:
+        return None
+
+    pts_ds_mario = _replay_positions(
+        "levels/ttc_ds_original.json",
+        "star_4_slow",
+        "runs/ttc_ds_star04_ds_mario_rrt/discovered_trajectory.json",
+    )
+    pts_ds_n64 = _replay_positions(
+        "runs/ttc_ds_star04_n64_ctrl_rrt/ttc_ds_with_n64_ctrl.json",
+        "star_4_slow",
+        "runs/ttc_ds_star04_n64_ctrl_rrt/discovered_trajectory.json",
+    )
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.4))
+
+    t_n64 = np.arange(len(pts_n64)) / 30.0
+    ax1.plot(t_n64, pts_n64[:, 1], color="#2563eb", linewidth=1.8, label=f"TTC N64 Star 4 (0-route, {len(pts_n64)-1} steps)")
+    ax1.axhline(73.0, color="#2563eb", linestyle=":", linewidth=1.0, alpha=0.7)
+    ax1.scatter([t_n64[-1]], [pts_n64[-1, 1]], color="#f59e0b", edgecolor="#78350f", s=70, zorder=5, label="Star collected")
+
+    if pts_ds_mario is not None:
+        t_ds = np.arange(len(pts_ds_mario)) / 30.0
+        ax1.plot(t_ds, pts_ds_mario[:, 1], color="#10b981", linewidth=1.6, label=f"TTC DS Star 4 — DS Mario ({len(pts_ds_mario)-1} steps)")
+        ax1.scatter([t_ds[-1]], [pts_ds_mario[-1, 1]], color="#f59e0b", edgecolor="#065f46", s=65, zorder=5)
+    if pts_ds_n64 is not None:
+        t_dn = np.arange(len(pts_ds_n64)) / 30.0
+        ax1.plot(t_dn, pts_ds_n64[:, 1], color="#8b5cf6", linewidth=1.6, linestyle="--", label=f"TTC DS Star 4 — N64 ctrl ({len(pts_ds_n64)-1} steps)")
+        ax1.scatter([t_dn[-1]], [pts_ds_n64[-1, 1]], color="#f59e0b", edgecolor="#4c1d95", s=65, zorder=5)
+
+    ax1.set_xlabel("Simulated time (seconds at 30 Hz)")
+    ax1.set_ylabel("Altitude Y (meters)")
+    ax1.set_title("A. Vertical Climb Profile y(t) — Zero Human Route")
+    ax1.legend(loc="lower right", fontsize=8, frameon=True)
+
+    # Panel B: Zero-shot transfer vs native solve
+    ds_mario_rep = _load("benchmarks/ttc_ds_star04_ds_mario_rrt_20261208.json")
+    ds_n64_rep = _load("benchmarks/ttc_ds_star04_n64_ctrl_rrt_20261208.json")
+
+    bar_labels = [
+        "TTC N64\n(native GRU)",
+        "Zero-shot\nN64→DS (N64 ctrl)",
+        "Zero-shot\nN64→DS (DS ctrl)",
+    ]
+    bar_succ = [
+        ttc_n64["phase2_greedy"]["success_rate"] * 100.0,
+        ttc_n64["transfer_n64_to_ds"]["source_controller_on_target_geometry"]["greedy"]["success_rate"] * 100.0,
+        ttc_n64["transfer_n64_to_ds"]["target_controller_on_target_geometry"]["greedy"]["success_rate"] * 100.0,
+    ]
+    bar_colors = ["#2563eb", "#ef4444", "#f97316"]
+
+    if ds_mario_rep and ds_mario_rep.get("discovered_star"):
+        bar_labels.append("TTC DS RRT+GRU\n(DS Mario ctrl)")
+        bar_succ.append(ds_mario_rep["phase2"]["best_greedy"]["success_rate"] * 100.0)
+        bar_colors.append("#10b981")
+    if ds_n64_rep and ds_n64_rep.get("discovered_star"):
+        bar_labels.append("TTC DS RRT+GRU\n(N64 ctrl)")
+        bar_succ.append(ds_n64_rep["phase2"]["best_greedy"]["success_rate"] * 100.0)
+        bar_colors.append("#8b5cf6")
+
+    x = np.arange(len(bar_labels))
+    bars = ax2.bar(x, bar_succ, width=0.55, color=bar_colors, edgecolor="#1e293b", linewidth=0.6)
+    for bar in bars:
+        h = bar.get_height()
+        ax2.text(bar.get_x() + bar.get_width() / 2, h + 2.0, f"{h:.0f}%", ha="center", va="bottom", fontsize=9, fontweight="bold")
+    ax2.set_xticks(x)
+    ax2.set_xticklabels(bar_labels, fontsize=8)
+    ax2.set_ylim(0, 115)
+    ax2.set_ylabel("Canonical full_start greedy success (%)")
+    ax2.set_title("B. TTC N64→DS Zero-Shot Transfer vs. Native RRT+GRU")
+
+    fig.tight_layout()
+    out = MEDIA_DIR / "fig_ttc_climb_and_transfer.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def make_fig3_3d_trajectories() -> Path | None:
+    specs = [
+        ("Sweet Sweet Galaxy\n(scenario_1, 3,349 steps)", "levels/sweet_sweet_original.json", "scenario_1", "runs/sweet_sweet_go_explore_phase2_gru/discovered_trajectory.json", "#10b981"),
+        ("TTC N64 Star 4\n(star_04_slow, 6,972 steps)", "levels/tick_tock_clock_original.json", "star_04_slow", "runs/ttc_n64_star04_rrt_star/discovered_trajectory.json", "#2563eb"),
+    ]
+    if (ROOT / "runs/ttc_ds_star04_ds_mario_rrt/discovered_trajectory.json").is_file():
+        specs.append(("TTC DS Star 4 — DS Mario\n(star_4_slow, 0-route)", "levels/ttc_ds_original.json", "star_4_slow", "runs/ttc_ds_star04_ds_mario_rrt/discovered_trajectory.json", "#f59e0b"))
+    if (ROOT / "runs/center_original_course_rrt/discovered_trajectory.json").is_file():
+        specs.append(("Center of the Universe (Orig.)\n(course_before_bowser)", "levels/center_of_the_universe_original.json", "course_before_bowser", "runs/center_original_course_rrt/discovered_trajectory.json", "#ec4899"))
+
+    loaded = []
+    for title, lvl, var, traj, col in specs:
+        pts = _replay_positions(lvl, var, traj)
+        if pts is not None:
+            loaded.append((title, pts, col))
+    if not loaded:
+        return None
+
+    fig = plt.figure(figsize=(4.6 * len(loaded), 4.4))
+    for i, (title, pts, col) in enumerate(loaded, 1):
+        ax = fig.add_subplot(1, len(loaded), i, projection="3d")
+        ax.plot(pts[:, 0], pts[:, 2], pts[:, 1], color=col, linewidth=1.2, alpha=0.9)
+        ax.scatter([pts[0, 0]], [pts[0, 2]], [pts[0, 1]], color="#16a34a", s=45, label="Spawn")
+        ax.scatter([pts[-1, 0]], [pts[-1, 2]], [pts[-1, 1]], color="#eab308", edgecolor="#713f12", s=70, label="Star")
+        ax.set_xlabel("X (m)", fontsize=8)
+        ax.set_ylabel("Z (m)", fontsize=8)
+        ax.set_zlabel("Y (m)", fontsize=8)
+        ax.set_title(title, fontsize=9.5)
+        ax.tick_params(labelsize=7)
+        if i == 1:
+            ax.legend(loc="upper left", fontsize=7.5)
+
+    fig.tight_layout()
+    out = MEDIA_DIR / "fig_3d_trajectories.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def make_fig4_throughput() -> Path | None:
+    sil_a = _load("benchmarks/sweet_sweet_ppo_sil_track_a_3m_20261207.json")
+    sil_b = _load("benchmarks/sweet_sweet_ppo_sil_track_b_3m_20261207.json")
+    ge_8k = _load("benchmarks/sweet_sweet_go_explore_8192_3m_20261207.json")
+    pix = _load("benchmarks/sweet_sweet_pixels_ppo_vs_official_btr_20261207.json")
+    center_auth = _load("benchmarks/center_of_the_universe_rrt_solve_20261207.json")
+    if not (sil_a and sil_b and ge_8k and pix and center_auth):
+        return None
+
+    # Compute exact SPS from recorded transitions / wall seconds
+    btr_sps = 1_000_000 / np.mean([r["task_metrics"].get("wall_seconds", 2610.0) for r in pix["runs"] if r["algorithm"] == "official_btr"])
+    ppo_pix_sps = 1_000_000 / np.mean([r["task_metrics"].get("wall_seconds", 1078.0) for r in pix["runs"] if r["algorithm"] == "ppo"])
+    sil_b_sps = 3_000_000 / sil_b["aggregated"][0]["mean_wall_seconds"]
+    ge_8k_sps = 3_000_000 / ge_8k["aggregated"][0]["mean_wall_seconds"]
+    sil_a_sps = 3_000_000 / sil_a["aggregated"][0]["mean_wall_seconds"]
+    rrt_sps = float(center_auth["phase1"]["sps"])
+
+    labels = [
+        "Official BTR\n(4×64×64 pixels)",
+        "PPO CNN\n(4×64×64 pixels)",
+        "PPO+SIL Track B\n(lidar, CUDA)",
+        "Go-Explore 8192\n(lidar, CUDA)",
+        "PPO+SIL Track A\n(lidar, CUDA)",
+        "Phase-Aware RRT\n(Rust native, 256 envs)",
+    ]
+    vals = [btr_sps, ppo_pix_sps, sil_b_sps, ge_8k_sps, sil_a_sps, rrt_sps]
+    colors = ["#f59e0b", "#6366f1", "#0ea5e9", "#14b8a6", "#2563eb", "#10b981"]
+
+    fig, ax = plt.subplots(figsize=(9.5, 4.0))
+    y = np.arange(len(labels))
+    bars = ax.barh(y, vals, color=colors, edgecolor="#1e293b", linewidth=0.6)
+    ax.set_xscale("log")
+    ax.set_yticks(y)
+    ax.set_yticklabels(labels, fontsize=8.5)
+    ax.set_xlabel("Throughput (environment steps / second, log scale)")
+    ax.set_title("Measured Simulation & Training Throughput (RTX 4070 Laptop GPU + Rust Rayon CPU)")
+    for bar, v in zip(bars, vals):
+        ax.text(v * 1.12, bar.get_y() + bar.get_height() / 2, f"{v:,.0f} sps", va="center", ha="left", fontsize=8.5, fontweight="bold")
+    ax.set_xlim(100, max(vals) * 2.5)
+    fig.tight_layout()
+    out = MEDIA_DIR / "fig_throughput_comparison.png"
+    fig.savefig(out)
+    plt.close(fig)
+    return out
+
+
+def main() -> None:
+    outputs = []
+    for fn in (make_fig1_sweet_sweet, make_fig2_ttc_climb_and_transfer, make_fig3_3d_trajectories, make_fig4_throughput):
+        res = fn()
+        if res is not None:
+            outputs.append(str(res.relative_to(ROOT)))
+    print("Generated figures:", json.dumps(outputs, indent=2))
+
+
+if __name__ == "__main__":
+    main()

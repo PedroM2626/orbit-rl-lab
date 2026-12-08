@@ -1,0 +1,20 @@
+{
+  "study": "ttc_ds_star04_n64_ctrl_rrt",
+  "level": "ttc_ds_with_n64_ctrl.json",
+  "variant": "star_4_slow",
+  "obs_mode": "lidar",
+  "seed": 0,
+  "phase1": {
+    "explorer": "rrt",
+    "action_preset": "platformer54",
+    "transitions": 20008960,
+    "wall_seconds": 833.45,
+    "sps": 24007.3,
+    "archive_cells": 29421,
+    "overall_best_route_frac": 0.15159184454101832,
+    "min_archive_dist_m": 20.15863501295326,
+    "max_archive_y_m": 60.37009954452515,
+    "assisted_successes": 0
+  },
+  "discovered_star": false
+}

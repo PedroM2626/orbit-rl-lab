@@ -630,7 +630,9 @@ class BenchmarkTask:
         # Per-env episode trackers
         pos0 = self.env.observations[:, :3].astype(np.float64) * 50.0
         self.initial_goal_dist = float(max(1.0, np.linalg.norm(pos0[0] - self.goal)))
-        self.vertical_tower = bool((float(self.goal[1]) - float(pos0[0, 1])) > 30.0)
+        _dy_goal = float(self.goal[1]) - float(pos0[0, 1])
+        _horiz_goal = float(np.hypot(float(self.goal[0]) - float(pos0[0, 0]), float(self.goal[2]) - float(pos0[0, 2])))
+        self.vertical_tower = bool(_dy_goal > 30.0 and _dy_goal > _horiz_goal)
         self.prev_dist = np.linalg.norm(pos0 - self.goal, axis=1)
         self.best_dist = self.prev_dist.copy()
         self.route_best_s = np.array(

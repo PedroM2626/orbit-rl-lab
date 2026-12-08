@@ -618,6 +618,20 @@ def run_phase1_rrt_climb(
             jump_actions = np.arange(num_actions)
 
         rrt_archive: dict[tuple, dict] = {}
+        large_course = bool((not task.vertical_tower) and task.initial_goal_dist > 200.0)
+        rrt_cell_m = 3.0 if large_course else 2.0
+        eff_segment_steps = max(segment_steps, 80) if large_course else segment_steps
+        offer_every = 20 if large_course else 10
+
+        def _evict_batch():
+            """O(1)-amortized batch eviction: drop the worst 15% of cells in one sweep."""
+            drop_n = max(1, int(max_cells * 0.15))
+            if task.vertical_tower:
+                ordered = sorted(rrt_archive.items(), key=lambda kv: kv[1]["y"])
+            else:
+                ordered = sorted(rrt_archive.items(), key=lambda kv: -kv[1]["dist"])
+            for k, _ in ordered[:drop_n]:
+                rrt_archive.pop(k)["snapshot"].close()
 
         def _offer_rrt(i: int, pos: np.ndarray, dist: float, grd: bool, hp: float, full_acts: np.ndarray, rseed: int):
             # Reject only right at the level's max_steps ceiling so frontier cells retain climb budget
@@ -625,9 +639,9 @@ def run_phase1_rrt_climb(
                 return
             phase_bin = (len(full_acts) // 25) % 8 if task.vertical_tower else (len(full_acts) // 30) % 4
             key = (
-                int(np.floor(pos[0] / 2.0)),
-                int(np.floor(pos[1] / 2.0)),
-                int(np.floor(pos[2] / 2.0)),
+                int(np.floor(pos[0] / rrt_cell_m)),
+                int(np.floor(pos[1] / rrt_cell_m)),
+                int(np.floor(pos[2] / rrt_cell_m)),
                 bool(grd),
                 phase_bin,
             )
@@ -637,16 +651,7 @@ def run_phase1_rrt_climb(
                     return
                 old["snapshot"].close()
             elif len(rrt_archive) >= max_cells:
-                # Evict lowest-y (vertical tower) or farthest-dist cell
-                if task.vertical_tower:
-                    worst_k = min(rrt_archive, key=lambda k: rrt_archive[k]["y"])
-                    if pos[1] <= rrt_archive[worst_k]["y"]:
-                        return
-                else:
-                    worst_k = max(rrt_archive, key=lambda k: rrt_archive[k]["dist"])
-                    if dist >= rrt_archive[worst_k]["dist"]:
-                        return
-                rrt_archive.pop(worst_k)["snapshot"].close()
+                _evict_batch()
             rrt_archive[key] = {
                 "snapshot": task.env.snapshot(i),
                 "dist": float(dist),
@@ -747,13 +752,14 @@ def run_phase1_rrt_climb(
                     picked_a = rng.choice(len(entries), size=num_envs - n_band, p=w_all / w_all.sum())
                     picked = np.concatenate([picked_b, picked_a])
                 else:
-                    band_r = 8.0 if use_dist_finish else 25.0
+                    band_r = 8.0 if use_dist_finish else (35.0 if task.initial_goal_dist > 200.0 else 25.0)
                     band = np.flatnonzero(dists <= float(dists.min()) + band_r)
                     if len(band) == 0:
                         band = np.arange(len(entries))
                     w_band = 1.0 / np.square(1.0 + chosen[band])
                     w_all = 1.0 / np.square(1.0 + chosen)
-                    n_band = int(num_envs * 0.85)
+                    band_frac = 0.85 if (use_dist_finish or task.initial_goal_dist <= 200.0) else 0.55
+                    n_band = int(num_envs * band_frac)
                     picked_b = band[rng.choice(len(band), size=n_band, p=w_band / w_band.sum())]
                     picked_a = rng.choice(len(entries), size=num_envs - n_band, p=w_all / w_all.sum())
                     picked = np.concatenate([picked_b, picked_a])
@@ -776,7 +782,7 @@ def run_phase1_rrt_climb(
                 wait_left = np.where(rng.random(num_envs) < 0.20, rng.integers(5, 25, size=num_envs), 0)
                 alive = np.ones(num_envs, dtype=bool)
 
-                for st_i in range(segment_steps):
+                for st_i in range(eff_segment_steps):
                     waiting = wait_left > 0
                     need = (~waiting) & (hold_left <= 0)
                     if need.any():
@@ -812,7 +818,7 @@ def run_phase1_rrt_climb(
                                 "overall_best_route_frac": float(task.stats["overall_best_route_frac"]),
                             }
                     alive &= ~(term | trunc)
-                    if (st_i + 1) % 10 == 0:
+                    if (st_i + 1) % offer_every == 0:
                         pos = task.env.observations[:, :3].astype(np.float64) * 50.0
                         d_now = np.linalg.norm(pos - task.goal, axis=1)
                         grd = task.env.observations[:, 12] > 0.5
@@ -1146,8 +1152,8 @@ def run_phase2_robustify(
                 with torch.no_grad():
                     n_err = int((logits.argmax(dim=-1) != act_t).sum().item())
                     acc = 1.0 - n_err / max(1, n_demo)
-                if n_err == 0:
-                    print(f"[Phase 2a BC] EXACT 0/{n_demo} errors reached at epoch {ep + 1} ({time.perf_counter()-t0:.1f}s)!", flush=True)
+                if n_err == 0 and float(loss.item()) < 5e-4:
+                    print(f"[Phase 2a BC] EXACT 0/{n_demo} errors (loss={loss.item():.5f}) reached at epoch {ep + 1} ({time.perf_counter()-t0:.1f}s)!", flush=True)
                     break
         # Copy trained weights back into agent.model.memory (GRUCell)
         with torch.no_grad():

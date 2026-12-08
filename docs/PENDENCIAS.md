@@ -1081,6 +1081,13 @@ esses tempos não isolam ganho do hardware nem medem treinamento de pixels.
   distribuição pública foi excluída por escolha do usuário. O
   [estudo observacional dos caches](CI.md#observed-cache-costs) foi concluído em
   15 jobs; o benefício causal de cache frio/quente não foi medido.
+- **Opção futura — Pipeline de RL GPU-native (inspirado na game engine Madrona):**
+  anotado como adição opcional de alta vazão para treinos massivos de RL (física +
+  colisão + observação/renderização + recompensa + buffer de rollout + inferência
+  inteiramente na GPU sem cópias host↔device por passo). **O simulador Rust não
+  deixará de existir**: permanecerá como núcleo de referência de fidelidade,
+  replays determinísticos, calibração com emuladores e editor; o backend
+  GPU-native será apenas uma opção adicional mais rápida validada contra o Rust.
 
 A luta original de Bowser permanece fora da solicitação.
 

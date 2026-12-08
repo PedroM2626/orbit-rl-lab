@@ -150,3 +150,10 @@ stable death-free behavior across seeds/perturbations remains open.
   The owner selected private distribution; the
   [versioned SDK preview](SDK_PREVIEW_0_1_0.md) is now published in the existing
   private repository. See [CI](CI.md).
+
+## Future Architecture Option: GPU-Native RL Pipeline (Madrona-Inspired)
+
+*Planned as an optional high-throughput backend; the existing Rust simulator remains the canonical reference engine and will NOT be removed or replaced.*
+
+- **Motivation:** Moving only physics stepping to the GPU still leaves PCIe host↔device transfer, Python rollout collection, and CPU observation/reward assembly as bottlenecks. Following the Madrona Game Engine paradigm (Shacklett et al., SIGGRAPH 2023), the largest throughput gain (`10×–100×` steps/s) comes from keeping the **entire RL loop GPU-native** (batched physics + collision + observation/render + reward + policy inference + rollout buffer in GPU memory without CPU round-trips).
+- **Coexistence with Rust:** The Rust core (`crates/mario-sim`) stays the authoritative reference implementation for game-mechanics fidelity, deterministic replays, Dolphin/DeSmuME/libsm64 calibration, editor integration, and offline audits. The future GPU-native backend will be exposed as an opt-in faster execution mode (e.g., for massive multi-thousand-env pure-RL and visual training runs) validated against Rust reference trajectories.
