@@ -191,6 +191,7 @@ All figures and media below are generated directly from real simulator rollouts 
   * [Twisty Trials Galaxy (`spinning_spinning`, SMG2 disc import, 0-route in `2.77 s` at `455,176 sps`, `1,709` steps, `max_step_dp = 1.45 m`, `0` teleports) — GIF](docs/media/twisty_spinning_zero_route.gif) | [MP4](docs/media/twisty_spinning_zero_route.mp4) | [Star Snapshot](docs/screenshots/twisty_spinning_star.png)
   * [Twisty Trials Galaxy (`double_time`, SMG2 disc import, 0-route in `8.45 s` at `315,237 sps`, `2,914` steps, `max_step_dp = 1.74 m`, `0` teleports) — GIF](docs/media/twisty_double_time_zero_route.gif) | [MP4](docs/media/twisty_double_time_zero_route.mp4) | [Star Snapshot](docs/screenshots/twisty_double_time_star.png)
   * [Tall, Tall Mountain Slide N64 (`slide`, 0-route in `3.11 s` at `905,972 sps`, `1,630` steps, `max_step_dp = 1.39 m`, `0` teleports; all 6/6 N64+DS Slides solved) — GIF](docs/media/sm64_ttm_slide_zero_route.gif) | [MP4](docs/media/sm64_ttm_slide_zero_route.mp4) | [Finish Snapshot](docs/screenshots/sm64_ttm_slide_finish.png)
+  * [Rainbow Ride N64 (`star_03`, 8 Red Coins in the Maze + Star, 0-route in `88.41 s` at `386,739 sps`, `4,566` steps, `deaths = 0`, `max_step_dp = 1.35 m`, `0` teleports) — GIF](docs/media/rr_star_03_zero_route.gif) | [MP4](docs/media/rr_star_03_zero_route.mp4) | [Star Snapshot](docs/screenshots/rr_star_03_star.png)
 
 ![Sweet Sweet Track A vs Track B & Pixel Benchmark](docs/media/fig_sweet_sweet_benchmark.png)
 

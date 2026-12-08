@@ -1,0 +1,15 @@
+{
+  "archive_cells": 22825,
+  "discovered_star": false,
+  "discovered_steps": null,
+  "level": "luigis_purple_coin_chaos_original.json",
+  "max_purple_coins": 46,
+  "max_red_coins": 0,
+  "max_signals": 0,
+  "max_y_m": 107.3499984741211,
+  "min_dist_m": 0.18000000715255737,
+  "sps": 79405.3,
+  "transitions": 25000719,
+  "variant": "scenario_2",
+  "wall_seconds": 314.85
+}

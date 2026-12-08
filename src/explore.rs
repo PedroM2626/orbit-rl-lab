@@ -94,16 +94,38 @@ impl XorShift64 {
     }
 }
 
-type CellKey = (i32, i32, i32, bool, u8);
+type CellKey = (i32, i32, i32, bool, u8, u16);
 
 struct Cell {
     state: State,
     actions: Vec<u8>,
     dist: f32,
     y: f32,
+    progress: u32,
+    red_coins: u32,
+    purple_coins: u32,
     signals: u32,
     hp: u32,
     chosen: u32,
+}
+
+#[inline]
+fn cell_progress(st: &State, req_red: u32, req_purple: u32) -> u32 {
+    let mut p = st.active_signal_count();
+    if req_red > 0 {
+        p += st.red_coins * 4;
+    }
+    if req_purple > 0 {
+        p += st.purple_coins;
+    }
+    p
+}
+
+#[inline]
+fn cell_coin_bucket(st: &State, req_red: u32, req_purple: u32) -> u16 {
+    let r = if req_red > 0 { st.red_coins.min(15) as u16 } else { 0 };
+    let p = if req_purple > 0 { st.purple_coins.min(255) as u16 } else { 0 };
+    r | (p << 4)
 }
 
 fn pick_weighted(rng: &mut XorShift64, indices: &[usize], weights: &[f64]) -> usize {
@@ -133,6 +155,28 @@ pub fn run_native_explore(
     output_traj: Option<&Path>,
 ) -> Result<serde_json::Value, String> {
     let level = Level::load(level_path)?;
+    let active_goal_id: Option<String> = if !variant.is_empty() {
+        level
+            .variants
+            .iter()
+            .find(|v| v.id == variant)
+            .and_then(|v| v.goal_star.clone())
+    } else {
+        None
+    };
+    let (req_red, req_purple) = active_goal_id
+        .as_deref()
+        .and_then(|gid| level.collectibles.iter().find(|c| c.id == gid))
+        .or_else(|| {
+            level
+                .collectibles
+                .iter()
+                .find(|c| c.requires.red_coins > 0 || c.requires.purple_coins > 0)
+        })
+        .map(|c| (c.requires.red_coins, c.requires.purple_coins))
+        .unwrap_or((0, 0));
+    let has_moving_platforms = level.meshes.iter().any(|m| m.motion.is_some())
+        || level.platforms.iter().any(|p| p.motion.is_some());
     let batch = Batch::new(level, variant, 1, seed)?;
     let compiled = Arc::clone(&batch.compiled);
     let goal = batch.goal_position();
@@ -150,10 +194,14 @@ pub fn run_native_explore(
         (init_state.position.z / cell_m).floor() as i32,
         init_state.grounded,
         init_state.in_special_transit() as u8,
+        cell_coin_bucket(&init_state, req_red, req_purple),
     );
     archive.insert(
         key0,
         Cell {
+            progress: cell_progress(&init_state, req_red, req_purple),
+            red_coins: init_state.red_coins,
+            purple_coins: init_state.purple_coins,
             signals: init_state.active_signal_count(),
             hp: init_state.health,
             dist: init_dist,
@@ -193,7 +241,13 @@ pub fn run_native_explore(
         let n_cells = keys.len();
         let mut min_d = f32::INFINITY;
         let mut best_y = if descending { f32::INFINITY } else { f32::NEG_INFINITY };
-        let mut max_sig = 0u32;
+        let mut max_prog = 0u32;
+        let mut max_pace = f32::NEG_INFINITY;
+        let pace_rate = if req_purple > 0 && step_cap > 0 {
+            (req_purple as f32 / step_cap as f32) * 0.75
+        } else {
+            0.0
+        };
         for k in &keys {
             let c = &archive[k];
             if c.dist < min_d {
@@ -202,8 +256,14 @@ pub fn run_native_explore(
             if (descending && c.y < best_y) || (!descending && c.y > best_y) {
                 best_y = c.y;
             }
-            if c.signals > max_sig {
-                max_sig = c.signals;
+            if c.progress > max_prog {
+                max_prog = c.progress;
+            }
+            if req_purple > 0 {
+                let pace = c.purple_coins as f32 - (c.actions.len() as f32) * pace_rate;
+                if pace > max_pace {
+                    max_pace = pace;
+                }
             }
         }
 
@@ -223,7 +283,13 @@ pub fn run_native_explore(
             let w3 = 1.0 / (ch * ch * ch);
             all_idx.push(i);
             all_w.push(w3);
-            if c.signals >= max_sig.saturating_sub(1) {
+            if req_purple > 0 {
+                let pace = c.purple_coins as f32 - (c.actions.len() as f32) * pace_rate;
+                if pace >= max_pace - 4.0 || c.progress + 3 >= max_prog {
+                    sig_band.push(i);
+                    sig_w.push(w2);
+                }
+            } else if c.progress + 3 >= max_prog {
                 sig_band.push(i);
                 sig_w.push(w2);
             }
@@ -238,11 +304,32 @@ pub fn run_native_explore(
         }
 
         let mut picked_keys = Vec::with_capacity(num_envs);
-        let n_sig = (num_envs * 30) / 100;
-        let n_y = (num_envs * 30) / 100;
-        let n_d = (num_envs * 25) / 100;
+        let coin_goal_active = (req_red > 0 && archive.values().all(|c| c.red_coins < req_red))
+            || (req_purple > 0 && archive.values().all(|c| c.purple_coins < req_purple));
+        let has_prog = max_prog > 0;
+        let n_sig = if coin_goal_active {
+            (num_envs * 80) / 100
+        } else if has_prog {
+            (num_envs * 45) / 100
+        } else {
+            (num_envs * 25) / 100
+        };
+        let n_y = if coin_goal_active {
+            (num_envs * 5) / 100
+        } else if has_prog {
+            (num_envs * 20) / 100
+        } else {
+            (num_envs * 35) / 100
+        };
+        let n_d = if coin_goal_active {
+            (num_envs * 5) / 100
+        } else {
+            (num_envs * 25) / 100
+        };
         for slot in 0..num_envs {
-            let idx = if min_d < 10.0 && slot < (num_envs * 70) / 100 {
+            let idx = if !coin_goal_active && !has_prog && min_d < 10.0 && slot < (num_envs * 70) / 100 {
+                pick_weighted(&mut rng, &d_band, &d_w)
+            } else if !coin_goal_active && (req_red > 0 || req_purple > 0) && slot < (num_envs * 70) / 100 {
                 pick_weighted(&mut rng, &d_band, &d_w)
             } else if slot < n_sig {
                 pick_weighted(&mut rng, &sig_band, &sig_w)
@@ -277,7 +364,10 @@ pub fn run_native_explore(
                 let mut seg_acts: Vec<u8> = Vec::with_capacity(segment_steps);
                 let mut cur_act: u8 = 0;
                 let mut hold_left: i32 = 0;
-                let mut wait_left: i32 = if wrng.next_f64() < 0.15 {
+                let ride_mode = has_moving_platforms && req_purple == 0 && wrng.next_f64() < 0.22;
+                let mut wait_left: i32 = if ride_mode {
+                    segment_steps as i32
+                } else if wrng.next_f64() < 0.15 {
                     5 + wrng.usize(20) as i32
                 } else {
                     0
@@ -294,7 +384,13 @@ pub fn run_native_explore(
                         }
                         hold_left = 4 + wrng.usize(11) as i32;
                     }
-                    let act_idx = if wait_left > 0 { 0 } else { cur_act };
+                    let act_idx = if ride_mode && wrng.next_f64() < 0.04 {
+                        1 // occasional jump-in-place while riding a moving platform
+                    } else if wait_left > 0 {
+                        0
+                    } else {
+                        cur_act
+                    };
                     if wait_left > 0 {
                         wait_left -= 1;
                     } else {
@@ -319,6 +415,7 @@ pub fn run_native_explore(
                             (st.position.z / cell_m).floor() as i32,
                             st.grounded,
                             st.in_special_transit() as u8,
+                            cell_coin_bucket(&st, req_red, req_purple),
                         );
                         let mut full = prefix.clone();
                         full.extend_from_slice(&seg_acts);
@@ -327,6 +424,9 @@ pub fn run_native_explore(
                             Cell {
                                 dist: st.position.distance(goal),
                                 y: st.position.y,
+                                progress: cell_progress(&st, req_red, req_purple),
+                                red_coins: st.red_coins,
+                                purple_coins: st.purple_coins,
                                 signals: st.active_signal_count(),
                                 hp: st.health,
                                 state: st.clone(),
@@ -349,52 +449,57 @@ pub fn run_native_explore(
             for (k, cell) in offers {
                 match archive.get(&k) {
                     Some(old) => {
-                        if cell.hp > old.hp
-                            || (cell.hp == old.hp && cell.actions.len() < old.actions.len())
+                        if cell.progress > old.progress
+                            || (cell.progress == old.progress && cell.hp > old.hp)
+                            || (cell.progress == old.progress
+                                && cell.hp == old.hp
+                                && cell.actions.len() < old.actions.len())
                         {
                             archive.insert(k, cell);
                         }
                     }
                     None => {
-                        if archive.len() >= max_cells {
-                            let drop_n = (max_cells * 15) / 100;
-                            let mut cur_min_d = f32::INFINITY;
-                            let mut cur_best_y = if descending { f32::INFINITY } else { f32::NEG_INFINITY };
-                            let mut cur_max_sig = 0u32;
-                            for ac in archive.values() {
-                                if ac.dist < cur_min_d {
-                                    cur_min_d = ac.dist;
-                                }
-                                if (descending && ac.y < cur_best_y) || (!descending && ac.y > cur_best_y) {
-                                    cur_best_y = ac.y;
-                                }
-                                if ac.signals > cur_max_sig {
-                                    cur_max_sig = ac.signals;
-                                }
-                            }
-                            let mut candidates: Vec<(CellKey, u32, f32)> = archive
-                                .iter()
-                                .filter(|(_, ac)| {
-                                    let near_d = ac.dist <= cur_min_d + 15.0;
-                                    let near_y = (descending && ac.y <= cur_best_y + 10.0)
-                                        || (!descending && ac.y >= cur_best_y - 10.0);
-                                    let top_sig = cur_max_sig > 0 && ac.signals >= cur_max_sig;
-                                    !(near_d || near_y || top_sig)
-                                })
-                                .map(|(&ak, ac)| (ak, ac.chosen, ac.dist))
-                                .collect();
-                            candidates.sort_by(|a, b| {
-                                b.2.partial_cmp(&a.2)
-                                    .unwrap_or(std::cmp::Ordering::Equal)
-                                    .then_with(|| b.1.cmp(&a.1))
-                            });
-                            for (dk, _, _) in candidates.into_iter().take(drop_n.max(1)) {
-                                archive.remove(&dk);
-                            }
-                        }
                         archive.insert(k, cell);
                     }
                 }
+            }
+        }
+
+        if archive.len() > max_cells {
+            let target_len = (max_cells * 85) / 100;
+            let drop_n = archive.len().saturating_sub(target_len);
+            let mut cur_min_d = f32::INFINITY;
+            let mut cur_best_y = if descending { f32::INFINITY } else { f32::NEG_INFINITY };
+            let mut cur_max_prog = 0u32;
+            for ac in archive.values() {
+                if ac.dist < cur_min_d {
+                    cur_min_d = ac.dist;
+                }
+                if (descending && ac.y < cur_best_y) || (!descending && ac.y > cur_best_y) {
+                    cur_best_y = ac.y;
+                }
+                if ac.progress > cur_max_prog {
+                    cur_max_prog = ac.progress;
+                }
+            }
+            let mut ranked: Vec<(CellKey, u8, f32, u32)> = archive
+                .iter()
+                .map(|(&ak, ac)| {
+                    let is_frontier = (ac.dist <= cur_min_d + 10.0)
+                        || ((descending && ac.y <= cur_best_y + 8.0)
+                            || (!descending && ac.y >= cur_best_y - 8.0))
+                        || (cur_max_prog > 0 && ac.progress + 2 >= cur_max_prog);
+                    (ak, if is_frontier { 1 } else { 0 }, ac.dist, ac.chosen)
+                })
+                .collect();
+            // Drop non-frontier cells first (farthest / most chosen); if still over cap, drop farthest/most-chosen frontier cells
+            ranked.sort_by(|a, b| {
+                a.1.cmp(&b.1)
+                    .then_with(|| b.2.partial_cmp(&a.2).unwrap_or(std::cmp::Ordering::Equal))
+                    .then_with(|| b.3.cmp(&a.3))
+            });
+            for (dk, _, _, _) in ranked.into_iter().take(drop_n) {
+                archive.remove(&dk);
             }
         }
 
@@ -404,6 +509,8 @@ pub fn run_native_explore(
             let mut best_d = f32::INFINITY;
             let mut best_y = f32::NEG_INFINITY;
             let mut best_sig = 0u32;
+            let mut best_red = 0u32;
+            let mut best_purp = 0u32;
             for c in archive.values() {
                 if c.dist < best_d {
                     best_d = c.dist;
@@ -414,10 +521,16 @@ pub fn run_native_explore(
                 if c.signals > best_sig {
                     best_sig = c.signals;
                 }
+                if c.red_coins > best_red {
+                    best_red = c.red_coins;
+                }
+                if c.purple_coins > best_purp {
+                    best_purp = c.purple_coins;
+                }
             }
             println!(
-                "[Native Rust Explore] {}/{} ({:.1}s, {:.0} sps) | cells={} | min_dist={:.1}m | max_y={:.1}m | max_sigs={}",
-                transitions, max_transitions, dt, sps, archive.len(), best_d, best_y, best_sig
+                "[Native Rust Explore] {}/{} ({:.1}s, {:.0} sps) | cells={} | min_dist={:.1}m | max_y={:.1}m | sigs={} red={} purp={}",
+                transitions, max_transitions, dt, sps, archive.len(), best_d, best_y, best_sig, best_red, best_purp
             );
             next_log += 500_000;
         }
@@ -428,6 +541,8 @@ pub fn run_native_explore(
     let mut best_d = f32::INFINITY;
     let mut best_y = f32::NEG_INFINITY;
     let mut best_sig = 0u32;
+    let mut best_red = 0u32;
+    let mut best_purp = 0u32;
     for c in archive.values() {
         if c.dist < best_d {
             best_d = c.dist;
@@ -437,6 +552,12 @@ pub fn run_native_explore(
         }
         if c.signals > best_sig {
             best_sig = c.signals;
+        }
+        if c.red_coins > best_red {
+            best_red = c.red_coins;
+        }
+        if c.purple_coins > best_purp {
+            best_purp = c.purple_coins;
         }
     }
 
@@ -466,5 +587,7 @@ pub fn run_native_explore(
         "min_dist_m": (best_d * 100.0).round() / 100.0,
         "max_y_m": (best_y * 100.0).round() / 100.0,
         "max_signals": best_sig,
+        "max_red_coins": best_red,
+        "max_purple_coins": best_purp,
     }))
 }
