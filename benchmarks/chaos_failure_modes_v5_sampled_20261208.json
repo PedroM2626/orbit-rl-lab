@@ -1,0 +1,663 @@
+{
+  "summary": {
+    "checkpoint": "runs/chaos_spatial_cnn_10clones_v5/best.pt",
+    "mode": "sampled",
+    "episodes": 64,
+    "distinct_coin_totals": 38,
+    "coins_mean": 48.22,
+    "coins_p50": 53.0,
+    "coins_p90": 67.0,
+    "coins_max": 78,
+    "ended_by_termination": 64,
+    "ended_by_timeout": 0,
+    "successes": 0,
+    "termination_with_large_altitude_excursion": 26,
+    "termination_within_hit_window_of_a_clone_hit": 4,
+    "mean_time_at_end_s": 65.1,
+    "mean_time_left_s_if_terminated": 54.9,
+    "hit_window_steps": 60,
+    "fall_dy_m": 8.0
+  },
+  "episodes": [
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 88.7,
+      "coins": 67,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 17.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 95.9,
+      "coins": 69,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 33.4,
+      "coins": 23,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 55.6,
+      "coins": 43,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 93.5,
+      "coins": 66,
+      "hp_end": 6,
+      "hit_within_window": true,
+      "dy_from_spawn_m": 17.8
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 79.2,
+      "coins": 60,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 17.8
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 89.9,
+      "coins": 65,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 71.7,
+      "coins": 56,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 17.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 32.8,
+      "coins": 24,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 18.8,
+      "coins": 13,
+      "hp_end": 6,
+      "hit_within_window": true,
+      "dy_from_spawn_m": 17.8
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 74.2,
+      "coins": 56,
+      "hp_end": 6,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 71.0,
+      "coins": 53,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 73.0,
+      "coins": 50,
+      "hp_end": 6,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 91.5,
+      "coins": 67,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 74.9,
+      "coins": 55,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 90.2,
+      "coins": 61,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 60.7,
+      "coins": 48,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 72.5,
+      "coins": 56,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 30.4,
+      "coins": 21,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 76.0,
+      "coins": 55,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 63.5,
+      "coins": 51,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 70.8,
+      "coins": 55,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 17.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 101.2,
+      "coins": 66,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 17.9
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 81.0,
+      "coins": 60,
+      "hp_end": 6,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 79.2,
+      "coins": 56,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 50.6,
+      "coins": 41,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 40.8,
+      "coins": 29,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 17.8
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 64.7,
+      "coins": 49,
+      "hp_end": 6,
+      "hit_within_window": true,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 62.7,
+      "coins": 51,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 71.7,
+      "coins": 51,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 17.8
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 31.8,
+      "coins": 26,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 73.8,
+      "coins": 55,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 79.3,
+      "coins": 59,
+      "hp_end": 6,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 17.8
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 25.5,
+      "coins": 22,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 20.7,
+      "coins": 15,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 17.9
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 28.4,
+      "coins": 22,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 105.5,
+      "coins": 71,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 27.1,
+      "coins": 22,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 78.8,
+      "coins": 65,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 76.7,
+      "coins": 52,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 33.6,
+      "coins": 23,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 17.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 34.1,
+      "coins": 27,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 53.5,
+      "coins": 39,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 17.8
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 51.3,
+      "coins": 41,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 87.5,
+      "coins": 69,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 106.7,
+      "coins": 78,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 27.3,
+      "coins": 21,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 88.0,
+      "coins": 74,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 72.2,
+      "coins": 51,
+      "hp_end": 6,
+      "hit_within_window": true,
+      "dy_from_spawn_m": 17.8
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 72.1,
+      "coins": 54,
+      "hp_end": 6,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 90.1,
+      "coins": 64,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 65.1,
+      "coins": 46,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 82.8,
+      "coins": 59,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 88.0,
+      "coins": 68,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 85.7,
+      "coins": 62,
+      "hp_end": 6,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 58.5,
+      "coins": 45,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 68.9,
+      "coins": 53,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 78.7,
+      "coins": 58,
+      "hp_end": 6,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 17.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 85.0,
+      "coins": 60,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 24.7,
+      "coins": 19,
+      "hp_end": 6,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 29.2,
+      "coins": 21,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 83.0,
+      "coins": 60,
+      "hp_end": 2,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 35.1,
+      "coins": 23,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 60.4,
+      "coins": 45,
+      "hp_end": 8,
+      "hit_within_window": false,
+      "dy_from_spawn_m": 0.6
+    }
+  ]
+}

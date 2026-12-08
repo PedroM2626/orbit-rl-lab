@@ -1,0 +1,183 @@
+{
+  "summary": {
+    "checkpoint": "runs/chaos_spatial_cnn_10clones_v5/best.pt",
+    "mode": "greedy",
+    "episodes": 16,
+    "distinct_coin_totals": 1,
+    "coins_mean": 69.0,
+    "coins_p50": 69.0,
+    "coins_p90": 69.0,
+    "coins_max": 69,
+    "ended_by_termination": 16,
+    "ended_by_timeout": 0,
+    "successes": 0,
+    "termination_with_large_altitude_excursion": 16,
+    "termination_within_hit_window_of_a_clone_hit": 16,
+    "mean_time_at_end_s": 79.5,
+    "mean_time_left_s_if_terminated": 40.5,
+    "hit_window_steps": 60,
+    "fall_dy_m": 8.0
+  },
+  "episodes": [
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 79.5,
+      "coins": 69,
+      "hp_end": 6,
+      "hit_within_window": true,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 79.5,
+      "coins": 69,
+      "hp_end": 6,
+      "hit_within_window": true,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 79.5,
+      "coins": 69,
+      "hp_end": 6,
+      "hit_within_window": true,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 79.5,
+      "coins": 69,
+      "hp_end": 6,
+      "hit_within_window": true,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 79.5,
+      "coins": 69,
+      "hp_end": 6,
+      "hit_within_window": true,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 79.5,
+      "coins": 69,
+      "hp_end": 6,
+      "hit_within_window": true,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 79.5,
+      "coins": 69,
+      "hp_end": 6,
+      "hit_within_window": true,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 79.5,
+      "coins": 69,
+      "hp_end": 6,
+      "hit_within_window": true,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 79.5,
+      "coins": 69,
+      "hp_end": 6,
+      "hit_within_window": true,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 79.5,
+      "coins": 69,
+      "hp_end": 6,
+      "hit_within_window": true,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 79.5,
+      "coins": 69,
+      "hp_end": 6,
+      "hit_within_window": true,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 79.5,
+      "coins": 69,
+      "hp_end": 6,
+      "hit_within_window": true,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 79.5,
+      "coins": 69,
+      "hp_end": 6,
+      "hit_within_window": true,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 79.5,
+      "coins": 69,
+      "hp_end": 6,
+      "hit_within_window": true,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 79.5,
+      "coins": 69,
+      "hp_end": 6,
+      "hit_within_window": true,
+      "dy_from_spawn_m": 17.7
+    },
+    {
+      "terminated": true,
+      "truncated": false,
+      "success": false,
+      "time_s": 79.5,
+      "coins": 69,
+      "hp_end": 6,
+      "hit_within_window": true,
+      "dy_from_spawn_m": 17.7
+    }
+  ]
+}
