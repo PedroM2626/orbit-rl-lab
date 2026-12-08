@@ -554,6 +554,311 @@ def run_phase1b_ppo_climb(
         }
 
 
+def run_phase1_rrt_climb(
+    level_path: Path,
+    variant: str,
+    route: PolylineRoute,
+    goal_pos: np.ndarray,
+    archive_path: Path | None,
+    *,
+    obs_mode: str = "lidar",
+    action_preset: str = "platformer54",
+    num_envs: int = 256,
+    max_transitions: int = 25_000_000,
+    max_cells: int = 40_000,
+    segment_steps: int = 40,
+    seed: int = 0,
+) -> tuple[dict | None, dict]:
+    """Short-segment phase-aware RRT Go-Explore (zero human route, zero NN overhead).
+
+    Uses `(x, y, z, grounded, phase_bin)` keys so moving clock hands, treadmills, and
+    Thwomps retain distinct timing phases at each 2m voxel, expanding short 40-step
+    branches from the least-visited cells in the upper altitude band (`y >= max_y - 12m`).
+    """
+    cfg = BenchmarkConfig(
+        track="unknown_route",
+        reward_mode="go_explore_plus_dist3d_plus_novelty",
+        spawn_mode="go_explore_archive",
+        obs_mode="vector",
+        action_preset=action_preset,
+        variant=variant,
+        num_envs=num_envs,
+        go_explore_cell_m=2.0,
+        go_explore_limit=max_cells,
+        go_explore_start_fraction=0.0,
+        go_explore_interval=1000000,  # we manage phase-aware archive offers explicitly below
+        go_explore_segment_steps=segment_steps,
+        seed=seed,
+    )
+    verify_cfg = BenchmarkConfig(
+        track="unknown_route",
+        reward_mode="go_explore_plus_dist3d_plus_novelty",
+        spawn_mode="full_start",
+        obs_mode=obs_mode,
+        action_preset=action_preset,
+        variant=variant,
+        num_envs=1,
+        seed=seed,
+    )
+    contract = InvariantRewardContract(goal_reward=50.0, damage_penalty=1.0, death_penalty=0.0)
+    rng = np.random.default_rng(seed + 4242)
+    t0 = time.perf_counter()
+
+    level_doc = json.loads(Path(level_path).read_text(encoding="utf-8-sig"))
+    level_max_steps = int(level_doc.get("max_steps", 7200))
+    for v_doc in level_doc.get("variants", []):
+        if v_doc.get("id") == variant and v_doc.get("max_steps"):
+            level_max_steps = int(v_doc["max_steps"])
+    rrt_step_cap = max(200, level_max_steps - 40)
+
+    with BenchmarkTask(level_path, cfg, contract, route=route, goal_pos=goal_pos) as task:
+        num_actions = len(task.table)
+        jump_actions = np.flatnonzero((task.table[:, 2] > 0.5) | (task.table[:, 4] > 0.5))
+        if len(jump_actions) == 0:
+            jump_actions = np.arange(num_actions)
+
+        rrt_archive: dict[tuple, dict] = {}
+
+        def _offer_rrt(i: int, pos: np.ndarray, dist: float, grd: bool, hp: float, full_acts: np.ndarray, rseed: int):
+            # Reject only right at the level's max_steps ceiling so frontier cells retain climb budget
+            if len(full_acts) >= rrt_step_cap:
+                return
+            phase_bin = (len(full_acts) // 25) % 8 if task.vertical_tower else (len(full_acts) // 30) % 4
+            key = (
+                int(np.floor(pos[0] / 2.0)),
+                int(np.floor(pos[1] / 2.0)),
+                int(np.floor(pos[2] / 2.0)),
+                bool(grd),
+                phase_bin,
+            )
+            old = rrt_archive.get(key)
+            if old is not None:
+                if hp < old["hp"] or (hp == old["hp"] and len(full_acts) >= len(old["actions"])):
+                    return
+                old["snapshot"].close()
+            elif len(rrt_archive) >= max_cells:
+                # Evict lowest-y (vertical tower) or farthest-dist cell
+                if task.vertical_tower:
+                    worst_k = min(rrt_archive, key=lambda k: rrt_archive[k]["y"])
+                    if pos[1] <= rrt_archive[worst_k]["y"]:
+                        return
+                else:
+                    worst_k = max(rrt_archive, key=lambda k: rrt_archive[k]["dist"])
+                    if dist >= rrt_archive[worst_k]["dist"]:
+                        return
+                rrt_archive.pop(worst_k)["snapshot"].close()
+            rrt_archive[key] = {
+                "snapshot": task.env.snapshot(i),
+                "dist": float(dist),
+                "y": float(pos[1]),
+                "hp": float(hp),
+                "chosen": 0,
+                "root_seed": int(rseed),
+                "actions": full_acts,
+            }
+
+        # Seed from persistent frontier archive if available, else seed from full_start
+        if archive_path is not None and archive_path.is_file():
+            items = json.loads(archive_path.read_text(encoding="utf-8-sig"))
+            with BatchEnv(level_path, variant=variant, num_envs=1, seed=0) as senv:
+                for item in items:
+                    rseed = int(item["root_seed"])
+                    acts = np.asarray(item["actions"], dtype=np.uint8)
+                    senv.reset_done(np.array([True]), seed=rseed)
+                    ok = True
+                    for a in acts:
+                        _, _, term, trunc, _ = senv.step(task.table[np.array([int(a)], dtype=np.int64)])
+                        if term[0] or trunc[0]:
+                            ok = False
+                            break
+                    if not ok:
+                        continue
+                    pos = senv.observations[0, :3].astype(np.float64) * 50.0
+                    dist = float(np.linalg.norm(pos - task.goal))
+                    phase_bin = (len(acts) // 25) % 8 if task.vertical_tower else (len(acts) // 30) % 4
+                    key = (
+                        int(np.floor(pos[0] / 2.0)),
+                        int(np.floor(pos[1] / 2.0)),
+                        int(np.floor(pos[2] / 2.0)),
+                        bool(senv.observations[0, 12] > 0.5),
+                        phase_bin,
+                    )
+                    if key in rrt_archive:
+                        rrt_archive[key]["snapshot"].close()
+                    rrt_archive[key] = {
+                        "snapshot": senv.snapshot(0),
+                        "dist": dist,
+                        "y": float(pos[1]),
+                        "hp": float(senv.observations[0, 13]),
+                        "chosen": 0,
+                        "root_seed": rseed,
+                        "actions": acts,
+                    }
+        else:
+            pos0 = task.env.observations[0, :3].astype(np.float64) * 50.0
+            _offer_rrt(0, pos0, float(np.linalg.norm(pos0 - task.goal)), True, 1.0, np.empty(0, dtype=np.uint8), int(task.env_root_seed[0]))
+
+        init_max_y = max((e["y"] for e in rrt_archive.values()), default=-999.0)
+        init_min_d = min((e["dist"] for e in rrt_archive.values()), default=999.0)
+        print(
+            f"[Phase 1 RRT] Seeded {len(rrt_archive)} phase-aware cells (max_y={init_max_y:.1f}m, min_dist={init_min_d:.1f}m) | "
+            f"seg={segment_steps} | n={num_envs} | vertical={task.vertical_tower}",
+            flush=True,
+        )
+
+        def _save_rrt(out_p: Path | None, top_k: int = 256):
+            if out_p is None or not rrt_archive:
+                return
+            ent = list(rrt_archive.values())
+            if task.vertical_tower:
+                ent.sort(key=lambda e: (-e["y"], e["dist"]))
+            else:
+                ent.sort(key=lambda e: (e["dist"], -e["y"]))
+            payload = [
+                {
+                    "root_seed": int(e["root_seed"]),
+                    "y": float(e["y"]),
+                    "dist": float(e["dist"]),
+                    "actions": [int(a) for a in e["actions"]],
+                }
+                for e in ent[:top_k]
+            ]
+            out_p.parent.mkdir(parents=True, exist_ok=True)
+            out_p.write_text(json.dumps(payload), encoding="utf-8")
+
+        next_log = 500_000
+        save_p = archive_path or (ROOT / "runs" / "rrt_frontier_archive.json")
+        try:
+            while task.transitions < max_transitions:
+                entries = list(rrt_archive.values())
+                chosen = np.array([e["chosen"] for e in entries], dtype=np.float64)
+                dists = np.array([e["dist"] for e in entries], dtype=np.float64)
+                use_dist_finish = float(dists.min()) < 25.0
+                if task.vertical_tower and not use_dist_finish:
+                    ys = np.array([e["y"] for e in entries], dtype=np.float64)
+                    # 85% from upper 10m band, 15% full archive; strong 1/(1+chosen)^2 anti-revisit
+                    band = np.flatnonzero(ys >= float(ys.max()) - 10.0)
+                    if len(band) == 0:
+                        band = np.arange(len(entries))
+                    w_band = 1.0 / np.square(1.0 + chosen[band])
+                    w_all = 1.0 / np.square(1.0 + chosen)
+                    n_band = int(num_envs * 0.85)
+                    picked_b = band[rng.choice(len(band), size=n_band, p=w_band / w_band.sum())]
+                    picked_a = rng.choice(len(entries), size=num_envs - n_band, p=w_all / w_all.sum())
+                    picked = np.concatenate([picked_b, picked_a])
+                else:
+                    band_r = 8.0 if use_dist_finish else 25.0
+                    band = np.flatnonzero(dists <= float(dists.min()) + band_r)
+                    if len(band) == 0:
+                        band = np.arange(len(entries))
+                    w_band = 1.0 / np.square(1.0 + chosen[band])
+                    w_all = 1.0 / np.square(1.0 + chosen)
+                    n_band = int(num_envs * 0.85)
+                    picked_b = band[rng.choice(len(band), size=n_band, p=w_band / w_band.sum())]
+                    picked_a = rng.choice(len(entries), size=num_envs - n_band, p=w_all / w_all.sum())
+                    picked = np.concatenate([picked_b, picked_a])
+
+                # Restore all `num_envs` slots for one short RRT wave
+                for i in range(num_envs):
+                    entry = entries[int(picked[i])]
+                    mask = np.arange(num_envs) == i
+                    task.env.restore(entry["snapshot"], mask)
+                    entry["chosen"] += 1
+                    task.env_root_seed[i] = int(entry["root_seed"])
+                    task.env_prefix_actions[i] = entry["actions"]
+                    task.env_seg_actions[i] = []
+                    task.lengths[i] = 0
+                    task.idle_steps[i] = 0
+
+                cur_actions = np.zeros(num_envs, dtype=np.int64)
+                hold_left = np.zeros(num_envs, dtype=np.int64)
+                # 20% of envs wait 5..25 frames (for moving hands/Thwomp)
+                wait_left = np.where(rng.random(num_envs) < 0.20, rng.integers(5, 25, size=num_envs), 0)
+                alive = np.ones(num_envs, dtype=bool)
+
+                for st_i in range(segment_steps):
+                    waiting = wait_left > 0
+                    need = (~waiting) & (hold_left <= 0)
+                    if need.any():
+                        m = int(need.sum())
+                        use_j = rng.random(m) < 0.55
+                        cur_actions[need] = np.where(
+                            use_j, rng.choice(jump_actions, size=m), rng.integers(0, num_actions, size=m)
+                        )
+                        hold_left[need] = rng.integers(3, 11, size=m)
+                    acts = np.where(waiting, 0, cur_actions)
+                    wait_left = np.maximum(0, wait_left - 1)
+                    hold_left = np.where(waiting, hold_left, hold_left - 1)
+                    _, _, _, term, trunc, _ = task.step(acts)
+                    if task.discovered_solution is not None:
+                        sol = task.discovered_solution
+                        ver = _verify_and_collect_discovered(
+                            level_path, variant, sol["root_seed"], sol["actions"], verify_cfg
+                        )
+                        if ver["verified_success"]:
+                            dt = time.perf_counter() - t0
+                            print(
+                                f"[Phase 1 RRT] STAR DISCOVERED & VERIFIED at {task.transitions:,} trans ({dt:.1f}s, {task.transitions/dt:.0f} sps) | "
+                                f"steps={ver['steps']} | cells={len(rrt_archive)}",
+                                flush=True,
+                            )
+                            return {**sol, "verified": ver}, {
+                                "explorer": "rrt",
+                                "action_preset": action_preset,
+                                "transitions": int(task.transitions),
+                                "wall_seconds": round(dt, 2),
+                                "sps": round(task.transitions / max(dt, 1e-6), 1),
+                                "archive_cells": int(len(rrt_archive)),
+                                "overall_best_route_frac": float(task.stats["overall_best_route_frac"]),
+                            }
+                    alive &= ~(term | trunc)
+                    if (st_i + 1) % 10 == 0:
+                        pos = task.env.observations[:, :3].astype(np.float64) * 50.0
+                        d_now = np.linalg.norm(pos - task.goal, axis=1)
+                        grd = task.env.observations[:, 12] > 0.5
+                        hp = task.env.observations[:, 13].astype(np.float64)
+                        for idx in np.flatnonzero(alive):
+                            ii = int(idx)
+                            fa = np.concatenate([task.env_prefix_actions[ii], np.asarray(task.env_seg_actions[ii], dtype=np.uint8)])
+                            _offer_rrt(ii, pos[ii], float(d_now[ii]), bool(grd[ii]), float(hp[ii]), fa, int(task.env_root_seed[ii]))
+                    if not alive.any():
+                        break
+
+                if task.transitions >= next_log:
+                    dt = time.perf_counter() - t0
+                    best_d = min((e["dist"] for e in rrt_archive.values()), default=999.0)
+                    max_y = max((e["y"] for e in rrt_archive.values()), default=-999.0)
+                    print(
+                        f"[Phase 1 RRT] {task.transitions:,}/{max_transitions:,} ({dt:.1f}s, {task.transitions/dt:.0f} sps) | "
+                        f"cells={len(rrt_archive)} | route={task.stats['overall_best_route_frac']*100:.1f}% | "
+                        f"min_dist={best_d:.1f}m | max_y={max_y:.1f}m | stars={task.stats['assisted_successes']}",
+                        flush=True,
+                    )
+                    if next_log % 1_000_000 == 0:
+                        _save_rrt(save_p, top_k=256)
+                    next_log += 500_000
+            _save_rrt(save_p, top_k=256)
+            dt = time.perf_counter() - t0
+            best_d = min((e["dist"] for e in rrt_archive.values()), default=999.0)
+            max_y = max((e["y"] for e in rrt_archive.values()), default=-999.0)
+            return None, {
+                "explorer": "rrt",
+                "action_preset": action_preset,
+                "transitions": int(task.transitions),
+                "wall_seconds": round(dt, 2),
+                "sps": round(task.transitions / max(dt, 1e-6), 1),
+                "archive_cells": int(len(rrt_archive)),
+                "overall_best_route_frac": float(task.stats["overall_best_route_frac"]),
+                "min_archive_dist_m": float(best_d),
+                "max_archive_y_m": float(max_y),
+                "assisted_successes": int(task.stats["assisted_successes"]),
+            }
+        finally:
+            for e in rrt_archive.values():
+                e["snapshot"].close()
+            rrt_archive.clear()
+
+
 def run_phase1_discover(
     level_path: Path,
     variant: str,
@@ -1061,6 +1366,12 @@ def evaluate_transfer(
     n64_on_ds["physics_profile"] = src_doc.get("physics_profile", "mario64")
     if "player_physics" in src_doc:
         n64_on_ds["player_physics"] = src_doc["player_physics"]
+    n64_on_ds.pop("character", None)
+    # Strip DS-only collectibles (e.g. cap_wario, power_flower) when loading under N64 profile
+    allowed_kinds = {"star", "coin", "red_coin", "one_up"}
+    n64_on_ds["collectibles"] = [
+        c for c in tgt_doc.get("collectibles", []) if c.get("kind") in allowed_kinds
+    ]
     with tempfile.TemporaryDirectory() as tmp:
         tmp_lvl = Path(tmp) / "target_with_source_controller.json"
         tmp_lvl.write_text(json.dumps(n64_on_ds), encoding="utf-8")
@@ -1085,7 +1396,7 @@ def main() -> None:
     parser.add_argument("--study", required=True)
     parser.add_argument("--obs", default="lidar", choices=("vector", "lidar"))
     parser.add_argument("--action-preset", default="platformer54")
-    parser.add_argument("--explorer", default="hybrid", choices=("hybrid", "hybrid_ppo", "sticky_random", "ppo"))
+    parser.add_argument("--explorer", default="hybrid", choices=("hybrid", "hybrid_ppo", "rrt", "sticky_random", "ppo"))
     parser.add_argument("--num-envs", type=int, default=128)
     parser.add_argument("--phase1-transitions", type=int, default=8_000_000)
     parser.add_argument("--stage1b-transitions", type=int, default=12_000_000)
@@ -1148,7 +1459,21 @@ def main() -> None:
         print(f"[Phase 1] Loaded verified self-discovered trajectory ({ver['steps']} steps) from {args.load_trajectory}", flush=True)
     else:
         arc_path = args.frontier_archive or (out_dir / "frontier_archive.json")
-        if args.explorer == "hybrid_ppo" and args.frontier_archive is not None and args.frontier_archive.is_file():
+        if args.explorer == "rrt":
+            discovered, p1_stats = run_phase1_rrt_climb(
+                args.level,
+                args.variant,
+                route,
+                goal_pos,
+                args.frontier_archive if (args.frontier_archive and args.frontier_archive.is_file()) else None,
+                obs_mode=args.obs,
+                action_preset=args.action_preset,
+                num_envs=args.num_envs,
+                max_transitions=args.phase1_transitions,
+                max_cells=args.go_explore_limit,
+                seed=args.seed,
+            )
+        elif args.explorer == "hybrid_ppo" and args.frontier_archive is not None and args.frontier_archive.is_file():
             discovered = None
             p1_stats = {"skipped_stage1a": True, "loaded_archive": str(arc_path)}
         else:

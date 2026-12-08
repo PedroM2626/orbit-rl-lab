@@ -168,14 +168,15 @@ Phase 1 -> `3,349` steps verified; `70.5 s` / `350` epochs cuDNN GRU Phase 2 -> 
 `16/16` greedy / `0/16` sampled,
 [Sweet Sweet Go-Explore](../benchmarks/sweet_sweet_go_explore_solve_20261207.json),
 [Phase-2 GRU 16/16](../benchmarks/sweet_sweet_go_explore_phase2_gru_20261207.json)), and
-climbed **`74.1%` (`+84.8 m` vertical climb to `y = +37.1 m`, `20,966` cells)** on TTC N64
-`star_04_slow` (`25M` steps, `10,896 sps`, `0` stars across 4 multi-million runs including a
-Stage-1B `12M` closed-loop PPO `y_ratchet` continuation from a persisted 128-cell `+33.7 m`
-frontier archive,
-[TTC N64 Go-Explore](../benchmarks/ttc_n64_star04_go_explore_solve_20261207.json),
-[TTC N64 hybrid_ppo](../benchmarks/ttc_n64_star04_hybrid_ppo_20261207.json)); completing
-the upper `35.9 m` of TTC N64 (`star_04_slow`), stochastic/perturbation robustness on Sweet Sweet,
-and N64→DS transfer remain open.
+climbed to and **completed `16/16` (`100%`) frozen `full_start` greedy** on **TTC N64
+`star_04_slow` (`y = +73.0 m`, highest star)** via phase-aware short-segment RRT (`6,972` verified
+steps from `full_start`, `0/6,972` GRU errors in `186.5 s`, `sampled: 0/16`; zero-shot transfer to
+TTC DS `star_4_slow` scored `0/16` / `103.8 m` under both N64 and native DS controllers,
+[TTC N64 16/16 + DS transfer](../benchmarks/ttc_n64_star04_rrt_star_and_ds_transfer_20261207.json))
+and **completed `16/16` (`100%`) frozen `full_start` greedy** on authored `center_of_the_universe.json`
+(`final_battle`, `8.0 s` / `308k` trans RRT -> `585` steps, `12.9 s` GRU, `sampled: 0/16`,
+[Center 16/16](../benchmarks/center_of_the_universe_rrt_solve_20261207.json)); stochastic/perturbation
+robustness (`sampled` completions) and cross-game fine-tuning remain open.
 [100-coin replays](IMPORT_DS.md#objectives-and-mission-filters) and
 [stopped Thwomp seed plans](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
 The Windows GNU adapter build passed 400 Python tests without skips and 229

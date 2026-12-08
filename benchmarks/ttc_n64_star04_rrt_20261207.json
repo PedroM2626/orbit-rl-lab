@@ -1,0 +1,20 @@
+{
+  "study": "ttc_n64_star04_rrt_fresh",
+  "level": "tick_tock_clock_original.json",
+  "variant": "star_04_slow",
+  "obs_mode": "lidar",
+  "seed": 0,
+  "phase1": {
+    "explorer": "rrt",
+    "action_preset": "platformer54",
+    "transitions": 25006080,
+    "wall_seconds": 2623.89,
+    "sps": 9530.2,
+    "archive_cells": 16000,
+    "overall_best_route_frac": 0.9789362680194019,
+    "min_archive_dist_m": 15.327262374479607,
+    "max_archive_y_m": 63.01508545875549,
+    "assisted_successes": 0
+  },
+  "discovered_star": false
+}
