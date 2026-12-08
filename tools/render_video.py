@@ -386,16 +386,21 @@ def render_native_rollout(
 
     root_seed = 0
     actions_seq: np.ndarray | None = None
+    action_vectors_seq: np.ndarray | None = None
     agent = None
     table = action_table(action_preset)
 
     if trajectory_path is not None:
         tdoc = json.loads(Path(trajectory_path).read_text(encoding="utf-8-sig"))
         root_seed = int(tdoc.get("root_seed", 0))
-        actions_seq = np.asarray(tdoc["actions"], dtype=np.int64)
-        if "action_preset" in tdoc:
-            table = action_table(str(tdoc["action_preset"]))
-        total_steps = len(actions_seq) if max_steps is None else min(len(actions_seq), int(max_steps))
+        if "action_vectors" in tdoc:
+            action_vectors_seq = np.asarray(tdoc["action_vectors"], dtype=np.float32)
+            total_steps = len(action_vectors_seq) if max_steps is None else min(len(action_vectors_seq), int(max_steps))
+        else:
+            actions_seq = np.asarray(tdoc["actions"], dtype=np.int64)
+            if "action_preset" in tdoc:
+                table = action_table(str(tdoc["action_preset"]))
+            total_steps = len(actions_seq) if max_steps is None else min(len(actions_seq), int(max_steps))
     elif policy_checkpoint is not None:
         import torch
         from mario_rl.benchmark_suite import native_vector_observation
@@ -435,7 +440,9 @@ def render_native_rollout(
             from mario_rl.benchmark_suite import native_vector_observation
             obs = native_vector_observation(env, obs_mode, sensor_range=20.0)
         for step in range(total_steps):
-            if actions_seq is not None:
+            if action_vectors_seq is not None:
+                act_vec = action_vectors_seq[step : step + 1]
+            elif actions_seq is not None:
                 act_vec = table[np.array([int(actions_seq[step])], dtype=np.int64)]
             else:
                 a_idx = agent.act(obs, deterministic=True)

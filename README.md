@@ -192,6 +192,7 @@ All figures and media below are generated directly from real simulator rollouts 
   * [Twisty Trials Galaxy (`double_time`, SMG2 disc import, 0-route in `8.45 s` at `315,237 sps`, `2,914` steps, `max_step_dp = 1.74 m`, `0` teleports) — GIF](docs/media/twisty_double_time_zero_route.gif) | [MP4](docs/media/twisty_double_time_zero_route.mp4) | [Star Snapshot](docs/screenshots/twisty_double_time_star.png)
   * [Tall, Tall Mountain Slide N64 (`slide`, 0-route in `3.11 s` at `905,972 sps`, `1,630` steps, `max_step_dp = 1.39 m`, `0` teleports; all 6/6 N64+DS Slides solved) — GIF](docs/media/sm64_ttm_slide_zero_route.gif) | [MP4](docs/media/sm64_ttm_slide_zero_route.mp4) | [Finish Snapshot](docs/screenshots/sm64_ttm_slide_finish.png)
   * [Rainbow Ride N64 (`star_03`, 8 Red Coins in the Maze + Star, 0-route in `88.41 s` at `386,739 sps`, `4,566` steps, `deaths = 0`, `max_step_dp = 1.35 m`, `0` teleports) — GIF](docs/media/rr_star_03_zero_route.gif) | [MP4](docs/media/rr_star_03_zero_route.mp4) | [Star Snapshot](docs/screenshots/rr_star_03_star.png)
+  * [Luigi's Purple Coin Chaos (`scenario_2`, pure egocentric PPO, 0-route, 0 global coords: `81/100` train peak, `55/100` deterministic greedy in `2,055` steps, `hp = 8/8`, `0` teleports; `0/16` full star) — GIF](docs/media/chaos_egocentric_ppo_55coins.gif) | [MP4](docs/media/chaos_egocentric_ppo_55coins.mp4) | [Snapshot](docs/screenshots/chaos_egocentric_ppo_55coins.png)
 
 ![Sweet Sweet Track A vs Track B & Pixel Benchmark](docs/media/fig_sweet_sweet_benchmark.png)
 
