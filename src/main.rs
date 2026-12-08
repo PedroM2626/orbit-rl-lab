@@ -59,6 +59,28 @@ enum Command {
     },
     /// Reformat a valid level JSON without dropping metadata.
     Format { level: PathBuf },
+    /// Native Rayon-parallel Go-Explore/RRT frontier explorer (zero human route).
+    Explore {
+        level: PathBuf,
+        #[arg(long, default_value = "")]
+        variant: String,
+        #[arg(long, default_value_t = 256)]
+        envs: usize,
+        #[arg(long, default_value_t = 10_000_000)]
+        transitions: u64,
+        #[arg(long, default_value_t = 24_000)]
+        max_cells: usize,
+        #[arg(long, default_value_t = 2.5)]
+        cell_m: f32,
+        #[arg(long, default_value_t = 50)]
+        segment_steps: usize,
+        #[arg(long, default_value_t = 0)]
+        seed: u64,
+        #[arg(long)]
+        output: Option<PathBuf>,
+        #[arg(long)]
+        report: Option<PathBuf>,
+    },
 }
 fn random(state: &mut u64) -> f32 {
     *state ^= *state << 13;
@@ -248,6 +270,38 @@ fn run() -> Result<(), String> {
                 serde_json::from_str(&std::fs::read_to_string(&level).map_err(|e| e.to_string())?)
                     .map_err(|e| e.to_string())?;
             atomic_save(&level, &v)?;
+        }
+        Command::Explore {
+            level,
+            variant,
+            envs,
+            transitions,
+            max_cells,
+            cell_m,
+            segment_steps,
+            seed,
+            output,
+            report,
+        } => {
+            let summary = mario_rl::explore::run_native_explore(
+                &level,
+                &variant,
+                envs,
+                transitions,
+                max_cells,
+                cell_m,
+                segment_steps,
+                seed,
+                output.as_deref(),
+            )?;
+            if let Some(rp) = report {
+                if let Some(parent) = rp.parent() {
+                    let _ = std::fs::create_dir_all(parent);
+                }
+                std::fs::write(&rp, serde_json::to_string_pretty(&summary).unwrap())
+                    .map_err(|e| e.to_string())?;
+            }
+            println!("{}", serde_json::to_string_pretty(&summary).unwrap());
         }
     }
     Ok(())

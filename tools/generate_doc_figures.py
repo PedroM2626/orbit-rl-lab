@@ -76,7 +76,7 @@ def make_fig1_sweet_sweet() -> Path | None:
     sil_a = _load("benchmarks/sweet_sweet_ppo_sil_track_a_3m_20261207.json")
     sil_b = _load("benchmarks/sweet_sweet_ppo_sil_track_b_3m_20261207.json")
     ge_8k = _load("benchmarks/sweet_sweet_go_explore_8192_3m_20261207.json")
-    ge_p2 = _load("benchmarks/sweet_sweet_go_explore_phase2_gru_20261207.json")
+    ge_p2 = _load("benchmarks/sweet_sweet_clean_rrt_gru_20261208.json") or _load("benchmarks/sweet_sweet_go_explore_phase2_gru_20261207.json")
     if not (pix and sil_a and sil_b and ge_8k and ge_p2):
         return None
 
@@ -247,13 +247,13 @@ def make_fig2_ttc_climb_and_transfer() -> Path | None:
 
 def make_fig3_3d_trajectories() -> Path | None:
     specs = [
-        ("Sweet Sweet Galaxy\n(scenario_1, 3,349 steps)", "levels/sweet_sweet_original.json", "scenario_1", "runs/sweet_sweet_go_explore_phase2_gru/discovered_trajectory.json", "#10b981"),
-        ("TTC N64 Star 4\n(star_04_slow, 6,972 steps)", "levels/tick_tock_clock_original.json", "star_04_slow", "runs/ttc_n64_star04_rrt_star/discovered_trajectory.json", "#2563eb"),
+        ("Sweet Sweet Clean\n(0-route, 1,846 steps)", "levels/sweet_sweet_original.json", "scenario_1", "runs/sweet_sweet_clean_rrt_gru/discovered_trajectory.json", "#10b981"),
+        ("TTC N64 Star 4\n(0-route, 6,972 steps)", "levels/tick_tock_clock_original.json", "star_04_slow", "runs/ttc_n64_star04_rrt_star/discovered_trajectory.json", "#2563eb"),
     ]
     if (ROOT / "runs/ttc_ds_star04_ds_mario_rrt/discovered_trajectory.json").is_file():
-        specs.append(("TTC DS Star 4 — DS Mario\n(star_4_slow, 0-route)", "levels/ttc_ds_original.json", "star_4_slow", "runs/ttc_ds_star04_ds_mario_rrt/discovered_trajectory.json", "#f59e0b"))
-    if (ROOT / "runs/center_original_course_rrt/discovered_trajectory.json").is_file():
-        specs.append(("Center of the Universe (Orig.)\n(course_before_bowser)", "levels/center_of_the_universe_original.json", "course_before_bowser", "runs/center_original_course_rrt/discovered_trajectory.json", "#ec4899"))
+        specs.append(("TTC DS Star 4 — DS Mario\n(0-route, 5,152 steps)", "levels/ttc_ds_original.json", "star_4_slow", "runs/ttc_ds_star04_ds_mario_rrt/discovered_trajectory.json", "#f59e0b"))
+    if (ROOT / "runs/center_original_native_rust_explore/discovered_trajectory.json").is_file():
+        specs.append(("Center of Universe Orig.\n(0-route, 5,081 steps)", "levels/center_of_the_universe_original.json", "course_before_bowser", "runs/center_original_native_rust_explore/discovered_trajectory.json", "#ec4899"))
 
     loaded = []
     for title, lvl, var, traj, col in specs:
@@ -300,6 +300,7 @@ def make_fig4_throughput() -> Path | None:
     ge_8k_sps = 3_000_000 / ge_8k["aggregated"][0]["mean_wall_seconds"]
     sil_a_sps = 3_000_000 / sil_a["aggregated"][0]["mean_wall_seconds"]
     rrt_sps = float(center_auth["phase1"]["sps"])
+    rust_exp = _load("benchmarks/center_original_native_rust_explore_20261208.json")
 
     labels = [
         "Official BTR\n(4×64×64 pixels)",
@@ -307,10 +308,14 @@ def make_fig4_throughput() -> Path | None:
         "PPO+SIL Track B\n(lidar, CUDA)",
         "Go-Explore 8192\n(lidar, CUDA)",
         "PPO+SIL Track A\n(lidar, CUDA)",
-        "Phase-Aware RRT\n(Rust native, 256 envs)",
+        "Python RRT\n(256 envs, FFI)",
     ]
     vals = [btr_sps, ppo_pix_sps, sil_b_sps, ge_8k_sps, sil_a_sps, rrt_sps]
     colors = ["#f59e0b", "#6366f1", "#0ea5e9", "#14b8a6", "#2563eb", "#10b981"]
+    if rust_exp and rust_exp.get("sps"):
+        labels.append("Native Rust Explore\n(Rayon, 202 meshes)")
+        vals.append(float(rust_exp["sps"]))
+        colors.append("#ec4899")
 
     fig, ax = plt.subplots(figsize=(9.5, 4.0))
     y = np.arange(len(labels))

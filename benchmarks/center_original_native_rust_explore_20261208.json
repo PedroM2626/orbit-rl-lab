@@ -1,0 +1,13 @@
+{
+  "archive_cells": 21793,
+  "discovered_star": true,
+  "discovered_steps": 5081,
+  "level": "center_of_the_universe_original.json",
+  "max_signals": 21,
+  "max_y_m": 358.3900146484375,
+  "min_dist_m": 3.109999895095825,
+  "sps": 133205.3,
+  "transitions": 9407187,
+  "variant": "course_before_bowser",
+  "wall_seconds": 70.62
+}

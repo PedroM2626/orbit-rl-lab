@@ -4131,15 +4131,16 @@ impl State {
                 // discontinuously from the end of the rail back to its start. Never teleport
                 // a grounded rider across that wrap; release support so collision resolves
                 // against whatever floor remains beneath the player.
-                let wrapped = matches!(support, Support::Mesh(i) if {
-                    let mesh = &c.level.meshes[c.moving_meshes[i].mesh];
-                    mesh.motion.as_ref().is_some_and(|m| {
-                        m.path_loop
-                            && m.path.len() >= 2
-                            && newp.distance(oldp)
-                                > m.path_speed.abs() * DT * c.time_scale.abs() * 4.0 + 0.5
-                    })
-                });
+                let wrapped = newp.distance(oldp) > 4.0
+                    || matches!(support, Support::Mesh(i) if {
+                        let mesh = &c.level.meshes[c.moving_meshes[i].mesh];
+                        mesh.motion.as_ref().is_some_and(|m| {
+                            m.path_loop
+                                && m.path.len() >= 2
+                                && newp.distance(oldp)
+                                    > m.path_speed.abs() * DT * c.time_scale.abs() * 4.0 + 0.5
+                        })
+                    });
                 if wrapped {
                     self.support = None;
                 } else {
@@ -7708,6 +7709,12 @@ impl State {
         }
         out
     }
+    pub fn in_special_transit(&self) -> bool {
+        self.gravity_road.is_some() || self.launcher.is_some()
+    }
+    pub fn active_signal_count(&self) -> u32 {
+        self.signals.iter().filter(|&&b| b).count() as u32
+    }
     pub fn json(&self, c: &CompiledLevel) -> serde_json::Value {
         let mut json = serde_json::to_value(self).unwrap();
         if c.level.yoshi.is_some_and(|spec| spec.measured_tongue) {
@@ -8111,6 +8118,15 @@ pub struct Snapshot {
     state: State,
 }
 impl Batch {
+    pub fn goal_position(&self) -> Vec3 {
+        self.compiled
+            .goal
+            .map(|i| self.compiled.level.collectibles[i].position)
+            .unwrap_or(Vec3::ZERO)
+    }
+    pub fn max_steps_limit(&self) -> u32 {
+        self.compiled.max_steps
+    }
     pub fn snapshot(&self, index: usize) -> Result<Snapshot, String> {
         Ok(Snapshot {
             key: self.compiled.snapshot_key,

@@ -1,5 +1,6 @@
 pub mod avatar;
 pub mod collision;
+pub mod explore;
 pub mod level;
 pub mod raster;
 pub mod sim;

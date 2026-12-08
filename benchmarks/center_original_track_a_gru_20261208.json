@@ -1,0 +1,25 @@
+{
+  "study": "center_original_track_a_gru",
+  "track": "known_route_distillation",
+  "level": "center_of_the_universe_original.json",
+  "variant": "course_before_bowser",
+  "obs_mode": "lidar",
+  "demo_steps": 7231,
+  "train_seconds": 608.58,
+  "final_loss": 0.007349,
+  "final_stick_mae": 0.015467,
+  "final_btn_errors": 3,
+  "checkpoint": "runs\\center_original_track_a_gru\\best.pt",
+  "eval_full_start_greedy": {
+    "episodes": 16,
+    "successes": 0,
+    "success_rate": 0.0,
+    "clean_successes": 0,
+    "mean_steps": 235.0,
+    "min_best_goal_dist_m": 608.32,
+    "mean_best_goal_dist_m": 608.32,
+    "mean_hp": 8.0,
+    "mean_deaths": 0.0,
+    "max_step_dp_m": 1.09
+  }
+}
