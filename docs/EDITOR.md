@@ -338,6 +338,7 @@ the same server instance.
 | `POST /api/sim/step` | `{ "actions": [x,z,jump,crouch,spin], "steps": 1 }` |
 | `POST /api/sim/reload` | `{ "level": <document>, "variant": "id" }`: swap the running instance for one built from the edited level, carrying progress over (`adopted` reports whether it did) |
 | `POST /api/sim/rays` | `{ "rays": [[ox,oy,oz,dx,dy,dz], …], "range": 30 }`: up to 1024 read-only ray distances |
+| `POST /api/sim/replay` | `{ "level": <document>, "variant": "id", "actions": [[…], …] }`: start a fresh instance and apply up to 200 000 recorded actions in one request; returns the state, the number of actions applied and the summed reward |
 | `POST /api/sim/stop` | End the native instance |
 | `GET /api/visual` | Status of the optional visual pack |
 | `POST /api/visual/build` | `{ "resolution": 512 }` runs the generator in the background |
@@ -356,3 +357,42 @@ During Play, **Record** starts a trajectory at the current state. **End recordin
 The level inspector includes JSON panels for `reward`, `water`, `clones`, `fludd` and `cloud`. **Apply** changes the loaded document and marks it unsaved; native validation runs on Play or the CLI validate command; Save preserves the edited JSON, including work in progress. Cloud Flowers and FLUDD refill markers can be added with **+**. The editor preserves unrecognized source/provenance fields.
 
 In Play, meshes the simulator reports in `hidden_meshes` (assembly parts that are asleep or have vanished) are hidden. Runtime visibility, effect cleanup and immutable route recording have Node tests (`node --test tests/editor_runtime.test.mjs`). The HTTP server explicitly serves `.mjs` with a JavaScript MIME type on Windows.
+
+## Replaying a recorded route
+
+**Load route** (or dropping a `.jsonl` file on the viewport) opens the **Route** tab in
+the dock. Two layouts are accepted: files from **Export route**, which start with a
+`start` record naming the level and variant, and evaluation logs written by the
+training scripts (`{"action", "reward", "state"}` per line, no start record). A file
+that is malformed, mixes action lengths or has states without a three-number
+`position` is rejected with the line number, and the previous route stays loaded.
+
+The route is drawn as a gold polyline and its recorded states are shown in the
+viewport as they were stored: character pose, collected items, moving platforms,
+effects and the HUD all follow the recording, with no physics running, so it is a
+faithful view of what happened. The tab has a scrubber, play/pause, single-frame
+steps, 0.25×-16× speed, loop, the action and reward of the current frame, and a
+summary (length, path in meters, total reward, final stars/coins/deaths, outcome).
+If the recorded variant exists in the loaded level the editor selects it; a
+different level, or a variant that differs from the selected one, is reported as a
+warning. Hierarchy and inspector edits keep working while a route is displayed.
+
+**Run from here** takes control at the current frame. The server starts the level and
+re-applies every recorded action up to that frame in a single request
+(`/api/sim/replay`), then the editor opens the live session **paused**; press
+Resume (F6) to take over with the keyboard, edit with live reload, or Step one
+action at a time. The tab reports whether re-simulation reproduced the recording:
+
+- "matches" when the position at that frame differs by less than 2 cm (a route
+  recorded in this editor on the same level and variant reproduces exactly: the test
+  route differed by 0.0000 m);
+- a drift distance when the level, variant or seed was different, which is also useful
+  as a determinism check;
+- a warning if the episode ended earlier than in the recording.
+
+Limits: the editor simulates with seed 0, so a route recorded with another seed or
+from a state that was not a level start (a partial recording begun midway through an
+episode) will drift. Evaluation logs have no start record, so frame 0 is the state
+after the first action. Routes are not checkpoints: the recorded states are
+displayed, never loaded back into the simulator. Recording and replay are separate
+modes; opening a route while a simulation runs stops that simulation first.

@@ -164,5 +164,34 @@ class EditorServerTests(unittest.TestCase):
                 served.call("/api/sim/stop", {})
 
 
+    def test_replay_matches_stepping_and_validates_actions(self):
+        module = load_server()
+        try:
+            module.SIMULATION.load_library()
+        except (ValueError, OSError):
+            self.skipTest("Needs a built native library")
+        level = json.loads((ROOT / "levels/tutorial.json").read_text(encoding="utf-8"))
+        walk = [0, -1, 0, 0, 0]
+        jump = [0, -1, 1, 0, 0]
+        actions = [walk] * 20 + [jump] + [walk] * 29
+        with Served(module) as served:
+            try:
+                self.assertEqual(served.call("/api/sim/start", {"level": level})[0], 200)
+                for action in actions:
+                    stepped = served.call("/api/sim/step", {"actions": action, "steps": 1})[1]
+                status, replayed = served.call("/api/sim/replay", {"level": level, "actions": actions})
+                self.assertEqual(status, 200, replayed)
+                self.assertEqual(replayed["steps"], 50)
+                self.assertEqual(replayed["state"]["position"], stepped["state"]["position"])
+                # The replayed simulation stays live for further stepping.
+                self.assertEqual(served.call("/api/sim/step", {"actions": walk, "steps": 1})[0], 200)
+                self.assertEqual(served.call("/api/sim/replay", {"level": level, "actions": []})[1]["steps"], 0)
+                for bad in ([[0, 0, 0]], [[0, 0, 0, 0, 5]], [walk, [0] * 8], "nope", [[True, 0, 0, 0, 0]]):
+                    self.assertEqual(served.call("/api/sim/replay", {"level": level, "actions": bad})[0], 400, bad)
+                self.assertEqual(served.call("/api/sim/replay", {"actions": actions})[0], 400)
+            finally:
+                served.call("/api/sim/stop", {})
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -88,6 +88,7 @@
             <button id="auxiliary-button">Volumes</button>
             <button id="record-button" disabled>● Record</button>
             <button id="route-export-button" disabled>Export route</button>
+            <button id="route-load-button" title="Load a recorded route (.jsonl) and scrub or replay it in the viewport">Load route</button><input type="file" id="route-input" accept=".jsonl,.ndjson,.json,.txt" hidden>
           </div>
         </div>
         <div id="canvas-host"></div>
@@ -103,11 +104,13 @@
         <div class="dock-tabs" role="tablist">
           <button role="tab" data-tab="console" class="active">Console <span id="console-count" class="badge">0</span></button>
           <button role="tab" data-tab="stats">Simulation</button>
+          <button role="tab" data-tab="route">Route <span id="route-badge" class="badge" hidden>●</span></button>
           <button role="tab" data-tab="visuals">Visuals</button>
           <span class="spacer"></span><button id="console-clear" title="Clear the console">Clear</button>
         </div>
         <div class="dock-body" id="tab-console" role="tabpanel"><div id="console-lines"></div></div>
         <div class="dock-body" id="tab-stats" role="tabpanel" hidden><div id="stats-body"></div></div>
+        <div class="dock-body" id="tab-route" role="tabpanel" hidden><div id="route-body"></div></div>
         <div class="dock-body" id="tab-visuals" role="tabpanel" hidden><div id="visuals-body"></div></div>
       </section>
     </section>

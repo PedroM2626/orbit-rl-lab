@@ -21,6 +21,7 @@ DEFAULT_LEVELS = EDITOR.parent / "levels"
 MAX_BODY = 256 * 1024 * 1024
 MAX_STEPS_PER_REQUEST = 64
 MAX_RAYS = 1024
+MAX_REPLAY_STEPS = 200_000
 VISUAL_PACK = EDITOR / "visual_pack"
 
 
@@ -207,6 +208,44 @@ class Simulation:
             if terminated.value or truncated.value:
                 break
         return {"state": self.state(), "reward": total_reward}
+
+    def replay(self, document, variant, actions):
+        """Start a fresh simulation and fast-forward it through recorded actions.
+
+        Runs inside one request so a long recorded route does not cost one HTTP round
+        trip per action. Stops early if the episode ends; `steps` reports how many
+        actions were applied. The same native stepping as /api/sim/step is used, so the
+        result matches live play when the level and variant are the ones that were
+        recorded (the editor always starts at seed 0).
+        """
+        if not isinstance(actions, list) or len(actions) > MAX_REPLAY_STEPS:
+            raise ValueError(f"actions must be a list of at most {MAX_REPLAY_STEPS} entries")
+        width = len(actions[0]) if actions else 5
+        if width not in (5, 8):
+            raise ValueError("actions must contain five or eight numbers")
+        for action in actions:
+            if not isinstance(action, list) or len(action) != width or any(
+                    not isinstance(x, (int, float)) or isinstance(x, bool) or not -1 <= x <= 1 for x in action):
+                raise ValueError("every action needs the same length (5 or 8) with values in [-1, 1]")
+        self.start(document, variant)
+        step = self.library.mrl_step
+        if width == 8:
+            if not hasattr(self.library, "mrl_step_extended"):
+                raise ValueError("Rebuild the simulator for extended Sunshine controls")
+            step = self.library.mrl_step_extended
+        observation = (ctypes.c_float * 64)()
+        reward = ctypes.c_float()
+        terminated, truncated = ctypes.c_uint8(), ctypes.c_uint8()
+        done, total_reward = 0, 0.0
+        for values in actions:
+            action = (ctypes.c_float * width)(*values)
+            if step(self.handle, action, observation, ctypes.byref(reward), ctypes.byref(terminated), ctypes.byref(truncated)) != 0:
+                raise ValueError(self.last_error("Failed to advance the simulation"))
+            done += 1
+            total_reward += reward.value
+            if terminated.value or truncated.value:
+                break
+        return {"state": self.state(), "steps": done, "reward": total_reward}
 
 
 SIMULATION = Simulation()
@@ -412,6 +451,10 @@ class EditorHandler(SimpleHTTPRequestHandler):
                         raise ValueError("level must be a JSON object")
                     state = SIMULATION.start(data["level"], str(data.get("variant", "")))
                     return self.json_response(200, {"state": state})
+                if route == "/api/sim/replay":
+                    if not isinstance(data.get("level"), dict):
+                        raise ValueError("level must be a JSON object")
+                    return self.json_response(200, SIMULATION.replay(data["level"], str(data.get("variant", "")), data.get("actions")))
                 if route == "/api/sim/step":
                     return self.json_response(200, SIMULATION.step(data.get("actions", []), data.get("steps", 1)))
                 if route == "/api/sim/stop":

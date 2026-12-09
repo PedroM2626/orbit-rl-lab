@@ -9,6 +9,7 @@ import { Playback, SPEEDS, batches, speedLabel } from './playback.mjs';
 import { Reloader } from './reloader.mjs';
 import { STYLES, STYLE_ORDER, VIEW_MODES, VIEW_ORDER, CAMERA_MODES, CAMERA_ORDER, OVERLAYS, resolveStyle } from './looks.mjs';
 import { Look } from './look.mjs';
+import { parseRoute, compatibility, summarize, actionsUpTo, stepsFor, divergence, RoutePlayer } from './route.mjs';
 
 const $ = (id) => document.getElementById(id);
 const groups = OBJECT_GROUPS;
@@ -36,6 +37,7 @@ let applyingHistory = false, clipboard = null, dragging = null, episodeReward = 
 let cameraMode = 'free', styleId = 'standard', viewId = 'shaded', quality = 1, transformSpace = 'world', snapEnabled = false, snapStep = .5, toolPausedAnimation = false;
 const hiddenIds = new Set(), lockedIds = new Set(), collapsedGroups = new Set();
 const overlays = Object.fromEntries(Object.entries(OVERLAYS).map(([key, value]) => [key, value.default]));
+let route = null, routePlayer = null, routeLine = null, routeCheck = null;
 let prePlayLevel = null, simPrevious = null, reloadInfo = null, speedBeforeHeadless = null, replaying = false;
 const perf = { fps: 0, frameMs: 0, stepsPerSecond: 0, stepsWindow: 0, windowStart: 0, lastDraw: 0, rendered: 0 };
 const inspectorOpen = new Set();
@@ -1168,6 +1170,22 @@ function updateModeUI() {
   if (active) $('speed-select').value = String(playback.speed);
 }
 
+// Shared by Play and Run-from-route: adopt a freshly started native state as the live session.
+function beginSession(state, { paused = false } = {}) {
+  sim = state; simPrevious = null; lastStep = 0; episodeReward = 0; replaying = false;
+  routePlayer?.pause();
+  perf.stepsWindow = 0; perf.windowStart = performance.now();
+  recording = null; recordActive = false; $('route-export-button').disabled = true;
+  playback.play(); if (paused) playback.pause();
+  if (resolveStyle(styleId).id === 'headless') setSpeed('max');
+  look.clearEffects(); $('sim-hud').hidden = false;
+  applyAvatarStyle(); updateInspector(); updateSimulationView();
+  notify(level.physics_profile === 'sunshine' ? 'WASD: move · Space: jump · Shift: crouch · E: spray · Q: dive · X: nozzle · R/F: aim · F6: pause · Esc: stop' : 'WASD: move · Space: jump · Shift: crouch · E: ability / spin / tongue · F6: pause · Esc: stop', false, 10000);
+  renderer.domElement.tabIndex = 0; renderer.domElement.focus();
+  controls.target.copy(vec(sim.position)); camera.position.copy(vec(sim.position)).add(new THREE.Vector3(10, 8, 12));
+  updateRouteUI();
+}
+
 async function startSimulation() {
   if (!level || simBusy || playback.active) return;
   simBusy = true;
@@ -1176,17 +1194,8 @@ async function startSimulation() {
   try {
     prePlayLevel = $('keep-check').checked ? null : structuredClone(level);
     const result = await api('/api/sim/start', { method: 'POST', body: JSON.stringify({ level, variant }) });
-    sim = result.state; simPrevious = null; lastStep = 0; episodeReward = 0;
-    perf.stepsWindow = 0; perf.windowStart = performance.now();
-    recording = null; recordActive = false; $('route-export-button').disabled = true;
-    playback.play();
-    if (resolveStyle(styleId).id === 'headless') setSpeed('max');
-    look.clearEffects(); $('sim-hud').hidden = false;
-    applyAvatarStyle(); updateInspector(); updateSimulationView();
-    notify(level.physics_profile === 'sunshine' ? 'WASD: move · Space: jump · Shift: crouch · E: spray · Q: dive · X: nozzle · R/F: aim · F6: pause · Esc: stop' : 'WASD: move · Space: jump · Shift: crouch · E: ability / spin / tongue · F6: pause · Esc: stop', false, 10000);
+    beginSession(result.state);
     logLine('sim', `Play · ${level.name || level.id} · variant ${variant || 'Default'}`);
-    renderer.domElement.tabIndex = 0; renderer.domElement.focus();
-    controls.target.copy(vec(sim.position)); camera.position.copy(vec(sim.position)).add(new THREE.Vector3(10, 8, 12));
   } catch (error) { prePlayLevel = null; notify(error.message, true, 9000); }
   finally { simBusy = false; updateModeUI(); }
 }
@@ -1194,7 +1203,7 @@ async function startSimulation() {
 async function stopSimulation({ restart = false } = {}) {
   reloader.cancel(); pendingEdits = false;
   const discard = !restart && prePlayLevel;
-  playback.stop(); sim = null; simPrevious = null; replaying = false; keys.clear();
+  playback.stop(); sim = null; simPrevious = null; replaying = false; keys.clear(); routePlayer?.pause();
   player.visible = false; effects.visible = false; look.clearEffects();
   if (recordActive && recording) $('route-export-button').disabled = false;
   recordActive = false;
@@ -1206,7 +1215,7 @@ async function stopSimulation({ restart = false } = {}) {
   }
   if (!restart) prePlayLevel = null;
   try { await api('/api/sim/stop', { method: 'POST', body: '{}' }); } catch (_) { /* The server may already be shut down. */ }
-  rebuildScene(); syncTracker(); updateModeUI(); updateInspector();
+  rebuildScene(); syncTracker(); updateModeUI(); updateInspector(); updateRouteUI();
   if (!restart) logLine('sim', 'Stop');
 }
 
@@ -1296,6 +1305,141 @@ async function pumpSimulation(now) {
   finally { simBusy = false; }
 }
 
+// ================================================================ recorded routes
+// A loaded route can be scrubbed and played in the viewport (states are shown as recorded, no
+// physics) and "Run from here" hands control to the native simulator at the chosen frame by
+// replaying the recorded actions server-side.
+const routeUI = {};
+function buildRoutePanel() {
+  const body = $('route-body');
+  routeUI.empty = el('div', { className: 'route-empty', textContent: 'No route loaded. Use "Load route" (or drop a .jsonl file on the viewport). Routes come from Record / Export route, or from evaluation logs.' });
+  routeUI.play = el('button', { textContent: '▶ Play', title: 'Play or pause the recorded route' });
+  routeUI.back = el('button', { textContent: '◀', title: 'Previous frame' });
+  routeUI.forward = el('button', { textContent: '▶', title: 'Next frame' });
+  routeUI.slider = el('input', { type: 'range', min: 0, max: 0, value: 0, step: 1, ariaLabel: 'Route frame' });
+  routeUI.readout = el('span', { className: 'route-readout' });
+  routeUI.speed = el('select', { ariaLabel: 'Route speed' });
+  for (const speed of [0.25, 0.5, 1, 2, 4, 8, 16]) routeUI.speed.append(el('option', { value: String(speed), textContent: `${speed}×`, selected: speed === 1 }));
+  routeUI.loop = el('input', { type: 'checkbox' });
+  routeUI.run = el('button', { textContent: '⤓ Run from here', title: 'Re-simulate the recorded actions up to this frame and continue under your control (starts paused)' });
+  routeUI.close = el('button', { textContent: 'Close route' });
+  routeUI.info = el('div', { className: 'kv' });
+  routeUI.notes = el('div');
+  routeUI.action = el('div', { className: 'route-action' });
+  const transport = el('div', { className: 'route-row' }, routeUI.play, routeUI.back, routeUI.slider, routeUI.forward, routeUI.readout);
+  const options = el('div', { className: 'route-row' }, el('label', {}, 'Speed ', routeUI.speed), el('label', {}, routeUI.loop, ' Loop'), routeUI.run, routeUI.close);
+  routeUI.panel = el('div', {}, transport, options, routeUI.action, routeUI.notes, routeUI.info);
+  body.replaceChildren(routeUI.empty, routeUI.panel);
+  routeUI.play.addEventListener('click', () => { if (routePlayer && !playback.active) { routePlayer.toggle(); showRouteFrame(); } });
+  routeUI.back.addEventListener('click', () => { if (routePlayer && !playback.active) { routePlayer.step(-1); showRouteFrame(true); } });
+  routeUI.forward.addEventListener('click', () => { if (routePlayer && !playback.active) { routePlayer.step(1); showRouteFrame(true); } });
+  routeUI.slider.addEventListener('input', () => { if (routePlayer && !playback.active) { routePlayer.pause(); routePlayer.seek(routeUI.slider.value); showRouteFrame(true); } });
+  routeUI.speed.addEventListener('change', () => routePlayer?.setSpeed(Number(routeUI.speed.value)));
+  routeUI.loop.addEventListener('change', () => { if (routePlayer) routePlayer.loop = routeUI.loop.checked; });
+  routeUI.run.addEventListener('click', () => runFromRoute());
+  routeUI.close.addEventListener('click', () => closeRoute());
+  updateRouteUI();
+}
+
+function routeStatText(label, value) { return el('div', {}, el('span', { textContent: label }), el('b', { textContent: value })); }
+function updateRouteUI() {
+  if (!routeUI.panel) return;
+  const has = Boolean(route), live = playback.active;
+  routeUI.empty.hidden = has; routeUI.panel.hidden = !has;
+  $('route-badge').hidden = !has;
+  if (!has) return;
+  const frame = routePlayer.frame, summary = routeCheck.summary;
+  routeUI.play.textContent = routePlayer.playing ? '⏸ Pause' : '▶ Play';
+  for (const control of [routeUI.play, routeUI.back, routeUI.forward, routeUI.slider]) control.disabled = live;
+  routeUI.run.disabled = live || simBusy || !level;
+  routeUI.slider.max = routePlayer.lastIndex; routeUI.slider.value = routePlayer.index;
+  const seconds = (route.hasStart ? routePlayer.index : routePlayer.index + 1) / 30;
+  routeUI.readout.textContent = `frame ${routePlayer.index} / ${routePlayer.lastIndex} · ${seconds.toFixed(2)} s`;
+  routeUI.action.textContent = frame.action ? `action [${frame.action.map(x => x.toFixed(2)).join(', ')}]   reward ${frame.reward.toFixed(3)}` : 'start state (no action yet)';
+  routeUI.notes.replaceChildren(...[...routeCheck.warnings.map(text => el('div', { className: 'route-warning', textContent: text })),
+    ...(routeCheck.verification ? [el('div', { className: routeCheck.verification.ok ? 'route-ok' : 'route-warning', textContent: routeCheck.verification.text })] : [])]);
+  routeUI.info.replaceChildren(routeStatText('File', route.name), routeStatText('Level · variant', `${route.level || '—'} · ${route.variant === null ? '—' : route.variant || 'Default'}`),
+    routeStatText('Length', `${summary.steps} actions · ${summary.seconds.toFixed(1)} s`), routeStatText('Path', `${summary.distance.toFixed(1)} m`),
+    routeStatText('Reward', summary.reward.toFixed(2)), routeStatText('Outcome', summary.success ? 'Completed' : summary.terminated ? 'Game over' : summary.truncated ? 'Time limit' : 'Unfinished'),
+    routeStatText('End: stars · coins · deaths', `${summary.stars} · ${summary.coins} · ${summary.deaths}`));
+}
+
+function buildRouteLine() {
+  if (routeLine) { scene.remove(routeLine); routeLine.geometry.dispose(); routeLine.material.dispose(); routeLine = null; }
+  if (!route) return;
+  const points = new Float32Array(route.frames.length * 3);
+  route.frames.forEach((frame, i) => points.set(frame.state.position, i * 3));
+  const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.BufferAttribute(points, 3));
+  routeLine = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: 0xffc857, transparent: true, opacity: .85, depthTest: false }));
+  routeLine.renderOrder = 5; routeLine.frustumCulled = false;
+  scene.add(routeLine);
+}
+
+// Shows the player's current recorded frame in the viewport (not while a live simulation runs).
+function showRouteFrame(jumped = false) {
+  if (!routePlayer || playback.active) return;
+  const entering = !replaying;
+  sim = routePlayer.frame.state; replaying = true;
+  if (entering || jumped) look.clearEffects();
+  $('sim-hud').hidden = false;
+  if (entering) { applyAvatarStyle(); updateInspector(); }
+  updateSimulationView(); updateModeUI(); updateRouteUI();
+}
+function routeTick(now) { if (routePlayer && replaying && !playback.active && routePlayer.advance(now)) showRouteFrame(); else if (routePlayer?.playing === false && routeUI.play?.textContent.includes('Pause')) updateRouteUI(); }
+
+async function loadRouteFile(file) {
+  try {
+    if (playback.active) await stopSimulation();
+    const text = await file.text();
+    const parsed = parseRoute(text, file.name);
+    route = parsed; routePlayer = new RoutePlayer(parsed);
+    routeCheck = { summary: summarize(parsed), warnings: [...parsed.warnings], verification: null };
+    // Switch to the recorded variant when this level has it; a different level is only reported.
+    if (typeof parsed.variant === 'string' && parsed.variant !== variant && (level?.variants || []).some(v => v.id === parsed.variant)) {
+      variant = parsed.variant; $('variant-select').value = variant; elapsed = 0;
+    }
+    routeCheck.warnings.push(...compatibility(parsed, level, variant).map(text => `Route ${text}. Load the matching level for faithful playback.`));
+    buildRouteLine(); rebuildScene();
+    document.querySelector('.dock-tabs [data-tab="route"]').click();
+    routePlayer.seek(0); showRouteFrame(true);
+    logLine('sim', `Route loaded: ${file.name} · ${parsed.frames.length} frames · ${routeCheck.summary.seconds.toFixed(1)} s`);
+    notify(`Route loaded: ${parsed.frames.length} frames`);
+  } catch (error) { notify(error.message, true, 9000); logLine('error', error.message); }
+}
+
+async function closeRoute() {
+  routePlayer?.pause(); route = null; routePlayer = null; routeCheck = null;
+  buildRouteLine();
+  if (replaying) await stopSimulation();
+  updateRouteUI();
+}
+
+// Re-simulates the recorded actions up to the current frame, then hands control over (paused).
+async function runFromRoute() {
+  if (!route || !level || simBusy || playback.active) return;
+  routePlayer.pause();
+  const index = routePlayer.index, actions = actionsUpTo(route, index), expected = stepsFor(route, index);
+  simBusy = true; updateModeUI(); updateRouteUI();
+  notify(`Re-simulating ${actions.length} recorded actions…`, false, 10000);
+  try {
+    prePlayLevel = $('keep-check').checked ? null : structuredClone(level);
+    const result = await api('/api/sim/replay', { method: 'POST', body: JSON.stringify({ level, variant, actions }) });
+    replaying = false;
+    beginSession(result.state, { paused: true });
+    episodeReward = result.reward;
+    const drift = divergence(routePlayer.frame.state, result.state);
+    let text;
+    if (result.steps < expected) text = `The episode ended after ${result.steps} of ${expected} actions here, earlier than in the recording: this level or variant does not reproduce the route.`;
+    else if (drift === null) text = `Re-simulated ${result.steps} actions.`;
+    else if (drift < 0.02) text = `Re-simulation matches the recording at frame ${index} (position differs by ${drift.toFixed(4)} m).`;
+    else text = `Re-simulation drifted ${drift.toFixed(2)} m from the recording at frame ${index}: the level, variant or seed differs from when it was recorded.`;
+    routeCheck.verification = { ok: result.steps >= expected && drift !== null && drift < 0.02, text };
+    logLine('sim', `Run from frame ${index}: ${text}`);
+    notify(`Paused at frame ${index}. ${routeCheck.verification.ok ? '' : 'Note: not an exact match. '}Press F6 / Resume to take control.`, !routeCheck.verification.ok, 9000);
+  } catch (error) { prePlayLevel = null; notify(error.message, true, 9000); logLine('error', error.message); }
+  finally { simBusy = false; updateModeUI(); updateRouteUI(); }
+}
+
 // ================================================================ camera & overlays
 function updateCameraMode() {
   if (!sim || cameraMode === 'free') return;
@@ -1319,7 +1463,7 @@ function setCameraMode(mode) {
 
 let sensorBusy = false, sensorTick = 0;
 async function updateSensors() {
-  if (!overlays.sensors || !sim || sensorBusy || ++sensorTick % 3) return;
+  if (!overlays.sensors || !sim || replaying || sensorBusy || ++sensorTick % 3) return;
   sensorBusy = true;
   try {
     const up = vec(sim.up || [0, 1, 0]).normalize(), reference = Math.abs(up.x) < .95 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
@@ -1603,11 +1747,20 @@ for (const button of document.querySelectorAll('#tool-group [data-tool]')) butto
 $('space-button').addEventListener('click', () => { transformSpace = transformSpace === 'world' ? 'local' : 'world'; applyTransformSnap(); saveSettings(); });
 $('snap-check').addEventListener('change', () => { snapEnabled = $('snap-check').checked; applyTransformSnap(); saveSettings(); });
 $('snap-step').addEventListener('change', () => { snapStep = Number($('snap-step').value); applyTransformSnap(); saveSettings(); });
+$('route-load-button').addEventListener('click', () => $('route-input').click());
+$('route-input').addEventListener('change', async event => { const file = event.target.files[0]; event.target.value = ''; if (file) await loadRouteFile(file); });
+{
+  const host = $('canvas-host');
+  host.addEventListener('dragover', event => { if ([...(event.dataTransfer?.types || [])].includes('Files')) { event.preventDefault(); document.body.classList.add('drop-route'); } });
+  host.addEventListener('dragleave', () => document.body.classList.remove('drop-route'));
+  host.addEventListener('drop', async event => { event.preventDefault(); document.body.classList.remove('drop-route'); const file = event.dataTransfer?.files?.[0]; if (file) await loadRouteFile(file); });
+}
+buildRoutePanel();
 $('console-clear').addEventListener('click', () => { logLines.length = 0; $('console-lines').replaceChildren(); $('console-count').textContent = '0'; });
 
 for (const tab of document.querySelectorAll('.dock-tabs [data-tab]')) tab.addEventListener('click', () => {
   document.querySelectorAll('.dock-tabs [data-tab]').forEach(other => other.classList.toggle('active', other === tab));
-  for (const name of ['console', 'stats', 'visuals']) $(`tab-${name}`).hidden = name !== tab.dataset.tab;
+  for (const name of ['console', 'stats', 'route', 'visuals']) $(`tab-${name}`).hidden = name !== tab.dataset.tab;
   if (tab.dataset.tab === 'stats') renderStatsTab();
   if (tab.dataset.tab === 'visuals') renderVisuals();
 });
@@ -1705,6 +1858,7 @@ function render(now) {
   const delta = Math.min(clock.getDelta(), .1);
   if (animate && !sim) elapsed += delta;
   if (level) animateObjects(sim?.time ?? elapsed);
+  routeTick(now);
   if (sim) { pumpSimulation(now); updateAvatarPresentation(now); updateCameraMode(); updateSensors(); }
   look.update(delta); look.animateSurfaces(world, performance.now() / 1000);
   if (!sim || cameraMode === 'free') controls.update();

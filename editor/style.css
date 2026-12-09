@@ -191,3 +191,14 @@ dialog td:first-child{font-family:Consolas,monospace;color:#9fe5d0;white-space:n
 
 @media(max-width:1100px){:root{--left:200px;--right:240px}.menubar select{width:140px}.menubar .level-picker select{width:170px}}
 @media(max-width:820px){.inspector,#split-right{display:none}#workspace{grid-template-columns:var(--left) 5px 1fr}.legend{display:none}}
+/* route replay panel */
+#route-body{display:grid;gap:8px;font-size:12px}
+#route-body .route-empty{color:#7f96ad;padding:10px 2px}
+#route-body .route-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#route-body input[type=range]{flex:1;min-width:180px}
+#route-body .route-readout{font-variant-numeric:tabular-nums;color:#d8e8f7;min-width:190px}
+#route-body .route-warning{border:1px solid #6b5a2a;background:#2a2412;color:#e6cf8a;border-radius:6px;padding:6px 10px}
+#route-body .route-ok{border:1px solid #2c5b43;background:#102418;color:#9bd8b4;border-radius:6px;padding:6px 10px}
+#route-body .route-action{font-family:ui-monospace,Consolas,monospace;color:#9fb7cf}
+#route-badge{background:#c98a1a}
+body.drop-route #canvas-host{outline:2px dashed #ffc857;outline-offset:-6px}
