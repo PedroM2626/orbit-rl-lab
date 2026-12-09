@@ -1969,6 +1969,61 @@ pub struct State {
     ds_rng: ds_thwomp::Random,
 }
 impl State {
+    /// Carries an earlier episode's progress into a state built from an *edited* level
+    /// (the editor's live reload). Kinematics, clock and score always transfer; every
+    /// per-object table transfers only when the edited level still has the same number of
+    /// objects, so adding or removing one resets that table instead of misaligning it.
+    pub fn adopt(&mut self, old: &State) {
+        self.position = old.position;
+        self.velocity = old.velocity;
+        self.up = old.up;
+        self.facing = old.facing;
+        self.grounded = old.grounded;
+        self.time = old.time;
+        self.steps = old.steps;
+        self.health = old.health;
+        self.coins = old.coins;
+        self.red_coins = old.red_coins;
+        self.purple_coins = old.purple_coins;
+        self.blue_coins = old.blue_coins;
+        self.one_ups = old.one_ups;
+        self.stars = old.stars;
+        self.deaths = old.deaths;
+        self.enemy_kills = old.enemy_kills;
+        if self.avatar.base_character == old.avatar.base_character {
+            self.avatar = old.avatar.clone();
+        }
+        if self.collected.len() == old.collected.len()
+            && self.collectible_spawned.len() == old.collectible_spawned.len()
+            && self.collectible_positions.len() == old.collectible_positions.len()
+            && self.collectible_ttl.len() == old.collectible_ttl.len()
+            && self.expired_collectibles.len() == old.expired_collectibles.len()
+        {
+            self.collected = old.collected.clone();
+            self.collectible_spawned = old.collectible_spawned.clone();
+            self.collectible_positions = old.collectible_positions.clone();
+            self.collectible_ttl = old.collectible_ttl.clone();
+            self.expired_collectibles = old.expired_collectibles.clone();
+        }
+        if self.enemy_health.len() == old.enemy_health.len() {
+            self.enemy_health = old.enemy_health.clone();
+        }
+        if self.visited_waypoints.len() == old.visited_waypoints.len() {
+            self.visited_waypoints = old.visited_waypoints.clone();
+            self.next_waypoint = old.next_waypoint;
+        }
+        if self.activated_switches.len() == old.activated_switches.len() {
+            self.activated_switches = old.activated_switches.clone();
+        }
+        if self.broken_breakables.len() == old.broken_breakables.len() {
+            self.broken_breakables = old.broken_breakables.clone();
+        }
+        if self.mesh_dyn.len() == old.mesh_dyn.len() {
+            for (new, old) in self.mesh_dyn.iter_mut().zip(&old.mesh_dyn) {
+                new.clock = old.clock;
+            }
+        }
+    }
     /// Optional normalized mechanics features, independent of the stable 64-value ABI.
     pub fn mechanics_features(&self, c: &CompiledLevel) -> [f32; FEATURE_DIM] {
         let tank = c.level.fludd.as_ref().map_or(0.0, |f| f.water_max);
@@ -8167,6 +8222,15 @@ impl Batch {
             }
             state.observe(&self.compiled, &mut obs[i * OBS_DIM..(i + 1) * OBS_DIM]);
         }
+        Ok(())
+    }
+    /// Live-reload support: moves environment `index` of `source` (a batch built from an
+    /// earlier version of this level) into this batch. See [`State::adopt`].
+    pub fn adopt(&mut self, index: usize, source: &Snapshot) -> Result<(), String> {
+        self.states
+            .get_mut(index)
+            .ok_or("adopt index out of range")?
+            .adopt(&source.state);
         Ok(())
     }
     pub fn new(level: Level, variant: &str, count: usize, seed: u64) -> Result<Self, String> {

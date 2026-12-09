@@ -422,6 +422,34 @@ pub unsafe extern "C" fn mrl_restore(
         )
     })
 }
+/// Live reload for editors: copies environment `index` of `snapshot` (taken from a
+/// batch built from an earlier version of the level) into `batch`, which is built from
+/// the edited level. Kinematics, clock, score and every per-object table whose object
+/// count is unchanged carry over; everything else keeps its fresh-episode value.
+/// Unlike `mrl_restore`, the level and variant need not match.
+/// # Safety
+/// Valid batch and snapshot; obs has num_envs*64 floats and receives the new observation.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_adopt(
+    batch: *mut Batch,
+    index: usize,
+    snapshot: *const Snapshot,
+    obs: *mut f32,
+) -> i32 {
+    protect(|| {
+        let batch = batch.as_mut().ok_or("null batch")?;
+        let snapshot = snapshot.as_ref().ok_or("null snapshot")?;
+        if obs.is_null() {
+            return Err("null observations".into());
+        }
+        batch.adopt(index, snapshot)?;
+        let out = std::slice::from_raw_parts_mut(obs, batch.states.len() * OBS_DIM);
+        for (i, state) in batch.states.iter().enumerate() {
+            state.observe(&batch.compiled, &mut out[i * OBS_DIM..(i + 1) * OBS_DIM]);
+        }
+        Ok(())
+    })
+}
 /// # Safety
 /// Valid handle and writable float32 buffer of num_envs*64 elements.
 #[no_mangle]

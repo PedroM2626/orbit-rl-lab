@@ -13,3 +13,5 @@ __pycache__/
 /levels/*_static.json
 
 
+/editor/visual_pack/
+/target_fidelity/

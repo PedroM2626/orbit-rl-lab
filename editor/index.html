@@ -7,38 +7,121 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2309111e'/%3E%3Cpath d='M32 8 56 32 32 56 8 32Z' fill='%237ee7c7'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%2309111e'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <header>
-    <a class="brand" href="/">ORBIT <b>RL</b><small>3D ENVIRONMENT LAB</small></a>
+<body class="mode-stopped style-standard">
+  <header class="menubar">
+    <a class="brand" href="/">ORBIT <b>RL</b></a>
+    <nav class="menus" aria-label="Menu">
+      <div class="menu"><button class="menu-title" aria-haspopup="true">File</button><div class="menu-panel">
+        <button data-action="open">Open JSON…</button><button data-action="save">Save level<kbd>Ctrl+S</kbd></button><button data-action="export">Export copy</button>
+      </div></div>
+      <div class="menu"><button class="menu-title" aria-haspopup="true">Edit</button><div class="menu-panel">
+        <button data-action="undo">Undo<kbd>Ctrl+Z</kbd></button><button data-action="redo">Redo<kbd>Ctrl+Y</kbd></button><hr>
+        <button data-action="copy">Copy<kbd>Ctrl+C</kbd></button><button data-action="paste">Paste<kbd>Ctrl+V</kbd></button><button data-action="duplicate">Duplicate<kbd>Ctrl+D</kbd></button><button data-action="delete">Delete<kbd>Del</kbd></button>
+      </div></div>
+      <div class="menu"><button class="menu-title" aria-haspopup="true">View</button><div class="menu-panel">
+        <button data-action="frame">Frame level<kbd>Home</kbd></button><button data-action="focus">Focus selection<kbd>F</kbd></button><hr>
+        <button data-action="toggle-left">Toggle hierarchy</button><button data-action="toggle-right">Toggle inspector</button><button data-action="toggle-dock">Toggle bottom panel</button><button data-action="reset-layout">Reset layout</button>
+      </div></div>
+      <div class="menu"><button class="menu-title" aria-haspopup="true">Play</button><div class="menu-panel">
+        <button data-action="play">Play / Stop<kbd>F5</kbd></button><button data-action="pause">Pause / Resume<kbd>F6</kbd></button><button data-action="step">Step one action<kbd>F10</kbd></button><button data-action="reload-now">Apply edits now<kbd>F7</kbd></button>
+      </div></div>
+      <div class="menu"><button class="menu-title" aria-haspopup="true">Help</button><div class="menu-panel"><button data-action="shortcuts">Keyboard shortcuts</button></div></div>
+    </nav>
     <label class="level-picker">LEVEL <select id="level-select" aria-label="Level" disabled></select></label>
     <label>VARIANT <select id="variant-select" aria-label="Variant"></select></label>
-    <div class="header-actions"><button id="open-button">Open JSON</button><button id="export-button">Export</button><button id="save-button" class="primary">Save level</button></div>
+    <div class="header-actions"><button id="open-button" title="Open a level JSON file">Open JSON</button><button id="export-button">Export</button><button id="save-button" class="primary">Save level</button></div>
     <input id="file-input" type="file" accept=".json,application/json" hidden>
   </header>
-  <main>
-    <aside class="library">
-      <div class="section-title">SCENE <span id="object-count">0</span></div>
+
+  <div class="toolbar" role="toolbar" aria-label="Editor toolbar">
+    <div class="group" id="tool-group" role="group" aria-label="Transform tool">
+      <button data-tool="select" title="Select (Q)" class="active">⌖<span>Select</span></button>
+      <button data-tool="translate" title="Move (W or G)">✥<span>Move</span></button>
+      <button data-tool="rotate" title="Rotate (E)">↻<span>Rotate</span></button>
+      <button data-tool="scale" title="Scale (R)">⤢<span>Scale</span></button>
+    </div>
+    <div class="group">
+      <button id="space-button" title="Gizmo space: world / local">World</button>
+      <label class="check" title="Snap while dragging"><input type="checkbox" id="snap-check"> Snap</label>
+      <select id="snap-step" aria-label="Snap step" title="Snap step"><option value="0.25">0.25 m</option><option value="0.5" selected>0.5 m</option><option value="1">1 m</option><option value="2">2 m</option></select>
+    </div>
+    <div class="group play-group" role="group" aria-label="Simulation">
+      <button id="play-button" class="play" title="Play (F5)" disabled>▶ Play</button>
+      <button id="pause-button" class="pause" title="Pause / resume (F6)" disabled>⏸ Pause</button>
+      <button id="step-button" class="step" title="Step one action while paused (F10)" disabled>⏭ Step</button>
+      <button id="stop-button" class="stop" title="Stop (Esc)" disabled>⏹ Stop</button>
+      <select id="speed-select" aria-label="Simulation speed" title="Simulation speed"></select>
+    </div>
+    <div class="group live-group">
+      <label class="check" title="While playing, edits rebuild the native simulation and keep the character where it is"><input type="checkbox" id="live-check" checked> Live edit</label>
+      <button id="apply-now-button" title="Apply pending edits now (F7)" hidden>Apply now</button>
+      <label class="check" title="Keep what you changed during Play when you press Stop"><input type="checkbox" id="keep-check" checked> Keep edits</label>
+      <label class="check" title="Start a new episode as soon as one ends (like a training worker)"><input type="checkbox" id="auto-check"> Auto-restart</label>
+    </div>
+    <div class="group look-group">
+      <label>Style <select id="style-select" aria-label="Render style"></select></label>
+      <label>View <select id="view-select" aria-label="View mode"></select></label>
+      <label>Camera <select id="camera-select" aria-label="Camera"></select></label>
+      <details class="dropdown" id="overlay-menu"><summary>Overlays</summary><div class="dropdown-panel" id="overlay-list"></div></details>
+    </div>
+  </div>
+
+  <main id="workspace">
+    <aside class="library" id="left-panel">
+      <div class="section-title">HIERARCHY <span id="object-count">0</span></div>
       <input id="search" type="search" placeholder="Search objects…" aria-label="Search objects">
-      <div class="add-controls"><select id="add-kind" aria-label="Object type"><option value="platforms">Platform</option><option value="mesh_box">Box mesh</option><option value="mesh_plane">Plane mesh</option><option value="coin">Coin</option><option value="red_coin">Red coin</option><option value="purple_coin">Purple coin (Galaxy)</option><option value="blue_coin">Blue coin (Sunshine)</option><option value="cloud_flower">Cloud Flower (Galaxy)</option><option value="yoshi_egg">Yoshi egg (Galaxy)</option><option value="launchers">Launch star (Galaxy)</option><option value="gravity_roads">Gravity beam (Galaxy)</option><option value="finish">Course finish</option><option value="nozzle_hover">Hover nozzle</option><option value="nozzle_rocket">Rocket nozzle</option><option value="nozzle_turbo">Turbo nozzle</option><option value="refills">Water refill (Sunshine)</option><option value="star">Star</option><option value="enemies">Enemy</option><option value="hazards">Hazard</option><option value="gravity_fields">Gravity</option><option value="waypoints">Waypoint</option><option value="switches">Switch (ground pound)</option><option value="breakables">Breakable box</option></select><button id="add-button" title="Add object">+</button></div>
-      <div id="object-list" role="listbox" aria-label="Level objects"></div>
+      <div class="add-controls"><select id="add-kind" aria-label="Object type"><option value="platforms">Platform</option><option value="mesh_box">Box mesh</option><option value="mesh_plane">Plane mesh</option><option value="coin">Coin</option><option value="red_coin">Red coin</option><option value="purple_coin">Purple coin (Galaxy)</option><option value="blue_coin">Blue coin (Sunshine)</option><option value="cloud_flower">Cloud Flower (Galaxy)</option><option value="yoshi_egg">Yoshi egg (Galaxy)</option><option value="launchers">Launch star (Galaxy)</option><option value="gravity_roads">Gravity beam (Galaxy)</option><option value="finish">Course finish</option><option value="nozzle_hover">Hover nozzle</option><option value="nozzle_rocket">Rocket nozzle</option><option value="nozzle_turbo">Turbo nozzle</option><option value="refills">Water refill (Sunshine)</option><option value="star">Star</option><option value="enemies">Enemy</option><option value="hazards">Hazard</option><option value="gravity_fields">Gravity</option><option value="waypoints">Waypoint</option><option value="switches">Switch (ground pound)</option><option value="breakables">Breakable box</option></select><button id="add-button" title="Add object at the camera target">+</button></div>
+      <div id="object-list" role="tree" aria-label="Level objects"></div>
       <div class="library-footer"><span class="dot"></span> JSON files · local editing</div>
     </aside>
-    <section id="viewport" aria-label="3D editor">
-      <div class="viewport-top"><div><span class="eyebrow">3D VIEW</span><h1 id="level-title">Loading levels…</h1><p id="level-description"></p></div><div class="view-actions"><button id="frame-button">Frame</button><button id="animate-button" class="active">⏵ Animation</button><button id="avatar-button" class="active">Avatar motion</button><button id="gravity-button">G fields</button><button id="auxiliary-button">Volumes</button><button id="play-button" disabled>▶ Play</button><button id="record-button" disabled>● Record</button><button id="route-export-button" disabled>Export route</button></div></div>
-      <div id="canvas-host"></div>
-      <div class="viewport-bottom"><span>Drag to orbit · scroll to zoom · click to select</span><span id="coordinates">Y ↑</span></div>
-      <div id="status" role="status">Initializing renderer…</div>
-      <div id="sim-hud" hidden></div>
-      <div class="legend"><span><i class="coin"></i>Coin</span><span><i class="star"></i>Star</span><span><i class="enemy"></i>Enemy</span><span><i class="spawn"></i>Start</span><span><i class="waypoint"></i>Waypoint</span><span><i class="switch"></i>Switch</span><span><i class="box"></i>Box</span></div>
+    <div class="splitter v" id="split-left" role="separator" aria-orientation="vertical" title="Drag to resize"></div>
+
+    <section id="center">
+      <section id="viewport" aria-label="3D editor">
+        <div class="viewport-top">
+          <div class="titles"><span class="eyebrow" id="mode-badge">SCENE</span><h1 id="level-title">Loading levels…</h1><p id="level-description"></p></div>
+          <div class="view-actions">
+            <button id="frame-button" title="Frame the level (Home)">Frame</button>
+            <button id="animate-button" class="active" title="Animate platforms and enemies while editing">⏵ Animation</button>
+            <button id="avatar-button" class="active">Avatar motion</button>
+            <button id="gravity-button">G fields</button>
+            <button id="auxiliary-button">Volumes</button>
+            <button id="record-button" disabled>● Record</button>
+            <button id="route-export-button" disabled>Export route</button>
+          </div>
+        </div>
+        <div id="canvas-host"></div>
+        <div id="headless-panel" hidden><strong>Headless</strong><span>Nothing is drawn. The simulator runs as fast as the server allows.</span><div id="headless-stats"></div></div>
+        <div class="viewport-bottom"><span id="hint">Drag to orbit · scroll to zoom · click to select</span><span id="coordinates">Y ↑</span></div>
+        <div id="render-stats" hidden></div>
+        <div id="status" role="status">Initializing renderer…</div>
+        <div id="sim-hud" hidden></div>
+        <div class="legend"><span><i class="coin"></i>Coin</span><span><i class="star"></i>Star</span><span><i class="enemy"></i>Enemy</span><span><i class="spawn"></i>Start</span><span><i class="waypoint"></i>Waypoint</span><span><i class="switch"></i>Switch</span><span><i class="box"></i>Box</span></div>
+      </section>
+      <div class="splitter h" id="split-bottom" role="separator" aria-orientation="horizontal" title="Drag to resize"></div>
+      <section id="dock" aria-label="Console and settings">
+        <div class="dock-tabs" role="tablist">
+          <button role="tab" data-tab="console" class="active">Console <span id="console-count" class="badge">0</span></button>
+          <button role="tab" data-tab="stats">Simulation</button>
+          <button role="tab" data-tab="visuals">Visuals</button>
+          <span class="spacer"></span><button id="console-clear" title="Clear the console">Clear</button>
+        </div>
+        <div class="dock-body" id="tab-console" role="tabpanel"><div id="console-lines"></div></div>
+        <div class="dock-body" id="tab-stats" role="tabpanel" hidden><div id="stats-body"></div></div>
+        <div class="dock-body" id="tab-visuals" role="tabpanel" hidden><div id="visuals-body"></div></div>
+      </section>
     </section>
-    <aside class="inspector">
-      <div class="section-title">PROPERTIES <span id="selected-type">LEVEL</span></div>
+    <div class="splitter v" id="split-right" role="separator" aria-orientation="vertical" title="Drag to resize"></div>
+
+    <aside class="inspector" id="right-panel">
+      <div class="section-title">INSPECTOR <span id="selected-type">LEVEL</span></div>
       <div id="inspector-content"></div>
       <details class="json-panel" id="json-details"><summary>Object JSON</summary><textarea id="object-json" spellcheck="false" aria-label="Object JSON"></textarea><button id="apply-json">Apply JSON</button></details>
       <div class="inspector-actions"><button id="duplicate-button">Duplicate</button><button id="delete-button" class="danger">Delete</button></div>
       <div class="note" id="provenance-note">Approximate authored geometry; this editor preserves the file's additional fields.</div>
     </aside>
   </main>
+  <dialog id="shortcuts-dialog"><form method="dialog"><h2>Keyboard shortcuts</h2><table id="shortcuts-table"></table><button>Close</button></form></dialog>
   <script type="module" src="app.js"></script>
 </body>
 </html>

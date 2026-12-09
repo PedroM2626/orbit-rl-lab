@@ -58,6 +58,36 @@ class SDKPackageTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 package_sdk.verify(corrupt, native=False)
 
+    def test_detailed_visual_pack_is_opt_in(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name in ("python/mario_rl/env.py", "editor/app.js", "editor/history.mjs", "tools/visual_pack.py",
+                         "LICENSE", "include/mario_rl.h", "levels/tutorial.json", "examples/smoke.py"):
+                p = root / name
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text("{}")
+            pack = root / "editor/visual_pack"
+            (pack / "textures").mkdir(parents=True)
+            (pack / "textures/stone_albedo.png").write_bytes(b"\x89PNG" + b"0" * 2000)
+            (pack / "manifest.json").write_text("{}")
+            native = root / "mario_rl.dll"
+            native.write_bytes(b"test binary")
+            plain = package_sdk.package(root, native, root / "plain.zip")
+            self.assertFalse(plain["visual_pack_included"])
+            self.assertFalse([n for n in plain["files"] if "visual_pack/" in n])
+            self.assertIn("editor/history.mjs", plain["files"])
+            self.assertIn("tools/visual_pack.py", plain["files"])
+            with zipfile.ZipFile(root / "plain.zip") as archive:
+                self.assertIn(b"NOT included", archive.read("README_SDK.md"))
+            full = package_sdk.package(root, native, root / "full.zip", with_visual_pack=True)
+            self.assertTrue(full["visual_pack_included"])
+            self.assertIn("editor/visual_pack/textures/stone_albedo.png", full["files"])
+            self.assertIn("editor/visual_pack/manifest.json", full["files"])
+            self.assertTrue(package_sdk.verify(root / "full.zip", native=False)["checksums_verified"])
+            (pack / "manifest.json").unlink()
+            with self.assertRaises(ValueError):
+                package_sdk.package(root, native, root / "missing.zip", with_visual_pack=True)
+
     def test_real_sdk_loads_its_bundled_library_from_an_extracted_directory(self):
         try:
             from mario_rl.env import _find_library

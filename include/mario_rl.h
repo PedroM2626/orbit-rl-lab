@@ -19,6 +19,12 @@ void mrl_destroy(void *handle);
 void *mrl_snapshot(const void *handle, size_t index);
 void mrl_snapshot_destroy(void *snapshot);
 int mrl_restore(void *handle, const void *snapshot, const uint8_t *mask, float *observations);
+/* Live reload (level editors): moves environment `index` of a snapshot taken from an
+ * EARLIER version of the level into this batch, which was built from the edited level.
+ * Position, velocity, clock, score and each per-object table whose object count is
+ * unchanged carry over; the rest keeps its fresh-episode value. Level/variant need
+ * not match (unlike mrl_restore). obs receives num_envs*64 floats. */
+int mrl_adopt(void *handle, size_t index, const void *snapshot, float *observations);
 /* Camera-space triangles [N,3,3], lit RGB [N,3], uint8 RGB output [H,W,3]. */
 int mrl_rasterize(const float *triangles, const float *colors, size_t count,
                   size_t width, size_t height, float focal, float far_plane, uint8_t *rgb);

@@ -19,7 +19,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def package(root, library, output):
+def package(root, library, output, with_visual_pack=False):
     root, library, output = (
         Path(root).resolve(),
         Path(library).resolve(),
@@ -63,6 +63,19 @@ def package(root, library, output):
             if not source.resolve().is_relative_to(root / base):
                 raise ValueError("SDK sources must stay inside the selected root")
             files[source.relative_to(root).as_posix()] = source
+    pack = root / "editor" / "visual_pack"
+    if with_visual_pack:
+        # Optional, large (5-40 MB) procedurally generated textures for the
+        # editor's Detailed style. Off by default; the editor works without it.
+        if not (pack / "manifest.json").is_file():
+            raise ValueError(
+                "No visual pack to include; run tools/visual_pack.py build first"
+            )
+        for source in pack.rglob("*"):
+            if source.is_file() and source.suffix.lower() in (".png", ".json"):
+                if not source.resolve().is_relative_to(pack.resolve()):
+                    raise ValueError("Visual pack files must stay inside the pack")
+                files[source.relative_to(root).as_posix()] = source
     for name in (
         "LICENSE",
         "include/mario_rl.h",
@@ -70,6 +83,8 @@ def package(root, library, output):
         "examples/smoke.py",
     ):
         files[name] = root / name
+    if (root / "tools/visual_pack.py").is_file():
+        files["tools/visual_pack.py"] = root / "tools/visual_pack.py"
     payload = {name: source.read_bytes() for name, source in files.items()}
     payload["README_SDK.md"] = (
         "# Mario RL native SDK\n\n"
@@ -79,7 +94,13 @@ def package(root, library, output):
         + platform.machine()
         + ", the Python SDK, "
         "offline editor and the project's authored tutorial. Imported game levels and ROMs are excluded.\n\n"
-        "Requires a matching 64-bit Python installation. From the extracted directory:\n\n"
+        + (
+            "The optional Detailed-visuals pack is included (editor/visual_pack).\n\n"
+            if with_visual_pack
+            else "The optional Detailed-visuals pack is NOT included; the editor works without it. "
+            "Generate it from the editor's Visuals tab or with `python tools/visual_pack.py build`.\n\n"
+        )
+        + "Requires a matching 64-bit Python installation. From the extracted directory:\n\n"
         "```\npython -m pip install -e python\npython examples/smoke.py --level levels/tutorial.json --num-envs 4 --steps 64\n"
         "python editor/server.py\n```\n\nOpen http://127.0.0.1:8765 for the editor. "
         "The SDK discovers its bundled library in target/release. Install python[gym] for Gymnasium, "
@@ -94,6 +115,7 @@ def package(root, library, output):
         "machine": platform.machine(),
         "native_library": "target/release/" + native_name,
         "game_assets_included": False,
+        "visual_pack_included": bool(with_visual_pack),
         "files": {
             name: {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
             for name, data in sorted(payload.items())
@@ -200,19 +222,25 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument("--verify", type=Path)
     parser.add_argument("--checksums-only", action="store_true")
+    parser.add_argument(
+        "--with-detailed-visuals",
+        action="store_true",
+        help="also bundle editor/visual_pack (optional, 5-40 MB; off by default)",
+    )
     args = parser.parse_args()
     if args.verify:
         print(json.dumps(verify(args.verify, not args.checksums_only)))
         return
     if not args.library or not args.output:
         parser.error("Use --library and --output, or --verify")
-    manifest = package(ROOT, args.library, args.output)
+    manifest = package(ROOT, args.library, args.output, args.with_detailed_visuals)
     print(
         json.dumps(
             {
                 "output": str(args.output.resolve()),
                 "files": len(manifest["files"]),
                 "game_assets_included": False,
+                "visual_pack_included": manifest["visual_pack_included"],
             }
         )
     )

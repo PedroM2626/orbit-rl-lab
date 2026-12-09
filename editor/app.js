@@ -4,13 +4,22 @@ import { TransformControls } from './vendor/TransformControls.js';
 import { collectibleVisible, runtimeEffects, RouteRecording, characterChoices, powerupItems, facingHeading, avatarPose, avatarStatus } from './runtime.mjs';
 import {waterBox, moveWater, waterRectangle} from './authoring.mjs';
 import {meshPrimitive, meshSetVertex, meshAddVertex, meshRemoveVertex, meshSetFace, meshAddFace, meshRemoveFace, meshScale, meshExtrude} from './mesh_authoring.mjs';
+import { History, ChangeTracker, selectionAfter, OBJECT_GROUPS } from './history.mjs';
+import { Playback, SPEEDS, batches, speedLabel } from './playback.mjs';
+import { Reloader } from './reloader.mjs';
+import { STYLES, STYLE_ORDER, VIEW_MODES, VIEW_ORDER, CAMERA_MODES, CAMERA_ORDER, OVERLAYS, resolveStyle } from './looks.mjs';
+import { Look } from './look.mjs';
 
 const $ = (id) => document.getElementById(id);
-const groups = ['platforms', 'meshes', 'collectibles', 'enemies', 'hazards', 'gravity_fields', 'waypoints', 'switches', 'breakables', 'poles', 'hearts', 'refills', 'launchers', 'gravity_roads'];
+const groups = OBJECT_GROUPS;
 const labels = { platforms: 'PLATFORM', meshes: 'MESH', collectibles: 'COLLECTIBLE', enemies: 'ENEMY', hazards: 'HAZARD', gravity_fields: 'GRAVITY', waypoints: 'WAYPOINT', switches: 'SWITCH', breakables: 'BREAKABLE', launchers: 'LAUNCH STAR' };
 const icons = { platforms: '▱', meshes: '△', collectibles: '●', enemies: '◉', hazards: '▲', gravity_fields: '◎', waypoints: '◆', switches: '⬣', breakables: '▣', launchers: '✦' };
 labels.refills = 'REFILL'; icons.refills = '◈';
 labels.gravity_roads = 'GRAVITY BEAM'; icons.gravity_roads = '⇧';
+labels.poles = 'POLE'; icons.poles = '│'; labels.hearts = 'HEART'; icons.hearts = '♥';
+const groupTitles = { platforms: 'Platforms', meshes: 'Meshes', collectibles: 'Collectibles', enemies: 'Enemies', hazards: 'Hazards', gravity_fields: 'Gravity', waypoints: 'Waypoints', switches: 'Switches', breakables: 'Breakables', poles: 'Poles', hearts: 'Hearts', refills: 'Refills', launchers: 'Launch stars', gravity_roads: 'Gravity beams' };
+const ROTATABLE = ['platforms', 'meshes', 'hazards', 'gravity_fields'];
+const SCALABLE = ['platforms', 'meshes', 'hazards', 'breakables', 'enemies', 'collectibles', 'switches', 'waypoints', 'refills', 'hearts'];
 const palette = { stone: 0x7790a3, metal: 0x7e9aab, wood: 0xb17b50, clock: 0x8f7956, clockwork: 0xa18a60, copper: 0xc1885c, gold: 0xdfbb5f, candy: 0xe8a6c9, cake: 0xe9c6b0, chocolate: 0x80584a, cookie: 0xc49a69, moon: 0x9babc4, lava_rock: 0x716582, ice: 0x8edadd, lava: 0xe86e44, grass: 0x6aaf8d, default: 0x5c8c9e };
 let level = null, filename = '', selected = null, dirty = false, variant = '', showGravity = false, loadToken = 0;
 let animate = true, elapsed = 0, sim = null, simBusy = false, lastStep = 0, statusTimer;
@@ -19,6 +28,16 @@ let meshXray = true;
 let avatarAnimation = true;
 let showAuxiliary = false;
 let recording = null, recordActive = false;
+const history = new History(), tracker = new ChangeTracker(history);
+const playback = new Playback();
+const reloader = new Reloader(() => reloadSimulation(), { delay: 160 });
+const logLines = [];
+let applyingHistory = false, clipboard = null, dragging = null, episodeReward = 0, episodeCount = 0, pendingEdits = false;
+let cameraMode = 'free', styleId = 'standard', viewId = 'shaded', quality = 1, transformSpace = 'world', snapEnabled = false, snapStep = .5, toolPausedAnimation = false;
+const hiddenIds = new Set(), lockedIds = new Set(), collapsedGroups = new Set();
+const overlays = Object.fromEntries(Object.entries(OVERLAYS).map(([key, value]) => [key, value.default]));
+let prePlayLevel = null, simPrevious = null, reloadInfo = null, speedBeforeHeadless = null, replaying = false;
+const perf = { fps: 0, frameMs: 0, stepsPerSecond: 0, stepsWindow: 0, windowStart: 0, lastDraw: 0, rendered: 0 };
 const inspectorOpen = new Set();
 const meshToolStates = new WeakMap();
 let meshGuide = null, meshGuideOwner = null, meshGuideVertex = -1, meshGuideFace = -1;
@@ -50,13 +69,19 @@ transform.setSize(.8);
 transform.setSpace('world');
 scene.add(transform.getHelper());
 transform.addEventListener('dragging-changed', event => {
-  controls.enabled = !event.value;
-  if (!event.value) updateInspector();
+  controls.enabled = !event.value && (!sim || cameraMode === 'free');
+  if (event.value) {
+    dragging = renderObjects.find(entry => selected?.group === entry.group && selected?.index === entry.index) || null;
+    reloader.hold();
+  } else {
+    if (transformMode === 'scale' && dragging) commitScale(dragging);
+    dragging = null; trackChange(); reloader.release(); updateInspector();
+  }
 });
 transform.addEventListener('objectChange', () => {
   const object = selectedObject();
   const item = renderObjects.find(entry => selected?.group === entry.group && selected?.index === entry.index);
-  if (!object || !item || sim) return;
+  if (!object || !item || transformMode === 'scale') return;       // scale is applied on release
   if (transformMode === 'translate') {
     const key = selected.group === 'gravity_fields' ? 'center' : 'position';
     if (selected.group === 'enemies' && object.patrol?.length) {
@@ -78,7 +103,7 @@ transform.addEventListener('objectChange', () => {
     object.rotation = [item.node.rotation.x, item.node.rotation.y, item.node.rotation.z];
     item.baseQuaternion.copy(item.node.quaternion);
   }
-  markDirty(); refreshSelection();
+  markDirty({ track: false, reload: false }); refreshSelection();
 });
 const ambient = new THREE.HemisphereLight(0xd6edff, 0x192e39, 2.8);
 scene.add(ambient);
@@ -88,6 +113,8 @@ scene.add(sun);
 const fill = new THREE.DirectionalLight(0x83b9ff, 1.7);
 fill.position.set(-40, 20, -40);
 scene.add(fill);
+scene.add(sun.target);
+const look = new Look({ scene, renderer, camera, ambient, sun, fill });
 const world = new THREE.Group();
 scene.add(world);
 const effects = new THREE.Group();
@@ -161,11 +188,17 @@ function updateAvatarPresentation(now) {
   limbs[0].rotation.x = pose.left; limbs[1].rotation.x = -pose.left;
   limbs[2].rotation.x = pose.right; limbs[3].rotation.x = -pose.right;
   body.rotation.x = pose.lean; body.position.y = .47 + pose.bob;
+  if (resolveStyle(styleId).animations === 'full') {
+    const vertical = vec(sim.velocity || [0, 0, 0]).dot(vec(sim.up || [0, 1, 0]).normalize());
+    const stretch = THREE.MathUtils.clamp(vertical * .018, -.14, .22);
+    body.scale.set(1 - stretch * .5, 1 + stretch, 1 - stretch * .5);
+  } else body.scale.set(1, 1, 1);
 }
 player.visible = false;
 scene.add(player);
 
 function notify(message, error = false, duration = 4500) {
+  logLine(error ? 'error' : 'info', message);
   $('status').textContent = message;
   $('status').style.borderColor = error ? '#985b53' : '#2d5353';
   $('status').style.color = error ? '#ffb9ae' : '#a8e4d6';
@@ -185,7 +218,10 @@ function vec(value, fallback = [0, 0, 0]) { return new THREE.Vector3(...(Array.i
 function isActive(object) { return !object.variants?.length || object.variants.includes(variant); }
 function isStar(object) { return object.kind === 'star' || object.kind === 'grand_star'; }
 function isAuxiliary(group, object) { return group === 'meshes' && /invisiblewall|invisiblepolygon|invisible.*collision/i.test(object.id || '') || group === 'hazards' && (object.kind === 'kill' || /deatharea/i.test(object.id || '')); }
-function isVisibleEntry(group, object) { return isActive(object) && (group !== 'gravity_fields' || showGravity) && (!isAuxiliary(group, object) || showAuxiliary); }
+function entryKey(group, object) { return `${group}:${object?.id ?? ''}`; }
+function isHiddenInEditor(group, object) { return hiddenIds.has(entryKey(group, object)); }
+function isLocked(group, object) { return lockedIds.has(entryKey(group, object)); }
+function isVisibleEntry(group, object) { return isActive(object) && !isHiddenInEditor(group, object) && (group !== 'gravity_fields' || showGravity) && (!isAuxiliary(group, object) || showAuxiliary); }
 function isWorldVisible(node) { for (let current = node; current; current = current.parent) if (!current.visible) return false; return true; }
 function entries() { return groups.flatMap(group => (level?.[group] || []).map((object, index) => ({ group, object, index }))); }
 function selectedObject() { return selected ? level?.[selected.group]?.[selected.index] : null; }
@@ -376,6 +412,7 @@ function rebuildScene(keepSelection = true) {
 
   transform.detach();
   clearMeshGuide();
+  look.meshXray = meshXray;
   world.children.forEach(disposeTree);
   world.clear();
   renderObjects.length = 0;
@@ -386,6 +423,7 @@ function rebuildScene(keepSelection = true) {
     node.userData.entry = entry;
     node.traverse(child => { child.userData.entry = entry; });
     node.visible = isVisibleEntry(entry.group, entry.object);
+    look.decorate(node, entry);
     world.add(node);
     renderObjects.push({ ...entry, node, pathData, basePosition: node.position.clone(), baseQuaternion: node.quaternion.clone() });
   }
@@ -411,7 +449,7 @@ function rebuildScene(keepSelection = true) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(body.vertices.flat(), 3));
     geometry.setIndex(body.triangles.flat());
-    const surface = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: 0x3aa0ff, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
+    const surface = look.waterSurface(geometry);
     surface.userData.water = true;
     world.add(surface);
   }
@@ -425,12 +463,12 @@ function refreshSelection() {
   const found = renderObjects.find(o => selected && o.group === selected.group && o.index === selected.index);
   selectionBox.visible = Boolean(found?.node.visible);
   if (found) selectionBox.setFromObject(found.node);
-  const supportsMode = found && (transformMode === 'translate' || transformMode === 'rotate' && ['platforms', 'meshes', 'hazards', 'gravity_fields'].includes(found.group));
-  if (supportsMode && found.node.visible && !sim) {
+  const supportsMode = found && !isLocked(found.group, found.object) && (transformMode === 'translate' || transformMode === 'rotate' && ROTATABLE.includes(found.group) || transformMode === 'scale' && SCALABLE.includes(found.group));
+  if (supportsMode && found.node.visible) {
     transform.setMode(transformMode);
     if (transform.object !== found.node) transform.attach(found.node);
   } else if (transform.object) transform.detach();
-  if (found?.group === 'meshes' && !sim) {
+  if (found?.group === 'meshes') {
     const object=found.object, state=meshToolState(object);
     state.vertex=Math.max(0,Math.min(state.vertex,(object.vertices?.length||1)-1));
     state.face=Math.max(0,Math.min(state.face,(object.triangles?.length||1)-1));
@@ -453,11 +491,41 @@ function refreshSelection() {
 }
 
 function setTransformMode(mode) {
-  if (!transformMode && mode) { resumeAnimation = animate; animate = false; }
-  if (transformMode && !mode) animate = resumeAnimation;
+  // Gizmos freeze the preview animation so the base pose can be edited; while the
+  // simulation runs the simulator owns the motion and there is nothing to freeze.
+  if (mode && !sim && !toolPausedAnimation) { resumeAnimation = animate; animate = false; toolPausedAnimation = true; }
+  if (!mode && toolPausedAnimation) { animate = resumeAnimation; toolPausedAnimation = false; }
   transformMode = mode;
   $('animate-button').classList.toggle('active', animate);
+  for (const button of document.querySelectorAll('#tool-group [data-tool]')) button.classList.toggle('active', (button.dataset.tool === 'select' && !mode) || button.dataset.tool === mode);
   refreshSelection(); updateInspector();
+}
+const setTool = tool => setTransformMode(tool === 'select' ? null : tool);
+
+function applyTransformSnap() {
+  transform.setTranslationSnap(snapEnabled ? snapStep : null);
+  transform.setRotationSnap(snapEnabled ? THREE.MathUtils.degToRad(15) : null);
+  transform.setScaleSnap(snapEnabled ? .1 : null);
+  transform.setSpace(transformSpace);
+  $('space-button').textContent = transformSpace === 'world' ? 'World' : 'Local';
+}
+
+const roundTo = value => Math.round(value * 1000) / 1000;
+function commitScale(item) {
+  const { node, object, group } = item;
+  const factor = node.scale.clone(); node.scale.set(1, 1, 1);
+  if (factor.distanceToSquared(new THREE.Vector3(1, 1, 1)) < 1e-10) return;
+  const uniform = Math.max(.01, (factor.x + factor.y + factor.z) / 3), axes = factor.toArray();
+  const scaled = (values, fallback) => (values || fallback).map((v, i) => Math.max(.01, roundTo(v * axes[i])));
+  try {
+    if (group === 'platforms' && object.shape === 'sphere') object.radius = Math.max(.01, roundTo((object.radius || 1) * uniform));
+    else if (group === 'platforms') object.size = scaled(object.size, [2, .5, 2]);
+    else if (group === 'hazards' || group === 'breakables') object.size = scaled(object.size, [2, .2, 2]);
+    else if (group === 'meshes') meshScale(object, axes);
+    else if (object.radius !== undefined) object.radius = Math.max(.01, roundTo(object.radius * uniform));
+    else return;
+    markDirty(); rebuildScene();
+  } catch (error) { notify(error.message, true); rebuildScene(); }
 }
 
 function renderList() {
@@ -466,41 +534,91 @@ function renderList() {
   list.replaceChildren();
   const all = entries();
   $('object-count').textContent = all.length;
+  const byGroup = new Map();
   for (const entry of all) {
-    const { object, group, index } = entry;
-    const name = object.id || `${group}_${index}`;
-    if (!`${name} ${object.kind || ''} ${group}`.toLowerCase().includes(filter)) continue;
-    const row = document.createElement('button');
-    row.className = 'object-row' + (selected?.group === group && selected?.index === index ? ' selected' : '');
-    row.role = 'option';
-    row.setAttribute('aria-selected', String(selected?.group === group && selected?.index === index));
-    row.style.opacity = isActive(object) ? isAuxiliary(group, object) && !showAuxiliary ? '.48' : '1' : '.36';
-    if (isAuxiliary(group, object)) row.title = 'Auxiliary volume: use Volumes to show it. Its collision stays active in the simulator.';
-    const icon = document.createElement('span');
-    icon.className = 'object-icon';
-    icon.textContent = isStar(object) ? '★' : icons[group];
-    icon.style.color = group === 'collectibles' ? ({ red_coin: '#f98f84', purple_coin: '#b88cf5', blue_coin: '#6db7ff' }[object.kind] || '#ffd775') : group === 'enemies' ? '#e28b7e' : group === 'gravity_fields' ? '#8dcce7' : group === 'waypoints' ? '#b59cf5' : group === 'switches' ? '#6db7ff' : group === 'breakables' ? '#e0a26b' : '#8fadc4';
-    const label = document.createElement('span');
-    label.textContent = name;
-    label.style.overflow = 'hidden';
-    label.style.textOverflow = 'ellipsis';
-    row.append(icon, label);
-    row.addEventListener('click', () => select(entry));
-    row.addEventListener('dblclick', () => { select(entry); focusSelection(); });
-    list.append(row);
+    const name = entry.object.id || `${entry.group}_${entry.index}`;
+    if (!`${name} ${entry.object.kind || ''} ${entry.group}`.toLowerCase().includes(filter)) continue;
+    if (!byGroup.has(entry.group)) byGroup.set(entry.group, []);
+    byGroup.get(entry.group).push(entry);
+  }
+  for (const [group, items] of byGroup) {
+    const section = document.createElement('div');
+    section.className = 'tree-group' + (collapsedGroups.has(group) && !filter ? ' closed' : '');
+    const head = document.createElement('button'); head.className = 'tree-head'; head.setAttribute('aria-expanded', String(!section.classList.contains('closed')));
+    head.innerHTML = '<span class="caret">▾</span>'; head.append(document.createTextNode(groupTitles[group] || group));
+    const count = document.createElement('span'); count.className = 'count'; count.textContent = items.length; head.append(count);
+    head.addEventListener('click', () => { if (collapsedGroups.has(group)) collapsedGroups.delete(group); else collapsedGroups.add(group); renderList(); });
+    const body = document.createElement('div'); body.className = 'tree-items'; section.append(head, body);
+    for (const entry of items) {
+      const { object, index } = entry;
+      const name = object.id || `${group}_${index}`;
+      const isSelected = selected?.group === group && selected?.index === index;
+      const row = document.createElement('div');
+      row.className = 'object-row' + (isSelected ? ' selected' : '') + (isHiddenInEditor(group, object) ? ' hidden-in-editor' : '');
+      row.role = 'treeitem'; row.tabIndex = 0;
+      row.setAttribute('aria-selected', String(isSelected));
+      row.style.opacity = isActive(object) ? isAuxiliary(group, object) && !showAuxiliary ? '.48' : '1' : '.36';
+      if (isAuxiliary(group, object)) row.title = 'Auxiliary volume: use Volumes to show it. Its collision stays active in the simulator.';
+      const icon = document.createElement('span');
+      icon.className = 'object-icon';
+      icon.textContent = isStar(object) ? '★' : icons[group];
+      icon.style.color = group === 'collectibles' ? ({ red_coin: '#f98f84', purple_coin: '#b88cf5', blue_coin: '#6db7ff' }[object.kind] || '#ffd775') : group === 'enemies' ? '#e28b7e' : group === 'gravity_fields' ? '#8dcce7' : group === 'waypoints' ? '#b59cf5' : group === 'switches' ? '#6db7ff' : group === 'breakables' ? '#e0a26b' : '#8fadc4';
+      const label = document.createElement('span'); label.className = 'name'; label.textContent = name;
+      const toggle = (symbol, active, title, action) => {
+        const button = document.createElement('button'); button.className = 'row-toggle' + (active ? ' on' : ''); button.textContent = symbol; button.title = title;
+        button.addEventListener('click', event => { event.stopPropagation(); action(); }); return button;
+      };
+      const key = entryKey(group, object);
+      row.append(icon, label,
+        toggle(lockedIds.has(key) ? '🔒' : '🔓', lockedIds.has(key), 'Lock: not selectable in the viewport', () => { if (lockedIds.has(key)) lockedIds.delete(key); else lockedIds.add(key); refreshSelection(); renderList(); }),
+        toggle(hiddenIds.has(key) ? '◌' : '👁', hiddenIds.has(key), 'Hide in the editor view (the simulator still sees it)', () => { if (hiddenIds.has(key)) hiddenIds.delete(key); else hiddenIds.add(key); renderList(); }));
+      row.addEventListener('click', () => select(entry));
+      row.addEventListener('dblclick', () => { select(entry); focusSelection(); });
+      row.addEventListener('keydown', event => { if (event.key === 'Enter') select(entry); });
+      body.append(row);
+    }
+    list.append(section);
   }
 }
 
 function select(entry) {
   selected = entry ? { group: entry.group, index: entry.index } : null;
+  syncTracker();
   refreshSelection();
   renderList();
   updateInspector();
 }
 
-function markDirty() {
+// Every edit funnels through here. `track` records an undo step; `reload` asks the
+// running simulation (if any) to rebuild from the edited level.
+function markDirty(options = {}) {
   dirty = true;
   $('save-button').textContent = 'Save level •';
+  if (options.track !== false) trackChange();
+  if (options.reload !== false) requestReload();
+}
+function syncTracker() { tracker.syncObject(selectedObject()); tracker.syncRoot(level); updateHistoryButtons(); }
+function trackChange() {
+  if (!level || applyingHistory) return;
+  if (selected) tracker.commitObject(selected.group, selected.index, selectedObject());
+  else tracker.commitRoot(level);
+  updateHistoryButtons();
+}
+function recordStructural(op) { history.record(op); syncTracker(); }
+function updateHistoryButtons() {
+  for (const [action, enabled] of [['undo', history.canUndo], ['redo', history.canRedo]]) document.querySelectorAll(`[data-action="${action}"]`).forEach(button => { button.disabled = !enabled; });
+}
+function applyHistory(redo) {
+  const op = redo ? history.redo(level) : history.undo(level);
+  if (!op) return;
+  applyingHistory = true;
+  try {
+    selected = selectionAfter(op, !redo);
+    if (op.type === 'root' && op.key === 'variants') updateVariantOptions();
+    syncTracker(); rebuildScene();
+  } finally { applyingHistory = false; }
+  markDirty({ track: false });
+  logLine('edit', `${redo ? 'Redo' : 'Undo'}: ${op.type === 'set' ? `edit ${op.group}[${op.index}]` : op.type === 'root' ? `edit ${op.key}` : `${op.type} ${op.group}`}`);
 }
 
 function makeField(label, value, onChange, options = {}) {
@@ -550,12 +668,11 @@ function meshTools(panel, object) {
   const capture=()=>structuredClone({vertices:object.vertices,triangles:object.triangles,...(object.surfaces===undefined?{}:{surfaces:object.surfaces})});
   const restore=before=>{object.vertices=before.vertices;object.triangles=before.triangles;if(before.surfaces===undefined)delete object.surfaces;else object.surfaces=before.surfaces;};
   const edit=fn=>{
-    if (sim) return;
     const before=capture();
     try { fn(); state.undo.push(before); if(state.undo.length>8)state.undo.shift(); markDirty(); rebuildScene(); }
     catch(error) {restore(before);notify(error.message,true);updateInspector();refreshSelection();}
   };
-  const button=(label,fn,disabled=false)=>{const b=document.createElement('button');b.textContent=label;b.disabled=Boolean(sim)||disabled;b.addEventListener('click',fn);details.append(b);};
+  const button=(label,fn,disabled=false)=>{const b=document.createElement('button');b.textContent=label;b.disabled=disabled;b.addEventListener('click',fn);details.append(b);};
   const field=(label,value,fn,step)=>details.append(makeField(label,value,fn,{step}));
   const choose=(kind,length)=>{
     state[kind]=Math.max(0,Math.min(state[kind],length-1));
@@ -582,7 +699,7 @@ function meshTools(panel, object) {
   button('Add face',()=>edit(()=>{state.face=meshAddFace(object,state.newFace);}));
   field('Scale local geometry · factors',state.scale,next=>{state.scale=next;});
   button('Apply geometry scale',()=>edit(()=>meshScale(object,state.scale)));
-  button('Undo mesh edit',()=>{if(sim)return;const before=state.undo.pop();if(before){restore(before);markDirty();rebuildScene();}},!state.undo.length);
+  button('Undo mesh edit',()=>{const before=state.undo.pop();if(before){restore(before);markDirty();rebuildScene();}},!state.undo.length);
 }
 
 function environmentTools(panel) {
@@ -593,7 +710,7 @@ function environmentTools(panel) {
     details.append(summary); panel.append(details); return details;
   };
   const action = (panel,title,fn) => {
-    const button=document.createElement('button'); button.textContent=title; button.disabled=Boolean(sim);
+    const button=document.createElement('button'); button.textContent=title;
     button.addEventListener('click',()=>{try {fn(); markDirty(); rebuildScene();} catch(error) {notify(error.message,true);}});
     panel.append(button);
   };
@@ -651,13 +768,10 @@ function updateInspector() {
   panel.replaceChildren();
   const object = selectedObject();
   $('selected-type').textContent = selected ? labels[selected.group] : 'LEVEL';
-  $('duplicate-button').disabled = !object || Boolean(sim);
-  $('delete-button').disabled = !object || Boolean(sim);
-  $('apply-json').disabled = Boolean(sim);
-  $('object-json').disabled = Boolean(sim);
-  $('add-button').disabled = Boolean(sim);
-  $('add-kind').disabled = Boolean(sim);
+  $('duplicate-button').disabled = !object;
+  $('delete-button').disabled = !object;
   if (!level) return;
+  if (sim) { const note = document.createElement('p'); note.className = 'live-note'; note.textContent = playback.paused ? 'Paused · edits apply live. Press Step or Resume to continue.' : 'Live edit · changes rebuild the simulation and keep the character where it is.'; panel.append(note); }
   const heading = document.createElement('h2'); heading.textContent = object?.id || level.name; panel.append(heading);
   if (level.meshes?.length && (!object || selected.group === 'meshes')) {
     const button = document.createElement('button'); button.textContent = '◇ Inspect mesh interior'; button.classList.toggle('active', meshXray); button.style.marginBottom = '20px';
@@ -690,7 +804,7 @@ function updateInspector() {
       }
       select.value = current.spawn_waypoint || '';
       const hasExplicitSpawn = current.spawn !== undefined;
-      select.disabled = Boolean(sim) || hasExplicitSpawn;
+      select.disabled = hasExplicitSpawn;
       select.addEventListener('change', () => {
         if (select.value) current.spawn_waypoint = select.value;
         else delete current.spawn_waypoint;
@@ -702,7 +816,7 @@ function updateInspector() {
       }
     }
     const characterRow = document.createElement('label'); characterRow.className = 'field'; characterRow.textContent = 'Character';
-    const characterSelect = document.createElement('select'); characterSelect.disabled = Boolean(sim);
+    const characterSelect = document.createElement('select');
     for (const ch of characterChoices(level.physics_profile)) { const option = document.createElement('option'); option.value = ch; option.textContent = ch[0].toUpperCase()+ch.slice(1); characterSelect.append(option); }
     characterSelect.value = currentVariant()?.character || level.character || 'mario';
     characterSelect.addEventListener('change', () => { const v = currentVariant(); if (v) v.character = characterSelect.value; else level.character = characterSelect.value; markDirty(); });
@@ -712,8 +826,8 @@ function updateInspector() {
     for (const key of ['reward', 'water', 'clones', 'fludd', 'cloud', 'yoshi', 'player_physics', 'powerups']) {
       const details = document.createElement('details'); details.className = 'json-panel';
       const title = document.createElement('summary'); title.textContent = `${key} JSON`;
-      const input = document.createElement('textarea'); input.spellcheck = false; input.value = JSON.stringify(level[key] ?? null, null, 2); input.disabled = Boolean(sim);
-      const apply = document.createElement('button'); apply.textContent = 'Apply'; apply.disabled = Boolean(sim);
+      const input = document.createElement('textarea'); input.spellcheck = false; input.value = JSON.stringify(level[key] ?? null, null, 2);
+      const apply = document.createElement('button'); apply.textContent = 'Apply';
       apply.addEventListener('click', () => {
         try {
           const value = JSON.parse(input.value);
@@ -727,9 +841,10 @@ function updateInspector() {
   } else {
     {
       const tools = document.createElement('div'); tools.className = 'transform-tools';
-      for (const [mode, title] of [['translate', '↔ Move · G'], ['rotate', '↻ Rotate · R']]) {
-        if (mode === 'rotate' && !['platforms', 'meshes', 'hazards', 'gravity_fields'].includes(selected.group)) continue;
-        const button = document.createElement('button'); button.textContent = title; button.disabled = Boolean(sim);
+      for (const [mode, title] of [['translate', '↔ Move · W'], ['rotate', '↻ Rotate · E'], ['scale', '⤢ Scale · R']]) {
+        if (mode === 'rotate' && !ROTATABLE.includes(selected.group)) continue;
+        if (mode === 'scale' && !SCALABLE.includes(selected.group)) continue;
+        const button = document.createElement('button'); button.textContent = title;
         button.classList.toggle('active', transformMode === mode);
         button.addEventListener('click', () => setTransformMode(transformMode === mode ? null : mode)); tools.append(button);
       }
@@ -795,7 +910,6 @@ function updateInspector() {
     panel.append(makeField('Variants · comma-separated IDs', object.variants?.join(', ') || '', next => { object.variants = next.split(',').map(s => s.trim()).filter(Boolean); markDirty(); rebuildScene(); }));
   }
   refreshJsonEditor();
-  panel.querySelectorAll('input').forEach(input => { input.disabled = Boolean(sim); });
 }
 
 function refreshJsonEditor() {
@@ -822,18 +936,22 @@ async function loadLevel(file) {
   useLevel();
 }
 
-function useLevel() {
-  dirty = false; elapsed = 0; selected = null;
-  $('play-button').disabled = false;
-  $('coordinates').textContent = 'Y ↑';
-  $('save-button').textContent = 'Save level';
-  variant = level.default_variant || level.variants?.[0]?.id || '';
+function updateVariantOptions() {
+  if (!level.variants?.some(v => v.id === variant)) variant = level.default_variant || level.variants?.[0]?.id || '';
   $('variant-select').replaceChildren();
   for (const v of level.variants?.length ? level.variants : [{ id: '', name: 'Default' }]) {
     const option = document.createElement('option'); option.value = v.id; option.textContent = v.name || v.id; $('variant-select').append(option);
   }
   $('variant-select').value = variant;
-  updateTitles(); rebuildScene(false); frameAll();
+}
+function useLevel() {
+  dirty = false; elapsed = 0; selected = null;
+  $('coordinates').textContent = 'Y ↑';
+  $('save-button').textContent = 'Save level';
+  variant = level.default_variant || level.variants?.[0]?.id || '';
+  updateVariantOptions();
+  history.clear();
+  updateTitles(); rebuildScene(false); frameAll(); syncTracker(); updateModeUI();
   notify('Level loaded. Select an object to edit.');
 }
 
@@ -858,6 +976,7 @@ function frameAll() {
   camera.position.copy(center).add(new THREE.Vector3(.9, .65, 1).normalize().multiplyScalar(distance));
   controls.update();
   grid.position.y = Math.min(-.02, box.min.y - .06);
+  look.fitShadows(box);
 }
 
 function focusSelection() {
@@ -883,17 +1002,17 @@ function animateObjects(time) {
     if (sim && group === 'hazards' && ['fire_bar', 'flame_jet', 'electric_rail', 'lava_prominence'].includes(object.kind)) node.visible = false;
     if (group === 'gravity_roads' && (sim?.disabled_gravity_roads || []).includes(object.id)) node.visible = false;
     if (group === 'collectibles' && sim?.collectible_positions?.[object.id]) node.position.copy(vec(sim.collectible_positions[object.id]));
-    node.scale.setScalar(group === 'waypoints' && sim?.next_waypoint === object.id ? 1.12 + Math.sin(time * 6) * .06 : 1);
-    const editing = transformMode && !sim && selected?.group === group && selected?.index === item.index;
+    if (dragging !== item) node.scale.setScalar(group === 'waypoints' && sim?.next_waypoint === object.id ? 1.12 + Math.sin(time * 6) * .06 : 1);
+    const editing = transformMode && selected?.group === group && selected?.index === item.index && (!sim || dragging === item);
     const pose = ['platforms', 'meshes'].includes(group) ? sim?.mesh_poses?.[object.id] : null;
     if (group === 'meshes' && sim) {
       // Simulation state wins: triggered, tilting and falling meshes are posed by the simulator.
       const signals = new Set(sim.active_signals || []);
       if ((sim.collapsed_meshes || []).includes(object.id) || (sim.hidden_meshes || []).includes(object.id) || (object.require_signal && !signals.has(object.require_signal)) || (object.block_signal && signals.has(object.block_signal))) node.visible = false;
-      node.scale.set(...(pose?.scale ?? [1, 1, 1]));
-      if (pose) { node.position.copy(vec(pose.position)); node.quaternion.set(...pose.rotation); }
+      if (dragging !== item) node.scale.set(...(pose?.scale ?? [1, 1, 1]));
+      if (pose && !editing) { node.position.copy(vec(pose.position)); node.quaternion.set(...pose.rotation); }
     }
-    if (group === 'platforms' && pose) { node.position.copy(vec(pose.position)); node.quaternion.set(...pose.rotation); }
+    if (group === 'platforms' && pose && !editing) { node.position.copy(vec(pose.position)); node.quaternion.set(...pose.rotation); }
     if (object.motion && !editing && !pose && ['platforms', 'meshes'].includes(group)) {
       const motion = object.motion;
       if (item.pathData) node.position.copy(samplePath(item.pathData, scaled));
@@ -903,7 +1022,14 @@ function animateObjects(time) {
       else if (motion.kind === 'ping_pong') node.position.addScaledVector(axis, Math.sin(phase) * (motion.amplitude || 0));
     }
     if (group === 'gravity_fields' && node.visible) updateGravityVisual(node, object);
-    if (group === 'collectibles' && !editing) node.rotateY(time * 1.7);
+    const motionStyle = resolveStyle(styleId).animations;
+    if (group === 'collectibles' && !editing && motionStyle !== 'none') node.rotateY(time * 1.7);
+    if (motionStyle === 'full' && !editing) {
+      const seed = item.index * 1.7;
+      if (group === 'collectibles') node.position.y += Math.sin(time * 2.4 + seed) * .09;
+      else if (group === 'enemies') { node.scale.y *= 1 + Math.sin(time * 5 + seed) * .05; node.scale.x *= 1 - Math.sin(time * 5 + seed) * .025; node.scale.z = node.scale.x; }
+      else if (group === 'switches' || group === 'waypoints') node.scale.multiplyScalar(1 + Math.sin(time * 3 + seed) * .04);
+    }
     if (group === 'enemies' && object.kind === 'thwomp' && !editing) node.position.y += Math.max(0, Math.sin(scaled * (object.speed || 0))) * 3;
     else if (group === 'enemies' && object.patrol?.length > 1 && object.speed && !editing) {
       const points = object.patrol.map(p => vec(p));
@@ -923,7 +1049,7 @@ function animateObjects(time) {
 }
 
 function addObject() {
-  if (!level || sim) return;
+  if (!level) return;
   const kind = $('add-kind').value;
   if (kind === 'yoshi_egg') level.yoshi ||= {flutter_seconds: .8, flutter_speed: 4};
   const group = kind.startsWith('mesh_') ? 'meshes' : [...Object.values(powerupItems).flat(), 'coin', 'red_coin', 'purple_coin', 'blue_coin', 'star', 'cloud_flower', 'yoshi_egg', 'finish', 'nozzle_hover', 'nozzle_rocket', 'nozzle_turbo'].includes(kind) ? 'collectibles' : kind;
@@ -944,7 +1070,8 @@ function addObject() {
   else object = { id, kind: 'point', center: position, strength: 25, radius: 10, priority: 0 };
   level[group] ||= []; level[group].push(object);
   selected = { group, index: level[group].length - 1 };
-  markDirty(); rebuildScene(); notify(`${id} added.`);
+  recordStructural({ type: 'insert', group, index: selected.index, object: structuredClone(object) });
+  markDirty({ track: false }); rebuildScene(); notify(`${id} added.`);
 }
 
 async function save() {
@@ -965,46 +1092,12 @@ function exportLevel() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-async function startSimulation() {
-  if (!level || simBusy) return;
-  if (transformMode) setTransformMode(null);
-  simBusy = true;
-  $('play-button').disabled = true;
-  $('play-button').textContent = 'Loading…';
-  notify('Preparing collision and native simulation…', false, 10000);
-  try {
-    const result = await api('/api/sim/start', { method: 'POST', body: JSON.stringify({ level, variant }) });
-    sim = result.state; lastStep = 0; player.visible = true;
-    recording = null; recordActive = false; $('route-export-button').disabled = true;
-    $('record-button').disabled = false;
-    $('play-button').textContent = '■ Stop'; $('play-button').classList.add('active');
-    $('sim-hud').hidden = false;
-    $('variant-select').disabled = true;
-    updateInspector(); updateSimulationView();
-    notify(level.physics_profile === 'sunshine' ? 'WASD: move · Space: jump · Shift: crouch · E: spray · Q: dive · X: nozzle · R/F: aim · Esc: stop' : 'WASD: move · Space: jump · Shift: crouch · E: ability / spin / tongue · Esc: stop', false, 10000);
-    renderer.domElement.tabIndex = 0; renderer.domElement.focus();
-    controls.target.copy(vec(sim.position)); camera.position.copy(vec(sim.position)).add(new THREE.Vector3(10, 8, 12));
-  } catch (error) { notify(error.message, true, 9000); }
-  finally { simBusy = false; $('play-button').disabled = false; if (!sim) $('play-button').textContent = '▶ Play'; }
-}
-
-async function stopSimulation() {
-  sim = null; player.visible = false; keys.clear();
-  if (recordActive && recording) $('route-export-button').disabled = false;
-  recordActive = false; effects.visible = false;
-  $('record-button').disabled = true; $('record-button').textContent = '● Record';
-  $('play-button').textContent = '▶ Play'; $('play-button').classList.remove('active');
-  $('sim-hud').hidden = true; $('variant-select').disabled = false;
-  $('coordinates').textContent = 'Y ↑';
-  try { await api('/api/sim/stop', { method: 'POST', body: '{}' }); } catch (_) { /* The server may already be shut down. */ }
-  rebuildScene();
-}
-
 function updateSimulationView() {
   if (!sim) return;
-  effects.visible = true;
+  const style = resolveStyle(styleId);
+  effects.visible = style.effects;
   for (const node of effectPool.values()) node.visible = false;
-  for (const effect of runtimeEffects(level, sim)) {
+  if (style.effects) for (const effect of runtimeEffects(level, sim)) {
     let node = effectPool.get(effect.id);
     if (!node) { node = new THREE.Mesh(effectGeometry[effect.kind], effectMaterials[effect.kind]); effectPool.set(effect.id, node); effects.add(node); }
     node.visible = true;
@@ -1036,35 +1129,419 @@ function updateSimulationView() {
   const visitedWaypoints = new Set(sim.waypoints || []);
   const visitedCount = activeWaypoints.filter(object => visitedWaypoints.has(object.id)).length;
   const waypointHud = level?.waypoints?.length ? `\n◆ Waypoints ${visitedCount}/${activeWaypoints.length}   Next: ${sim.next_waypoint || '—'}   Checkpoint: ${sim.respawn_waypoint || '—'}   Deaths: ${sim.deaths ?? 0}` : '';
-  $('sim-hud').textContent = `${sim.avatar?.character || level.character || 'mario'} · facing ${facingHeading(sim).toFixed(0)}° · (${(sim.facing || [0,0,1]).map(x => x.toFixed(2)).join(', ')})${avatarStatus(sim) ? ` · ${avatarStatus(sim)}` : ''}\n♥ ${sim.health ?? 8}   ● ${sim.coins ?? 0}${level?.collectibles?.some(c => c.kind === 'purple_coin') ? `   ◈ ${sim.purple_coins ?? 0}` : ''}${level?.collectibles?.some(c => c.kind === 'blue_coin') ? `   ◇ ${sim.blue_coins ?? 0}` : ''}   ★ ${sim.stars ?? 0}   ${(sim.time || 0).toFixed(1)}s${sim.success ? '   LEVEL COMPLETE' : sim.terminated ? '   GAME OVER' : sim.truncated ? '   TIME LIMIT' : ''}${waypointHud}${sim.riding_yoshi ? '\nYoshi · hold jump to flutter · crouch + jump to dismount' : ''}${sim.launcher ? '\nLaunch star flight' : ''}${sim.diving ? ' · Dive' : sim.wall_sliding ? ' · Wall slide' : ''}${sim.cloud_form ? `\n☁ Cloud Mario · ${sim.cloud_charges} clouds left` : ''}${level.fludd && isActive(level.fludd) ? `\nFLUDD ${sim.nozzle || level.fludd.nozzle} · ${Math.round(100 * sim.water / (level.fludd.water_max ?? 100))}% water${sim.in_water ? ' · Swimming' : ''}` : ''}`;
+  $('sim-hud').textContent = `${playback.paused ? '⏸ PAUSED · ' : ''}${sim.avatar?.character || level.character || 'mario'} · facing ${facingHeading(sim).toFixed(0)}° · (${(sim.facing || [0,0,1]).map(x => x.toFixed(2)).join(', ')})${avatarStatus(sim) ? ` · ${avatarStatus(sim)}` : ''}\n♥ ${sim.health ?? 8}   ● ${sim.coins ?? 0}${level?.collectibles?.some(c => c.kind === 'purple_coin') ? `   ◈ ${sim.purple_coins ?? 0}` : ''}${level?.collectibles?.some(c => c.kind === 'blue_coin') ? `   ◇ ${sim.blue_coins ?? 0}` : ''}   ★ ${sim.stars ?? 0}   ${(sim.time || 0).toFixed(1)}s${sim.success ? '   LEVEL COMPLETE' : sim.terminated ? '   GAME OVER' : sim.truncated ? '   TIME LIMIT' : ''}${waypointHud}${sim.riding_yoshi ? '\nYoshi · hold jump to flutter · crouch + jump to dismount' : ''}${sim.launcher ? '\nLaunch star flight' : ''}${sim.diving ? ' · Dive' : sim.wall_sliding ? ' · Wall slide' : ''}${sim.cloud_form ? `\n☁ Cloud Mario · ${sim.cloud_charges} clouds left` : ''}${level.fludd && isActive(level.fludd) ? `\nFLUDD ${sim.nozzle || level.fludd.nozzle} · ${Math.round(100 * sim.water / (level.fludd.water_max ?? 100))}% water${sim.in_water ? ' · Swimming' : ''}` : ''}`;
   if (sim.air && (sim.air.underwater || sim.air.fraction < 1)) {
     $('sim-hud').textContent += `\nAir ${Math.round(100 * sim.air.fraction)}% · ${sim.air.underwater ? 'Underwater' : 'Recovering'}`;
   }
-  const target = vec(sim.position);
-  const delta = target.clone().sub(controls.target);
-  controls.target.addScaledVector(delta, .2); camera.position.addScaledVector(delta, .2);
+  if (cameraMode === 'free') {
+    const target = vec(sim.position);
+    const delta = target.clone().sub(controls.target);
+    controls.target.addScaledVector(delta, .2); camera.position.addScaledVector(delta, .2);
+  }
+  look.pushTrail(sim.position, overlays.trail);
   $('coordinates').textContent = sim.position?.map((n, i) => `${['X', 'Y', 'Z'][i]} ${n.toFixed(1)}`).join('  ') || 'Y ↑';
 }
 
-async function stepSimulation(now) {
-  if (!sim || simBusy || sim.terminated || sim.truncated || now - lastStep < 1000 / 30) return;
-  lastStep = now; simBusy = true;
+
+// ================================================================ simulation control
+function readActions() {
   const actions = [Number(keys.has('KeyD')) - Number(keys.has('KeyA')), Number(keys.has('KeyS')) - Number(keys.has('KeyW')), Number(keys.has('Space')), Number(keys.has('ShiftLeft') || keys.has('ShiftRight')), Number(keys.has('KeyE'))];
   if (level.physics_profile === 'sunshine') actions.push(Number(keys.has('KeyQ')), Number(keys.has('KeyX')), Number(keys.has('KeyR')) - Number(keys.has('KeyF')));
+  return actions;
+}
+
+function updateModeUI() {
+  const mode = replaying ? 'replay' : playback.state, active = playback.active;
+  document.body.classList.remove('mode-stopped', 'mode-playing', 'mode-paused', 'mode-replay');
+  document.body.classList.add(`mode-${mode}`);
+  $('play-button').disabled = !level || (simBusy && !active) || playback.playing;
+  $('play-button').textContent = playback.paused ? '▶ Resume' : playback.playing ? '▶ Playing' : '▶ Play';
+  $('play-button').classList.toggle('active', playback.playing);
+  $('pause-button').disabled = !active; $('pause-button').classList.toggle('active', playback.paused);
+  $('pause-button').textContent = playback.paused ? '⏸ Paused' : '⏸ Pause';
+  $('step-button').disabled = !playback.paused; $('stop-button').disabled = !active;
+  $('record-button').disabled = !active || replaying;
+  $('keep-check').disabled = active;
+  $('mode-badge').textContent = replaying ? 'ROUTE REPLAY' : playback.paused ? 'PAUSED · LIVE EDIT' : playback.playing ? 'PLAYING · LIVE EDIT' : 'SCENE';
+  $('hint').textContent = active ? 'WASD move · Space jump · Shift crouch · E ability · edit anything while it runs' : 'Drag to orbit · scroll to zoom · click to select';
+  $('apply-now-button').hidden = !(active && (!$('live-check').checked || pendingEdits));
+  if (active) $('speed-select').value = String(playback.speed);
+}
+
+async function startSimulation() {
+  if (!level || simBusy || playback.active) return;
+  simBusy = true;
+  $('play-button').disabled = true; $('play-button').textContent = 'Loading…';
+  notify('Preparing collision and native simulation…', false, 10000);
   try {
-    const result = await api('/api/sim/step', { method: 'POST', body: JSON.stringify({ actions, steps: 1 }) });
-    // Ignore a delayed response if the user stopped during this request.
-    if (sim) { sim = result.state; if (recordActive) recording.append(actions, sim); updateSimulationView(); }
+    prePlayLevel = $('keep-check').checked ? null : structuredClone(level);
+    const result = await api('/api/sim/start', { method: 'POST', body: JSON.stringify({ level, variant }) });
+    sim = result.state; simPrevious = null; lastStep = 0; episodeReward = 0;
+    perf.stepsWindow = 0; perf.windowStart = performance.now();
+    recording = null; recordActive = false; $('route-export-button').disabled = true;
+    playback.play();
+    if (resolveStyle(styleId).id === 'headless') setSpeed('max');
+    look.clearEffects(); $('sim-hud').hidden = false;
+    applyAvatarStyle(); updateInspector(); updateSimulationView();
+    notify(level.physics_profile === 'sunshine' ? 'WASD: move · Space: jump · Shift: crouch · E: spray · Q: dive · X: nozzle · R/F: aim · F6: pause · Esc: stop' : 'WASD: move · Space: jump · Shift: crouch · E: ability / spin / tongue · F6: pause · Esc: stop', false, 10000);
+    logLine('sim', `Play · ${level.name || level.id} · variant ${variant || 'Default'}`);
+    renderer.domElement.tabIndex = 0; renderer.domElement.focus();
+    controls.target.copy(vec(sim.position)); camera.position.copy(vec(sim.position)).add(new THREE.Vector3(10, 8, 12));
+  } catch (error) { prePlayLevel = null; notify(error.message, true, 9000); }
+  finally { simBusy = false; updateModeUI(); }
+}
+
+async function stopSimulation({ restart = false } = {}) {
+  reloader.cancel(); pendingEdits = false;
+  const discard = !restart && prePlayLevel;
+  playback.stop(); sim = null; simPrevious = null; replaying = false; keys.clear();
+  player.visible = false; effects.visible = false; look.clearEffects();
+  if (recordActive && recording) $('route-export-button').disabled = false;
+  recordActive = false;
+  controls.enabled = true; camera.up.set(0, 1, 0);
+  $('record-button').textContent = '● Record'; $('sim-hud').hidden = true; $('coordinates').textContent = 'Y ↑';
+  if (discard) {
+    level = prePlayLevel; selected = null; updateVariantOptions(); history.clear();
+    logLine('edit', 'Edits made during Play were discarded (Keep edits was off).');
+  }
+  if (!restart) prePlayLevel = null;
+  try { await api('/api/sim/stop', { method: 'POST', body: '{}' }); } catch (_) { /* The server may already be shut down. */ }
+  rebuildScene(); syncTracker(); updateModeUI(); updateInspector();
+  if (!restart) logLine('sim', 'Stop');
+}
+
+async function restartSimulation() {
+  if (!playback.active) { await startSimulation(); return; }
+  const wasPaused = playback.paused, speed = playback.speed;
+  await stopSimulation({ restart: true });
+  await startSimulation();
+  if (!playback.active) return;
+  playback.setSpeed(speed); if (wasPaused) playback.pause();
+  updateModeUI();
+}
+
+function togglePause() {
+  if (!playback.active) return;
+  playback.togglePause(); updateModeUI(); updateInspector();
+  logLine('sim', playback.paused ? 'Paused — edits still apply live; Step advances one action.' : 'Resumed');
+}
+function stepOnce() { if (playback.paused) playback.stepOnce(); }
+function setSpeed(speed) {
+  playback.setSpeed(speed === 'max' ? 'max' : Number(speed));
+  $('speed-select').value = String(playback.speed);
+}
+
+// ---- live reload: edits during Play rebuild the native environment, keeping progress
+function requestReload() {
+  if (!sim || replaying) return;
+  if (!$('live-check').checked) { pendingEdits = true; updateModeUI(); return; }
+  pendingEdits = false; reloader.request();
+}
+async function reloadSimulation() {
+  if (!sim || replaying) return;
+  while (simBusy) await new Promise(resolve => setTimeout(resolve, 8));
+  if (!sim) return;
+  simBusy = true;
+  try {
+    const result = await api('/api/sim/reload', { method: 'POST', body: JSON.stringify({ level, variant }) });
+    if (!sim) return;
+    simPrevious = null; sim = result.state; pendingEdits = false;
+    reloadInfo = { ok: true, ms: result.milliseconds, adopted: result.adopted };
+    logLine('edit', `Live reload ${result.milliseconds} ms · ${result.adopted ? 'character, clock and score kept' : 'restarted from spawn (this native library has no mrl_adopt; rebuild it)'}`);
+    updateSimulationView();
+  } catch (error) {
+    reloadInfo = { ok: false, message: error.message };
+    logLine('error', `Edit not applied: ${error.message}. The previous version keeps running.`);
+    $('status').textContent = `Edit not applied: ${error.message}`; $('status').classList.add('visible');
+  } finally { simBusy = false; updateModeUI(); }
+}
+
+const lookContext = {
+  positionOf: id => renderObjects.find(item => item.object.id === id)?.node.getWorldPosition(new THREE.Vector3()),
+  kindOf: id => renderObjects.find(item => item.object.id === id)?.object.kind || ''
+};
+function noteSimEvents(previous, next) {
+  if (!previous) return;
+  if (next.stars > previous.stars) logLine('sim', `★ Star collected (${next.stars})`);
+  if (next.deaths > previous.deaths) logLine('sim', `Death #${next.deaths}`);
+  if (!previous.success && next.success) logLine('sim', `LEVEL COMPLETE in ${next.time.toFixed(2)} s · reward ${episodeReward.toFixed(2)}`);
+  if (!previous.terminated && next.terminated) logLine('sim', 'Game over');
+  if (!previous.truncated && next.truncated) logLine('sim', 'Time limit reached');
+}
+
+async function pumpSimulation(now) {
+  if (!sim || simBusy || replaying || !playback.active) return;
+  if (sim.terminated || sim.truncated) {
+    if ($('auto-check').checked && now - lastStep > 400) { lastStep = now; episodeCount += 1; restartSimulation(); }
+    return;
+  }
+  const due = playback.stepsDue(now);
+  if (due <= 0) return;
+  simBusy = true; lastStep = now;
+  const actions = readActions();
+  try {
+    // A route recording stores one state per native action, so it never batches.
+    for (const count of recordActive ? Array(due).fill(1) : batches(due)) {
+      if (!sim || !playback.active) break;
+      const result = await api('/api/sim/step', { method: 'POST', body: JSON.stringify({ actions, steps: count }) });
+      if (!sim) break;
+      simPrevious = sim; sim = result.state; episodeReward += result.reward; perf.stepsWindow += count;
+      if (recordActive) recording.append(actions, sim);
+      noteSimEvents(simPrevious, sim);
+      look.observe(simPrevious, sim, lookContext);
+      if (sim.terminated || sim.truncated) break;
+    }
+    if (sim) updateSimulationView();
   } catch (error) { notify(error.message, true); await stopSimulation(); }
   finally { simBusy = false; }
 }
 
+// ================================================================ camera & overlays
+function updateCameraMode() {
+  if (!sim || cameraMode === 'free') return;
+  const position = vec(sim.position), up = vec(sim.up || [0, 1, 0]).normalize(), forward = vec(sim.facing || [0, 0, 1]).normalize();
+  let desired, target;
+  if (cameraMode === 'follow') { desired = position.clone().addScaledVector(forward, -9).addScaledVector(up, 4.5); target = position.clone().addScaledVector(up, 1); }
+  else if (cameraMode === 'topdown') { desired = position.clone().addScaledVector(up, 38); target = position.clone(); }
+  else { desired = position.clone().addScaledVector(up, .35).addScaledVector(forward, .05); target = position.clone().addScaledVector(forward, 12).addScaledVector(up, .35); }
+  camera.position.lerp(desired, cameraMode === 'first' ? 1 : .2);
+  camera.up.copy(cameraMode === 'topdown' ? forward : up);
+  camera.lookAt(target); controls.target.copy(target);
+}
+function setCameraMode(mode) {
+  cameraMode = CAMERA_MODES[mode] ? mode : 'free';
+  $('camera-select').value = cameraMode;
+  if (cameraMode === 'free') { camera.up.set(0, 1, 0); if (sim) controls.target.copy(vec(sim.position)); }
+  controls.enabled = !sim || cameraMode === 'free';
+  if (sim) player.visible = resolveStyle(styleId).avatar !== 'hidden' && cameraMode !== 'first';
+  saveSettings();
+}
+
+let sensorBusy = false, sensorTick = 0;
+async function updateSensors() {
+  if (!overlays.sensors || !sim || sensorBusy || ++sensorTick % 3) return;
+  sensorBusy = true;
+  try {
+    const up = vec(sim.up || [0, 1, 0]).normalize(), reference = Math.abs(up.x) < .95 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
+    const right = reference.sub(up.clone().multiplyScalar(reference.dot(up))).normalize(), forward = new THREE.Vector3().crossVectors(right, up);
+    const directions = [];
+    for (const pitch of [0, -.5, .5]) for (let i = 0; i < 16; i++) {
+      const angle = i / 16 * Math.PI * 2;
+      directions.push(right.clone().multiplyScalar(Math.cos(angle)).addScaledVector(forward, Math.sin(angle)).multiplyScalar(Math.cos(pitch)).addScaledVector(up, Math.sin(pitch)).normalize());
+    }
+    directions.push(up.clone().negate(), up.clone());
+    const origin = [...sim.position], range = 14;
+    const result = await api('/api/sim/rays', { method: 'POST', body: JSON.stringify({ rays: directions.map(d => [...origin, d.x, d.y, d.z]), range }) });
+    if (sim) look.setSensors(origin, directions.map(d => d.toArray()), result.distances, range);
+  } catch (error) { setOverlay('sensors', false); notify(`Ray sensors unavailable: ${error.message}`, true); }
+  finally { sensorBusy = false; }
+}
+
+function setOverlay(name, on) {
+  overlays[name] = Boolean(on);
+  if (name === 'grid') grid.visible = overlays.grid;
+  if (name === 'gravity') { showGravity = overlays.gravity; rebuildScene(); }
+  if (name === 'volumes') { showAuxiliary = overlays.volumes; rebuildScene(); }
+  if (name === 'trail' && !on) look.pushTrail([0, 0, 0], false);
+  if (name === 'sensors' && !on) look.setSensors(null);
+  if (name === 'stats') $('render-stats').hidden = !overlays.stats;
+  syncOverlayUI(); saveSettings();
+}
+const overlayInputs = new Map();
+function syncOverlayUI() {
+  for (const [name, input] of overlayInputs) input.checked = overlays[name];
+  $('gravity-button').classList.toggle('active', overlays.gravity); $('auxiliary-button').classList.toggle('active', overlays.volumes);
+}
+const el = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
+for (const [name, info] of Object.entries(OVERLAYS)) {
+  const input = el('input', { type: 'checkbox', checked: overlays[name] });
+  input.addEventListener('change', () => setOverlay(name, input.checked));
+  $('overlay-list').append(el('label', { className: 'check' }, input, document.createTextNode(info.label))); overlayInputs.set(name, input);
+}
+
+// ================================================================ styles & view modes
+function applyAvatarStyle() {
+  const style = resolveStyle(styleId);
+  for (const child of player.children) if (child.userData.detail) child.visible = style.avatar === 'full';
+  player.visible = Boolean(sim) && style.avatar !== 'hidden' && cameraMode !== 'first';
+  player.traverse(child => { if (child.isMesh) child.castShadow = style.shadows; });
+}
+function setStyle(id, { quiet = false } = {}) {
+  const previous = styleId;
+  styleId = STYLES[id] ? id : 'standard';
+  const style = resolveStyle(styleId);
+  look.setStyle(styleId);
+  document.body.classList.remove(...STYLE_ORDER.map(name => `style-${name}`)); document.body.classList.add(`style-${styleId}`);
+  $('style-select').value = styleId;
+  $('headless-panel').hidden = styleId !== 'headless';
+  if (styleId === 'headless' && playback.active && playback.speed !== 'max') { speedBeforeHeadless = playback.speed; setSpeed('max'); }
+  else if (previous === 'headless' && speedBeforeHeadless !== null && playback.active) { setSpeed(speedBeforeHeadless); speedBeforeHeadless = null; }
+  applyAvatarStyle(); resizeRenderer();
+  if (level) { rebuildScene(); frameShadows(); }
+  if (!quiet) logLine('info', `Style: ${style.label} — ${style.summary}`);
+  renderVisuals(); saveSettings();
+}
+function frameShadows() {
+  const box = new THREE.Box3();
+  for (const item of renderObjects) if ((item.group === 'platforms' || item.group === 'meshes') && !isAuxiliary(item.group, item.object)) box.expandByObject(item.node);
+  look.fitShadows(box);
+}
+function setView(id) {
+  viewId = VIEW_MODES[id] ? id : 'shaded';
+  look.setView(viewId); $('view-select').value = viewId;
+  if (level) rebuildScene();
+  saveSettings();
+}
+function resizeRenderer() {
+  const host = $('canvas-host');
+  if (!host.clientWidth || !host.clientHeight) return;
+  camera.aspect = host.clientWidth / host.clientHeight; camera.updateProjectionMatrix();
+  renderer.setSize(host.clientWidth, host.clientHeight);
+}
+
+// ================================================================ settings, console, stats
+const SETTINGS_KEY = 'orbit-rl-editor-v2';
+function saveSettings() {
+  try {
+    const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+      style: styleId, view: viewId, camera: cameraMode, overlays, quality, snap: snapEnabled, snapStep, space: transformSpace,
+      live: $('live-check').checked, keep: $('keep-check').checked, auto: $('auto-check').checked,
+      layout: { left: css('--left'), right: css('--right'), dock: css('--dock') }
+    }));
+  } catch (_) { /* private mode */ }
+}
+function loadSettings() {
+  try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {}; } catch (_) { return {}; }
+}
+
+function logLine(kind, text) {
+  const stamp = new Date().toLocaleTimeString([], { hour12: false });
+  logLines.push({ kind, text, stamp }); if (logLines.length > 400) logLines.shift();
+  const host = $('console-lines');
+  if (!host) return;
+  const row = document.createElement('div'); row.className = `log ${kind}`;
+  const time = document.createElement('time'); time.textContent = stamp;
+  const body = document.createElement('span'); body.textContent = text;
+  row.append(time, body); host.append(row);
+  while (host.childElementCount > 400) host.firstElementChild.remove();
+  host.parentElement.scrollTop = host.parentElement.scrollHeight;
+  $('console-count').textContent = String(logLines.length);
+}
+
+function kvBox(label, value) { return el('div', {}, el('span', { textContent: label }), el('b', { textContent: value })); }
+function renderStatsTab() {
+  const body = $('stats-body'); body.replaceChildren();
+  const style = resolveStyle(styleId);
+  body.append(el('div', { className: 'kv' },
+    kvBox('State', replaying ? 'Replay' : playback.state), kvBox('Speed', speedLabel(playback.speed)),
+    kvBox('Sim steps / s', playback.active ? perf.stepsPerSecond.toFixed(0) : '—'), kvBox('Sim time', sim ? `${(sim.time || 0).toFixed(2)} s` : '—'),
+    kvBox('Episode reward', sim ? episodeReward.toFixed(2) : '—'), kvBox('Native steps', sim ? String(sim.steps ?? '—') : '—'),
+    kvBox('Last live reload', reloadInfo ? (reloadInfo.ok ? `${reloadInfo.ms} ms` : 'rejected') : '—'), kvBox('Progress kept', reloadInfo?.ok ? (reloadInfo.adopted ? 'yes' : 'no') : '—'),
+    kvBox('Frames / s', style.draw ? perf.fps.toFixed(0) : 'off'), kvBox('Frame cost', style.draw ? `${perf.frameMs.toFixed(1)} ms` : '—'),
+    kvBox('Triangles', style.draw ? renderer.info.render.triangles.toLocaleString() : '—'), kvBox('Draw calls', style.draw ? String(renderer.info.render.calls) : '—'),
+    kvBox('Style', style.label), kvBox('View', VIEW_MODES[viewId].label)));
+}
+function updateHeadlessStats() {
+  if (styleId !== 'headless') return;
+  $('headless-stats').textContent = playback.active ? `${perf.stepsPerSecond.toFixed(0)} steps/s\nt = ${(sim?.time || 0).toFixed(1)} s   reward ${episodeReward.toFixed(1)}\nepisode ${episodeCount + 1}` : 'Press Play to run';
+}
+function updateRenderStats() {
+  if (!overlays.stats) return;
+  const info = renderer.info;
+  $('render-stats').textContent = `${perf.fps.toFixed(0)} fps · ${perf.frameMs.toFixed(1)} ms\n${info.render.calls} draws · ${info.render.triangles.toLocaleString()} tris\n${info.memory.geometries} geometries · ${info.memory.textures} textures\n${resolveStyle(styleId).label} · ${VIEW_MODES[viewId].label}`;
+}
+setInterval(() => {
+  const now = performance.now();
+  if (now - perf.windowStart >= 1000) { perf.stepsPerSecond = playback.active ? perf.stepsWindow * 1000 / (now - perf.windowStart) : 0; perf.stepsWindow = 0; perf.windowStart = now; }
+  updateRenderStats(); updateHeadlessStats();
+  if (!$('tab-stats').hidden) renderStatsTab();
+}, 500);
+
+// ---- Visuals tab: style cards, render quality and the optional texture pack
+let packPoll = null;
+function renderVisuals() {
+  const host = $('visuals-body'); if (!host) return;
+  host.replaceChildren();
+  const card = el('div', { className: 'visual-card' });
+  const options = el('div', { className: 'style-options' });
+  for (const id of STYLE_ORDER) {
+    const style = STYLES[id];
+    const button = el('button', { className: 'style-option' + (id === styleId ? ' active' : '') }, el('b', {}, style.label, el('span', { className: 'cost', textContent: '●'.repeat(style.cost) || '○' })), el('small', { textContent: style.summary }));
+    button.addEventListener('click', () => setStyle(id)); options.append(button);
+  }
+  const qualityLabel = el('span', { textContent: `Render resolution · ${Math.round(quality * 100)}% (lower is faster)` });
+  const qualityRow = el('label', { className: 'field' }, qualityLabel);
+  const slider = el('input', { type: 'range', min: 25, max: 100, step: 5, value: Math.round(quality * 100) });
+  slider.addEventListener('input', () => { quality = Number(slider.value) / 100; look.setQuality(quality); look.applyEnvironment(); resizeRenderer(); qualityLabel.textContent = `Render resolution · ${slider.value}% (lower is faster)`; saveSettings(); });
+  qualityRow.append(slider);
+  const pack = look.pack, job = pack.job;
+  const packBox = el('div', { className: 'visual-card' });
+  packBox.append(el('b', { textContent: 'Detailed visual pack (optional)' }));
+  packBox.append(el('p', { textContent: pack.installed
+    ? `Installed · ${pack.resolution} px textures · ${pack.files} files · ${(pack.bytes / 1048576).toFixed(1)} MB on disk. Used by the Detailed style.`
+    : 'Not installed. Detailed still has lighting, shadows, sky, particles and animation, with procedural surface detail. The pack adds PBR textures, normal maps, a sky panorama and water; it is generated locally (no download) and is skipped by git and by the SDK archive unless requested.' }));
+  const resolution = el('select', { ariaLabel: 'Texture resolution' });
+  for (const [value, text] of [[512, '512 px · about 5 MB'], [1024, '1024 px · about 15 MB'], [2048, '2048 px · about 40 MB']]) resolution.append(el('option', { value, textContent: text, selected: value === (pack.resolution || 1024) }));
+  const build = el('button', { textContent: pack.installed ? 'Regenerate' : 'Generate pack', disabled: Boolean(job?.running) });
+  build.addEventListener('click', async () => {
+    try { look.pack = await api('/api/visual/build', { method: 'POST', body: JSON.stringify({ resolution: Number(resolution.value) }) }); renderVisuals(); pollPack(); } catch (error) { notify(error.message, true); }
+  });
+  const remove = el('button', { textContent: 'Remove pack', className: 'danger', disabled: !pack.installed || Boolean(job?.running) });
+  remove.addEventListener('click', async () => {
+    try { await api('/api/visual/remove', { method: 'POST', body: '{}' }); await look.loadPack(); look.setStyle(styleId); if (level) rebuildScene(); renderVisuals(); logLine('info', 'Visual pack removed'); } catch (error) { notify(error.message, true); }
+  });
+  packBox.append(el('div', { className: 'transform-tools' }, resolution, build, remove));
+  if (job?.running) packBox.append(el('div', { className: 'meter' }, el('i', { style: `width:${Math.min(100, (job.lines.length / 21) * 100)}%` })));
+  if (job?.lines?.length) packBox.append(el('p', { className: 'empty', textContent: job.lines.slice(-3).join('\n') }));
+  card.append(el('b', { textContent: 'Render style' }), options, qualityRow, packBox);
+  host.append(card);
+}
+function pollPack() {
+  clearTimeout(packPoll);
+  packPoll = setTimeout(async () => {
+    try {
+      const status = await api('/api/visual');
+      look.pack = status; renderVisuals();
+      if (status.job?.running) { pollPack(); return; }
+      if (status.job?.returncode === 0) { await look.loadPack(); look.setStyle(styleId); if (level) rebuildScene(); logLine('info', 'Visual pack ready'); renderVisuals(); }
+      else logLine('error', `Visual pack generation failed: ${(status.job?.lines || []).slice(-2).join(' ')}`);
+    } catch (error) { notify(error.message, true); }
+  }, 700);
+}
+
+// ================================================================ editing commands
+function insertCopy(group, original) {
+  const object = structuredClone(original); object.id = `${String(object.id || 'object').replace(/_copy_\w+$/, '')}_copy_${Date.now().toString(36)}`;
+  const key = group === 'gravity_fields' ? 'center' : 'position'; object[key] = [...(object[key] || [0, 0, 0])]; object[key][0] += 1;
+  if (group === 'gravity_fields') { if (object.region_center) object.region_center[0] += 1; if (object.end) object.end[0] += 1; }
+  if (group === 'enemies' && object.patrol) object.patrol = object.patrol.map(([x, y, z]) => [x + 1, y, z]);
+  if (['platforms', 'meshes'].includes(group) && compilePath(object.motion)) { object.motion.path_offset = [...(object.motion.path_offset || [0, 0, 0])]; object.motion.path_offset[0] += 1; }
+  level[group] ||= []; level[group].push(object); selected = { group, index: level[group].length - 1 };
+  recordStructural({ type: 'insert', group, index: selected.index, object: structuredClone(object) });
+  markDirty({ track: false }); rebuildScene();
+}
+function deleteSelected() {
+  if (!selected) return;
+  const doomed = selectedObject();
+  const dependents = ['switches', 'breakables'].includes(selected.group) ? (level.collectibles || []).filter(item => item.spawn?.source === doomed?.id).map(item => item.id) : [];
+  if (dependents.length) { notify(`Cannot delete ${doomed.id}: ${dependents.slice(0, 3).join(', ')}${dependents.length > 3 ? '…' : ''} depend on it via spawn.source.`); return; }
+  const { group, index } = selected;
+  level[group].splice(index, 1); selected = null;
+  recordStructural({ type: 'remove', group, index, object: structuredClone(doomed) });
+  markDirty({ track: false }); rebuildScene();
+}
+function copySelection() { const object = selectedObject(); if (!object) return; clipboard = { group: selected.group, object: structuredClone(object) }; notify(`Copied ${object.id}`); }
+function pasteClipboard() { if (!clipboard || !level) return; insertCopy(clipboard.group, clipboard.object); }
+
+// ================================================================ events
 $('search').addEventListener('input', renderList);
 $('record-button').addEventListener('click', () => {
   if (!sim) return;
   if (!recording) recording = new RouteRecording(level, variant, sim);
   recordActive = !recordActive;
   $('record-button').textContent = recordActive ? '■ End recording' : '● New recording';
+  if (recordActive && playback.speed !== 1) { setSpeed(1); notify('Recording stores one state per action, so speed is set to 1×.'); }
   if (!recordActive) { recording.frames.push({ type: 'end', state: structuredClone(sim) }); $('route-export-button').disabled = false; }
   else if (recording.frames.length > 1) recording = new RouteRecording(level, variant, sim);
 });
@@ -1076,12 +1553,15 @@ $('route-export-button').addEventListener('click', () => {
 });
 $('json-details').addEventListener('toggle', refreshJsonEditor);
 $('level-select').addEventListener('change', async event => { try { await loadLevel(event.target.value); } catch (e) { notify(e.message, true); } });
-$('variant-select').addEventListener('change', event => { variant = event.target.value; elapsed = 0; rebuildScene(); });
+$('variant-select').addEventListener('change', async event => {
+  variant = event.target.value; elapsed = 0; rebuildScene();
+  if (playback.active) { logLine('sim', `Variant ${variant || 'Default'} — restarting`); await restartSimulation(); }
+});
 $('frame-button').addEventListener('click', frameAll);
 $('avatar-button').addEventListener('click', () => { avatarAnimation = !avatarAnimation; $('avatar-button').classList.toggle('active', avatarAnimation); });
 $('animate-button').addEventListener('click', () => { if (transformMode) { setTransformMode(null); animate = true; } else animate = !animate; $('animate-button').classList.toggle('active', animate); });
-$('gravity-button').addEventListener('click', () => { showGravity = !showGravity; $('gravity-button').classList.toggle('active', showGravity); rebuildScene(); });
-$('auxiliary-button').addEventListener('click', () => { showAuxiliary = !showAuxiliary; $('auxiliary-button').classList.toggle('active', showAuxiliary); rebuildScene(); });
+$('gravity-button').addEventListener('click', () => setOverlay('gravity', !showGravity));
+$('auxiliary-button').addEventListener('click', () => setOverlay('volumes', !showAuxiliary));
 $('add-button').addEventListener('click', addObject);
 $('save-button').addEventListener('click', () => save().catch(error => notify(error.message, true)));
 $('export-button').addEventListener('click', exportLevel);
@@ -1092,7 +1572,7 @@ $('file-input').addEventListener('change', async event => {
     if (sim) await stopSimulation();
     const doc = JSON.parse(await file.text());
     if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw new Error('Invalid level file.');
-    level = doc; filename = file.name; useLevel(); markDirty();
+    level = doc; filename = file.name; useLevel(); markDirty({ track: false });
   } catch (error) { notify(error.message, true); }
   event.target.value = '';
 });
@@ -1100,29 +1580,70 @@ $('apply-json').addEventListener('click', () => {
   try {
     const doc = JSON.parse($('object-json').value);
     if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw new Error('The JSON must contain an object.');
-    if (selected) level[selected.group][selected.index] = doc;
-    else { level = doc; useLevel(); }
-    markDirty(); rebuildScene(); notify('JSON applied.');
+    if (selected) { level[selected.group][selected.index] = doc; markDirty(); rebuildScene(); }
+    else { level = doc; useLevel(); markDirty({ track: false }); requestReload(); }
+    notify('JSON applied.');
   } catch (error) { notify(error.message, true); }
 });
-$('duplicate-button').addEventListener('click', () => {
-  const original = selectedObject(); if (!original || sim) return;
-  const object = structuredClone(original); object.id = `${object.id || 'object'}_copy_${Date.now().toString(36)}`;
-  { const key = selected.group === 'gravity_fields' ? 'center' : 'position'; object[key] = [...(object[key] || [0, 0, 0])]; object[key][0] += 1;
-    if (selected.group === 'gravity_fields') { if (object.region_center) object.region_center[0] += 1; if (object.end) object.end[0] += 1; }
-    if (selected.group === 'enemies' && object.patrol) object.patrol = object.patrol.map(([x, y, z]) => [x + 1, y, z]);
-    if (['platforms', 'meshes'].includes(selected.group) && compilePath(object.motion)) { object.motion.path_offset = [...(object.motion.path_offset || [0, 0, 0])]; object.motion.path_offset[0] += 1; }
-  }
-  level[selected.group].push(object); selected.index = level[selected.group].length - 1;
-  markDirty(); rebuildScene();
+$('duplicate-button').addEventListener('click', () => { const original = selectedObject(); if (original) insertCopy(selected.group, original); });
+$('delete-button').addEventListener('click', deleteSelected);
+$('play-button').addEventListener('click', () => { if (playback.paused) togglePause(); else startSimulation(); });
+$('pause-button').addEventListener('click', togglePause);
+$('step-button').addEventListener('click', stepOnce);
+$('stop-button').addEventListener('click', () => stopSimulation());
+$('apply-now-button').addEventListener('click', () => { pendingEdits = false; reloader.flush(); });
+$('live-check').addEventListener('change', () => { if ($('live-check').checked && pendingEdits) { pendingEdits = false; reloader.request(); } updateModeUI(); saveSettings(); });
+$('keep-check').addEventListener('change', saveSettings);
+$('auto-check').addEventListener('change', saveSettings);
+$('speed-select').addEventListener('change', event => setSpeed(event.target.value));
+$('style-select').addEventListener('change', event => setStyle(event.target.value));
+$('view-select').addEventListener('change', event => setView(event.target.value));
+$('camera-select').addEventListener('change', event => setCameraMode(event.target.value));
+for (const button of document.querySelectorAll('#tool-group [data-tool]')) button.addEventListener('click', () => setTool(button.dataset.tool));
+$('space-button').addEventListener('click', () => { transformSpace = transformSpace === 'world' ? 'local' : 'world'; applyTransformSnap(); saveSettings(); });
+$('snap-check').addEventListener('change', () => { snapEnabled = $('snap-check').checked; applyTransformSnap(); saveSettings(); });
+$('snap-step').addEventListener('change', () => { snapStep = Number($('snap-step').value); applyTransformSnap(); saveSettings(); });
+$('console-clear').addEventListener('click', () => { logLines.length = 0; $('console-lines').replaceChildren(); $('console-count').textContent = '0'; });
+
+for (const tab of document.querySelectorAll('.dock-tabs [data-tab]')) tab.addEventListener('click', () => {
+  document.querySelectorAll('.dock-tabs [data-tab]').forEach(other => other.classList.toggle('active', other === tab));
+  for (const name of ['console', 'stats', 'visuals']) $(`tab-${name}`).hidden = name !== tab.dataset.tab;
+  if (tab.dataset.tab === 'stats') renderStatsTab();
+  if (tab.dataset.tab === 'visuals') renderVisuals();
 });
-$('delete-button').addEventListener('click', () => {
-  if (!selected || sim) return;
-  const doomed = selectedObject();
-  const dependents = ['switches', 'breakables'].includes(selected.group) ? (level.collectibles || []).filter(item => item.spawn?.source === doomed?.id).map(item => item.id) : [];
-  if (dependents.length) { notify(`Cannot delete ${doomed.id}: ${dependents.slice(0, 3).join(', ')}${dependents.length > 3 ? '…' : ''} depend on it via spawn.source.`); return; }
-  level[selected.group].splice(selected.index, 1); selected = null; markDirty(); rebuildScene(); });
-$('play-button').addEventListener('click', () => sim ? stopSimulation() : startSimulation());
+
+const shortcuts = [
+  ['F5', 'Play / resume'], ['F6', 'Pause / resume'], ['F10', 'Step one action (paused)'], ['F7', 'Apply pending edits now'], ['F8', 'Restart the episode'], ['Esc', 'Stop'],
+  ['Q / W / E / R', 'Select / Move / Rotate / Scale (not while playing)'], ['Ctrl+1…4', 'Select / Move / Rotate / Scale (any time)'], ['G', 'Move'],
+  ['F', 'Focus selection'], ['Home', 'Frame level'], ['Ctrl+Z / Ctrl+Y', 'Undo / redo'], ['Ctrl+C / V / D', 'Copy / paste / duplicate'], ['Delete', 'Delete selection'], ['Ctrl+S', 'Save level'],
+  ['W A S D', 'Move the character while playing'], ['Space · Shift · E', 'Jump · crouch · ability'], ['Alt+click', 'Pick a mesh face']
+];
+for (const [keysText, action] of shortcuts) $('shortcuts-table').append(el('tr', {}, el('td', { textContent: keysText }), el('td', { textContent: action })));
+
+const actions = {
+  open: () => $('file-input').click(), save: () => save().catch(error => notify(error.message, true)), export: exportLevel,
+  undo: () => applyHistory(false), redo: () => applyHistory(true), copy: copySelection, paste: pasteClipboard,
+  duplicate: () => $('duplicate-button').click(), delete: deleteSelected, frame: frameAll, focus: focusSelection,
+  'toggle-left': () => document.body.classList.toggle('hide-left'), 'toggle-right': () => document.body.classList.toggle('hide-right'), 'toggle-dock': () => document.body.classList.toggle('hide-dock'),
+  'reset-layout': () => { for (const name of ['hide-left', 'hide-right', 'hide-dock']) document.body.classList.remove(name); for (const [name, value] of [['--left', '250px'], ['--right', '292px'], ['--dock', '190px']]) document.documentElement.style.setProperty(name, value); saveSettings(); },
+  play: () => playback.active ? stopSimulation() : startSimulation(), pause: togglePause, step: stepOnce, 'reload-now': () => { pendingEdits = false; reloader.flush(); },
+  shortcuts: () => $('shortcuts-dialog').showModal()
+};
+for (const button of document.querySelectorAll('[data-action]')) button.addEventListener('click', () => { actions[button.dataset.action]?.(); document.activeElement?.blur(); });
+
+function bindSplitter(id, variable, axis, { min, max, invert = false }) {
+  const handle = $(id); let start = 0, base = 0;
+  handle.addEventListener('pointerdown', event => { handle.setPointerCapture(event.pointerId); start = axis === 'x' ? event.clientX : event.clientY; base = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(variable)) || 200; handle.classList.add('dragging'); });
+  handle.addEventListener('pointermove', event => {
+    if (!handle.hasPointerCapture(event.pointerId)) return;
+    const delta = (axis === 'x' ? event.clientX : event.clientY) - start;
+    document.documentElement.style.setProperty(variable, `${Math.min(max, Math.max(min, base + (invert ? -delta : delta)))}px`);
+  });
+  handle.addEventListener('pointerup', event => { handle.releasePointerCapture(event.pointerId); handle.classList.remove('dragging'); saveSettings(); });
+}
+bindSplitter('split-left', '--left', 'x', { min: 150, max: 520 });
+bindSplitter('split-right', '--right', 'x', { min: 200, max: 640, invert: true });
+bindSplitter('split-bottom', '--dock', 'y', { min: 70, max: 600, invert: true });
 
 let pointerDown;
 renderer.domElement.addEventListener('pointerdown', event => { pointerDown = [event.clientX, event.clientY]; });
@@ -1131,42 +1652,96 @@ renderer.domElement.addEventListener('pointerup', event => {
   const bounds = renderer.domElement.getBoundingClientRect();
   pointer.set((event.clientX - bounds.left) / bounds.width * 2 - 1, -(event.clientY - bounds.top) / bounds.height * 2 + 1);
   raycaster.setFromCamera(pointer, camera);
-  const hits = raycaster.intersectObjects(world.children, true).filter(hit => hit.object.userData.entry && isWorldVisible(hit.object));
-  if (event.altKey && !sim) {
-    const hit=hits.find(h=>h.object.userData.entry.group==='meshes' && Number.isInteger(h.faceIndex));
-    if(hit) {
-      const entry=hit.object.userData.entry, object=entry.object, state=meshToolState(object);
-      state.face=hit.faceIndex;
-      const p=hit.object.worldToLocal(hit.point.clone()), face=object.triangles[state.face];
-      state.vertex=face.reduce((a,b)=>p.distanceToSquared(vec(object.vertices[a]))<=p.distanceToSquared(vec(object.vertices[b]))?a:b);
+  const hits = raycaster.intersectObjects(world.children, true).filter(hit => hit.object.userData.entry && isWorldVisible(hit.object) && !isLocked(hit.object.userData.entry.group, hit.object.userData.entry.object));
+  if (event.altKey) {
+    const hit = hits.find(h => h.object.userData.entry.group === 'meshes' && Number.isInteger(h.faceIndex));
+    if (hit) {
+      const entry = hit.object.userData.entry, object = entry.object, state = meshToolState(object);
+      state.face = hit.faceIndex;
+      const p = hit.object.worldToLocal(hit.point.clone()), face = object.triangles[state.face];
+      state.vertex = face.reduce((a, b) => p.distanceToSquared(vec(object.vertices[a])) <= p.distanceToSquared(vec(object.vertices[b])) ? a : b);
       inspectorOpen.add('Mesh modeling'); select(entry); return;
     }
   }
   select(hits[0]?.object.userData.entry || null);
 });
+
+const GAME_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyE', 'KeyQ', 'KeyX', 'KeyR', 'KeyF'];
 window.addEventListener('keydown', event => {
-  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+  const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) && !['checkbox', 'range'].includes(document.activeElement.type);
+  const command = event.ctrlKey || event.metaKey;
   if (event.code === 'Escape' && sim) { stopSimulation(); return; }
-  if (sim && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyE', 'KeyQ', 'KeyX', 'KeyR', 'KeyF'].includes(event.code)) { event.preventDefault(); keys.add(event.code); }
-  if ((event.ctrlKey || event.metaKey) && event.code === 'KeyS') { event.preventDefault(); save().catch(error => notify(error.message, true)); }
-  if (event.code === 'KeyF' && !sim) focusSelection();
-  if (event.code === 'KeyG' && selected && !sim) setTransformMode(transformMode === 'translate' ? null : 'translate');
-  if (event.code === 'KeyR' && selected && !sim && ['platforms', 'meshes', 'hazards', 'gravity_fields'].includes(selected.group)) setTransformMode(transformMode === 'rotate' ? null : 'rotate');
+  if (event.code === 'F5') { event.preventDefault(); actions.play(); return; }
+  if (event.code === 'F6') { event.preventDefault(); togglePause(); return; }
+  if (event.code === 'F7') { event.preventDefault(); actions['reload-now'](); return; }
+  if (event.code === 'F8') { event.preventDefault(); restartSimulation(); return; }
+  if (event.code === 'F10') { event.preventDefault(); stepOnce(); return; }
+  if (typing) return;
+  if (command && event.code === 'KeyS') { event.preventDefault(); actions.save(); return; }
+  if (command && event.code === 'KeyZ') { event.preventDefault(); applyHistory(event.shiftKey); return; }
+  if (command && event.code === 'KeyY') { event.preventDefault(); applyHistory(true); return; }
+  if (command && event.code === 'KeyD') { event.preventDefault(); actions.duplicate(); return; }
+  if (command && event.code === 'KeyC') { copySelection(); return; }
+  if (command && event.code === 'KeyV') { pasteClipboard(); return; }
+  if (command && ['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(event.code)) { event.preventDefault(); setTool(['select', 'translate', 'rotate', 'scale'][Number(event.code.slice(-1)) - 1]); return; }
+  if (sim && GAME_KEYS.includes(event.code)) { event.preventDefault(); keys.add(event.code); return; }
+  if (event.code === 'Delete') { deleteSelected(); return; }
+  if (event.code === 'Home') { frameAll(); return; }
+  if (event.code === 'KeyF') focusSelection();
+  else if (event.code === 'KeyQ') setTool('select');
+  else if (event.code === 'KeyW' || event.code === 'KeyG') setTool(transformMode === 'translate' ? 'select' : 'translate');
+  else if (event.code === 'KeyE') setTool(transformMode === 'rotate' ? 'select' : 'rotate');
+  else if (event.code === 'KeyR') setTool(transformMode === 'scale' ? 'select' : 'scale');
 });
 window.addEventListener('keyup', event => keys.delete(event.code));
 window.addEventListener('blur', () => keys.clear());
 window.addEventListener('beforeunload', event => { if (dirty) event.preventDefault(); });
-const resize = new ResizeObserver(() => { const host = $('canvas-host'); camera.aspect = host.clientWidth / host.clientHeight; camera.updateProjectionMatrix(); renderer.setSize(host.clientWidth, host.clientHeight); });
+const resize = new ResizeObserver(resizeRenderer);
 resize.observe($('canvas-host'));
 
+// ================================================================ frame loop
 function render(now) {
-  const dt = Math.min(clock.getDelta(), .1);
-  if (animate && !sim) elapsed += dt;
+  const style = resolveStyle(styleId);
+  const delta = Math.min(clock.getDelta(), .1);
+  if (animate && !sim) elapsed += delta;
   if (level) animateObjects(sim?.time ?? elapsed);
-  if (sim) { stepSimulation(now); updateAvatarPresentation(now); }
-  controls.update(); renderer.render(scene, camera);
+  if (sim) { pumpSimulation(now); updateAvatarPresentation(now); updateCameraMode(); updateSensors(); }
+  look.update(delta); look.animateSurfaces(world, performance.now() / 1000);
+  if (!sim || cameraMode === 'free') controls.update();
+  const plan = look.plan();
+  if (style.draw && (!plan.frameIntervalMs || now - perf.lastDraw >= plan.frameIntervalMs - 1)) {
+    const began = performance.now();
+    renderer.render(scene, camera);
+    perf.frameMs = perf.frameMs * .9 + (performance.now() - began) * .1;
+    if (perf.lastDraw) perf.fps = perf.fps * .9 + 1000 / Math.max(1, now - perf.lastDraw) * .1;
+    perf.lastDraw = now;
+  } else if (!style.draw) perf.fps = 0;
   requestAnimationFrame(render);
 }
+
+// ================================================================ boot
+const settings = loadSettings();
+for (const id of STYLE_ORDER) $('style-select').append(el('option', { value: id, textContent: STYLES[id].label }));
+for (const id of VIEW_ORDER) $('view-select').append(el('option', { value: id, textContent: VIEW_MODES[id].label, title: VIEW_MODES[id].hint }));
+for (const id of CAMERA_ORDER) $('camera-select').append(el('option', { value: id, textContent: CAMERA_MODES[id].label }));
+for (const speed of SPEEDS) $('speed-select').append(el('option', { value: String(speed), textContent: speedLabel(speed), selected: speed === 1 }));
+if (settings.layout) for (const [key, value] of Object.entries(settings.layout)) if (/^\d+(\.\d+)?px$/.test(value)) document.documentElement.style.setProperty(`--${key}`, value);
+if (settings.overlays) for (const name of Object.keys(overlays)) if (typeof settings.overlays[name] === 'boolean') overlays[name] = settings.overlays[name];
+quality = Math.min(1, Math.max(.25, Number(settings.quality) || 1)); look.setQuality(quality);
+snapEnabled = Boolean(settings.snap); snapStep = [.25, .5, 1, 2].includes(settings.snapStep) ? settings.snapStep : .5; transformSpace = settings.space === 'local' ? 'local' : 'world';
+$('snap-check').checked = snapEnabled; $('snap-step').value = String(snapStep);
+if (typeof settings.live === 'boolean') $('live-check').checked = settings.live;
+if (typeof settings.keep === 'boolean') $('keep-check').checked = settings.keep;
+if (typeof settings.auto === 'boolean') $('auto-check').checked = settings.auto;
+applyTransformSnap();
+$('avatar-button').classList.toggle('active', avatarAnimation);
+for (const child of player.children) if (child !== body && child !== facingIndicator) child.userData.detail = true;
+grid.visible = overlays.grid; showGravity = overlays.gravity; showAuxiliary = overlays.volumes; $('render-stats').hidden = !overlays.stats; syncOverlayUI();
+await look.loadPack();
+cameraMode = CAMERA_MODES[settings.camera] ? settings.camera : 'free'; $('camera-select').value = cameraMode;
+viewId = VIEW_MODES[settings.view] ? settings.view : 'shaded'; look.setView(viewId); $('view-select').value = viewId;
+setStyle(STYLES[settings.style] ? settings.style : 'standard', { quiet: true });
+renderVisuals(); updateModeUI(); updateHistoryButtons();
 requestAnimationFrame(render);
 
 try {
@@ -1178,4 +1753,5 @@ try {
     $('level-select').disabled = false;
   }
   else { $('level-title').textContent = 'No levels found'; notify('Use Open JSON or add files to levels/.', true, 10000); }
+  logLine('info', look.pack.installed ? `Visual pack: ${look.pack.resolution}px, ${(look.pack.bytes / 1048576).toFixed(0)} MB` : 'Visual pack not installed (optional) — Detailed uses procedural surface detail.');
 } catch (error) { notify(`Failed to load: ${error.message}`, true, 10000); }

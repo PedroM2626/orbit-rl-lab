@@ -10,6 +10,118 @@ vendored in `editor/vendor/`, with the MIT license included. Node, npm, internet
 access or installing Python libraries is not needed to view, edit or play a
 level. A browser with WebGL 2 is required.
 
+## Layout, Play and live editing
+
+The window follows the usual game-engine layout: **Hierarchy** (left), **Viewport**
+(centre), **Inspector** (right) and a **Console / Simulation / Visuals** dock at the
+bottom. The splitters between panels can be dragged and the sizes are remembered.
+
+The toolbar has the **Select / Move / Rotate / Scale** tools (`Ctrl+1…4`), a
+World/Local space toggle and a snap switch with its step, then the run controls:
+
+| Button | Key | Action |
+| --- | --- | --- |
+| **Play** | F5 | Start a native simulation of the level being edited |
+| **Pause / Resume** | F6 | Freeze the simulation; editing and orbiting keep working |
+| **Step** | F10 | Advance one simulator action while paused |
+| **Stop** | Esc | End the simulation and return to pure editing |
+| **Apply now** | F7 | Push the current edits into the simulation immediately |
+| **Restart** | F8 | Start over from the spawn point with the current level |
+
+The speed selector runs the simulation at 0.25×, 0.5×, 1×, 2×, 4×, 8× or **Max**
+(as fast as the HTTP interface allows; see the note below). While Play is active,
+W/A/S/D, Space, Shift, E, Q, X, R and F drive the agent; the tool shortcuts that
+share those keys are used when no simulation is running (`Ctrl+1…4` always works).
+
+**Everything stays editable while the simulation runs.** With **Live edit** on, each
+change (a gizmo drag, a number typed in the inspector, a JSON edit, adding or
+deleting an object, a variant change) is debounced, sent to the server as
+`POST /api/sim/reload`, and the running environment is replaced by one built from
+the edited level. Progress is carried over with the native `mrl_adopt` call:
+position, velocity, grounded/air state, clock, score, health and avatar always
+carry over; per-object tables (collected coins, defeated enemies, switch and
+breakable state, moving-platform phases) carry over only while the number of
+objects of each kind is unchanged. If you add or delete an object, those tables
+start fresh from the level defaults (the status bar says so). A level the
+simulator rejects, for instance a half-typed value, is reported in the Console and
+the previous simulation keeps running. A gizmo drag holds the reload until you
+let go. Turn **Live edit** off to batch edits and apply them with **Apply now**.
+
+**Keep edits** decides what **Stop** does with changes made during Play: on (the
+default) they stay in the level; off, they are discarded and the level returns to
+what it was when Play started. **Auto-restart** restarts from the spawn after a
+terminal state (fall or timeout) so a run can be watched continuously.
+
+**Undo / Redo** (`Ctrl+Z`, `Ctrl+Shift+Z` or `Ctrl+Y`) cover every level edit, including
+add, delete, duplicate, paste, level settings and variants; edits to the same
+object within about half a second, such as a drag, form one step. History holds the
+last 300 steps for the page session and is separate from the mesh-modeling undo
+described below. **Ctrl+C / Ctrl+V** copy and paste objects, and **Ctrl+D**
+duplicates.
+
+## Render styles and view modes
+
+Three independent choices control what you see. None of them changes the
+simulation or the physics results.
+
+**Style** (cost of a frame):
+
+| Style | What is drawn | Use |
+| --- | --- | --- |
+| **Headless** | Nothing. The canvas is skipped entirely | Fastest possible run, like a training worker |
+| **Training** | Flat unlit colours, no outlines, shadows or effects, 75 % resolution, 30 fps cap | Watch a run cheaply |
+| **Standard** | Lit materials, outlines, gradient sky, simulator effects, basic character animation | The classic editor look |
+| **Detailed** | Textures, soft shadows, sky lighting and fog, tone mapping, particles, glow, water, squash-and-stretch animation, shadow-casting avatar | Presentations and debugging by eye |
+
+Choosing Headless during Play switches to **Max** speed and restores the previous speed when you leave it. The Simulation tab
+shows frame time, fps and steps per second so the saving can be measured.
+
+**View mode** (what the frame shows): **Shaded**, **Unlit**, **Wireframe**,
+**X-ray** (transparent with edges), **Collision** (surfaces coloured by what the
+simulator does with them: green floor, yellow slope, orange wall, blue ceiling,
+red hazards, violet triggers) and **Normals** (surface orientation as colour).
+
+**Camera**: **Free (orbit)**, **Follow**, **Top-down** and **First person**. During
+Play the camera can follow the avatar or its local gravity axis.
+
+**Overlays** (checkable list in the viewport bar): grid, gravity fields, volumes
+(invisible walls and death zones), trail of the recent path, ray sensors (distances
+read from the native `mrl_raycast`, the same used by training observations) and
+render statistics.
+
+The first two styles need nothing but the editor. **Detailed** also works without
+downloads: it uses procedural surface detail generated in the browser. The optional
+visual pack below only replaces that with image textures.
+
+## Optional detailed-visuals pack
+
+The pack is a set of tileable albedo and normal textures for the level materials, a
+sky panorama, a water normal map and a particle atlas. It is generated procedurally
+by [`tools/visual_pack.py`](../tools/visual_pack.py) from a seed; nothing is
+downloaded and no game art is involved. It is **not** in the repository or the SDK
+archive by default and is only read by the Detailed style.
+
+| Resolution | Disk size (measured) | Generation time |
+| --- | --- | --- |
+| 512 px | about 5 MB | a few seconds |
+| 1024 px | about 15 MB | about 25 s |
+| 2048 px | about 40 MB | about 80 s |
+
+Create, inspect or delete it from the **Visuals** tab (Build / Remove), or with
+
+```powershell
+python tools/visual_pack.py build --resolution 1024
+python tools/visual_pack.py status
+python tools/visual_pack.py verify
+python tools/visual_pack.py remove
+```
+
+Files go to `editor/visual_pack/` (ignored by git) with a `manifest.json` that lists
+the SHA-256 of every file. `build` and `remove` refuse to touch a directory that has
+no manifest. Include it in an SDK archive only on request:
+`python tools/package_sdk.py --library ... --output ... --with-detailed-visuals`.
+See [SDK packaging](SDK_PACKAGING.md).
+
 ## Editing
 
 - Choose a level and a mission/variant in the top selectors.
@@ -19,11 +131,16 @@ level. A browser with WebGL 2 is required.
   the camera closer; the **F** key frames the selected object.
 - The right-hand panel edits positions and dimensions in meters, XYZ rotations
   in radians, materials, platform motion and gravity.
-- **Move** / key **G** shows axes that can be dragged directly in the scene.
-  **Rotate** / key **R** shows rotation rings for platforms, meshes, hazards and
-  gravity fields. Click the button again to finish. Animation pauses during
-  direct editing so the base pose can be changed; moving an enemy with the gizmo
-  also moves its patrol.
+- **Move** (key **W** or **G**) shows axes that can be dragged directly in the scene.
+  **Rotate** (**E**) shows rotation rings for platforms, meshes, hazards and
+  gravity fields. **Scale** (**R**) resizes platforms, hazards and gravity regions
+  in meters (rotation and meshes keep their own controls). Press the key again or
+  choose **Select** (**Q**) to finish. Enable **Snap** in the toolbar to move in
+  fixed steps. Animation pauses during direct editing so the base
+  pose can be changed; moving an enemy with the gizmo also moves its patrol.
+- The **Hierarchy** groups objects by type with a search box. Each row has an eye
+  (hide in the editor only) and a lock (prevent selecting or moving) toggle; these
+  are editor preferences and are not written to the level.
 - The **+** button adds the chosen type at the camera's point of interest.
   **Duplicate** and **Delete** act on the selected object.
 - Open **Object JSON** to edit additional fields, including star requirements,
@@ -44,7 +161,7 @@ level. A browser with WebGL 2 is required.
 
 With no object selected, the inspector has **Water surfaces**, **Replay clones**
 and **Reward settings** panels. They remain open while values change and are
-disabled during Play. Changes use the normal Save/Export flow.
+editable during Play (they take effect through live reload). Changes use the normal Save/Export flow.
 
 Water can be added at the view center, translated, resized in X/Z, assigned a
 depth or limited to variants. Resizing preserves existing triangles, slopes and
@@ -117,8 +234,8 @@ label, and extruded walls inherit the selected face's label. Motion, variants,
 actor transforms and unrecognized metadata remain attached to the object.
 Operations edit collision triangles; they do not detect self-intersections or
 provide UV editing, texturing, rigging or original game models/animations.
-All modeling controls are disabled in Play. Save/Export writes the edited
-geometry; Play compiles it into native collision. The authored integration check
+Save/Export writes the edited geometry; Play compiles it into native collision, and
+mesh edits made during Play go through live reload like any other change. The authored integration check
 extrudes/scales a box, reloads JSON and lands the native player on its elevated
 face. Fourteen JS tests cover authoring/runtime, including geometry and label
 invariants. Native Play, undo, rejection, selection and save/reload were also
@@ -175,6 +292,7 @@ remaining limitations are described in [water rules](LEVELS.md#water).
 | X | Sunshine spray/secondary nozzle switch |
 | R / F | Sunshine aim up / down |
 | Escape or Stop | End the preview |
+| F5 / F6 / F10 / F7 / F8 | Play, pause, step, apply edits now, restart |
 
 The camera follows the agent and the visual model aligns with the gravity vector.
 Coins, stars and defeated enemies disappear according to the Rust state. The
@@ -182,7 +300,11 @@ animation of patrols and thwomps follows the simulator's formulas and the
 variant's clock; the native simulator remains the reference for collision, damage
 and reward. The editor is an interactive tool at 30 actions per second, separate
 from render-free training. The HTTP interface must not be used to measure
-throughput.
+throughput: **Max** speed is bounded by one request per batch of up to 64 actions,
+not by the simulator, and Headless style only removes the drawing cost.
+Live reload needs a library built with `mrl_adopt`
+(`cargo build --release`); with an older library the editor still runs and
+reloads, but restarts from the spawn point and says so in the Console.
 
 On Windows, a DLL loaded by Play remains loaded after the preview stops. Stop
 the server before replacing that same DLL path. Alternatively,
@@ -214,7 +336,12 @@ the same server instance.
 | `PUT /api/levels/<name>.json` | Save a JSON document |
 | `POST /api/sim/start` | `{ "level": <document>, "variant": "id" }` |
 | `POST /api/sim/step` | `{ "actions": [x,z,jump,crouch,spin], "steps": 1 }` |
+| `POST /api/sim/reload` | `{ "level": <document>, "variant": "id" }`: swap the running instance for one built from the edited level, carrying progress over (`adopted` reports whether it did) |
+| `POST /api/sim/rays` | `{ "rays": [[ox,oy,oz,dx,dy,dz], …], "range": 30 }`: up to 1024 read-only ray distances |
 | `POST /api/sim/stop` | End the native instance |
+| `GET /api/visual` | Status of the optional visual pack |
+| `POST /api/visual/build` | `{ "resolution": 512 }` runs the generator in the background |
+| `POST /api/visual/remove` | Delete the pack (only a directory that has a manifest) |
 
 The included courses are authored approximations identified by `provenance`,
 with debugging materials and entities. The preview does not reproduce the games'

@@ -39,6 +39,22 @@ python editor/server.py
 ```
 
 Open `http://127.0.0.1:8765` for the editor. Import your own level files separately.
+
+### Optional detailed visuals
+
+The editor's *Detailed* style can use a generated texture pack (5 MB at 512 px, about
+15 MB at 1024 px, about 40 MB at 2048 px; see [the editor guide](EDITOR.md#optional-detailed-visuals-pack)).
+It is **not** packaged by default, so the archive stays small, and the editor works
+without it. `tools/visual_pack.py` is always included, so the recipient can generate
+the pack later from the editor's Visuals tab or the command line. To ship the
+pre-generated files, build the pack first and add a flag:
+
+```powershell
+python tools/visual_pack.py build --resolution 1024
+python tools/package_sdk.py --library target/release/mario_rl.dll --output runs/packages/mario-rl-sdk-win64-visuals.zip --with-detailed-visuals
+```
+
+`MANIFEST.json` records `visual_pack_included` and the checksums of every pack file.
 Install `-e "python[gym]"` or `-e "python[train]"` for the optional interfaces.
 
 The Windows x86-64 artifact was loaded and verified after extraction on the local

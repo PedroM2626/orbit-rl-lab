@@ -7,8 +7,11 @@ import ctypes
 import json
 import os
 import platform
+import subprocess
+import sys
 import tempfile
 import threading
+import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -16,6 +19,9 @@ from urllib.parse import unquote, urlsplit
 EDITOR = Path(__file__).resolve().parent
 DEFAULT_LEVELS = EDITOR.parent / "levels"
 MAX_BODY = 256 * 1024 * 1024
+MAX_STEPS_PER_REQUEST = 64
+MAX_RAYS = 1024
+VISUAL_PACK = EDITOR / "visual_pack"
 
 
 class Simulation:
@@ -51,6 +57,17 @@ class Simulation:
             lib.mrl_step_extended.restype = ctypes.c_int
         lib.mrl_reset.argtypes = [ctypes.c_void_p, ctypes.c_uint64, float_pointer]
         lib.mrl_reset.restype = ctypes.c_int
+        # Optional capabilities: older libraries still run the editor without them.
+        if hasattr(lib, "mrl_adopt"):
+            lib.mrl_snapshot.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
+            lib.mrl_snapshot.restype = ctypes.c_void_p
+            lib.mrl_snapshot_destroy.argtypes = [ctypes.c_void_p]
+            lib.mrl_snapshot_destroy.restype = None
+            lib.mrl_adopt.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p, float_pointer]
+            lib.mrl_adopt.restype = ctypes.c_int
+        if hasattr(lib, "mrl_raycast"):
+            lib.mrl_raycast.argtypes = [ctypes.c_void_p, float_pointer, ctypes.c_size_t, ctypes.c_float, float_pointer]
+            lib.mrl_raycast.restype = ctypes.c_int
         lib.mrl_state_json.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.POINTER(ctypes.c_char), ctypes.c_size_t]
         lib.mrl_state_json.restype = ctypes.c_size_t
         if hasattr(lib, "mrl_last_error"):
@@ -81,25 +98,92 @@ class Simulation:
             self.path.unlink(missing_ok=True)
             self.path = None
 
-    def start(self, document, variant):
-        self.load_library()
-        self.close()
+    def _write_level(self, document):
         runtime = EDITOR / ".runtime"
         runtime.mkdir(exist_ok=True)
         with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=runtime, suffix=".json", delete=False) as file:
-            self.path = Path(file.name)
+            path = Path(file.name)
             json.dump(document, file, allow_nan=False)
-        self.handle = self.library.mrl_create(str(self.path).encode("utf-8"), variant.encode("utf-8"), 1, 0)
-        if not self.handle:
+        return path
+
+    def _create(self, path, variant):
+        handle = self.library.mrl_create(str(path).encode("utf-8"), variant.encode("utf-8"), 1, 0)
+        if not handle:
             message = self.last_error("Invalid level or unknown variant")
-            self.close()
+            path.unlink(missing_ok=True)
             raise ValueError(message)
         observation = (ctypes.c_float * 64)()
-        if self.library.mrl_reset(self.handle, 0, observation) != 0:
+        if self.library.mrl_reset(handle, 0, observation) != 0:
             message = self.last_error("Failed to reset the environment")
-            self.close()
+            self.library.mrl_destroy(handle)
+            path.unlink(missing_ok=True)
             raise ValueError(message)
+        return handle
+
+    def start(self, document, variant):
+        self.load_library()
+        self.close()
+        self.path = self._write_level(document)
+        try:
+            self.handle = self._create(self.path, variant)
+        except ValueError:
+            self.path = None
+            raise
         return self.state()
+
+    def reload(self, document, variant):
+        """Hot-swap the running environment for one built from an edited level.
+
+        The old environment keeps running if the edited level is rejected, so a
+        half-typed value never ends the session. Progress carries over with
+        mrl_adopt (position, clock, score, per-object tables of unchanged size);
+        a library without it restarts from the spawn point and says so.
+        """
+        if not self.handle:
+            raise ValueError("No active simulation")
+        started = time.perf_counter()
+        path = self._write_level(document)
+        try:
+            handle = self._create(path, variant)
+        except ValueError:
+            raise
+        adopted = False
+        if hasattr(self.library, "mrl_adopt"):
+            snapshot = self.library.mrl_snapshot(self.handle, 0)
+            if snapshot:
+                try:
+                    observation = (ctypes.c_float * 64)()
+                    adopted = self.library.mrl_adopt(handle, 0, snapshot, observation) == 0
+                finally:
+                    self.library.mrl_snapshot_destroy(snapshot)
+        previous, previous_path = self.handle, self.path
+        self.handle, self.path = handle, path
+        self.library.mrl_destroy(previous)
+        if previous_path:
+            previous_path.unlink(missing_ok=True)
+        return {"state": self.state(), "adopted": adopted, "milliseconds": round((time.perf_counter() - started) * 1000, 1)}
+
+    def rays(self, rays, distance):
+        """Read-only geometric ray distances for the editor's sensor overlay."""
+        if not self.handle:
+            raise ValueError("No active simulation")
+        if not hasattr(self.library, "mrl_raycast"):
+            raise ValueError("This simulator library has no ray sensors")
+        if not isinstance(rays, list) or not 0 < len(rays) <= MAX_RAYS:
+            raise ValueError(f"rays must be a list of 1..{MAX_RAYS} entries")
+        flat = []
+        for ray in rays:
+            if not isinstance(ray, list) or len(ray) != 6 or any(not isinstance(x, (int, float)) or x != x or abs(x) > 1e7 for x in ray):
+                raise ValueError("Each ray is [ox, oy, oz, dx, dy, dz]")
+            flat.extend(float(x) for x in ray)
+        distance = float(distance)
+        if not 0 < distance <= 10000:
+            raise ValueError("range must be in (0, 10000]")
+        origin = (ctypes.c_float * len(flat))(*flat)
+        out = (ctypes.c_float * len(rays))()
+        if self.library.mrl_raycast(self.handle, origin, len(rays), distance, out) != 0:
+            raise ValueError(self.last_error("Ray cast failed"))
+        return [float(x) for x in out]
 
     def step(self, actions, count):
         if not self.handle:
@@ -116,7 +200,7 @@ class Simulation:
         reward = ctypes.c_float()
         terminated, truncated = ctypes.c_uint8(), ctypes.c_uint8()
         total_reward = 0.0
-        for _ in range(max(1, min(int(count), 8))):
+        for _ in range(max(1, min(int(count), MAX_STEPS_PER_REQUEST))):
             if step(self.handle, action, observation, ctypes.byref(reward), ctypes.byref(terminated), ctypes.byref(truncated)) != 0:
                 raise ValueError(self.last_error("Failed to advance the simulation"))
             total_reward += reward.value
@@ -126,6 +210,83 @@ class Simulation:
 
 
 SIMULATION = Simulation()
+
+
+class VisualPack:
+    """The optional detailed-visuals pack (high resolution textures, sky, sprites).
+
+    It is generated on demand by tools/visual_pack.py into editor/visual_pack/ and is
+    never required: the editor's Training and Standard looks, and the Detailed look's
+    lighting, shadows, effects and animation, work without it.
+    """
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.job = None
+
+    def status(self):
+        manifest_path = VISUAL_PACK / "manifest.json"
+        info = {"installed": False, "job": self.job_state()}
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return info
+        files = manifest.get("files", {})
+        info.update({
+            "installed": True,
+            "resolution": manifest.get("resolution"),
+            "bytes": sum(entry.get("bytes", 0) for entry in files.values() if isinstance(entry, dict)),
+            "files": len(files),
+            "materials": manifest.get("materials", {}),
+            "sky": manifest.get("sky"),
+            "sprites": manifest.get("sprites"),
+        })
+        return info
+
+    def job_state(self):
+        job = self.job
+        if not job:
+            return None
+        return {"running": job["thread"].is_alive(), "lines": job["lines"][-12:], "returncode": job.get("returncode")}
+
+    def build(self, resolution):
+        resolution = int(resolution)
+        if resolution not in (256, 512, 1024, 2048):
+            raise ValueError("resolution must be 256, 512, 1024 or 2048")
+        script = EDITOR.parent / "tools" / "visual_pack.py"
+        if not script.is_file():
+            raise ValueError("tools/visual_pack.py is missing from this installation")
+        with self.lock:
+            if self.job and self.job["thread"].is_alive():
+                raise ValueError("A visual pack is already being generated")
+            job = {"lines": [], "returncode": None}
+
+            def run():
+                try:
+                    process = subprocess.Popen(
+                        [sys.executable, "-I", str(script), "build", "--resolution", str(resolution), "--output", str(VISUAL_PACK), "--force"],
+                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+                    for line in process.stdout:
+                        job["lines"].append(line.rstrip())
+                    job["returncode"] = process.wait()
+                except OSError as exc:
+                    job["lines"].append(str(exc))
+                    job["returncode"] = -1
+
+            job["thread"] = threading.Thread(target=run, daemon=True)
+            self.job = job
+            job["thread"].start()
+
+    def remove(self):
+        import shutil
+        with self.lock:
+            if self.job and self.job["thread"].is_alive():
+                raise ValueError("Wait for the running generation to finish")
+            if VISUAL_PACK.is_dir() and (VISUAL_PACK / "manifest.json").is_file():
+                shutil.rmtree(VISUAL_PACK)
+            self.job = None
+
+
+VISUALS = VisualPack()
 
 
 class EditorHandler(SimpleHTTPRequestHandler):
@@ -140,7 +301,9 @@ class EditorHandler(SimpleHTTPRequestHandler):
 
     def end_headers(self):
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Cache-Control", "no-store")
+        # Generated textures are large and immutable until the pack is rebuilt.
+        pack = urlsplit(self.path).path.startswith("/visual_pack/")
+        self.send_header("Cache-Control", "max-age=600" if pack else "no-store")
         super().end_headers()
 
     def log_request(self, code="-", size="-"):
@@ -187,6 +350,8 @@ class EditorHandler(SimpleHTTPRequestHandler):
                 except (ValueError, OSError):
                     continue
             return self.json_response(200, {"levels": levels})
+        if route == "/api/visual":
+            return self.json_response(200, VISUALS.status())
         if route.startswith("/api/levels/"):
             try:
                 return self.json_response(200, json.loads(self.level_path().read_text(encoding="utf-8")))
@@ -229,7 +394,19 @@ class EditorHandler(SimpleHTTPRequestHandler):
             if not isinstance(data, dict):
                 raise ValueError("Request body must be a JSON object")
             route = urlsplit(self.path).path
+            if route == "/api/visual/build":
+                VISUALS.build(data.get("resolution", 1024))
+                return self.json_response(200, VISUALS.status())
+            if route == "/api/visual/remove":
+                VISUALS.remove()
+                return self.json_response(200, VISUALS.status())
             with SIMULATION.lock:
+                if route == "/api/sim/reload":
+                    if not isinstance(data.get("level"), dict):
+                        raise ValueError("level must be a JSON object")
+                    return self.json_response(200, SIMULATION.reload(data["level"], str(data.get("variant", ""))))
+                if route == "/api/sim/rays":
+                    return self.json_response(200, {"distances": SIMULATION.rays(data.get("rays"), data.get("range", 30))})
                 if route == "/api/sim/start":
                     if not isinstance(data.get("level"), dict):
                         raise ValueError("level must be a JSON object")
