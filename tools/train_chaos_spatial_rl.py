@@ -78,10 +78,19 @@ class SpatialMapTracker:
     all staggered Cosmic Clones via exact delay ring-buffer, and the Star cell.
     """
 
-    def __init__(self, level_path: str, variant: str, num_envs: int, grid_size: int = 32):
+    def __init__(
+        self,
+        level_path: str,
+        variant: str,
+        num_envs: int,
+        grid_size: int = 32,
+        surface_channels: bool = False,
+    ):
         doc = json.loads(Path(level_path).read_text(encoding="utf-8-sig"))
         self.n = num_envs
         self.g = grid_size
+        self.surface_channels = surface_channels
+        self.in_channels = 7 if surface_channels else 5
 
         pcoins = [c for c in doc.get("collectibles", []) if c.get("kind") == "purple_coin"]
         self.coin_pos = np.asarray([c["position"] for c in pcoins], dtype=np.float32)  # (C, 3)
@@ -131,6 +140,65 @@ class SpatialMapTracker:
         self.step_count = np.zeros(self.n, dtype=np.int32)
         self.env_idx = np.arange(self.n)
 
+        # Optional exact rasterized lethal-surface & safe-solid-floor + CollapsePlane tracking
+        self.lethal_static = np.zeros((self.g, self.g), dtype=np.float32)
+        self.perm_safe_static = np.zeros((self.g, self.g), dtype=np.float32)
+        self.col_tile_masks = np.zeros((0, self.g, self.g), dtype=np.float32)
+        self.col_tile_centers = np.zeros((0, 2), dtype=np.float32)
+        self.col_tile_dur_steps = np.zeros(0, dtype=np.int32)
+        self.col_triggered_step = np.full((self.n, 0), -1, dtype=np.int32)
+        if self.surface_channels:
+            self._rasterize_surfaces(doc)
+
+    def _rasterize_surfaces(self, doc: dict) -> None:
+        xs = np.linspace(self.xmin, self.xmax, self.g, dtype=np.float32)
+        zs = np.linspace(self.zmin, self.zmax, self.g, dtype=np.float32)
+        gx_m, gz_m = np.meshgrid(xs, zs)
+        col_masks_list = []
+        col_centers_list = []
+        col_durs_list = []
+        for m in doc.get("meshes", []):
+            verts = np.asarray(m["vertices"], dtype=np.float32) + np.asarray(m["position"], dtype=np.float32)
+            tris = np.asarray(m["triangles"], dtype=np.int32)
+            surfs = m.get("surfaces", [""] * len(tris))
+            col_cfg = m.get("collapse")
+            is_col = bool(col_cfg)
+            mask_m = np.zeros((self.g, self.g), dtype=bool)
+            for ti, (i0, i1, i2) in enumerate(tris):
+                v0, v1, v2 = verts[i0], verts[i1], verts[i2]
+                e1, e2 = v1 - v0, v2 - v0
+                ny = abs(float(e1[2] * e2[0] - e1[0] * e2[2]))
+                area = float(np.linalg.norm(np.cross(e1, e2)))
+                if area < 1e-5 or ny / area < 0.35:
+                    continue
+                ax, az = float(v0[0]), float(v0[2])
+                bx, bz = float(v1[0]), float(v1[2])
+                cx, cz = float(v2[0]), float(v2[2])
+                d0 = (bx - ax) * (gz_m - az) - (bz - az) * (gx_m - ax)
+                d1 = (cx - bx) * (gz_m - bz) - (cz - bz) * (gx_m - bx)
+                d2 = (ax - cx) * (gz_m - cz) - (az - cz) * (gx_m - cx)
+                inside = ((d0 >= -1e-4) & (d1 >= -1e-4) & (d2 >= -1e-4)) | (
+                    (d0 <= 1e-4) & (d1 <= 1e-4) & (d2 <= 1e-4)
+                )
+                s = surfs[ti] if ti < len(surfs) else ""
+                if s in ("SURFACE_SINK_DEATH_MUD", "SURFACE_BURNING"):
+                    self.lethal_static[inside] = 1.0
+                elif is_col:
+                    mask_m |= inside
+                else:
+                    self.perm_safe_static[inside] = 1.0
+            if is_col and mask_m.any():
+                col_masks_list.append(mask_m.astype(np.float32))
+                pos_m = m["position"]
+                col_centers_list.append([float(pos_m[0]), float(pos_m[2])])
+                dur_s = float(col_cfg.get("seconds", 2.3333333)) if isinstance(col_cfg, dict) else 2.3333333
+                col_durs_list.append(max(int(round(dur_s * 30.0)), 1))
+        if col_masks_list:
+            self.col_tile_masks = np.stack(col_masks_list, axis=0)  # (M, G, G)
+            self.col_tile_centers = np.asarray(col_centers_list, dtype=np.float32)  # (M, 2)
+            self.col_tile_dur_steps = np.asarray(col_durs_list, dtype=np.int32)  # (M,)
+            self.col_triggered_step = np.full((self.n, len(col_masks_list)), -1, dtype=np.int32)
+
     def _to_grid(self, x: np.ndarray, z: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         gx = np.clip(((x - self.xmin) / self.xspan * (self.g - 1)).astype(np.int32), 0, self.g - 1)
         gz = np.clip(((z - self.zmin) / self.zspan * (self.g - 1)).astype(np.int32), 0, self.g - 1)
@@ -140,6 +208,8 @@ class SpatialMapTracker:
         self.coin_alive.fill(True)
         self.burned.fill(0.0)
         self.step_count.fill(0)
+        if self.col_triggered_step.shape[1] > 0:
+            self.col_triggered_step.fill(-1)
         pos = raw_obs[:, 0:3] * 50.0
         self.pos_hist_xz[:, 0, 0] = pos[:, 0]
         self.pos_hist_xz[:, 0, 1] = pos[:, 2]
@@ -148,6 +218,8 @@ class SpatialMapTracker:
         self.coin_alive[mask] = True
         self.burned[mask] = 0.0
         self.step_count[mask] = 0
+        if self.col_triggered_step.shape[1] > 0:
+            self.col_triggered_step[mask] = -1
         pos = raw_obs[:, 0:3] * 50.0
         self.pos_hist_xz[mask, 0, 0] = pos[mask, 0]
         self.pos_hist_xz[mask, 0, 1] = pos[mask, 2]
@@ -163,11 +235,18 @@ class SpatialMapTracker:
         self.pos_hist_xz[act_ids, slot, 0] = pos[act_ids, 0]
         self.pos_hist_xz[act_ids, slot, 1] = pos[act_ids, 2]
 
-        # Mark burned/visited tiles when grounded
+        # Mark burned/visited tiles when grounded + trigger CollapsePlane timers
         g_ids = act_ids[grounded[act_ids]]
         if len(g_ids) > 0:
             gx, gz = self._to_grid(pos[g_ids, 0], pos[g_ids, 2])
             self.burned[g_ids, gz, gx] = 1.0
+            if self.col_tile_centers.shape[0] > 0:
+                dx = np.abs(pos[g_ids, 0:1] - self.col_tile_centers[None, :, 0])
+                dz = np.abs(pos[g_ids, 2:3] - self.col_tile_centers[None, :, 1])
+                on_tile = (dx <= 2.15) & (dz <= 2.15) & (self.col_triggered_step[g_ids] < 0)
+                if on_tile.any():
+                    r_idx, c_idx = np.nonzero(on_tile)
+                    self.col_triggered_step[g_ids[r_idx], c_idx] = self.step_count[g_ids[r_idx]]
 
         # Clear collected coins within 3D pickup distance (radius ~1.55m)
         if self.num_coins > 0:
@@ -177,13 +256,12 @@ class SpatialMapTracker:
 
     def build_grid_and_clone_feats(
         self, raw_obs: np.ndarray, has_coins: np.ndarray
-    ) -> tuple[np.ndarray, np.ndarray]:
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         pos = raw_obs[:, 0:3] * 50.0
-        grid = np.zeros((self.n, 5, self.g, self.g), dtype=np.float32)
+        grid = np.zeros((self.n, self.in_channels, self.g, self.g), dtype=np.float32)
 
         # Ch 0: uncollected coins
         if self.num_coins > 0:
-            # Vectorized scatter-add for alive coins
             e_ids, c_ids = np.nonzero(self.coin_alive)
             if len(e_ids) > 0:
                 np.add.at(grid[:, 0], (e_ids, self.coin_gz[c_ids], self.coin_gx[c_ids]), 0.5)
@@ -234,7 +312,34 @@ class SpatialMapTracker:
         if star_ready.any():
             grid[star_ready, 4, self.star_gz, self.star_gx] = 1.0
 
-        return grid, clone_feats
+        local_patch = np.zeros((self.n, 0), dtype=np.float32)
+        if self.surface_channels:
+            # Ch 5: exact static lethal mud/burning triangles
+            grid[:, 5] = self.lethal_static[None, :, :]
+            # Ch 6: permanent safe floor + uncollapsed CollapsePlane tiles (1.0 untouched, 0.5 collapsing, 0.0 vanished)
+            safe_dyn = np.broadcast_to(self.perm_safe_static[None, :, :], (self.n, self.g, self.g)).copy()
+            if self.col_tile_masks.shape[0] > 0:
+                trig = self.col_triggered_step  # (N, M)
+                elapsed = self.step_count[:, None] - trig
+                untouched = trig < 0
+                collapsing = (~untouched) & (elapsed < self.col_tile_dur_steps[None, :])
+                weights = untouched.astype(np.float32) + 0.5 * collapsing.astype(np.float32)  # (N, M)
+                col_layer = np.tensordot(weights, self.col_tile_masks, axes=([1], [0]))  # (N, G, G)
+                np.maximum(safe_dyn, col_layer, out=safe_dyn)
+            grid[:, 6] = safe_dyn
+
+            # 3x3 local terrain patch around Mario's current (pgx, pgz): 9 lethal + 9 safe_solid = 18 dims
+            local_patch = np.zeros((self.n, 18), dtype=np.float32)
+            k = 0
+            for dz_o in (-1, 0, 1):
+                zz = np.clip(pgz + dz_o, 0, self.g - 1)
+                for dx_o in (-1, 0, 1):
+                    xx = np.clip(pgx + dx_o, 0, self.g - 1)
+                    local_patch[:, k] = self.lethal_static[zz, xx]
+                    local_patch[:, 9 + k] = safe_dyn[self.env_idx, zz, xx]
+                    k += 1
+
+        return grid, clone_feats, local_patch
 
 
 def build_hybrid_obs(
@@ -276,42 +381,43 @@ def build_hybrid_obs(
     active_logd = (np.log1p(target_dist_m) / 4.0)[:, None]
     has_coins_f = has_coins.astype(np.float32)[:, None]
 
-    grid, clone_feats = tracker.build_grid_and_clone_feats(raw_obs, has_coins)
+    grid, clone_feats, local_patch = tracker.build_grid_and_clone_feats(raw_obs, has_coins)
 
-    vec = np.concatenate(
-        [
-            vel,
-            facing,
-            grounded,
-            health,
-            time_rem,
-            has_coins_f,
-            active_unit,
-            active_clip5,
-            active_logd,
-            star_rel,
-            c_unit.reshape(n, 12),
-            c_clip5.reshape(n, 12),
-            c_logd.reshape(n, 4),
-            c_valid.reshape(n, 4),
-            rays_all,
-            clone_feats,
-            prev_act,
-        ],
-        axis=1,
-    ).astype(np.float32, copy=False)
+    parts = [
+        vel,
+        facing,
+        grounded,
+        health,
+        time_rem,
+        has_coins_f,
+        active_unit,
+        active_clip5,
+        active_logd,
+        star_rel,
+        c_unit.reshape(n, 12),
+        c_clip5.reshape(n, 12),
+        c_logd.reshape(n, 4),
+        c_valid.reshape(n, 4),
+        rays_all,
+        clone_feats,
+        prev_act,
+    ]
+    if local_patch.shape[1] > 0:
+        parts.append(local_patch)
+    vec = np.concatenate(parts, axis=1).astype(np.float32, copy=False)
     return vec, grid, target_dist_m, has_coins
 
 
 class HybridSpatialEgocentricAgent(nn.Module):
-    def __init__(self, vec_dim: int, num_actions: int, grid_size: int = 32):
+    def __init__(self, vec_dim: int, num_actions: int, grid_size: int = 32, in_channels: int = 5):
         super().__init__()
         self.vec_dim = vec_dim
         self.num_actions = num_actions
         self.grid_size = grid_size
+        self.in_channels = in_channels
 
         self.cnn = nn.Sequential(
-            nn.Conv2d(5, 16, kernel_size=3, stride=2, padding=1),
+            nn.Conv2d(in_channels, 16, kernel_size=3, stride=2, padding=1),
             nn.ReLU(),
             nn.Conv2d(16, 32, kernel_size=3, stride=2, padding=1),
             nn.ReLU(),
@@ -368,7 +474,13 @@ def evaluate_policy(
     agent.eval()
     env = BatchEnv(level_path, variant=variant, num_envs=episodes, seed=seed)
     raw_obs, _ = env.reset(seed=seed)
-    tracker = SpatialMapTracker(level_path, variant, episodes, grid_size=agent.grid_size)
+    tracker = SpatialMapTracker(
+        level_path,
+        variant,
+        episodes,
+        grid_size=agent.grid_size,
+        surface_channels=(agent.in_channels == 7),
+    )
     tracker.reset_all(raw_obs)
     sense_buf = np.empty((episodes, COMBINED_RAYS.shape[0]), dtype=np.float32)
     prev_act = np.zeros((episodes, 5), dtype=np.float32)
@@ -469,6 +581,7 @@ def main() -> None:
     ap.add_argument("--rollout-steps", type=int, default=64)
     ap.add_argument("--action-repeat", type=int, default=4)
     ap.add_argument("--grid-size", type=int, default=32)
+    ap.add_argument("--surface-channels", action="store_true", help="Add lethal-mud & dynamic CollapsePlane solid-floor channels + 3x3 local terrain patch")
     ap.add_argument("--updates", type=int, default=700)
     ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--gamma", type=float, default=0.994)
@@ -504,7 +617,9 @@ def main() -> None:
 
     env = BatchEnv(args.level, variant=args.variant, num_envs=n_envs, seed=args.seed)
     raw_obs, _ = env.reset(seed=args.seed)
-    tracker = SpatialMapTracker(args.level, args.variant, n_envs, grid_size=g_sz)
+    tracker = SpatialMapTracker(
+        args.level, args.variant, n_envs, grid_size=g_sz, surface_channels=args.surface_channels
+    )
     tracker.reset_all(raw_obs)
     sense_buf = np.empty((n_envs, COMBINED_RAYS.shape[0]), dtype=np.float32)
     prev_act = np.zeros((n_envs, 5), dtype=np.float32)
@@ -513,8 +628,11 @@ def main() -> None:
         env, tracker, raw_obs, prev_act, sense_buf
     )
     vec_dim = vec.shape[1]
+    in_ch = tracker.in_channels
 
-    agent = HybridSpatialEgocentricAgent(vec_dim, num_actions, grid_size=g_sz).to(device)
+    agent = HybridSpatialEgocentricAgent(
+        vec_dim, num_actions, grid_size=g_sz, in_channels=in_ch
+    ).to(device)
     if args.resume:
         r_ckpt = torch.load(args.resume, map_location=device, weights_only=True)
         agent.load_state_dict(r_ckpt["state_dict"])
@@ -523,7 +641,7 @@ def main() -> None:
 
     ep_coins_est = np.zeros(n_envs, dtype=np.int32)
     vec_buf = torch.zeros((t_steps, n_envs, vec_dim), dtype=torch.float32, device=device)
-    grid_buf = torch.zeros((t_steps, n_envs, 5, g_sz, g_sz), dtype=torch.float32, device=device)
+    grid_buf = torch.zeros((t_steps, n_envs, in_ch, g_sz, g_sz), dtype=torch.float32, device=device)
     act_buf = torch.zeros((t_steps, n_envs), dtype=torch.long, device=device)
     logp_buf = torch.zeros((t_steps, n_envs), dtype=torch.float32, device=device)
     rew_buf = torch.zeros((t_steps, n_envs), dtype=torch.float32, device=device)
@@ -542,8 +660,8 @@ def main() -> None:
 
     print(
         f"[Chaos Spatial-CNN PPO] level={args.level} variant={args.variant} | "
-        f"clones={tracker.num_clones} vec_dim={vec_dim} grid=5x{g_sz}x{g_sz} actions={num_actions} "
-        f"rep={rep_n} envs={n_envs} T={t_steps} updates={args.updates} "
+        f"clones={tracker.num_clones} vec_dim={vec_dim} grid={in_ch}x{g_sz}x{g_sz} actions={num_actions} "
+        f"rep={rep_n} gamma={args.gamma} death_pen={args.death_penalty} envs={n_envs} T={t_steps} updates={args.updates} "
         f"({args.updates * n_envs * t_steps * rep_n:,} sim_steps) device={device}",
         flush=True,
     )
@@ -661,7 +779,7 @@ def main() -> None:
         ret = adv + val_buf
 
         b_vec = vec_buf.reshape(-1, vec_dim)
-        b_grid = grid_buf.reshape(-1, 5, g_sz, g_sz)
+        b_grid = grid_buf.reshape(-1, in_ch, g_sz, g_sz)
         b_act = act_buf.reshape(-1)
         b_logp = logp_buf.reshape(-1)
         b_adv = adv.reshape(-1)
@@ -726,6 +844,8 @@ def main() -> None:
                         "state_dict": agent.state_dict(),
                         "vec_dim": vec_dim,
                         "grid_size": g_sz,
+                        "in_channels": in_ch,
+                        "surface_channels": args.surface_channels,
                         "num_actions": num_actions,
                         "action_repeat": rep_n,
                         "update": upd,
@@ -800,9 +920,12 @@ def main() -> None:
 
     dt = time.perf_counter() - t0
     report = {
-        "algorithm": "hybrid_spatial_cnn_5x32x32_egocentric_ppo_action26_rep4",
+        "algorithm": f"hybrid_spatial_cnn_{in_ch}x{g_sz}x{g_sz}_egocentric_ppo_action26_rep4",
         "vec_dim": vec_dim,
-        "grid_shape": [5, g_sz, g_sz],
+        "grid_shape": [in_ch, g_sz, g_sz],
+        "surface_channels": args.surface_channels,
+        "gamma": args.gamma,
+        "death_penalty": args.death_penalty,
         "action_repeat": rep_n,
         "num_clones": tracker.num_clones,
         "train_level": Path(args.level).name,

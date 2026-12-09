@@ -48,7 +48,11 @@ def main() -> None:
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     ck = torch.load(args.checkpoint, map_location=device, weights_only=True)
-    agent = HybridSpatialEgocentricAgent(ck["vec_dim"], ck["num_actions"], grid_size=ck["grid_size"]).to(device)
+    in_ch = int(ck.get("in_channels", 5))
+    surf_ch = bool(ck.get("surface_channels", in_ch == 7))
+    agent = HybridSpatialEgocentricAgent(
+        ck["vec_dim"], ck["num_actions"], grid_size=ck["grid_size"], in_channels=in_ch
+    ).to(device)
     agent.load_state_dict(ck["state_dict"])
     agent.eval()
     rep = int(ck["action_repeat"])
@@ -56,7 +60,9 @@ def main() -> None:
     n = args.episodes
     env = BatchEnv(args.level, variant=args.variant, num_envs=n, seed=args.seed)
     raw, _ = env.reset(seed=args.seed)
-    tracker = SpatialMapTracker(args.level, args.variant, n, grid_size=ck["grid_size"])
+    tracker = SpatialMapTracker(
+        args.level, args.variant, n, grid_size=ck["grid_size"], surface_channels=surf_ch
+    )
     tracker.reset_all(raw)
     sense = np.empty((n, COMBINED_RAYS.shape[0]), dtype=np.float32)
     prev_act = np.zeros((n, 5), dtype=np.float32)
