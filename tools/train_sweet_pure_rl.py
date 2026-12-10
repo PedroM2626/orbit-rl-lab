@@ -35,6 +35,7 @@ sys.path.insert(0, str(ROOT / "python"))
 sys.path.insert(0, str(ROOT / "examples"))
 sys.path.insert(0, str(ROOT / "tools"))
 
+import curiosity  # noqa: E402
 from mario_rl import BatchEnv  # noqa: E402
 from train_ppo_explore import DEFAULT_REWARD, SUCCESS_REWARD, Archive, derived_level, goal_position  # noqa: E402
 
@@ -126,43 +127,6 @@ class Policy(nn.Module):
 
 
 RND_IDX = list(range(0, 14)) + list(range(64, 64 + len(RAYS)))  # kinematics, grounded, health and the lidar; no clock
-
-
-class RunningStat:
-    def __init__(self, shape, device):
-        self.mean = torch.zeros(shape, device=device)
-        self.var = torch.ones(shape, device=device)
-        self.count = torch.tensor(1e-4, device=device)
-
-    def update(self, batch):
-        bm, bv, n = batch.mean(0), batch.var(0, unbiased=False), batch.shape[0]
-        delta, total = bm - self.mean, self.count + n
-        self.mean = self.mean + delta * n / total
-        self.var = (self.var * self.count + bv * n + delta.pow(2) * self.count * n / total) / total
-        self.count = total
-
-
-def _mlp(i, h, o):
-    return nn.Sequential(nn.Linear(i, h), nn.ReLU(), nn.Linear(h, h), nn.ReLU(), nn.Linear(h, o))
-
-
-class Rnd(nn.Module):
-    """Random Network Distillation (Burda et al. 2018): intrinsic reward = predictor error against a fixed random net."""
-
-    def __init__(self, device, out=64):
-        super().__init__()
-        dim = len(RND_IDX)
-        self.target, self.predictor = _mlp(dim, 128, out), _mlp(dim, 256, out)
-        for prm in self.target.parameters():
-            prm.requires_grad_(False)
-        self.stat = RunningStat(dim, device)
-
-    def novelty(self, x):
-        z = x[..., RND_IDX]
-        z = ((z - self.stat.mean) / (self.stat.var + 1e-6).sqrt()).clamp(-5, 5)
-        with torch.no_grad():
-            tgt = self.target(z)
-        return (self.predictor(z) - tgt).pow(2).mean(-1)
 
 
 AIR_CROUCH_MASK = False  # --no-air-crouch: crouch is ignored unless grounded (in the game it starts a ground pound)
@@ -309,7 +273,9 @@ def main():
     P.add_argument("--mask-obs", action="store_true", help="zero the observation slots a real game cannot supply")
     P.add_argument("--action-noise", type=float, default=0.0, help="probability a decision is replaced by a random one")
     P.add_argument("--max-transitions", type=int, default=0, help="stop after this many simulator controls (0 = time limit only)")
-    P.add_argument("--rnd", action="store_true", help="add a Random Network Distillation intrinsic reward (non-episodic stream)")
+    P.add_argument("--rnd", action="store_true", help="same as --curiosity rnd")
+    P.add_argument("--curiosity", choices=("none", "rnd", "icm", "ngu"), default="none",
+                   help="intrinsic reward with its own value stream (see curiosity.py)")
     P.add_argument("--rnd-coef", type=float, default=0.1, help="weight of the intrinsic advantage")
     P.add_argument("--int-gamma", type=float, default=0.99)
     P.add_argument("--success-bonus", type=float, default=0.0)
@@ -351,13 +317,15 @@ def main():
         model.load_state_dict(torch.load(args.init_policy, map_location=device, weights_only=False)["model"])
     opt = torch.optim.Adam(model.parameters(), lr=args.lr, eps=1e-5)
 
-    rnd = int_value = rnd_opt = int_rms = None
-    if args.rnd:
-        rnd = Rnd(device).to(device)
+    bonus = int_value = bonus_opt = int_rms = None
+    kind = "rnd" if args.rnd else args.curiosity
+    if kind != "none":
+        bonus = curiosity.make(kind, RND_IDX, device, len(ACTIONS), n)
         int_value = nn.Sequential(nn.Linear(FEATURE_DIM, 256), nn.Tanh(), nn.Linear(256, 256), nn.Tanh(),
                                   nn.Linear(256, 1)).to(device)
-        rnd_opt = torch.optim.Adam(list(rnd.predictor.parameters()) + list(int_value.parameters()), lr=args.lr, eps=1e-5)
-        int_rms = RunningStat((), device)
+        bonus_opt = torch.optim.Adam([p for p in bonus.parameters() if p.requires_grad] + list(int_value.parameters()),
+                                     lr=args.lr, eps=1e-5)
+        int_rms = curiosity.RunningStat((), device)
 
     def int_v(x):
         return int_value(((x - model.mean) / (model.var + 1e-6).sqrt()).clamp(-10, 10)).squeeze(-1)
@@ -484,9 +452,15 @@ def main():
         log.flush()
         torch.save({"model": model.state_dict(), "update": update, "transitions": total, "phase": phase,
                     "actions": ACTIONS.tolist(), "repeat": R, "mask_obs": MASK, "crouch_tap": bool(HOLD[:, 3].sum() == 0), "air_crouch_mask": AIR_CROUCH_MASK}, args.out / "latest.pt")
+        near = min(g["closest_goal_m_best"], s["closest_goal_m_best"])
+        if near < best_eval.get("near", 1e9):  # furthest progress seen by an eval, kept even without a success
+            best_eval["near"] = near
+            torch.save({"model": model.state_dict(), "update": update, "near_m": near, "actions": ACTIONS.tolist(), "repeat": R,
+                        "mask_obs": MASK, "crouch_tap": bool(HOLD[:, 3].sum() == 0), "air_crouch_mask": AIR_CROUCH_MASK,
+                        "curiosity": kind, "bonus": bonus.state_dict() if bonus is not None else None}, args.out / "closest.pt")
         if g["success_rate"] > 0 and (g["success_rate"] > best_eval["success_rate"]
                                       or (g["success_rate"] == best_eval["success_rate"] and s["success_rate"] > best_eval.get("s", -1))):
-            best_eval = {"success_rate": g["success_rate"], "s": s["success_rate"]}
+            best_eval.update({"success_rate": g["success_rate"], "s": s["success_rate"]})
             torch.save({"model": model.state_dict(), "update": update, "actions": ACTIONS.tolist(), "repeat": R,
                         "mask_obs": MASK, "crouch_tap": bool(HOLD[:, 3].sum() == 0), "air_crouch_mask": AIR_CROUCH_MASK}, args.out / "best.pt")
             (args.out / f"greedy_spawn_decisions_u{update}.json").write_text(json.dumps(
@@ -597,10 +571,9 @@ def main():
             nv = model(last_x)[1]
         model.update_stats(obs_buf.reshape(-1, FEATURE_DIM))
         extra = {}
-        if rnd is not None:
+        if bonus is not None:
             with torch.no_grad():
-                rnd.stat.update(obs_buf.reshape(-1, FEATURE_DIM)[:, RND_IDX])
-                nov = rnd.novelty(torch.cat([obs_buf[1:], last_x[None]], 0)) * (1.0 - done_buf)
+                nov = bonus.rewards(obs_buf, act_buf, done_buf, last_x)
                 int_rms.update(nov.reshape(-1))
                 int_r = nov / (int_rms.var.sqrt() + 1e-8)
                 ival = int_v(obs_buf)
@@ -609,11 +582,12 @@ def main():
                 ilast = torch.zeros(n, device=device)
                 for step in reversed(range(T)):
                     inxt = inv if step == T - 1 else ival[step + 1]
-                    idelta = int_r[step] + args.int_gamma * inxt - ival[step]
-                    ilast = idelta + args.int_gamma * args.lam * ilast
+                    inon = 1.0 - done_buf[step] if bonus.episodic else 1.0
+                    idelta = int_r[step] + args.int_gamma * inxt * inon - ival[step]
+                    ilast = idelta + args.int_gamma * args.lam * inon * ilast
                     int_adv[step] = ilast
                 int_tgt = int_adv + ival
-            extra = {"rnd_raw": round(float(nov.mean()), 5), "int_r_mean": round(float(int_r.mean()), 3)}
+            extra = {"bonus_raw": round(float(nov.mean()), 5), "int_r_mean": round(float(int_r.mean()), 3)}
         adv = torch.zeros_like(rew_buf)
         last = torch.zeros(n, device=device)
         for step in reversed(range(T)):
@@ -623,11 +597,13 @@ def main():
             last = delta + args.gamma * args.lam * nonterm * last
             adv[step] = last
         tgt = adv + val_buf
-        if rnd is not None:
+        if bonus is not None:
             extra["adv_ext_std"] = round(float(adv.std()), 3)
             extra["adv_int_std"] = round(float(int_adv.std()), 3)
             adv = adv + args.rnd_coef * int_adv
             b_itgt = int_tgt.reshape(-1)
+            b_next = torch.cat([obs_buf[1:], last_x[None]], 0).reshape(-1, FEATURE_DIM)
+            b_alive = 1.0 - done_buf.reshape(-1)
         b_obs, b_act, b_logp = obs_buf.reshape(-1, FEATURE_DIM), act_buf.reshape(-1), logp_buf.reshape(-1)
         b_adv, b_tgt = adv.reshape(-1), tgt.reshape(-1)
         for _ in range(args.epochs):
@@ -645,12 +621,13 @@ def main():
                 loss.backward()
                 nn.utils.clip_grad_norm_(model.parameters(), 0.5)
                 opt.step()
-                if rnd is not None:
-                    rloss = rnd.novelty(b_obs[ix]).mean() + 0.5 * (int_v(b_obs[ix]) - b_itgt[ix]).pow(2).mean()
-                    rnd_opt.zero_grad()
+                if bonus is not None:
+                    rloss = (bonus.loss(b_obs[ix], b_next[ix], b_act[ix], b_alive[ix])
+                             + 0.5 * (int_v(b_obs[ix]) - b_itgt[ix]).pow(2).mean())
+                    bonus_opt.zero_grad()
                     rloss.backward()
                     nn.utils.clip_grad_norm_(int_value.parameters(), 0.5)
-                    rnd_opt.step()
+                    bonus_opt.step()
 
         # phase transitions -------------------------------------------------------------------------------------------
         if phase == "explore" and first_solution_time is not None and \

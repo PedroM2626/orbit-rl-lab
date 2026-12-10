@@ -10,7 +10,7 @@ Super Mario Galaxy under Dolphin (via the private `smg-rl` harness).
 | Question | Outcome |
 | --- | --- |
 | Pure RL completes Sweet Sweet in the simulator from the spawn? | **Yes.** Greedy policy reaches the star in about 700-870 decisions (decision = 2 Wii frames) in every variant that got past the exploration phase (`explore_a`, `c`, `e`, `f`, `g`). |
-| Strict PPO from spawn only (no restarts)? | **No.** `strict_a` converged to standing still. |
+| Strict PPO from spawn only (no restarts)? | **No.** `strict_a` converged to standing still. With RND, **yes** at 400M controls (`strict_rnd_b`); at 100M it got to 17 m but did not finish (`strict_rnd_a`). |
 | Same trajectory/policy completes the stage in Dolphin? | **No.** Every open-loop replay and closed-loop run so far ends in death or no progress within about 7-33 m of the spawn; the star is about 295 m away. |
 
 No Dolphin completion has been observed, so none is claimed.
@@ -42,6 +42,69 @@ the other trainers of this repository.
   the lineage, last-to-first), plus spawn, random and failure-weighted starts.
 - `--no-air-crouch` masks crouch while airborne (in the real game it triggers a
   ground-pound freeze).
+
+## Strict PPO + RND (no snapshots, no curriculum)
+
+`tools/train_sweet_pure_rl.py --strict --rnd` trains from the canonical spawn only: no archive, no restores, no
+lineage. A Random Network Distillation intrinsic reward (non-episodic stream with its own value head,
+reward normalised by its running std, weight `--rnd-coef 0.1`, inputs = kinematics/grounded/health + lidar, no clock)
+is added to the same extrinsic reward as before. Run `strict_rnd_a`: savestate-phase level, `--mask-obs
+--crouch-tap --no-air-crouch`, 512 envs, seed 21, 100,007,936 simulator controls (about 29 minutes).
+
+| Measure | Value |
+| --- | --- |
+| Episodes from the spawn | 155,227 |
+| Star reached (any episode, greedy or sampled) | **0** |
+| Start-to-star distance | about 282 m |
+| Best grounded distance to the star reached in any training update | 17.1 m (at ~56M controls) |
+| Final greedy / sampled eval (64 episodes each) | closest 68.4 m / 59.2 m, all or most episodes die |
+
+With RND it learned to cross most of the course (it passed the entrance belts and gaps). The earlier no-RND
+arm (`strict_a`) stood still, but it ran only ~20M controls with a different configuration, so it is not a
+controlled comparison: whether RND is what unlocked progress has not been tested. 100M controls were not
+enough to finish: progress fluctuated (17 m at 56M, 47-60 m best at 90M) and no episode completed. It is
+unknown whether longer training would complete the stage. No Dolphin test was run for this arm.
+
+### Extension to 400M controls: completes from the spawn
+
+Run `strict_rnd_b` (same setup, seed 22, 400,031,744 controls, about 138 minutes) **completes the stage in the
+simulator without any snapshot, restore or curriculum**.
+
+- First greedy success in an eval at ~330M controls.
+- Final eval: greedy 64/64 (858 decisions; the simulator is deterministic, so these are one trajectory),
+  sampled 95% of 64 episodes.
+
+So the Go-Explore archive is not necessary in the simulator, given intrinsic exploration and enough steps.
+The star position in the observation and the approach shaping are still used. One seed only.
+
+In Dolphin this agent also fails: open loop (`rnd_openloop.json`) dies at decision 120 (sim/game horizontal
+error above 10 m from decision 86); closed loop (`rnd_closed.json`, `best.pt`) dies at decision 53 after about
+1 m of progress.
+
+### RND vs ICM vs NGU-style bonus (one seed each)
+
+Strict arm (spawn only), savestate-phase level, seed 22, 400M controls, same extrinsic reward and flags. Bonus code:
+`tools/curiosity.py`, chosen with `--curiosity rnd|icm|ngu`. The start is about 282 m from the star.
+
+| | RND (`strict_rnd_b`) | ICM (`strict_icm_a`) | NGU-style (`strict_ngu_a`) |
+| --- | --- | --- | --- |
+| Intrinsic weight (`--rnd-coef`) | 0.1 | 0.017 | 0.02 |
+| Intrinsic return | non-episodic | non-episodic | episodic |
+| Training episodes reaching the star | 39,685 | 0 | 0 |
+| Best grounded distance to the star in training | 2.6 m | 267.9 m (~14 m of progress) | 252.3 m (~30 m of progress) |
+| Final greedy eval | 64/64 | 0/64, closest 281.9 m | 0/64, closest 268.0 m |
+| Behaviour at the end | completes | stays by the spawn, does not die, episodes time out | wanders near the start |
+
+How far this comparison goes:
+
+- One seed and one coefficient per method. The ICM and NGU weights were chosen from a short smoke test so that
+  their intrinsic advantage would be of similar size to RND's; they were not tuned. A failure here does not show
+  that ICM or NGU cannot solve the stage.
+- The ICM raw bonus kept growing (about 40 to 200), which suggests the unnormalised encoder features drifted.
+  Feature normalisation is the first thing to try.
+- "NGU-style" is only the intrinsic reward (episodic k-NN times an RND factor) on this PPO learner, not the NGU
+  agent (no recurrent off-policy learner, no family of exploration rates).
+- A PPO run without any bonus at 400M controls was not made.
 
 ## Dolphin transfer tooling
 

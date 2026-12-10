@@ -63,6 +63,7 @@ These scripts take `--gpu`, which moves the training environments to the GPU:
 | `examples/train_ppo_explore.py` | state, images |
 | `examples/train_learner_comparison.py` | state, rays, features, images |
 | `tools/train_sweet_pure_rl.py` | state and rays |
+| `tools/train_sunshine_secret_pure_rl.py` | state and rays |
 | `tools/train_chaos_rl.py`, `tools/train_chaos_spatial_rl.py` | state and rays |
 | `tools/robustify_policy.py` | state and rays |
 | `tools/run_benchmark_matrix.py` | state, rays, features, images |
