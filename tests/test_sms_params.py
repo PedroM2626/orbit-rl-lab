@@ -61,6 +61,8 @@ DISC = next(iter(ROM_DIR.glob("Super Mario Sunshine*")), None) if ROM_DIR.is_dir
 class LocalDisc(unittest.TestCase):
     def test_the_simulators_constants_match_the_disc(self):
         import gc_image
+        if DISC.suffix.lower() == ".rvz" and gc_image.zstandard is None:
+            self.skipTest("an RVZ image needs the zstandard package: pip install -e \"python[import]\"")
         with gc_image.Image(DISC) as image:
             params = sms_params.load_params(gc_image.FileSystem(image))
         self.assertEqual(sms_params.calibration_mismatches(params), [])

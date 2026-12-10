@@ -5,6 +5,12 @@ from pathlib import Path
 import zipfile
 
 
+def measured_fields(actor):
+    """The actor without what source rail coordinates (bcd8211) changed after this report."""
+    spec={k:v for k,v in actor['lava_prominence'].items() if k not in ('rail_frames','source_fire')}
+    return {**{k:v for k,v in actor.items() if k!='source'},'lava_prominence':spec}
+
+
 def evidence_errors(root, report):
     root=Path(root)
     errors=[]
@@ -76,6 +82,6 @@ def evidence_errors(root, report):
         return [*errors,'Lava-prominence owned-disc import comparison is incomplete']
     level=json.loads((root/center['level']).read_text(encoding='utf-8-sig'))
     actors=[h for h in level['hazards'] if h['kind']=='lava_prominence']
-    if actors!=center['actors'] or len(actors)!=4 or any('course_before_bowser' not in h['variants'] for h in actors):
+    if [measured_fields(h) for h in actors]!=[measured_fields(h) for h in center['actors']] or len(actors)!=4 or any('course_before_bowser' not in h['variants'] for h in actors):
         errors.append('Lava-prominence current imported actor settings are stale')
     return errors

@@ -54,6 +54,9 @@ class GameDiscoveryTests(unittest.TestCase):
             self.assertTrue(commands[2][1].endswith("import_sm64ds_slides.py"))
             self.assertIn("original",commands[1])
             self.assertTrue(commands[1][commands[1].index("--output")+1].endswith("ttc_ds_original.json"))
+            # The recorded DS routes were made on the level with these (docs/IMPORT_DS.md).
+            self.assertIn("--random-clock",commands[1])
+            self.assertEqual(commands[1][commands[1].index("--source-actors")+1],"approximated")
 
 
 if __name__=="__main__":

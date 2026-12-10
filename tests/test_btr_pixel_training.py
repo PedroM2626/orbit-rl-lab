@@ -52,7 +52,7 @@ class PositionNoveltyTests(unittest.TestCase):
         # both environments visit the identical cell for the first time *within their own episode*; the second
         # one to arrive still pays the full bonus (it is a new episode, not a revisit by the same environment),
         # but at a decayed rate since the first environment already incremented the cell's global visit count.
-        self.assertEqual(paid[0], 0.02)
+        self.assertAlmostEqual(paid[0], 0.02, places=6)  # the rewards are float32
         self.assertAlmostEqual(paid[1], 0.02 / (2 ** 0.5), places=6)
 
 

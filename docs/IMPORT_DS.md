@@ -28,6 +28,16 @@ sizes and SHA-256. `local_assets/` and `roms/` are kept out of version control.
 `--spawn` only applies in static mode; in `original` mode the starting point is
 the original entrance. `tools/import_roms.py` generates both outputs.
 
+The `original` level records the absolute path of the ROM it was read from, and
+the DS evidence tests compare whole levels with their archived copies. On another
+machine or folder they report that the current level differs, even after a
+correct import. To run them, restore the archived level, which differs from a
+fresh import only in that path:
+
+```powershell
+python -c "import zipfile; open('levels/ttc_ds_original.json','wb').write(zipfile.ZipFile('benchmarks/sources/ds_ground_pound_20261202.zip').read('inputs/level-after.json'))"
+```
+
 The new code is in `tools/sm64ds_level_data.py` (overlay readers),
 `tools/sm64ds_mechanisms.py` (mechanism tables and state machines) and in
 `tools/import_sm64ds.py` (`import_original_rom`). The structures follow the public

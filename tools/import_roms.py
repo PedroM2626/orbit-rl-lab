@@ -104,7 +104,8 @@ def main():
                                "--extract-dir", args.assets / "sm64ds", "--extract-all", *(["--force"] if args.force else [])))
         level_job(args.levels / "ttc_ds_original.json",
                   command("import_sm64ds.py", "--rom", games["ds"], "--output", args.levels / "ttc_ds_original.json",
-                          "--mode", "original", *(["--force"] if args.force else [])))
+                          "--mode", "original", "--random-clock", "--source-actors", "approximated",
+                          *(["--force"] if args.force else [])))
         level_job(args.levels / "sm64ds_ccm_slide_original.json",
                   command("import_sm64ds_slides.py", "--rom", games["ds"], "--output-dir", args.levels, *(["--force"] if args.force else [])))
     for key, game_folder, galaxies in [
