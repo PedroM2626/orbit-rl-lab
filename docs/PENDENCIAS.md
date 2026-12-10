@@ -980,7 +980,8 @@ de hardware ou demonstração de superioridade de um algoritmo.
 - Fases secretas do Sunshine sem FLUDD: em 10 de dezembro, PPO sem rota humana conclui **7 de
   10** desde a entrada, em 100 episódios por fase. Faltam `coro_ex4` (a política fica num
   beco, e 90 minutos com `--goal-bias 0` não resolveram), `rico_ex1` (parece exigir espera nas
-  plataformas giratórias) e `sirena_ex1`. `coro_ex0` (47/100 amostrado) e `sirena_ex0`
+  plataformas giratórias; com `--goal-bias 0` chegou a 62,9 m da estrela, contra 86,4 m antes,
+  sem concluir) e `sirena_ex1`. `coro_ex0` (47/100 amostrado) e `sirena_ex0`
   (63/100) são frágeis. Uma semente por fase.
   [Registro](SUNSHINE_SECRET_PURE_RL.md).
 - Sweet Sweet: PPO com RND, sem restaurar estados, concluiu desde a entrada com 400 milhões de

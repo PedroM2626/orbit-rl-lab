@@ -63,13 +63,17 @@ Closest distance to the Shine that exploration reached, over all runs. No episod
 | Course | Closest |
 | --- | ---: |
 | `coro_ex4` | 92.5 m |
-| `rico_ex1` | 86.5 m |
+| `rico_ex1` | 62.9 m |
 | `sirena_ex1` | 18.6 m |
 
 The extra runs used `--rnd --death-penalty 0 --gamma 0.999`, without the idle cut
 (`--idle-steps 0`), and the last ones also had half of the environments take random actions held
 over several decisions (`--sticky-explore 0.5`). `sirena_ex1` went from 23.0 m to 18.6 m in the
-first run without the idle cut. `coro_ex4` and `rico_ex1` did not move.
+first run without the idle cut. `coro_ex4` and `rico_ex1` did not move in those runs.
+
+A later 90-minute `rico_ex1` run with `--goal-bias 0` (explained below) came within 62.9 m, where
+no earlier run had passed 86.4 m. It did not reach the Shine. This is a single run, and which part
+of the course it got past was not checked.
 
 ### What a random search shows
 
