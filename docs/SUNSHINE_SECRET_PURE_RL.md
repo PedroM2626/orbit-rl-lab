@@ -1,0 +1,132 @@
+# Sunshine secret courses without FLUDD: pure RL
+
+`tools/train_sunshine_secret_pure_rl.py` trains one policy per course with no demonstration,
+human route, planner route or waypoints. `tools/evaluate_sunshine_secret_pure_rl.py` scores a
+checkpoint on the unmodified imported level, from the canonical spawn.
+
+**Status on 10 December 2026: 7 of 10 courses are completed in the simulator. The other 3 are not.**
+
+## Scope
+
+The ten targets are the `main` variants without FLUDD (the first visit) of `coro_ex0`, `coro_ex1`,
+`coro_ex2`, `coro_ex4`, `coro_ex5`, `mam_ex0`, `monte_ex0`, `rico_ex1`, `sirena_ex0` and
+`sirena_ex1`. The levels are imported from a local disc image and are not committed.
+
+Results hold in this simulator only. Its Sunshine physics is approximate and some actors are not
+ported, so a completion here does not show that the policy completes the course in the game. No run
+has been transferred to Dolphin.
+
+## Method
+
+- PPO, two simulator controls (30 Hz) per decision, 512 environments.
+- Exploration restores states the agent itself reached, kept in a coarse position archive.
+- When a lineage of the agent's own actions reaches the Shine, training restarts from points along
+  it, moving backwards towards the spawn.
+- On long courses the average over all start points hid a part the policy never passed.
+  `--frontier N` starts most episodes within `N` points of the latest one that still mostly fails.
+- Evaluation never restores a state: every episode starts at the spawn.
+- Actions: stick in 8 directions, jump, crouch, dive and their combinations (36). `--talk` adds
+  a 37th that presses spin, which is the only way to start the throw of the NPCs in `monte_ex0`.
+
+Restoring states is not possible in the real game; training depends on it, evaluation does not.
+
+## Completed courses
+
+Independent evaluation, 100 episodes each, success is the native Shine reward.
+
+| Course | Most likely action | Sampled actions | Game time to the Shine |
+| --- | ---: | ---: | ---: |
+| `coro_ex1` | 100/100 | 95/100 | ~17 s |
+| `coro_ex2` | 100/100 | 84/100 | ~45 s |
+| `mam_ex0` | 100/100 | 99/100 | ~24 s |
+| `sirena_ex0` | 100/100 | 63/100 | ~92 s |
+| `monte_ex0` | 100/100 | 88/100 | ~32 s |
+| `coro_ex5` | 100/100 | 87/100 | ~85 s |
+| `coro_ex0` | 100/100 | 47/100 | ~176 s |
+
+The simulator starts from the same state every episode, so the 100 most-likely-action episodes are
+effectively one repeated run. The sampled column says more about how robust the policy is;
+`coro_ex0` and `sirena_ex0` in particular are fragile.
+
+`monte_ex0` and `coro_ex5` needed more than the default settings. Both took several resumed runs,
+with `--frontier 8` and `--death-penalty 0` in the last stages. `monte_ex0` also used `--talk` and
+`--rnd`, and 10% random actions while exploring. Its policy chains throws from five NPCs.
+
+`coro_ex0` is the longest course. Its last 2 hours used `--gamma 0.999 --entropy 0.005`: at 0.995
+the reward for the Shine had almost no weight that far back, and the policy stayed close to never
+completing from the spawn.
+
+## Courses not completed
+
+Closest distance to the Shine that exploration reached, over all runs. No episode reached it.
+
+| Course | Closest |
+| --- | ---: |
+| `coro_ex4` | 92.5 m |
+| `rico_ex1` | 86.5 m |
+| `sirena_ex1` | 18.6 m |
+
+The extra runs used `--rnd --death-penalty 0 --gamma 0.999`, without the idle cut
+(`--idle-steps 0`), and the last ones also had half of the environments take random actions held
+over several decisions (`--sticky-explore 0.5`). `sirena_ex1` went from 23.0 m to 18.6 m in the
+first run without the idle cut. `coro_ex4` and `rico_ex1` did not move.
+
+### What a random search shows
+
+These checks move the spawn to a point on the course and try random inputs for 5 s (`coro_ex4`) or
+longer (`rico_ex1`). They are diagnoses only and are not used in training.
+
+- `coro_ex4`: the policy follows the lower blocks into a dead end. The other route climbs four
+  static lifts, 6.8 m apart, then a block. Each step was reached at least once, so the simulator
+  allows the route. Out of 32,768 sequences per step, 9, 3, 3 and 98 made it. The highest jump
+  measured from a standing or running start gains 3.5 m, and which move covers the 6.8 m was not
+  identified.
+- `rico_ex1`: the policy stops before the rotating platforms. A 50 s search with the stick idle
+  most of the time got past the first one, and a 10 s search without idling did not. This suggests
+  that crossing needs waiting, though the two searches also differed in length and start point.
+
+The suspected reason for the `coro_ex4` plateau is the choice of exploration start points, which gave
+up to four times more weight to those near the Shine in a straight line. The dead end is about 93 m
+from the Shine and the lifts about 185 m. `--goal-bias 0` chooses by visit counts alone. A 90-minute
+run with it did not reach the Shine either (closest 92.7 m), so removing that weight is not enough.
+Whether that run got onto the lifts was not checked.
+
+## Errors found in this trainer during the runs
+
+- Resuming set the backward curriculum as already complete, so start points were drawn from the
+  whole lineage. Short lineages still solved; `coro_ex0` did not. `--resume-band` fixes it.
+- Three resumed runs ended at once because the probe stopped before writing its lineage; they were
+  retrained from scratch.
+- The action set had no spin press, which made `monte_ex0` impossible.
+- The backward curriculum advanced on the average success of all its start points, so easy points
+  carried it past a part that never succeeded. `--frontier` replaces that rule.
+- Dying cost more than being cut off after 10 s without progress, so on hard segments the policy
+  learned to wait for the cut. `--death-penalty 0` removes the imbalance; `--idle-steps` sets or
+  disables the cut.
+- The random actions of `--sticky-explore` first entered the PPO update, and a run died with
+  non-finite outputs. They are now left out of the update.
+
+Three other runs died with a CUDA "illegal memory access", and the Windows log has display driver
+errors at about those times. Another training process of this project was using the same GPU during
+at least two of them. The cause was not confirmed. One `sirena_ex1` exploration was lost.
+
+## Native fast path
+
+The trainer uses `step_repeat` and `sense_body` when the library has them. On all ten courses the
+new library gave byte-identical outputs to the previous one. With the machine loaded by other
+trainings, the trainer's throughput rose about 14% (three alternated runs).
+
+## Reproduce
+
+```powershell
+.venv\Scripts\python.exe tools\train_sunshine_secret_pure_rl.py --level levels\sms_coro_ex1_original.json --variant main --out runs\sunshine_coro_ex1 --hours 1 --stop-at 0.95
+```
+
+```powershell
+.venv\Scripts\python.exe tools\evaluate_sunshine_secret_pure_rl.py --checkpoint runs\sunshine_coro_ex1\best.pt --level levels\sms_coro_ex1_original.json --variant main --episodes 100
+```
+
+Resume a run that already reached the star with `--resume <run dir> --resume-band 2`.
+
+The reproduction commands depend on the seed and on GPU nondeterminism: some courses reached the
+star in one run and not in another.
