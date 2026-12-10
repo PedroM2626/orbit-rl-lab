@@ -3,7 +3,7 @@
   "scope": "Current course ledger: Twisty, TTC N64/DS, Center before Bowser, Sunshine secrets",
   "limits": "Coverage means existence of replay evidence for the recorded character/build, not every character, a learned policy, original-game equivalence or impossibility of missing routes. Raw importer diagnostics can overlap later adapters and include visuals/metadata; they are not automatically unimplemented gameplay requirements.",
   "report_semantic_sha256": {
-    "benchmarks/course_sequences.json": "31b808285db5479e86870b3235e694d8d94baa517afb7c8cec73a0166ab80218",
+    "benchmarks/course_sequences.json": "586374913e40afff893d280850e31737691249d9a6bfb6f67f939157098a73da",
     "benchmarks/ttc_n64_random_cage_seed_plans_20261201.json": "3ef8d7926ef2b871d9201ed30e17b2d307c27a0577f6b542f6fe8c282ab81e2d",
     "benchmarks/ttc_n64_random_hand_seed_plans_20261201.json": "cb93f854f50a8796dc5b28aafd5119d7a5fb1467ffe3d8365f38f5cc12379c28",
     "benchmarks/ttc_n64_random_red_seed_plans_20261201.json": "b0afd24060a8bb974bb5fa94ed8cead0834b23509c71b0a0a02a8c286ef837f1",
@@ -32,7 +32,7 @@
     "benchmarks/nonterminal_inspections.json": "5ddfbcab44ac4ea61f355ff5e7ad1a9f67ecf7d2268eb3f2bb3f6f681f0daefb"
   },
   "summary": {
-    "level_files_inventoried": 92,
+    "level_files_inventoried": 61,
     "requested_terminal_objectives": 126,
     "fixed_recording_verified_objectives": 102,
     "objectives_with_separate_seed_plans_only": 24,
@@ -65,7 +65,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "9829a9895db6825aaa5c71e3e4de2dcb65a409406f7511a2c20424c144d82d74"
+          "native_sha256": "1224fa57ec45b67b49d157a72947534c4d5fcf90840c96e4d656a18b7b9a3308"
         }
       ]
     },
@@ -983,7 +983,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+          "native_sha256": "1224fa57ec45b67b49d157a72947534c4d5fcf90840c96e4d656a18b7b9a3308"
         }
       ]
     },
@@ -1010,7 +1010,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "9a6ac5e1018f382f6f0c90778c966bc459cf2c9358c1de98efa691cc8d3b7153"
+          "native_sha256": "1224fa57ec45b67b49d157a72947534c4d5fcf90840c96e4d656a18b7b9a3308"
         }
       ]
     },
@@ -1037,7 +1037,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "9a6ac5e1018f382f6f0c90778c966bc459cf2c9358c1de98efa691cc8d3b7153"
+          "native_sha256": "1224fa57ec45b67b49d157a72947534c4d5fcf90840c96e4d656a18b7b9a3308"
         }
       ]
     },
@@ -4925,7 +4925,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "9829a9895db6825aaa5c71e3e4de2dcb65a409406f7511a2c20424c144d82d74"
+          "native_sha256": "1224fa57ec45b67b49d157a72947534c4d5fcf90840c96e4d656a18b7b9a3308"
         }
       ]
     },
@@ -4952,7 +4952,7 @@
             7
           ],
           "character": null,
-          "native_sha256": "9829a9895db6825aaa5c71e3e4de2dcb65a409406f7511a2c20424c144d82d74"
+          "native_sha256": "1224fa57ec45b67b49d157a72947534c4d5fcf90840c96e4d656a18b7b9a3308"
         }
       ]
     }
@@ -5251,8 +5251,125 @@
       "importer_diagnostics": {}
     },
     {
+      "level": "levels/center_of_the_universe_active_enemies.json",
+      "level_semantic_sha256": "b14a838a3f9652e9893c0a1307a4afb2570b06e4580317e2dcd0a5a4cc44f0fd",
+      "variants": [
+        {
+          "level": "levels/center_of_the_universe_active_enemies.json",
+          "variant": "scenario_1",
+          "name": "銀河の運命は誰の手に",
+          "scope": "additional_import_or_authored_level",
+          "goal": "grandstar_27833872140c",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/center_of_the_universe_active_enemies.json",
+          "variant": "course_before_bowser",
+          "name": "Course to the Bowser entrance (no fight)",
+          "scope": "additional_import_or_authored_level",
+          "goal": "course_finish_before_bowser",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "BlackHoleCube": 1,
+          "BloomCube": 5,
+          "ChangeBgmCube": 2,
+          "CollisionArea": 8,
+          "DangerSignBoard": 6,
+          "FlagKoopaCastle": 10,
+          "GalaxySky": 1,
+          "GravityLightA": 6,
+          "HazeCube": 1,
+          "KoopaPowerUpSwitch": 1,
+          "KoopaRestarterVs3": 1,
+          "KoopaSwitchKeeper": 1,
+          "KoopaVS3Parts2DWallA": 1,
+          "KoopaViewSwitchKeeper": 1,
+          "LavaProminenceEnvironment": 2,
+          "LavaSparksS": 60,
+          "LavaSteam": 4,
+          "LightCtrlCube": 34,
+          "NonSleepCube": 5,
+          "OceanSphere": 1,
+          "PlaneModeCube": 1,
+          "RestartCube": 3,
+          "SignalLogic:input_without_ported_writer": 1,
+          "SnowS": 5,
+          "SoundEmitterCube": 1,
+          "SoundEmitterSphere": 2,
+          "SpaceStickB": 7,
+          "StarPiece": 9,
+          "StarPieceGroup": 12,
+          "Tico": 2,
+          "TreasureSpot": 4,
+          "TwisterSanSlim": 3,
+          "ViewGroupCtrlCube": 19
+        },
+        "stage_signal_consumers_not_ported": {
+          "BlackHoleCube": 1,
+          "Coin": 3,
+          "CubeCameraBox": 1,
+          "DemoGroup": 1,
+          "GravityLightA": 6,
+          "HomingKiller": 9,
+          "Karon": 2,
+          "KoopaBattleMapStair": 19,
+          "KoopaBattleMapStairBig": 1,
+          "KoopaRestarterVs3": 1,
+          "KoopaSwitchKeeper": 1,
+          "KoopaVS3BattlePlanetA": 1,
+          "KoopaViewSwitchKeeper": 1,
+          "KoopaVs3": 1,
+          "LavaBreakRockD": 3,
+          "LavaGeyser": 4,
+          "LavaProminenceEnvironment": 2,
+          "LavaSparksS": 5,
+          "LavaSteam": 4,
+          "LavaStepB": 2,
+          "MagnumKiller": 2,
+          "SoundEmitter": 5
+        },
+        "warnings": [
+          "FireBar: damage, knock-back and the burn reaction use the simulator's generic damage; the stick sensor uses the simulator body radius instead of Mario's hit sensor",
+          "SwitchArea: the player position is the simulator body centre minus its collision radius",
+          "dossun_615ceb75cf57: Dossun uses simplified native thwomp behavior",
+          "dossun_b62aad8fc551: Dossun uses simplified native thwomp behavior",
+          "globalpointgravity_142687269b64: gravity switches ['KoopaBattleVs3BossZone:10'] have no ported writer; field kept initially active (approximation of the unported switch source)",
+          "globalpointgravity_719c05ce4c1f: gravity switches ['KoopaBattleVs3BossZone:3'] have no ported writer; field kept initially active (approximation of the unported switch source)",
+          "globalpointgravity_9e2de8e2ad39: gravity switches ['KoopaBattleVs3BossZone:11'] have no ported writer; field kept initially active (approximation of the unported switch source)",
+          "globalwiregravity_da841f10ca4f: wire gravity uses a sampled source Bezier rail",
+          "grandstar_27833872140c: Grand Star appearance approximated by one boss kill; original Bowser battle and cutscene state machine is not ported",
+          "koopavs3_a41c75e860eb: KoopaVs3 uses simplified native boss behavior",
+          "lavafloatingstepa_343a02e4fa69: RotateAngle stop state machine, MoveConditionType present in the source record but not ported; the platform moves continuously",
+          "lavafloatingstepb_03fa37e18672: RotateAngle stop state machine, MoveConditionType present in the source record but not ported; the platform moves continuously",
+          "lavafloatingstepb_0b5115363066: RotateAngle stop state machine, MoveConditionType present in the source record but not ported; the platform moves continuously",
+          "lavafloatingstepb_151bae2d4f05: RotateAngle stop state machine, MoveConditionType present in the source record but not ported; the platform moves continuously",
+          "lavafloatingstepb_2c7ff09ea7f8: RotateAngle stop state machine, MoveConditionType present in the source record but not ported; the platform moves continuously",
+          "lavafloatingstepb_3036f3081530: RotateAngle stop state machine, MoveConditionType present in the source record but not ported; the platform moves continuously",
+          "lavafloatingstepb_5fa03e5bf6e6: RotateAngle stop state machine, MoveConditionType present in the source record but not ported; the platform moves continuously",
+          "lavafloatingstepb_658db438f81b: RotateAngle stop state machine, MoveConditionType present in the source record but not ported; the platform moves continuously",
+          "lavafloatingstepb_677d5666f3ac: RotateAngle stop state machine, MoveConditionType present in the source record but not ported; the platform moves continuously",
+          "lavafloatingstepb_68dba605272a: RotateAngle stop state machine, MoveConditionType present in the source record but not ported; the platform moves continuously",
+          "lavafloatingstepb_6b2795695d71: RotateAngle stop state machine, MoveConditionType present in the source record but not ported; the platform moves continuously",
+          "lavafloatingstepb_6d79a25418f8: RotateAngle stop state machine, MoveConditionType present in the source record but not ported; the platform moves continuously",
+          "lavafloatingstepb_718a36c760c1: RotateAngle stop state machine, MoveConditionType present in the source record but not ported; the platform moves continuously",
+          "lavafloatingstepb_85c3b35e4a44: RotateAngle stop state machine, MoveConditionType present in the source record but not ported; the platform moves continuously",
+          "lavafloatingstepb_895242376ff4: RotateAngle stop state machine, MoveConditionType present in the source record but not ported; the platform moves continuously",
+          "lavafloatingstepb_a52b162fc469: RotateAngle stop state machine, MoveConditionType present in the source record but not ported; the platform moves continuously",
+          "lavafloatingstepb_cc5d03ad3eb3: RotateAngle stop state machine, MoveConditionType present in the source record but not ported; the platform moves continuously",
+          "lavafloatingstepb_ccc713a1f870: RotateAngle stop state machine, MoveConditionType present in the source record but not ported; the platform moves continuously",
+          "lavafloatingstepb_d936b25b5f9d: RotateAngle stop state machine, MoveConditionType present in the source record but not ported; the platform moves continuously",
+          "lavafloatingstepb_e3e1e78775ba: RotateAngle stop state machine, MoveConditionType present in the source record but not ported; the platform moves continuously"
+        ]
+      }
+    },
+    {
       "level": "levels/center_of_the_universe_original.json",
-      "level_semantic_sha256": "b270467171fdb6cafa86b457cd86f7249c925fc19e36a863b9a0727ffb2bd4c4",
+      "level_semantic_sha256": "007ee22adf38219783b79132a6a10b52395025bdace95ea6a9a24949fb972152",
       "variants": [
         {
           "level": "levels/center_of_the_universe_original.json",
@@ -5286,7 +5403,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "9829a9895db6825aaa5c71e3e4de2dcb65a409406f7511a2c20424c144d82d74"
+              "native_sha256": "1224fa57ec45b67b49d157a72947534c4d5fcf90840c96e4d656a18b7b9a3308"
             }
           ]
         }
@@ -5422,8 +5539,41 @@
       }
     },
     {
+      "level": "levels/luigis_purple_coin_chaos_smg2_clones.json",
+      "level_semantic_sha256": "2f901d1f5639a321b1426e2c5079995a3061fa1f2603808f1e6c32df09b8d83d",
+      "variants": [
+        {
+          "level": "levels/luigis_purple_coin_chaos_smg2_clones.json",
+          "variant": "scenario_2",
+          "name": "パープルコイン　・　オン　・　ルイージ",
+          "scope": "additional_import_or_authored_level",
+          "goal": "powerstar_da05271f5fbe",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "DreamerDeadCountArea": 1,
+          "GhostAttackGhost": 1,
+          "HalfGalaxySky": 1,
+          "LightCtrlArea": 14,
+          "MessageArea": 4,
+          "PurpleCoinCompleteWatcher": 1,
+          "ScenarioStarter": 1,
+          "ShootingStar": 8,
+          "SoundEmitterCube": 2,
+          "StarPiece": 11,
+          "StarPieceGroup": 1,
+          "SuperDreamer": 1,
+          "SwitchArea": 3,
+          "ViewGroupCtrlArea": 5
+        }
+      }
+    },
+    {
       "level": "levels/luigis_purple_coins_original.json",
-      "level_semantic_sha256": "1a88d8c93367c953fb91ac2ae9c3691deb74f2d7e60a68ac3b45b3d2b1e9acc7",
+      "level_semantic_sha256": "9ae1f6d2a6de5b4d606d7e43e1fca1a0eb37cffa6a33f924dc0a302525b2f0f2",
       "variants": [
         {
           "level": "levels/luigis_purple_coins_original.json",
@@ -5472,7 +5622,7 @@
           "TimerPieceBlock": 1,
           "ViewGroupCtrlCube": 59,
           "gravity:GlobalConeGravity": 1,
-          "gravity:GlobalCubeGravity": 63,
+          "gravity:GlobalCubeGravity": 64,
           "gravity:GlobalDiskGravity": 2,
           "non_player_gravity:GlobalCubeGravity": 1,
           "non_player_gravity:GlobalSegmentGravity": 2
@@ -5578,717 +5728,6 @@
       }
     },
     {
-      "level": "levels/sm64_bbh_static.json",
-      "level_semantic_sha256": "7c5dd00358d13f5d3dfbaec3d9926dc659153246e07250fbfc467ff3a4d613c8",
-      "variants": [
-        {
-          "level": "levels/sm64_bbh_static.json",
-          "variant": "static",
-          "name": "Static collision inspection",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_bbh_static.json",
-          "variant": "star_01",
-          "name": "Imported star 1 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_000",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_bbh_static.json",
-          "variant": "star_02",
-          "name": "Imported star 2 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_001",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "raw_unsupported_record_groups": [
-          {
-            "label": "COL_SPECIAL_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "COL_WATER_BOX_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "SPECIAL_OBJECT_WITH_YAW",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 26
-          },
-          {
-            "label": "bhvBBHTiltingTrapPlatform",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvBBHTumblingBridge",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvBalconyBigBoo",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvBoo",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 6
-          },
-          {
-            "label": "bhvBookendSpawn",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 4
-          },
-          {
-            "label": "bhvCoffinSpawner",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvFlame",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 6
-          },
-          {
-            "label": "bhvFlyingBookend",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "bhvGhostHuntBigBoo",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvGhostHuntBoo",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 5
-          },
-          {
-            "label": "bhvHauntedBookshelf",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvHauntedBookshelfManager",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvHauntedChair",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvHiddenStaircaseStep",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "bhvMadPiano",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvMerryGoRound",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvMerryGoRoundBooManager",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvMeshElevator",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvMrI",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvSpinAirborneWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_1up",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_ten_coins",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_vanish_cap",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "macro_breakable_box_three_coins",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_haunted_chair_2",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_jumping_box",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_wooden_signpost",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 4
-          }
-        ]
-      }
-    },
-    {
-      "level": "levels/sm64_bitdw_static.json",
-      "level_semantic_sha256": "6ba24bca17988244e4741c2d7d109159e50ccbc47b4be2282cd7194f28e082d4",
-      "variants": [
-        {
-          "level": "levels/sm64_bitdw_static.json",
-          "variant": "static",
-          "name": "Static collision inspection",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "raw_unsupported_record_groups": [
-          {
-            "label": "COL_SPECIAL_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "SPECIAL_OBJECT_WITH_YAW",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 23
-          },
-          {
-            "label": "bhvAirborneWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvAnimatesOnFloorSwitchPress",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvBowserCourseRedCoinStar",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvDeathWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvFerrisWheelAxle",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvFloorSwitchAnimatesObject",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvSquarishPathMoving",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 6
-          },
-          {
-            "label": "bhvWarpPipe",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_1up_beat_bitdw_bowser",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_1up_beat_bitfs_bowser",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_1up",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_1up_running_away",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_metal_cap",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_three_coins",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_floor_switch_hidden_objects",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_hidden_breakable_box",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 4
-          },
-          {
-            "label": "macro_wooden_signpost",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          }
-        ]
-      }
-    },
-    {
-      "level": "levels/sm64_bitfs_static.json",
-      "level_semantic_sha256": "ce7eb4765dec59655cdd1af2c8eac5798d36d773b015e111b621ee0e041272da",
-      "variants": [
-        {
-          "level": "levels/sm64_bitfs_static.json",
-          "variant": "static",
-          "name": "Static collision inspection",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "raw_unsupported_record_groups": [
-          {
-            "label": "COL_SPECIAL_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "SPECIAL_OBJECT_WITH_YAW",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 24
-          },
-          {
-            "label": "bhvActivatedBackAndForthPlatform",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvAirborneWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvBitFSSinkingPlatforms",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvBowserCourseRedCoinStar",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvDeathWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvSquishablePlatform",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvTumblingBridge",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_1up_beat_bitfs_bowser",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_box_1up",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_box_three_coins",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_hidden_1up_trigger",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_small_bully",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 4
-          }
-        ]
-      }
-    },
-    {
-      "level": "levels/sm64_bits_static.json",
-      "level_semantic_sha256": "372e3a5146fac39c78ef9c7e83ef4146abeb5fd88138d42a5fada2616d116b96",
-      "variants": [
-        {
-          "level": "levels/sm64_bits_static.json",
-          "variant": "static",
-          "name": "Static collision inspection",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "raw_unsupported_record_groups": [
-          {
-            "label": "COL_SPECIAL_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "SPECIAL_OBJECT_WITH_YAW",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 22
-          },
-          {
-            "label": "bhvActivatedBackAndForthPlatform",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvAirborneWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvBowserCourseRedCoinStar",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvDeathWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvFerrisWheelAxle",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "bhvFloorSwitchAnimatesObject",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvOctagonalPlatformRotating",
-            "reason": "Generic behavior could not be imported: No collision file defines bits_seg7_collision_0701AA84",
-            "count": 3
-          },
-          {
-            "label": "bhvSeesawPlatform",
-            "reason": "Generic behavior could not be imported: No collision file defines bits_seg7_collision_0701ADD8",
-            "count": 1
-          },
-          {
-            "label": "bhvSeesawPlatform",
-            "reason": "Generic behavior could not be imported: No collision file defines bits_seg7_collision_0701AE5C",
-            "count": 1
-          },
-          {
-            "label": "bhvSlidingPlatform2",
-            "reason": "Generic behavior could not be imported: No collision file defines bits_seg7_collision_0701A9A0",
-            "count": 1
-          },
-          {
-            "label": "bhvSlidingPlatform2",
-            "reason": "Generic behavior could not be imported: No collision file defines bits_seg7_collision_0701AA0C",
-            "count": 2
-          },
-          {
-            "label": "bhvWarpPipe",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_1up_running_away",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_fire_piranha_plant_1",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_hidden_1up_trigger",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_pushable_metal_box",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_whomp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          }
-        ]
-      }
-    },
-    {
-      "level": "levels/sm64_bob_static.json",
-      "level_semantic_sha256": "c6104365166f853387a56ecbebf54da1ac05c3dd6ae54c8bb02b7853ca00fb66",
-      "variants": [
-        {
-          "level": "levels/sm64_bob_static.json",
-          "variant": "static",
-          "name": "Static collision inspection",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_bob_static.json",
-          "variant": "star_01",
-          "name": "Imported star 1 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_000",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_bob_static.json",
-          "variant": "star_02",
-          "name": "Imported star 2 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_001",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "raw_unsupported_record_groups": [
-          {
-            "label": "COL_SPECIAL_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "SPECIAL_OBJECT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 17
-          },
-          {
-            "label": "bhvBoBBowlingBallSpawner",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvBobombBuddy",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "bhvBobombBuddyOpensCannon",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvCannonClosed",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvChainChompGate",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvCheckerboardElevatorGroup",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvFadingWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 4
-          },
-          {
-            "label": "bhvFloorSwitchGrills",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvHiddenStar",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvKingBobomb",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvKoopa",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvKoopaRaceEndpoint",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvOpenableGrill",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvPitBowlingBall",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "bhvSpinAirborneWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvTTMBowlingBallSpawner",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvWaterBombCannon",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_star_act_3",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_wing_cap",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "macro_breakable_box_no_coins",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_breakable_box_small",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_breakable_box_three_coins",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_cannon_closed",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 4
-          },
-          {
-            "label": "macro_chain_chomp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_coin_ring_vertical_flying",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 5
-          },
-          {
-            "label": "macro_hidden_1up_trigger",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 4
-          },
-          {
-            "label": "macro_hidden_star_trigger",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 5
-          },
-          {
-            "label": "macro_water_bomb_cannon_2",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_water_bomb_spawner",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "macro_wooden_post_1",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 4
-          },
-          {
-            "label": "macro_wooden_signpost",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 13
-          }
-        ]
-      }
-    },
-    {
       "level": "levels/sm64_ccm_slide_original.json",
       "level_semantic_sha256": "e1f0b4e81dfada58a15d8b32e73e112fb7f46c06985ad4c8aa3c6a1047f789e4",
       "variants": [
@@ -6368,901 +5807,6 @@
             "label": "macro_wooden_signpost is not imported (not a coin)",
             "reason": "macro_wooden_signpost is not imported (not a coin)",
             "count": 1
-          }
-        ]
-      }
-    },
-    {
-      "level": "levels/sm64_ccm_static.json",
-      "level_semantic_sha256": "f9868b886573dc34e5171400b06b8bbcb775b4bdda649be869849e0b06de0089",
-      "variants": [
-        {
-          "level": "levels/sm64_ccm_static.json",
-          "variant": "static",
-          "name": "Static collision inspection",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_ccm_static.json",
-          "variant": "star_01",
-          "name": "Imported star 1 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_000",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_ccm_static.json",
-          "variant": "star_02",
-          "name": "Imported star 2 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_001",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "raw_unsupported_record_groups": [
-          {
-            "label": "COL_SPECIAL_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "COL_WATER_BOX_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "SPECIAL_OBJECT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 13
-          },
-          {
-            "label": "SPECIAL_OBJECT_WITH_YAW",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 7
-          },
-          {
-            "label": "SPECIAL_OBJECT_WITH_YAW_AND_PARAM",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "Script conditional compilation is not resolved; object candidates may contain inactive branches",
-            "reason": "Script conditional compilation is not resolved; object candidates may contain inactive branches",
-            "count": 1
-          },
-          {
-            "label": "bhvCCMTouchedStarSpawn",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvFadingWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvMrBlizzard",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvSmallPenguin",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvSnowmansBottom",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvSnowmansHead",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvSpinAirborneWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvTuxiesMother",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_bobomb_buddy_opens_cannon_1",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_1up_running_away",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_cannon_closed",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "macro_mr_blizzard_1",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_wooden_signpost",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 6
-          }
-        ]
-      }
-    },
-    {
-      "level": "levels/sm64_cotmc_static.json",
-      "level_semantic_sha256": "e0ed6623efd4d297ed523f7a6b65fff8bd8e9c319de52bb25a2b30382eeef7ae",
-      "variants": [
-        {
-          "level": "levels/sm64_cotmc_static.json",
-          "variant": "static",
-          "name": "Static collision inspection",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_cotmc_static.json",
-          "variant": "star_01",
-          "name": "Imported star 1 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_000",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "raw_unsupported_record_groups": [
-          {
-            "label": "COL_SPECIAL_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "COL_TRI_SPECIAL",
-            "reason": "Triangle force/parameter preserved but not simulated",
-            "count": 125
-          },
-          {
-            "label": "COL_WATER_BOX_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "SPECIAL_OBJECT_WITH_YAW",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "bhvAirborneWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvCapSwitch",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvWaterfallSoundLoop",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_box_1up_running_away",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_metal_cap",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_wooden_signpost",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          }
-        ]
-      }
-    },
-    {
-      "level": "levels/sm64_ddd_static.json",
-      "level_semantic_sha256": "dd4723d0576ef3e463f7aa0768e8d9ff168678e6b851fc3210c3e77d2bff0997",
-      "variants": [
-        {
-          "level": "levels/sm64_ddd_static.json",
-          "variant": "static",
-          "name": "Static collision inspection",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "raw_unsupported_record_groups": [
-          {
-            "label": "COL_WATER_BOX_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "bhvChirpChirp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvFewBlueFishSpawner",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvMantaRay",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvManyBlueFishSpawner",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvSpinAirborneWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvSushiShark",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvTreasureChestsDDD",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvWhirlpool",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_clam_shell",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_coin_ring_vertical_flying",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "macro_fish_spawner_few_blue",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "macro_fish_spawner_few_cyan",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_hidden_1up_trigger",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_seaweed_bundle",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          }
-        ]
-      }
-    },
-    {
-      "level": "levels/sm64_hmc_static.json",
-      "level_semantic_sha256": "d5a223cbfca22aaa4b9589a91e41867f5552ec842839780e1a8d2e4d73b3db8a",
-      "variants": [
-        {
-          "level": "levels/sm64_hmc_static.json",
-          "variant": "static",
-          "name": "Static collision inspection",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_hmc_static.json",
-          "variant": "star_01",
-          "name": "Imported star 1 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_000",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_hmc_static.json",
-          "variant": "star_02",
-          "name": "Imported star 2 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_001",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_hmc_static.json",
-          "variant": "star_03",
-          "name": "Imported star 3 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_002",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_hmc_static.json",
-          "variant": "star_04",
-          "name": "Imported star 4 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_003",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_hmc_static.json",
-          "variant": "star_05",
-          "name": "Imported star 5 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_004",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_hmc_static.json",
-          "variant": "star_06",
-          "name": "Imported star 6 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_005",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "raw_unsupported_record_groups": [
-          {
-            "label": "COL_SPECIAL_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "COL_WATER_BOX",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 2
-          },
-          {
-            "label": "COL_WATER_BOX",
-            "reason": "Not a water box (toxic haze or mist); not simulated",
-            "count": 2
-          },
-          {
-            "label": "COL_WATER_BOX_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "SPECIAL_OBJECT_WITH_YAW",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 13
-          },
-          {
-            "label": "bhvBigBoulderGenerator",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvControllablePlatform",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvDorrie",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvFlame",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 10
-          },
-          {
-            "label": "bhvFloorSwitchGrills",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvHMCElevatorPlatform",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "bhvOpenableGrill",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvSpinAirborneWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_1up_running_away",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_metal_cap",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 4
-          },
-          {
-            "label": "macro_breakable_box_no_coins",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 5
-          },
-          {
-            "label": "macro_flamethrower",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_monty_mole_hole",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "macro_scuttlebug_spawner",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_wooden_signpost",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 14
-          }
-        ]
-      }
-    },
-    {
-      "level": "levels/sm64_jrb_static.json",
-      "level_semantic_sha256": "b47fe45b8808ea65d810a62b709de0c2761631d99b9cefc441ea3d4051ac4f0c",
-      "variants": [
-        {
-          "level": "levels/sm64_jrb_static.json",
-          "variant": "static",
-          "name": "Static collision inspection",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_jrb_static.json",
-          "variant": "star_01",
-          "name": "Imported star 1 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_000",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_jrb_static.json",
-          "variant": "star_02",
-          "name": "Imported star 2 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_001",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_jrb_static.json",
-          "variant": "star_03",
-          "name": "Imported star 3 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_002",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "raw_unsupported_record_groups": [
-          {
-            "label": "COL_SPECIAL_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "COL_WATER_BOX",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "COL_WATER_BOX",
-            "reason": "Not a water box (toxic haze or mist); not simulated",
-            "count": 1
-          },
-          {
-            "label": "COL_WATER_BOX_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "SPECIAL_OBJECT_WITH_YAW",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "Script conditional compilation is not resolved; object candidates may contain inactive branches",
-            "reason": "Script conditional compilation is not resolved; object candidates may contain inactive branches",
-            "count": 1
-          },
-          {
-            "label": "bhvBobombBuddyOpensCannon",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvExclamationBox",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvFallingPillar",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 6
-          },
-          {
-            "label": "bhvInSunkenShip",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvInSunkenShip2",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvInSunkenShip3",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvInsideCannon",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvJRBFloatingPlatform",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvJRBSlidingBox",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvJetStream",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvPillarBase",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 6
-          },
-          {
-            "label": "bhvRockSolid",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 20
-          },
-          {
-            "label": "bhvShipPart3",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 4
-          },
-          {
-            "label": "bhvSpinAirborneWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvSunkenShipPart",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvSunkenShipPart2",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvTreasureChestsJRB",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvUnagi",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "macro_box_metal_cap",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "macro_box_three_coins",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_cannon_closed",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_clam_shell",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 5
-          },
-          {
-            "label": "macro_coin_ring_vertical_flying",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_fish_spawner_few_blue",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_fish_spawner_few_cyan",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_floor_switch_hidden_objects",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_hidden_1up_trigger",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_hidden_breakable_box",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 10
-          },
-          {
-            "label": "macro_seaweed_bundle",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 4
-          },
-          {
-            "label": "macro_wooden_signpost",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 5
-          }
-        ]
-      }
-    },
-    {
-      "level": "levels/sm64_lll_static.json",
-      "level_semantic_sha256": "fc5ab7882ab622e42bd18af07d5c6e55251a10da3409e8bfafc53702857437cb",
-      "variants": [
-        {
-          "level": "levels/sm64_lll_static.json",
-          "variant": "static",
-          "name": "Static collision inspection",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_lll_static.json",
-          "variant": "star_01",
-          "name": "Imported star 1 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_000",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_lll_static.json",
-          "variant": "star_02",
-          "name": "Imported star 2 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_001",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "raw_unsupported_record_groups": [
-          {
-            "label": "COL_SPECIAL_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "SPECIAL_OBJECT_WITH_YAW",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "bhvBigBully",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvBigBullyWithMinions",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvBouncingFireball",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 7
-          },
-          {
-            "label": "bhvExclamationBox",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvFadingWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvLLLBowserPuzzle",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvLLLFloatingWoodBridge",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvLLLHexagonalMesh",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvLLLMovingOctagonalMeshPlatform",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvLLLRollingLog",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvLLLRotatingBlockWithFireBars",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvLLLRotatingHexagonalPlatform",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvLLLRotatingHexagonalRing",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvLLLSinkingRectangularPlatform",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "bhvLLLSinkingRockBlock",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvLLLSinkingSquarePlatforms",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvLLLTiltingInvertedPyramid",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 4
-          },
-          {
-            "label": "bhvMrI",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvSmallBully",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 5
-          },
-          {
-            "label": "bhvSpinAirborneWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvStaticObject",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 6
-          },
-          {
-            "label": "bhvWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_wing_cap",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_flamethrower",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 4
-          },
-          {
-            "label": "macro_hidden_1up_trigger",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 4
-          },
-          {
-            "label": "macro_jumping_box",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_wooden_signpost",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
           }
         ]
       }
@@ -7351,7 +5895,7 @@
     },
     {
       "level": "levels/sm64_princess_secret_slide_original.json",
-      "level_semantic_sha256": "0667abe49fb4a0cc518b7c67d4a9e2860689a726d8a8e577e9d44deef75de824",
+      "level_semantic_sha256": "c4e89b1666bc40f2b16c9c4f4277f6d9f9bd7b1f44ded23fca541218f00580ef",
       "variants": [
         {
           "level": "levels/sm64_princess_secret_slide_original.json",
@@ -7420,7 +5964,7 @@
     },
     {
       "level": "levels/sm64_rainbow_ride_original.json",
-      "level_semantic_sha256": "dfbf666e36995f5c04901f3e4b8690e4127cb768c3b735b132787adf8b58ff99",
+      "level_semantic_sha256": "94446530fdcb98656cceb7937000a16860d40a0fb685d3fc012e6829b5f76feb",
       "variants": [
         {
           "level": "levels/sm64_rainbow_ride_original.json",
@@ -7483,11 +6027,6 @@
             "label": "COL_SPECIAL_INIT",
             "reason": "Collision command is not implemented; no behavior inferred",
             "count": 1
-          },
-          {
-            "label": "COL_TRI_SPECIAL",
-            "reason": "Triangle force/parameter preserved but not simulated",
-            "count": 34
           },
           {
             "label": "SPECIAL_OBJECT_WITH_YAW",
@@ -7573,790 +6112,6 @@
             "label": "macro_hidden_1up_in_pole",
             "reason": "Unsupported behavior/preset; dynamic object not imported",
             "count": 2
-          }
-        ]
-      }
-    },
-    {
-      "level": "levels/sm64_rainbow_ride_static.json",
-      "level_semantic_sha256": "1db4537079d9876893c671176d75addb04ddf0c5c2481978eba132bc6ef1b784",
-      "variants": [
-        {
-          "level": "levels/sm64_rainbow_ride_static.json",
-          "variant": "static",
-          "name": "Static collision inspection",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_rainbow_ride_static.json",
-          "variant": "star_01",
-          "name": "Imported star 1 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_000",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_rainbow_ride_static.json",
-          "variant": "star_02",
-          "name": "Imported star 2 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_001",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_rainbow_ride_static.json",
-          "variant": "star_03",
-          "name": "Imported star 3 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_002",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_rainbow_ride_static.json",
-          "variant": "star_04",
-          "name": "Imported star 4 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_003",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_rainbow_ride_static.json",
-          "variant": "star_05",
-          "name": "Imported star 5 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_004",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "raw_unsupported_record_groups": [
-          {
-            "label": "COL_SPECIAL_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "COL_TRI_SPECIAL",
-            "reason": "Triangle force/parameter preserved but not simulated",
-            "count": 34
-          },
-          {
-            "label": "SPECIAL_OBJECT_WITH_YAW",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 23
-          },
-          {
-            "label": "bhvAnimatesOnFloorSwitchPress",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvDonutPlatformSpawner",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvFadingWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvFlamethrower",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 5
-          },
-          {
-            "label": "bhvFloorSwitchAnimatesObject",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvOctagonalPlatformRotating",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 4
-          },
-          {
-            "label": "bhvPlatformOnTrack",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 4
-          },
-          {
-            "label": "bhvPoleGrabbing",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 6
-          },
-          {
-            "label": "bhvRRCruiserWing",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 6
-          },
-          {
-            "label": "bhvRRElevatorPlatform",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvRRRotatingBridgePlatform",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvSeesawPlatform",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvSlidingPlatform2",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvSpinAirborneWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvSwingPlatform",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_1up",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 4
-          },
-          {
-            "label": "macro_blue_coin_switch",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_bobomb_buddy_opens_cannon_1",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_1up",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_1up_running_away",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_box_star_act_6",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_breakable_box_no_coins",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_cannon_closed",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_chuckya",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_circling_amp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_coin_line_horizontal",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 5
-          },
-          {
-            "label": "macro_coin_line_horizontal_flying",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_coin_line_vertical_flying",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_coin_ring_horizontal",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_coin_ring_horizontal_flying",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_enemy_lakitu",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_fire_spitter",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_fly_guy",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_hidden_1up_in_pole",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_hidden_blue_coin",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 6
-          },
-          {
-            "label": "macro_recovery_heart",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          }
-        ]
-      }
-    },
-    {
-      "level": "levels/sm64_sa_static.json",
-      "level_semantic_sha256": "f15417d80877ec583a31d3317980473546e9e7c67abbd35227e8753ded2bb12f",
-      "variants": [
-        {
-          "level": "levels/sm64_sa_static.json",
-          "variant": "static",
-          "name": "Static collision inspection",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_sa_static.json",
-          "variant": "star_01",
-          "name": "Imported star 1 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_000",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "raw_unsupported_record_groups": [
-          {
-            "label": "COL_SPECIAL_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "COL_WATER_BOX_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "SPECIAL_OBJECT_WITH_YAW",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "bhvFishSpawner",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvSwimmingWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_coin_ring_vertical_flying",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 4
-          },
-          {
-            "label": "macro_fish_spawner_few_blue",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_fish_spawner_few_cyan",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_hidden_1up_trigger",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          }
-        ]
-      }
-    },
-    {
-      "level": "levels/sm64_sl_static.json",
-      "level_semantic_sha256": "8febbf6b35f69e91d1c84865c58d08fb51560581c9dac232457333591daeda83",
-      "variants": [
-        {
-          "level": "levels/sm64_sl_static.json",
-          "variant": "static",
-          "name": "Static collision inspection",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_sl_static.json",
-          "variant": "star_01",
-          "name": "Imported star 1 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_000",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_sl_static.json",
-          "variant": "star_02",
-          "name": "Imported star 2 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_001",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_sl_static.json",
-          "variant": "star_03",
-          "name": "Imported star 3 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_002",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "raw_unsupported_record_groups": [
-          {
-            "label": "COL_SPECIAL_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "COL_WATER_BOX_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "SPECIAL_OBJECT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 9
-          },
-          {
-            "label": "SPECIAL_OBJECT_WITH_YAW",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "bhvBigChillBully",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvFadingWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvIgloo",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvInstantActiveWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvMrBlizzard",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvSLSnowmanWind",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvSLWalkingPenguin",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvSnowMoundSpawn",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvSpinAirborneWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_1up_running_away",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_koopa_shell",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_star_act_4",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_cannon_closed",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_moneybag",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_mr_blizzard_1",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "macro_wooden_signpost",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 4
-          }
-        ]
-      }
-    },
-    {
-      "level": "levels/sm64_ssl_static.json",
-      "level_semantic_sha256": "c1250ef4e26be1d3e0205eac89adbf34ef46a05a76e642331f700518e4d029e5",
-      "variants": [
-        {
-          "level": "levels/sm64_ssl_static.json",
-          "variant": "static",
-          "name": "Static collision inspection",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_ssl_static.json",
-          "variant": "star_01",
-          "name": "Imported star 1 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_000",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_ssl_static.json",
-          "variant": "star_02",
-          "name": "Imported star 2 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_001",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "raw_unsupported_record_groups": [
-          {
-            "label": "COL_SPECIAL_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "COL_WATER_BOX",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 2
-          },
-          {
-            "label": "COL_WATER_BOX",
-            "reason": "Not a water box (toxic haze or mist); not simulated",
-            "count": 2
-          },
-          {
-            "label": "COL_WATER_BOX_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "SPECIAL_OBJECT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "SPECIAL_OBJECT_WITH_YAW",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 6
-          },
-          {
-            "label": "bhvFadingWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvKlepto",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvPyramidTop",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvSpinAirborneWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvToxBox",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "bhvTweester",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "bhvWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_bobomb_buddy_opens_cannon_1",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_1up_running_away",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_koopa_shell",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_wing_cap",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "macro_breakable_box_no_coins",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_breakable_box_small",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_cannon_closed",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_fire_fly_guy",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_jumping_box",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_pokey_1",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 4
-          },
-          {
-            "label": "macro_wooden_signpost",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          }
-        ]
-      }
-    },
-    {
-      "level": "levels/sm64_thi_static.json",
-      "level_semantic_sha256": "2fe441f0186d045eb8856e4a8b2918036f14c816a35aed6796977a0cc2dc81aa",
-      "variants": [
-        {
-          "level": "levels/sm64_thi_static.json",
-          "variant": "static",
-          "name": "Static collision inspection",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "raw_unsupported_record_groups": [
-          {
-            "label": "COL_SPECIAL_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "COL_WATER_BOX_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "SPECIAL_OBJECT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "SPECIAL_OBJECT_WITH_YAW",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "bhvBubba",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvFirePiranhaPlant",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 5
-          },
-          {
-            "label": "bhvGoombaTripletSpawner",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvInstantActiveWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvKoopa",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvKoopaRaceEndpoint",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvSpinAirborneWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvTHIBowlingBallSpawner",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvTHIHugeIslandTop",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvWarpPipe",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "macro_box_1up_running_away",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_box_star_act_2",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_butterfly_triplet",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_cannon_closed",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_fire_fly_guy",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_fish_spawner_few_blue",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 4
-          },
-          {
-            "label": "macro_hidden_1up_trigger",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_koopa",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_wooden_post_1",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_wooden_signpost",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
           }
         ]
       }
@@ -8421,874 +6176,8 @@
       }
     },
     {
-      "level": "levels/sm64_ttm_static.json",
-      "level_semantic_sha256": "f1f697e4bfa082102a355c452c6c4b326f650760bb594fa62bbe66b5a6fc15a8",
-      "variants": [
-        {
-          "level": "levels/sm64_ttm_static.json",
-          "variant": "static",
-          "name": "Static collision inspection",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_ttm_static.json",
-          "variant": "star_01",
-          "name": "Imported star 1 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_000",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_ttm_static.json",
-          "variant": "star_02",
-          "name": "Imported star 2 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_001",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_ttm_static.json",
-          "variant": "star_03",
-          "name": "Imported star 3 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_002",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_ttm_static.json",
-          "variant": "star_04",
-          "name": "Imported star 4 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_003",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_ttm_static.json",
-          "variant": "star_05",
-          "name": "Imported star 5 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_004",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "raw_unsupported_record_groups": [
-          {
-            "label": "COL_SPECIAL_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "COL_TRI_SPECIAL",
-            "reason": "Triangle force/parameter preserved but not simulated",
-            "count": 15
-          },
-          {
-            "label": "COL_WATER_BOX_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "SPECIAL_OBJECT_WITH_YAW",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 29
-          },
-          {
-            "label": "bhvAirborneWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvCloud",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvFadingWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvMontyMole",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvMontyMoleHole",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 9
-          },
-          {
-            "label": "bhvSpinAirborneWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvTTMBowlingBallSpawner",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvTTMRollingLog",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvUkiki",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvUkikiCage",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvWaterfallSoundLoop",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_bobomb_buddy_opens_cannon_1",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_1up",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_butterfly_triplet",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_cannon_closed",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_fire_fly_guy",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_fish_spawner_few_blue",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_floor_switch_hidden_objects",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_hidden_breakable_box",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_jumping_box",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_wooden_signpost",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          }
-        ]
-      }
-    },
-    {
-      "level": "levels/sm64_vcutm_static.json",
-      "level_semantic_sha256": "c095c9f384d77d9f77746fe2a176894b3fcd6566f8477e910a49382078313174",
-      "variants": [
-        {
-          "level": "levels/sm64_vcutm_static.json",
-          "variant": "static",
-          "name": "Static collision inspection",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_vcutm_static.json",
-          "variant": "star_01",
-          "name": "Imported star 1 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_000",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "raw_unsupported_record_groups": [
-          {
-            "label": "COL_SPECIAL_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "SPECIAL_OBJECT_WITH_YAW",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "bhvAirborneWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvCapSwitch",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvCheckerboardElevatorGroup",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_box_1up",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_three_coins",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_vanish_cap",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_hidden_1up_trigger",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          }
-        ]
-      }
-    },
-    {
-      "level": "levels/sm64_wdw_static.json",
-      "level_semantic_sha256": "f793303d0f65996472f473efa4a5cd1bddacbcd0c6cb1fbfa1b3ad805b862f43",
-      "variants": [
-        {
-          "level": "levels/sm64_wdw_static.json",
-          "variant": "static",
-          "name": "Static collision inspection",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_wdw_static.json",
-          "variant": "star_01",
-          "name": "Imported star 1 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_000",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "raw_unsupported_record_groups": [
-          {
-            "label": "COL_SPECIAL_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "COL_WATER_BOX_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "SPECIAL_OBJECT_WITH_YAW",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "bhvArrowLift",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 5
-          },
-          {
-            "label": "bhvFadingWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvFloorSwitchHiddenObjects",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvHiddenObject",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 5
-          },
-          {
-            "label": "bhvHiddenStar",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvInitializeChangingWaterLevel",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvRotatingPlatform",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvSkeeter",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvSpinAirborneWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvWDWExpressElevator",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvWDWExpressElevatorPlatform",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvWDWRectangularFloatingPlatform",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvWDWSquareFloatingPlatform",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 4
-          },
-          {
-            "label": "bhvWaterLevelDiamond",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 5
-          },
-          {
-            "label": "macro_bobomb_buddy_opens_cannon_1",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_star_act_1",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_star_act_2",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_ten_coins",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "macro_box_three_coins",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_breakable_box_giant",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_breakable_box_no_coins",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_breakable_box_three_coins",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 4
-          },
-          {
-            "label": "macro_cannon_closed",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_floor_switch_hidden_objects",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_heave_ho",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "macro_hidden_breakable_box",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 6
-          },
-          {
-            "label": "macro_hidden_star_trigger",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 5
-          },
-          {
-            "label": "macro_pushable_metal_box",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "macro_wooden_signpost",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          }
-        ]
-      }
-    },
-    {
-      "level": "levels/sm64_wf_static.json",
-      "level_semantic_sha256": "e83af913b474b6e0a3b32e7bb6b160350723291494f5faf0d179181cec6a9a27",
-      "variants": [
-        {
-          "level": "levels/sm64_wf_static.json",
-          "variant": "static",
-          "name": "Static collision inspection",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_wf_static.json",
-          "variant": "star_01",
-          "name": "Imported star 1 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_000",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_wf_static.json",
-          "variant": "star_02",
-          "name": "Imported star 2 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_001",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_wf_static.json",
-          "variant": "star_03",
-          "name": "Imported star 3 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_002",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_wf_static.json",
-          "variant": "star_04",
-          "name": "Imported star 4 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_003",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_wf_static.json",
-          "variant": "star_05",
-          "name": "Imported star 5 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_004",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "raw_unsupported_record_groups": [
-          {
-            "label": "COL_SPECIAL_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "COL_WATER_BOX_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "SPECIAL_OBJECT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "SPECIAL_OBJECT_WITH_YAW",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 5
-          },
-          {
-            "label": "bhv1Up",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvBetaFishSplashSpawner",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvBobombBuddyOpensCannon",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvBulletBill",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvBulletBillCannon",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvButterfly",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 10
-          },
-          {
-            "label": "bhvCheckerboardElevatorGroup",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvFadingWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvGiantPole",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvHoot",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvKickableBoard",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvPiranhaPlant",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "bhvRotatingPlatform",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          },
-          {
-            "label": "bhvSmallBomp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvSmallWhomp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "bhvSpinAirborneWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvStaticObject",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 8
-          },
-          {
-            "label": "bhvThwomp2",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvTower",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvTowerDoor",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvTowerPlatformGroup",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvTumblingBridge",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvWFBreakableWallLeft",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvWFBreakableWallRight",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvWFSlidingPlatform",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "bhvWhompKingBoss",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_metal_cap",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_breakable_box_small",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_butterfly_triplet_no_bombs",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_cannon_closed",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_coin_arrow",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_hidden_1up_trigger",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_wooden_signpost",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 8
-          }
-        ]
-      }
-    },
-    {
-      "level": "levels/sm64_wmotr_static.json",
-      "level_semantic_sha256": "481b213a24419569ee16f07ee3fa36758c3f97b0899588ee1b57a7a698232d1c",
-      "variants": [
-        {
-          "level": "levels/sm64_wmotr_static.json",
-          "variant": "static",
-          "name": "Static collision inspection",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        },
-        {
-          "level": "levels/sm64_wmotr_static.json",
-          "variant": "star_01",
-          "name": "Imported star 1 (unvalidated)",
-          "scope": "additional_import_or_authored_level",
-          "goal": "script_collectible_000",
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "raw_unsupported_record_groups": [
-          {
-            "label": "COL_SPECIAL_INIT",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "SPECIAL_OBJECT_WITH_YAW",
-            "reason": "Collision command is not implemented; no behavior inferred",
-            "count": 1
-          },
-          {
-            "label": "bhvAirborneWarp",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_bobomb_buddy_opens_cannon_1",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_1up",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 1
-          },
-          {
-            "label": "macro_box_wing_cap",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 4
-          },
-          {
-            "label": "macro_cannon_closed",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 2
-          },
-          {
-            "label": "macro_coin_ring_vertical_flying",
-            "reason": "Unsupported behavior/preset; dynamic object not imported",
-            "count": 3
-          }
-        ]
-      }
-    },
-    {
-      "level": "levels/sm64ds_battan_king_map_static.json",
-      "level_semantic_sha256": "a2bbf310281740663d35a6bbfc8e0813865d11132135de928fb2e757ad548c95",
-      "variants": [
-        {
-          "level": "levels/sm64ds_battan_king_map_static.json",
-          "variant": "inspect",
-          "name": "Static stage inspection (no mission star)",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "unmapped_actor_counts": {
-          "HATENA_BLOCK": 1,
-          "PLAYER": 3,
-          "RED_BOMBHEI": 8,
-          "STARBASE": 2,
-          "STAR_CAMERA": 2,
-          "TATEFUDA": 9,
-          "minimap_tile": 1,
-          "simple": 19,
-          "standard": 72,
-          "star_camera": 1,
-          "teleport_source": 2,
-          "view": 7
-        }
-      }
-    },
-    {
-      "level": "levels/sm64ds_bombhei_map_static.json",
-      "level_semantic_sha256": "b61f0d3826e23954e30efac03ba212e57369dca0d787e3784e21acfe26c52d1b",
-      "variants": [
-        {
-          "level": "levels/sm64ds_bombhei_map_static.json",
-          "variant": "inspect",
-          "name": "Static stage inspection (no mission star)",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "unmapped_actor_counts": {
-          "ENEMY_CREATE": 2,
-          "ENEMY_SWITCH": 2,
-          "PLAYER": 3,
-          "RED_BOMBHEI": 16,
-          "STARBASE": 4,
-          "TATEFUDA": 13,
-          "fog": 1,
-          "minimap_tile": 1,
-          "path": 4,
-          "path_node": 49,
-          "simple": 25,
-          "standard": 94,
-          "star_camera": 1,
-          "teleport_source": 4,
-          "view": 4
-        }
-      }
-    },
-    {
-      "level": "levels/sm64ds_cave_static.json",
-      "level_semantic_sha256": "d3b1394711956af14814978485c1ad57d1647e8a428bd10953f1cd7cc00aeb62",
-      "variants": [
-        {
-          "level": "levels/sm64ds_cave_static.json",
-          "variant": "inspect",
-          "name": "Static stage inspection (no mission star)",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "unmapped_actor_counts": {
-          "PLAYER": 4,
-          "RED_BOMBHEI": 2,
-          "RED_COIN": 3,
-          "STARBASE": 2,
-          "TATEFUDA": 17,
-          "door": 12,
-          "exit": 1,
-          "fog": 1,
-          "minimap_tile": 2,
-          "path": 1,
-          "path_node": 49,
-          "simple": 3,
-          "standard": 69,
-          "star_camera": 1,
-          "view": 1
-        }
-      }
-    },
-    {
       "level": "levels/sm64ds_ccm_slide_original.json",
-      "level_semantic_sha256": "7b0c12ce67c4881f8e92b00c4a09e5107a5be149815288e1d26fc1330e842c4a",
+      "level_semantic_sha256": "8a3cade328de444176b8020381224452e240883c916a60a1520ecae8c3ea1988",
       "variants": [
         {
           "level": "levels/sm64ds_ccm_slide_original.json",
@@ -9301,145 +6190,6 @@
         }
       ],
       "importer_diagnostics": {}
-    },
-    {
-      "level": "levels/sm64ds_desert_land_static.json",
-      "level_semantic_sha256": "d7a4304ca6d3936dec31800e9ad6b588230906ed3a0e93f16fca5d81182b3027",
-      "variants": [
-        {
-          "level": "levels/sm64ds_desert_land_static.json",
-          "variant": "inspect",
-          "name": "Static stage inspection (no mission star)",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "unmapped_actor_counts": {
-          "ITEM_BLOCK": 1,
-          "KERONPA": 2,
-          "PLAYER": 3,
-          "RED_BOMBHEI": 2,
-          "RED_COIN": 1,
-          "STAR": 1,
-          "STARBASE": 1,
-          "TATEFUDA": 3,
-          "exit": 2,
-          "minimap_tile": 1,
-          "path": 47,
-          "path_node": 96,
-          "simple": 1,
-          "standard": 36,
-          "star_camera": 1,
-          "teleport_source": 2,
-          "view": 3
-        }
-      }
-    },
-    {
-      "level": "levels/sm64ds_fire_land_static.json",
-      "level_semantic_sha256": "c488506fa9c6fc102c4593987bbee5a38bf7e9613fa1a7eba6e932bc2a7b1f41",
-      "variants": [
-        {
-          "level": "levels/sm64ds_fire_land_static.json",
-          "variant": "inspect",
-          "name": "Static stage inspection (no mission star)",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "unmapped_actor_counts": {
-          "ITEM_BLOCK": 3,
-          "PLAYER": 3,
-          "RED_BOMBHEI": 1,
-          "STAR": 2,
-          "STARBASE": 2,
-          "STAR_CAMERA": 1,
-          "TATEFUDA": 3,
-          "exit": 1,
-          "minimap_tile": 1,
-          "path": 2,
-          "path_node": 4,
-          "standard": 79,
-          "star_camera": 1,
-          "teleport_source": 2,
-          "view": 2
-        }
-      }
-    },
-    {
-      "level": "levels/sm64ds_high_mt_static.json",
-      "level_semantic_sha256": "2999fd1a737e989f9edd9855b35386b0deba575699606ca03fd6cd91eb58d6d4",
-      "variants": [
-        {
-          "level": "levels/sm64ds_high_mt_static.json",
-          "variant": "inspect",
-          "name": "Static stage inspection (no mission star)",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "unmapped_actor_counts": {
-          "PLAYER": 4,
-          "RED_BOMBHEI": 2,
-          "STAR": 1,
-          "STARBASE": 3,
-          "TATEFUDA": 3,
-          "exit": 1,
-          "minimap_tile": 1,
-          "path": 5,
-          "path_node": 20,
-          "simple": 7,
-          "standard": 45,
-          "star_camera": 1,
-          "teleport_source": 2,
-          "view": 4
-        }
-      }
-    },
-    {
-      "level": "levels/sm64ds_kaizoku_irie_static.json",
-      "level_semantic_sha256": "ecb089b4fcd23ff487fd633e666384f1df3ccfe3ca87d50cc33150797dccedec",
-      "variants": [
-        {
-          "level": "levels/sm64ds_kaizoku_irie_static.json",
-          "variant": "inspect",
-          "name": "Static stage inspection (no mission star)",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "unmapped_actor_counts": {
-          "HATENA_BLOCK": 1,
-          "PLAYER": 3,
-          "RED_BOMBHEI": 5,
-          "RED_COIN": 4,
-          "STAR": 1,
-          "STARBASE": 3,
-          "STAR_CAMERA": 1,
-          "TATEFUDA": 8,
-          "exit": 1,
-          "fog": 2,
-          "minimap_tile": 1,
-          "path": 2,
-          "path_node": 22,
-          "simple": 7,
-          "standard": 77,
-          "star_camera": 1,
-          "view": 1
-        }
-      }
     },
     {
       "level": "levels/sm64ds_pss_slide_original.json",
@@ -9474,180 +6224,8 @@
       "importer_diagnostics": {}
     },
     {
-      "level": "levels/sm64ds_snow_land_static.json",
-      "level_semantic_sha256": "576f4824c0e50099f6622614e7cc5278ff58923e51d7445afc7dbe909c8a7592",
-      "variants": [
-        {
-          "level": "levels/sm64ds_snow_land_static.json",
-          "variant": "inspect",
-          "name": "Static stage inspection (no mission star)",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "unmapped_actor_counts": {
-          "BIRIKYU": 1,
-          "HATENA_BLOCK": 1,
-          "ITEM_BLOCK": 2,
-          "PLAYER": 4,
-          "STAR": 1,
-          "STARBASE": 2,
-          "TATEFUDA": 5,
-          "exit": 1,
-          "minimap_tile": 1,
-          "path": 1,
-          "path_node": 2,
-          "simple": 9,
-          "standard": 46,
-          "star_camera": 1,
-          "teleport_source": 2,
-          "view": 3
-        }
-      }
-    },
-    {
-      "level": "levels/sm64ds_snow_mt_static.json",
-      "level_semantic_sha256": "b780cd8a2a343b72032ea889930aac9cf542b6b44a20d1b74121ce03a228e927",
-      "variants": [
-        {
-          "level": "levels/sm64ds_snow_mt_static.json",
-          "variant": "inspect",
-          "name": "Static stage inspection (no mission star)",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "unmapped_actor_counts": {
-          "PLAYER": 4,
-          "RED_BOMBHEI": 3,
-          "RED_COIN": 2,
-          "STAR": 2,
-          "STARBASE": 3,
-          "TATEFUDA": 6,
-          "door": 1,
-          "exit": 1,
-          "minimap_tile": 1,
-          "path": 4,
-          "path_node": 28,
-          "simple": 14,
-          "standard": 41,
-          "star_camera": 1,
-          "teleport_source": 2,
-          "view": 4
-        }
-      }
-    },
-    {
-      "level": "levels/sm64ds_teresa_house_static.json",
-      "level_semantic_sha256": "91b9f5e6e2b9a1688322983d28c7913a70f17fbbeb7ab680924df664cca6f7c7",
-      "variants": [
-        {
-          "level": "levels/sm64ds_teresa_house_static.json",
-          "variant": "inspect",
-          "name": "Static stage inspection (no mission star)",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "unmapped_actor_counts": {
-          "PLAYER": 4,
-          "RED_BOMBHEI": 7,
-          "RED_COIN": 1,
-          "STARBASE": 4,
-          "STAR_CAMERA": 1,
-          "TATEFUDA": 4,
-          "door": 25,
-          "exit": 1,
-          "minimap_scale": 5,
-          "minimap_tile": 5,
-          "path": 1,
-          "path_node": 2,
-          "simple": 6,
-          "standard": 111,
-          "star_camera": 1,
-          "view": 21
-        }
-      }
-    },
-    {
-      "level": "levels/sm64ds_tibi_deka_d_static.json",
-      "level_semantic_sha256": "3d05059662c436475b99317d9ba3cf3d5c452068c89f6d5ee17d47815098baca",
-      "variants": [
-        {
-          "level": "levels/sm64ds_tibi_deka_d_static.json",
-          "variant": "inspect",
-          "name": "Static stage inspection (no mission star)",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "unmapped_actor_counts": {
-          "ITEM_BLOCK": 1,
-          "PLAYER": 7,
-          "STAR": 1,
-          "STARBASE": 3,
-          "TATEFUDA": 4,
-          "exit": 5,
-          "minimap_scale": 1,
-          "minimap_tile": 1,
-          "path": 4,
-          "path_node": 27,
-          "simple": 8,
-          "standard": 44,
-          "star_camera": 1,
-          "view": 9
-        }
-      }
-    },
-    {
-      "level": "levels/sm64ds_tibi_deka_t_static.json",
-      "level_semantic_sha256": "f0a3a0c4cd1c1f2487c3b966298b9a6a19899e0d09b98217213b996b69cc201b",
-      "variants": [
-        {
-          "level": "levels/sm64ds_tibi_deka_t_static.json",
-          "variant": "inspect",
-          "name": "Static stage inspection (no mission star)",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "unmapped_actor_counts": {
-          "ITEM_BLOCK": 1,
-          "KERONPA": 1,
-          "PLAYER": 6,
-          "RED_BOMBHEI": 1,
-          "STARBASE": 1,
-          "exit": 3,
-          "minimap_scale": 1,
-          "minimap_tile": 1,
-          "path": 3,
-          "path_node": 17,
-          "simple": 4,
-          "standard": 56,
-          "star_camera": 1,
-          "teleport_source": 1,
-          "view": 7
-        }
-      }
-    },
-    {
       "level": "levels/sm64ds_ttm_slide_original.json",
-      "level_semantic_sha256": "3f7b5e7553aa6c8731cd839dafe2df499f84e221dbb0a756ea4e8a6fc4ec2907",
+      "level_semantic_sha256": "4b9fcab3d55610e26cba8a95c2657617d3d2d526cec3562ac745d73f8a64c2d2",
       "variants": [
         {
           "level": "levels/sm64ds_ttm_slide_original.json",
@@ -9660,78 +6238,6 @@
         }
       ],
       "importer_diagnostics": {}
-    },
-    {
-      "level": "levels/sm64ds_water_city_static.json",
-      "level_semantic_sha256": "adbf70e09cc522af393833c79e01044395d6007cd033b34db07bdd26436d87c3",
-      "variants": [
-        {
-          "level": "levels/sm64ds_water_city_static.json",
-          "variant": "inspect",
-          "name": "Static stage inspection (no mission star)",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "unmapped_actor_counts": {
-          "BIRIKYU": 4,
-          "ITEM_BLOCK": 1,
-          "KERONPA": 7,
-          "PLAYER": 3,
-          "POPOI": 3,
-          "RED_BOMBHEI": 2,
-          "RED_COIN": 8,
-          "STARBASE": 3,
-          "STAR_CAMERA": 1,
-          "TATEFUDA": 3,
-          "door": 1,
-          "fog": 2,
-          "minimap_tile": 2,
-          "simple": 4,
-          "standard": 81,
-          "star_camera": 1,
-          "teleport_source": 2,
-          "view": 4
-        }
-      }
-    },
-    {
-      "level": "levels/sm64ds_water_land_static.json",
-      "level_semantic_sha256": "b580f6a3178c305595cd22e75ec54c230b44ae7c9b5a15fbc74294a61e8e7694",
-      "variants": [
-        {
-          "level": "levels/sm64ds_water_land_static.json",
-          "variant": "inspect",
-          "name": "Static stage inspection (no mission star)",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "unmapped_actor_counts": {
-          "ITEM_BLOCK": 1,
-          "KERONPA": 1,
-          "PLAYER": 4,
-          "RED_BOMBHEI": 1,
-          "STARBASE": 3,
-          "TATEFUDA": 1,
-          "door": 1,
-          "exit": 1,
-          "fog": 2,
-          "minimap_tile": 1,
-          "path": 14,
-          "path_node": 45,
-          "simple": 7,
-          "standard": 62,
-          "star_camera": 1,
-          "view": 1
-        }
-      }
     },
     {
       "level": "levels/sms_bia_ex1_original.json",
@@ -11123,7 +7629,7 @@
     },
     {
       "level": "levels/sms_sirena_ex0_original.json",
-      "level_semantic_sha256": "369924fa43f9a34212d377cd7b7ec6f0a5c9fc8ac5cba5361f4b59ddc783cfb0",
+      "level_semantic_sha256": "d3ed5dd7b68a4013a712a8d0d8d6d780a7a91952e7e029fe2db2d0e05c391dee",
       "variants": [
         {
           "level": "levels/sms_sirena_ex0_original.json",
@@ -11148,7 +7654,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "6939cc67ef36e0855ee767a2971dfcf1cfcba893915221d34f66c73bc64baf60"
+              "native_sha256": "1224fa57ec45b67b49d157a72947534c4d5fcf90840c96e4d656a18b7b9a3308"
             }
           ]
         },
@@ -11175,7 +7681,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "9a6ac5e1018f382f6f0c90778c966bc459cf2c9358c1de98efa691cc8d3b7153"
+              "native_sha256": "1224fa57ec45b67b49d157a72947534c4d5fcf90840c96e4d656a18b7b9a3308"
             }
           ]
         },
@@ -11202,7 +7708,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "9a6ac5e1018f382f6f0c90778c966bc459cf2c9358c1de98efa691cc8d3b7153"
+              "native_sha256": "1224fa57ec45b67b49d157a72947534c4d5fcf90840c96e4d656a18b7b9a3308"
             }
           ]
         }
@@ -11676,7 +8182,7 @@
     },
     {
       "level": "levels/sunshine_mare0_main.json",
-      "level_semantic_sha256": "d94b1337f1a0c05812b60f58f8b9448fcfb7844211543de076410262565883ea",
+      "level_semantic_sha256": "4a70c0d86649167d88e9d56f8b07015e7913eee72a8cc22e19afb13e99ebb1ac",
       "variants": [
         {
           "level": "levels/sunshine_mare0_main.json",
@@ -12184,6 +8690,22 @@
       }
     },
     {
+      "level": "levels/supreme_challenge_original.json",
+      "level_semantic_sha256": "5bc0e572e585f71faf324594cd46b0b7ff9a380ebee0dbed662042a57a757659",
+      "variants": [
+        {
+          "level": "levels/supreme_challenge_original.json",
+          "variant": "main",
+          "name": "All four",
+          "scope": "additional_import_or_authored_level",
+          "goal": "supreme_star",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {}
+    },
+    {
       "level": "levels/sweet_sweet.json",
       "level_semantic_sha256": "1e0139dc55f911bed99c6c3d44f52ea189f0e30f11a1546f961896899ae9f7dc",
       "variants": [
@@ -12244,6 +8766,36 @@
       "variants": [
         {
           "level": "levels/sweet_sweet_original.json",
+          "variant": "scenario_1",
+          "name": "おかし工場のスター",
+          "scope": "additional_import_or_authored_level",
+          "goal": "powerstar_3bd95d506317",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "unmapped_actor_counts": {
+          "CircleStrawberry": 1,
+          "CloudSky": 1,
+          "Kinopio": 5,
+          "LightCtrlCube": 1,
+          "MessageAreaCube": 1,
+          "PowerStarHalo": 1,
+          "RestartCube": 1,
+          "ScenarioStarter": 1,
+          "StarPiece": 12,
+          "StarPieceGroup": 11,
+          "ViewGroupCtrlCube": 1
+        }
+      }
+    },
+    {
+      "level": "levels/sweet_sweet_savestate_phase.json",
+      "level_semantic_sha256": "081ebef11aba229fb44f9b6621fa16d53e5893be8ade620492bb4b2c7a519513",
+      "variants": [
+        {
+          "level": "levels/sweet_sweet_savestate_phase.json",
           "variant": "scenario_1",
           "name": "おかし工場のスター",
           "scope": "additional_import_or_authored_level",
@@ -13895,6 +10447,454 @@
             "label": "macro_ttc_spinner",
             "reason": "Unsupported behavior/preset; dynamic object not imported",
             "count": 14
+          }
+        ]
+      }
+    },
+    {
+      "level": "levels/ttc_ds_optin_actors.json",
+      "level_semantic_sha256": "486756d1b891fcdec74871ada0c40e9b7675dd323452f210fef9686536231ed7",
+      "variants": [
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "star_1_slow",
+          "name": "Star-ID filter 1, clock slow",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_star_1_a0_t1_003",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "star_1_fast",
+          "name": "Star-ID filter 1, clock fast",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_star_1_a0_t1_003",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "star_1_stopped",
+          "name": "Star-ID filter 1, clock stopped",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_star_1_a0_t1_003",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "star_2_slow",
+          "name": "Star-ID filter 2, clock slow",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_star_2_a0_t1_000",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "star_2_fast",
+          "name": "Star-ID filter 2, clock fast",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_star_2_a0_t1_000",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "star_2_stopped",
+          "name": "Star-ID filter 2, clock stopped",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_star_2_a0_t1_000",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "star_3_slow",
+          "name": "Star-ID filter 3, clock slow",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_star_3_a0_t1_027",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "star_3_fast",
+          "name": "Star-ID filter 3, clock fast",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_star_3_a0_t1_027",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "star_3_stopped",
+          "name": "Star-ID filter 3, clock stopped",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_star_3_a0_t1_027",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "star_4_slow",
+          "name": "Star-ID filter 4, clock slow",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_star_4_a0_t1_002",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "star_4_fast",
+          "name": "Star-ID filter 4, clock fast",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_star_4_a0_t1_002",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "star_4_stopped",
+          "name": "Star-ID filter 4, clock stopped",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_star_4_a0_t1_002",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "star_5_slow",
+          "name": "Star-ID filter 5, clock slow",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_star_5_a0_t1_001",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "star_5_fast",
+          "name": "Star-ID filter 5, clock fast",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_star_5_a0_t1_001",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "star_5_stopped",
+          "name": "Star-ID filter 5, clock stopped",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_star_5_a0_t1_001",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "star_6_slow",
+          "name": "Star-ID filter 6, clock slow",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_star_6_a0_t1_019",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "star_6_fast",
+          "name": "Star-ID filter 6, clock fast",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_star_6_a0_t1_019",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "star_6_stopped",
+          "name": "Star-ID filter 6, clock stopped",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_star_6_a0_t1_019",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "star_7_slow",
+          "name": "Star-ID filter 7, clock slow",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_star_7_a0_t3_005",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "star_7_fast",
+          "name": "Star-ID filter 7, clock fast",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_star_7_a0_t3_005",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "star_7_stopped",
+          "name": "Star-ID filter 7, clock stopped",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_star_7_a0_t3_005",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "hundred_coins_star_1_slow",
+          "name": "100 coins · Star-ID filter 1, clock slow",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_hundred_coin_star",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "hundred_coins_star_1_fast",
+          "name": "100 coins · Star-ID filter 1, clock fast",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_hundred_coin_star",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "hundred_coins_star_1_stopped",
+          "name": "100 coins · Star-ID filter 1, clock stopped",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_hundred_coin_star",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "hundred_coins_star_2_slow",
+          "name": "100 coins · Star-ID filter 2, clock slow",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_hundred_coin_star",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "hundred_coins_star_2_fast",
+          "name": "100 coins · Star-ID filter 2, clock fast",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_hundred_coin_star",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "hundred_coins_star_2_stopped",
+          "name": "100 coins · Star-ID filter 2, clock stopped",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_hundred_coin_star",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "hundred_coins_star_3_slow",
+          "name": "100 coins · Star-ID filter 3, clock slow",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_hundred_coin_star",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "hundred_coins_star_3_fast",
+          "name": "100 coins · Star-ID filter 3, clock fast",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_hundred_coin_star",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "hundred_coins_star_3_stopped",
+          "name": "100 coins · Star-ID filter 3, clock stopped",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_hundred_coin_star",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "hundred_coins_star_4_slow",
+          "name": "100 coins · Star-ID filter 4, clock slow",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_hundred_coin_star",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "hundred_coins_star_4_fast",
+          "name": "100 coins · Star-ID filter 4, clock fast",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_hundred_coin_star",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "hundred_coins_star_4_stopped",
+          "name": "100 coins · Star-ID filter 4, clock stopped",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_hundred_coin_star",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "hundred_coins_star_5_slow",
+          "name": "100 coins · Star-ID filter 5, clock slow",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_hundred_coin_star",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "hundred_coins_star_5_fast",
+          "name": "100 coins · Star-ID filter 5, clock fast",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_hundred_coin_star",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "hundred_coins_star_5_stopped",
+          "name": "100 coins · Star-ID filter 5, clock stopped",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_hundred_coin_star",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "hundred_coins_star_6_slow",
+          "name": "100 coins · Star-ID filter 6, clock slow",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_hundred_coin_star",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "hundred_coins_star_6_fast",
+          "name": "100 coins · Star-ID filter 6, clock fast",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_hundred_coin_star",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "hundred_coins_star_6_stopped",
+          "name": "100 coins · Star-ID filter 6, clock stopped",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_hundred_coin_star",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "hundred_coins_star_7_slow",
+          "name": "100 coins · Star-ID filter 7, clock slow",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_hundred_coin_star",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "hundred_coins_star_7_fast",
+          "name": "100 coins · Star-ID filter 7, clock fast",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_hundred_coin_star",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        },
+        {
+          "level": "levels/ttc_ds_optin_actors.json",
+          "variant": "hundred_coins_star_7_stopped",
+          "name": "100 coins · Star-ID filter 7, clock stopped",
+          "scope": "additional_import_or_authored_level",
+          "goal": "ds_ttc_hundred_coin_star",
+          "evidence_status": "no_current_canonical_replay",
+          "evidence": []
+        }
+      ],
+      "importer_diagnostics": {
+        "raw_unsupported_record_groups": [
+          {
+            "label": "CT_MECHA12L",
+            "reason": "Decorative TTC gear: the ROM ships only a model (no .kcl) for this actor, so there is nothing to collide with.",
+            "count": 2
+          },
+          {
+            "label": "CT_MECHA12S",
+            "reason": "Decorative TTC gear: the ROM ships only a model (no .kcl) for this actor, so there is nothing to collide with.",
+            "count": 2
+          },
+          {
+            "label": "OBJ_MARIO_CAP",
+            "reason": "No equivalent framework entity; record preserved.",
+            "count": 2
+          },
+          {
+            "label": "PLAYER",
+            "reason": "Additional entrance slot (other players); only entrance 0 / player 0 is the spawn.",
+            "count": 3
+          },
+          {
+            "label": "RED_BOMBHEI",
+            "reason": "No equivalent framework entity; record preserved.",
+            "count": 1
+          },
+          {
+            "label": "STAR_CAMERA",
+            "reason": "Star camera/marker/switch helper whose behavior is expressed by the imported goal star; kept raw.",
+            "count": 1
+          },
+          {
+            "label": "TATEFUDA",
+            "reason": "No equivalent framework entity; record preserved.",
+            "count": 1
+          },
+          {
+            "label": "fog",
+            "reason": "Level metadata (camera/minimap/fog/view) has no framework equivalent; record preserved.",
+            "count": 1
+          },
+          {
+            "label": "minimap_scale",
+            "reason": "Level metadata (camera/minimap/fog/view) has no framework equivalent; record preserved.",
+            "count": 1
+          },
+          {
+            "label": "minimap_tile",
+            "reason": "Level metadata (camera/minimap/fog/view) has no framework equivalent; record preserved.",
+            "count": 1
+          },
+          {
+            "label": "star_camera",
+            "reason": "Level metadata (camera/minimap/fog/view) has no framework equivalent; record preserved.",
+            "count": 1
+          },
+          {
+            "label": "view",
+            "reason": "Level metadata (camera/minimap/fog/view) has no framework equivalent; record preserved.",
+            "count": 6
           }
         ]
       }
@@ -16578,40 +13578,6 @@
       }
     },
     {
-      "level": "levels/ttc_ds_static.json",
-      "level_semantic_sha256": "90470f757c5c7fe4d2eeaa7d0bcacec1e0b246e216731cee2b0f343be0272a0c",
-      "variants": [
-        {
-          "level": "levels/ttc_ds_static.json",
-          "variant": "static_inspection",
-          "name": "Static geometry inspection",
-          "scope": "additional_import_or_authored_level",
-          "goal": null,
-          "evidence_status": "no_current_canonical_replay",
-          "evidence": []
-        }
-      ],
-      "importer_diagnostics": {
-        "raw_unsupported_record_groups": [
-          {
-            "label": "Clock mechanisms use separate collision resources and runtime transforms; absent from this static mesh.",
-            "reason": "Clock mechanisms use separate collision resources and runtime transforms; absent from this static mesh.",
-            "count": 1
-          },
-          {
-            "label": "Framework DS profile is a simplified movement model; DS character switching and abilities are not original implementations.",
-            "reason": "Framework DS profile is a simplified movement model; DS character switching and abilities are not original implementations.",
-            "count": 1
-          },
-          {
-            "label": "Original entrances, objects, missions and CLPS surface meanings live in level-overlay data; not decoded by this static importer.",
-            "reason": "Original entrances, objects, missions and CLPS surface meanings live in level-overlay data; not decoded by this static importer.",
-            "count": 1
-          }
-        ]
-      }
-    },
-    {
       "level": "levels/ttc_sm64_static.json",
       "level_semantic_sha256": "4cfc6ef5f0f230aedc81d5ebf1d5cd190b9d82f1161c3dd2432186f038f3a076",
       "variants": [
@@ -16910,7 +13876,7 @@
     },
     {
       "level": "levels/twisty_trials_original.json",
-      "level_semantic_sha256": "93aa1cf1575698f5ec92353b4c85ce42211cd40b0a06078c9977b856c0cdb9fe",
+      "level_semantic_sha256": "653db0d218eab08b03557832bb58cc57e34dd9070cc548eb92c0fd4e5bdcea5c",
       "variants": [
         {
           "level": "levels/twisty_trials_original.json",
@@ -16935,7 +13901,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "9829a9895db6825aaa5c71e3e4de2dcb65a409406f7511a2c20424c144d82d74"
+              "native_sha256": "1224fa57ec45b67b49d157a72947534c4d5fcf90840c96e4d656a18b7b9a3308"
             }
           ]
         },
@@ -16962,7 +13928,7 @@
                 7
               ],
               "character": null,
-              "native_sha256": "9829a9895db6825aaa5c71e3e4de2dcb65a409406f7511a2c20424c144d82d74"
+              "native_sha256": "1224fa57ec45b67b49d157a72947534c4d5fcf90840c96e4d656a18b7b9a3308"
             }
           ]
         }
@@ -16983,8 +13949,8 @@
         },
         "warnings": [
           "ghostattackghost_cce61ef64b9b: GhostAttackGhost approximated as a path-replay clone (5 s delay, damage on contact); delay and effect are assumptions",
-          "spinclouditem_ac6c470727ff: Cloud Flower uses official three-charge/spin/damage-water rules; dimensions, 10s lifetime, 20s item regeneration and gravity scale are reference parameters, not a matching actor port",
-          "yoshiegg_7793c9a41d8c: reference Yoshi mount/head-shake/flutter/dismount; configurable flutter timings, stationary dismounted egg, no tongue or panic AI; not the original actor"
+          "spinclouditem_ac6c470727ff: Cloud Flower uses reference box dimensions, reference 10s lifetime and 20s item regeneration and a reference gravity scale",
+          "yoshiegg_7793c9a41d8c: Yoshi uses a simulator mount, dismount and movement proxy"
         ]
       }
     }

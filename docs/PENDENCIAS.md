@@ -1,5 +1,7 @@
 # Pendências conhecidas do projeto
 
+Atualizado em 10 de dezembro de 2026.
+
 Esta é a lista consolidada: **há trabalho de implementação e validação em aberto**.
 Uma funcionalidade só deve sair da lista quando houver implementação e evidência
 adequadas. Tentativa de busca, caminho geométrico ou descoberta no arquivo de
@@ -9,7 +11,7 @@ O escopo principal segue o [registro de conclusão](LEVEL_COMPLETION_PROGRESS.md
 Twisty Trials, TTC N64/DS, Center até a entrada de Bowser e os segredos de Sunshine.
 A solicitação de 22 de novembro de 2026 inclui também as melhorias antes
 opcionais e a expansão de níveis descrita abaixo. A luta original de Bowser
-continua excluída. O inventário de 112 objetivos mantém o recorte original para
+continua excluída. O inventário da seção 1 mantém o recorte original para
 comparabilidade; ele não representa toda essa expansão autorizada.
 Por decisão posterior do usuário, o repositório, os pacotes e a distribuição
 de releases devem permanecer privados.
@@ -42,6 +44,26 @@ Estas variantes não entram na contagem de missões com estrela. A coleta exige 
 | `tick_tock_clock_original.json` | `static_stopped` | Inspeção de colisão | Inspeção nativa verificada em 8 sementes |
 | `tick_tock_clock_original.json` | `static_random` | Inspeção de colisão | Inspeção nativa verificada em 8 sementes |
 <!-- pending-objectives:end -->
+
+### Estado das gravações na máquina principal em 10 de dezembro
+
+As evidências de seis rotas estavam presas a cópias antigas das fases locais e foram renovadas
+em 10 de dezembro, com oito replays crus cada (só os comandos gravados, sem correção) na
+biblioteca Windows GNU compilada no mesmo dia. `python tools/pending_work.py` não acusa mais
+evidência desatualizada.
+
+| Rotas | Fase local, igual à saída do importador atual | Resultado |
+| --- | --- | --- |
+| `twisty_spinning_spinning`, `twisty_double_time` | `import_galaxy.py` sem opções extras | 8/8 |
+| `center_course_before_bowser` | com `--source-lava-rail --source-lava-fire` | 8/8 |
+| `sunshine_sirena_ex0_main`, `_main_revisit`, `_red_coins` | `import_sunshine.py` | 8/8 |
+
+- `sunshine_sirena_ex0_main` foi regravada: desde que os pisos escorregadios do Sunshine passaram
+  a deslizar (3 de dezembro), ela só terminava com a correção do arquivo `.npz`, que continuava
+  passando 8/8, e falhava no replay cru. Os comandos já corrigidos (323 de 7255 mudaram) agora
+  estão gravados; o número de passos é o mesmo.
+- O CI não detecta fases locais diferentes, porque não tem os discos. Depois de reimportar,
+  rode `python tools/pending_work.py`.
 
 As quatro variantes de inspeção de colisão do TTC N64 passaram em oito sementes.
 O teste executou 120 controles neutros desde a entrada, mediu o chão por raio
@@ -184,8 +206,8 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   comparação precisa de uma campanha de medição própria.
 - **Portes a partir das descompilações:** atores e estados ainda ausentes. Cada
   um pode ser feito separadamente e pode invalidar rotas gravadas, como o hover.
-- **Pesquisa sem resultado garantido:** políticas de RL puro que concluam cursos
-  completos, inclusive por pixels.
+- **Pesquisa sem resultado garantido:** políticas de RL puro que concluam os cursos
+  que faltam, de forma robusta e também por pixels.
 - **Medições de desempenho:** exigem a máquina ociosa e com condições
   controladas.
 
@@ -562,6 +584,9 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   comparação de trajetórias no jogo e equivalência da curva usada na colisão do fio.
 - **Comparação de acrobacias de Galaxy 2 no Dolphin (5 de dezembro de 2026, [galaxy_acrobatics_dolphin_20261205.json](../benchmarks/galaxy_acrobatics_dolphin_20261205.json)):** três novas capturas vivas em Twisty Trials (`SB4E01.s01`): (i) **Backflip** bate de perto (`585,0 cm` vs. `576,9 cm` de altura de pico, erro médio 3D de `6,77 cm`, final `10,19 cm`); (ii) **Long Jump + Spin** bate no pico vertical (`450,7 cm` vs. `446,7 cm`), mas expõe uma lacuna real de física: no jogo o spin aéreo cancela a velocidade horizontal preservada do salto longo (`932 cm` no Dolphin vs. `2.058 cm` no simulador); (iii) **Triple Jump** bate exatamente o primeiro pico (`307,7 cm`, erro `0,0 cm`) e diverge na janela de combo/contato com a borda da plataforma (`z = -1930,9 cm`). Também foi testado um ajuste de queda de velocidade ao soltar o agachamento (`StandUpRun`), mas ele piorou o erro em Twisty de `39,1 cm` para `70,8 cm` e foi descartado.
 - Completar semânticas das superfícies, reações a dano, efeitos e atores de missão.
+- Em 8 de dezembro foram portados inimigos ativos do Galaxy (`src/sim/galaxy_enemies.rs`);
+  falta compará-los com o jogo.
+- A vida do Mario no Galaxy é fixa em 8 (`src/sim.rs`), e o original usa 3 (6 com o cogumelo).
 - As duas novas rotas de Twisty Trials com `--measured-long-jump-spin` passaram
   nas oito sementes testadas, em 1.865 e 2.828 controles. A opção calibra a
   perda de momento horizontal no início do giro. A opção direcional reduziu
@@ -873,13 +898,14 @@ oito sementes de cada build testado, com saúde cheia e zero mortes.
   Em 5 de dezembro (segunda onda): (iv) `n64_hurt_counter` (`0x880`, dreno em 12 quadros de `0x40` por controle, **0/16** divergências de vida bruta e fatias contra o `libsm64`), `n64_flame_burn` (`ACT_BURNING_JUMP`/`FALL`/`GROUND` para barras de fogo, lança-chamas e bolas de fogo) e `n64_slope_sliding` (`mario_floor_is_slippery` + `update_sliding`, `9,4356 m` vs `9,4447 m` em 30 controles alinhados numa rampa de 15° `SURFACE_VERY_SLIPPERY`, `max_downhill_diff_m = 0,0091 m` contra o `libsm64`, [comparação](../benchmarks/n64_slopes_and_hurt_20261205.json)) foram portados como opções em `PlayerPhysics`; (v) em 5 de dezembro (onda 4) a moeda amarela lançada pelos bullies ao cair na lava (`bully_spawn_coin` / `bhvMovingYellowCoin` de `bully.inc.c` e `moving_coin.inc.c`, coletável com +1 moeda e +1 vida) foi portada em `src/sim/sm64_enemies.rs` (`tests/lll_volcano.rs`), e a rota completa de `star_05` com `--enemies` foi buscada e verificada **8/8 sementes** com vida 8/8 e 0 mortes em 1.151 controles (`examples/sequences/sm64_lll_volcano_star_05_enemies.json`, junto de `star_06` 8/8 em 1.266 controles em [sm64_lll_volcano_enemies_routes_20261205.json](../benchmarks/sm64_lll_volcano_enemies_routes_20261205.json)). Continua em aberto a comparação do curso inteiro com atores móveis no jogo original. O salto de lava está ligado só nessa fase. Nos outros cursos do N64 a lava ainda causa o dano genérico.
   [Importação](IMPORT_COURSES.md#inside-the-volcano-of-lethal-lava-land-4-december-2026).
 - Rainbow Ride: atores ausentes, incluindo Chuckya, Lakitus, Fly Guy, fire
-  spitters, Amps, 1-ups e caixas; comprovar rotas completas das estrelas.
+  spitters, Amps, 1-ups e caixas. Em 8 de dezembro a busca nativa concluiu só a estrela 3
+  (moedas vermelhas); as estrelas 1, 2, 4 e 5 seguem sem rota.
 - Demais cursos N64: maquinaria específica, portas, warps, canhões, caixas de
   boné, estados de missão e comportamento original dos inimigos.
-- Slides: calibrar a física. As buscas antigas dos seis escorregadores foram
-  repetidas na biblioteca de 28 de novembro, com os mesmos resultados: três
-  rotas encontradas e três não ([tabela](REACHABILITY.md)). Uma busca sem rota
-  não prova que a estrela é inalcançável.
+- Slides: calibrar a física. Em 8 de dezembro o explorador nativo (`mario-rl explore`)
+  encontrou rota nos seis escorregadores, onde a busca genética de 28 de novembro achava três
+  ([tabela de 8 de dezembro](TWO_TRACK_BENCHMARK.md#native-rust-mario-rl-explore-zero-route-sweep-twisty-trials-galaxy-all-6-n64ds-slides-rainbow-ride-n64-and-rainbow-cruise-ds),
+  [tabela antiga](REACHABILITY.md)). São buscas, não políticas aprendidas.
 - Importação generalizada de estágios DS e plataformas móveis de Rainbow Cruise (5 de dezembro de 2026): `tools/sm64ds_level_data.py` agora decodifica `path_node`/`path`, `levels/sm64ds_rainbow_cruise_original.json` importa **52 malhas dinâmicas** de plataformas/tapetes da ROM com adaptadores de movimento, e `tools/import_sm64ds_stages.py` descobre todos os **47 estágios soltos** da ROM e importou os **14 cursos principais restantes** (`levels/sm64ds_*_static.json`, 14/14 validados e apoiados em colisão/CLPS originais). Atores dinâmicos específicos de cada estágio e missões completas permanecem em aberto.
 - Backend opcional libsm64: completar contratos ainda não suportados, incluindo
   transporte por esteira e regras próprias de eventos/coleção; ele não executa
@@ -948,17 +974,24 @@ amostrado e ruído de ações). Isso encerra esse experimento, não o aprendizad
 curso. Seus tempos de CPU incluem cargas concorrentes; não são comparação isolada
 de hardware ou demonstração de superioridade de um algoritmo.
 
-- Obter políticas de RL puro que concluam os cursos completos desde o spawn;
-  os resultados históricos de exploração não estabelecem isso.
-- Sweet Sweet: resolver a conclusão desde o início por uma política robusta.
-  Em 7 de dezembro de 2026, o solver Go-Explore em duas fases sem nenhuma rota humana
-  ([TWO_TRACK_BENCHMARK](TWO_TRACK_BENCHMARK.md#124-two-phase-go-explore-solver-platformer54--sticky-random-phase-1-on-sweet-sweet--ttc-n64-7-december-2026),
-  [Phase-2 GRU](../benchmarks/sweet_sweet_go_explore_phase2_gru_20261207.json)) atingiu a
-  **primeira conclusão nominal `16/16` (`100%`, `0` dano) *greedy* desde `full_start`** em
-  malha fechada (`RecurrentActorCritic` GRU, `obs=lidar`, `platformer54`, `3.349` passos),
-  mas com **`0/16` no modo amostrado (*sampled*)** — robustez sob perturbações/estocasticidade
-  e conclusão por RL *on-policy* puro sem arquivo seguem abertas. Veja também o
-  [histórico de aprendizado](SWEET_SWEET_AGENT.md).
+- Obter políticas de RL puro que concluam os cursos completos desde o spawn. Já há
+  conclusões no simulador (abaixo), mas não em todos os cursos, nem com robustez medida entre
+  sementes de treino, nem no jogo original.
+- Fases secretas do Sunshine sem FLUDD: em 10 de dezembro, PPO sem rota humana conclui **7 de
+  10** desde a entrada, em 100 episódios por fase. Faltam `coro_ex4` (a política fica num
+  beco, e 90 minutos com `--goal-bias 0` não resolveram), `rico_ex1` (parece exigir espera nas
+  plataformas giratórias) e `sirena_ex1`. `coro_ex0` (47/100 amostrado) e `sirena_ex0`
+  (63/100) são frágeis. Uma semente por fase.
+  [Registro](SUNSHINE_SECRET_PURE_RL.md).
+- Sweet Sweet: PPO com RND, sem restaurar estados, concluiu desde a entrada com 400 milhões de
+  controles (64/64 guloso, que é uma trajetória repetida, e 95% amostrado), em uma semente.
+  No Dolphin a política não passa dos primeiros metros: faltam calibrar saltos, queda e
+  esteiras. [Registro](SWEET_SWEET_PURE_RL.md).
+- Center, TTC N64 e Sweet Sweet têm clones GRU 16/16 gulosos de trajetórias achadas pelo próprio
+  agente, mas 0/16 amostrado; isso é imitação da própria trajetória, não RL puro, e não é
+  robusto ([seção 12.4](TWO_TRACK_BENCHMARK.md#124-two-phase-go-explore-solver-platformer54--sticky-random-phase-1-on-sweet-sweet--ttc-n64-7-december-2026)).
+- Luigi's Purple Coin Chaos: o melhor PPO chega a 86/100 moedas no treino e 69/100 na avaliação
+  gulosa; nenhum episódio avaliado pega a estrela.
 - Obter conclusões do tutorial sem mortes de forma estável entre treinos e sob
   perturbações. O [novo piloto de RL puro](../benchmarks/tutorial_pure_rl_20261123.json)
   conclui `main` em 16/16 avaliações gulosas nominais sem mortes; `coin_route`
@@ -1018,6 +1051,11 @@ esses tempos não isolam ganho do hardware nem medem treinamento de pixels.
   foram registrados. Uma comparação que isole temperatura, frequência de
   CPU e carga de fundo ainda é necessária para atribuir ganhos ao hardware.
   [Tempos sob baixa carga](BENCHMARKS.md#measured-low-load-baseline).
+- Simulação na GPU ([GPU](GPU.md)): o laço de PPO e o Python agora dominam o tempo de treino
+  (ganho total de 2,5 a 3 vezes). CPU e GPU arredondam de forma diferente, então uma rota achada
+  na GPU deve ser reproduzida na CPU. Falta medir o tempo até resolver uma tarefa.
+- Três treinos de 10 de dezembro caíram com "CUDA illegal memory access", com outro treino na
+  mesma placa em pelo menos dois casos. A causa não foi confirmada.
 - Medir o custo restante das malhas móveis em cursos completos e durante treino.
   O cache da posição e da rotação dos blocos de areia acelerou os testes curtos
   de Mam Ex0 e Coro Ex5 em Windows GNU e Ubuntu GNU. Os replays das duas fases
@@ -1081,13 +1119,25 @@ esses tempos não isolam ganho do hardware nem medem treinamento de pixels.
   distribuição pública foi excluída por escolha do usuário. O
   [estudo observacional dos caches](CI.md#observed-cache-costs) foi concluído em
   15 jobs; o benefício causal de cache frio/quente não foi medido.
-- **Opção futura — Pipeline de RL GPU-native (inspirado na game engine Madrona):**
-  anotado como adição opcional de alta vazão para treinos massivos de RL (física +
-  colisão + observação/renderização + recompensa + buffer de rollout + inferência
-  inteiramente na GPU sem cópias host↔device por passo). **O simulador Rust não
-  deixará de existir**: permanecerá como núcleo de referência de fidelidade,
-  replays determinísticos, calibração com emuladores e editor; o backend
-  GPU-native será apenas uma opção adicional mais rápida validada contra o Rust.
+- Pipeline na GPU: o simulador, os raios, as observações e as imagens já rodam na GPU desde 10
+  de dezembro, a partir do mesmo código Rust ([GPU](GPU.md)). A CPU continua como referência.
+  Para ter o laço inteiro na GPU, falta tirar a coleta de rollouts do laço em Python.
+- O editor foi refeito em 9 de dezembro (executar, pausar, parar, edição em tempo real, estilos
+  de visualização e rotas gravadas no viewport; [EDITOR](EDITOR.md)). Modelos, texturas e
+  animações originais continuam pendentes.
+
+## 10. Fase composta: desafio supremo
+
+Pedida em 10 de dezembro: uma fase que junta Sweet Sweet, Center of the Universe, TTC N64 com o
+relógio rápido e `rico_ex1`, nessa ordem de dificuldade estimada. Há um rascunho montado por
+[`tools/build_supreme_challenge.py`](../tools/build_supreme_challenge.py): carrega, cada trecho
+começa em pé, as três ligações chegam e a estrela final encerra o episódio.
+
+- Demonstrar que dá para concluir; ninguém percorreu os trechos.
+- Escolher a física. A fase tem um só perfil, e o rascunho usa o Mario do Galaxy e gravidade
+  28 m/s² em tudo, o que muda a TTC e a `rico_ex1`.
+- Conferir os postes da `rico_ex1` e o movimento dos mecanismos do relógio nesse perfil.
+- Treinar só depois que um agente concluir cada trecho separado.
 
 A luta original de Bowser permanece fora da solicitação.
 

@@ -1,6 +1,6 @@
 # Pending work and possible additions
 
-Updated on 5 December 2026. All work stays on the sole `main` branch.
+Updated on 10 December 2026. All work stays on the sole `main` branch.
 The user now requests the former optional additions as well, except the original
 Bowser fight. The original course counts below remain a separate evidence scope;
 they do not cover the expanded imports, renderer or editor work.
@@ -11,7 +11,9 @@ record **126/126 verified terminal objectives** (`unverified_terminal_objectives
 Thwomp objectives, and all 14 DS random-clock objectives, including the 5 final DS
 random-clock Luigi cohorts verified 8/8 on Windows GNU/MSVC on 5 December 2026).
 This is offline simulator reachability; robust learned policies and game transfer
-remain open.
+remain open. On 10 December the evidence of six routes was renewed on the current
+local imports
+([details, in Portuguese](PENDENCIAS.md#estado-das-gravações-na-máquina-principal-em-10-de-dezembro)).
 See [STATUS](STATUS.md) for implemented content and
 [the documentation audit](DOCUMENTATION_AUDIT.md) for evidence and limits.
 The exhaustive known-work list is [PENDENCIAS](PENDENCIAS.md), with each
@@ -39,6 +41,28 @@ they all represent unimplemented gameplay requirements.
    thread counts or estimating training time. The [new measurements](BENCHMARKS.md)
    include concurrent workload; historical learning speeds were not rerun.
 
+## Planned course: supreme challenge
+
+One course that chains the hardest stages, requested on 10 December 2026 as the final test for an
+agent: Sweet Sweet Galaxy, Center of the Universe, Tick Tock Clock N64 with the fast clock, and
+Sunshine's `rico_ex1`, in that order. The order is an estimate of increasing difficulty.
+
+A first draft exists: [build_supreme_challenge.py](../tools/build_supreme_challenge.py) writes
+`levels/supreme_challenge_original.json` from the local imports (game data, not committed). The
+sections stand side by side, a launch star at the end of each one leads to the next, and a Shine
+at the end of `rico_ex1` is the goal. Checked in the simulator: the level loads, Mario stands at
+the start of each section, the three links arrive, and touching the final Shine ends the episode.
+
+Open before it counts as a course:
+
+1. Show that it can be completed. Nobody has played or searched through the sections.
+2. Decide the physics. A level has one profile, so the draft uses the Galaxy Mario and a gravity
+   of 28 m/s² everywhere, which changes Tick Tock Clock (36 m/s²) and `rico_ex1`.
+3. Check what depends on the original profiles, such as the poles of `rico_ex1`, and the movement
+   of the clock mechanisms.
+4. Train on it only after an agent completes each section alone. `rico_ex1` is still unsolved by
+   pure RL (see [the Sunshine pure-RL record](SUNSHINE_SECRET_PURE_RL.md)).
+
 ## Known gaps in levels and mechanics
 
 | Area | Remaining work |
@@ -48,10 +72,23 @@ they all represent unimplemented gameplay requirements.
 | Sunshine calibration | The 120 Hz unit conversion is inferred. Nominal nozzle capacity, pressure/trigger times, burst limit and drain/cost come from the disc, with emission assumptions. Water-particle clipping/count, rocket thrust, recoil, refill, jump-chain window, wall-slide timing and dive constants need original-game trajectory comparison. TRollBlock culling/animation and transform calibration are unverified. |
 | TTC DS | All 42 fixed-clock and all 14 random-clock objectives (56/56) have simulator evidence on Windows GNU/MSVC (nine random-clock cohorts still diverge on Linux GNU). Amps (`--amps`), Flame Chomp + slope burn (`--flame-chomp`, DeSmuME-verified), Enemy Switch/Spawner (`--enemy-spawners`), Heave-Ho (`--heave-ho-motion`), Sign (`--signs`), `ds_motion` (32,480 recorded controls), low ceiling and moving floor classes are ported as opt-in flags; a paired 21-route audit (`benchmarks/ds_ttc_optin_actors_audit_20261205.json`) confirms 18/18 `--enemy-spawners`, 17/18 `--flame-chomp`, 1/18 `--signs`, and 0/18 under `ds_motion` (`--amps`/`--heave-ho-motion`). Pole headstands, full cap/block/Power Flower states, Yoshi/Mega interactions, camera clipping, remaining CLPS effects, remaining enemy AI and single cross-seed random-clock policies remain open. |
 | TTC N64 | All 21 fixed objective/clock combinations and all seven eight-seed random-clock cohorts are verified. Roll into the Cage also passes eight fresh seeds using one recording with feedback and bounded wait retries. Airborne horizontal wind (`check_horizontal_wind`), `n64_hurt_counter` (`0/16` mismatches vs `libsm64`), `n64_flame_burn` (`ACT_BURNING_*`), `n64_slope_sliding` (`9.1 mm` max diff on 15° `SURFACE_VERY_SLIPPERY`), and `SmallBully` lava-death coin drops (`bully_spawn_coin`) are implemented. Remaining work includes single-attempt generalization, RNG actor ordering/culling and original player/enemy states. |
-| Other N64/DS courses | LLL Volcano `star_05` and `star_06` have verified 8/8 full-start routes both without and with `--enemies` (`star_05` 1,151 controls, `star_06` 1,266 controls, full HP, 0 deaths). Rainbow Ride has reference platforms/poles/flames/hearts but missing actors and unverified full star routes. DS Princess's Secret Slide now decodes Overlay 37 (`ARCHIVE/vs3.narc`) with genuine entrance and 50 coins; DS Rainbow Cruise imports 52 ROM dynamic platform meshes/paths; `tools/import_sm64ds_stages.py` discovers all 47 loose ROM stages and imported the 14 remaining main DS courses (`levels/sm64ds_*_static.json`). Stage-specific machinery, doors, warps, enemy AI and slide physics calibration remain open. |
+| Other N64/DS courses | LLL Volcano `star_05` and `star_06` have verified 8/8 full-start routes both without and with `--enemies` (`star_05` 1,151 controls, `star_06` 1,266 controls, full HP, 0 deaths). Rainbow Ride has reference platforms/poles/flames/hearts but missing actors; only star 3 has a searched full route (8 December). DS Princess's Secret Slide now decodes Overlay 37 (`ARCHIVE/vs3.narc`) with genuine entrance and 50 coins; DS Rainbow Cruise imports 52 ROM dynamic platform meshes/paths; `tools/import_sm64ds_stages.py` discovers all 47 loose ROM stages and imported the 14 remaining main DS courses (`levels/sm64ds_*_static.json`). Stage-specific machinery, doors, warps, enemy AI and slide physics calibration remain open. |
 | Editor | Basic collision-mesh modeling (vertices/faces, extrusion, scale, selection and undo) is implemented. Original models/textures/rigging/animations remain open. Character selection, gravity-facing HUD, browser animation, runtime helpers and recording work. Typed water, clone and reward tools are implemented and checked in Play, alongside JSON editing. |
 
 ## Learning evidence and remaining experiments
+
+Results of 7 to 10 December 2026, all in the simulator:
+
+- Pure PPO with no human route completes 7 of the 10 Sunshine secret courses without FLUDD
+  from the entrance; `coro_ex4`, `rico_ex1` and `sirena_ex1` are open
+  ([record](SUNSHINE_SECRET_PURE_RL.md)).
+- PPO with RND and no state restores completed Sweet Sweet from the spawn after 400 million
+  controls, in one seed. It does not get far in Dolphin
+  ([record](SWEET_SWEET_PURE_RL.md)).
+- The native explorer found routes for both Twisty Trials courses, all six slides and
+  Rainbow Ride star 3. These are searches, not learned policies.
+
+The items below are the earlier record.
 
 The [25 November Rico Ex0 pilot](../benchmarks/sunshine_rico_pure_rl_20261125.json)
 adds learned PPO completions on one short imported Sunshine scene from its
@@ -95,7 +132,7 @@ stable death-free behavior across seeds/perturbations remains open.
 - PPO reported 50/50 deterministic evaluations on tutorial `segment_landing`;
   full `main` and `coin_route` tutorial policies remain unsolved by those runs.
   Repeated deterministic episodes do not measure generalization.
-- Sweet Sweet pure-RL PPO/archive and BTR runs found the star through exploration
+- Earlier Sweet Sweet pure-RL PPO/archive and BTR runs found the star through exploration
   but reported 0/64 full-start policy completions. BTR's self-discovered backward
   path curriculum reached about 51% of the course (59 M transitions, 210 minutes).
   That path curriculum **was run**; the separate generic `AnchorCurriculum`
@@ -151,9 +188,15 @@ stable death-free behavior across seeds/perturbations remains open.
   [versioned SDK preview](SDK_PREVIEW_0_1_0.md) is now published in the existing
   private repository. See [CI](CI.md).
 
-## Future Architecture Option: GPU-Native RL Pipeline (Madrona-Inspired)
+## GPU simulation
 
-*Planned as an optional high-throughput backend; the existing Rust simulator remains the canonical reference engine and will NOT be removed or replaced.*
+The whole simulator runs on an NVIDIA GPU since 10 December 2026, compiled from the same Rust
+sources as the CPU library, and the CPU stays the reference ([GPU simulation](GPU.md)). What is
+left:
 
-- **Motivation:** Moving only physics stepping to the GPU still leaves PCIe host↔device transfer, Python rollout collection, and CPU observation/reward assembly as bottlenecks. Following the Madrona Game Engine paradigm (Shacklett et al., SIGGRAPH 2023), the largest throughput gain (`10×–100×` steps/s) comes from keeping the **entire RL loop GPU-native** (batched physics + collision + observation/render + reward + policy inference + rollout buffer in GPU memory without CPU round-trips).
-- **Coexistence with Rust:** The Rust core (`crates/mario-sim`) stays the authoritative reference implementation for game-mechanics fidelity, deterministic replays, Dolphin/DeSmuME/libsm64 calibration, editor integration, and offline audits. The future GPU-native backend will be exposed as an opt-in faster execution mode (e.g., for massive multi-thousand-env pure-RL and visual training runs) validated against Rust reference trajectories.
+- The PPO update and the Python loop now take most of the training time, so training is about
+  2.5 to 3 times faster, much less than the simulator alone.
+- GPU and CPU round differently over many controls: replay a route found on the GPU on the CPU
+  before recording it.
+- Time to solve a task with many environments has not been measured.
+- NVIDIA only.
