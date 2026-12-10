@@ -346,6 +346,7 @@ fn closest_triangle(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> Vec3 {
 ///
 /// A tree of boxes with up to four branches, whose boxes a query tests together.
 /// Each node halves its shapes along their longest axis and halves each half again.
+#[derive(Clone)]
 pub struct Bvh {
     /// The root first.
     nodes: Vec<Node>,
@@ -590,6 +591,7 @@ const FEW: usize = 8;
 /// Narrows a search over boxes that never move to those near a query, without
 /// testing each one. Per axis it keeps which boxes start no later than each
 /// slice and which end no earlier, so any query costs the same few words.
+#[derive(Clone)]
 pub struct Nearby {
     count: usize,
     low: Vec3,

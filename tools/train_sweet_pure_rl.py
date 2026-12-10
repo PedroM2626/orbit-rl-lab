@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import sys
 import time
 from pathlib import Path
@@ -278,6 +279,8 @@ def main():
     P.add_argument("--variant", default="scenario_1")
     P.add_argument("--out", type=Path, required=True)
     P.add_argument("--strict", action="store_true", help="PPO from the spawn only: no archive, no restores")
+    P.add_argument("--gpu", action="store_true",
+                   help="step the environments on the GPU (tools/build.ps1 -Gpu); pays off from about 4096 --num-envs")
     P.add_argument("--num-envs", type=int, default=512)
     P.add_argument("--steps", type=int, default=64, help="decisions per rollout")
     P.add_argument("--repeat", type=int, default=2, help="simulator controls (1/30 s) per decision")
@@ -333,7 +336,13 @@ def main():
     level, variant = derived_level(args.level, args.variant, reward_cfg, args.out)
     max_steps = json.loads(Path(level).read_text(encoding="utf8")).get("max_steps", 18000)
     n, T, R = args.num_envs, args.steps, args.repeat
-    env = BatchEnv(level, variant=variant, num_envs=n, seed=args.seed)
+    if args.gpu:
+        from mario_rl.gpu import HostGpuBatchEnv, default_library
+        # Evaluation and lineage replay use the CPU side of the same build.
+        os.environ.setdefault("MARIO_RL_LIBRARY", str(default_library()))
+        env = HostGpuBatchEnv(level, n, variant=variant, seed=args.seed)
+    else:
+        env = BatchEnv(level, variant=variant, num_envs=n, seed=args.seed)
     env.reset(seed=args.seed)
     feat = Featurizer(n, max_steps)
     goal = goal_position(level, variant)
@@ -447,7 +456,10 @@ def main():
     def make_chain(lineage):
         """Replay the lineage and keep a snapshot every `snapshot-stride` decisions (and the last one)."""
         out = []
-        with BatchEnv(level, variant=variant, num_envs=1, seed=0) as e1:
+        # Start states are restored into `env`, so they are made on the same device.
+        one = (HostGpuBatchEnv(level, 1, variant=variant) if args.gpu
+               else BatchEnv(level, variant=variant, num_envs=1, seed=0))
+        with one as e1:
             e1.reset(seed=0)
             for k in range(len(lineage) + 1):
                 if k % args.snapshot_stride == 0:

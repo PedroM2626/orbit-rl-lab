@@ -270,6 +270,7 @@ def main():
     parser.add_argument("--death-penalty", type=float, default=1.0, help="effective cost of a failed episode (native: 5)")
     parser.add_argument("--idle-penalty", type=float, default=1.0, help="cost of a native truncation (idle limit, max_steps)")
     parser.add_argument("--metric-route", type=Path, help="level with a reward route, used only for reporting progress")
+    parser.add_argument("--gpu", action="store_true", help="step the training environments on the GPU (tools/build.ps1 -Gpu); pays off from thousands of --num-envs")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--checkpoint", type=Path, default=Path("runs/ppo_explore.pt"))
@@ -296,7 +297,11 @@ def main():
     level, variant = derived_level(args.level, args.variant, args.reward, args.checkpoint.parent, args.allow_waypoints)
     table = action_table("compact21")
     n, t = args.num_envs, args.steps
-    env = BatchEnv(level, variant=variant, num_envs=n, seed=args.seed)
+    if args.gpu:
+        from mario_rl.gpu import batch_env  # needs PyTorch with CUDA
+        env = batch_env(level, variant, n, args.seed, gpu=True)
+    else:
+        env = BatchEnv(level, variant=variant, num_envs=n, seed=args.seed)
     env.reset(seed=args.seed)
     obs_dim = env.obs_dim
     hybrid = args.obs == "hybrid"

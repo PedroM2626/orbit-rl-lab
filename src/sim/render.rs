@@ -59,12 +59,13 @@ impl Camera {
         }
         Ok(())
     }
-    fn focal(&self) -> f32 {
+    pub(crate) fn focal(&self) -> f32 {
         1.0 / (self.fov.to_radians() * 0.5).tan()
     }
 }
 
 /// Triangles prepared once per compiled level.
+#[derive(Clone)]
 pub struct RenderScene {
     tris: Vec<[Vec3; 3]>,
     colors: Vec<Vec3>,
@@ -82,6 +83,7 @@ pub struct RenderScene {
     platforms: Vec<(usize, Vec<[Vec3; 3]>)>,
 }
 
+#[derive(Clone)]
 struct ShrinkingMesh {
     index: usize,
     triangles: Vec<[Vec3; 3]>,
@@ -317,7 +319,7 @@ impl RenderScene {
     }
     fn build_clusters(&mut self) {
         const CELL: f32 = 8.0;
-        let mut cells: std::collections::HashMap<(i32, i32, i32), Vec<u32>> = Default::default();
+        let mut cells: std::collections::BTreeMap<(i32, i32, i32), Vec<u32>> = Default::default();
         for (k, c) in self.centres.iter().enumerate() {
             let key = (
                 (c.x / CELL).floor() as i32,
@@ -347,9 +349,27 @@ impl RenderScene {
     }
 }
 
-/// Collects the dynamic triangles of one state, in world space, with their (unshaded) colors.
+/// Where the lit, camera-space triangles of one frame go.
+pub(crate) trait Sink {
+    fn triangle(&mut self, corners: [Vec3; 3], color: Vec3);
+}
+
+#[derive(Default)]
+struct Lists {
+    flat: Vec<f32>,
+    colors: Vec<f32>,
+}
+impl Sink for Lists {
+    fn triangle(&mut self, corners: [Vec3; 3], color: Vec3) {
+        for p in corners {
+            self.flat.extend_from_slice(&p.to_array());
+        }
+        self.colors.extend_from_slice(&color.to_array());
+    }
+}
+
 /// The chase camera of one frame: culls spheres and triangles before they reach the rasterizer.
-struct View {
+struct View<'a, S: Sink> {
     eye: Vec3,
     right: Vec3,
     up: Vec3,
@@ -357,10 +377,9 @@ struct View {
     limit: f32,
     tan_x: f32,
     tan_y: f32,
-    flat: Vec<f32>,
-    colors: Vec<f32>,
+    sink: &'a mut S,
 }
-impl View {
+impl<S: Sink> View<'_, S> {
     fn camera(&self, v: Vec3) -> Vec3 {
         let d = v - self.eye;
         Vec3::new(d.dot(self.right), d.dot(self.up), d.dot(self.forward))
@@ -387,10 +406,7 @@ impl View {
         {
             return;
         }
-        for p in v {
-            self.flat.extend_from_slice(&p.to_array());
-        }
-        self.colors.extend_from_slice(&color.to_array());
+        self.sink.triangle(v, color);
     }
     fn push_shaded(&mut self, tri: &[Vec3; 3], color: Vec3) {
         self.push(tri, shade(tri, color));
@@ -398,7 +414,7 @@ impl View {
 }
 
 /// Adds the dynamic triangles of one state (moving meshes, items, enemies, hazards, the character).
-fn dynamic(c: &CompiledLevel, scene: &RenderScene, s: &State, view: &mut View) {
+fn dynamic<S: Sink>(c: &CompiledLevel, scene: &RenderScene, s: &State, view: &mut View<'_, S>) {
     for body in &scene.shrinking {
         let gate = &c.collapse_meshes[body.index];
         if s.collapsed[body.index]
@@ -666,8 +682,25 @@ fn dynamic(c: &CompiledLevel, scene: &RenderScene, s: &State, view: &mut View) {
     }
 }
 
-/// Builds the camera-space lit triangle list of one state (frustum- and distance-culled).
-fn build_view(c: &CompiledLevel, scene: &RenderScene, s: &State, camera: &Camera) -> View {
+/// The camera-space lit triangle list of one state (frustum- and distance-culled).
+fn build_view(c: &CompiledLevel, scene: &RenderScene, s: &State, camera: &Camera) -> Lists {
+    let mut lists = Lists {
+        flat: Vec::with_capacity(4096 * 9),
+        colors: Vec::with_capacity(4096 * 3),
+    };
+    emit(c, scene, s, camera, camera.focal(), &mut lists);
+    lists
+}
+
+/// Sends one state's visible triangles to `sink`, in drawing order.
+pub(crate) fn emit<S: Sink>(
+    c: &CompiledLevel,
+    scene: &RenderScene,
+    s: &State,
+    camera: &Camera,
+    focal: f32,
+    sink: &mut S,
+) {
     let up = if s.up.length_squared() > 1e-6 {
         s.up.normalize()
     } else {
@@ -682,7 +715,6 @@ fn build_view(c: &CompiledLevel, scene: &RenderScene, s: &State, camera: &Camera
     let eye = s.position - facing * camera.distance + up * camera.lift;
     let forward = (s.position + up * 0.4 - eye).normalize_or_zero();
     let right = forward.cross(up).normalize_or_zero();
-    let focal = camera.focal();
     let mut view = View {
         eye,
         right,
@@ -692,8 +724,7 @@ fn build_view(c: &CompiledLevel, scene: &RenderScene, s: &State, camera: &Camera
         // a pixel column x maps to camera x / z = (x - w/2) / (focal * h/2)
         tan_x: camera.width as f32 / (focal * camera.height as f32),
         tan_y: 1.0 / focal,
-        flat: Vec::with_capacity(4096 * 9),
-        colors: Vec::with_capacity(4096 * 3),
+        sink,
     };
     for (centre, radius, members) in &scene.clusters {
         if !view.sees(*centre, *radius) {
@@ -723,7 +754,14 @@ fn build_view(c: &CompiledLevel, scene: &RenderScene, s: &State, camera: &Camera
         }
     }
     dynamic(c, scene, s, &mut view);
-    view
+}
+
+/// The grayscale value of one RGB pixel.
+#[inline(always)]
+pub(crate) fn luma(px: [u8; 3]) -> u8 {
+    (0.299 * px[0] as f32 + 0.587 * px[1] as f32 + 0.114 * px[2] as f32)
+        .round()
+        .clamp(0.0, 255.0) as u8
 }
 
 /// Renders the chase-camera image of one state into `out` (`height * width * channels` bytes).
@@ -760,9 +798,7 @@ pub fn render_state(
             rgb,
         )?;
         for (gray, px) in out.iter_mut().zip(rgb.as_chunks::<3>().0) {
-            *gray = (0.299 * px[0] as f32 + 0.587 * px[1] as f32 + 0.114 * px[2] as f32)
-                .round()
-                .clamp(0.0, 255.0) as u8;
+            *gray = luma(*px);
         }
         Ok(())
     }
@@ -842,7 +878,9 @@ pub fn scene_batch(
             .map(|(((s, count_slot), tri_slot), col_slot)| {
                 fill_one(s, count_slot, tri_slot, col_slot)
             })
-            .reduce(|| true, |a, b| a && b)
+            .filter(|ok| !ok)
+            .count()
+            == 0
     };
     Ok(ok)
 }

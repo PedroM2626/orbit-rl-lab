@@ -95,6 +95,7 @@ class BenchmarkConfig:
     pixel_size: int = 64
     pixel_stack: int = 4
     pixel_backend: str = "native"
+    gpu_sim: bool = False  # step and render on the GPU (mario_rl.gpu)
     avatar_visuals: bool = False
     # Route & exploration hyperparameters
     waypoint_spacing_m: float = 2.5
@@ -253,6 +254,7 @@ def build_reference_route_and_anchors(
     lookbehind_m: float = 4.0,
     num_anchors: int = 12,
     capture_snapshots: bool = True,
+    gpu_sim: bool = False,
 ) -> tuple[PolylineRoute, list[dict], np.ndarray]:
     """Build a verified 3D polyline route + optional exact native anchor snapshots.
 
@@ -316,7 +318,13 @@ def build_reference_route_and_anchors(
             chosen_steps.sort()
             if chosen_steps:
                 wanted = set(chosen_steps)
-                with BatchEnv(level_path, variant=chosen, num_envs=1, seed=0) as env:
+                if gpu_sim:  # a snapshot is restored on the side that took it
+                    from .gpu import batch_env
+
+                    source = batch_env(level_path, chosen, 1, 0, gpu=True)
+                else:
+                    source = BatchEnv(level_path, variant=chosen, num_envs=1, seed=0)
+                with source as env:
                     if 0 in wanted:
                         anchors.append(
                             {
@@ -583,6 +591,7 @@ class BenchmarkTask:
                 lookbehind_m=lb,
                 num_anchors=c.num_route_anchors if need_route_anchors else 0,
                 capture_snapshots=need_route_anchors,
+                gpu_sim=c.gpu_sim,
             )
             self.route = route if route is not None else built_route
             self.route_anchors = route_anchors if route_anchors is not None else built_anchors
@@ -598,12 +607,18 @@ class BenchmarkTask:
 
         self.rng = np.random.default_rng(c.seed)
         self.table = action_table(c.action_preset)
-        self.env = BatchEnv(
-            self.level_path, variant=self.variant, num_envs=c.num_envs, seed=c.seed
-        )
+        if c.gpu_sim:
+            from .gpu import batch_env  # needs PyTorch with CUDA
+
+            self.env = batch_env(self.level_path, self.variant, c.num_envs, c.seed, gpu=True)
+        else:
+            self.env = BatchEnv(
+                self.level_path, variant=self.variant, num_envs=c.num_envs, seed=c.seed
+            )
         self.frames = None
         self.gpu_scene = None
-        if c.obs_mode == "pixels" and c.pixel_backend == "cuda" and hasattr(self.env._lib, "mrl_scene"):
+        if (c.obs_mode == "pixels" and c.pixel_backend == "cuda" and not c.gpu_sim
+                and hasattr(self.env._lib, "mrl_scene")):
             from .gpu_scene import GpuBatchRenderer
 
             self.gpu_scene = GpuBatchRenderer(self.env, size=c.pixel_size, channels=1)

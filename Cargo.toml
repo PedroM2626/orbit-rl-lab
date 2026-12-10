@@ -20,6 +20,10 @@ rayon = "1.10"
 clap = { version = "4", features = ["derive"] }
 sha2 = "0.10"
 
+[features]
+# The batch stepped on an NVIDIA GPU. Needs the PTX built by `tools/build.ps1 -Gpu`.
+gpu = []
+
 [profile.release]
 lto = "thin"
 codegen-units = 1

@@ -3,6 +3,7 @@
 use super::{CompiledLevel, State, BODY_RADIUS, CONTROL_DT, DT, SUBSTEPS};
 use glam::Vec3;
 
+#[derive(Clone)]
 pub(super) struct CompiledRoad {
     pub index: usize,
     pub axis: Vec3,

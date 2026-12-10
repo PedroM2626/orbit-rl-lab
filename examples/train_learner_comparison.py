@@ -262,6 +262,7 @@ def train(args):
         avatar_visuals=getattr(args, "avatar_visuals", False),
         sensor_range=args.sensor_range,
         action_noise=getattr(args, "train_action_noise", 0.0),
+        gpu_sim=getattr(args, "gpu", False),
         action_history=getattr(args, "action_history", "none"),
     )
     rng = np.random.default_rng(args.seed)
@@ -500,6 +501,9 @@ def main():
     parser.add_argument(
         "--device", default="cuda" if torch.cuda.is_available() else "cpu"
     )
+    parser.add_argument("--gpu", action="store_true",
+                        help="step the training environments on the GPU (tools/build.ps1 -Gpu); "
+                             "pays off from thousands of --num-envs")
     parser.add_argument("--torch-threads", type=int, default=1)
     parser.add_argument("--library", type=Path)
     parser.add_argument("--evaluate", type=Path)

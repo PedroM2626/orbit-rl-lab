@@ -1,6 +1,10 @@
 pub mod avatar;
 pub mod collision;
 pub mod explore;
+#[cfg(feature = "gpu")]
+pub mod gpu;
+#[cfg(feature = "gpu")]
+mod gpu_abi;
 pub mod level;
 pub mod raster;
 pub mod sim;
@@ -21,11 +25,11 @@ use std::{
 };
 
 thread_local! { static LAST_ERROR: RefCell<CString> = RefCell::new(CString::new("").unwrap()); }
-fn error(msg: impl ToString) {
+pub(crate) fn error(msg: impl ToString) {
     LAST_ERROR
         .with(|e| *e.borrow_mut() = CString::new(msg.to_string().replace('\0', " ")).unwrap());
 }
-fn protect(f: impl FnOnce() -> Result<(), String>) -> i32 {
+pub(crate) fn protect(f: impl FnOnce() -> Result<(), String>) -> i32 {
     match catch_unwind(AssertUnwindSafe(f)) {
         Ok(Ok(())) => 0,
         Ok(Err(e)) => {
@@ -38,7 +42,7 @@ fn protect(f: impl FnOnce() -> Result<(), String>) -> i32 {
         }
     }
 }
-unsafe fn string<'a>(p: *const c_char) -> Result<&'a str, String> {
+pub(crate) unsafe fn string<'a>(p: *const c_char) -> Result<&'a str, String> {
     if p.is_null() {
         return Err("null string pointer".into());
     }
@@ -308,6 +312,37 @@ pub unsafe extern "C" fn mrl_create_loadout(
     };
     create_with_loadout(path, variant, count, seed, character, Some(nozzle))
 }
+fn load_with_loadout(
+    path: &str,
+    variant: &str,
+    character: Option<avatar::Character>,
+    secondary_nozzle: Option<&str>,
+) -> Result<level::Level, String> {
+    let mut level = level::Level::load(path)?;
+    if let Some(ch) = character {
+        level.character = ch;
+        for v in &mut level.variants {
+            v.character = None;
+        }
+    }
+    if let Some(nozzle) = secondary_nozzle {
+        let selected = if variant.is_empty() {
+            level.default_variant.as_str()
+        } else {
+            variant
+        };
+        let fludd = level
+            .fludd
+            .as_mut()
+            .filter(|f| {
+                level.physics_profile == "sunshine"
+                    && (f.variants.is_empty() || f.variants.iter().any(|v| v == selected))
+            })
+            .ok_or("Secondary nozzle selection requires FLUDD in the selected Sunshine variant")?;
+        fludd.nozzle = nozzle.to_owned();
+    }
+    Ok(level)
+}
 unsafe fn create_with_loadout(
     path: *const c_char,
     variant: *const c_char,
@@ -316,34 +351,15 @@ unsafe fn create_with_loadout(
     character: Option<avatar::Character>,
     secondary_nozzle: Option<&str>,
 ) -> *mut Batch {
-    let result =
-        catch_unwind(AssertUnwindSafe(|| {
-            let mut level = level::Level::load(string(path)?)?;
-            if let Some(ch) = character {
-                level.character = ch;
-                for v in &mut level.variants {
-                    v.character = None;
-                }
-            }
-            let variant = if variant.is_null() {
-                ""
-            } else {
-                string(variant)?
-            };
-            if let Some(nozzle) = secondary_nozzle {
-                let selected = if variant.is_empty() {
-                    level.default_variant.as_str()
-                } else {
-                    variant
-                };
-                let fludd = level.fludd.as_mut().filter(|f| {
-                level.physics_profile == "sunshine"
-                    && (f.variants.is_empty() || f.variants.iter().any(|v| v == selected))
-            }).ok_or("Secondary nozzle selection requires FLUDD in the selected Sunshine variant")?;
-                fludd.nozzle = nozzle.to_owned();
-            }
-            Batch::new(level, variant, count, seed).map(|b| Box::into_raw(Box::new(b)))
-        }));
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        let variant = if variant.is_null() {
+            ""
+        } else {
+            string(variant)?
+        };
+        let level = load_with_loadout(string(path)?, variant, character, secondary_nozzle)?;
+        Batch::new(level, variant, count, seed).map(|b| Box::into_raw(Box::new(b)))
+    }));
     match result {
         Ok(Ok(p)) => p,
         Ok(Err(e)) => {

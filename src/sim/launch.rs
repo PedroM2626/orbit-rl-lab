@@ -5,6 +5,7 @@ use crate::level::{active, Level, Motion};
 use glam::Vec3;
 use serde_json::json;
 
+#[derive(Clone)]
 pub(super) struct CompiledLauncher {
     pub index: usize,
     motion: Motion,

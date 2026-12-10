@@ -119,6 +119,7 @@ def parse_args():
     parser.add_argument("--log-std-init", type=float, default=-0.5, help="initial policy log standard deviation")
     parser.add_argument("--normalize-obs", action="store_true", help="running mean/std observation normalization (stored in the checkpoint)")
     parser.add_argument("--normalize-reward", action="store_true", help="scale rewards by the running std of the discounted return (training only)")
+    parser.add_argument("--gpu", action="store_true", help="step the training environments on the GPU (tools/build.ps1 -Gpu); pays off from thousands of --num-envs")
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--torch-threads", type=int, default=1)
     parser.add_argument("--seed", type=int, default=0)
@@ -131,6 +132,8 @@ def parse_args():
             parser.error(f"--{name.replace('_', '-')} must be positive")
     if args.num_envs * args.steps < 2:
         parser.error("PPO advantage normalization needs at least two transitions per rollout")
+    if args.gpu and args.backend != "rust":
+        parser.error("--gpu applies to the Rust backend only")
     if args.backend == "sm64" and args.num_envs != 1:
         parser.error("--backend sm64 requires --num-envs 1: libsm64 has one global world per process")
     return args
@@ -144,8 +147,13 @@ def train(args):
     checkpoint = Path(args.checkpoint)
     checkpoint.parent.mkdir(parents=True, exist_ok=True)
     metrics_path = checkpoint.with_suffix(".jsonl")
-    with make_env(args.level, variant=args.variant, num_envs=args.num_envs, seed=args.seed,
-                  backend=args.backend, rom=args.rom) as env:
+    if args.gpu:
+        from mario_rl.gpu import batch_env  # needs PyTorch with CUDA
+        environment = batch_env(args.level, args.variant, args.num_envs, args.seed, gpu=True)
+    else:
+        environment = make_env(args.level, variant=args.variant, num_envs=args.num_envs, seed=args.seed,
+                               backend=args.backend, rom=args.rom)
+    with environment as env:
         model = ActorCritic(env.obs_dim, env.action_dim, args.hidden, args.log_std_init).to(device)
         optimizer = torch.optim.Adam(model.parameters(), lr=args.lr, eps=1e-5)
         shape = (args.steps, args.num_envs)

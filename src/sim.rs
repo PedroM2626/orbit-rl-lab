@@ -49,9 +49,11 @@ mod sunshine_slide;
 mod ttc;
 mod walls;
 pub use render::{Camera, RenderScene};
+#[cfg(target_arch = "nvptx64")]
+pub(crate) use render::{emit, luma, Sink};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 pub const OBS_DIM: usize = 64;
@@ -180,6 +182,7 @@ const SUN_SWIM_UP: f32 = 8.0 * SUN_UNIT; // swim.prm mFloatUp, per call while th
 const SUN_SWIM_SINK: f32 = 8.0 * SUN_UNIT; // swim.prm mWaitSinkSpeed, per call while crouching
 
 /// A static mesh that vanishes once the character has stood on it for `seconds`.
+#[derive(Clone)]
 pub struct CollapseMesh {
     mesh: usize,
     position: Vec3,
@@ -196,6 +199,7 @@ pub struct CollapseMesh {
     require: Option<usize>,
     block: Option<usize>,
 }
+#[derive(Clone)]
 pub struct MovingMesh {
     pub mesh: usize,
     pub local_bvh: Bvh,
@@ -309,6 +313,7 @@ struct CompiledJet {
     hazard: usize,
     front: Vec3,
 }
+#[derive(Clone)]
 struct CompiledElectricRail {
     hazard: usize,
     sleep: Option<usize>,
@@ -318,6 +323,7 @@ struct CompiledElectricRail {
     min: Vec3,
     max: Vec3,
 }
+#[derive(Clone)]
 struct CompiledFireBar {
     hazard: usize,
     sleep: Option<usize>,
@@ -327,6 +333,7 @@ struct CompiledFireBar {
 }
 
 /// A route polyline with cumulative arc lengths, for the continuous route reward.
+#[derive(Clone)]
 pub struct CompiledRoute {
     points: Vec<Vec3>,
     cumulative: Vec<f32>,
@@ -391,6 +398,7 @@ impl CompiledRoute {
     }
 }
 /// One surface triangle of a body of water, with its horizontal bounds.
+#[derive(Clone)]
 struct WaterTriangle {
     a: Vec3,
     b: Vec3,
@@ -442,6 +450,7 @@ impl WaterTriangle {
 /// A collision segment of a hazard: start, end and radius.
 pub type Segment = (Vec3, Vec3, f32);
 
+#[derive(Clone)]
 pub struct CompiledReward {
     goal_weight: f32,
     goal_clamp: f32,
@@ -468,6 +477,7 @@ impl CompiledReward {
     }
 }
 
+#[derive(Clone)]
 pub struct CompiledLevel {
     pub character: crate::avatar::Character,
     character_physics: [crate::level::PlayerPhysics; 4],
@@ -555,6 +565,87 @@ pub struct CompiledLevel {
     near_moving: Nearby,
     /// Indices of the active replay clones in `level.clones`.
     clones: Vec<usize>,
+}
+
+#[cfg(target_arch = "nvptx64")]
+impl CompiledLevel {
+    /// `clone` into `to` one field at a time: the whole value, as `clone` builds it, does
+    /// not fit a GPU thread's stack. The destructuring keeps the list complete.
+    pub(crate) unsafe fn clone_to(&self, to: *mut Self) {
+        macro_rules! fields {
+            ($($field:ident),*) => {
+                let Self { $($field),* } = self;
+                $(core::ptr::addr_of_mut!((*to).$field).write(Clone::clone($field));)*
+            };
+        }
+        fields!(
+            character,
+            character_physics,
+            player_physics,
+            launchers,
+            gravity_roads,
+            snapshot_key,
+            level,
+            reward,
+            slide,
+            has_wind,
+            sunshine,
+            sunshine_slip,
+            sunshine_dive,
+            sunshine_step_down,
+            sunshine_pole,
+            sunshine_swim,
+            refills,
+            water,
+            variant,
+            spawn,
+            spawn_waypoint,
+            time_scale,
+            max_steps,
+            goal,
+            bvh,
+            moving,
+            waypoints,
+            ordered_waypoints,
+            coins,
+            ds_silver_stars,
+            collectible_rules,
+            requirement_spawns,
+            timed_collectibles,
+            switch_collectibles,
+            breakable_collectibles,
+            switches,
+            breakables,
+            breakable_shapes,
+            breakable_signals,
+            enemies,
+            hazards,
+            hazard_void,
+            signal_names,
+            areas,
+            logic,
+            field_gates,
+            field_active0,
+            field_offset0,
+            fire_bars,
+            jets,
+            electric_rails,
+            lava_prominences,
+            lava_prominence_triples,
+            poles,
+            hearts,
+            moving_bounds,
+            moving_meshes,
+            ds_random_order,
+            sand_block_poses,
+            ttc_frames,
+            moving_sleep,
+            collapse_meshes,
+            near_collapsing,
+            near_moving,
+            clones
+        );
+    }
 }
 impl CompiledLevel {
     /// Whether a point is under the surface of any active body of water.
@@ -1751,7 +1842,7 @@ pub struct State {
     #[serde(skip)]
     goal_best: f32,
     #[serde(skip)]
-    novelty: HashMap<(i32, i32, i32), u32>,
+    novelty: BTreeMap<(i32, i32, i32), u32>,
     #[serde(skip)]
     novelty_paid: f32,
     #[serde(skip)]
@@ -2282,7 +2373,7 @@ impl State {
             },
             route_best,
             goal_best: f32::INFINITY,
-            novelty: HashMap::new(),
+            novelty: BTreeMap::new(),
             novelty_paid: 0.0,
             idle: 0,
             position: c.spawn.position,
@@ -2432,6 +2523,32 @@ impl State {
             ttc_rng: ttc::Random(seed as u16),
             ds_rng,
         }
+    }
+    /// The controls of one decision for this environment: the `first` actions, then
+    /// the `held` ones, until `repeat` controls or the end of the episode. Returns the
+    /// summed reward. The CPU batch and the GPU kernels both step through this.
+    pub(crate) fn decide(
+        &mut self,
+        c: &CompiledLevel,
+        first: &[f32],
+        held: &[f32],
+        repeat: usize,
+        ground_crouch: bool,
+    ) -> f32 {
+        let width = first.len();
+        let mut total = 0.0;
+        for control in 0..repeat {
+            let mut action = [0.0; EXTENDED_ACTION_DIM];
+            action[..width].copy_from_slice(if control == 0 { first } else { held });
+            if ground_crouch {
+                action[3] *= self.grounded as u8 as f32;
+            }
+            total += self.step(c, &action[..width]);
+            if self.terminated || self.truncated {
+                break;
+            }
+        }
+        total
     }
     /// Gravity at `p` under this episode's gated and moving fields.
     pub fn gravity_here(&self, c: &CompiledLevel, p: Vec3) -> Vec3 {
@@ -8171,6 +8288,33 @@ pub fn tangent(up: Vec3) -> (Vec3, Vec3) {
     let x = (reference - up * reference.dot(up)).normalize_or_zero();
     (x, x.cross(up).normalize_or_zero())
 }
+/// Sizes and field offsets that must agree between the host and GPU builds, since the
+/// GPU reads the host's compiled level and states.
+#[cfg(any(feature = "gpu", target_arch = "nvptx64"))]
+pub(crate) fn layout_words() -> [u64; crate::gpu_abi::LAYOUT_WORDS] {
+    use core::mem::{offset_of, size_of};
+    [
+        size_of::<State>(),
+        size_of::<CompiledLevel>(),
+        size_of::<Level>(),
+        size_of::<Bvh>(),
+        size_of::<Shape>(),
+        size_of::<MovingMesh>(),
+        offset_of!(State, position),
+        offset_of!(State, novelty),
+        offset_of!(State, signals),
+        offset_of!(State, ttc_rng),
+        offset_of!(CompiledLevel, level),
+        offset_of!(CompiledLevel, bvh),
+        offset_of!(CompiledLevel, moving_meshes),
+        offset_of!(CompiledLevel, max_steps),
+        offset_of!(CompiledLevel, near_moving),
+        offset_of!(CompiledLevel, clones),
+        size_of::<RenderScene>(),
+        size_of::<Camera>(),
+    ]
+    .map(|v| v as u64)
+}
 pub struct Batch {
     pub compiled: Arc<CompiledLevel>,
     pub states: Vec<State>,
@@ -8353,20 +8497,8 @@ impl Batch {
         );
         let run =
             |(i, s): (usize, &mut State), out: &mut [f32], r: &mut f32, t: &mut u8, tr: &mut u8| {
-                let mut total = 0.0;
-                for control in 0..repeat {
-                    let rows = if control == 0 { first } else { held };
-                    let mut action = [0.0; EXTENDED_ACTION_DIM];
-                    action[..width].copy_from_slice(&rows[i * width..(i + 1) * width]);
-                    if ground_crouch {
-                        action[3] *= s.grounded as u8 as f32;
-                    }
-                    total += s.step(c, &action[..width]);
-                    if s.terminated || s.truncated {
-                        break;
-                    }
-                }
-                *r = total;
+                let row = i * width..(i + 1) * width;
+                *r = s.decide(c, &first[row.clone()], &held[row], repeat, ground_crouch);
                 s.observe(c, out);
                 *t = s.terminated as u8;
                 *tr = s.truncated as u8;

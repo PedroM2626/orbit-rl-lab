@@ -213,6 +213,7 @@ def main() -> None:
     parser.add_argument("--delay-aug", action="store_true", help="Include 0..5-frame initial-delay augmented sequences in BC anchor")
     parser.add_argument("--eval-episodes", type=int, default=16)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--gpu", action="store_true", help="step the training environments on the GPU (tools/build.ps1 -Gpu); pays off from thousands of --num-envs")
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
@@ -291,7 +292,12 @@ def main() -> None:
     best_state = {k: v.detach().cpu().clone() for k, v in agent.model.state_dict().items()}
     t0 = time.perf_counter()
 
-    with BatchEnv(str(args.level), variant=args.variant, num_envs=num_envs, seed=args.seed) as env:
+    if args.gpu:
+        from mario_rl.gpu import batch_env  # needs PyTorch with CUDA
+        environment = batch_env(str(args.level), args.variant, num_envs, args.seed, gpu=True)
+    else:
+        environment = BatchEnv(str(args.level), variant=args.variant, num_envs=num_envs, seed=args.seed)
+    with environment as env:
         env.reset(seed=args.seed)
         obs = native_vector_observation(env, args.obs, sensor_range=sr)
         h_env = torch.zeros((num_envs, pcfg.hidden), dtype=torch.float32, device=device)

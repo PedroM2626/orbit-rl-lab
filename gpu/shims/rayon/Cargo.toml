@@ -1,0 +1,7 @@
+# Sequential stand-in so that the batched code type-checks for the GPU target, where
+# one thread steps one environment and `Batch` is never used.
+[package]
+name = "rayon"
+version = "1.10.99"
+edition = "2021"
+publish = false

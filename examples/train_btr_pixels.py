@@ -395,6 +395,7 @@ def main():
                         help="count-based exploration bonus per newly entered world-space cell (0: off); see PositionNovelty")
     parser.add_argument("--novelty-cell", type=float, default=2.0, help="horizontal cell size in metres")
     parser.add_argument("--novelty-vertical-cell", type=float, default=2.0, help="vertical cell size in metres")
+    parser.add_argument("--gpu", action="store_true", help="step the training environments on the GPU (tools/build.ps1 -Gpu); pays off from thousands of --num-envs")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     parser.add_argument("--no-cuda-graph", action="store_true", help="run the gradient step eagerly on CUDA")
     parser.add_argument("--seed", type=int, default=0)
@@ -436,7 +437,11 @@ def main():
     table = action_table("compact21")
     n = args.num_envs
     channels = 3 if args.rgb else 1
-    env = BatchEnv(level, variant=variant, num_envs=n, seed=args.seed)
+    if args.gpu:
+        from mario_rl.gpu import batch_env  # needs PyTorch with CUDA
+        env = batch_env(level, variant, n, args.seed, gpu=True)
+    else:
+        env = BatchEnv(level, variant=variant, num_envs=n, seed=args.seed)
     env.reset(seed=args.seed)
     obs_shape = (channels * args.stack, args.size, args.size)
     online = PixelIQN(channels * args.stack, args.size, len(table), args.hidden).to(device)

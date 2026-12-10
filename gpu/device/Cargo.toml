@@ -1,0 +1,33 @@
+# The simulator compiled for the GPU: the same sources as the CPU library, rooted at
+# src/gpu_device.rs. Built by tools/build.ps1 -Gpu with a nightly toolchain.
+[package]
+name = "mario_rl_device"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+path = "../../src/gpu_device.rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+std = { path = "../shims/std", package = "mario_rl_std" }
+rayon = { path = "../shims/rayon" }
+glam = { version = "0.30", default-features = false, features = ["libm", "serde", "cuda"] }
+serde = { version = "1", default-features = false, features = ["derive", "alloc"] }
+serde_json = { version = "1", default-features = false, features = ["alloc"] }
+sha2 = { version = "0.10", default-features = false }
+
+[features]
+# Never enabled here; the shared sources name it.
+gpu = []
+
+[patch.crates-io]
+libm = { path = "../shims/libm" }
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+
+[workspace]

@@ -853,7 +853,9 @@ class BatchPixelSource:
         self._buffer = None
         self._gpu_scene = None
         self._renderer = None
-        if backend == "cuda" and hasattr(env._lib, "mrl_scene"):
+        if hasattr(env, "render_tensor"):
+            pass  # a GPU batch draws its own frames
+        elif backend == "cuda" and hasattr(env._lib, "mrl_scene"):
             from .gpu_scene import GpuBatchRenderer
 
             self._gpu_scene = GpuBatchRenderer(
@@ -899,6 +901,14 @@ class BatchPixelSource:
             if self._randomizer is not None:
                 planes_np = self._randomizer.apply(planes.cpu().numpy())
                 return torch.as_tensor(planes_np, dtype=torch.uint8, device=self.device)
+            return planes.to(self.device, non_blocking=True)
+
+        if hasattr(self.env, "render_tensor"):
+            frames = self.env.render_tensor(self.size, self.size, self.channels)
+            # A copy: the batch overwrites its buffer on the next call.
+            planes = frames.permute(0, 3, 1, 2).clone(memory_format=torch.contiguous_format)
+            if self._randomizer is not None:
+                planes = torch.as_tensor(self._randomizer.apply(planes.cpu().numpy()), dtype=torch.uint8)
             return planes.to(self.device, non_blocking=True)
 
         self._buffer = self.env.render(self.size, self.size, self.channels, out=self._buffer)

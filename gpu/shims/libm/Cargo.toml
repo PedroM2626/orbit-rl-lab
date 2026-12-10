@@ -1,0 +1,7 @@
+# Stands in for the `libm` crate that glam asks for, using the same functions as
+# `compiler-builtins` already ships for the GPU target.
+[package]
+name = "libm"
+version = "0.2.99"
+edition = "2021"
+publish = false

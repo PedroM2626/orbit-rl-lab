@@ -598,6 +598,7 @@ def main() -> None:
     ap.add_argument("--resume", default=None, help="Optional checkpoint .pt to resume weights from")
     ap.add_argument("--early-stop-stars", type=int, default=16)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--gpu", action="store_true", help="step the training environments on the GPU (tools/build.ps1 -Gpu); pays off from thousands of --num-envs")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--run-dir", default="runs/chaos_spatial_cnn_10clones")
     ap.add_argument("--report", default="benchmarks/chaos_spatial_cnn_10clones_20261208.json")
@@ -615,7 +616,11 @@ def main() -> None:
     rep_n = args.action_repeat
     g_sz = args.grid_size
 
-    env = BatchEnv(args.level, variant=args.variant, num_envs=n_envs, seed=args.seed)
+    if args.gpu:
+        from mario_rl.gpu import batch_env  # needs PyTorch with CUDA
+        env = batch_env(args.level, args.variant, n_envs, args.seed, gpu=True)
+    else:
+        env = BatchEnv(args.level, variant=args.variant, num_envs=n_envs, seed=args.seed)
     raw_obs, _ = env.reset(seed=args.seed)
     tracker = SpatialMapTracker(
         args.level, args.variant, n_envs, grid_size=g_sz, surface_channels=args.surface_channels

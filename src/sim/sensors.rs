@@ -244,6 +244,52 @@ impl State {
         (nearest * range, near, burns, wind)
     }
 }
+/// Origin and axes of the rays fixed in a character's own frame.
+pub(crate) struct BodyFrame {
+    origin: Vec3,
+    right: Vec3,
+    up: Vec3,
+    forward: Vec3,
+}
+impl State {
+    /// The arithmetic follows `body_rays` in Python step by step, so both give the same
+    /// rays from the same state.
+    pub(crate) fn body_frame(&self) -> BodyFrame {
+        // The observation holds position / 50, and Python multiplies it back.
+        let origin = self.position / 50.0 * 50.0;
+        let up = self.up / self.up.length();
+        let mut forward = self.facing - up * self.facing.dot(up);
+        if forward.length() < 1e-6 {
+            let a = up.abs();
+            let axis = if a.x <= a.y && a.x <= a.z {
+                Vec3::X
+            } else if a.y <= a.z {
+                Vec3::Y
+            } else {
+                Vec3::Z
+            };
+            forward = axis - up * axis.dot(up);
+        }
+        let forward = forward / forward.length();
+        BodyFrame {
+            origin,
+            right: up.cross(forward),
+            up,
+            forward,
+        }
+    }
+    /// The distance along a unit `local` right/up/facing direction.
+    pub(crate) fn body_ray(
+        &self,
+        c: &CompiledLevel,
+        frame: &BodyFrame,
+        local: Vec3,
+        range: f32,
+    ) -> f32 {
+        let world = frame.right * local.x + frame.up * local.y + frame.forward * local.z;
+        self.ray_distance(c, frame.origin, world, range)
+    }
+}
 impl Batch {
     /// Inputs are world-space (origin xyz, direction xyz), six floats per ray.
     pub fn ray_distances(
@@ -331,26 +377,9 @@ impl Batch {
             .par_iter()
             .zip(out.par_chunks_mut(count))
             .for_each(|(state, output)| {
-                // The observation holds position / 50, and Python multiplies it back.
-                let origin = state.position / 50.0 * 50.0;
-                let up = state.up / state.up.length();
-                let mut forward = state.facing - up * state.facing.dot(up);
-                if forward.length() < 1e-6 {
-                    let a = up.abs();
-                    let axis = if a.x <= a.y && a.x <= a.z {
-                        Vec3::X
-                    } else if a.y <= a.z {
-                        Vec3::Y
-                    } else {
-                        Vec3::Z
-                    };
-                    forward = axis - up * axis.dot(up);
-                }
-                let forward = forward / forward.length();
-                let right = up.cross(forward);
+                let frame = state.body_frame();
                 for (d, result) in local.iter().zip(output) {
-                    let world = right * d.x + up * d.y + forward * d.z;
-                    *result = state.ray_distance(&self.compiled, origin, world, range);
+                    *result = state.body_ray(&self.compiled, &frame, *d, range);
                 }
             });
         Ok(())

@@ -3,7 +3,11 @@ param(
     [switch]$Test,
     [string]$GnuBin,
     [string]$TargetDir,
-    [string]$RustVersion = '1.100.0'
+    [string]$RustVersion = '1.100.0',
+    # Also build the GPU batch: the simulator for the GPU and a host library that
+    # carries it. One nightly compiles both, so that they lay data out alike.
+    [switch]$Gpu,
+    [string]$GpuToolchain = 'nightly-2026-12-09'
 )
 $ErrorActionPreference = 'Stop'
 $workspace = Split-Path -Parent $PSScriptRoot
@@ -41,11 +45,27 @@ try {
         rustup toolchain install $selectedToolchain --profile minimal --no-self-update
         if ($LASTEXITCODE -ne 0) { throw "Could not install Rust toolchain $selectedToolchain" }
     }
+    if ($Gpu) {
+        $host_ = ($selectedToolchain -split '-', 2)[1]
+        if ($selectedToolchain -notlike "$RustVersion-*") { $host_ = 'x86_64-pc-windows-gnu' }
+        $selectedToolchain = "$GpuToolchain-$host_"
+        $installed = rustup toolchain list
+        if (-not ($installed | Where-Object { $_.Split(' ')[0] -eq $selectedToolchain })) {
+            throw "The GPU build needs $selectedToolchain. Install it with: rustup toolchain install $selectedToolchain --profile minimal --component llvm-tools --component llvm-bitcode-linker --target nvptx64-nvidia-cuda"
+        }
+        if (-not $TargetDir) { $TargetDir = Join-Path $workspace 'target\gpu' }
+        $deviceDir = Join-Path $workspace 'gpu\device'
+        & cargo "+$selectedToolchain" build --release --locked --target nvptx64-nvidia-cuda `
+            --manifest-path (Join-Path $deviceDir 'Cargo.toml')
+        if ($LASTEXITCODE -ne 0) { throw 'GPU kernel build failed' }
+        $env:MARIO_RL_PTX = Join-Path $deviceDir 'target\nvptx64-nvidia-cuda\release\mario_rl_device.ptx'
+    }
     $toolchain = @("+$selectedToolchain")
     $targetArgs = @()
     if ($TargetDir) { $targetArgs = @('--target-dir', $TargetDir) }
     $buildArgs = @('build', '--locked') + $targetArgs
     if (-not $Debug) { $buildArgs += '--release' }
+    if ($Gpu) { $buildArgs += @('--features', 'gpu') }
     & cargo @toolchain @buildArgs
     if ($LASTEXITCODE -ne 0) { throw 'Native build failed' }
     if ($Test) {

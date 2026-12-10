@@ -10,6 +10,7 @@ const TRIPLE_NO_SENSOR_TABLE: [f32; 7] = [0.0, 59.765_6, 134.2, 176.045, 222.6, 
 const TRIPLE_RING_RADIUS_UNITS: f32 = 1900.0;
 const TRIPLE_SENSOR_RADIUS_UNITS: f32 = 80.0;
 
+#[derive(Clone)]
 pub(super) struct CompiledProminenceTriple {
     pub index: usize,
     pub signal: Option<usize>,
@@ -116,6 +117,7 @@ impl ProminenceTripleState {
     }
 }
 
+#[derive(Clone)]
 pub(super) struct CompiledProminence {
     pub index: usize,
     pub signal: Option<usize>,

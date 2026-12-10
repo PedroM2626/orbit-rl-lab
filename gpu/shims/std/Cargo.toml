@@ -1,0 +1,7 @@
+# The part of `std` the simulator names, built from `core` and `alloc`. The GPU crate
+# renames this to `std`, so the simulator sources compile unchanged.
+[package]
+name = "mario_rl_std"
+version = "0.1.0"
+edition = "2021"
+publish = false

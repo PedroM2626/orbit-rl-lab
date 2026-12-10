@@ -151,6 +151,7 @@ def main():
     parser.add_argument("--gae-lambda", type=float, default=0.95)
     parser.add_argument("--clip", type=float, default=0.2)
     parser.add_argument("--entropy", type=float, default=0.01)
+    parser.add_argument("--gpu", action="store_true", help="step the training environments on the GPU (tools/build.ps1 -Gpu); pays off from thousands of --num-envs")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--checkpoint", type=Path, default=Path("runs/ppo_pixels.pt"))
@@ -191,7 +192,11 @@ def main():
         args.checkpoint.parent.mkdir(parents=True, exist_ok=True)
         level_path = args.checkpoint.parent / f"{args.level.stem}_avatar_visuals.json"
         level_path.write_text(json.dumps(data), encoding="utf-8")
-    env = BatchEnv(level_path, variant=args.variant, num_envs=n, seed=args.seed)
+    if args.gpu:
+        from mario_rl.gpu import batch_env  # needs PyTorch with CUDA
+        env = batch_env(level_path, args.variant, n, args.seed, gpu=True)
+    else:
+        env = BatchEnv(level_path, variant=args.variant, num_envs=n, seed=args.seed)
     env.reset(seed=args.seed)
     pixel_source = BatchPixelSource(
         env,

@@ -138,6 +138,7 @@ def main():
     parser.add_argument("--transitions", type=int, default=120_000)
     parser.add_argument("--eval-every", type=int, default=40_000)
     parser.add_argument("--eval-episodes", type=int, default=8)
+    parser.add_argument("--gpu", action="store_true", help="step the training environments on the GPU (tools/build.ps1 -Gpu); pays off from thousands of --num-envs")
     parser.add_argument("--num-envs", type=int, default=16)
     parser.add_argument("--go-explore-limit", type=int, default=2048)
     parser.add_argument("--device", default="cuda")
@@ -180,6 +181,7 @@ def main():
         lookbehind_m=4.0,
         num_anchors=12 if need_anchors else 0,
         capture_snapshots=need_anchors,
+        gpu_sim=args.gpu,  # anchors are restored into the training batch
     )
     print(
         f"Reference route: {route.length:.1f} m, {route.num_waypoints} waypoints, {len(anchors)} snapshots.",
@@ -219,6 +221,7 @@ def main():
                     obs_mode=spec["obs_mode"],
                     variant=args.variant,
                     num_envs=args.num_envs,
+                    gpu_sim=args.gpu,
                     go_explore_limit=args.go_explore_limit,
                     seed=seed,
                 )

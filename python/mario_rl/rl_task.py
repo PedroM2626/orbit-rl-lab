@@ -83,6 +83,7 @@ class TaskConfig:
     sensor_range: float = 20.0
     action_noise: float = 0.0
     action_history: str = "none"
+    gpu_sim: bool = False  # step and render on the GPU (mario_rl.gpu)
 
 
 def freeze_level(source, output, config, reward=None):
@@ -172,13 +173,20 @@ class RLTask:
         self.table = action_table(c.action_preset)
         self.previous_controls = initial_control_history(c.action_history, c.num_envs, self.table.shape[1])
         self.archive = {}
-        self.env = BatchEnv(
-            self.level, variant=self.variant, num_envs=c.num_envs, seed=c.seed
-        )
+        if c.gpu_sim:
+            from .gpu import batch_env  # needs PyTorch with CUDA
+
+            self.env = batch_env(self.level, self.variant, c.num_envs, c.seed, gpu=True)
+        else:
+            self.env = BatchEnv(
+                self.level, variant=self.variant, num_envs=c.num_envs, seed=c.seed
+            )
         self.frames = None
         self.gpu_scene = None
         self.gpu_renderer = None
-        if c.observation == "pixels" and c.pixel_backend == "cuda" and hasattr(self.env._lib, "mrl_scene"):
+        if c.gpu_sim:
+            pass  # `env.render` already draws on the GPU
+        elif c.observation == "pixels" and c.pixel_backend == "cuda" and hasattr(self.env._lib, "mrl_scene"):
             from .gpu_scene import GpuBatchRenderer
 
             self.gpu_scene = GpuBatchRenderer(self.env, size=c.size, channels=1)
@@ -228,6 +236,8 @@ class RLTask:
             task.pop("pixel_backend")
         if not self.config.avatar_visuals:
             task.pop("avatar_visuals")
+        if not self.config.gpu_sim:
+            task.pop("gpu_sim")
         task["variant"] = self.variant
         return {
             "task": task,

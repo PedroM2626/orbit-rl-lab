@@ -1,0 +1,213 @@
+"""The GPU batch gives what the CPU batch of the same library gives.
+
+Skipped without PyTorch, a CUDA device and the library from `tools/build.ps1 -Gpu`.
+`tools/verify_gpu.py` runs the same comparison over every level.
+"""
+
+from pathlib import Path
+import sys
+import unittest
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "python"))
+from mario_rl import BatchEnv
+
+try:
+    import torch
+
+    from mario_rl.gpu import GpuBatchEnv, HostGpuBatchEnv, default_library
+
+    READY = torch.cuda.is_available() and default_library().is_file()
+except ImportError:
+    READY = False
+
+LEVELS = [
+    ("tutorial.json", "main"),
+    ("sweet_sweet_original.json", "scenario_1"),
+    ("center_of_the_universe.json", "final_battle"),
+]
+# *_original.json levels are built locally and ignored by git.
+LEVELS = [(name, variant) for name, variant in LEVELS if (ROOT / "levels" / name).is_file()]
+
+
+def actions(rng, count):
+    first = np.zeros((count, 5), dtype=np.float32)
+    first[:, :2] = rng.uniform(-1, 1, (count, 2))
+    first[:, 2:] = rng.random((count, 3)) < (0.3, 0.1, 0.05)
+    held = first.copy()
+    held[:, 2] = 0
+    return first, held
+
+
+@unittest.skipUnless(READY, "needs CUDA and the library built by tools/build.ps1 -Gpu")
+class GpuBatchTest(unittest.TestCase):
+    def pair(self, name, variant, count, seed=7):
+        gpu = HostGpuBatchEnv(ROOT / "levels" / name, count, variant=variant, seed=seed)
+        self.addCleanup(gpu.close)
+        cpu = BatchEnv(
+            ROOT / "levels" / name, variant=variant, num_envs=count, seed=seed, library=gpu.library
+        )
+        self.addCleanup(cpu.close)
+        cpu.reset(seed=seed)
+        return gpu, cpu
+
+    def advance(self, gpu, cpu, rng, decisions, repeat=4):
+        for decision in range(decisions):
+            first, held = actions(rng, cpu.num_envs)
+            obs, reward, term, trunc, _ = gpu.step_repeat(first, held, repeat, decision % 2 == 0)
+            cobs, creward, cterm, ctrunc, _ = cpu.step_repeat(first, held, repeat, decision % 2 == 0)
+            np.testing.assert_array_equal(obs, cobs)
+            np.testing.assert_array_equal(reward, creward)
+            np.testing.assert_array_equal(term, cterm)
+            np.testing.assert_array_equal(trunc, ctrunc)
+            done = cterm | ctrunc
+            if done.any():
+                gpu.reset_done(done, seed=decision)
+                cpu.reset_done(done, seed=decision)
+
+    def test_steps_rays_and_states_match_the_cpu(self):
+        for name, variant in LEVELS:
+            with self.subTest(level=name):
+                gpu, cpu = self.pair(name, variant, 96)
+                np.testing.assert_array_equal(gpu.observations, cpu.observations)
+                self.advance(gpu, cpu, np.random.default_rng(1), 25)
+                np.testing.assert_array_equal(gpu.sense_body(None, 20.0), cpu.sense_body(None, 20.0))
+                for index in (0, 31, 95):
+                    self.assertEqual(gpu.state(index), cpu.state(index))
+
+    def test_restored_snapshots_match_the_cpu(self):
+        name, variant = LEVELS[0]
+        gpu, cpu = self.pair(name, variant, 64)
+        rng = np.random.default_rng(2)
+        self.advance(gpu, cpu, rng, 10)
+        taken = [(gpu.snapshot(i), cpu.snapshot(i)) for i in (3, 17)]
+        self.advance(gpu, cpu, rng, 10)
+        for k, (mine, theirs) in enumerate(taken):
+            mask = np.arange(64) % 2 == k
+            gpu.restore(mine, mask)
+            cpu.restore(theirs, mask)
+        np.testing.assert_array_equal(gpu.observations, cpu.observations)
+        self.advance(gpu, cpu, rng, 10)
+        self.assertEqual(gpu.state(10), cpu.state(10))
+
+    def test_a_cpu_state_uploads_and_continues_alike(self):
+        name, variant = LEVELS[0]
+        gpu, cpu = self.pair(name, variant, 8)
+        rng = np.random.default_rng(3)
+        for _ in range(8):
+            first, held = actions(rng, 8)
+            cpu.step_repeat(first, held, 4)
+        device = gpu._gpu
+        for index in range(8):
+            device.upload(index, cpu, slot=index)
+        for index in range(8):
+            self.assertEqual(gpu.state(index), cpu.state(index))
+        for _ in range(8):
+            first, held = actions(rng, 8)
+            obs, reward, *_ = gpu.step_repeat(first, held, 4)
+            cobs, creward, *_ = cpu.step_repeat(first, held, 4)
+            np.testing.assert_array_equal(obs, cobs)
+            np.testing.assert_array_equal(reward, creward)
+
+    def test_long_episodes_stay_within_their_blocks(self):
+        name, variant = LEVELS[-1]
+        gpu = GpuBatchEnv(ROOT / "levels" / name, 32, variant=variant, seed=4)
+        self.addCleanup(gpu.close)
+        rng = np.random.default_rng(4)
+        _, block = gpu.device_bytes
+        for _ in range(200):
+            first, held = actions(rng, 32)
+            gpu.step_repeat(first, held, 8)
+        self.assertLess(max(gpu.used_bytes(i) for i in range(32)), block // 2)
+
+    def test_camera_images_and_feature_observations_match_the_cpu(self):
+        for name, variant in LEVELS:
+            with self.subTest(level=name):
+                gpu, cpu = self.pair(name, variant, 12)
+                self.advance(gpu, cpu, np.random.default_rng(5), 6)
+                for size, channels in ((64, 1), (84, 3)):
+                    np.testing.assert_array_equal(
+                        gpu.render(size, size, channels), cpu.render(size, size, channels)
+                    )
+                np.testing.assert_array_equal(gpu.state_features(), cpu.state_features())
+                np.testing.assert_array_equal(gpu.avatar_features(), cpu.avatar_features())
+
+    def test_only_open_gpu_snapshots_are_restored(self):
+        name, variant = LEVELS[0]
+        gpu, cpu = self.pair(name, variant, 4)
+        with self.assertRaisesRegex(ValueError, "GPU snapshot"):
+            gpu.restore(cpu.snapshot(0))
+        rng = np.random.default_rng(6)
+        self.advance(gpu, cpu, rng, 4)
+        mine, theirs = gpu.snapshot(1), cpu.snapshot(1)
+        self.advance(gpu, cpu, rng, 4)
+        # Closing a snapshot applies the restore still queued for it.
+        gpu.restore(mine)
+        mine.close()
+        cpu.restore(theirs)
+        np.testing.assert_array_equal(gpu.observations, cpu.observations)
+        with self.assertRaisesRegex(ValueError, "GPU snapshot"):
+            gpu.restore(mine)
+
+    def test_snapshots_keep_the_moment_they_were_asked_for(self):
+        name, variant = LEVELS[0]
+        gpu, cpu = self.pair(name, variant, 6)
+        other, twin = self.pair(name, variant, 6, seed=8)
+        rng = np.random.default_rng(7)
+        self.advance(gpu, cpu, rng, 5)
+        # The copies are made together, before the next change of state.
+        mine = [gpu.snapshot(env) for env in range(6)]
+        theirs = [cpu.snapshot(env) for env in range(6)]
+        dropped = gpu.snapshot(0)
+        dropped.close()
+        # Another batch of the level may restore one before this batch moves on.
+        other.restore(mine[2])
+        twin.restore(theirs[2])
+        np.testing.assert_array_equal(other.observations, twin.observations)
+        self.advance(gpu, cpu, rng, 5)
+        for env in range(6):
+            gpu.restore(mine[env], np.arange(6) == env)
+            cpu.restore(theirs[env], np.arange(6) == env)
+        np.testing.assert_array_equal(gpu.observations, cpu.observations)
+        self.advance(gpu, cpu, rng, 5)
+        # A batch may close while its snapshots are still pending.
+        kept = other.snapshot(1)
+        expected = twin.snapshot(1)
+        other.close()
+        gpu.restore(kept)
+        cpu.restore(expected)
+        np.testing.assert_array_equal(gpu.observations, cpu.observations)
+
+    def test_states_fetched_together_match_single_ones(self):
+        name, variant = LEVELS[0]
+        gpu, cpu = self.pair(name, variant, 5)
+        rng = np.random.default_rng(8)
+        self.advance(gpu, cpu, rng, 6)
+        for env in range(5):
+            self.assertEqual(gpu.state(env), cpu.state(env))
+        inner = gpu._gpu
+        inner.prefetch(range(5))
+        for env in range(5):
+            self.assertEqual(inner.state(env), cpu.state(env))
+        # A step forgets what was fetched.
+        self.advance(gpu, cpu, rng, 3)
+        self.assertEqual(inner.state(3), cpu.state(3))
+
+    def test_bad_arguments_are_refused(self):
+        gpu = GpuBatchEnv(ROOT / "levels/tutorial.json", 4)
+        self.addCleanup(gpu.close)
+        rows = np.zeros((4, 5), np.float32)
+        with self.assertRaises(Exception):
+            gpu.step_repeat(rows, rows, 0)
+        with self.assertRaises(ValueError):
+            gpu.step_repeat(rows[:3], rows[:3], 1)
+        with self.assertRaises(ValueError):
+            gpu.sense_body(np.zeros((1, 2), np.float32))
+        with self.assertRaisesRegex(Exception, "out of range"):
+            gpu.used_bytes(4)
+
+
+if __name__ == "__main__":
+    unittest.main()
