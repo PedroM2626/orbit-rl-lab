@@ -95,6 +95,22 @@ def _bind(path: Path):
         lib.mrl_features_dim.restype = ct.c_size_t
         lib.mrl_state_features.argtypes = [ct.c_void_p, f32]
         lib.mrl_state_features.restype = ct.c_int
+    if hasattr(lib, "mrl_step_repeat"):
+        lib.mrl_step_repeat.argtypes = [
+            ct.c_void_p,
+            f32,
+            f32,
+            ct.c_size_t,
+            ct.c_uint32,
+            ct.c_uint8,
+            f32,
+            f32,
+            u8,
+            u8,
+        ]
+        lib.mrl_step_repeat.restype = ct.c_int
+        lib.mrl_body_raycast.argtypes = [ct.c_void_p, f32, ct.c_size_t, ct.c_float, f32]
+        lib.mrl_body_raycast.restype = ct.c_int
     lib.mrl_destroy.argtypes = [ct.c_void_p]
     lib.mrl_destroy.restype = None
     lib.mrl_last_error.argtypes = []
@@ -484,6 +500,108 @@ class BatchEnv:
         from .sensors import body_rays
 
         return self.raycast(body_rays(self.observations, directions), max_distance, out)
+
+    @property
+    def has_fast_rollout(self) -> bool:
+        """Whether the library offers `step_repeat` and `sense_body`."""
+        return hasattr(self._lib, "mrl_step_repeat")
+
+    def step_repeat(self, first, held, repeat, ground_crouch=False):
+        """One decision of up to `repeat` controls in a single native call.
+
+        `first` is applied on the first control and `held` on the others. An
+        environment stops when its episode ends. Returns the observations, the
+        summed rewards and the terminated and truncated flags. `ground_crouch`
+        ignores crouch off the ground.
+        """
+        self._ensure_open()
+        if not self.has_fast_rollout:
+            raise NativeError(
+                "This native library does not support step_repeat; build the updated library"
+            )
+        first = np.ascontiguousarray(first, dtype=np.float32)
+        held = np.ascontiguousarray(held, dtype=np.float32)
+        shapes = ((self.num_envs, self.action_dim), (self.num_envs, 8))
+        if first.shape not in shapes or held.shape != first.shape:
+            raise ValueError(
+                f"actions must have shape ({self.num_envs}, {self.action_dim}) or ({self.num_envs}, 8)"
+            )
+        if not np.isfinite(first).all() or not np.isfinite(held).all():
+            raise ValueError("actions must contain only finite numbers")
+        if not 1 <= int(repeat) <= 1024:
+            raise ValueError("repeat must be in 1..1024")
+        if np.shares_memory(first, self.observations):
+            first = first.copy()
+        if np.shares_memory(held, self.observations):
+            held = held.copy()
+        self._check(
+            self._lib.mrl_step_repeat(
+                self._handle,
+                first,
+                held,
+                first.shape[1],
+                int(repeat),
+                bool(ground_crouch),
+                self.observations,
+                self.rewards,
+                self._terminated,
+                self._truncated,
+            )
+        )
+        return self.observations, self.rewards, self.terminated, self.truncated, {}
+
+    def sense_body(self, directions=None, max_distance=20.0, out=None):
+        """`sense` with the rays built natively from each environment's state."""
+        from .sensors import DEFAULT_DIRECTIONS
+
+        self._ensure_open()
+        if not self.has_fast_rollout:
+            raise NativeError(
+                "This native library does not support sense_body; build the updated library"
+            )
+        directions = np.ascontiguousarray(
+            DEFAULT_DIRECTIONS if directions is None else directions, dtype=np.float32
+        )
+        if (
+            directions.ndim != 2
+            or directions.shape[1] != 3
+            or not 1 <= len(directions) <= 1024
+        ):
+            raise ValueError("Use finite local directions of shape (1..1024,3)")
+        max_distance = float(max_distance)
+        if not np.isfinite(max_distance) or not 0 < max_distance <= 10000:
+            raise ValueError("Use finite max_distance in (0,10000]")
+        shape = (self.num_envs, len(directions))
+        if out is None:
+            out = np.empty(shape, dtype=np.float32)
+        if (
+            not isinstance(out, np.ndarray)
+            or out.shape != shape
+            or out.dtype != np.float32
+            or not out.flags.c_contiguous
+            or not out.flags.writeable
+            or not out.flags.aligned
+        ):
+            raise ValueError(
+                f"Ray output must be writable aligned contiguous float32 {shape}"
+            )
+        for protected in (
+            directions,
+            self.observations,
+            self.rewards,
+            self._terminated,
+            self._truncated,
+        ):
+            if np.shares_memory(out, protected):
+                raise ValueError(
+                    "Ray output must not alias inputs or native step buffers"
+                )
+        self._check(
+            self._lib.mrl_body_raycast(
+                self._handle, directions, len(directions), max_distance, out
+            )
+        )
+        return out
 
     def state(self, index: int = 0) -> dict:
         """Debug snapshot; not part of the fast training path."""

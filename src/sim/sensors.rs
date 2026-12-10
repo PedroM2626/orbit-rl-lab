@@ -287,4 +287,72 @@ impl Batch {
             });
         Ok(())
     }
+    /// [`Batch::ray_distances`] for directions fixed in each environment's own
+    /// right/up/facing frame, cast from its position. `directions` holds xyz triples.
+    /// The arithmetic follows `body_rays` in Python step by step, so both give the same
+    /// rays from the same state.
+    pub fn body_ray_distances(
+        &self,
+        directions: &[f32],
+        range: f32,
+        out: &mut [f32],
+    ) -> Result<(), String> {
+        let count = directions.len() / 3;
+        if count == 0 || count > 1024 || !range.is_finite() || range <= 0. || range > 10000. {
+            return Err("Use 1..1024 rays per environment and a finite range in (0,10000]".into());
+        }
+        let total = self
+            .states
+            .len()
+            .checked_mul(count)
+            .ok_or("Ray count overflow")?;
+        if directions.len() != count * 3 || out.len() != total || total > 4_194_304 {
+            return Err("Ray buffers do not match the bounded batch shape".into());
+        }
+        let mut local = Vec::with_capacity(count);
+        for d in directions.as_chunks::<3>().0 {
+            let d = Vec3::from_array(*d);
+            let length = d.length();
+            if !d.is_finite() || !length.is_finite() || length < 1e-6 {
+                return Err("Directions must be finite with nonzero lengths".into());
+            }
+            local.push(d / length);
+        }
+        let framed = |s: &State| {
+            s.position.is_finite()
+                && s.facing.is_finite()
+                && s.up.length().is_finite()
+                && s.up.length() >= 1e-6
+        };
+        if !self.states.iter().all(framed) {
+            return Err("Position, facing and local up must be finite".into());
+        }
+        self.states
+            .par_iter()
+            .zip(out.par_chunks_mut(count))
+            .for_each(|(state, output)| {
+                // The observation holds position / 50, and Python multiplies it back.
+                let origin = state.position / 50.0 * 50.0;
+                let up = state.up / state.up.length();
+                let mut forward = state.facing - up * state.facing.dot(up);
+                if forward.length() < 1e-6 {
+                    let a = up.abs();
+                    let axis = if a.x <= a.y && a.x <= a.z {
+                        Vec3::X
+                    } else if a.y <= a.z {
+                        Vec3::Y
+                    } else {
+                        Vec3::Z
+                    };
+                    forward = axis - up * axis.dot(up);
+                }
+                let forward = forward / forward.length();
+                let right = up.cross(forward);
+                for (d, result) in local.iter().zip(output) {
+                    let world = right * d.x + up * d.y + forward * d.z;
+                    *result = state.ray_distance(&self.compiled, origin, world, range);
+                }
+            });
+        Ok(())
+    }
 }

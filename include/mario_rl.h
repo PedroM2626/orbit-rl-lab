@@ -45,6 +45,17 @@ int mrl_step(void *handle, const float *actions, float *observations,
  * The original five-action ABI and mrl_action_dim remain unchanged. */
 int mrl_step_extended(void *handle, const float *actions, float *observations,
                       float *rewards, uint8_t *terminated, uint8_t *truncated);
+/* One decision of up to repeat controls: first[num_envs*width] on the first, held on
+ * the rest, rewards summed until the episode ends and one final observation. width is
+ * 5 or 8. Nonzero ground_crouch ignores crouch off the ground. */
+int mrl_step_repeat(void *handle, const float *first, const float *held,
+                    size_t width, uint32_t repeat, uint8_t ground_crouch,
+                    float *observations, float *rewards, uint8_t *terminated,
+                    uint8_t *truncated);
+/* As mrl_raycast, for directions[count*3] in each environment's own right/up/facing
+ * frame, cast from its position; out[num_envs,count]. */
+int mrl_body_raycast(const void *handle, const float *directions, size_t count,
+                     float range, float *out);
 /* Optional normalized mechanics features (12 per environment), without JSON. */
 size_t mrl_features_dim(void);
 int mrl_state_features(const void *handle, float *features);

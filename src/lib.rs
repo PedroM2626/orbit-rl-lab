@@ -562,6 +562,97 @@ pub unsafe extern "C" fn mrl_step_extended(
         Ok(())
     })
 }
+/// One decision of up to `repeat` controls: `first` actions on the first, `held` on the
+/// rest, rewards summed until the episode ends. `width` is 5 or 8 floats per environment.
+/// A nonzero `ground_crouch` ignores crouch off the ground.
+///
+/// # Safety
+/// `first` and `held` hold num_envs * width floats; the output buffers are as in
+/// `mrl_step` and overlap neither each other nor the actions.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_step_repeat(
+    batch: *mut Batch,
+    first: *const f32,
+    held: *const f32,
+    width: usize,
+    repeat: u32,
+    ground_crouch: u8,
+    obs: *mut f32,
+    rewards: *mut f32,
+    terminated: *mut u8,
+    truncated: *mut u8,
+) -> i32 {
+    protect(|| {
+        let b = batch.as_mut().ok_or("null batch")?;
+        let n = b.states.len();
+        if first.is_null()
+            || held.is_null()
+            || obs.is_null()
+            || rewards.is_null()
+            || terminated.is_null()
+            || truncated.is_null()
+        {
+            return Err("null step buffer".into());
+        }
+        if width != ACTION_DIM && width != EXTENDED_ACTION_DIM {
+            return Err("action width must be 5 or 8".into());
+        }
+        if repeat == 0 || repeat > 1024 {
+            return Err("repeat must be in 1..1024".into());
+        }
+        let first = std::slice::from_raw_parts(first, n * width);
+        let held = std::slice::from_raw_parts(held, n * width);
+        if !first.iter().chain(held).all(|v| v.is_finite()) {
+            return Err("actions must be finite".into());
+        }
+        b.step_repeat(
+            first,
+            held,
+            repeat as usize,
+            ground_crouch != 0,
+            std::slice::from_raw_parts_mut(obs, n * OBS_DIM),
+            std::slice::from_raw_parts_mut(rewards, n),
+            std::slice::from_raw_parts_mut(terminated, n),
+            std::slice::from_raw_parts_mut(truncated, n),
+        );
+        Ok(())
+    })
+}
+/// `mrl_raycast` for `count` directions in each environment's own right/up/facing frame,
+/// cast from its position.
+///
+/// # Safety
+/// Valid handle, `count*3` input floats and `n*count` non-aliasing output floats.
+#[no_mangle]
+pub unsafe extern "C" fn mrl_body_raycast(
+    batch: *const Batch,
+    directions: *const f32,
+    count: usize,
+    range: f32,
+    out: *mut f32,
+) -> i32 {
+    protect(|| {
+        let b = batch.as_ref().ok_or("null batch")?;
+        let total = b
+            .states
+            .len()
+            .checked_mul(count)
+            .ok_or("Ray count overflow")?;
+        if directions.is_null()
+            || out.is_null()
+            || count == 0
+            || count > 1024
+            || total > 4_194_304
+        {
+            return Err("Invalid ray buffers or bounded ray count".into());
+        }
+        b.body_ray_distances(
+            std::slice::from_raw_parts(directions, count * 3),
+            range,
+            std::slice::from_raw_parts_mut(out, total),
+        )
+    })
+}
 #[no_mangle]
 pub extern "C" fn mrl_features_dim() -> usize {
     sim::FEATURE_DIM

@@ -8327,4 +8327,69 @@ impl Batch {
                 .for_each(|((((pair, out), r), t), tr)| run(pair, out, r, t, tr));
         }
     }
+    /// One decision: up to `repeat` controls per environment, the `first` row on the
+    /// first and the `held` row on the rest, stopping where the episode ends. Rewards
+    /// are summed and the observation is built once, at the end. `ground_crouch`
+    /// ignores crouch off the ground. Gives what `repeat` calls of [`Batch::step`] give
+    /// when rewards are added while the episode lives.
+    #[allow(clippy::too_many_arguments)]
+    pub fn step_repeat(
+        &mut self,
+        first: &[f32],
+        held: &[f32],
+        repeat: usize,
+        ground_crouch: bool,
+        obs: &mut [f32],
+        rewards: &mut [f32],
+        term: &mut [u8],
+        trunc: &mut [u8],
+    ) {
+        let c = &self.compiled;
+        let width = first.len() / self.states.len();
+        assert!(
+            (width == ACTION_DIM || width == EXTENDED_ACTION_DIM)
+                && first.len() == self.states.len() * width
+                && held.len() == first.len()
+        );
+        let run =
+            |(i, s): (usize, &mut State), out: &mut [f32], r: &mut f32, t: &mut u8, tr: &mut u8| {
+                let mut total = 0.0;
+                for control in 0..repeat {
+                    let rows = if control == 0 { first } else { held };
+                    let mut action = [0.0; EXTENDED_ACTION_DIM];
+                    action[..width].copy_from_slice(&rows[i * width..(i + 1) * width]);
+                    if ground_crouch {
+                        action[3] *= s.grounded as u8 as f32;
+                    }
+                    total += s.step(c, &action[..width]);
+                    if s.terminated || s.truncated {
+                        break;
+                    }
+                }
+                *r = total;
+                s.observe(c, out);
+                *t = s.terminated as u8;
+                *tr = s.truncated as u8;
+            };
+        if self.states.len() < 64 {
+            for (i, s) in self.states.iter_mut().enumerate() {
+                run(
+                    (i, s),
+                    &mut obs[i * OBS_DIM..(i + 1) * OBS_DIM],
+                    &mut rewards[i],
+                    &mut term[i],
+                    &mut trunc[i],
+                );
+            }
+        } else {
+            self.states
+                .par_iter_mut()
+                .enumerate()
+                .zip(obs.par_chunks_mut(OBS_DIM))
+                .zip(rewards.par_iter_mut())
+                .zip(term.par_iter_mut())
+                .zip(trunc.par_iter_mut())
+                .for_each(|((((pair, out), r), t), tr)| run(pair, out, r, t, tr));
+        }
+    }
 }

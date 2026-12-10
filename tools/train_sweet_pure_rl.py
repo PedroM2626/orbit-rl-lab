@@ -91,7 +91,8 @@ class Featurizer:
             raw = raw.copy()
             raw[:, 14:17] = 0.0  # coin/star counters
             raw[:, 24:64] = 0.0  # nearby collectibles, enemies, mechanisms (relative to the simulator body), cooldowns
-        env.sense(directions=RAYS, max_distance=12.0, out=self.rays)
+        sense = env.sense_body if env.has_fast_rollout else env.sense  # same rays, built natively
+        sense(directions=RAYS, max_distance=12.0, out=self.rays)
         seconds = (1.0 - raw[:, 17]) * self.max_steps / 30.0
         phase = [f(2 * math.pi * seconds / p) for p in PERIODS for f in (np.sin, np.cos)]
         return np.concatenate([raw, np.clip(self.rays / 12.0, 0, 1), np.stack(phase, 1), (seconds / 60.0)[:, None]],
@@ -168,6 +169,9 @@ AIR_CROUCH_MASK = False  # --no-air-crouch: crouch is ignored unless grounded (i
 
 def step_decision(env, action_idx, repeat, log=None):
     """One decision = `repeat` simulator controls. Returns summed reward, terminated, truncated."""
+    if log is None and env.has_fast_rollout:  # the loop below in one native call
+        _, reward, term, trunc, _ = env.step_repeat(ACTIONS[action_idx], HOLD[action_idx], repeat, AIR_CROUCH_MASK)
+        return reward.copy(), term, trunc
     total = np.zeros(env.num_envs, np.float32)
     terminated = np.zeros(env.num_envs, bool)
     truncated = np.zeros(env.num_envs, bool)
@@ -187,6 +191,27 @@ def step_decision(env, action_idx, repeat, log=None):
         if (terminated | truncated).all():
             break
     return total, terminated, truncated
+
+
+class ActionLog:
+    """The action indices of every slot's current episode, appended for all slots at once."""
+
+    def __init__(self, n):
+        self.data = np.zeros((n, 256), np.int16)
+        self.length = np.zeros(n, np.int64)
+        self.rows = np.arange(n)
+
+    def append(self, indices):
+        if self.length.max() == self.data.shape[1]:
+            self.data = np.concatenate([self.data, np.zeros_like(self.data)], 1)
+        self.data[self.rows, self.length] = indices
+        self.length += 1
+
+    def clear(self, slots):
+        self.length[slots] = 0
+
+    def __getitem__(self, i):
+        return self.data[i, :self.length[i]].tolist()
 
 
 @torch.no_grad()
@@ -338,7 +363,7 @@ def main():
     archive = Archive(rng)
     lineage_of = {}  # archive cell key -> list of action indices from the spawn
     start_lineage = [[] for _ in range(n)]  # lineage of the snapshot each slot started from
-    act_log = [[] for _ in range(n)]
+    act_log = ActionLog(n)
     from_spawn = np.ones(n, bool)
     seg_steps = np.zeros(n, int)
     ep_cap = np.full(n, 10**9)  # decisions allowed in this episode
@@ -407,11 +432,9 @@ def main():
                 ep_cap[i] = int(1.6 * (len(lineage_full) - len(chain[j][1])) + 80)
                 band_marker[i] = j >= max(0, length - 1 - band_back)
                 start_idx[i] = j
-        act_log_reset = idxs
-        for i in act_log_reset:
-            act_log[i] = []
-            elapsed_dec[i] = 0
-            seg_steps[i] = 0
+        act_log.clear(idxs)
+        elapsed_dec[idxs] = 0
+        seg_steps[idxs] = 0
         d = distance()
         grounded_best[done_mask] = d[done_mask]
         prev_health[done_mask] = np.rint(env.observations[done_mask, 13] * 8).astype(int)
@@ -492,8 +515,7 @@ def main():
                 flip = rng.random(n) < args.action_noise
                 idx = np.where(flip, rng.integers(0, len(ACTIONS), n), idx)
             reward, term, trunc = step_decision(env, idx, R)
-            for i in range(n):
-                act_log[i].append(int(idx[i]))
+            act_log.append(idx)
             elapsed_dec += 1
             success = (term | trunc) & (reward > SUCCESS_REWARD)
             native_end = term | trunc

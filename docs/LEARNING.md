@@ -203,6 +203,12 @@ Snapshots are immutable, process-local handles and can outlive the source enviro
 
 Video export requires the optional `imageio` and `imageio-ffmpeg` packages (`python -m pip install "imageio[ffmpeg]"`). The native checkpoint/recording paths do not require matplotlib.
 
+## One native call per decision
+
+`BatchEnv.step_repeat(first, held, repeat)` applies the `first` actions on the first control of a decision and the `held` ones on the rest, stops each environment where its episode ends, sums the rewards and builds one observation. `ground_crouch=True` ignores crouch off the ground. `BatchEnv.sense_body(directions, max_distance)` casts the same rays as `sense`, building them from the native state. Both give the same bytes as the calls they replace (`tests/test_rollout_fast_path.py`); `has_fast_rollout` is false with a library built before them. `tools/train_sweet_pure_rl.py` uses them when present.
+
+In one comparison on 9 December 2026 (RTX 4070 Laptop, 512 environments, explore mode, six updates of the same seed, other trainings running on the machine), the trainer logged 22,700-25,600 simulator controls/s with the previous library and 40,700-45,100 with the new one, with identical logs apart from timing. Both runs already recorded actions in an array instead of per-slot Python lists. This is one loaded-machine measurement, not an isolated benchmark.
+
 ## Isolated Dolphin comparison (Windows)
 
 The tested smg-rl revision is `557bef428fe76eeeda3a58a554ce1bbc1b046dc3`. Clone the author's repository into `local_assets/smg_rl` and select that revision. Run `python tools/prepare_dolphin_bridge.py` for its checksum-verified native Dolphin build. The client was tested with Python 3.12, NumPy, psutil, pywin32, PyYAML and opencv-python below version 5, independently of the simulator's PyTorch environment.
