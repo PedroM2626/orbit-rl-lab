@@ -82,6 +82,12 @@ run from its policy then started with an empty archive, since the archive was no
 and did not pass 86.4 m. A 90-minute `sirena_ex1` run without the distance bias came within 18.6 m, the
 same as before, and did not reach the Shine.
 
+On 11 December each open course had one more 150-minute run with the archive saved (seed 3;
+`rico_ex1` started from the policy of the run that reached 62.9 m). None reached the Shine or
+improved its closest distance: `coro_ex4` 92.6 m with 444 archive cells, `rico_ex1` 86.4 m with 255
+and `sirena_ex1` 18.6 m with 1,052. Each number comes from one run. The saved archives were not
+resumed yet.
+
 ### What a random search shows
 
 These checks move the spawn to a point on the course and try random inputs for 5 s (`coro_ex4`) or
