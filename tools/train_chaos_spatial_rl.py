@@ -342,6 +342,158 @@ class SpatialMapTracker:
         return grid, clone_feats, local_patch
 
 
+class DeviceSpatialMapTracker(SpatialMapTracker):
+    """`SpatialMapTracker` and the observation vector kept on the GPU, for training.
+
+    Same channels and features, without NumPy work per environment. The parent rasterizes the
+    static maps; evaluation keeps using the NumPy tracker, which is the reference
+    (`tests/test_chaos_device_obs.py` compares the two).
+    """
+
+    def __init__(self, level_path, variant, num_envs, grid_size=32, surface_channels=False, device="cuda"):
+        super().__init__(level_path, variant, num_envs, grid_size, surface_channels)
+        self.device = torch.device(device)
+
+        def put(array, dtype=torch.float32):
+            return torch.as_tensor(np.ascontiguousarray(array), dtype=dtype, device=self.device)
+
+        n, g, tiles = self.n, self.g, len(self.col_tile_masks)
+        self.coins = put(self.coin_pos.reshape(-1, 3))
+        self.coin_cell = put(self.coin_gz.astype(np.int64) * g + self.coin_gx, torch.long)
+        self.delays = put(self.clone_delay_steps, torch.long)
+        self.lethal = put(self.lethal_static.reshape(-1))
+        self.safe = put(self.perm_safe_static.reshape(-1))
+        self.tile_masks = put(self.col_tile_masks.reshape(tiles, g * g))
+        self.tile_centers = put(self.col_tile_centers.reshape(-1, 2))
+        self.tile_steps = put(self.col_tile_dur_steps, torch.long)
+        self.coin_alive = torch.ones((n, self.num_coins), dtype=torch.bool, device=self.device)
+        self.burned = torch.zeros((n, g * g), device=self.device)
+        self.pos_hist_xz = torch.zeros((n, self.hist_len, 2), device=self.device)
+        self.step_count = torch.zeros(n, dtype=torch.long, device=self.device)
+        self.col_triggered_step = torch.full((n, tiles), -1, dtype=torch.long, device=self.device)
+        self.env_idx = torch.arange(n, device=self.device)
+        offsets = torch.arange(-1, 2, device=self.device)
+        self.patch_dz, self.patch_dx = offsets.repeat_interleave(3), offsets.repeat(3)
+
+    def _grid_xz(self, x, z):
+        gx = ((x - self.xmin) / self.xspan * (self.g - 1)).long().clamp(0, self.g - 1)
+        gz = ((z - self.zmin) / self.zspan * (self.g - 1)).long().clamp(0, self.g - 1)
+        return gx, gz
+
+    def reset_all(self, raw_obs):
+        self.reset_mask(np.ones(self.n, dtype=bool), raw_obs)
+
+    def reset_mask(self, mask, raw_obs):
+        m = torch.as_tensor(mask, device=self.device)
+        pos = torch.as_tensor(raw_obs[:, 0:3], device=self.device) * 50.0
+        self.coin_alive |= m[:, None]
+        self.burned.masked_fill_(m[:, None], 0.0)
+        self.step_count.masked_fill_(m, 0)
+        self.col_triggered_step.masked_fill_(m[:, None], -1)
+        self.pos_hist_xz[:, 0] = torch.where(m[:, None], pos[:, [0, 2]], self.pos_hist_xz[:, 0])
+
+    def record_substep(self, raw_obs, active_mask):
+        obs = torch.as_tensor(raw_obs[:, :13], device=self.device)
+        active = torch.as_tensor(active_mask, device=self.device)
+        pos = obs[:, 0:3] * 50.0
+        self.step_count += active
+        slot = self.step_count % self.hist_len
+        self.pos_hist_xz[self.env_idx, slot] = torch.where(
+            active[:, None], pos[:, [0, 2]], self.pos_hist_xz[self.env_idx, slot])
+        grounded = active & (obs[:, 12] > 0.5)
+        gx, gz = self._grid_xz(pos[:, 0], pos[:, 2])
+        cell = gz * self.g + gx
+        self.burned[self.env_idx, cell] = torch.maximum(self.burned[self.env_idx, cell], grounded.float())
+        if len(self.tile_centers):
+            on_tile = (grounded[:, None] & ((pos[:, 0:1] - self.tile_centers[:, 0]).abs() <= 2.15)
+                       & ((pos[:, 2:3] - self.tile_centers[:, 1]).abs() <= 2.15) & (self.col_triggered_step < 0))
+            self.col_triggered_step = torch.where(on_tile, self.step_count[:, None], self.col_triggered_step)
+        if self.num_coins > 0:
+            d2 = (pos[:, None, :] - self.coins[None, :, :]).pow(2).sum(2)
+            self.coin_alive &= ~((d2 <= 1.55 * 1.55) & active[:, None])
+
+    def observe(self, env, raw_obs, prev_act, sense_buf):
+        """`build_hybrid_obs`: `(vec, grid)` as CUDA tensors, then the target distance and
+        `has_coins` as NumPy arrays for the reward."""
+        env.sense(directions=COMBINED_RAYS, max_distance=12.0, out=sense_buf)
+        n, g, dev = self.n, self.g, self.device
+        obs = torch.as_tensor(raw_obs, device=dev)
+        rays_all = (torch.as_tensor(sense_buf, device=dev) / 12.0).clamp(0.0, 1.0)
+
+        coins_raw = obs[:, 24:44].reshape(n, 4, 5)
+        c_vec_m = coins_raw[:, :, 0:3] * 50.0
+        c_valid = (coins_raw[:, :, 3:4] > 0.05).float()
+        c_dist_m = torch.linalg.norm(c_vec_m, dim=2, keepdim=True)
+        c_unit = (c_vec_m / c_dist_m.clamp(min=0.05)) * c_valid
+        c_clip5 = (c_vec_m / 5.0).clamp(-1.0, 1.0) * c_valid
+        c_logd = (torch.log1p(c_dist_m) / 4.0) * c_valid
+
+        has_coins = c_valid[:, 0, 0] > 0.5
+        star_rel = obs[:, 18:22]
+        star_vec_m = star_rel[:, 0:3] * 50.0
+        target = torch.where(has_coins, c_dist_m[:, 0, 0], torch.linalg.norm(star_vec_m, dim=1))
+        active_vec_m = torch.where(has_coins[:, None], c_vec_m[:, 0, :], star_vec_m)
+        active_unit = active_vec_m / target[:, None].clamp(min=0.05)
+        active_clip5 = (active_vec_m / 5.0).clamp(-1.0, 1.0)
+        active_logd = (torch.log1p(target) / 4.0)[:, None]
+
+        pos = obs[:, 0:3] * 50.0
+        grid = torch.zeros((n, self.in_channels, g * g), device=dev)
+        if self.num_coins > 0:
+            coins = torch.zeros((n, g * g), device=dev)
+            coins.scatter_add_(1, self.coin_cell.expand(n, -1), self.coin_alive.float() * 0.5)
+            grid[:, 0] = coins.clamp(0.0, 1.0)
+        grid[:, 1] = self.burned
+        pgx, pgz = self._grid_xz(pos[:, 0], pos[:, 2])
+        grid[self.env_idx, 2, pgz * g + pgx] = 1.0
+
+        clone_feats = torch.zeros((n, 4), device=dev)
+        if self.num_clones > 0:
+            valid = self.step_count[:, None] >= self.delays
+            slots = (self.step_count[:, None] - self.delays) % self.hist_len
+            where = self.pos_hist_xz[self.env_idx[:, None], slots]  # (n, clones, 2)
+            cgx, cgz = self._grid_xz(where[:, :, 0], where[:, :, 1])
+            clones = torch.zeros((n, g * g), device=dev)
+            clones.scatter_reduce_(1, cgz * g + cgx, valid.float(), "amax")
+            grid[:, 3] = clones
+            delta = where - pos[:, [0, 2]][:, None, :]
+            dist = delta.pow(2).sum(2).sqrt().masked_fill(~valid, float("inf"))
+            best, which = dist.min(1)
+            near = delta[self.env_idx, which]
+            has_clone = best < 1e5
+            clone_feats[:, 0] = torch.where(has_clone, (near[:, 0] / 10.0).clamp(-1.0, 1.0), 0.0)
+            clone_feats[:, 1] = torch.where(has_clone, (near[:, 1] / 10.0).clamp(-1.0, 1.0), 0.0)
+            clone_feats[:, 2] = torch.where(has_clone, (best / 20.0).clamp(0.0, 1.0), 0.0)
+            clone_feats[:, 3] = valid.float().sum(1) / max(float(self.num_clones), 1.0)
+
+        star_cell = self.star_gz * g + self.star_gx
+        grid[:, 4, star_cell] = (~has_coins).float()
+
+        local_patch = obs[:, :0]
+        if self.surface_channels:
+            grid[:, 5] = self.lethal
+            safe = self.safe.expand(n, -1)
+            if len(self.tile_masks):
+                trig = self.col_triggered_step
+                untouched = trig < 0
+                collapsing = ~untouched & (self.step_count[:, None] - trig < self.tile_steps)
+                safe = torch.maximum(safe, (untouched.float() + 0.5 * collapsing.float()) @ self.tile_masks)
+            grid[:, 6] = safe
+            zz = (pgz[:, None] + self.patch_dz).clamp(0, g - 1)
+            xx = (pgx[:, None] + self.patch_dx).clamp(0, g - 1)
+            cells = zz * g + xx
+            local_patch = torch.cat([self.lethal[cells], safe.gather(1, cells)], 1)
+
+        vec = torch.cat([
+            obs[:, 3:6], obs[:, 9:12], obs[:, 12:14], obs[:, 17:18], has_coins.float()[:, None],
+            active_unit, active_clip5, active_logd, star_rel,
+            c_unit.reshape(n, 12), c_clip5.reshape(n, 12), c_logd.reshape(n, 4), c_valid.reshape(n, 4),
+            rays_all, clone_feats, torch.as_tensor(prev_act, device=dev), local_patch,
+        ], 1)
+        reward_inputs = torch.stack([target, has_coins.float()]).cpu().numpy()
+        return vec, grid.reshape(n, self.in_channels, g, g), reward_inputs[0], reward_inputs[1] > 0.5
+
+
 def build_hybrid_obs(
     env: BatchEnv,
     tracker: SpatialMapTracker,
@@ -349,6 +501,8 @@ def build_hybrid_obs(
     prev_act: np.ndarray,
     sense_buf: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    if isinstance(tracker, DeviceSpatialMapTracker):
+        return tracker.observe(env, raw_obs, prev_act, sense_buf)
     n = raw_obs.shape[0]
     env.sense(directions=COMBINED_RAYS, max_distance=12.0, out=sense_buf)
     rays_all = np.clip(sense_buf / 12.0, 0.0, 1.0)
@@ -599,6 +753,7 @@ def main() -> None:
     ap.add_argument("--early-stop-stars", type=int, default=16)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--gpu", action="store_true", help="step the training environments on the GPU (tools/build.ps1 -Gpu); pays off from thousands of --num-envs")
+    ap.add_argument("--host-obs", action="store_true", help="build the map and observations in NumPy instead of on the GPU")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--run-dir", default="runs/chaos_spatial_cnn_10clones")
     ap.add_argument("--report", default="benchmarks/chaos_spatial_cnn_10clones_20261208.json")
@@ -622,9 +777,14 @@ def main() -> None:
     else:
         env = BatchEnv(args.level, variant=args.variant, num_envs=n_envs, seed=args.seed)
     raw_obs, _ = env.reset(seed=args.seed)
-    tracker = SpatialMapTracker(
-        args.level, args.variant, n_envs, grid_size=g_sz, surface_channels=args.surface_channels
-    )
+    if device.type == "cuda" and not args.host_obs:
+        tracker = DeviceSpatialMapTracker(
+            args.level, args.variant, n_envs, grid_size=g_sz, surface_channels=args.surface_channels, device=device
+        )
+    else:
+        tracker = SpatialMapTracker(
+            args.level, args.variant, n_envs, grid_size=g_sz, surface_channels=args.surface_channels
+        )
     tracker.reset_all(raw_obs)
     sense_buf = np.empty((n_envs, COMBINED_RAYS.shape[0]), dtype=np.float32)
     prev_act = np.zeros((n_envs, 5), dtype=np.float32)
@@ -681,8 +841,8 @@ def main() -> None:
         agent.eval()
         for t in range(t_steps):
             done_buf[t] = torch.from_numpy(prev_done).to(device)
-            vec_t = torch.from_numpy(vec).to(device)
-            grid_t = torch.from_numpy(grid).to(device)
+            vec_t = torch.as_tensor(vec, device=device)
+            grid_t = torch.as_tensor(grid, device=device)
             vec_buf[t] = vec_t
             grid_buf[t] = grid_t
             with torch.no_grad():
@@ -766,7 +926,7 @@ def main() -> None:
             prev_done = done_this.astype(np.float32)
 
         with torch.no_grad():
-            _, next_val = agent(torch.from_numpy(vec).to(device), torch.from_numpy(grid).to(device))
+            _, next_val = agent(torch.as_tensor(vec, device=device), torch.as_tensor(grid, device=device))
 
         adv = torch.zeros_like(rew_buf)
         last_gae = torch.zeros(n_envs, device=device)
