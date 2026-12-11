@@ -88,6 +88,11 @@ improved its closest distance: `coro_ex4` 92.6 m with 444 archive cells, `rico_e
 and `sirena_ex1` 18.6 m with 1,052. Each number comes from one run. The saved archives were not
 resumed yet.
 
+Those three archives show that each run stopped below a climb. No saved cell is above 56 m on
+`coro_ex4` (the first lift is at 60 m and the Shine at 75 m), above 52 m on `rico_ex1` (Shine at
+131 m) or above 32 m on `sirena_ex1` (Shine at 46 m). Whether the current actions can make each of
+those climbs was not tested here.
+
 ### What a random search shows
 
 These checks move the spawn to a point on the course and try random inputs for 5 s (`coro_ex4`) or
