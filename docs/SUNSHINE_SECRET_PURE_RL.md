@@ -132,6 +132,18 @@ The same training on the `rico_ex1` sequence moved the curriculum from start poi
 to 106 in 36 minutes and no further in the next 28, when it was stopped. That point is high on the
 course, near the rotating blocks. No episode from the spawn reached the Shine.
 
+Two more released-mode sequences came out of 6-minute searches with other seeds (4 seeds, 2 reached
+the Shine; 970 and 1,022 decisions; both replay to the Shine on the unmodified level). Training from
+each, starting from the policy of the first rico run:
+
+| Sequence | Start points | Furthest point reached | Time | Episodes from the spawn that reached the Shine |
+| --- | ---: | ---: | ---: | ---: |
+| 970 decisions (seed 14) | 162 | 39 (from 159) | 125 min, stuck from minute 83 | 0 of 103,576 |
+| 1,022 decisions (seed 12), policy of the run above | 171 | 79 (from 167) | 53 min, stuck from minute 10 | 0 |
+
+The first got much further than the 885-decision one (106) but stopped at the same kind of place.
+Both runs were stopped by hand while stuck. `rico_ex1` is still open.
+
 The held-mode sequences mix both kinds of jump and were not replayed from the spawn.
 
 The search differs from the trainer's exploration in cell size, in keeping places in the air, in
