@@ -10,7 +10,7 @@ Super Mario Galaxy under Dolphin (via the private `smg-rl` harness).
 | Question | Outcome |
 | --- | --- |
 | Pure RL completes Sweet Sweet in the simulator from the spawn? | **Yes.** Greedy policy reaches the star in about 700-870 decisions (decision = 2 Wii frames) in every variant that got past the exploration phase (`explore_a`, `c`, `e`, `f`, `g`). |
-| Strict PPO from spawn only (no restarts)? | **No.** `strict_a` converged to standing still. With RND, **yes** at 400M controls (`strict_rnd_b`); at 100M it got to 17 m but did not finish (`strict_rnd_a`). |
+| Strict PPO from spawn only (no restarts)? | **No.** `strict_a` converged to standing still. With RND, **yes** at 400M controls (`strict_rnd_b`, and again on the GPU trainer); at 100M it got to 17 m but did not finish (`strict_rnd_a`). ICM and an NGU-style bonus did not finish at 400M. |
 | Same trajectory/policy completes the stage in Dolphin? | **No.** Every open-loop replay and closed-loop run so far ends in death or no progress within about 7-33 m of the spawn; the star is about 295 m away. |
 
 No Dolphin completion has been observed, so none is claimed.
@@ -101,10 +101,54 @@ How far this comparison goes:
   their intrinsic advantage would be of similar size to RND's; they were not tuned. A failure here does not show
   that ICM or NGU cannot solve the stage.
 - The ICM raw bonus kept growing (about 40 to 200), which suggests the unnormalised encoder features drifted.
-  Feature normalisation is the first thing to try.
+  The repeat below normalises them.
 - "NGU-style" is only the intrinsic reward (episodic k-NN times an RND factor) on this PPO learner, not the NGU
   agent (no recurrent off-policy learner, no family of exploration rates).
 - A PPO run without any bonus at 400M controls was not made.
+
+### Repeat on the GPU: ICM features normalised, weights searched
+
+Same strict arm, trained with `--gpu` (CUDA simulator), **4096 envs** instead of 512, 64 steps, seed 22. The ICM
+encoder features are now layer-normalised. Because the env count changes PPO's batches, RND was rerun in the same
+setup instead of reusing `strict_rnd_b`.
+
+Weight search, 100M controls each (best grounded distance to the star in any training update; the start is about
+282 m away):
+
+| Bonus | `--rnd-coef` | Best distance |
+| --- | --- | --- |
+| RND | 0.1 | 73.0 m |
+| ICM | 0.005 / 0.02 / 0.08 | 264.9 / 257.1 / 267.0 m |
+| NGU-style | 0.002 / 0.007 | 266.9 / 265.4 m |
+
+No run reached the star at 100M. The differences between weights of one method are too small to rank them with one
+seed each. The 400M runs use the closest weight of each method:
+
+| | RND 0.1 | ICM 0.02 | NGU-style 0.007 |
+| --- | --- | --- | --- |
+| Training episodes reaching the star | 72,314 of 348,482 | 0 of 706,844 | 0 of 591,743 |
+| Best distance to the star in training | 2.6 m | 257.1 m | 265.4 m |
+| First greedy success in an eval | 262M controls (about 55 min) | none | none |
+| Final greedy eval (64 episodes) | 100%, 748 decisions | 0%, closest 273.3 m | 0%, closest 281.4 m |
+| Final sampled eval (64 episodes) | 95% | 0% | 0% |
+| Wall time | 86 min | 84 min | 103 min |
+
+- With normalised features the ICM raw bonus stayed between about 5 and 8, so the drift is fixed, but ICM still did
+  not leave the start area. In this setup only RND completes the stage.
+- RND needed fewer controls (262M) and found a shorter greedy route (748 decisions) than `strict_rnd_b` (about 330M,
+  858). With one seed each, this may be luck rather than an effect of the env count.
+- RND and ICM ran side by side, and NGU ran alone, so the wall times are not a speed comparison. Two NGU runs at once
+  did not fit in 8 GB of GPU memory and slowed to 4-13 thousand controls/s; its episodic memory takes about 1 GB at
+  4096 envs. Run NGU one at a time.
+- Still one seed per method, one small weight search, the "NGU-style" bonus only, and no PPO run without a bonus.
+
+```powershell
+python tools/train_sweet_pure_rl.py --level levels/sweet_sweet_savestate_phase.json --strict --gpu `
+  --mask-obs --crouch-tap --no-air-crouch --max-transitions 400000000 --num-envs 4096 --steps 64 `
+  --eval-every 20 --seed 22 --curiosity rnd --rnd-coef 0.1 --out runs/sweet_pure_rl/gpu/full/rnd_0.1
+```
+
+The GPU library has to be built first (`tools/build.ps1 -Gpu`, see `docs/GPU.md`).
 
 ## Dolphin transfer tooling
 
@@ -135,6 +179,13 @@ Latest (`explore_g`, update 30 checkpoint, savestate-phase level):
 
 Earlier variants gave the same qualitative result (death in the first gap,
 12-33 m from the start; `f_u240_closed` fell at decision 51).
+
+The GPU-trained strict RND agent (400M controls, 4096 envs) fails too:
+
+- Open loop (`gpu_rnd_openloop.json`): sim/game horizontal error exceeds 1 m at decision 17, 5 m at 58, 10 m at 77;
+  dies at decision 138. By decision 45, still on the first stretch of ground, the game Mario is about 5.4 m from the
+  start and the sim Mario about 9.0 m.
+- Closed loop (`gpu_rnd_closed.json`, `final.pt`): dies at decision 49, best goal distance 281.3 m (from 293.0 m).
 
 Identified sim-to-game differences, in order of how much they matter:
 
