@@ -78,6 +78,21 @@ and [current-computer performance sample](../benchmarks/native_silver_star_build
 do not add a mission completion or establish original-game equivalence. The
 private archive also retains the unsuccessful stopped-clock star-4 probes.
 
+## Review of 11 December 2026
+
+A manual pass over the README and the guides most affected by the changes of 7 to 11 December,
+plus `tools/audit_docs.py --check` and `tools/pending_work.py --check`. It did not reread every
+sentence of every guide, rerun the test suites or recheck historical measurements.
+
+| Previous statement | Evidence-based correction |
+| --- | --- |
+| Chaos best result 86/100 without the star | Completed on 11 December by policy plus search, as was SMG1's Purple Coins |
+| `InstantInferno` not ported | Opt-in `--instant-inferno`; the command was rerun and reproduces the level used |
+| Python examples' simulator stays on the CPU | `--gpu` runs the environments on the GPU |
+| Hosted verification resumed in December | No hosted run has passed since 5 December; later ones were blocked by billing |
+| Benchmark index ending in November | December reports indexed |
+| README without current results, trainers or a document index | Added |
+
 ## Corrections made
 
 | Previous statement | Evidence-based correction |

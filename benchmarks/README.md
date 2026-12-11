@@ -3,7 +3,52 @@
 Reports retain the hardware and native build used for each measurement.
 Filenames such as `latest.json` refer to historical snapshots.
 
-## Current replacement-computer performance
+## December 2026
+
+Newest first. Each report names its own level, build and limits.
+
+Purple Coin levels (the record is in [TWO_TRACK_BENCHMARK](../docs/TWO_TRACK_BENCHMARK.md)):
+
+- [SMG1 completion by the chaos agent and search](smg1_purple_coins_search_20261211.json)
+- [Chaos completion, with the network that imitates it](chaos_completion_policy_20261211.json)
+- Chaos policies before it: [path v10](chaos_spatial_path_v10_20261211.json),
+  [surface v7](chaos_spatial_surface_v7_180s_20261211.json),
+  [surface v6](chaos_spatial_surface_v6_20261210.json),
+  [10 clones v5](chaos_spatial_cnn_10clones_v5_20261208.json) and its failure modes
+  ([sampled](chaos_failure_modes_v5_sampled_20261208.json),
+  [greedy](chaos_failure_modes_v5_greedy_20261208.json))
+
+Sweet Sweet and the learner comparisons:
+
+- The pure-RL agent, its curiosity comparison and its Dolphin transfer are recorded in
+  [SWEET_SWEET_PURE_RL](../docs/SWEET_SWEET_PURE_RL.md)
+- [Two-track benchmark](sweet_sweet_two_track_20261205_aggregated.json), its
+  [3M finalists](sweet_sweet_finalists_3m_20261205.json) and
+  [fair controls](sweet_sweet_fair_controls_3m_20261206.json)
+- [Pixels: PPO and official BTR](sweet_sweet_pixels_ppo_vs_official_btr_20261207.json)
+- Controlled studies: [lidar](lidar_ablation_20261205.json),
+  [anchor curriculum](anchor_curriculum_eval_20261205.json),
+  [pixels with randomization](pixel_ppo_visual_rand_20261205.json)
+
+Routes found by search (not policies):
+
+- Native explorer: files named `native_explore_*_20261208.json`, for example
+  [Rainbow Ride star 3](native_explore_rr_star_03_v3_20261208.json)
+- [Original Center](center_original_native_rust_explore_20261208.json),
+  [Center with active enemies](center_active_enemies_explore_20261208.json),
+  [TTC DS with the optional actors](ttc_ds_optin_actors_explore_20261208.json)
+- Random clock, one plan per seed: files named `ttc_n64_random_*` and `ttc_ds_random_*`
+- [LLL volcano](sm64_lll_volcano_routes_20261205.json), also
+  [with enemies](sm64_lll_volcano_enemies_routes_20261205.json)
+
+Engine and fidelity:
+
+- [Camera rasterizer on the GPU](gpu_scene_raster_20261205.json); the GPU simulator's checks and
+  speeds are in [GPU](../docs/GPU.md)
+- [Native speed](native_speed_20261130.json) and its later passes (`native_speed_*`)
+- Game comparisons: files named `*_dolphin_*` (Galaxy), `ds_*` (DeSmuME) and `n64_*` (libsm64)
+
+## November 2026: replacement-computer performance
 
 - [Sand-block pose cache](native_sand_pose_cache_20261128.json) compares the
   previous and optimized executables on Windows GNU and Ubuntu GNU. It records
@@ -40,7 +85,7 @@ Filenames such as `latest.json` refer to historical snapshots.
   user's other training workload. CLI/observation tables exclude neural learner
   timings; the separate learner-device report includes them.
 
-## Current simulator reachability evidence
+## Simulator reachability evidence
 
 - [Local Windows MSVC verification](windows_msvc_verification_20261128.json)
   records 928 accepted episodes, the build and SDK hashes, and the two Coro Ex2

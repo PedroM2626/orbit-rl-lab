@@ -1,6 +1,6 @@
 # Pending work and possible additions
 
-Updated on 10 December 2026. All work stays on the sole `main` branch.
+Updated on 11 December 2026. All work stays on the sole `main` branch.
 The user now requests the former optional additions as well, except the original
 Bowser fight. The original course counts below remain a separate evidence scope;
 they do not cover the expanded imports, renderer or editor work.
@@ -77,11 +77,16 @@ Open before it counts as a course:
 
 ## Learning evidence and remaining experiments
 
-Results of 7 to 10 December 2026, all in the simulator:
+Results of 7 to 11 December 2026, all in the simulator:
+
+- Luigi's Purple Coin Chaos is completed in 102.47 s and SMG1's Purple Coins in 101.47 s, by a
+  go-to-coin policy plus a search over simulator snapshots
+  ([record](TWO_TRACK_BENCHMARK.md#luigis-purple-coin-chaos-completed-go-to-coin-policy-and-simulator-search-11-december-2026)).
+  A policy that completes either one by itself is open.
 
 - Pure PPO with no human route completes 7 of the 10 Sunshine secret courses without FLUDD
-  from the entrance; `coro_ex4`, `rico_ex1` and `sirena_ex1` are open
-  ([record](SUNSHINE_SECRET_PURE_RL.md)).
+  from the entrance; no policy completes `coro_ex4`, `rico_ex1` or `sirena_ex1` yet. Random
+  search finds the last two, not `coro_ex4` ([record](SUNSHINE_SECRET_PURE_RL.md)).
 - PPO with RND and no state restores completed Sweet Sweet from the spawn after 400 million
   controls, in one seed. It does not get far in Dolphin
   ([record](SWEET_SWEET_PURE_RL.md)).
@@ -183,7 +188,8 @@ stable death-free behavior across seeds/perturbations remains open.
 - Local link/anchor checks and selected evidence counts now run in CI. They do
   not prove every sentence, external website or original-game equivalence.
 - Linux, Windows MSVC and Windows GNU verification and Linux/Windows SDK delivery
-  have passed hosted CI; manual SDK verification also passed on macOS.
+  passed hosted CI up to 5 December 2026; manual SDK verification also passed on macOS.
+  Hosted runs have not passed since ([CI](CI.md#hosted-runs-since-5-december-2026)).
   The owner selected private distribution; the
   [versioned SDK preview](SDK_PREVIEW_0_1_0.md) is now published in the existing
   private repository. See [CI](CI.md).

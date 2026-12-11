@@ -1,6 +1,6 @@
 # Pendências conhecidas do projeto
 
-Atualizado em 10 de dezembro de 2026.
+Atualizado em 11 de dezembro de 2026.
 
 Esta é a lista consolidada: **há trabalho de implementação e validação em aberto**.
 Uma funcionalidade só deve sair da lista quando houver implementação e evidência
@@ -549,7 +549,12 @@ As seções seguintes também incluem tarefas de implementação, medição e pe
   não inicializa HitSensor; seus dois objetos de Center representam uma pendência
   visual/de efeitos, sem dano de contato original a implementar. Demais atores
   ainda sem adaptação seguem em aberto.
-- Reproduzir clones com comportamento comprovado; o perseguidor atual é aproximado.
+- Reproduzir clones com comportamento comprovado; o perseguidor atual é aproximado, assim como os
+  atrasos da corrente de 10 clones de `--instant-inferno`.
+- Purple Coins (SMG1 e SMG2): conferir no jogo o que o simulador mostra. No SMG1 só 71 das 150
+  moedas têm chão embaixo, e as plataformas giratórias giram o tempo todo porque a condição que as
+  move não foi portada. O simulador dá 8 de vida; o Galaxy dá 3 (6 com o cogumelo). Nenhuma das
+  duas conclusões foi reproduzida no Dolphin.
 - Completar pausa pelo star pointer, AnimScaleController e animações/efeitos do
   colapso; calibrar disparo e fronteiras de quadros no jogo. O
   [encolhimento nos eixos locais X/Z](../benchmarks/collapse_shrink_20261124.json)
@@ -982,7 +987,9 @@ de hardware ou demonstração de superioridade de um algoritmo.
   beco, e 90 minutos com `--goal-bias 0` não resolveram), `rico_ex1` (parece exigir espera nas
   plataformas giratórias; com `--goal-bias 0` chegou a 62,9 m da estrela, contra 86,4 m antes,
   sem concluir) e `sirena_ex1`. `coro_ex0` (47/100 amostrado) e `sirena_ex0`
-  (63/100) são frágeis. Uma semente por fase.
+  (63/100) são frágeis. Uma semente por fase. Em 11 de dezembro, uma busca aleatória sem política
+  achou sequências até a estrela em `rico_ex1` e `sirena_ex1`; nenhuma política as conclui, e
+  `coro_ex4` não saiu nem pela busca.
   [Registro](SUNSHINE_SECRET_PURE_RL.md).
 - Sweet Sweet: PPO com RND, sem restaurar estados, concluiu desde a entrada com 400 milhões de
   controles (64/64 guloso, que é uma trajetória repetida, e 95% amostrado), em uma semente.
@@ -1068,6 +1075,9 @@ esses tempos não isolam ganho do hardware nem medem treinamento de pixels.
   de Mam Ex0 e Coro Ex5 em Windows GNU e Ubuntu GNU. Os replays das duas fases
   preservaram o comportamento de colisão e a conclusão nos casos testados.
   [Medições do cache e replays pareados](BENCHMARKS.md#sand-block-pose-cache-on-28-november-2026).
+- A CI hospedada não passa desde 5 de dezembro: depois de duas falhas de teste nesse dia, as
+  execuções conferidas nem começaram, por pagamento ou limite de gastos da conta do GitHub. Falta
+  resolver a cobrança e rodar a verificação no código atual ([CI](CI.md#hosted-runs-since-5-december-2026)).
 - Escolher threads e lote pela tarefa real; 32 threads não foi a melhor opção
   nas medições atuais.
 - Ampliar cobertura com assets/revisões e trajetórias originais. Testes que

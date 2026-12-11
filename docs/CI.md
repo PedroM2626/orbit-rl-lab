@@ -58,6 +58,15 @@ and the Windows editor checks passed. The private
 Windows MSVC and Linux SDKs each passed checksums and isolated native render
 and raycast validation. [Native motion checks](../benchmarks/ttc_ds_sampled_hand_20261128.json).
 
+## Hosted runs since 5 December 2026
+
+The last hosted run that passed is the one for `90199b2` on 5 December 2026. Two later runs that
+day failed in the test jobs. From the evening of 5 December to 11 December, the runs that were
+checked did not start: GitHub reported failed account payments or a spending limit to raise.
+Nothing committed after `90199b2` has passed hosted verification, and the private SDK has not been
+packaged for it. The account block has to be resolved on GitHub; the local runs recorded in the
+other documents are separate evidence.
+
 ## Hosted verification and historical runs
 
 For the jump-release continuation at `241a82b`, all three hosted test jobs

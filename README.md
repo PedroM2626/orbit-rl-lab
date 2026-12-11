@@ -56,7 +56,7 @@ Original data available on this machine:
 | `levels/sweet_sweet_original.json` | Collision, placement, rails, coins and star; 14,716 triangles |
 | `levels/center_of_the_universe_original.json` | 16,995 triangles, 32 gravity fields, objects, enemies and Grand Star; Bowser scripts incomplete |
 | `levels/luigis_purple_coins_original.json` | Toy Time Galaxy, scenario 5: 150 purple coins (100 open the star) and a 180 s limit (a wiki value, not from the disc) |
-| `levels/luigis_purple_coin_chaos_original.json` | Mario Squared Galaxy, scenario 2: 100 purple coins and a 120 s limit read from the disc; vanishing planes and a lethal mud floor, an approximated chasing clone; `InstantInferno`, `SuperDreamer` and `LuigiOnMarioParts` not ported |
+| `levels/luigis_purple_coin_chaos_original.json` | Mario Squared Galaxy, scenario 2: 100 purple coins and a 120 s limit read from the disc; vanishing planes and a lethal mud floor, an approximated chasing clone; `SuperDreamer` and `LuigiOnMarioParts` not ported. `--instant-inferno` writes `luigis_purple_coin_chaos_smg2_clones.json`, with 10 staggered clones, the level of the [chaos results](docs/TWO_TRACK_BENCHMARK.md#luigis-purple-coin-chaos-completed-go-to-coin-policy-and-simulator-search-11-december-2026) |
 | `levels/sm64_{ccm_slide,princess_secret_slide,ttm_slide}_original.json`, `levels/sm64ds_{ccm,ttm,pss}_slide_original.json` | Slide courses (original collision, entrances and coins, slide terrain, finish star; DS Princess's Secret Slide decodes Overlay 37 in `ARCHIVE/vs3.narc` with 50 coins); see [IMPORT_SLIDES](docs/IMPORT_SLIDES.md) |
 | `levels/sm64_<course>_static.json` (20 files) | 20 more N64 courses: collision with working slippery/ice/quicksand/wind surfaces, water, generic moving platforms, poles, flamethrowers, hearts, coin formations, enemy markers and 1-ups, star and coin placements; course-specific machinery and enemy AI are not simulated; the imported N64 courses, slides and Rainbow Ride ship with the source player figures and the Mario 64 responses; see [IMPORT_COURSES](docs/IMPORT_COURSES.md) |
 | `levels/sm64_rainbow_ride_original.json` | Rainbow Ride with its moving platforms (carpets, octagons, lifts, pendulums, seesaws, donuts, the switch-driven triangles), poles, flamethrowers and hearts as reference behavior; no Chuckya, Lakitus, Fly Guy, 1-ups or boxes; see [IMPORT_RAINBOW_RIDE](docs/IMPORT_RAINBOW_RIDE.md) |
@@ -65,6 +65,9 @@ Original data available on this machine:
 | `levels/sm64ds_<course>_static.json` (14 files) | 14 remaining main SM64DS courses imported by `tools/import_sm64ds_stages.py` (which discovers all 47 loose ROM stages): genuine KCL collision, CLPS floor/surface classes, entrances, coins, switches, poles and hearts; stage-specific dynamic actors and mission scripts remain unported; see [IMPORT_DS](docs/IMPORT_DS.md) |
 | `levels/sms_<scene>_original.json` (20 files) | Sunshine secret courses: collision, coins, switches, Shines, water and a source-parameter movement adapter with inferred unit conversion. The 42 variants include 32 with FLUDD and 10 first visits without it. All 20 scenes have at least one FLUDD-enabled visit. Reference motion covers 87 NormalLift adapters, including 52 wood/Yoshi blocks, plus 38 RailBlock and 32 TRollBlock actors. Opt-in `--extra-actors` adds source-ported 30 Hz `MapObjFloatOnSea` (`TLeanBlock` + `TMapObjWave`), `HamuKuri`/`HaneHamuKuri`, and `HamukuriLauncher` (`doldecomp/sms`), plus reference markers for `SamboHead`, `Yumbo`, `TabePuku` and Puku launch pads. Other actors and game-trajectory calibration remain incomplete. See [IMPORT_SUNSHINE](docs/IMPORT_SUNSHINE.md). |
 | `levels/sunshine_<scene>_main.json` (9 files) | Main Sunshine hub/course scenes (`dolpic0`, `bianco0`, `ricco0`, `mamma0`, `pinnaBeach0`, `pinnaParco0`, `sirena0`, `mare0`, `monte0`) imported via `tools/import_sunshine.py --main-courses`: original collision, water, coins, Shines and reference adapters; story/boss events and full enemy AI remain unported; see [IMPORT_SUNSHINE](docs/IMPORT_SUNSHINE.md) |
+
+Of the imported files above, only the nine `sunshine_<scene>_main.json` are committed; the others are
+written to `levels/` on this machine by the importers and are not versioned.
 
 These authored courses are also available for curricula and editing:
 
@@ -76,6 +79,8 @@ These authored courses are also available for curricula and editing:
 | `levels/sweet_sweet.json` | Rocky Road and Speedster; platforms, spikes, coins and enemies |
 | `levels/center_of_the_universe.json` | A course with planets, local/radial gravity and a simplified boss |
 | `levels/tutorial.json` | Two short missions for integration and curricula |
+| `levels/avatar_{galaxy,mario64,mario64_ds}_lab.json` | Sandboxes for the characters and power-ups; see [AVATARS](docs/AVATARS.md) |
+| `levels/sweet_sweet_human_route.json` | Sweet Sweet with a recorded human route as waypoints, used only to measure coverage and by older studies; see [ROUTES](docs/ROUTES.md) |
 | `levels/ttc_sm64_static.json` | Original static TTC collision imported from the public decompilation: 730 vertices and 1,150 triangles; dynamic mechanisms still missing |
 
 Each file keeps its data and provenance; imported ones include reports of the records not yet converted. The games in `roms/` and the extraction in `local_assets/` are excluded from version control. Game-derived data keeps its provenance and is not covered by the MIT license of the new code. See [the level format](docs/LEVELS.md), [the editor](docs/EDITOR.md) and [the technical references](docs/REFERENCES.md).
@@ -86,7 +91,7 @@ To prepare the levels again from the `roms` folder, keeping existing levels:
 python tools/import_roms.py --roms roms --dolphin-tool C:\path\to\Dolphin-x64\DolphinTool.exe
 ```
 
-Use `--dry-run` to see the commands and `--force` to explicitly regenerate the files. The Sunshine image (ISO or RVZ) is read directly, without DolphinTool; Galaxy 1/2 still need it. On a fresh install, the N64 import requires a local checkout of `n64decomp/sm64` in `local_assets/sm64_source` or `--sm64-source <folder>`. The importers never modify the ROMs. There are specific instructions for [static SM64](docs/IMPORT.md), [TTC with mechanisms](docs/IMPORT_SM64_DYNAMIC.md), [DS](docs/IMPORT_DS.md), [Galaxy 1/2](docs/IMPORT_GALAXY.md) (including Luigi's Purple Coins and Chaos), the [Sunshine secret courses](docs/IMPORT_SUNSHINE.md) and the [slide courses](docs/IMPORT_SLIDES.md) [Rainbow Ride](docs/IMPORT_RAINBOW_RIDE.md) and the [other N64 courses](docs/IMPORT_COURSES.md). Learning tools (discrete actions, extra features, pixels, a reverse curriculum, a level sweep and a route search, with a table of steps per second by observation) are in [LEARNING](docs/LEARNING.md); the Sweet Sweet Galaxy attempt, what worked and what did not, is in [SWEET_SWEET_AGENT](docs/SWEET_SWEET_AGENT.md). Recorded human routes can validate the imported levels and become waypoints: see [ROUTES](docs/ROUTES.md).
+Use `--dry-run` to see the commands and `--force` to explicitly regenerate the files. The Sunshine image (ISO or RVZ) is read directly, without DolphinTool; Galaxy 1/2 still need it. On a fresh install, the N64 import requires a local checkout of `n64decomp/sm64` in `local_assets/sm64_source` or `--sm64-source <folder>`. The importers never modify the ROMs. There are specific instructions for [static SM64](docs/IMPORT.md), [TTC with mechanisms](docs/IMPORT_SM64_DYNAMIC.md), [DS](docs/IMPORT_DS.md), [Galaxy 1/2](docs/IMPORT_GALAXY.md) (including Luigi's Purple Coins and Chaos), the [Sunshine secret courses](docs/IMPORT_SUNSHINE.md) and the [slide courses](docs/IMPORT_SLIDES.md), [Rainbow Ride](docs/IMPORT_RAINBOW_RIDE.md) and the [other N64 courses](docs/IMPORT_COURSES.md). Learning tools (discrete actions, extra features, pixels, a reverse curriculum, a level sweep and a route search, with a table of steps per second by observation) are in [LEARNING](docs/LEARNING.md); the Sweet Sweet Galaxy attempt, what worked and what did not, is in [SWEET_SWEET_AGENT](docs/SWEET_SWEET_AGENT.md). Recorded human routes can validate the imported levels and become waypoints: see [ROUTES](docs/ROUTES.md).
 
 The [slow-clock DS red-coin proof](benchmarks/ds_redcoin_slow_completion_20261125.json)
 collects all eight coins and the actual star in 1,207 controls. The same input
@@ -121,6 +126,21 @@ rotation order, and [20 recordings in seven scenes](benchmarks/sunshine_rotation
 were redone or revalidated; their targets supersede the older figures above. All three Sunshine collection-only variants meet their
 all-active-coins criterion. [Completion ledger](docs/LEVEL_COMPLETION_PROGRESS.md).
 
+## Current results
+
+All in this simulator, on 11 December 2026. A completion here does not show completion in the game.
+
+| What | Result | How |
+| --- | --- | --- |
+| Core course inventory | 126 of 126 terminal objectives have replay evidence | searched control sequences, not policies ([PENDENCIAS](docs/PENDENCIAS.md), [ledger](docs/LEVEL_COMPLETION_PROGRESS.md)) |
+| Sunshine secret courses without FLUDD | 7 of 10 completed by a policy; random search also finds `rico_ex1` and `sirena_ex1` | pure PPO that restores states while training; `coro_ex4` is open ([record](docs/SUNSHINE_SECRET_PURE_RL.md)) |
+| Sweet Sweet Galaxy | completed from the spawn after 400 million controls, one seed | PPO + RND without state restores; does not carry over to Dolphin ([record](docs/SWEET_SWEET_PURE_RL.md)) |
+| Luigi's Purple Coin Chaos, 10 clones | 100 coins and the star in 102.47 s of 120 s, 2 damage | go-to-coin policy plus search over simulator snapshots ([record](docs/TWO_TRACK_BENCHMARK.md#luigis-purple-coin-chaos-completed-go-to-coin-policy-and-simulator-search-11-december-2026)) |
+| Luigi's Purple Coins (SMG1) | 100 coins and the star in 101.47 s of 180 s, no damage | the same policy, not retrained, plus the search ([record](docs/TWO_TRACK_BENCHMARK.md#the-same-agent-and-search-on-luigis-purple-coins-smg1)) |
+
+Open: policies that complete the long courses by themselves and withstand perturbations, and
+transfer to the original games.
+
 ## Train
 
 ```powershell
@@ -129,6 +149,16 @@ python examples/train_ppo.py --level levels/twisty_trials_original.json --varian
 python examples/evaluate.py --checkpoint runs/ppo.pt --episodes 10
 python examples/scripted_tutorial.py --variant both
 ```
+
+`--gpu` runs the training environments of these examples on an NVIDIA GPU after
+`tools/build.ps1 -Gpu` ([GPU simulation](docs/GPU.md)). The longer studies have their own trainers,
+with their commands in their records:
+
+| Trainer | Task |
+| --- | --- |
+| `tools/train_sunshine_secret_pure_rl.py` | one Sunshine secret course ([record](docs/SUNSHINE_SECRET_PURE_RL.md#reproduce)) |
+| `tools/train_sweet_pure_rl.py` | Sweet Sweet with RND/ICM/NGU bonuses ([record](docs/SWEET_SWEET_PURE_RL.md#reproduce)) |
+| `tools/train_chaos_spatial_rl.py`, `tools/train_chaos_goto_rl.py`, `tools/plan_chaos_completion.py` | the Purple Coin levels ([steps](docs/LEARNING.md#purple-coin-pipeline-11-december-2026)) |
 
 PPO saves metrics and checkpoints. `--normalize-obs` and `--normalize-reward` enable running-statistics normalization; observation statistics are stored in checkpoints and restored at evaluation. Historical runs reported about 99% training success and 50/50 deterministic evaluations on the short `segment_landing` tutorial, with normalization. Those deterministic episodes repeat the same conditions; they do not establish robustness, and the checkpoints have not been reevaluated on the replacement computer/current build. The historical recipe is `python examples/train_ppo.py --level levels/tutorial.json --variant segment_landing --updates 800 --normalize-obs --normalize-reward --log-std-init 0 --entropy 0.02 --lr 1e-4 --gamma 0.995 --seed 1`. A [23 November pure-RL PPO pilot](benchmarks/tutorial_pure_rl_20261123.json) now completes the full authored tutorial from spawn: `main` has 16/16 nominal greedy completions without deaths; `coin_route` has 16/16 with three native checkpoint respawns per episode. The original-level perturbation grid has 288/288 and 195/288 completions respectively, with one training seed per task; stability under perturbations remains open. A [paired target-field check](benchmarks/tutorial_goal_contract_20261123.json) reproduces those raw observations/results and evaluates an explicit final-goal adapter matching the frozen training task: both nominal greedy missions then finish in 98 controls without deaths. The same policy weights are used, and sampled/noisy failures remain. The original-course recording counts describe offline planner inputs; separate learned-policy evidence is identified explicitly. See [learning tools](docs/LEARNING.md) and [historical Sweet Sweet experiments](docs/SWEET_SWEET_AGENT.md).
 
@@ -192,7 +222,7 @@ All figures and media below are generated directly from real simulator rollouts 
   * [Twisty Trials Galaxy (`double_time`, SMG2 disc import, 0-route in `8.45 s` at `315,237 sps`, `2,914` steps, `max_step_dp = 1.74 m`, `0` teleports) — GIF](docs/media/twisty_double_time_zero_route.gif) | [MP4](docs/media/twisty_double_time_zero_route.mp4) | [Star Snapshot](docs/screenshots/twisty_double_time_star.png)
   * [Tall, Tall Mountain Slide N64 (`slide`, 0-route in `3.11 s` at `905,972 sps`, `1,630` steps, `max_step_dp = 1.39 m`, `0` teleports; all 6/6 N64+DS Slides solved) — GIF](docs/media/sm64_ttm_slide_zero_route.gif) | [MP4](docs/media/sm64_ttm_slide_zero_route.mp4) | [Finish Snapshot](docs/screenshots/sm64_ttm_slide_finish.png)
   * [Rainbow Ride N64 (`star_03`, 8 Red Coins in the Maze + Star, 0-route in `88.41 s` at `386,739 sps`, `4,566` steps, `deaths = 0`, `max_step_dp = 1.35 m`, `0` teleports) — GIF](docs/media/rr_star_03_zero_route.gif) | [MP4](docs/media/rr_star_03_zero_route.mp4) | [Star Snapshot](docs/screenshots/rr_star_03_star.png)
-  * [Luigi's Purple Coin Chaos (`scenario_2`, pure-RL Hybrid Spatial-CNN `5×32×32` + 10 staggered SMG2 `InstantInferno` Cosmic Clones, `~98.3M` cum. steps: **`86/100`** train peak, **`69/100`** deterministic greedy in `2,386` steps, **`53.8` mean / `79` max** sampled @upd 700, `0` teleports; `0/16` full star) — GIF](docs/media/chaos_spatial_cnn_10clones_69coins.gif) | [MP4](docs/media/chaos_spatial_cnn_10clones_69coins.mp4) | [Snapshot](docs/screenshots/chaos_spatial_cnn_10clones_69coins.png)
+  * [Luigi's Purple Coin Chaos, an 8 December policy before the completion (`scenario_2`, pure-RL Hybrid Spatial-CNN `5×32×32` + 10 staggered SMG2 `InstantInferno` Cosmic Clones, `~98.3M` cum. steps: **`86/100`** train peak, **`69/100`** deterministic greedy in `2,386` steps, **`53.8` mean / `79` max** sampled @upd 700, `0` teleports; `0/16` full star) — GIF](docs/media/chaos_spatial_cnn_10clones_69coins.gif) | [MP4](docs/media/chaos_spatial_cnn_10clones_69coins.mp4) | [Snapshot](docs/screenshots/chaos_spatial_cnn_10clones_69coins.png)
 
 ![Sweet Sweet Track A vs Track B & Pixel Benchmark](docs/media/fig_sweet_sweet_benchmark.png)
 
@@ -242,7 +272,7 @@ python tools/benchmark.py --threads 1 4 8 16 --repeats 3
 
 The core uses `f32`, a fixed step, four substeps per action, a BVH for static and mesh collision, geometry shared between instances and contiguous buffers reused at the C/Python boundary. Level JSON parsing and rendering are separate from the native `step` loop; runtime entities such as player-created clouds can grow dynamic storage. Batches of 64 or more instances use Rayon. Set `RAYON_NUM_THREADS` before starting the process to measure the effect on your CPU.
 
-The benchmark includes physics, state observations and resets; it does not include the neural network or rendering. Rust/CPU was chosen for this implementation of collisions and heterogeneous mechanisms. There is no evidence here that it is faster than every JAX backend, and the simulator is not differentiable. The same sources can also run on an NVIDIA GPU, built with `tools/build.ps1 -Gpu`: see [GPU simulation](docs/GPU.md). Without it, PPO's `--device cuda` moves only the policy to the GPU.
+The benchmark includes physics, state observations and resets; it does not include the neural network or rendering. Rust/CPU was chosen for this implementation of collisions and heterogeneous mechanisms. There is no evidence here that it is faster than every JAX backend, and the simulator is not differentiable. The same sources can also run on an NVIDIA GPU, built with `tools/build.ps1 -Gpu`: see [GPU simulation](docs/GPU.md). In the examples, `--device cuda` alone moves only the policy to the GPU; `--gpu` moves the environments.
 
 Measurements from the replacement computer and the separate historical results are in [benchmarks](docs/BENCHMARKS.md). `benchmarks/latest.json` is a preserved historical report, despite its filename. With an isolated `-TargetDir`, the CLI stays in that build directory; pass its full path with `tools/benchmark.py --binary <path>`. Setup publishes the DLL to this checkout, not the CLI. The harness rejects a CLI older than the Rust sources by default and records its hash; file times alone do not prove a source/binary match.
 
@@ -260,7 +290,23 @@ levels/        self-contained level files
 python/        ctypes interface and Gymnasium adapter
 examples/      smoke test and PPO
 editor/        Three.js editor + local Python server
-tools/         build, generator, N64/DS/Wii/GameCube import and SM64 reference
-tests/         simulation behavior tests
+tools/         build, importers, trainers, searches, audits and measurements
+tests/         simulation, importer, learner and editor tests
+benchmarks/    JSON reports behind the claims in the documents
+gpu/           device crate of the GPU build and its std stand-ins
+include/       C header of the native library
+third_party/   vendored BTR (MIT)
+.github/       CI and private SDK packaging
 docs/          contracts, references, format and limits
 ```
+
+## Documentation
+
+| Topic | Documents |
+| --- | --- |
+| State of the project | [STATUS](docs/STATUS.md), [ROADMAP](docs/ROADMAP.md), [PENDENCIAS](docs/PENDENCIAS.md) (Portuguese), [completion ledger](docs/LEVEL_COMPLETION_PROGRESS.md), [documentation audit](docs/DOCUMENTATION_AUDIT.md) |
+| Simulator | [SIMULATION](docs/SIMULATION.md), [LEVELS](docs/LEVELS.md), [AVATARS](docs/AVATARS.md), [GPU](docs/GPU.md), [REACHABILITY](docs/REACHABILITY.md), [SM64 reference](docs/SM64_REFERENCE.md), [REFERENCES](docs/REFERENCES.md) |
+| Importing courses | [SM64 static](docs/IMPORT.md), [SM64 dynamic](docs/IMPORT_SM64_DYNAMIC.md), [other N64](docs/IMPORT_COURSES.md), [Rainbow Ride](docs/IMPORT_RAINBOW_RIDE.md), [slides](docs/IMPORT_SLIDES.md), [DS](docs/IMPORT_DS.md), [Galaxy](docs/IMPORT_GALAXY.md), [Sunshine](docs/IMPORT_SUNSHINE.md) |
+| Learning | [LEARNING](docs/LEARNING.md), [Python interface](python/README.md), [learner comparison](docs/LEARNER_COMPARISON.md), [two-track benchmark](docs/TWO_TRACK_BENCHMARK.md), [Sunshine pure RL](docs/SUNSHINE_SECRET_PURE_RL.md), [Sweet Sweet pure RL](docs/SWEET_SWEET_PURE_RL.md), [Sweet Sweet history](docs/SWEET_SWEET_AGENT.md), [independent RL audit](docs/INDEPENDENT_RL_AUDIT.md) |
+| Tools around it | [editor](docs/EDITOR.md), [routes](docs/ROUTES.md), [CI](docs/CI.md), [SDK packaging](docs/SDK_PACKAGING.md), [SDK preview 0.1.0](docs/SDK_PREVIEW_0_1_0.md) |
+| Measurements and history | [BENCHMARKS](docs/BENCHMARKS.md), [report index](benchmarks/README.md), [17 November continuation](docs/CONTINUATION_2026-11-17.md) |

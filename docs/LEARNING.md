@@ -110,6 +110,33 @@ A level with waypoints is refused unless `--allow-waypoints` is given, because w
 
 `--backward` turns on a backward curriculum once an archive episode has reached the star: that share of the restarts comes from a band of arrival times ending at the star. When `--backward-promote` of the last `--backward-window` band episodes reach the star, the band moves `--backward-step` actions earlier. By default the band picks any archive cell with a matching earliest arrival. With `--backward-path` it uses snapshots, every `--path-every` actions, of the earliest-starting successful episode the agent has had, falling back to archive cells before that path's start. `--explore-epsilon` adds random actions in archive exploration episodes only. Results on Sweet Sweet are in [SWEET_SWEET_AGENT](SWEET_SWEET_AGENT.md#pure-reinforcement-learning).
 
+## Purple coin pipeline (11 December 2026)
+
+The two Purple Coin levels were completed in stages, because one policy never took all the coins.
+Results, limits and the level used are in the
+[record](TWO_TRACK_BENCHMARK.md#luigis-purple-coin-chaos-completed-go-to-coin-policy-and-simulator-search-11-december-2026).
+The level files are imported from a local disc ([Galaxy import](IMPORT_GALAXY.md#luigis-purple-coins-and-luigis-purple-coin-chaos)),
+and the checkpoints stay under `runs/`.
+
+1. `tools/train_chaos_spatial_rl.py`: PPO on a top-down map plus the local vector. For this
+   pipeline use `--gpu --surface-channels --long-jumps` (42 actions); `--train-time-limit` and
+   `--restart-prob` let it train past the 120 s and from states it reached. Pass `--run-dir` and
+   `--report`: the default report path is a committed 8 December file.
+2. `tools/train_chaos_goto_rl.py --resume <run of 1>/last.pt --run-dir runs/<goto>`: the same
+   network learns to walk to the coin it is shown.
+3. `tools/plan_chaos_completion.py runs/<goto>/last.pt --out runs/<plan>`: beam search over which
+   coin to take next, on simulator snapshots. `--level` and `--variant` point it at another level;
+   one with another gravity is turned to the chaos frame by `tools/chaos_level_view.py`.
+4. `tools/finish_chaos_completion.py runs/<goto>/last.pt runs/<plan>/best_path.json --out runs/<finish>`:
+   only if the planner stops with every coin but no star.
+5. `tools/clone_chaos_completion.py runs/<finish>/completion.json runs/<ppo>/last.pt --out runs/<clone>`:
+   optional; a network that imitates that one run.
+
+`tools/chaos_waypoints.py` is the floor navigator that steps 3 and 4 use. Two earlier tries are
+kept for reference: `tools/find_chaos_completion.py` (many episodes of one policy) and
+`tools/search_chaos_completion.py` (Go-Explore); neither completed the level.
+`tools/diagnose_chaos_failures.py` reports how episodes end.
+
 ## Reverse (anchor) curriculum (`python/mario_rl/curriculum.py`)
 
 `add_anchor_variants(level, output, base_variant)` copies a level and adds one variant per waypoint that has `spawn: true` (`tools/import_routes.py --anchor-every N` marks them), starting the character at that waypoint (`spawn_waypoint`). `AnchorCurriculum` starts with the anchor nearest the goal and unlocks the next one further back whenever the recent success rate on the frontier anchor reaches a threshold; once the whole route is unlocked, a share of episodes uses the full base variant. `CurriculumEnv` applies it to a single `MarioEnv` (one native environment per variant, created on first use). The tests exercise the mechanics on a synthetic level; its effect on learning is **unmeasured**.

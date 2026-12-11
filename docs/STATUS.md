@@ -1,8 +1,31 @@
 # Implemented content and fidelity limits
 
 The list of pending work and requested additions is in [ROADMAP](ROADMAP.md).
+This page keeps the earlier entries below as they were written; the newest results come first.
 
-The latest Center experiments reached 20/32 sampled finishes after training
+## 7 to 11 December 2026
+
+All in the simulator.
+
+- **Purple Coin Chaos and SMG1's Purple Coins completed** from the start: 102.47 s of 120 s and
+  101.47 s of 180 s, by a go-to-coin policy plus a search over simulator snapshots, not by a
+  policy alone. [Record](TWO_TRACK_BENCHMARK.md#luigis-purple-coin-chaos-completed-go-to-coin-policy-and-simulator-search-11-december-2026).
+- **Sunshine secret courses without FLUDD:** pure PPO completes 7 of 10; random search also finds
+  `rico_ex1` and `sirena_ex1`; `coro_ex4` is open. [Record](SUNSHINE_SECRET_PURE_RL.md).
+- **Sweet Sweet:** PPO with RND and no state restores completes it from the spawn after 400 million
+  controls, in one seed; it does not carry over to Dolphin. [Record](SWEET_SWEET_PURE_RL.md).
+- **Routes by the native explorer** (searches, not policies): both Twisty Trials courses, the six
+  slides, Rainbow Ride star 3 and the original Center course.
+  [Record](TWO_TRACK_BENCHMARK.md#native-rust-mario-rl-explore-zero-route-sweep-twisty-trials-galaxy-all-6-n64ds-slides-rainbow-ride-n64-and-rainbow-cruise-ds).
+- **Simulator on the GPU**, from the same Rust sources as the CPU build. [GPU](GPU.md).
+- **Editor** rebuilt: run, pause and live edits, render styles and recorded routes. [Editor](EDITOR.md).
+- A first draft of the [composed "supreme challenge" course](ROADMAP.md#planned-course-supreme-challenge)
+  loads; nobody has completed it.
+- Hosted CI has not passed since 5 December ([CI](CI.md#hosted-runs-since-5-december-2026)).
+
+## Earlier record
+
+The Center experiments of late November reached 20/32 sampled finishes after training
 on a start near the final stairs. A recorded prefix followed by that sampled
 policy finished 7/32 from the course entrance. Spawn-only training recorded
 zero full-course finishes. Roll into the Cage passed eight new TTC N64 seeds
@@ -181,7 +204,7 @@ robustness (`sampled` completions) and cross-game fine-tuning remain open.
 [stopped Thwomp seed plans](../benchmarks/ttc_ds_thwomp_stopped_seed_plans_20261126.json).
 The Windows GNU adapter build passed 400 Python tests without skips and 229
 Rust tests. The matching current Linux source also passed 229 local Rust tests.
-Hosted verification resumed in December. [CI status](CI.md).
+Hosted verification resumed in early December and has not passed since the 5th. [CI status](CI.md#hosted-runs-since-5-december-2026).
 All four nonterminal TTC N64 inspection variants pass native spawn, support-ray
 and clock-pose checks in eight seeds on each tested runtime. [Inspection evidence](../benchmarks/nonterminal_inspections.json).
 Recurrent PPO (GRU), seeded frozen-policy perturbation evaluation and per-episode
@@ -294,7 +317,7 @@ tables and a report of unmapped actors. Extracted data and ROMs stay local in
 
 ## Luigi's Purple Coins, Chaos and the Sunshine secret courses
 
-`luigis_purple_coins_original.json` (Toy Time, scenario 5), `luigis_purple_coin_chaos_original.json` (Mario Squared, scenario 2) and 20 Sunshine secret-course levels use original collision and placement data. See [Galaxy](IMPORT_GALAXY.md#luigis-purple-coins-and-luigis-purple-coin-chaos) and [Sunshine](IMPORT_SUNSHINE.md). Toy Time and Chaos have 109 vanishing planes each, with source-based local-X/Z shrinking, and a lethal mud floor. Exact collapse frame/trigger timing, star-pointer interaction and original animations remain unverified. Chaos has an approximated chasing clone; `InstantInferno`, `SuperDreamer` and `LuigiOnMarioParts` behavior remains unported.
+`luigis_purple_coins_original.json` (Toy Time, scenario 5), `luigis_purple_coin_chaos_original.json` (Mario Squared, scenario 2) and 20 Sunshine secret-course levels use original collision and placement data. See [Galaxy](IMPORT_GALAXY.md#luigis-purple-coins-and-luigis-purple-coin-chaos) and [Sunshine](IMPORT_SUNSHINE.md). Toy Time and Chaos have 109 vanishing planes each, with source-based local-X/Z shrinking, and a lethal mud floor. Exact collapse frame/trigger timing, star-pointer interaction and original animations remain unverified. Chaos has an approximated chasing clone; `--instant-inferno` writes a second file with 10 staggered clones, whose delays are assumptions. `SuperDreamer` and `LuigiOnMarioParts` behavior remains unported.
 
 Sunshine's movement adapter uses source parameter tables with an inferred 120 Hz unit conversion. Trajectory calibration against the game remains open. Its 42 variants include 32 with FLUDD and 10 first visits without it. Water, nozzle switching, aimed occluded spray, reference dive/wall slide, nozzle boxes, turbo doors and water-hidden 1-ups are supported. Sunshine air consumption, recovery and drowning run at the native 30 Hz control rate, using the collision sphere top as a head-depth proxy. The original helmet modes, head bone and drowning animation remain absent. Reference motion covers 87 moving NormalLift adapters (35 lifts and 52 wood/Yoshi blocks), 38 RailBlock state machines and 32 TRollBlock rotations. The 32 DummyRail records remain static. Arbitrary rail branches and splines, original culling and animation, other actors, enemy AI and water-particle behavior remain incomplete. [Verified Sunshine visits](LEVEL_COMPLETION_PROGRESS.md) and [open work](PENDENCIAS.md).
 

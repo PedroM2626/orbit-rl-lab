@@ -563,7 +563,13 @@ python tools/import_galaxy.py --root local_assets/smg2 --galaxy MarioOnMarioGala
 
 **Clones (approximation).** `GhostAttackGhost` becomes a replay clone that follows the player's path 5 s later and damages on contact (see [LEVELS](LEVELS.md#replay-clones)). This is inferred from the actor's name and from walkthroughs that say the clones follow you; the corresponding actor has not been ported from the incomplete Galaxy 2 sources, so the delay and effect remain assumptions. The level reports it as a warning.
 
-**Not ported.** `LuigiOnMarioParts` (73 pieces; their behavior is unknown, so they stay static collision), `InstantInferno`, `SuperDreamer` and `PurpleCoinCompleteWatcher` stay in `unmapped_actor_counts`; Galaxy 2's actors are not in Petari. The star's position is that of the placed `PowerStar`, which the wiki describes as the starting platform. Reference Galaxy Luigi character parameters are selectable; original Luigi trajectories have not been calibrated (see [AVATARS](AVATARS.md)).
+**Staggered clone chain (opt-in approximation).** `--instant-inferno` maps `InstantInferno` to as many replay clones as its `Obj_arg1` says (10 in this galaxy), the first 3 s behind the player and each next one 2 s later, and replaces the single `GhostAttackGhost` clone. The count comes from the disc; the delays are assumptions. The chaos training and completion records use this level:
+
+```powershell
+python tools/import_galaxy.py --root local_assets/smg2 --galaxy MarioOnMarioGalaxy --instant-inferno --output levels/luigis_purple_coin_chaos_smg2_clones.json
+```
+
+**Not ported.** `LuigiOnMarioParts` (73 pieces; their behavior is unknown, so they stay static collision), `SuperDreamer` and `PurpleCoinCompleteWatcher` stay in `unmapped_actor_counts`, and so does `InstantInferno` without `--instant-inferno`; Galaxy 2's actors are not in Petari. The star's position is that of the placed `PowerStar`, which the wiki describes as the starting platform. Reference Galaxy Luigi character parameters are selectable; original Luigi trajectories have not been calibrated (see [AVATARS](AVATARS.md)).
 
 ### Cloud Flower and electric rails
 
