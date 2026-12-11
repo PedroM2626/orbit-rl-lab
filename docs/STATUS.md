@@ -10,8 +10,8 @@ All in the simulator.
 - **Purple Coin Chaos and SMG1's Purple Coins completed** from the start: 102.47 s of 120 s and
   101.47 s of 180 s, by a go-to-coin policy plus a search over simulator snapshots, not by a
   policy alone. [Record](TWO_TRACK_BENCHMARK.md#luigis-purple-coin-chaos-completed-go-to-coin-policy-and-simulator-search-11-december-2026).
-- **Sunshine secret courses without FLUDD:** pure PPO completes 7 of 10; random search also finds
-  `rico_ex1` and `sirena_ex1`; `coro_ex4` is open. [Record](SUNSHINE_SECRET_PURE_RL.md).
+- **Sunshine secret courses without FLUDD:** pure PPO completes 8 of 10 (`sirena_ex1` from a path
+  found by random search); random search also finds `rico_ex1`; `coro_ex4` is open. [Record](SUNSHINE_SECRET_PURE_RL.md).
 - **Sweet Sweet:** PPO with RND and no state restores completes it from the spawn after 400 million
   controls, in one seed; it does not carry over to Dolphin. [Record](SWEET_SWEET_PURE_RL.md).
 - **Routes by the native explorer** (searches, not policies): both Twisty Trials courses, the six

@@ -982,14 +982,14 @@ de hardware ou demonstração de superioridade de um algoritmo.
 - Obter políticas de RL puro que concluam os cursos completos desde o spawn. Já há
   conclusões no simulador (abaixo), mas não em todos os cursos, nem com robustez medida entre
   sementes de treino, nem no jogo original.
-- Fases secretas do Sunshine sem FLUDD: em 10 de dezembro, PPO sem rota humana conclui **7 de
-  10** desde a entrada, em 100 episódios por fase. Faltam `coro_ex4` (a política fica num
-  beco, e 90 minutos com `--goal-bias 0` não resolveram), `rico_ex1` (parece exigir espera nas
-  plataformas giratórias; com `--goal-bias 0` chegou a 62,9 m da estrela, contra 86,4 m antes,
-  sem concluir) e `sirena_ex1`. `coro_ex0` (47/100 amostrado) e `sirena_ex0`
-  (63/100) são frágeis. Uma semente por fase. Em 11 de dezembro, uma busca aleatória sem política
-  achou sequências até a estrela em `rico_ex1` e `sirena_ex1`; nenhuma política as conclui, e
-  `coro_ex4` não saiu nem pela busca.
+- Fases secretas do Sunshine sem FLUDD: em 11 de dezembro, PPO sem rota humana conclui **8 de
+  10** desde a entrada, em 100 episódios por fase. Faltam `coro_ex4` (não saiu nem por uma busca
+  aleatória sem política, que passou a primeira subida) e `rico_ex1` (a busca achou uma
+  sequência até a estrela, mas o treino de trás para a frente sobre ela parou no ponto 106 de
+  148, perto dos blocos giratórios). A `sirena_ex1` foi concluída a partir de uma sequência
+  achada pela busca (94/100 amostrado). `coro_ex0` (47/100 amostrado) e `sirena_ex0`
+  (63/100) são frágeis. Uma semente por fase. O treinador não consegue segurar o botão de pulo,
+  o que deixa os saltos cerca de um terço mais baixos do que com o botão segurado.
   [Registro](SUNSHINE_SECRET_PURE_RL.md).
 - Sweet Sweet: PPO com RND, sem restaurar estados, concluiu desde a entrada com 400 milhões de
   controles (64/64 guloso, que é uma trajetória repetida, e 95% amostrado), em uma semente.

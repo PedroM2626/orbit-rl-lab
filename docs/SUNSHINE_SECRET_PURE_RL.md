@@ -4,7 +4,7 @@
 human route, planner route or waypoints. `tools/evaluate_sunshine_secret_pure_rl.py` scores a
 checkpoint on the unmodified imported level, from the canonical spawn.
 
-**Status on 10 December 2026: 7 of 10 courses are completed in the simulator. The other 3 are not.**
+**Status on 11 December 2026: 8 of 10 courses are completed in the simulator. The other 2 are not.**
 
 ## Scope
 
@@ -47,6 +47,7 @@ Independent evaluation, 100 episodes each, success is the native Shine reward.
 | `monte_ex0` | 100/100 | 88/100 | ~32 s |
 | `coro_ex5` | 100/100 | 87/100 | ~85 s |
 | `coro_ex0` | 100/100 | 47/100 | ~176 s |
+| `sirena_ex1` | 100/100 | 94/100 | ~82 s |
 
 The simulator starts from the same state every episode, so the 100 most-likely-action episodes are
 effectively one repeated run. The sampled column says more about how robust the policy is;
@@ -60,15 +61,23 @@ with `--frontier 8` and `--death-penalty 0` in the last stages. `monte_ex0` also
 the reward for the Shine had almost no weight that far back, and the policy stayed close to never
 completing from the spawn.
 
+`sirena_ex1` differs from the other seven in where its start points came from: a sequence found by
+random search (below), not the policy's own actions. The policy started from the one of its
+exploration run and was trained by PPO alone from points along that sequence, moving back towards the
+spawn (`--resume`, `--frontier 8`, `--death-penalty 0`, `--idle-steps 0`, `--gamma 0.999`,
+`--entropy 0.005`, seed 3). The curriculum reached the spawn after 53 minutes, and the run stopped by
+itself after 89 minutes, at 95% success from the spawn. One seed.
+
 ## Courses not completed
 
-Closest distance to the Shine that exploration reached, over all runs. No episode reached it.
+Closest distance to the Shine that the exploration of the PPO runs reached. No episode reached it.
 
 | Course | Closest |
 | --- | ---: |
 | `coro_ex4` | 92.5 m |
 | `rico_ex1` | 62.9 m |
-| `sirena_ex1` | 18.6 m |
+
+The paragraphs below also cover the runs on `sirena_ex1` from before it was completed.
 
 The extra runs used `--rnd --death-penalty 0 --gamma 0.999`, without the idle cut
 (`--idle-steps 0`), and the last ones also had half of the environments take random actions held
@@ -115,8 +124,14 @@ hold it. That was not what blocked these runs: the released mode also made the c
 The released-mode sequences for `rico_ex1` (885 decisions, 59 s of game time) and `sirena_ex1`
 (1,628 decisions, 109 s) were replayed from the spawn on the unmodified level, with three seeds, and
 reached the Shine each time. They show that these two courses can be completed in this simulator
-with the trainer's actions. No policy completes them yet. The sequences come from random search
-over places the agent had reached, not from the policy's own actions as in the seven courses above.
+with the trainer's actions. The sequences come from random search over places the agent had
+reached, not from the policy's own actions. A policy trained from the `sirena_ex1` one now completes
+that course (above).
+
+The same training on the `rico_ex1` sequence moved the curriculum from start point 145 of 148 back
+to 106 in 36 minutes and no further in the next 28, when it was stopped. That point is high on the
+course, near the rotating blocks. No episode from the spawn reached the Shine.
+
 The held-mode sequences mix both kinds of jump and were not replayed from the spawn.
 
 The search differs from the trainer's exploration in cell size, in keeping places in the air, in
