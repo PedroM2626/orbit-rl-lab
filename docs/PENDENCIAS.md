@@ -991,8 +991,12 @@ de hardware ou demonstração de superioridade de um algoritmo.
 - Center, TTC N64 e Sweet Sweet têm clones GRU 16/16 gulosos de trajetórias achadas pelo próprio
   agente, mas 0/16 amostrado; isso é imitação da própria trajetória, não RL puro, e não é
   robusto ([seção 12.4](TWO_TRACK_BENCHMARK.md#124-two-phase-go-explore-solver-platformer54--sticky-random-phase-1-on-sweet-sweet--ttc-n64-7-december-2026)).
-- Luigi's Purple Coin Chaos: o melhor PPO chega a 86/100 moedas no treino e 69/100 na avaliação
-  gulosa; nenhum episódio avaliado pega a estrela.
+- Luigi's Purple Coin Chaos: concluída desde o início em 102,47 s (limite de 120 s, 2 de dano)
+  por uma política que anda até uma moeda mais uma busca no simulador que escolhe a ordem.
+  Falta uma política que a conclua sem a busca: a rede que imita essa execução faz 1/1 gulosa e
+  0/16 amostrada, e no SMG1 pega 0 moedas. Os treinos anteriores com mapa viam um mapa errado
+  (moedas sumiam a 1,55 m; o simulador coleta a 1,0 m, já corrigido).
+  [Registro](TWO_TRACK_BENCHMARK.md#luigis-purple-coin-chaos-completed-go-to-coin-policy-and-simulator-search-11-december-2026).
 - Obter conclusões do tutorial sem mortes de forma estável entre treinos e sob
   perturbações. O [novo piloto de RL puro](../benchmarks/tutorial_pure_rl_20261123.json)
   conclui `main` em 16/16 avaliações gulosas nominais sem mortes; `coin_route`

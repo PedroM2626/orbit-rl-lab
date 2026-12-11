@@ -51,6 +51,32 @@ ACTION26_HOLD = ACTION26.copy()
 ACTION26_HOLD[:, 2] = 0.0
 ACTION26_HOLD[:, 4] = 0.0
 
+# ACTION26 releases jump after the first control, which cuts the rise, and never crouches.
+# ACTION42 adds, for each of the 8 headings, jump held through the decision (26..33) and
+# crouch+jump with jump then held (34..41): the long jump, which crosses the stage's wider
+# mud gaps far more often than the short hop.
+_HELD_JUMP = ACTION26[10:18].copy()
+_LONG_JUMP = _HELD_JUMP.copy()
+_LONG_JUMP[:, 3] = 1.0
+ACTION42 = np.concatenate([ACTION26, _HELD_JUMP, _LONG_JUMP])
+ACTION42_HOLD = np.concatenate([ACTION26_HOLD, _HELD_JUMP, _HELD_JUMP])
+
+
+def action_tables(num_actions: int) -> tuple[np.ndarray, np.ndarray]:
+    """The first and held controls of each action of a policy with `num_actions` outputs."""
+    return {26: (ACTION26, ACTION26_HOLD), 42: (ACTION42, ACTION42_HOLD)}[num_actions]
+
+
+def load_policy(agent: "nn.Module", state: dict) -> None:
+    """Loads weights, giving the held and long jumps of a 42-action policy the outputs of a
+    26-action policy's jump in the same heading, one nat less likely."""
+    if agent.num_actions == 42 and state["actor.bias"].shape[0] == 26:
+        weight, bias = state["actor.weight"], state["actor.bias"]
+        state = dict(state)
+        state["actor.weight"] = torch.cat([weight, weight[10:18], weight[10:18]])
+        state["actor.bias"] = torch.cat([bias, bias[10:18] - 1.0, bias[10:18] - 1.0])
+    agent.load_state_dict(state)
+
 
 def _build_combined_rays() -> np.ndarray:
     dirs = []
@@ -90,10 +116,16 @@ class SpatialMapTracker:
         self.n = num_envs
         self.g = grid_size
         self.surface_channels = surface_channels
+        # Above 1 when the level's time limit was raised: the time feature keeps counting
+        # against the original limit.
+        self.time_scale = 1.0
         self.in_channels = 7 if surface_channels else 5
 
         pcoins = [c for c in doc.get("collectibles", []) if c.get("kind") == "purple_coin"]
         self.coin_pos = np.asarray([c["position"] for c in pcoins], dtype=np.float32)  # (C, 3)
+        # The simulator takes a coin when the centres are within the body's radius (0.45)
+        # plus the coin's.
+        self.pickup = 0.45 + max((float(c.get("radius", 0.55)) for c in pcoins), default=0.55)
         self.num_coins = len(pcoins)
 
         goal_id = None
@@ -204,6 +236,17 @@ class SpatialMapTracker:
         gz = np.clip(((z - self.zmin) / self.zspan * (self.g - 1)).astype(np.int32), 0, self.g - 1)
         return gx, gz
 
+    # What the tracker remembers of one environment's episode.
+    ROW_STATE = ("coin_alive", "burned", "pos_hist_xz", "step_count", "col_triggered_step")
+
+    def save_row(self, i: int) -> list:
+        rows = (getattr(self, name)[i] for name in self.ROW_STATE)
+        return [row.clone() if torch.is_tensor(row) else np.copy(row) for row in rows]
+
+    def load_row(self, i: int, saved: list) -> None:
+        for name, row in zip(self.ROW_STATE, saved):
+            getattr(self, name)[i] = row
+
     def reset_all(self, raw_obs: np.ndarray) -> None:
         self.coin_alive.fill(True)
         self.burned.fill(0.0)
@@ -224,7 +267,8 @@ class SpatialMapTracker:
         self.pos_hist_xz[mask, 0, 0] = pos[mask, 0]
         self.pos_hist_xz[mask, 0, 1] = pos[mask, 2]
 
-    def record_substep(self, raw_obs: np.ndarray, active_mask: np.ndarray) -> None:
+    def record_substep(self, raw_obs: np.ndarray, active_mask: np.ndarray, reward=None) -> None:
+        """One control. `reward` (the simulator's) catches a coin taken between two positions."""
         pos = raw_obs[:, 0:3] * 50.0
         grounded = raw_obs[:, 12] > 0.5
         act_ids = np.flatnonzero(active_mask)
@@ -248,11 +292,17 @@ class SpatialMapTracker:
                     r_idx, c_idx = np.nonzero(on_tile)
                     self.col_triggered_step[g_ids[r_idx], c_idx] = self.step_count[g_ids[r_idx]]
 
-        # Clear collected coins within 3D pickup distance (radius ~1.55m)
+        # Clear collected coins within the simulator's pickup distance
         if self.num_coins > 0:
             d2 = np.sum((pos[act_ids, None, :] - self.coin_pos[None, :, :]) ** 2, axis=2)
-            picked = d2 <= (1.55 * 1.55)
+            picked = d2 <= self.pickup**2
+            newly = (picked & self.coin_alive[act_ids]).any(axis=1)
             self.coin_alive[act_ids] &= ~picked
+            if reward is not None:
+                missed = (reward[act_ids] >= 0.05) & (reward[act_ids] < 25.0) & ~newly
+                for k in np.flatnonzero(missed):
+                    i = act_ids[k]
+                    self.coin_alive[i, np.where(self.coin_alive[i], d2[k], np.inf).argmin()] = False
 
     def build_grid_and_clone_feats(
         self, raw_obs: np.ndarray, has_coins: np.ndarray
@@ -392,7 +442,7 @@ class DeviceSpatialMapTracker(SpatialMapTracker):
         self.col_triggered_step.masked_fill_(m[:, None], -1)
         self.pos_hist_xz[:, 0] = torch.where(m[:, None], pos[:, [0, 2]], self.pos_hist_xz[:, 0])
 
-    def record_substep(self, raw_obs, active_mask):
+    def record_substep(self, raw_obs, active_mask, reward=None):
         obs = torch.as_tensor(raw_obs[:, :13], device=self.device)
         active = torch.as_tensor(active_mask, device=self.device)
         pos = obs[:, 0:3] * 50.0
@@ -410,7 +460,14 @@ class DeviceSpatialMapTracker(SpatialMapTracker):
             self.col_triggered_step = torch.where(on_tile, self.step_count[:, None], self.col_triggered_step)
         if self.num_coins > 0:
             d2 = (pos[:, None, :] - self.coins[None, :, :]).pow(2).sum(2)
-            self.coin_alive &= ~((d2 <= 1.55 * 1.55) & active[:, None])
+            hit = (d2 <= self.pickup**2) & active[:, None]
+            newly = (hit & self.coin_alive).any(1)
+            self.coin_alive &= ~hit
+            if reward is not None:
+                got = torch.as_tensor(reward, device=self.device)
+                missed = active & (got >= 0.05) & (got < 25.0) & ~newly
+                nearest = d2.masked_fill(~self.coin_alive, float("inf")).argmin(1)
+                self.coin_alive[self.env_idx, nearest] &= ~missed
 
     def observe(self, env, raw_obs, prev_act, sense_buf):
         """`build_hybrid_obs`: `(vec, grid)` as CUDA tensors, then the target distance and
@@ -438,6 +495,9 @@ class DeviceSpatialMapTracker(SpatialMapTracker):
         active_logd = (torch.log1p(target) / 4.0)[:, None]
 
         pos = obs[:, 0:3] * 50.0
+        time_rem = obs[:, 17:18]
+        if self.time_scale != 1.0:
+            time_rem = 1.0 - (1.0 - time_rem) * self.time_scale
         grid = torch.zeros((n, self.in_channels, g * g), device=dev)
         if self.num_coins > 0:
             coins = torch.zeros((n, g * g), device=dev)
@@ -485,13 +545,94 @@ class DeviceSpatialMapTracker(SpatialMapTracker):
             local_patch = torch.cat([self.lethal[cells], safe.gather(1, cells)], 1)
 
         vec = torch.cat([
-            obs[:, 3:6], obs[:, 9:12], obs[:, 12:14], obs[:, 17:18], has_coins.float()[:, None],
+            obs[:, 3:6], obs[:, 9:12], obs[:, 12:14], time_rem, has_coins.float()[:, None],
             active_unit, active_clip5, active_logd, star_rel,
             c_unit.reshape(n, 12), c_clip5.reshape(n, 12), c_logd.reshape(n, 4), c_valid.reshape(n, 4),
             rays_all, clone_feats, torch.as_tensor(prev_act, device=dev), local_patch,
         ], 1)
         reward_inputs = torch.stack([target, has_coins.float()]).cpu().numpy()
         return vec, grid.reshape(n, self.in_channels, g, g), reward_inputs[0], reward_inputs[1] > 0.5
+
+
+class RestartArchive:
+    """States the policy's own episodes reached, to start some later episodes from.
+
+    One bucket per `every` coins keeps the `slots` states reached in the fewest controls,
+    so a restarted episode has as much of the time limit left as any run has had. No human
+    route is involved; restarting needs the simulator's exact snapshots.
+    """
+
+    def __init__(self, every: int = 5, slots: int = 8, min_coins: int = 20, seed: int = 0):
+        self.every, self.slots, self.min_coins = every, slots, min_coins
+        self.buckets: dict[int, list] = {}
+        self.chosen: dict[int, int] = {}
+        self.rng = np.random.default_rng(seed)
+        self.path_states: list = []  # along a path found earlier (`add_path`)
+        self.path_share = 0.0
+
+    def add_path(self, level, variant, saved: dict, make_tracker, spacing: int = 4):
+        """Replays a `best_path.json` of `search_chaos_completion.py` and keeps a state every
+        `spacing` decisions, for `path_share` of the restarts."""
+        with BatchEnv(level, variant=variant, num_envs=1, seed=saved["seed"]) as env:
+            raw, _ = env.reset(seed=saved["seed"])
+            tracker = make_tracker(1)
+            tracker.reset_all(raw)
+            firsts, holds = action_tables(saved["num_actions"])
+            coins = controls = 0
+            for decision, action in enumerate(saved["decisions"]):
+                for control in range(4):
+                    raw, reward, term, trunc, _ = env.step((firsts if control == 0 else holds)[[action]])
+                    tracker.record_substep(raw, np.ones(1, bool), reward)
+                    controls += 1
+                    coins += int(0.05 <= reward[0] < 25.0)
+                    if term[0] or trunc[0]:
+                        return
+                if decision % spacing == 0 and raw[0, 12] > 0.5:
+                    self.path_states.append(
+                        (env.snapshot(0), tracker.save_row(0), coins, controls, firsts[action].copy()))
+
+    def offer(self, env, tracker, i: int, coins: int, steps: int, prev_act: np.ndarray) -> None:
+        if coins < self.min_coins:
+            return
+        entries = self.buckets.setdefault(coins // self.every, [])
+        worst = None
+        if len(entries) >= self.slots:
+            worst = max(range(len(entries)), key=lambda k: entries[k][3])
+            if steps >= entries[worst][3]:
+                return
+        entry = (env.snapshot(i), tracker.save_row(i), coins, steps, prev_act.copy())
+        if worst is None:
+            entries.append(entry)
+        else:
+            entries[worst] = entry
+
+    def restart(self, env, tracker, indices):
+        """Puts the environments in `indices` into one archived state, with one native
+        restore (it observes the whole batch); returns its coins, controls and previous
+        action, or None with an empty archive."""
+        keys = [k for k, v in self.buckets.items() if v]
+        if self.path_states and (not keys or self.rng.random() < self.path_share):
+            entry = self.path_states[self.rng.integers(len(self.path_states))]
+        elif keys:
+            weights = np.array([1.0 / np.sqrt(1.0 + self.chosen.get(k, 0)) for k in keys])
+            key = keys[self.rng.choice(len(keys), p=weights / weights.sum())]
+            self.chosen[key] = self.chosen.get(key, 0) + 1
+            entry = self.buckets[key][self.rng.integers(len(self.buckets[key]))]
+        else:
+            return None
+        snapshot, row, coins, steps, prev_act = entry
+        mask = np.zeros(env.num_envs, dtype=bool)
+        mask[indices] = True
+        env.restore(snapshot, mask)
+        for i in indices:
+            tracker.load_row(int(i), row)
+        return coins, steps, prev_act
+
+    def summary(self) -> str:
+        if not self.buckets:
+            return "archive empty"
+        top = max(self.buckets)
+        return f"archive to {top * self.every}+ coins at {min(e[3] for e in self.buckets[top]) / 30:.0f} s"
 
 
 def build_hybrid_obs(
@@ -512,6 +653,8 @@ def build_hybrid_obs(
     grounded = raw_obs[:, 12:13]
     health = raw_obs[:, 13:14]
     time_rem = raw_obs[:, 17:18]
+    if tracker.time_scale != 1.0:
+        time_rem = 1.0 - (1.0 - time_rem) * tracker.time_scale
     star_rel = raw_obs[:, 18:22]
 
     coins_raw = raw_obs[:, 24:44].reshape(n, 4, 5)
@@ -614,6 +757,19 @@ class HybridSpatialEgocentricAgent(nn.Module):
 
 
 @torch.no_grad()
+def raise_time_limit(level_path: str, variant: str, seconds: float, out: Path) -> float:
+    """Writes `out`, the level with `variant`'s episodes lasting `seconds`; returns the new
+    length over the original one."""
+    doc = json.loads(Path(level_path).read_text(encoding="utf-8-sig"))
+    entry = next((v for v in doc.get("variants", []) if v["id"] == variant), doc)
+    before = entry.get("max_steps", doc.get("max_steps"))
+    entry["max_steps"] = round(seconds * 30)  # 30 controls per second
+    if "time_limit" in entry:
+        entry["time_limit"] = {**entry["time_limit"], "seconds": seconds}
+    out.write_text(json.dumps(doc), encoding="utf-8")
+    return entry["max_steps"] / before
+
+
 def evaluate_policy(
     agent: HybridSpatialEgocentricAgent,
     level_path: str,
@@ -624,6 +780,7 @@ def evaluate_policy(
     greedy: bool = True,
     seed: int = 1000,
     record_best_traj: Path | None = None,
+    time_scale: float = 1.0,
 ) -> dict:
     agent.eval()
     env = BatchEnv(level_path, variant=variant, num_envs=episodes, seed=seed)
@@ -635,6 +792,7 @@ def evaluate_policy(
         grid_size=agent.grid_size,
         surface_channels=(agent.in_channels == 7),
     )
+    tracker.time_scale = time_scale
     tracker.reset_all(raw_obs)
     sense_buf = np.empty((episodes, COMBINED_RAYS.shape[0]), dtype=np.float32)
     prev_act = np.zeros((episodes, 5), dtype=np.float32)
@@ -647,7 +805,7 @@ def evaluate_policy(
     ep_deaths = np.zeros(episodes, dtype=np.int32)
     traj_vecs: list[list[list[float]]] = [[] for _ in range(episodes)]
 
-    max_decisions = 5600 // action_repeat + 2
+    max_decisions = int(5600 * max(time_scale, 1.0)) // action_repeat + 2
     for _ in range(max_decisions):
         if done.all():
             break
@@ -657,12 +815,13 @@ def evaluate_policy(
             act_idx = logits.argmax(dim=-1).cpu().numpy()
         else:
             act_idx = Categorical(logits=logits).sample().cpu().numpy()
-        act_first = ACTION26[act_idx]
-        act_hold = ACTION26_HOLD[act_idx]
+        firsts, holds = action_tables(agent.num_actions)
+        act_first = firsts[act_idx]
+        act_hold = holds[act_idx]
         for rep in range(action_repeat):
             act_vec = act_first if rep == 0 else act_hold
-            raw_obs, _, term, trunc, _ = env.step(act_vec)
-            tracker.record_substep(raw_obs, ~done)
+            raw_obs, reward, term, trunc, _ = env.step(act_vec)
+            tracker.record_substep(raw_obs, ~done, reward)
             for i in range(episodes):
                 if not done[i]:
                     ep_steps[i] += 1
@@ -753,6 +912,14 @@ def main() -> None:
     ap.add_argument("--early-stop-stars", type=int, default=16)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--gpu", action="store_true", help="step the training environments on the GPU (tools/build.ps1 -Gpu); pays off from thousands of --num-envs")
+    ap.add_argument("--train-time-limit", type=float, default=0.0, help="seconds per training episode, instead of the level's limit; evaluation keeps the level's")
+    ap.add_argument("--restart-prob", type=float, default=0.0, help="share of new episodes that start from a state an earlier episode reached with many coins")
+    ap.add_argument("--restart-every", type=int, default=5, help="coins per bucket of the restart archive")
+    ap.add_argument("--restart-slots", type=int, default=8)
+    ap.add_argument("--restart-min-coins", type=int, default=20)
+    ap.add_argument("--long-jumps", action="store_true", help="42 actions: the 26 plus held jumps and long jumps")
+    ap.add_argument("--demo-path", type=Path, action="append", default=[], help="best_path.json of a search; restarts also start along it")
+    ap.add_argument("--demo-share", type=float, default=0.6, help="share of restarts taken from --demo-path states")
     ap.add_argument("--host-obs", action="store_true", help="build the map and observations in NumPy instead of on the GPU")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--run-dir", default="runs/chaos_spatial_cnn_10clones")
@@ -765,17 +932,22 @@ def main() -> None:
     run_dir = Path(args.run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
 
-    num_actions = ACTION26.shape[0]
+    num_actions = 42 if args.long_jumps else 26
+    firsts, holds = action_tables(num_actions)
     n_envs = args.num_envs
     t_steps = args.rollout_steps
     rep_n = args.action_repeat
     g_sz = args.grid_size
 
+    train_level, time_scale = args.level, 1.0
+    if args.train_time_limit > 0:
+        train_level = str(run_dir / "train_level.json")  # disc-derived: stays in runs/
+        time_scale = raise_time_limit(args.level, args.variant, args.train_time_limit, Path(train_level))
     if args.gpu:
         from mario_rl.gpu import batch_env  # needs PyTorch with CUDA
-        env = batch_env(args.level, args.variant, n_envs, args.seed, gpu=True)
+        env = batch_env(train_level, args.variant, n_envs, args.seed, gpu=True)
     else:
-        env = BatchEnv(args.level, variant=args.variant, num_envs=n_envs, seed=args.seed)
+        env = BatchEnv(train_level, variant=args.variant, num_envs=n_envs, seed=args.seed)
     raw_obs, _ = env.reset(seed=args.seed)
     if device.type == "cuda" and not args.host_obs:
         tracker = DeviceSpatialMapTracker(
@@ -785,6 +957,7 @@ def main() -> None:
         tracker = SpatialMapTracker(
             args.level, args.variant, n_envs, grid_size=g_sz, surface_channels=args.surface_channels
         )
+    tracker.time_scale = time_scale
     tracker.reset_all(raw_obs)
     sense_buf = np.empty((n_envs, COMBINED_RAYS.shape[0]), dtype=np.float32)
     prev_act = np.zeros((n_envs, 5), dtype=np.float32)
@@ -800,7 +973,7 @@ def main() -> None:
     ).to(device)
     if args.resume:
         r_ckpt = torch.load(args.resume, map_location=device, weights_only=True)
-        agent.load_state_dict(r_ckpt["state_dict"])
+        load_policy(agent, r_ckpt["state_dict"])
         print(f"[Chaos Spatial-CNN PPO] Resumed weights from {args.resume} (prev upd={r_ckpt.get('update')}, prev sim_steps={r_ckpt.get('sim_steps')})", flush=True)
     optimizer = torch.optim.Adam(agent.parameters(), lr=args.lr, eps=1e-5)
 
@@ -831,6 +1004,24 @@ def main() -> None:
         flush=True,
     )
 
+    archive = RestartArchive(args.restart_every, args.restart_slots, args.restart_min_coins, args.seed) if args.restart_prob > 0 else None
+    restart_rng = np.random.default_rng(args.seed + 1)
+    for path in args.demo_path:
+        archive.add_path(
+            train_level, args.variant, json.loads(path.read_text(encoding="utf-8")),
+            lambda count: type(tracker)(args.level, args.variant, count, grid_size=g_sz,
+                                        surface_channels=args.surface_channels,
+                                        **({"device": device} if isinstance(tracker, DeviceSpatialMapTracker) else {})),
+        )
+        archive.path_share = args.demo_share
+        print(f"[Chaos Spatial-CNN PPO] {len(archive.path_states)} restart states along {path}, "
+              f"up to {max(e[2] for e in archive.path_states)} coins", flush=True)
+    restarted = np.zeros(n_envs, dtype=bool)
+    ep_controls = np.zeros(n_envs, dtype=np.int64)
+    offered = np.zeros(n_envs, dtype=np.int64)  # highest bucket this episode was archived at
+    restart_stars = restart_best = fast_stars = 0
+    limit_controls = round(120 * 30) if args.train_time_limit > 0 else None
+
     for upd in range(1, args.updates + 1):
         frac = 1.0 - (upd - 1) / max(args.updates, 1)
         lr_now = args.lr * (0.1 + 0.9 * frac)
@@ -852,8 +1043,8 @@ def main() -> None:
                 logp = dist.log_prob(act)
 
             act_np = act.cpu().numpy()
-            act_first = ACTION26[act_np]
-            act_hold = ACTION26_HOLD[act_np]
+            act_first = firsts[act_np]
+            act_hold = holds[act_np]
 
             coins_this = np.zeros(n_envs, dtype=np.int32)
             star_this = np.zeros(n_envs, dtype=bool)
@@ -866,7 +1057,8 @@ def main() -> None:
                 raw_obs, nat_rew, term, trunc, _ = env.step(act_vec)
                 total_sim_steps += n_envs
                 active = ~done_this
-                tracker.record_substep(raw_obs, active)
+                ep_controls += active
+                tracker.record_substep(raw_obs, active, nat_rew)
                 g_star = active & (nat_rew >= 25.0)
                 g_coin = active & (nat_rew >= 0.05) & (nat_rew < 25.0)
                 g_dmg = active & (nat_rew <= -0.5) & (~term)
@@ -877,9 +1069,17 @@ def main() -> None:
                 dmg_this += np.where(g_dmg, -0.8, 0.0)
                 done_this |= (term | trunc)
 
-            if star_this.any():
-                train_stars += int(star_this.sum())
             ep_coins_est += coins_this
+            if star_this.any():
+                train_stars += int((star_this & ~restarted).sum())
+                restart_stars += int((star_this & restarted).sum())
+                # Fresh episodes that finished within the level's own limit.
+                fast_stars += int((star_this & ~restarted & (ep_controls <= (limit_controls or 10**9))).sum())
+            if archive is not None:
+                bucket = ep_coins_est // archive.every
+                for idx in np.flatnonzero((bucket > offered) & ~done_this & (raw_obs[:, 12] > 0.5)):
+                    archive.offer(env, tracker, int(idx), int(ep_coins_est[idx]), int(ep_controls[idx]), act_first[idx])
+                    offered[idx] = bucket[idx]
 
             next_vec, next_grid, cur_dist, cur_has_coins = build_hybrid_obs(
                 env, tracker, raw_obs, act_first, sense_buf
@@ -901,17 +1101,31 @@ def main() -> None:
             if done_this.any():
                 for idx in np.flatnonzero(done_this):
                     c_cnt = int(ep_coins_est[idx])
+                    if restarted[idx]:
+                        restart_best = max(restart_best, c_cnt)
+                        continue
                     recent_ep_coins.append(c_cnt)
                     if c_cnt > best_train_coins:
                         best_train_coins = c_cnt
                 if len(recent_ep_coins) > 256:
                     recent_ep_coins = recent_ep_coins[-256:]
                 ep_coins_est[done_this] = 0
+                ep_controls[done_this] = 0
+                offered[done_this] = 0
+                restarted[done_this] = False
                 raw_obs, _ = env.reset_done(done_this, seed=reset_seed)
                 reset_seed += 1
                 tracker.reset_mask(done_this, raw_obs)
                 act_first_copy = act_first.copy()
                 act_first_copy[done_this] = 0.0
+                if archive is not None:
+                    chosen = np.flatnonzero(done_this & (restart_rng.random(n_envs) < args.restart_prob))
+                    start = archive.restart(env, tracker, chosen) if len(chosen) else None
+                    if start is not None:
+                        ep_coins_est[chosen], ep_controls[chosen], act_first_copy[chosen] = start
+                        offered[chosen] = start[0] // archive.every
+                        restarted[chosen] = True
+                    raw_obs = env.observations
                 next_vec, next_grid, cur_dist, cur_has_coins = build_hybrid_obs(
                     env, tracker, raw_obs, act_first_copy, sense_buf
                 )
@@ -984,8 +1198,16 @@ def main() -> None:
             print(
                 f"[upd {upd:4d}/{args.updates}] sim_steps={total_sim_steps:10,d} ({dt:5.1f}s, {sps:7.0f} sps) | "
                 f"mean_ep_coins={mean_c:5.1f} best_train_coins={best_train_coins:3d} "
-                f"train_stars={train_stars} ent={ent_val:.2f}",
+                f"train_stars={train_stars} ent={ent_val:.2f}"
+                + ("" if archive is None else f" | restarts: best={restart_best} stars={restart_stars}, {archive.summary()}")
+                + (f" | fresh stars within 120 s={fast_stars}" if args.train_time_limit > 0 else ""),
                 flush=True,
+            )
+            # To resume from after an interruption, such as a Windows restart.
+            torch.save(
+                {"state_dict": agent.state_dict(), "vec_dim": vec_dim, "grid_size": g_sz, "in_channels": in_ch,
+                 "num_actions": num_actions, "update": upd, "sim_steps": total_sim_steps},
+                run_dir / "last.pt",
             )
 
         if upd % args.eval_every == 0 or upd == args.updates:
@@ -1001,6 +1223,16 @@ def main() -> None:
                 flush=True,
             )
             history.append({"update": upd, "sim_steps": total_sim_steps, "greedy": ev_g, "sampled": ev_s})
+            if args.train_time_limit > 0:
+                longer = [
+                    evaluate_policy(agent, train_level, args.variant, rep_n, device, episodes=16,
+                                    greedy=greedy, seed=seed, time_scale=time_scale)
+                    for greedy, seed in ((True, 1000), (False, 2000))
+                ]
+                history[-1]["training_limit_greedy"], history[-1]["training_limit_sampled"] = longer
+                print(f"  >>> EVAL upd={upd} at {args.train_time_limit:g} s: " + " | ".join(
+                    f"{name}={e['successes']}/16 (coins mean={e['mean_purple_coins']}, max={e['max_purple_coins']})"
+                    for name, e in zip(("greedy", "sampled"), longer)), flush=True)
             score = (ev_g["successes"] + ev_s["successes"], ev_g["mean_purple_coins"] + ev_s["mean_purple_coins"])
             if score > best_score:
                 best_score = score
@@ -1060,6 +1292,12 @@ def main() -> None:
         seed=4000,
         record_best_traj=run_dir / "best_chaos_sampled.json",
     )
+    final_training_limit = None
+    if args.train_time_limit > 0:
+        final_training_limit = evaluate_policy(
+            agent, train_level, args.variant, rep_n, device, episodes=16, greedy=True, seed=3000,
+            record_best_traj=run_dir / "best_chaos_training_limit.json", time_scale=time_scale,
+        )
     transfer_smg1_g = evaluate_policy(
         agent,
         args.transfer_level,
@@ -1085,7 +1323,7 @@ def main() -> None:
 
     dt = time.perf_counter() - t0
     report = {
-        "algorithm": f"hybrid_spatial_cnn_{in_ch}x{g_sz}x{g_sz}_egocentric_ppo_action26_rep4",
+        "algorithm": f"hybrid_spatial_cnn_{in_ch}x{g_sz}x{g_sz}_egocentric_ppo_action{num_actions}_rep4",
         "vec_dim": vec_dim,
         "grid_shape": [in_ch, g_sz, g_sz],
         "surface_channels": args.surface_channels,
@@ -1106,6 +1344,14 @@ def main() -> None:
         "best_checkpoint_update": int(ckpt["update"]),
         "final_chaos_greedy": final_chaos_g,
         "final_chaos_sampled": final_chaos_s,
+        "resumed_from": args.resume,
+        "num_actions": num_actions,
+        "restart_prob": args.restart_prob,
+        "restart_stars": restart_stars,
+        "best_restart_coins": restart_best,
+        "fresh_train_stars_within_120s": fast_stars if args.train_time_limit > 0 else None,
+        "train_time_limit_seconds": args.train_time_limit or None,
+        "final_training_limit_greedy": final_training_limit,
         "transfer_smg1_greedy": transfer_smg1_g,
         "transfer_smg1_sampled": transfer_smg1_s,
         "history": history,

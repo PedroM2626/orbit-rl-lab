@@ -339,6 +339,45 @@ Using `tools/train_chaos_rl.py` (pure on-policy PPO with **zero human route** an
      - **Correction of earlier explanations.** Earlier text in this section attributed the failures to "vanished green/yellow tiles". That was a hypothesis, never verified (this diagnostic does not test tile vanishing). What is measured is the two terminal events above.
      - **Open hypotheses (untested).** (a) The policy inputs (nearest-coin vectors, coin/burned/player/clone/star grid, `20` distance LiDAR rays) contain no surface-type information, so a lethal-mud triangle and a safe triangle at the same distance look identical; more training cannot fix a missing signal. (b) With `gamma = 0.994` per decision (`4` simulator steps) a death `40 s` (`~1,200` decisions) before the timer ends is discounted by `~10^-3`, and the death penalty (`-3.0`) equals one coin, so forfeiting the remaining coins is weakly penalised. Training is not saturated (`mean_ep_coins: 28.6 → 43.6` over `52M` steps; entropy `1.37` of a maximum `ln 26 = 3.26`), but these two points suggest a controlled comparison (static lethal-surface channel; higher `gamma`/penalty) at equal steps before spending more compute on plain continuation.
 
+### Luigi's Purple Coin Chaos completed: go-to-coin policy and simulator search (11 December 2026)
+
+100 purple coins and the star from the start in **102.47 s** of the level's `120 s`, with 2 damage
+(6 of the simulator's 8 health). Replayed on the unchanged level, with both the CPU and the GPU
+build of the library and three seeds. This supersedes "remains open" above.
+
+**It is not a policy playing by itself.** The run was found with the simulator's snapshots:
+
+1. `tools/train_chaos_goto_rl.py`: PPO for "walk to the coin shown", starting from the best
+   chaos PPO checkpoint. The checkpoint used (second round) had `300` updates of `131k`
+   decisions after a first round of `250`.
+2. `tools/plan_chaos_completion.py`: a beam per number of coins over which coin to take next,
+   ranked by time spent plus the length of the spanning tree over the coins left and the star.
+   Far targets are walked by stops over the floor that is left (`tools/chaos_waypoints.py`).
+   `384` states, `16` targets each; about half an hour; all `100` coins by `98.4 s`.
+3. `tools/finish_chaos_completion.py`: the last stretch to the star, which hangs above the
+   floor. Found in under a minute.
+
+No human route or waypoint enters, but the search reads coin positions and floor geometry from
+the game state, restores states, and trained and searched with a `240 s` limit (only a run
+within `120 s` counts). Actions are the `42` of `--long-jumps`; without the long jump the
+central coins cannot be reached.
+
+**A network that plays it.** `tools/clone_chaos_completion.py` teaches the policy the decisions
+of this one run. Greedy, from observations, it completes `1/1`; with sampled actions `0/16`
+(mean `47.1` coins, max `94`). On Luigi's Purple Coins (SMG1, a wall under other gravity, which
+the top-down map does not represent) it takes `0` coins. It memorizes one run of a
+deterministic simulator and shows no robustness.
+
+**A bug that limited every earlier map-based run.** The trainer's coin map removed a coin within
+`1.55 m` of Mario; the simulator takes it within `1.0 m` (body `0.45` plus coin `0.55`). Coins
+vanished from the map while the simulator still held them, which also capped the planner at `94`.
+`tests/test_chaos_device_obs.py` now compares the trackers with the simulator along the
+recorded run. The earlier map-based policies (up to `86/100` above) were trained with this bug.
+
+Not checked: the run in Dolphin, and Galaxy's real `3` health (the `2` damage would leave `1`).
+Record: [chaos_completion_policy_20261211.json](../benchmarks/chaos_completion_policy_20261211.json)
+(the decisions, the replay and the network's results). The level file and checkpoints are local.
+
 Report artifacts: [sweet_sweet_clean_rrt_gru_20261208.json](../benchmarks/sweet_sweet_clean_rrt_gru_20261208.json), [center_original_native_rust_explore_20261208.json](../benchmarks/center_original_native_rust_explore_20261208.json), [center_active_enemies_explore_20261208.json](../benchmarks/center_active_enemies_explore_20261208.json), [ttc_ds_optin_actors_explore_20261208.json](../benchmarks/ttc_ds_optin_actors_explore_20261208.json), [center_original_zero_route_gru_20261208.json](../benchmarks/center_original_zero_route_gru_20261208.json), [center_original_track_a_gru_20261208.json](../benchmarks/center_original_track_a_gru_20261208.json), [sweet_sweet_go_explore_solve_20261207.json](../benchmarks/sweet_sweet_go_explore_solve_20261207.json), [sweet_sweet_go_explore_phase2_gru_20261207.json](../benchmarks/sweet_sweet_go_explore_phase2_gru_20261207.json), [ttc_n64_star04_rrt_star_and_ds_transfer_20261207.json](../benchmarks/ttc_n64_star04_rrt_star_and_ds_transfer_20261207.json), [center_of_the_universe_rrt_solve_20261207.json](../benchmarks/center_of_the_universe_rrt_solve_20261207.json), [ttc_ds_star04_ds_mario_rrt_20261208.json](../benchmarks/ttc_ds_star04_ds_mario_rrt_20261208.json), [ttc_ds_star04_n64_ctrl_rrt_20261208.json](../benchmarks/ttc_ds_star04_n64_ctrl_rrt_20261208.json), [center_original_course_rrt_20261208.json](../benchmarks/center_original_course_rrt_20261208.json), and prior TTC N64 ablations ([seed 0](../benchmarks/ttc_n64_star04_go_explore_solve_20261207.json), [seed 1](../benchmarks/ttc_n64_star04_go_explore_s1_20261207.json), [band30m](../benchmarks/ttc_n64_star04_go_explore_band30m_20261207.json), [hybrid_ppo](../benchmarks/ttc_n64_star04_hybrid_ppo_20261207.json)).
 
 Academic figures (generated from real benchmark JSONs via `tools/generate_doc_figures.py`): [Sweet Sweet Track A/B & Pixels](media/fig_sweet_sweet_benchmark.png), [TTC Climb & N64→DS Transfer](media/fig_ttc_climb_and_transfer.png), [3D Zero-Route Trajectories](media/fig_3d_trajectories.png), and [Measured Throughput](media/fig_throughput_comparison.png).
