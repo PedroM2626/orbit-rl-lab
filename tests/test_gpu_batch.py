@@ -4,8 +4,10 @@ Skipped without PyTorch, a CUDA device and the library from `tools/build.ps1 -Gp
 `tools/verify_gpu.py` runs the same comparison over every level.
 """
 
+import json
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 import unittest
 
 import numpy as np
@@ -121,6 +123,39 @@ class GpuBatchTest(unittest.TestCase):
             first, held = actions(rng, 32)
             gpu.step_repeat(first, held, 8)
         self.assertLess(max(gpu.used_bytes(i) for i in range(32)), block // 2)
+
+    def test_replay_clones_use_no_more_block_as_they_appear(self):
+        # Ten clones, one more each second. Mario runs straight, so none reaches him.
+        level = {
+            "schema_version": 1,
+            "id": "clone_blocks",
+            "name": "Replay clones",
+            "spawn": {"position": [0.0, 0.45, 0.0]},
+            "bounds": {"min": [-300.0, -50.0, -300.0], "max": [300.0, 100.0, 300.0]},
+            "max_steps": 3600,
+            "platforms": [
+                {"id": "floor", "position": [0.0, -0.5, 0.0], "size": [400.0, 1.0, 400.0]}
+            ],
+            "clones": [
+                {"id": f"echo{i}", "delay_seconds": i + 1.0, "radius": 0.5, "kind": "kill"}
+                for i in range(10)
+            ],
+        }
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)  # Reading a state loads the level again.
+        path = Path(folder.name) / "clones.json"
+        path.write_text(json.dumps(level), encoding="utf-8")
+        gpu, cpu = self.pair(path, "", 4)
+        forward = np.tile(np.float32([0, 1, 0, 0, 0]), (4, 1))
+        used = []
+        for _ in range(150):
+            obs, _, term, trunc, _ = gpu.step_repeat(forward, forward, 4)
+            np.testing.assert_array_equal(obs, cpu.step_repeat(forward, forward, 4)[0])
+            self.assertFalse((term | trunc).any())
+            used.append(gpu._gpu.used_bytes(0))
+        self.assertEqual(len(gpu.state(0)["clone_positions"]), 10)
+        self.assertEqual(gpu.state(0), cpu.state(0))
+        self.assertEqual(max(used), used[0])
 
     def test_camera_images_and_feature_observations_match_the_cpu(self):
         for name, variant in LEVELS:

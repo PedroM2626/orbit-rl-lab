@@ -178,6 +178,9 @@ which the trainer does not use because it made no clear difference):
   levels with many moving objects). `env.device_bytes` and `env.used_bytes(i)`
   report it. An environment that outgrows its block stops the call with an error
   naming the kernel and source line; reset the batch.
+- The block is filled in order, and only the latest allocation can grow in place
+  or be given back. A list built on every step is safe on its own; one that grows
+  while another is being built leaves its old buffer behind until the next reset.
 
 ## Layout
 

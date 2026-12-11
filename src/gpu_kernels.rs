@@ -67,6 +67,24 @@ unsafe impl core::alloc::GlobalAlloc for SlabHeap {
         (*slab).next = next;
         at as *mut u8
     }
+    /// The latest allocation grows where it is. The default would leave every smaller
+    /// buffer of a list collected on each step (`clone_positions`) behind it.
+    unsafe fn realloc(&self, p: *mut u8, layout: core::alloc::Layout, size: usize) -> *mut u8 {
+        let slab = Self::block();
+        if p as u64 + layout.size() as u64 == (*slab).next {
+            let next = p as u64 + size as u64;
+            if next > (*slab).end {
+                return core::ptr::null_mut();
+            }
+            (*slab).next = next;
+            return p;
+        }
+        let to = self.alloc(core::alloc::Layout::from_size_align_unchecked(size, layout.align()));
+        if !to.is_null() {
+            core::ptr::copy_nonoverlapping(p, to, layout.size().min(size));
+        }
+        to
+    }
     /// Only the latest allocation can be given back, which covers temporaries.
     unsafe fn dealloc(&self, p: *mut u8, layout: core::alloc::Layout) {
         let slab = Self::block();
