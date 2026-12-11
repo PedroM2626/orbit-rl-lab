@@ -8,6 +8,9 @@ back to the star, through emptied coin spots if needed. No route is given. A com
 replayed from the start in a fresh environment before it counts.
 
     python tools/plan_chaos_completion.py runs/<goto>/last.pt --out runs/<plan>
+
+`--level` and `--variant` point it at another level; one with another gravity is shown to
+the policy and the map turned to the chaos frame (`chaos_level_view.py`).
 """
 
 import argparse
@@ -23,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "python"), str(ROOT / "tools")]
 from mario_rl import BatchEnv
 import train_chaos_spatial_rl as chaos
+from chaos_level_view import TurnedEnv, frame, view_level
 from chaos_waypoints import Waypoints
 from train_chaos_goto_rl import LEG_DECISIONS, LEVEL, REPEAT, SEED, VARIANT, Goto
 from search_chaos_completion import full_path, save_json
@@ -34,19 +38,34 @@ class State:
     __slots__ = ("snapshot", "row", "controls", "previous", "path", "score", "key", "mask", "position")
 
 
-def tour_lengths(positions, alive, points, between):
+def goal(level: str, variant: str, coins: int) -> tuple[int, int]:
+    """Coins the level's star asks for, and the level's own limit in controls."""
+    document = json.loads(Path(level).read_text(encoding="utf-8"))
+    entry = next(v for v in document["variants"] if v["id"] == variant)
+    star = next(c for c in document["collectibles"] if c.get("id") == entry.get("goal_star"))
+    return (star.get("requires", {}).get("purple_coins", coins),
+            entry.get("max_steps", document.get("max_steps")))
+
+
+def tour_lengths(positions, alive, points, between, wanted=None):
     """Meters of the minimum spanning tree over Mario, the coins left and the star: how much
     walking a state still has ahead, roughly. `positions` (m, 3), `alive` (m, coins)."""
-    nodes = torch.cat([alive, torch.ones_like(alive[:, :1])], 1)  # the star is always one
+    # The star is always one of them, except when only some of the coins are wanted
+    # (`wanted`, per state): then the tree is that many coins grown from Mario.
+    nodes = torch.cat([alive, torch.full_like(alive[:, :1], wanted is None)], 1)
     rows = torch.arange(len(alive), device=alive.device)
     best = torch.cdist(positions, points).masked_fill(~nodes, float("inf"))
     total = torch.zeros(len(alive), device=alive.device)
-    for _ in range(int(nodes.sum(1).max())):
+    for grown in range(int(nodes.sum(1).max() if wanted is None else wanted.max())):
         value, j = best.min(1)
         found = torch.isfinite(value)
+        if wanted is not None:
+            found &= grown < wanted
         total += torch.where(found, value, 0.0)
         nodes[rows[found], j[found]] = False
         best = torch.minimum(best, between[j]).masked_fill(~nodes, float("inf"))
+    if wanted is not None:  # nothing left to take: the way to the star
+        total += torch.where(wanted <= 0, (positions - points[-1]).norm(dim=1), 0.0)
     return total
 
 
@@ -59,6 +78,8 @@ def main() -> int:
     parser.add_argument("--temperature", type=float, default=0.7)
     parser.add_argument("--speed", type=float, default=8.0, help="meters per second assumed for the walking left")
     parser.add_argument("--time-limit", type=float, default=240.0)
+    parser.add_argument("--level", default=LEVEL)
+    parser.add_argument("--variant", default=VARIANT)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--from-path", type=Path, action="append", default=[], help="start from saved paths")
     parser.add_argument("--from-coins", type=int, default=0, help="cut each --from-path where it has this many coins")
@@ -68,7 +89,9 @@ def main() -> int:
     rng = np.random.default_rng(args.seed)
 
     level = str(args.out / "plan_level.json")  # disc-derived: stays under runs/
-    chaos.raise_time_limit(LEVEL, VARIANT, args.time_limit, Path(level))
+    chaos.raise_time_limit(args.level, args.variant, args.time_limit, Path(level))
+    matrix = frame(args.level, args.variant)
+    view = view_level(args.level, args.variant, matrix, args.out / "view_level.json")
     checkpoint = torch.load(args.checkpoint, map_location="cuda", weights_only=True)
     num_actions = checkpoint["state_dict"]["actor.bias"].shape[0]
     agent = chaos.HybridSpatialEgocentricAgent(
@@ -80,15 +103,17 @@ def main() -> int:
 
     beam, k = args.beam, args.targets
     n = beam * k
-    env = BatchEnv(level, variant=VARIANT, num_envs=n, seed=SEED)
+    env = TurnedEnv(level, matrix, variant=args.variant, num_envs=n, seed=SEED)
     env.reset(seed=SEED)
     tracker = chaos.DeviceSpatialMapTracker(
-        LEVEL, VARIANT, n, grid_size=checkpoint["grid_size"], surface_channels=True
+        view, args.variant, n, grid_size=checkpoint["grid_size"], surface_channels=True
     )
     tracker.reset_all(env.observations)
     goto = Goto(env, tracker)
     coins = goto.coins
     total = len(coins)
+    needed, limit = goal(args.level, args.variant, total)
+    print(f"{total} coins, the star asks for {needed} within {limit / 30:.0f} s", flush=True)
     star = np.asarray(tracker.star_pos, np.float32)
     # One more "coin" at the star, to walk to once all are taken.
     star_index = total
@@ -132,7 +157,7 @@ def main() -> int:
             state.path = (None, np.array(decisions[:used], np.int16))
             state.mask = tracker.coin_alive[0, :total].cpu().numpy()
             state.position, state.score, state.key = raw[0, 0:3] * 50.0, -used * REPEAT / 30.0, number
-            beams.setdefault(taken, {})[number] = state
+            beams.setdefault(min(taken, needed), {})[number] = state
             print(f"from {path}: {taken} coins at {used * REPEAT / 30:.1f} s", flush=True)
     level_index = 0
     while beams:
@@ -152,7 +177,7 @@ def main() -> int:
         # With fewer states than the beam holds, each is tried again: more samples where
         # they die the most.
         chosen = [chosen[i % len(chosen)] for i in range(beam)]
-        returning = level_index >= total
+        returning = level_index >= needed
 
         first = np.full(n, -1)
         second = np.full(n, -1)
@@ -200,7 +225,7 @@ def main() -> int:
         cost = navigator.field(goals, navigator.open_nodes(tracker.col_triggered_step))
         # Half of the tries at a target over 20 m away walk there by stops.
         guided = (np.linalg.norm(goto.coins[np.maximum(first, 0)] - raw[:, 0:3] * 50.0, axis=1) > 20.0) & (np.arange(n) % 2 == 0)
-        for decision in range(LEG_DECISIONS * (2 if returning or total - level_index <= 20 else 1)):
+        for decision in range(LEG_DECISIONS * (2 if returning or needed - level_index <= 20 else 1)):
             spots, stopping = navigator.next(torch.as_tensor(raw[:, 0:3] * 50.0, device=device), goals, cost)
             stops = np.where((stopping.cpu().numpy() & guided)[:, None], spots.cpu().numpy(), np.nan)
             vector, grid, _ = goto.observe(raw, first, second, previous, stops)
@@ -218,7 +243,7 @@ def main() -> int:
                     if best_success is None or controls[i] < best_success:
                         best_success = int(controls[i])
                         decisions = full_path(chosen[i // k].path) + [int(a) for a in history[i, : decision + 1]]
-                        report(args.out, level, decisions, num_actions, best_success)
+                        report(args.out, level, decisions, num_actions, best_success, args.variant, needed, limit)
                 done |= term | trunc
             previous = firsts[action].astype(np.float32)
 
@@ -236,11 +261,12 @@ def main() -> int:
                 index = np.flatnonzero(here)
                 alive_here = alive_now[torch.as_tensor(index, device="cuda")]
                 places = torch.as_tensor(raw[index, 0:3] * 50.0, device="cuda")
-                left = tour_lengths(places, alive_here.clone(), points, spans).cpu().numpy()
+                wanted = None if needed == total else (needed - (total - alive_here.sum(1))).clamp(min=0)
+                left = tour_lengths(places, alive_here.clone(), points, spans, wanted).cpu().numpy()
                 masks = alive_here.cpu().numpy()
                 for j, i in enumerate(index):
                     position = raw[i, 0:3] * 50.0
-                    level_to = level_index + 1 if returning else total - int(masks[j].sum())
+                    level_to = level_index + 1 if returning else min(needed, total - int(masks[j].sum()))
                     if level_to <= level_index:
                         continue
                     score = -float(controls[i]) / 30.0 - float(left[j]) / args.speed
@@ -268,8 +294,8 @@ def main() -> int:
         reached_levels = [c for c in beams if c > level_index]
         if reached_levels:
             top = max(reached_levels)
-            if min(top, total) > best_coins:
-                best_coins = min(top, total)
+            if min(top, needed) > best_coins:
+                best_coins = min(top, needed)
             leader = max(beams[top].values(), key=lambda s: s.score)
             if level_index % 5 == 0 or returning:
                 low = min(reached_levels)
@@ -278,39 +304,40 @@ def main() -> int:
                       f"{len(beams[low]):5d} states at {low}, soonest {soonest / 30:6.1f} s | furthest {top} "
                       f"at {leader.controls / 30:.1f} s", flush=True)
             save_json(args.out / "best_path.json", {
-                "coins": min(top, total), "controls": leader.controls, "seed": SEED,
+                "coins": min(top, needed), "controls": leader.controls, "seed": SEED,
                 "num_actions": num_actions, "decisions": full_path(leader.path),
             })
-        if returning and (level_index >= total + 40 or best_success is not None and best_success <= LIMIT):
+        if returning and (level_index >= needed + 40 or best_success is not None and best_success <= limit):
             break
     env.close()
     print(f"Most coins {best_coins}. " + (
         f"Star in {best_success / 30:.1f} s." if best_success is not None else "No star."), flush=True)
-    return 0 if best_success is not None and best_success <= LIMIT else 1
+    return 0 if best_success is not None and best_success <= limit else 1
 
 
-def report(out, level, decisions, num_actions, controls):
+def report(out, level, decisions, num_actions, controls, variant=VARIANT, needed=100, limit=LIMIT):
     """Replays the decisions from the start in a fresh environment and writes what happened."""
     firsts, holds = chaos.action_tables(num_actions)
-    with BatchEnv(level, variant=VARIANT, num_envs=1, seed=SEED) as env:
+    with BatchEnv(level, variant=variant, num_envs=1, seed=SEED) as env:
         env.reset(seed=SEED)
-        coins = 0
+        coins = 0  # purple coins, from the simulator: other items give rewards too
         success = False
         health = 8
         for decision in decisions:
             for control in range(REPEAT):
                 _, native, term, trunc, _ = env.step((firsts if control == 0 else holds)[[decision]])
-                coins += int(0.05 <= native[0] < 25.0)
                 success |= bool(native[0] >= 25.0)
                 if term[0] or trunc[0]:
                     break
+            state = env.state(0)
+            coins = state["purple_coins"]
             if success:
                 break
-            health = env.state(0)["health"]
-    verified = success and coins >= 100
+            health = state["health"]
+    verified = success and coins >= needed
     save_json(out / "completion.json", {
         "verified": verified, "controls": controls, "seconds": round(controls / 30, 2),
-        "within_120_s": controls <= LIMIT, "damage_taken": 8 - health, "replay_coins": coins,
+        "within_limit": controls <= limit, "limit_seconds": limit / 30, "damage_taken": 8 - health, "replay_coins": coins,
         "seed": SEED, "num_actions": num_actions, "decisions": decisions,
     })
     print(f"COMPLETION in {controls / 30:.1f} s verified={verified} coins={coins} damage={8 - health}", flush=True)

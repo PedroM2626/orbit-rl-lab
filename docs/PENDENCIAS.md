@@ -994,7 +994,9 @@ de hardware ou demonstração de superioridade de um algoritmo.
 - Luigi's Purple Coin Chaos: concluída desde o início em 102,47 s (limite de 120 s, 2 de dano)
   por uma política que anda até uma moeda mais uma busca no simulador que escolhe a ordem.
   Falta uma política que a conclua sem a busca: a rede que imita essa execução faz 1/1 gulosa e
-  0/16 amostrada, e no SMG1 pega 0 moedas. Os treinos anteriores com mapa viam um mapa errado
+  0/16 amostrada, e no SMG1 pega 0 moedas. Já o agente de alvo com a busca, sem treino novo,
+  conclui o Purple Coins do SMG1 em 101,47 s (limite de 180 s, sem dano); a rodada não foi
+  conferida no Dolphin. Os treinos anteriores com mapa viam um mapa errado
   (moedas sumiam a 1,55 m; o simulador coleta a 1,0 m, já corrigido).
   [Registro](TWO_TRACK_BENCHMARK.md#luigis-purple-coin-chaos-completed-go-to-coin-policy-and-simulator-search-11-december-2026).
 - Obter conclusões do tutorial sem mortes de forma estável entre treinos e sob

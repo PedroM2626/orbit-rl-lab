@@ -378,6 +378,27 @@ Not checked: the run in Dolphin, and Galaxy's real `3` health (the `2` damage wo
 Record: [chaos_completion_policy_20261211.json](../benchmarks/chaos_completion_policy_20261211.json)
 (the decisions, the replay and the network's results). The level file and checkpoints are local.
 
+#### The same agent and search on Luigi's Purple Coins (SMG1)
+
+100 purple coins and the star in **101.47 s** of the level's `180 s`, with no damage. The
+go-to-coin policy was trained only on the chaos level and used as it is; `plan_chaos_completion.py`
+(`--level`, `--variant`) searched the coin order with `256` states of `16` targets in about 24
+minutes. Replayed on the unchanged level with both builds of the library and three seeds.
+
+SMG1's coins stand on a wall under gravity `-Z`. `tools/chaos_level_view.py` turns positions,
+velocity, facing and the geometry of the policy's map so that the wall looks like the chaos floor;
+sensing and stick inputs are already relative to gravity. The trainer's coin map also no longer
+removes a purple coin when a coin or 1-Up elsewhere gives a reward.
+
+In the simulator only `71` of the `150` coins have floor below them, so at least `29` of the `100`
+are taken while crossing holes. Always walking to the nearest coin falls into one after at most
+`8` coins (`1024` sampled episodes); the search is what avoids that.
+
+As on the chaos level, this is a search with the simulator's snapshots, not a policy playing by
+itself. Not checked: the run in Dolphin, and the rotating platforms, which the importer leaves
+turning all the time because their move conditions are not ported.
+Record: [smg1_purple_coins_search_20261211.json](../benchmarks/smg1_purple_coins_search_20261211.json).
+
 Report artifacts: [sweet_sweet_clean_rrt_gru_20261208.json](../benchmarks/sweet_sweet_clean_rrt_gru_20261208.json), [center_original_native_rust_explore_20261208.json](../benchmarks/center_original_native_rust_explore_20261208.json), [center_active_enemies_explore_20261208.json](../benchmarks/center_active_enemies_explore_20261208.json), [ttc_ds_optin_actors_explore_20261208.json](../benchmarks/ttc_ds_optin_actors_explore_20261208.json), [center_original_zero_route_gru_20261208.json](../benchmarks/center_original_zero_route_gru_20261208.json), [center_original_track_a_gru_20261208.json](../benchmarks/center_original_track_a_gru_20261208.json), [sweet_sweet_go_explore_solve_20261207.json](../benchmarks/sweet_sweet_go_explore_solve_20261207.json), [sweet_sweet_go_explore_phase2_gru_20261207.json](../benchmarks/sweet_sweet_go_explore_phase2_gru_20261207.json), [ttc_n64_star04_rrt_star_and_ds_transfer_20261207.json](../benchmarks/ttc_n64_star04_rrt_star_and_ds_transfer_20261207.json), [center_of_the_universe_rrt_solve_20261207.json](../benchmarks/center_of_the_universe_rrt_solve_20261207.json), [ttc_ds_star04_ds_mario_rrt_20261208.json](../benchmarks/ttc_ds_star04_ds_mario_rrt_20261208.json), [ttc_ds_star04_n64_ctrl_rrt_20261208.json](../benchmarks/ttc_ds_star04_n64_ctrl_rrt_20261208.json), [center_original_course_rrt_20261208.json](../benchmarks/center_original_course_rrt_20261208.json), and prior TTC N64 ablations ([seed 0](../benchmarks/ttc_n64_star04_go_explore_solve_20261207.json), [seed 1](../benchmarks/ttc_n64_star04_go_explore_s1_20261207.json), [band30m](../benchmarks/ttc_n64_star04_go_explore_band30m_20261207.json), [hybrid_ppo](../benchmarks/ttc_n64_star04_hybrid_ppo_20261207.json)).
 
 Academic figures (generated from real benchmark JSONs via `tools/generate_doc_figures.py`): [Sweet Sweet Track A/B & Pixels](media/fig_sweet_sweet_benchmark.png), [TTC Climb & N64→DS Transfer](media/fig_ttc_climb_and_transfer.png), [3D Zero-Route Trajectories](media/fig_3d_trajectories.png), and [Measured Throughput](media/fig_throughput_comparison.png).

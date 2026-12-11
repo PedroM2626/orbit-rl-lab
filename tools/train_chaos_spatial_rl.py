@@ -302,7 +302,10 @@ class SpatialMapTracker:
                 missed = (reward[act_ids] >= 0.05) & (reward[act_ids] < 25.0) & ~newly
                 for k in np.flatnonzero(missed):
                     i = act_ids[k]
-                    self.coin_alive[i, np.where(self.coin_alive[i], d2[k], np.inf).argmin()] = False
+                    near = np.where(self.coin_alive[i], d2[k], np.inf)
+                    # Other items reward too: only a coin this close can have been taken.
+                    if near.min() <= (self.pickup + 1.5) ** 2:
+                        self.coin_alive[i, near.argmin()] = False
 
     def build_grid_and_clone_feats(
         self, raw_obs: np.ndarray, has_coins: np.ndarray
@@ -466,7 +469,9 @@ class DeviceSpatialMapTracker(SpatialMapTracker):
             if reward is not None:
                 got = torch.as_tensor(reward, device=self.device)
                 missed = active & (got >= 0.05) & (got < 25.0) & ~newly
-                nearest = d2.masked_fill(~self.coin_alive, float("inf")).argmin(1)
+                distance, nearest = d2.masked_fill(~self.coin_alive, float("inf")).min(1)
+                # Other items reward too: only a coin this close can have been taken.
+                missed &= distance <= (self.pickup + 1.5) ** 2
                 self.coin_alive[self.env_idx, nearest] &= ~missed
 
     def observe(self, env, raw_obs, prev_act, sense_buf):
