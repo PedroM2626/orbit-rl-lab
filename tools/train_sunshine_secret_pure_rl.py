@@ -65,6 +65,46 @@ class CountArchive(Archive):
         return pick
 
 
+def save_archive(path, archive, lineage_of, meta):
+    """The archive as plain data. Snapshots only live inside the process, so each cell keeps its actions from the spawn."""
+    cells = [{"cell": [int(v) for v in key], "lineage": [int(a) for a in lineage_of[key]], "elapsed": float(e["elapsed"]),
+              "distance": float(e["distance"]), "health": int(e["health"]), "chosen": int(e["chosen"]),
+              "seen": int(e["seen"])} for key, e in archive.cells.items()]
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps({**meta, "cells": cells}))
+    temporary.replace(path)
+
+
+def restore_archive(env, archive, cells, goal, repeat, cell_size, seed=0):
+    """Rebuild the snapshots by replaying each cell's actions from the spawn, one cell per environment.
+
+    A cell is kept only if the replay ends where it was recorded. Returns the actions of the kept cells."""
+    lineage_of = {}
+    n = env.num_envs
+    for first in range(0, len(cells), n):
+        group = cells[first:first + n]
+        env.reset(seed=seed)
+        lengths = np.array([len(c["lineage"]) for c in group])
+        table = np.zeros((n, int(lengths.max())), np.int64)
+        for i, c in enumerate(group):
+            table[i, :lengths[i]] = c["lineage"]
+        alive = np.ones(len(group), bool)
+        for step in range(int(lengths.max()) + 1):
+            for i in np.flatnonzero(alive & (lengths == step)):
+                c, position = group[i], env.observations[i, :3] * 50.0
+                key = tuple(c["cell"])
+                if (tuple(np.floor(position / cell_size).astype(int).tolist()) == key
+                        and abs(float(np.linalg.norm(position - goal)) - c["distance"]) < 0.05):
+                    archive.cells[key] = {"snapshot": env.snapshot(int(i)), "key": key,
+                                          **{k: c[k] for k in ("elapsed", "distance", "health", "chosen", "seen")}}
+                    lineage_of[key] = c["lineage"]
+            if step == table.shape[1]:
+                break
+            _, terminated, truncated = step_decision(env, table[:, step], repeat)
+            alive &= ~((terminated | truncated)[:len(group)] & (lengths > step + 1))
+    return lineage_of
+
+
 def build_actions():
     """Eight-column rows [x, z, jump, crouch, spin, dive, switch, pitch].  Index 0 idle; 1-8 run; 9-16 run+jump;
     17 crouch; 18 crouch+jump; 19-26 run+crouch+jump; 27-34 run+dive; 35 dive."""
@@ -338,6 +378,8 @@ def main():
     P.add_argument("--spawn-share", type=float, default=0.1)
     P.add_argument("--random-share", type=float, default=0.2, help="backward phase: starts anywhere on the lineage")
     P.add_argument("--resume", type=Path, help="run folder: start from its latest.pt policy and its lineage (skip exploration)")
+    P.add_argument("--resume-archive", type=Path, help="run folder: rebuild its exploration archive from archive.json and "
+                   "go on exploring, with its latest.pt policy and novelty networks")
     P.add_argument("--frontier", type=int, default=0, help="backward phase: start most episodes within this many start states of "
                    "the latest one the policy still fails (0 = the original receding band)")
     P.add_argument("--weighted-starts", action="store_true", help="backward phase: favour start states the policy still fails")
@@ -426,6 +468,9 @@ def main():
     val_buf = torch.zeros((T, n), device=device)
 
     archive = CountArchive(rng, args.goal_bias)
+    archive_meta = {"level": args.level.name, "variant": args.variant, "repeat": R, "actions": len(ACTIONS),
+                    "cell_size": args.archive_cell}
+    best_m = float("inf")  # the closest any episode of this run has stood to the Shine
     lineage_of = {}  # archive cell key -> list of action indices from the spawn
     start_lineage = [[] for _ in range(n)]  # lineage of the snapshot each slot started from
     act_log = ActionLog(n)
@@ -551,8 +596,12 @@ def main():
         print(json.dumps(rec), flush=True)
         log.write(json.dumps(rec) + "\n")
         log.flush()
-        torch.save({"model": model.state_dict(), "update": update, "transitions": total, "phase": phase,
+        novelty = {} if rnd is None else {"rnd": rnd.state_dict(), "int_value": int_value.state_dict(),
+                                          "novelty_stats": [(s.mean, s.var, s.count) for s in (rnd.stat, int_rms)]}
+        torch.save({"model": model.state_dict(), "update": update, "transitions": total, "phase": phase, **novelty,
                     "actions": ACTIONS.tolist(), "repeat": R, "mask_obs": MASK, "crouch_tap": bool(HOLD[:, 3].sum() == 0), "air_crouch_mask": AIR_CROUCH_MASK}, args.out / "latest.pt")
+        if phase == "explore" and archive.cells:
+            save_archive(args.out / "archive.json", archive, lineage_of, archive_meta)
         near = min(g["closest_goal_m_best"], s["closest_goal_m_best"])
         if near < best_eval.get("near", 1e9):  # furthest progress seen by an eval, kept even without a success
             best_eval["near"] = near
@@ -583,6 +632,24 @@ def main():
         band_back = min(args.resume_band, len(chain)) if args.resume_band else len(chain)
         print(f"[resume] policy and {len(lineage_full)}-decision lineage from {args.resume}; {len(chain)} start states",
               flush=True)
+        restart(np.ones(n, bool))
+    elif args.resume_archive:
+        document = json.loads((args.resume_archive / "archive.json").read_text())
+        for field, value in archive_meta.items():
+            assert document[field] == value, f"archive {field} is {document[field]!r}, this run has {value!r}"
+        saved = torch.load(args.resume_archive / "latest.pt", map_location=device, weights_only=False)
+        model.load_state_dict(saved["model"])  # over --init-policy, which a retried run still carries
+        if rnd is not None and "rnd" in saved:
+            rnd.load_state_dict(saved["rnd"])
+            int_value.load_state_dict(saved["int_value"])
+            for stat, (mean, var, count) in zip((rnd.stat, int_rms), saved["novelty_stats"]):
+                stat.mean, stat.var, stat.count = mean, var, count
+        lineage_of.update(restore_archive(env, archive, document["cells"], goal, R, args.archive_cell))
+        assert archive.cells, "no archive cell could be replayed"
+        save_archive(args.out / "archive.json", archive, lineage_of, archive_meta)
+        print(f"[resume] rebuilt {len(archive.cells)} of {len(document['cells'])} archive cells from {args.resume_archive}",
+              flush=True)
+        env.reset(seed=args.seed)
         restart(np.ones(n, bool))
     deadline = t0 + args.hours * 3600
     update = 0
@@ -768,11 +835,12 @@ def main():
                 band_back = min(len(chain), band_back + max(1, band_back // 6))
                 band_stats.clear()
         seconds = time.perf_counter() - t0
+        best_m = min(best_m, float(grounded_best.min()))
         record = {"update": update, "transitions": total, "minutes": round(seconds / 60, 1),
                   "sps": round(total / seconds), "phase": phase, "archive_cells": len(archive.cells),
                   "band_back": band_back, "chain": len(chain) if chain else 0,
                   "frontier": frontier() if chain and args.frontier else None,
-                  "closest_m": round(float(grounded_best.min()), 1), **wins, **stats, **extra}
+                  "closest_m": round(float(grounded_best.min()), 1), "best_m": round(best_m, 1), **wins, **stats, **extra}
         print(json.dumps(record), flush=True)
         log.write(json.dumps(record) + "\n")
         log.flush()

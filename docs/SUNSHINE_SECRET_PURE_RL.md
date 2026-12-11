@@ -20,6 +20,10 @@ has been transferred to Dolphin.
 
 - PPO, two simulator controls (30 Hz) per decision, 512 environments.
 - Exploration restores states the agent itself reached, kept in a coarse position archive.
+- Since 11 December the archive is saved as `archive.json`: each cell's actions from the spawn.
+  `--resume-archive RUN` replays them, keeps the cells that end where they were recorded, and goes
+  on exploring with that run's policy and novelty networks. In a short test on `coro_ex4`,
+  `rico_ex1` and `sirena_ex1`, every saved cell was rebuilt.
 - When a lineage of the agent's own actions reaches the Shine, training restarts from points along
   it, moving backwards towards the spawn.
 - On long courses the average over all start points hid a part the policy never passed.
@@ -73,7 +77,9 @@ first run without the idle cut. `coro_ex4` and `rico_ex1` did not move in those 
 
 A later 90-minute `rico_ex1` run with `--goal-bias 0` (explained below) came within 62.9 m, where
 no earlier run had passed 86.4 m. It did not reach the Shine. This is a single run, and which part
-of the course it got past was not checked.
+of the course it got past was not checked. It was still reaching about 64 m when it ended. A 3-hour
+run from its policy then started with an empty archive, since the archive was not saved at that time,
+and did not pass 86.4 m.
 
 ### What a random search shows
 
