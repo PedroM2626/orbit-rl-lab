@@ -79,7 +79,8 @@ A later 90-minute `rico_ex1` run with `--goal-bias 0` (explained below) came wit
 no earlier run had passed 86.4 m. It did not reach the Shine. This is a single run, and which part
 of the course it got past was not checked. It was still reaching about 64 m when it ended. A 3-hour
 run from its policy then started with an empty archive, since the archive was not saved at that time,
-and did not pass 86.4 m.
+and did not pass 86.4 m. A 90-minute `sirena_ex1` run without the distance bias came within 18.6 m, the
+same as before, and did not reach the Shine.
 
 ### What a random search shows
 
