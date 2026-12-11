@@ -90,8 +90,38 @@ resumed yet.
 
 Those three archives show that each run stopped below a climb. No saved cell is above 56 m on
 `coro_ex4` (the first lift is at 60 m and the Shine at 75 m), above 52 m on `rico_ex1` (Shine at
-131 m) or above 32 m on `sirena_ex1` (Shine at 46 m). Whether the current actions can make each of
-those climbs was not tested here.
+131 m) or above 32 m on `sirena_ex1` (Shine at 46 m).
+
+### Search without a policy: the climbs are possible
+
+`tools/probe_sunshine_climb.py` starts from those saved cells, presses random buttons for 2 s from
+one of them, and keeps every new place as another start (1.5 m cells on the ground, 3 m in the air).
+It trains nothing. One 7-minute run per course and jump mode, on 11 December:
+
+| Course | Jump button | Highest standing place | Closest | Shine reached |
+| --- | --- | ---: | ---: | ---: |
+| `coro_ex4` | released at once | 75.5 m | 76.3 m | no |
+| `coro_ex4` | held | 75.5 m | 74.1 m | no |
+| `rico_ex1` | released at once | 130.1 m | 1.4 m | after 2.1 min |
+| `rico_ex1` | held | 130.1 m | 1.4 m | after 0.4 min |
+| `sirena_ex1` | released at once | 43.5 m | 1.4 m | after 0.8 min |
+| `sirena_ex1` | held | 55.5 m | 1.4 m | after 0.7 min |
+
+"Released at once" is what the trainer's actions do: the button is down for one control. Holding it
+makes jumps about 50% higher (running triple jump on `rico_ex1`: 7.9 m against 5.0 m), because
+the simulator raises gravity while a rising Mario has let go. The trainer has never been able to
+hold it. That was not what blocked these runs: the released mode also made the climbs.
+
+The released-mode sequences for `rico_ex1` (885 decisions, 59 s of game time) and `sirena_ex1`
+(1,628 decisions, 109 s) were replayed from the spawn on the unmodified level, with three seeds, and
+reached the Shine each time. They show that these two courses can be completed in this simulator
+with the trainer's actions. No policy completes them yet. The sequences come from random search
+over places the agent had reached, not from the policy's own actions as in the seven courses above.
+The held-mode sequences mix both kinds of jump and were not replayed from the spawn.
+
+The search differs from the trainer's exploration in cell size, in keeping places in the air, in
+how long it keeps a button pattern and in how it picks where to start. Which of these matters was
+not tested.
 
 ### What a random search shows
 
