@@ -998,6 +998,12 @@ de hardware ou demonstração de superioridade de um algoritmo.
 - Center, TTC N64 e Sweet Sweet têm clones GRU 16/16 gulosos de trajetórias achadas pelo próprio
   agente, mas 0/16 amostrado; isso é imitação da própria trajetória, não RL puro, e não é
   robusto ([seção 12.4](TWO_TRACK_BENCHMARK.md#124-two-phase-go-explore-solver-platformer54--sticky-random-phase-1-on-sweet-sweet--ttc-n64-7-december-2026)).
+- Fases procedurais de moedas e estrela ([PROCEDURAL](PROCEDURAL.md)): um agente treinado em
+  fases geradas, com plataformas móveis, blocos que somem, clones e estrela, pega 97% das moedas
+  de fases inéditas e a estrela em 55 de 64 episódios, mas não conclui Chaos nem SMG1 (cerca de
+  14 de 100 e 5 de 150 moedas). Falta: repetir com mais sementes (há um treino por política),
+  integrar o planejador ao novo agente para pegar a estrela no Chaos e no SMG1, e testar a
+  física variada no Dolphin (não testado).
 - Luigi's Purple Coin Chaos: concluída desde o início em 102,47 s (limite de 120 s, 2 de dano)
   por uma política que anda até uma moeda mais uma busca no simulador que escolhe a ordem.
   Falta uma política que a conclua sem a busca: a rede que imita essa execução faz 1/1 gulosa e

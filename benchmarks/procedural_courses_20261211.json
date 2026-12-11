@@ -1,0 +1,436 @@
+{
+ "name": "procedural coin and star courses: generator, multi-level PPO policies and held-out measurements",
+ "date": "2026-12-11",
+ "method": {
+  "episodes_per_course": 64,
+  "actions": "sampled",
+  "rule": "take the nearest coin; a coin not reached in time is skipped; the star is the target once it appears; episode ends on death, star, nothing left or time limit",
+  "seeds": "course seeds >= 9,000,000, never used in training",
+  "generated_suite": "4 courses at each of difficulty 0.2, 0.5, 0.8",
+  "full_suite": "same with moving platforms, vanishing blocks, clones and the star at the far end",
+  "completions_meaning": "episodes that took every coin (the star is counted separately in 'stars')",
+  "training_runs": "one run per policy (single seed): differences of a few points are within noise"
+ },
+ "final_three_way": {
+  "full": {
+   "old": {
+    "checkpoint": "runs/chaos_goto_v3/last.pt",
+    "suites": {
+     "full": {
+      "mean_share": 0.8043,
+      "targets_reached_share": 0.9688,
+      "completions": 34.6667
+     }
+    }
+   },
+   "curriculum": {
+    "checkpoint": "runs/procedural/curriculum/last.pt",
+    "suites": {
+     "full": {
+      "mean_share": 0.9397,
+      "targets_reached_share": 0.9884,
+      "completions": 50.1667,
+      "stars": 49.9167
+     }
+    }
+   },
+   "full": {
+    "checkpoint": "runs/procedural/full/last.pt",
+    "suites": {
+     "full": {
+      "mean_share": 0.972,
+      "targets_reached_share": 0.9951,
+      "completions": 55.75,
+      "stars": 55.25
+     }
+    }
+   }
+  },
+  "generated": {
+   "old": {
+    "checkpoint": "runs/chaos_goto_v3/last.pt",
+    "suites": {
+     "generated": {
+      "mean_share": 0.8602,
+      "targets_reached_share": 0.9829,
+      "completions": 30.25
+     }
+    }
+   },
+   "curriculum": {
+    "checkpoint": "runs/procedural/curriculum/last.pt",
+    "suites": {
+     "generated": {
+      "mean_share": 0.9499,
+      "targets_reached_share": 0.9774,
+      "completions": 40.4167,
+      "stars": 13.8333
+     }
+    }
+   },
+   "full": {
+    "checkpoint": "runs/procedural/full/last.pt",
+    "suites": {
+     "generated": {
+      "mean_share": 0.9487,
+      "targets_reached_share": 0.9799,
+      "completions": 42.4167,
+      "stars": 20.75
+     }
+    }
+   }
+  },
+  "chaos": {
+   "old": {
+    "checkpoint": "runs/chaos_goto_v3/last.pt",
+    "suites": {
+     "chaos": {
+      "mean_share": 0.2564,
+      "targets_reached_share": 0.9623,
+      "completions": 0.0
+     }
+    }
+   },
+   "curriculum": {
+    "checkpoint": "runs/procedural/curriculum/last.pt",
+    "suites": {
+     "chaos": {
+      "mean_share": 0.1908,
+      "targets_reached_share": 0.9502,
+      "completions": 0.0,
+      "stars": 0.0
+     }
+    }
+   },
+   "full": {
+    "checkpoint": "runs/procedural/full/last.pt",
+    "suites": {
+     "chaos": {
+      "mean_share": 0.137,
+      "targets_reached_share": 0.9319,
+      "completions": 0.0,
+      "stars": 0.0
+     }
+    }
+   }
+  },
+  "smg1": {
+   "old": {
+    "checkpoint": "runs/chaos_goto_v3/last.pt",
+    "suites": {
+     "smg1": {
+      "mean_share": 0.0256,
+      "targets_reached_share": 0.7935,
+      "completions": 0.0
+     }
+    }
+   },
+   "curriculum": {
+    "checkpoint": "runs/procedural/curriculum/last.pt",
+    "suites": {
+     "smg1": {
+      "mean_share": 0.0291,
+      "targets_reached_share": 0.8134,
+      "completions": 0.0,
+      "stars": 0.0
+     }
+    }
+   },
+   "full": {
+    "checkpoint": "runs/procedural/full/last.pt",
+    "suites": {
+     "smg1": {
+      "mean_share": 0.0324,
+      "targets_reached_share": 0.8289,
+      "completions": 0.0,
+      "stars": 0.0
+     }
+    }
+   }
+  },
+  "chaos_varied": {
+   "old": {
+    "checkpoint": "runs/chaos_goto_v3/last.pt",
+    "suites": {
+     "chaos_varied": {
+      "mean_share": 0.2717,
+      "targets_reached_share": 0.9328,
+      "completions": 0.0
+     }
+    }
+   },
+   "curriculum": {
+    "checkpoint": "runs/procedural/curriculum/last.pt",
+    "suites": {
+     "chaos_varied": {
+      "mean_share": 0.2334,
+      "targets_reached_share": 0.9194,
+      "completions": 0.0,
+      "stars": 0.0
+     }
+    }
+   },
+   "full": {
+    "checkpoint": "runs/procedural/full/last.pt",
+    "suites": {
+     "chaos_varied": {
+      "mean_share": 0.2234,
+      "targets_reached_share": 0.9194,
+      "completions": 0.0,
+      "stars": 0.0
+     }
+    }
+   }
+  }
+ },
+ "stage1_coins_only": {
+  "old": {
+   "checkpoint": "runs/chaos_goto_v3/last.pt",
+   "suites": {
+    "generated": {
+     "mean_share": 0.8602,
+     "targets_reached_share": 0.9829,
+     "completions": 30.25
+    },
+    "chaos": {
+     "mean_share": 0.2564,
+     "targets_reached_share": 0.9623,
+     "completions": 0.0
+    },
+    "smg1": {
+     "mean_share": 0.0256,
+     "targets_reached_share": 0.7935,
+     "completions": 0.0
+    },
+    "chaos_varied": {
+     "mean_share": 0.2717,
+     "targets_reached_share": 0.9328,
+     "completions": 0.0
+    }
+   }
+  },
+  "curriculum": {
+   "checkpoint": "runs/procedural/curriculum/last.pt",
+   "suites": {
+    "generated": {
+     "mean_share": 0.9499,
+     "targets_reached_share": 0.9902,
+     "completions": 40.4167
+    },
+    "chaos": {
+     "mean_share": 0.1908,
+     "targets_reached_share": 0.9502,
+     "completions": 0.0
+    },
+    "smg1": {
+     "mean_share": 0.0286,
+     "targets_reached_share": 0.8112,
+     "completions": 0.0
+    },
+    "chaos_varied": {
+     "mean_share": 0.2334,
+     "targets_reached_share": 0.9194,
+     "completions": 0.0
+    }
+   }
+  },
+  "uniform": {
+   "checkpoint": "runs/procedural/uniform/last.pt",
+   "suites": {
+    "generated": {
+     "mean_share": 0.9259,
+     "targets_reached_share": 0.9886,
+     "completions": 37.6667
+    },
+    "chaos": {
+     "mean_share": 0.155,
+     "targets_reached_share": 0.9393,
+     "completions": 0.0
+    },
+    "smg1": {
+     "mean_share": 0.0278,
+     "targets_reached_share": 0.8066,
+     "completions": 0.0
+    },
+    "chaos_varied": {
+     "mean_share": 0.2113,
+     "targets_reached_share": 0.9169,
+     "completions": 0.0
+    }
+   }
+  }
+ },
+ "physics_jitter_finetune": {
+  "jitter_0.0": {
+   "curriculum": {
+    "checkpoint": "runs/procedural/curriculum/last.pt",
+    "suites": {
+     "generated": {
+      "mean_share": 0.9499,
+      "targets_reached_share": 0.9774,
+      "completions": 40.4167,
+      "stars": 13.8333
+     },
+     "chaos": {
+      "mean_share": 0.1908,
+      "targets_reached_share": 0.9502,
+      "completions": 0.0,
+      "stars": 0.0
+     },
+     "chaos_varied": {
+      "mean_share": 0.2334,
+      "targets_reached_share": 0.9194,
+      "completions": 0.0,
+      "stars": 0.0
+     }
+    }
+   },
+   "jitter": {
+    "checkpoint": "runs/procedural/jitter/last.pt",
+    "suites": {
+     "generated": {
+      "mean_share": 0.947,
+      "targets_reached_share": 0.9773,
+      "completions": 39.0833,
+      "stars": 15.1667
+     },
+     "chaos": {
+      "mean_share": 0.2106,
+      "targets_reached_share": 0.9546,
+      "completions": 0.0,
+      "stars": 0.0
+     },
+     "chaos_varied": {
+      "mean_share": 0.2334,
+      "targets_reached_share": 0.9203,
+      "completions": 0.0,
+      "stars": 0.0
+     }
+    }
+   }
+  },
+  "jitter_0.2": {
+   "curriculum": {
+    "checkpoint": "runs/procedural/curriculum/last.pt",
+    "suites": {
+     "generated": {
+      "mean_share": 0.9367,
+      "targets_reached_share": 0.9771,
+      "completions": 37.5833,
+      "stars": 13.75
+     },
+     "chaos": {
+      "mean_share": 0.1908,
+      "targets_reached_share": 0.9502,
+      "completions": 0.0,
+      "stars": 0.0
+     },
+     "chaos_varied": {
+      "mean_share": 0.2255,
+      "targets_reached_share": 0.9192,
+      "completions": 0.0,
+      "stars": 0.0
+     }
+    }
+   },
+   "jitter": {
+    "checkpoint": "runs/procedural/jitter/last.pt",
+    "suites": {
+     "generated": {
+      "mean_share": 0.9444,
+      "targets_reached_share": 0.9778,
+      "completions": 40.6667,
+      "stars": 16.75
+     },
+     "chaos": {
+      "mean_share": 0.2106,
+      "targets_reached_share": 0.9546,
+      "completions": 0.0,
+      "stars": 0.0
+     },
+     "chaos_varied": {
+      "mean_share": 0.2327,
+      "targets_reached_share": 0.9216,
+      "completions": 0.0,
+      "stars": 0.0
+     }
+    }
+   }
+  }
+ },
+ "chaos_variations_finetune": {
+  "curriculum": {
+   "checkpoint": "runs/procedural/curriculum/last.pt",
+   "suites": {
+    "generated": {
+     "mean_share": 0.9499,
+     "targets_reached_share": 0.9774,
+     "completions": 40.4167,
+     "stars": 13.8333
+    },
+    "chaos": {
+     "mean_share": 0.1908,
+     "targets_reached_share": 0.9502,
+     "completions": 0.0,
+     "stars": 0.0
+    },
+    "chaos_varied": {
+     "mean_share": 0.2334,
+     "targets_reached_share": 0.9194,
+     "completions": 0.0,
+     "stars": 0.0
+    },
+    "smg1": {
+     "mean_share": 0.0291,
+     "targets_reached_share": 0.8134,
+     "completions": 0.0,
+     "stars": 0.0
+    }
+   }
+  },
+  "varied": {
+   "checkpoint": "runs/procedural/varied_chaos/last.pt",
+   "suites": {
+    "generated": {
+     "mean_share": 0.8584,
+     "targets_reached_share": 0.9733,
+     "completions": 34.5,
+     "stars": 11.0
+    },
+    "chaos": {
+     "mean_share": 0.307,
+     "targets_reached_share": 0.9684,
+     "completions": 0.0,
+     "stars": 0.0
+    },
+    "chaos_varied": {
+     "mean_share": 0.278,
+     "targets_reached_share": 0.938,
+     "completions": 0.0,
+     "stars": 0.0
+    },
+    "smg1": {
+     "mean_share": 0.0306,
+     "targets_reached_share": 0.8212,
+     "completions": 0.0,
+     "stars": 0.0
+    }
+   }
+  }
+ },
+ "limits": [
+  "one training run per policy",
+  "Dolphin transfer of the physics-jittered policy was not tested",
+  "chaos and smg1 suites ignore --physics-jitter",
+  "moving platforms use only ping_pong and rotate motion in generated courses",
+  "one variation of the chaos level (chaos_varied_2) was not verified solvable",
+  "no policy completes Purple Coin Chaos or SMG1 alone; their completions come from the earlier policy plus simulator search"
+ ],
+ "training": {
+  "curriculum": "500 updates, 6514 s, 90.6% of targets at difficulty 1.0",
+  "uniform": "500 updates, ~93.6%",
+  "full": "600 updates from the curriculum checkpoint, 7360 s, 92.9% of targets reached, 7.1% deaths, 614 courses",
+  "jitter": "200 updates, physics jitter 0.2",
+  "varied_chaos": "200 updates on variations of the chaos level"
+ }
+}

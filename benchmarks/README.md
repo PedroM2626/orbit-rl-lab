@@ -7,6 +7,9 @@ Filenames such as `latest.json` refer to historical snapshots.
 
 Newest first. Each report names its own level, build and limits.
 
+- [Procedural coin and star courses and the agents trained on them](procedural_courses_20261211.json)
+  (record: [PROCEDURAL](../docs/PROCEDURAL.md))
+
 Purple Coin levels (the record is in [TWO_TRACK_BENCHMARK](../docs/TWO_TRACK_BENCHMARK.md)):
 
 - [SMG1 completion by the chaos agent and search](smg1_purple_coins_search_20261211.json)
