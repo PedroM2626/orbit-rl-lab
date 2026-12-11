@@ -88,6 +88,8 @@ class Featurizer:
         self.n = n
 
     def __call__(self, env):
+        if hasattr(env, "observations_tensor"):  # GPU batch: build the features where the policy runs
+            return self.on_device(env)
         raw = env.observations
         if MASK:
             raw = raw.copy()
@@ -99,6 +101,18 @@ class Featurizer:
         phase = [f(2 * math.pi * seconds / p) for p in PERIODS for f in (np.sin, np.cos)]
         return np.concatenate([raw, np.clip(self.rays / 12.0, 0, 1), np.stack(phase, 1), (seconds / 60.0)[:, None]],
                               axis=1).astype(np.float32)
+
+    def on_device(self, env):
+        """The same features as a CUDA tensor, without copying observations or rays to the host."""
+        raw = env.observations_tensor
+        if MASK:
+            raw = raw.clone()
+            raw[:, 14:17] = 0.0
+            raw[:, 24:64] = 0.0
+        rays = env.sense_body_tensor(RAYS, 12.0)
+        seconds = (1.0 - raw[:, 17]) * self.max_steps / 30.0
+        phase = [f(2 * math.pi * seconds / p) for p in PERIODS for f in (torch.sin, torch.cos)]
+        return torch.cat([raw, (rays / 12.0).clamp(0, 1), torch.stack(phase, 1), (seconds / 60.0)[:, None]], 1)
 
 
 class Policy(nn.Module):

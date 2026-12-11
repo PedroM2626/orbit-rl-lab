@@ -195,6 +195,36 @@ class GpuBatchTest(unittest.TestCase):
         self.advance(gpu, cpu, rng, 3)
         self.assertEqual(inner.state(3), cpu.state(3))
 
+    def test_tensor_views_apply_queued_restores(self):
+        name, variant = LEVELS[0]
+        gpu, cpu = self.pair(name, variant, 6)
+        rng = np.random.default_rng(9)
+        mine, theirs = gpu.snapshot(2), cpu.snapshot(2)
+        self.advance(gpu, cpu, rng, 5)
+        gpu.restore(mine)
+        cpu.restore(theirs)
+        np.testing.assert_array_equal(gpu.observations_tensor.cpu().numpy(), cpu.observations)
+        self.advance(gpu, cpu, rng, 5)
+        gpu.restore(mine)
+        cpu.restore(theirs)
+        np.testing.assert_array_equal(
+            gpu.sense_body_tensor(None, 20.0).cpu().numpy(), cpu.sense_body(None, 20.0)
+        )
+
+    def test_sweet_trainer_features_built_on_the_gpu_match_numpy(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import train_sweet_pure_rl as trainer
+
+        name, variant = LEVELS[0]
+        gpu, cpu = self.pair(name, variant, 32)
+        self.advance(gpu, cpu, np.random.default_rng(10), 12)
+        self.addCleanup(setattr, trainer, "MASK", trainer.MASK)
+        for trainer.MASK in (False, True):
+            on_device = trainer.Featurizer(32, 3000)(gpu).cpu().numpy()
+            on_host = trainer.Featurizer(32, 3000)(cpu)
+            self.assertEqual(on_device.shape, (32, trainer.FEATURE_DIM))
+            np.testing.assert_allclose(on_device, on_host, rtol=0, atol=1e-5)
+
     def test_bad_arguments_are_refused(self):
         gpu = GpuBatchEnv(ROOT / "levels/tutorial.json", 4)
         self.addCleanup(gpu.close)

@@ -40,7 +40,10 @@ with GpuBatchEnv("levels/sweet_sweet.json", 16384, variant="speedster") as env:
 ```
 
 `HostGpuBatchEnv` gives the same batch the NumPy interface of `BatchEnv`, and
-`batch_env(level, variant, num_envs, seed, gpu=...)` picks either one. Both take
+`batch_env(level, variant, num_envs, seed, gpu=...)` picks either one. Its
+`observations_tensor` and `sense_body_tensor()` return what stays on the GPU, for
+a trainer that keeps its bookkeeping in NumPy but builds the policy input on the
+device, as `tools/train_sweet_pure_rl.py` does. Both take
 `character` and `secondary_nozzle` like `BatchEnv`.
 `snapshot`, `restore` and `restore_many` work per environment, and
 `upload`/`download` move states between the CPU and the GPU batch.
@@ -138,6 +141,33 @@ update and the Python loop. The CPU trainer slows down with more environments,
 so compare it at its default size. A different number of environments also
 changes how the policy learns, so transitions per second is not the same as time
 to a solution; that has not been measured.
+
+### Where an update of the Sweet Sweet trainer goes
+
+Strict arm with RND, 64 decisions per update, timed phase by phase inside the
+trainer on 10 December 2026 (seconds per update; this run had `fused=True` Adam,
+which the trainer does not use because it made no clear difference):
+
+| phase | 4096 envs | 16384 envs |
+| --- | --- | --- |
+| observation features (mostly the ray kernel) | 0.28 | 1.22 |
+| policy | 0.25 | 0.37 |
+| simulator step | 0.75 | 2.61 |
+| reward shaping and episode ends (NumPy and Python) | 0.22 | 0.59 |
+| bonus returns and GAE | 0.09 | 0.24 |
+| PPO, policy and value | 1.08 | 4.33 |
+| PPO, bonus | 0.73 | 2.94 |
+| total | 3.39 | 12.30 |
+
+- Building the features on the device instead of in NumPy cut that phase from
+  0.37 to 0.28 s at 4096 envs (under 3% of an update) and from 2.06 to 1.22 s at
+  16384 (about 6%). Reward shaping and episode bookkeeping stay in NumPy: moving
+  the shaping to the GPU did not make it faster in a prototype.
+- `fused=True` for Adam changed the PPO phases by less than 3%: PyTorch already
+  uses its `foreach` implementation by default. Passing `fused=False` turns that
+  off, so it is not a fair baseline.
+- Turning off `torch.distributions` argument checks saved about 3% of an update
+  at 4096 envs. They are left on.
 
 ## Limits
 

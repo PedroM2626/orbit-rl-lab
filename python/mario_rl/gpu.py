@@ -496,12 +496,23 @@ class HostGpuBatchEnv:
     def step(self, actions):
         return self.step_repeat(actions, actions, 1)
 
-    def sense_body(self, directions=None, max_distance=20.0, out=None):
+    @property
+    def observations_tensor(self):
+        """`observations` left on the GPU; the tensor is overwritten by the next call."""
+        self._flush()
+        return self._gpu.observations
+
+    def sense_body_tensor(self, directions=None, max_distance=20.0):
+        """`sense_body` left on the GPU; the tensor is overwritten by the next call."""
         self._flush()
         rays = self._rays
         if rays is not None and directions is not None and rays.shape[1] != len(directions):
             rays = None
-        self._rays = rays = self._gpu.sense_body(directions, max_distance, rays)
+        self._rays = self._gpu.sense_body(directions, max_distance, rays)
+        return self._rays
+
+    def sense_body(self, directions=None, max_distance=20.0, out=None):
+        rays = self.sense_body_tensor(directions, max_distance)
         if out is None:
             return rays.cpu().numpy()
         torch.from_numpy(out).copy_(rays)
