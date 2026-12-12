@@ -4,8 +4,10 @@
 human route, planner route or waypoints. `tools/evaluate_sunshine_secret_pure_rl.py` scores a
 checkpoint on the unmodified imported level, from the canonical spawn.
 
-**As of 12 December 2026, 9 of 10 courses are completed in the simulator. One of them, `rico_ex1`, only
-by a fragile policy.**
+**As of 12 December 2026, the goal is met for 7 of 10 courses: a robust policy that finds the path itself,
+with no separate search.** `sirena_ex1` and `rico_ex1` also have a policy that completes them, but their
+first path came from a random search outside the learner, so they are to be trained again. `coro_ex4` is
+open. The `rico_ex1` policy is also fragile.
 
 The [December 12 pilots](../benchmarks/training_review_20261212.json) ran for 460,800 controls
 per course on CPU. Both enabled `--hold-jump`, which keeps tap actions and adds held jumps.

@@ -5,7 +5,10 @@ This page keeps the earlier entries below as they were written; the newest resul
 
 ## 12 December 2026
 
-- [Sunshine](SUNSHINE_SECRET_PURE_RL.md) reached **9/10** later in the day. The early
+- The Sunshine goal was made explicit: the policy has to find the path itself and be robust,
+  with no separate search. By that rule **7/10** courses are done. `sirena_ex1` and `rico_ex1`,
+  whose first path came from random search, are to be trained again.
+- [Sunshine](SUNSHINE_SECRET_PURE_RL.md) reached **9/10** by policy completions later in the day. The early
   held-jump trials did not win from spawn. A later policy completed `rico_ex1` from the
   entrance, 100/100 with the most likely action but only 14/100 with sampled actions.
   `coro_ex4` remains open.
